@@ -500,22 +500,27 @@ class DoctorPrescriptionsViewModel private constructor(
             return
         }
 
-        // Fail-closed jurisdiction & regulatory check
+        // Fail-closed jurisdiction & regulatory check (never defaults unresolved/loading to AR)
         val jurisdictionState = com.autamedica.android.domain.model.resolveClinicalJurisdictionState(
             eligibility = state.doctorEligibility,
             isLoadingEligibility = state.isLoadingEligibility,
         )
-        if (jurisdictionState != com.autamedica.android.domain.model.ClinicalJurisdictionResolution.AR) {
-            _uiState.update {
-                it.copy(
-                    createError = "Debés verificar tu habilitación médica y jurisdicción antes de emitir.",
-                    createErrorResId = R.string.doctor_eligibility_required_before_issue,
-                    createErrorArgs = emptyList(),
-                    createErrorAction = ClinicalErrorAction.RETRY,
-                    isDiagnosisValidationError = false,
-                )
+        val resolvedCountry = when (jurisdictionState) {
+            com.autamedica.android.domain.model.ClinicalJurisdictionResolution.AR -> "AR"
+            com.autamedica.android.domain.model.ClinicalJurisdictionResolution.BR -> "BR"
+            com.autamedica.android.domain.model.ClinicalJurisdictionResolution.LOADING,
+            com.autamedica.android.domain.model.ClinicalJurisdictionResolution.UNRESOLVED, -> {
+                _uiState.update {
+                    it.copy(
+                        createError = "Debés verificar tu habilitación médica y jurisdicción antes de emitir.",
+                        createErrorResId = R.string.doctor_eligibility_required_before_issue,
+                        createErrorArgs = emptyList(),
+                        createErrorAction = ClinicalErrorAction.RETRY,
+                        isDiagnosisValidationError = false,
+                    )
+                }
+                return
             }
-            return
         }
 
         val eligibility = state.doctorEligibility
@@ -554,16 +559,6 @@ class DoctorPrescriptionsViewModel private constructor(
                     instructions = item.instructions.trim(),
                 )
             }
-
-            val resolvedCountry = state.doctorEligibility?.countryCode
-                ?.trim()
-                ?.uppercase()
-                ?.takeIf { it == "AR" }
-                ?: if (jurisdictionState == com.autamedica.android.domain.model.ClinicalJurisdictionResolution.AR) {
-                    "AR"
-                } else {
-                    ""
-                }
 
             val request = CreatePrescriptionRequest(
                 patientId = effectivePatientId,
