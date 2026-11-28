@@ -151,7 +151,7 @@ async function handleMemedToken({ request, locals }: ApiContext, birthDateIso?: 
         .eq('patient_id', patientId as string)
         .maybeSingle();
       if (draftError) return internalError('certificate_draft_lookup_failed');
-      if (!draft || draft.status !== 'draft' || draft.country_code !== 'BR') return forbidden('brazilian_certificate_draft_required');
+      if (draft?.status !== 'draft' || draft?.country_code !== 'BR') return forbidden('brazilian_certificate_draft_required');
       certificateDraft = {
         certificateType: draft.certificate_type,
         daysOfRest: draft.days_of_rest,

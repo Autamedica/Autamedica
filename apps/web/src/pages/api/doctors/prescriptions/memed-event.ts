@@ -395,7 +395,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         .eq('patient_id', patientId)
         .maybeSingle();
       if (draftError) throw draftError;
-      if (!draft || draft.country_code !== 'BR' || !['draft', 'signed'].includes(String(draft.status))) {
+      if (draft?.country_code !== 'BR' || !['draft', 'signed'].includes(String(draft?.status))) {
         return forbidden('brazilian_certificate_draft_required');
       }
       if (!hasAtestado) return badRequest('memed_document_is_not_atestado');
@@ -414,7 +414,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         .eq('patient_id', patientId)
         .maybeSingle();
       if (orderError) throw orderError;
-      if (!order || order.status !== 'draft') return forbidden('brazilian_exam_order_draft_required');
+      if (order?.status !== 'draft') return forbidden('brazilian_exam_order_draft_required');
       if (!hasExamOrder) return badRequest('memed_document_is_not_exam_order');
       if (order.memed_prescription_id && order.memed_prescription_id !== prescriptionId) {
         return forbidden('medical_order_already_linked_to_another_provider_document');
