@@ -4,6 +4,7 @@ import { Loader2, AlertCircle, ShieldCheck, X } from 'lucide-react';
 
 interface MemedPrescriptionWidgetProps {
   patientId: string;
+  certificateId?: string;
   requestId?: string;
   onPrescriptionSaved: (memedId: string) => Promise<void>;
   onPrescriptionDeleted: (memedId: string) => Promise<void>;
@@ -15,6 +16,7 @@ interface MemedPrescriptionWidgetProps {
 
 export function MemedPrescriptionWidget({
   patientId,
+  certificateId,
   requestId,
   onPrescriptionSaved,
   onPrescriptionDeleted,
@@ -62,7 +64,7 @@ export function MemedPrescriptionWidget({
       void onSavedRef.current(id).then(() => {
         if (!cancelled) setIssuedId(id);
       }).catch(() => {
-        if (!cancelled) setErrorMessage('A Memed informou a emissão, mas o prontuário não confirmou a verificação. Verifique antes de compartilhar.');
+        if (!cancelled) setErrorMessage('O emissor informou a emissão, mas o prontuário não confirmou o registro. Verifique antes de compartilhar.');
       });
     };
     const onDeleted = (id: string) => {
@@ -78,7 +80,7 @@ export function MemedPrescriptionWidget({
         const tokenRequest: RequestInit = {
           method: 'POST', credentials: 'include', cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ patientId, ...(requestId ? { requestId } : {}), ...doctorIdentitySubmitted, ...patientDemographicsSubmitted }),
+          body: JSON.stringify({ patientId, ...(certificateId ? { certificateId } : {}), ...(requestId ? { requestId } : {}), ...doctorIdentitySubmitted, ...patientDemographicsSubmitted }),
         };
         const response = await fetch('/api/doctors/prescriptions/memed-token', tokenRequest);
         const json = await response.json();
@@ -122,7 +124,7 @@ export function MemedPrescriptionWidget({
         const allowedSignatureProviders = Array.isArray(json.data.allowedSignatureProviders)
           ? json.data.allowedSignatureProviders.filter((provider: unknown): provider is string => typeof provider === 'string')
           : undefined;
-        await openMemedPatient(json.data.patient, () => !cancelled, allowedSignatureProviders);
+        await openMemedPatient(json.data.patient, () => !cancelled, allowedSignatureProviders, json.data.certificateDraft);
         if (!cancelled) setLoading(false);
       } catch (error) {
         if (!cancelled) {
@@ -140,7 +142,7 @@ export function MemedPrescriptionWidget({
       void hub?.module.hide?.('plataforma.prescricao').catch(() => undefined);
       // Leave the script in place to prevent duplicate initialization.
     };
-  }, [patientId, requestId, doctorIdentitySubmitted, patientDemographicsSubmitted, skipOptionalAddress]);
+  }, [patientId, certificateId, requestId, doctorIdentitySubmitted, patientDemographicsSubmitted, skipOptionalAddress]);
 
   return (
     <div className={mobileFullscreen
@@ -152,7 +154,7 @@ export function MemedPrescriptionWidget({
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-4 py-3 sm:px-5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold text-slate-900 sm:text-base">Receituário digital Brasil</h2>
+              <h2 className="text-sm font-semibold text-slate-900 sm:text-base">Emissão digital Brasil</h2>
               <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">
                 <ShieldCheck className="h-3 w-3" />
                 AutaMedica · ICP-Brasil
@@ -303,7 +305,7 @@ export function MemedPrescriptionWidget({
           </button>}
         </div>}
         {issuedId && <div role="status" className="p-3 text-sm text-amber-800">
-          Prescrição confirmada e registrada como pendente (ID {issuedId}). Confirme a assinatura e a entrega ao paciente antes de concluir o atendimento.
+          Emissão registrada e aguardando confirmação de assinatura e disponibilidade para entrega (ID {issuedId}).
         </div>}
         <div id="memed-prescricao-container" className={mobileFullscreen
           ? "min-h-0 flex-1 overflow-auto overscroll-contain"

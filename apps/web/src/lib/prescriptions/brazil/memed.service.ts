@@ -54,6 +54,18 @@ export interface MemedAtestadoDocument {
   nome?: string;
   descricao?: string;
   texto?: string;
+  posologia?: string;
+  sanitized_posology?: string;
+}
+
+export interface MemedExamOrderItem {
+  id?: string;
+  nome?: string;
+  descricao?: string;
+  indicacoes?: string;
+  sanitized_indicacoes?: string;
+  codigo_tuss?: string;
+  codigo_sus?: string;
 }
 
 /** Detect a structured free-text medical certificate returned by Memed. */
@@ -82,6 +94,36 @@ export function extractMemedAtestadoDocuments(prescription: unknown): MemedAtest
       ...(typeof item.nome === 'string' ? { nome: item.nome.slice(0, 200) } : {}),
       ...(typeof item.descricao === 'string' ? { descricao: item.descricao.slice(0, 500) } : {}),
       ...(typeof item.texto === 'string' ? { texto: item.texto.slice(0, 4000) } : {}),
+      ...(typeof item.posologia === 'string' ? { posologia: item.posologia.slice(0, 4000) } : {}),
+      ...(typeof item.sanitized_posology === 'string' ? { sanitized_posology: item.sanitized_posology.slice(0, 4000) } : {}),
+    };
+  });
+}
+
+/** Extract structured exam items and retain Memed's documented indicacoes field. */
+export function extractMemedExamOrderItems(prescription: unknown): MemedExamOrderItem[] {
+  const root = asRecord(prescription);
+  const nested = asRecord(root.prescricao);
+  const source = [nested.exames, root.exames, nested.medicamentos, root.medicamentos, nested.documents, root.documents]
+    .find((value) => Array.isArray(value) && value.length > 0) as unknown[] | undefined;
+  return (source ?? []).filter((value) => {
+    const item = asRecord(value);
+    const classification = [item.tipo, item.type, item.categoria, item.category, item.custom_categoria]
+      .filter((part): part is string => typeof part === 'string')
+      .join(' ').toLowerCase();
+    return /exame|exam|tuss|sus/.test(classification)
+      || typeof item.codigo_tuss === 'string'
+      || typeof item.codigo_sus === 'string';
+  }).map((value) => {
+    const item = asRecord(value);
+    return {
+      ...(typeof item.id === 'string' || typeof item.id === 'number' ? { id: String(item.id).slice(0, 100) } : {}),
+      ...(typeof item.nome === 'string' ? { nome: item.nome.slice(0, 240) } : {}),
+      ...(typeof item.descricao === 'string' ? { descricao: item.descricao.slice(0, 500) } : {}),
+      ...(typeof item.indicacoes === 'string' ? { indicacoes: item.indicacoes.slice(0, 4000) } : {}),
+      ...(typeof item.sanitized_indicacoes === 'string' ? { sanitized_indicacoes: item.sanitized_indicacoes.slice(0, 4000) } : {}),
+      ...(typeof item.codigo_tuss === 'string' ? { codigo_tuss: item.codigo_tuss.slice(0, 40) } : {}),
+      ...(typeof item.codigo_sus === 'string' ? { codigo_sus: item.codigo_sus.slice(0, 40) } : {}),
     };
   });
 }

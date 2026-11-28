@@ -873,6 +873,7 @@ function DoctorCallContent({ roomId }: { roomId: string }) {
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(context.patient.id) && (
         <MedicalOrderCreateModal
           patientId={context.patient.id as UUID}
+          countryCode={isBrazilianDoctor ? "BR" : "AR"}
           onClose={() => setShowStudyOrderModal(false)}
           onSaved={() => {
             setShowStudyOrderModal(false)

@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   insertError: null as { code?: string; message?: string; hint?: string } | null,
   insertedPayloads: [] as Array<Record<string, unknown>>,
   certificateRows: [] as Array<Record<string, unknown>>,
+  linkedCertificateRows: [] as Array<Record<string, unknown>>,
   memedRows: [] as Array<Record<string, unknown>>,
   patientRows: null as Array<Record<string, unknown>> | null,
   privateIdentityRows: [] as Array<Record<string, unknown>>,
@@ -87,6 +88,7 @@ vi.mock("@/lib/supabase", () => ({
       if (table === "medical_certificates") {
         const selectChain = {
           eq: vi.fn(() => selectChain),
+          in: vi.fn(async () => ({ data: mocks.linkedCertificateRows, error: null })),
           order: vi.fn(async () => ({
             data: mocks.certificateRows,
             error: null,
@@ -179,6 +181,7 @@ beforeEach(() => {
   mocks.insertError = null;
   mocks.insertedPayloads = [];
   mocks.certificateRows = [];
+  mocks.linkedCertificateRows = [];
   mocks.memedRows = [];
   mocks.patientRows = null;
   mocks.privateIdentityRows = [];
@@ -398,8 +401,9 @@ describe("GET /api/doctors/certificates", () => {
     expect(json.data[0]).toMatchObject({
       id: "memed:memed-doc-777",
       source: "memed",
-      status: "provider_reported_signed",
+      status: "patient_delivery_enabled",
       signature_verified: false,
+      cuir: null,
       signed_pdf_url: "https://receita.memed.com.br/pdf/memed-doc-777",
       memed_unlock_code: "9876",
     });

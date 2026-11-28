@@ -11,6 +11,7 @@ import { assertMemedDispatchEncounter, resolveMemedPatient, validCpf } from '@/l
 import { isMemedEnabled, isMemedPilotDoctor } from '@/lib/prescriptions/brazil/memed-pilot';
 import {
   extractMemedAtestadoDocuments,
+  extractMemedExamOrderItems,
   isMemedAtestadoDocument,
   MemedService,
 } from '@/lib/prescriptions/brazil/memed.service';
@@ -112,6 +113,66 @@ function sanitizeMemedDocumentReferences(value: unknown): Array<Record<string, J
   }).filter((document) => Object.keys(document).length > 0);
 }
 
+async function reconcileMemedExamOrder(
+  admin: SupabaseClient,
+  input: {
+    medicalOrderId: string; doctorId: string; patientId: string; prescriptionId: string;
+    issuanceState: 'recorded_pending_signature_and_delivery' | 'provider_signed' | 'patient_delivery_enabled';
+    providerReportedSigned: boolean; patientDeliveryEligible: boolean;
+    fullDocumentUrl: string | null; digitalLinkUrl: string | null; digitalUnlockCode: string | null; qrCodeContent: string | null;
+    examItems: Array<{ nome?: string; descricao?: string; indicacoes?: string; sanitized_indicacoes?: string; codigo_tuss?: string; codigo_sus?: string }>;
+    diagnosis: string | null;
+  },
+): Promise<void> {
+  const { data: order, error: orderError } = await admin.from('medical_orders')
+    .select('appointment_id,study_type,diagnosis')
+    .eq('id', input.medicalOrderId).eq('doctor_id', input.doctorId).eq('patient_id', input.patientId).maybeSingle();
+  if (orderError || !order) throw orderError ?? new Error('memed_exam_order_link_missing');
+  const practices = input.examItems.map((item) => ({
+    name: item.nome?.trim() || item.descricao?.trim() || 'Exame',
+    code: item.codigo_tuss || item.codigo_sus || null,
+    ...(item.indicacoes || item.sanitized_indicacoes
+      ? { indications: item.indicacoes || item.sanitized_indicacoes } : {}),
+  }));
+  const { error: updateError } = await admin.from('medical_orders').update({
+    memed_prescription_id: input.prescriptionId,
+    memed_issuance_status: input.issuanceState,
+    memed_provider_reported_signed: input.providerReportedSigned,
+    memed_delivery_eligible: input.patientDeliveryEligible,
+    signed_pdf_url: input.patientDeliveryEligible ? input.fullDocumentUrl : null,
+    memed_digital_link_url: input.patientDeliveryEligible ? input.digitalLinkUrl : null,
+    memed_unlock_code: input.patientDeliveryEligible ? input.digitalUnlockCode : null,
+    qr_code_content: input.patientDeliveryEligible ? input.qrCodeContent : null,
+    practices,
+    diagnosis: input.diagnosis || order.diagnosis,
+    updated_at: new Date().toISOString(),
+  }).eq('id', input.medicalOrderId).eq('doctor_id', input.doctorId).eq('patient_id', input.patientId);
+  if (updateError) throw updateError;
+  if (!input.providerReportedSigned) return;
+  const studies = input.examItems.map((item, index) => ({
+    doctor_id: input.doctorId,
+    patient_id: input.patientId,
+    appointment_id: order.appointment_id,
+    medical_order_id: input.medicalOrderId,
+    memed_item_key: item.id || item.codigo_tuss || item.codigo_sus
+      || `${(item.nome || item.descricao || 'exam').toLocaleLowerCase().replace(/[^a-z0-9]+/g, '-')}:${index}`,
+    study_type: order.study_type,
+    name: item.nome?.trim() || item.descricao?.trim() || 'Exame',
+    status: 'requested',
+    diagnosis: input.diagnosis || order.diagnosis,
+    notes: item.indicacoes || item.sanitized_indicacoes || null,
+  }));
+  if (!studies.length) return;
+  const { data: existingStudies, error: existingStudiesError } = await admin.from('diagnostic_studies')
+    .select('memed_item_key').eq('medical_order_id', input.medicalOrderId);
+  if (existingStudiesError) throw existingStudiesError;
+  const existingKeys = new Set((existingStudies ?? []).map((study) => study.memed_item_key));
+  const missingStudies = studies.filter((study) => !existingKeys.has(study.memed_item_key));
+  if (!missingStudies.length) return;
+  const { error: studyError } = await admin.from('diagnostic_studies').insert(missingStudies);
+  if (studyError?.code !== '23505' && studyError) throw studyError;
+}
+
 export const POST: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
   if (!isAuthed(auth)) return auth;
@@ -134,10 +195,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const patientId = input.patientId;
   const requestId = input.requestId;
   const prescriptionId = input.prescriptionId;
+  const certificateId = input.certificateId;
+  const medicalOrderId = input.medicalOrderId;
   const action = input.action;
   if (
     typeof patientId !== 'string' || !/^[0-9a-f-]{36}$/i.test(patientId) ||
     typeof prescriptionId !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(prescriptionId) ||
+    (certificateId !== undefined && (typeof certificateId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(certificateId))) ||
+    (medicalOrderId !== undefined && (typeof medicalOrderId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(medicalOrderId))) ||
+    (certificateId !== undefined && medicalOrderId !== undefined) ||
     (requestId !== undefined && (typeof requestId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId))) ||
     (action !== 'issued' && action !== 'deleted')
   ) {
@@ -243,6 +309,26 @@ export const POST: APIRoute = async ({ request, locals }) => {
         .eq('patient_id', patientId)
         .eq('memed_id', prescriptionId);
       if (memedDeleteError) throw memedDeleteError;
+      if (typeof medicalOrderId === 'string') {
+        const { data: order, error: orderError } = await (admin as unknown as SupabaseClient)
+          .from('medical_orders').select('id,status,memed_prescription_id')
+          .eq('id', medicalOrderId).eq('doctor_id', doctor.id).eq('patient_id', patientId).maybeSingle();
+        if (orderError) throw orderError;
+        if (order?.memed_prescription_id && order.memed_prescription_id !== prescriptionId) {
+          return forbidden('medical_order_provider_document_mismatch');
+        }
+        if (order) {
+          const { error: cancelOrderError } = await (admin as unknown as SupabaseClient)
+            .from('medical_orders').update({ status: 'cancelled', memed_provider_reported_signed: false,
+              memed_delivery_eligible: false, updated_at: nowIso })
+            .eq('id', medicalOrderId).eq('doctor_id', doctor.id).eq('patient_id', patientId);
+          if (cancelOrderError) throw cancelOrderError;
+          const { error: cancelStudiesError } = await (admin as unknown as SupabaseClient)
+            .from('diagnostic_studies').update({ status: 'cancelled', updated_at: nowIso })
+            .eq('medical_order_id', medicalOrderId).eq('doctor_id', doctor.id);
+          if (cancelStudiesError) throw cancelStudiesError;
+        }
+      }
       return privateJsonOk({ status: 'cancelled' });
     }
 
@@ -286,7 +372,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return {
         generic_name: typeof med.descricao === 'string' ? med.descricao : '',
         commercial_name: typeof med.nome === 'string' ? med.nome : '',
-        instructions: typeof med.sanitized_posology === 'string' ? med.sanitized_posology : '',
+        instructions: typeof med.sanitized_posology === 'string' ? med.sanitized_posology
+          : typeof med.sanitized_indicacoes === 'string' ? med.sanitized_indicacoes
+            : typeof med.indicacoes === 'string' ? med.indicacoes : '',
         quantity: typeof med.quantidade === 'number' ? med.quantidade : 1,
         receituario: typeof med.receituario === 'string' ? med.receituario : '',
         ...(typeof med.tipo === 'string' ? { tipo: med.tipo } : {}),
@@ -295,7 +383,46 @@ export const POST: APIRoute = async ({ request, locals }) => {
     });
     const structuredAtestados = extractMemedAtestadoDocuments(rx);
     const hasAtestado = structuredAtestados.length > 0;
-    const medicationItems = items.filter((item) => !isMemedAtestadoDocument(item));
+    const structuredExamItems = extractMemedExamOrderItems(rx);
+    const hasExamOrder = structuredExamItems.length > 0;
+    let linkedCertificate: Record<string, unknown> | null = null;
+    if (certificateId) {
+      const { data: draft, error: draftError } = await (admin as unknown as SupabaseClient)
+        .from('medical_certificates')
+        .select('id,doctor_id,patient_id,status,country_code,memed_prescription_id')
+        .eq('id', certificateId)
+        .eq('doctor_id', doctor.id)
+        .eq('patient_id', patientId)
+        .maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft || draft.country_code !== 'BR' || !['draft', 'signed'].includes(String(draft.status))) {
+        return forbidden('brazilian_certificate_draft_required');
+      }
+      if (!hasAtestado) return badRequest('memed_document_is_not_atestado');
+      if (draft.memed_prescription_id && draft.memed_prescription_id !== prescriptionId) {
+        return forbidden('certificate_already_linked_to_another_provider_document');
+      }
+      linkedCertificate = draft as Record<string, unknown>;
+    }
+    let linkedMedicalOrder: Record<string, unknown> | null = null;
+    if (medicalOrderId) {
+      const { data: order, error: orderError } = await (admin as unknown as SupabaseClient)
+        .from('medical_orders')
+        .select('id,doctor_id,patient_id,status,memed_prescription_id')
+        .eq('id', medicalOrderId)
+        .eq('doctor_id', doctor.id)
+        .eq('patient_id', patientId)
+        .maybeSingle();
+      if (orderError) throw orderError;
+      if (!order || order.status !== 'draft') return forbidden('brazilian_exam_order_draft_required');
+      if (!hasExamOrder) return badRequest('memed_document_is_not_exam_order');
+      if (order.memed_prescription_id && order.memed_prescription_id !== prescriptionId) {
+        return forbidden('medical_order_already_linked_to_another_provider_document');
+      }
+      linkedMedicalOrder = order as Record<string, unknown>;
+    }
+    const medicationItems = items.filter((item) => !isMemedAtestadoDocument(item)
+      && extractMemedExamOrderItems({ medicamentos: [item] }).length === 0);
 
     // Resolve the patient-facing Memed link and PDF resource server-side.
     // They remain provider references; neither is misrepresented as signed evidence.
@@ -334,8 +461,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const providerVerifiedAt = new Date().toISOString();
     const providerReportedSigned = rx.signed === 1 || rx.signed === true;
     const patientDeliveryEligible = providerReportedSigned && Boolean(fullDocumentUrl);
+    const issuanceState = patientDeliveryEligible ? 'patient_delivery_enabled'
+      : providerReportedSigned ? 'provider_signed' : 'recorded_pending_signature_and_delivery';
     const clinicalData: Json = {
-      document_type: hasAtestado ? 'atestado' : 'prescription',
+      document_type: hasAtestado ? 'atestado' : hasExamOrder ? 'exam_order' : 'prescription',
+      document_types: [hasAtestado ? 'atestado' : null, hasExamOrder ? 'exam_order' : null].filter(Boolean),
+      memed_exam_order_items: structuredExamItems as unknown as Json,
       memed_structured_documents: structuredAtestados as unknown as Json,
       source: 'memed',
       governance: {
@@ -379,7 +510,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       memed_id: prescriptionId,
       status: 'verified_at_provider',
       provider_data: {
-        document_type: hasAtestado ? 'atestado' : 'prescription',
+        document_type: hasAtestado ? 'atestado' : hasExamOrder ? 'exam_order' : 'prescription',
+        has_exam_order: hasExamOrder,
+        exam_order_items: structuredExamItems as unknown as Json,
         has_atestado: hasAtestado,
         structured_documents: structuredAtestados as unknown as Json,
         medication_name: String(medicationItems[0]?.commercial_name || medicationItems[0]?.generic_name
@@ -477,8 +610,25 @@ export const POST: APIRoute = async ({ request, locals }) => {
         .eq('doctor_id', doctor.id)
         .eq('patient_id', patientId);
       if (updateError) throw updateError;
+      if (linkedCertificate) {
+        const { error: linkError } = await (admin as unknown as SupabaseClient)
+          .from('medical_certificates')
+          .update({ memed_prescription_id: prescriptionId, memed_issuance_status: issuanceState,
+            memed_provider_reported_signed: providerReportedSigned, memed_delivery_eligible: patientDeliveryEligible,
+            updated_at: new Date().toISOString() })
+          .eq('id', certificateId as string).eq('doctor_id', doctor.id).eq('patient_id', patientId);
+        if (linkError) throw linkError;
+      }
+      if (linkedMedicalOrder) await reconcileMemedExamOrder(admin, {
+        medicalOrderId: medicalOrderId as string, doctorId: doctor.id, patientId,
+        prescriptionId, issuanceState, providerReportedSigned, patientDeliveryEligible,
+        fullDocumentUrl, digitalLinkUrl, digitalUnlockCode, qrCodeContent,
+        examItems: structuredExamItems, diagnosis: typeof rx.diagnosis === 'string' ? rx.diagnosis : null,
+      });
       return privateJsonOk({
         status: existing.status,
+        issuanceState, providerReportedSigned, patientDeliveryEligible,
+        hasExamOrder,
         prescriptionId,
         duplicate: true,
         documentAvailable: Boolean(
@@ -516,14 +666,47 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (winnerError || winner?.doctor_id !== doctor.id || winner.patient_id !== patientId) {
         return forbidden('memed_prescription_ownership_conflict');
       }
+      if (linkedCertificate) {
+        const { error: linkError } = await (admin as unknown as SupabaseClient)
+          .from('medical_certificates').update({ memed_prescription_id: prescriptionId,
+            memed_issuance_status: issuanceState, memed_provider_reported_signed: providerReportedSigned,
+            memed_delivery_eligible: patientDeliveryEligible, updated_at: new Date().toISOString() })
+          .eq('id', certificateId as string).eq('doctor_id', doctor.id).eq('patient_id', patientId);
+        if (linkError) throw linkError;
+      }
+      if (linkedMedicalOrder) await reconcileMemedExamOrder(admin, {
+        medicalOrderId: medicalOrderId as string, doctorId: doctor.id, patientId, prescriptionId,
+        issuanceState, providerReportedSigned, patientDeliveryEligible, fullDocumentUrl,
+        digitalLinkUrl, digitalUnlockCode, qrCodeContent, examItems: structuredExamItems,
+        diagnosis: typeof rx.diagnosis === 'string' ? rx.diagnosis : null,
+      });
       return privateJsonOk({
-        status: winner.status, prescriptionId, duplicate: true,
+        status: issuanceState, issuanceState, providerReportedSigned, patientDeliveryEligible,
+        hasExamOrder,
+        prescriptionId, duplicate: true,
         digitalLinkUrl, fullDocumentUrl, digitalUnlockCode,
       });
     }
     if (insertError) throw insertError;
+    if (linkedCertificate) {
+      const { error: linkError } = await (admin as unknown as SupabaseClient)
+        .from('medical_certificates')
+        .update({ memed_prescription_id: prescriptionId, memed_issuance_status: issuanceState,
+          memed_provider_reported_signed: providerReportedSigned, memed_delivery_eligible: patientDeliveryEligible,
+          updated_at: new Date().toISOString() })
+        .eq('id', certificateId as string).eq('doctor_id', doctor.id).eq('patient_id', patientId);
+      if (linkError) throw linkError;
+    }
+    if (linkedMedicalOrder) await reconcileMemedExamOrder(admin, {
+      medicalOrderId: medicalOrderId as string, doctorId: doctor.id, patientId,
+      prescriptionId, issuanceState, providerReportedSigned, patientDeliveryEligible,
+      fullDocumentUrl, digitalLinkUrl, digitalUnlockCode, qrCodeContent,
+      examItems: structuredExamItems, diagnosis: typeof rx.diagnosis === 'string' ? rx.diagnosis : null,
+    });
     return privateJsonOk({
-      status: 'recorded_pending_signature_and_delivery',
+      status: issuanceState,
+      issuanceState, providerReportedSigned, patientDeliveryEligible,
+      hasExamOrder,
       prescriptionId,
       digitalLinkUrl,
       fullDocumentUrl,

@@ -10,6 +10,7 @@ vi.mock('@autamedica/shared', () => ({
 
 import {
   extractMemedAtestadoDocuments,
+  extractMemedExamOrderItems,
   MemedService,
   resolveMemedAllowedSignatureProviders,
 } from './memed.service';
@@ -27,7 +28,7 @@ describe('MemedService', () => {
   it('preserves Memed structured atestado classification', () => {
     expect(extractMemedAtestadoDocuments({
       medicamentos: [
-        { tipo: 'custom', custom_categoria: 'atestado', nome: 'Atestado de afastamento', texto: 'Texto do médico' },
+        { tipo: 'custom', custom_categoria: 'atestado', nome: 'Atestado de afastamento', texto: 'Texto do médico', posologia: 'Afastamento: 2 dias', sanitized_posology: 'Afastamento por dois dias' },
         { tipo: 'medicamento', nome: 'Medicamento' },
       ],
     })).toEqual([{
@@ -35,7 +36,13 @@ describe('MemedService', () => {
       custom_categoria: 'atestado',
       nome: 'Atestado de afastamento',
       texto: 'Texto do médico',
+      posologia: 'Afastamento: 2 dias',
+      sanitized_posology: 'Afastamento por dois dias',
     }]);
+  });
+  it('preserves the provider exam instructions and catalog codes', () => {
+    expect(extractMemedExamOrderItems({ medicamentos: [{ tipo: 'exame', nome: 'Hemograma', indicacoes: 'Jejum de 8 horas', codigo_tuss: '40304361' }] }))
+      .toEqual([{ nome: 'Hemograma', indicacoes: 'Jejum de 8 horas', codigo_tuss: '40304361' }]);
   });
   const originalEnv = process.env;
 

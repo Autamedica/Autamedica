@@ -93,6 +93,23 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   try {
     const body = await request.json();
+    if (body && typeof body === 'object' && (body as Record<string, unknown>).provider === 'memed'
+        && (body as Record<string, unknown>).document_type === 'exam_order') {
+      const input = z.object({ patient_id: z.string().uuid(), provider: z.literal('memed'), document_type: z.literal('exam_order') }).safeParse(body);
+      if (!input.success) return badRequest(input.error.message);
+      const admin = createAstroAdminClient(locals?.runtime?.env);
+      const hasAccess = await doctorHasPatientAccess(admin, context.doctorId, input.data.patient_id);
+      if (!hasAccess) return forbidden('forbidden_patient_access');
+      const { data: created, error } = await admin.from('medical_orders').insert({
+        doctor_id: context.doctorId,
+        patient_id: input.data.patient_id,
+        study_type: 'other',
+        practices: [],
+        status: 'draft',
+      }).select().single();
+      if (error) throw error;
+      return jsonOk(created, 201);
+    }
     const result = MedicalOrderCreateSchema.safeParse(body);
     if (!result.success) return badRequest(result.error.message);
 

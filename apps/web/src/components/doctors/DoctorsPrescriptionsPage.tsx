@@ -722,7 +722,7 @@ export function DoctorsPrescriptionsPage() {
                 role="status"
                 className="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
               >
-                Emissão oficial BR requer integração Memed ICP-Brasil ativa no ambiente.
+                Emissão oficial BR indisponível no momento.
               </span>
             )}
             {!certificateCountry && (
@@ -1258,17 +1258,17 @@ export function DoctorsPrescriptionsPage() {
                           : undefined;
                       const isBrCert = certificateCountry === "BR" || doctorCountry === "BR";
                       const typeLabel = isMemedAtestado
-                        ? "Atestado Memed · ICP-Brasil"
+                        ? "Atestado digital · ICP-Brasil"
                         : cert.certificate_type === "otro" && isBrCert
                           ? "Atestado Médico"
                           : CERT_TYPE_LABELS[cert.certificate_type] ||
                             (isBrCert ? "Atestado Médico" : "Certificado Médico");
                       const statusLabel = isMemedAtestado
-                        ? cert.signature_verified
-                          ? "Assinatura verificada"
-                          : cert.provider_reported_signed
-                            ? "Assinado na Memed (não verificado localmente)"
-                            : "Registrado na Memed"
+                        ? cert.status === 'patient_delivery_enabled'
+                          ? "Assinado e disponível para entrega"
+                          : cert.status === 'provider_signed'
+                            ? "Assinatura confirmada; entrega pendente"
+                            : "Registrado; assinatura e entrega pendentes"
                         : cert.status === "signed"
                           ? "Registrado (firma sin comprobar)"
                           : cert.status === "draft"
@@ -1296,7 +1296,7 @@ export function DoctorsPrescriptionsPage() {
 
                               <h3 className="text-base font-semibold text-neutral-900">
                                 {isMemedAtestado
-                                  ? "Atestado médico digital (Memed)"
+                                  ? "Atestado médico digital"
                                   : Number(cert.rest_hours ?? 0) > 0
                                     ? `${cert.rest_hours} horas de dispensa médica`
                                     : cert.days_of_rest > 0
@@ -1348,9 +1348,9 @@ export function DoctorsPrescriptionsPage() {
                               <div className="mt-2 flex items-center gap-2 text-[11px] text-neutral-400">
                                 <Clock className="h-3 w-3" />
                                 <span>{formatDateTime(cert.created_at, dateLocale)}</span>
-                                {(isMemedAtestado || cert.status === "signed") && cert.cuir && (
+                                {!isMemedAtestado && cert.status === "signed" && cert.cuir && (
                                   <span className="font-mono text-[10px] text-am-primary-600 font-semibold bg-am-primary-50 px-2 py-0.5 rounded border border-am-primary-100">
-                                    {isMemedAtestado ? `Memed ID: ${cert.cuir}` : `Ref.: ${cert.cuir}`}
+                                    {`Ref.: ${cert.cuir}`}
                                   </span>
                                 )}
                               </div>
@@ -1377,7 +1377,7 @@ export function DoctorsPrescriptionsPage() {
                                   className="inline-flex items-center gap-1.5 rounded-lg bg-am-primary-700 px-3 py-2 text-xs font-medium text-white transition hover:bg-am-primary-800 shadow-sm"
                                   title={
                                     isMemedAtestado
-                                      ? "Abrir documento oficial emitido na Memed"
+                                      ? "Abrir documento digital emitido"
                                       : cert.status === "draft"
                                         ? "Descargar PDF privado sin firma"
                                         : "Descargar PDF firmado verificado"
@@ -1385,7 +1385,7 @@ export function DoctorsPrescriptionsPage() {
                                 >
                                   <Download className="h-3.5 w-3.5" />
                                   {isMemedAtestado
-                                    ? "Abrir PDF Memed"
+                                    ? "Abrir PDF do atestado"
                                     : cert.status === "draft"
                                       ? isBrCert
                                         ? "Baixar rascunho"

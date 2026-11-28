@@ -106,8 +106,11 @@ describe("Web BR certificate Memed handoff", () => {
     });
     expect(confirmation).toEqual({
       prescriptionId: "memed-doc-98765",
-      deliveryUrl: "https://memed.com.br/doc/98765",
-      accessCode: "ABCD-1234",
+      issuanceState: 'recorded_pending_signature_and_delivery',
+      providerReportedSigned: false,
+      patientDeliveryEligible: false,
+      deliveryUrl: null,
+      accessCode: null,
     });
     // Internal draft object remains untouched as draft (never falsely signed locally)
     expect(draft.status).toBe("draft");
@@ -130,6 +133,21 @@ describe("Web BR certificate Memed handoff", () => {
     ).rejects.toThrow("memed_sync_failed");
   });
 
+  it.each([
+    [{ providerReportedSigned: false, patientDeliveryEligible: false }, 'recorded_pending_signature_and_delivery', null],
+    [{ providerReportedSigned: true, patientDeliveryEligible: false }, 'provider_signed', null],
+    [{ providerReportedSigned: true, patientDeliveryEligible: true, fullDocumentUrl: 'https://memed.com.br/final.pdf', digitalUnlockCode: '1234' }, 'patient_delivery_enabled', 'https://memed.com.br/final.pdf'],
+  ])('models signature and delivery independently from HTTP success', async (data, expectedState, expectedUrl) => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ success: true, data }), { status: 200 }));
+    const confirmation = await syncWebBrCertificateMemedEvent(fetchMock, {
+      action: 'issued', patientId: PATIENT_ID, prescriptionId: 'rx-state', certificateId: 'draft-uuid',
+    });
+    expect(confirmation.issuanceState).toBe(expectedState);
+    expect(confirmation.deliveryUrl).toBe(expectedUrl);
+    expect(confirmation.accessCode).toBe(expectedUrl ? '1234' : null);
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({ certificateId: 'draft-uuid' });
+  });
+
   it("wires CertificateCreateModal BR draft view to MemedPrescriptionWidget while keeping AR issuance flow intact", () => {
     const modalSource = readFileSync(
       resolve(__dirname, "../../../components/doctors/medical/CertificateCreateModal.tsx"),
@@ -137,7 +155,7 @@ describe("Web BR certificate Memed handoff", () => {
     );
 
     expect(modalSource).toContain("MemedPrescriptionWidget");
-    expect(modalSource).toContain("Assinar e emitir via Memed");
+    expect(modalSource).toContain("Assinar e emitir digitalmente");
     expect(modalSource).toContain("Visualizar rascunho com marca d&apos;água");
     expect(modalSource).toContain("syncWebBrCertificateMemedEvent");
     // AR flow still uses /issue review & confirmation
@@ -205,7 +223,7 @@ describe("Web BR certificate Memed handoff", () => {
       id: "memed:memed-atestado-1",
       source: "memed",
       memed_id: "memed-atestado-1",
-      status: "provider_reported_signed",
+      status: "patient_delivery_enabled",
       provider_reported_signed: true,
       signature_verified: false,
       signed_pdf_url: "https://receita.memed.com.br/pdf/memed-atestado-1",
@@ -214,7 +232,7 @@ describe("Web BR certificate Memed handoff", () => {
     });
     expect(projected[1]).toMatchObject({
       id: "memed:memed-unsafe-url",
-      status: "provider_verified",
+      status: "recorded_pending_signature_and_delivery",
       signed_pdf_url: null,
     });
 
@@ -227,6 +245,21 @@ describe("Web BR certificate Memed handoff", () => {
       "draft-1",
       "memed:memed-unsafe-url",
     ]);
+  });
+
+  it('projects the linked draft as the same history record and keeps provider IDs separate from CUIR', () => {
+    const [item] = projectMemedAtestadosToCertificateHistory([{
+      id: 'memed-row', doctor_id: 'doc-1', patient_id: PATIENT_ID, memed_id: 'external-123',
+      status: 'verified_at_provider', created_at: '2026-11-28T14:20:00Z',
+      provider_data: { document_type: 'atestado', provider_reported_signed: false },
+      digital_link_data: { pdf_url: 'https://receita.memed.com.br/doc/1', unlock_code: 'secret' },
+      linked_certificate: { id: 'certificate-1', cuir: 'BR-CERT-1', certificate_type: 'reposo_laboral',
+        days_of_rest: 3, rest_hours: 0, start_date: '2026-11-29', end_date: '2026-12-01',
+        diagnosis: 'Diagnóstico', hide_diagnosis: true, observations: 'Observação' },
+    }], { [PATIENT_ID]: { fullName: 'Paciente', dni: '' } });
+    expect(item).toMatchObject({ id: 'certificate-1', memed_id: 'external-123', cuir: 'BR-CERT-1',
+      days_of_rest: 3, start_date: '2026-11-29', end_date: '2026-12-01',
+      status: 'recorded_pending_signature_and_delivery', signed_pdf_url: null, memed_unlock_code: null });
   });
 
   it("keeps AR CertificateCreateModal open for electronic signing and blocks BR native fallback regressions", () => {

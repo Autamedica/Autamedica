@@ -173,6 +173,7 @@ export function openMemedPatient(
   patient: MemedPatient,
   isCurrent: () => boolean,
   configuredSignatureProviders?: readonly string[],
+  certificateDraft?: Record<string, unknown> | null,
 ): Promise<void> {
   const task = opening.then(async () => {
     const current = () => !sessionInvalidated && isCurrent();
@@ -205,8 +206,42 @@ export function openMemedPatient(
       await hub.command.send(MODULE_NAME, 'setFeatureToggle', requiredFeatureToggles);
     }
     if (!current()) return;
-    await hub.command.send(MODULE_NAME, 'setPaciente', { ...patient });
+    const diagnosis = certificateDraft?.hideDiagnosis === true ? ''
+      : typeof certificateDraft?.diagnosis === 'string' ? certificateDraft.diagnosis.trim() : '';
+    const clinicalHistory = diagnosis ? `Diagnóstico registrado no rascunho: ${diagnosis}`.slice(0, 2000) : '';
+    await hub.command.send(MODULE_NAME, 'setPaciente', {
+      ...patient,
+      ...(clinicalHistory ? { historia_clinica: clinicalHistory } : {}),
+    });
     if (!current()) return;
+    if (certificateDraft) {
+      // MdHub's addItem command accepts free-text items with nome/descricao/posologia.
+      // Keep diagnosis in the physician-reviewed signed content; CID is supplied
+      // by the backend only when the patient requested its disclosure.
+      const lines = [
+        typeof certificateDraft.daysOfRest === 'number' && certificateDraft.daysOfRest > 0
+          ? `Afastamento: ${certificateDraft.daysOfRest} dia(s)` : null,
+        typeof certificateDraft.restHours === 'number' && certificateDraft.restHours > 0
+          ? `Afastamento: ${certificateDraft.restHours} hora(s)` : null,
+        typeof certificateDraft.startDate === 'string' ? `Início: ${certificateDraft.startDate}` : null,
+        typeof certificateDraft.endDate === 'string' ? `Fim: ${certificateDraft.endDate}` : null,
+        typeof certificateDraft.cid10Code === 'string' && certificateDraft.cid10Code.trim()
+          ? `CID-10 solicitado pelo paciente: ${certificateDraft.cid10Code.trim()}` : null,
+        typeof certificateDraft.treatment === 'string' && certificateDraft.treatment.trim()
+          ? `Tratamento: ${certificateDraft.treatment.trim()}` : null,
+        typeof certificateDraft.observations === 'string' && certificateDraft.observations.trim()
+          ? `Observações: ${certificateDraft.observations.trim()}` : null,
+      ].filter((line): line is string => Boolean(line)).join('\n').slice(0, 4000);
+      if (lines) {
+        await hub.command.send(MODULE_NAME, 'addItem', {
+          id: null,
+          nome: 'Atestado médico',
+          descricao: typeof certificateDraft.certificateType === 'string' ? certificateDraft.certificateType : 'Atestado médico',
+          posologia: lines,
+        });
+      }
+      if (!current()) return;
+    }
     await hub.module.show(MODULE_NAME);
     if (!current()) await hub.module.hide?.(MODULE_NAME);
   });

@@ -6,10 +6,13 @@
 
 import { useEffect, useState } from "react";
 import { X, FileText, Save, Loader2, Plus, Trash2, ShieldAlert } from "lucide-react";
+import { MemedPrescriptionWidget } from "@/components/doctors/medical/MemedPrescriptionWidget";
+import { syncWebBrCertificateMemedEvent } from "@/lib/doctors/services/certificate-memed-handoff";
 import type { MedicalOrder, UUID, MedicalOrderStudyType, MedicalOrderPractice, MedicalOrderStatus } from "@/types/medical";
 
 interface MedicalOrderCreateModalProps {
   patientId?: UUID;
+  countryCode?: "AR" | "BR";
   onClose: () => void;
   onSaved: () => void;
   addMedicalOrder: (
@@ -25,6 +28,7 @@ interface MedicalOrderCreateModalProps {
 
 export function MedicalOrderCreateModal({
   patientId,
+  countryCode = "AR",
   onClose,
   onSaved,
   addMedicalOrder,
@@ -47,6 +51,8 @@ export function MedicalOrderCreateModal({
   
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [memedOrderId, setMemedOrderId] = useState<string | null>(null);
+  const [showExamWidget, setShowExamWidget] = useState(false);
 
   // Focus modal trap
   useEffect(() => {
@@ -73,6 +79,26 @@ export function MedicalOrderCreateModal({
 
   const handleRemovePractice = (index: number) => {
     setPractices(practices.filter((_, i) => i !== index));
+  };
+
+  const launchBrazilExamOrder = async () => {
+    if (!patientId) { setErrorMessage("Seleccione un paciente antes de emitir la solicitud."); return; }
+    setSubmitting(true);
+    setErrorMessage(null);
+    try {
+      const response = await fetch("/api/doctors/medical-orders", {
+        method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ patient_id: patientId, provider: "memed", document_type: "exam_order" }),
+      });
+      const envelope = await response.json();
+      if (!response.ok || envelope.success !== true || typeof envelope.data?.id !== "string") {
+        throw new Error(envelope.error?.message || "No se pudo iniciar el pedido digital.");
+      }
+      setMemedOrderId(envelope.data.id);
+      setShowExamWidget(true);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "No se pudo iniciar el pedido digital.");
+    } finally { setSubmitting(false); }
   };
 
   const handleSubmit = async (shouldIssueDirectly: boolean) => {
@@ -125,6 +151,7 @@ export function MedicalOrderCreateModal({
   };
 
   return (
+    <>
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-300">
       <div 
         className="w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh] border border-slate-100"
@@ -153,6 +180,18 @@ export function MedicalOrderCreateModal({
           </button>
         </div>
 
+        {countryCode === "BR" && !isEditing ? (
+          <div className="space-y-4 p-6">
+            <p className="text-sm text-slate-600">Selecione os exames e informe as indicações clínicas no módulo digital integrado. O pedido emitido será vinculado ao prontuário.</p>
+            {errorMessage && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{errorMessage}</p>}
+            <button type="button" onClick={() => void launchBrazilExamOrder()} disabled={submitting}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-am-doctor-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
+              Abrir catálogo de exames
+            </button>
+            <button type="button" onClick={onClose} className="w-full py-2 text-sm text-slate-600">Cancelar</button>
+          </div>
+        ) : <>
         {/* Content Form */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 scrollbar-thin scrollbar-thumb-slate-200">
           
@@ -302,7 +341,29 @@ export function MedicalOrderCreateModal({
             )}
           </button>
         </div>
+        </>}
       </div>
     </div>
+    {showExamWidget && memedOrderId && patientId && (
+      <MemedPrescriptionWidget
+        patientId={patientId}
+        onPrescriptionSaved={async (prescriptionId) => {
+          const confirmation = await syncWebBrCertificateMemedEvent(fetch, {
+            action: "issued", patientId, prescriptionId, medicalOrderId: memedOrderId,
+          });
+          if (confirmation.providerReportedSigned) { onSaved(); onClose(); }
+        }}
+        onPrescriptionDeleted={async (prescriptionId) => {
+          await syncWebBrCertificateMemedEvent(fetch, {
+            action: "deleted", patientId, prescriptionId, medicalOrderId: memedOrderId,
+          });
+        }}
+        onClose={async () => {
+          if (memedOrderId) await fetch(`/api/doctors/medical-orders/${encodeURIComponent(memedOrderId)}`, { method: "DELETE", credentials: "include" }).catch(() => undefined);
+          setShowExamWidget(false); setMemedOrderId(null);
+        }}
+      />
+    )}
+    </>
   );
 }

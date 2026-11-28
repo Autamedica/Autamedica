@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), admin: vi.fn(), patient: vi.fn(),
-  token: vi.fn(), prescription: vi.fn(), digitalLink: vi.fn(), pdfUrl: vi.fn(), dispatchEncounter: vi.fn(), coreInsert: vi.fn(), memedInsert: vi.fn(), memedUpdate: vi.fn() }));
+  token: vi.fn(), prescription: vi.fn(), digitalLink: vi.fn(), pdfUrl: vi.fn(), dispatchEncounter: vi.fn(), coreInsert: vi.fn(), memedInsert: vi.fn(), memedUpdate: vi.fn(), certificateUpdates: [] as Record<string, unknown>[], medicalOrderUpdates: [] as Record<string, unknown>[], studyInserts: [] as Record<string, unknown>[][] }));
 vi.mock('@/lib/api-auth', () => ({ DOCTOR_ROLES: ['doctor'], withAuthRole: mocks.auth,
   isAuthed: (result: unknown) => !(result instanceof Response) }));
 vi.mock('@/lib/supabase', () => ({ createAstroAdminClient: mocks.admin }));
@@ -27,13 +27,13 @@ const doctor = { id: 'doctor', active: true, license_type: 'CRM', license_number
 let rx: Record<string, unknown>;
 let existing: unknown;
 let existingMemed: unknown;
-function context(prescriptionId = 'rx-test', enabled = 'true', requestId?: string): Parameters<typeof POST>[0] {
+function context(prescriptionId = 'rx-test', enabled = 'true', requestId?: string, certificateId?: string, medicalOrderId?: string): Parameters<typeof POST>[0] {
   return { request: new Request('https://www.autamedica.com/api/doctors/prescriptions/memed-event', {
-    method: 'POST', body: JSON.stringify({ action: 'issued', patientId, prescriptionId, ...(requestId ? { requestId } : {}) }),
+    method: 'POST', body: JSON.stringify({ action: 'issued', patientId, prescriptionId, ...(requestId ? { requestId } : {}), ...(certificateId ? { certificateId } : {}), ...(medicalOrderId ? { medicalOrderId } : {}) }),
   }), locals: { runtime: { env: { MEMED_RX_ENABLED: enabled, MEMED_PILOT_DOCTOR_ID: 'doctor' } } } } as unknown as Parameters<typeof POST>[0];
 }
 beforeEach(() => {
-  vi.clearAllMocks(); existing = null; existingMemed = null;
+  vi.clearAllMocks(); existing = null; existingMemed = null; mocks.certificateUpdates = []; mocks.medicalOrderUpdates = []; mocks.studyInserts = [];
   mocks.digitalLink.mockResolvedValue({});
   mocks.pdfUrl.mockResolvedValue({});
   mocks.dispatchEncounter.mockResolvedValue(undefined);
@@ -52,6 +52,34 @@ beforeEach(() => {
       doctor_licenses: [{ license_number: '9236', uf_brazil: 'RS', cfm_evidence_path: 'ci/doctor/evidence.pdf', cfm_review_notes: 'Synthetic CI review evidence', cfm_reviewed_by: '00000000-0000-4000-8000-000000000001', cfm_reviewed_at: '2026-11-12T00:00:00Z', cfm_last_checked_at: '2026-11-12T00:00:00Z' }] };
     const updateQuery = { error: null, eq: vi.fn() };
     updateQuery.eq.mockReturnValue(updateQuery);
+    if (table === 'medical_certificates') {
+      const certificate = { id: 'certificate-id', doctor_id: doctor.id, patient_id: patientId,
+        status: 'draft', country_code: 'BR', memed_prescription_id: null };
+      const selectQuery = { select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn(async () => ({ data: certificate, error: null })) };
+      selectQuery.select.mockReturnValue(selectQuery); selectQuery.eq.mockReturnValue(selectQuery);
+      return { ...selectQuery, update: vi.fn((payload: Record<string, unknown>) => {
+        mocks.certificateUpdates.push(payload);
+        const q = { eq: vi.fn(), then: (resolve: (value: { error: null }) => unknown) => resolve({ error: null }) };
+        q.eq.mockReturnValue(q);
+        return q;
+      }) };
+    }
+    if (table === 'medical_orders') {
+      const order = { id: 'order-id', doctor_id: doctor.id, patient_id: patientId, status: 'draft',
+        memed_prescription_id: null, appointment_id: null, study_type: 'laboratory', diagnosis: null };
+      const selectQuery = { select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn(async () => ({ data: order, error: null })) };
+      selectQuery.select.mockReturnValue(selectQuery); selectQuery.eq.mockReturnValue(selectQuery);
+      return { ...selectQuery, update: vi.fn((payload: Record<string, unknown>) => {
+        mocks.medicalOrderUpdates.push(payload);
+        const q = { eq: vi.fn(), then: (resolve: (value: { error: null }) => unknown) => resolve({ error: null }) };
+        q.eq.mockReturnValue(q); return q;
+      }) };
+    }
+    if (table === 'diagnostic_studies') {
+      const q = { select: vi.fn(), eq: vi.fn(), then: (resolve: (value: { data: never[]; error: null }) => unknown) => resolve({ data: [], error: null }) };
+      q.select.mockReturnValue(q); q.eq.mockReturnValue(q);
+      return { ...q, insert: vi.fn(async (payload: Record<string, unknown>[]) => { mocks.studyInserts.push(payload); return { error: null }; }), update: vi.fn(() => updateQuery) };
+    }
     const chain = { select: vi.fn(), eq: vi.fn(), limit: vi.fn(), or: vi.fn(),
       insert: table === 'memed_prescriptions' ? mocks.memedInsert : mocks.coreInsert,
       update: vi.fn((payload: unknown) => { mocks.memedUpdate(payload); return updateQuery; }),
@@ -135,6 +163,32 @@ describe('Memed event persistence boundary', () => {
         delivery_status: 'provider_signed_pdf_available',
       },
     });
+  });
+  it('links the verified provider atestado to the existing internal draft without marking local signature verification', async () => {
+    const certificateId = '22222222-2222-4222-8222-222222222222';
+    rx = { id: 'rx-test', medicos: { cpf: doctor.cpf, crm: '9236', uf: 'RS' },
+      paciente: { external_id: `autamedica-${patientId}`, cpf: doctor.cpf },
+      medicamentos: [{ tipo: 'custom', custom_categoria: 'atestado', nome: 'Atestado', posologia: 'Afastamento de 2 dias' }], signed: 1 };
+    mocks.pdfUrl.mockResolvedValue({ data: { attributes: { url: 'https://documentos.memed.com.br/rx-test.pdf' } } });
+    const response = await POST(context('rx-test', 'true', undefined, certificateId));
+    expect(response.status).toBe(200);
+    expect(mocks.certificateUpdates[0]).toMatchObject({ memed_prescription_id: 'rx-test',
+      memed_issuance_status: 'patient_delivery_enabled', memed_provider_reported_signed: true,
+      memed_delivery_eligible: true });
+    expect(mocks.certificateUpdates[0]).not.toHaveProperty('pdf_signature_verified', true);
+  });
+  it('reconciles a signed structured exam order and its indicacoes with medical_orders and diagnostic_studies', async () => {
+    const medicalOrderId = '33333333-3333-4333-8333-333333333333';
+    rx = { id: 'rx-test', medicos: { cpf: doctor.cpf, crm: '9236', uf: 'RS' },
+      paciente: { external_id: `autamedica-${patientId}`, cpf: doctor.cpf },
+      medicamentos: [{ tipo: 'exame', id: 'exam-1', nome: 'Hemograma', indicacoes: 'Jejum de 8 horas', codigo_tuss: '40304361' }], signed: 1 };
+    mocks.pdfUrl.mockResolvedValue({ data: { attributes: { url: 'https://documentos.memed.com.br/rx-test.pdf' } } });
+    const response = await POST(context('rx-test', 'true', undefined, undefined, medicalOrderId));
+    expect(response.status).toBe(200);
+    expect(mocks.medicalOrderUpdates[0]).toMatchObject({ memed_prescription_id: 'rx-test',
+      memed_issuance_status: 'patient_delivery_enabled', practices: [{ name: 'Hemograma', code: '40304361', indications: 'Jejum de 8 horas' }] });
+    expect(mocks.studyInserts[0]).toMatchObject([{ medical_order_id: medicalOrderId,
+      name: 'Hemograma', notes: 'Jejum de 8 horas', memed_item_key: 'exam-1' }]);
   });
 
   it('does not enable atestado delivery when the provider has not signed it', async () => {

@@ -34,7 +34,7 @@ const isValidIsoDate = (value: string): boolean => {
     && date.getTime() < Date.now();
 };
 
-async function handleMemedToken({ request, locals }: ApiContext, birthDateIso?: string, providedCpf?: string, patientId?: unknown, patientDemographics?: MemedPatientDemographicsInput, requestId?: string): Promise<Response> {
+async function handleMemedToken({ request, locals }: ApiContext, birthDateIso?: string, providedCpf?: string, patientId?: unknown, patientDemographics?: MemedPatientDemographicsInput, requestId?: string, certificateId?: string): Promise<Response> {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
   if (!isAuthed(auth)) return auth;
   // Allow Memed initialization in ready/pending_issuance; provider signing and
@@ -141,6 +141,30 @@ async function handleMemedToken({ request, locals }: ApiContext, birthDateIso?: 
       }
       await assertMemedDispatchEncounter(admin, doctor.id, patientId, requestId);
     }
+    let certificateDraft: Record<string, unknown> | null = null;
+    if (certificateId) {
+      const { data: draft, error: draftError } = await (admin as unknown as SupabaseClient)
+        .from('medical_certificates')
+        .select('id,doctor_id,patient_id,status,country_code,certificate_type,days_of_rest,rest_hours,start_date,end_date,diagnosis,hide_diagnosis,observations,treatment,cid10_code,cid_requested_by_patient')
+        .eq('id', certificateId)
+        .eq('doctor_id', doctor.id)
+        .eq('patient_id', patientId as string)
+        .maybeSingle();
+      if (draftError) return internalError('certificate_draft_lookup_failed');
+      if (!draft || draft.status !== 'draft' || draft.country_code !== 'BR') return forbidden('brazilian_certificate_draft_required');
+      certificateDraft = {
+        certificateType: draft.certificate_type,
+        daysOfRest: draft.days_of_rest,
+        restHours: draft.rest_hours,
+        startDate: draft.start_date,
+        endDate: draft.end_date,
+        diagnosis: draft.diagnosis,
+        hideDiagnosis: draft.hide_diagnosis,
+        observations: draft.observations,
+        treatment: draft.treatment,
+        cid10Code: draft.cid_requested_by_patient === true ? draft.cid10_code : null,
+      };
+    }
     const patient = await resolveMemedPatient(admin, doctor.id, patientId, patientDemographics);
 
     const envMap: Record<string, string | undefined> = {};
@@ -169,6 +193,7 @@ async function handleMemedToken({ request, locals }: ApiContext, birthDateIso?: 
 
     const response = jsonOk({
       patient,
+      certificateDraft,
       patientDemographicsMissing: !patient.data_nascimento || !patient.sexo,
       patientAddressMissing: !patient.endereco,
       token: tokenData.token,
@@ -238,6 +263,11 @@ export const POST: APIRoute = async (context) => {
   if (requestId !== undefined && (typeof requestId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId))) {
     return badRequest('invalid_encounter');
   }
+  const certificateId = body && typeof body === 'object' && 'certificateId' in body
+    ? (body as { certificateId?: unknown }).certificateId : undefined;
+  if (certificateId !== undefined && (typeof certificateId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(certificateId))) {
+    return badRequest('invalid_certificate');
+  }
   if ((patientBirthDate !== undefined || patientGender !== undefined)
       && (typeof patientBirthDate !== 'string' || !isValidIsoDate(patientBirthDate)
         || (patientGender !== 'male' && patientGender !== 'female'))) {
@@ -268,7 +298,7 @@ export const POST: APIRoute = async (context) => {
       : undefined;
   return handleMemedToken(context, birthDate as string | undefined, providedCpf as string | undefined,
     body && typeof body === 'object' && 'patientId' in body ? body.patientId : undefined, patientDemographics,
-    requestId as string | undefined);
+    requestId as string | undefined, certificateId as string | undefined);
 };
 
 

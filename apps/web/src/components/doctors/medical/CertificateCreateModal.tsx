@@ -38,7 +38,7 @@ interface CertificateCreateModalProps {
 export interface CreatedCertificate {
   id: string;
   patient_id: string;
-  cuir: string;
+  cuir: string | null;
   status: string;
   certificate_type: string;
   days_of_rest: number;
@@ -384,7 +384,11 @@ export function CertificateCreateModal({
                         className="rounded-lg border border-am-primary-500/40 bg-am-primary-950/40 p-3 space-y-2 text-xs text-slate-200"
                       >
                         <p className="font-semibold text-am-primary-200">
-                          Atestado digital confirmado via Memed (ID: {memedConfirmation.prescriptionId}).
+                          {memedConfirmation.issuanceState === 'patient_delivery_enabled'
+                            ? 'Atestado assinado e disponível para entrega ao paciente.'
+                            : memedConfirmation.issuanceState === 'provider_signed'
+                              ? 'Assinatura confirmada. O documento ainda não está disponível para entrega ao paciente.'
+                              : 'Documento registrado. Aguardando confirmação de assinatura e disponibilidade para entrega.'}
                         </p>
                         <p className="text-slate-300">
                           O rascunho interno permanece separado como referência de revisão.
@@ -396,14 +400,14 @@ export function CertificateCreateModal({
                             rel="noopener noreferrer"
                             className="inline-block font-semibold text-am-primary-300 underline"
                           >
-                            Abrir documento emitido na Memed
+                            Abrir documento emitido
                           </a>
                         )}
                       </div>
                     ) : (
                       <>
                         <p className="text-xs text-slate-300 leading-relaxed">
-                          Para emitir o atestado oficial com assinatura qualificada ICP-Brasil (CFM), conclua a emissão diretamente na Memed. Este rascunho permanece como rascunho até a confirmação oficial.
+                          Para emitir o atestado oficial com assinatura qualificada ICP-Brasil (CFM), conclua a emissão pelo módulo digital integrado. Este rascunho permanece como rascunho até a confirmação oficial.
                         </p>
                         <button
                           type="button"
@@ -413,7 +417,7 @@ export function CertificateCreateModal({
                           }}
                           className="w-full rounded-xl bg-am-primary-600 px-4 py-3 text-sm font-semibold text-white hover:bg-am-primary-500 transition-colors"
                         >
-                          Assinar e emitir via Memed
+                          Assinar e emitir digitalmente
                         </button>
                       </>
                     )}
@@ -766,12 +770,14 @@ export function CertificateCreateModal({
       {showMemedWidget && successCert && countryCode === "BR" && (
         <MemedPrescriptionWidget
           patientId={successCert.patient_id}
+          certificateId={successCert.id}
           requestId={dispatchRequestId}
           onPrescriptionSaved={async (prescriptionId) => {
             const confirmation = await syncWebBrCertificateMemedEvent(fetch, {
               action: "issued",
               patientId: successCert.patient_id,
               prescriptionId,
+              certificateId: successCert.id,
               dispatchRequestId,
             });
             setMemedConfirmation(confirmation);
@@ -783,6 +789,7 @@ export function CertificateCreateModal({
               action: "deleted",
               patientId: successCert.patient_id,
               prescriptionId,
+              certificateId: successCert.id,
               dispatchRequestId,
             });
             setMemedConfirmation(null);

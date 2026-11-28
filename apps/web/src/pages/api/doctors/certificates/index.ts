@@ -135,7 +135,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
     const query = admin
       .from("medical_certificates")
-      .select('*')
+      .select('id,created_at,updated_at,doctor_id,patient_id,appointment_id,cuir,status,certificate_type,days_of_rest,rest_hours,start_date,end_date,diagnosis,hide_diagnosis,observations,qr_code_content,signed_pdf_url,country_code,cid10_code,cid_requested_by_patient,treatment,dispatch_request_id,signature_method,signature_hash,signature_verified_at,memed_prescription_id,memed_issuance_status,memed_provider_reported_signed,memed_delivery_eligible')
       .eq("doctor_id", context.doctorId);
 
     if (patientId) {
@@ -162,7 +162,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const shouldIncludeMemedAtestados =
       context.countryCode === "BR" &&
       !certType &&
-      (!status || status === "provider_reported_signed" || status === "provider_verified");
+      (!status || ['recorded_pending_signature_and_delivery', 'provider_signed', 'patient_delivery_enabled', 'provider_reported_signed', 'provider_verified'].includes(status));
 
     if (shouldIncludeMemedAtestados) {
       const memedQuery = admin
@@ -187,6 +187,20 @@ export const GET: APIRoute = async ({ request, locals }) => {
         });
       } else {
         memedAtestadoRows = ((memedRows ?? []) as MemedAtestadoRow[]).filter(isMemedAtestadoRow);
+        const memedIds = memedAtestadoRows.map((row) => row.memed_id);
+        if (memedIds.length) {
+          const { data: linkedDrafts, error: linkedDraftError } = await (admin as unknown as SupabaseClient)
+            .from('medical_certificates')
+            .select('id,doctor_id,patient_id,memed_prescription_id,cuir,certificate_type,days_of_rest,rest_hours,start_date,end_date,diagnosis,hide_diagnosis,observations,treatment,cid10_code,cid_requested_by_patient')
+            .eq('doctor_id', context.doctorId)
+            .in('memed_prescription_id', memedIds);
+          if (linkedDraftError) throw linkedDraftError;
+          const byMemedId = new Map((linkedDrafts ?? []).map((draft) => [draft.memed_prescription_id, draft]));
+          memedAtestadoRows = memedAtestadoRows.map((row) => {
+            const draft = byMemedId.get(row.memed_id);
+            return draft ? { ...row, linked_certificate: draft } : row;
+          });
+        }
       }
     }
 
@@ -256,7 +270,8 @@ export const GET: APIRoute = async ({ request, locals }) => {
       }
     }
 
-    const enriched = (certificates ?? []).map((cert) => ({
+    const linkedDraftIds = new Set(memedAtestadoRows.map((row) => row.linked_certificate?.id).filter(Boolean));
+    const enriched = (certificates ?? []).filter((cert) => !linkedDraftIds.has(cert.id)).map((cert) => ({
       ...cert,
       source: "internal" as const,
       patientName: patientMap[cert.patient_id]?.fullName ?? "Paciente",

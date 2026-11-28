@@ -2,11 +2,16 @@ export interface WebBrCertificateMemedEventInput {
   action: 'issued' | 'deleted';
   patientId: string;
   prescriptionId: string;
+  certificateId?: string;
+  medicalOrderId?: string;
   dispatchRequestId?: string;
 }
 
 export interface WebBrCertificateMemedConfirmation {
   prescriptionId: string;
+  issuanceState: 'recorded_pending_signature_and_delivery' | 'provider_signed' | 'patient_delivery_enabled';
+  providerReportedSigned: boolean;
+  patientDeliveryEligible: boolean;
   deliveryUrl: string | null;
   accessCode: string | null;
 }
@@ -21,6 +26,12 @@ export interface MemedAtestadoRow {
   digital_link_data?: unknown;
   pdf_signature_verified?: boolean | null;
   created_at: string;
+  linked_certificate?: {
+    id: string; cuir: string | null; certificate_type: string; days_of_rest: number;
+    rest_hours?: number | null; start_date: string; end_date: string | null;
+    diagnosis: string | null; hide_diagnosis: boolean; observations: string | null;
+    treatment?: string | null; cid10_code?: string | null; cid_requested_by_patient?: boolean;
+  } | null;
 }
 
 export interface ProjectedMemedAtestadoItem {
@@ -31,16 +42,16 @@ export interface ProjectedMemedAtestadoItem {
   patient_id: string;
   certificate_type: string;
   country_code: 'BR';
-  status: 'provider_reported_signed' | 'provider_verified';
+  status: 'recorded_pending_signature_and_delivery' | 'provider_signed' | 'patient_delivery_enabled';
   provider_reported_signed: boolean;
   signature_verified: boolean;
-  cuir: string;
+  cuir: string | null;
   days_of_rest: number;
   rest_hours: number;
   start_date: string;
-  end_date: null;
-  diagnosis: null;
-  hide_diagnosis: true;
+  end_date: string | null;
+  diagnosis: string | null;
+  hide_diagnosis: boolean;
   observations: string;
   signed_pdf_url: string | null;
   memed_unlock_code: string | null;
@@ -86,7 +97,7 @@ export function projectMemedAtestadosToCertificateHistory(
   return rows.filter(isMemedAtestadoRow).map((row) => {
     const providerData = asRecord(row.provider_data);
     const linkData = asRecord(row.digital_link_data);
-    const providerReportedSigned =
+  const providerReportedSigned =
       providerData.provider_reported_signed === true ||
       providerData.signature_status === 'provider_reported_signed';
     const pdfUrl =
@@ -104,33 +115,36 @@ export function projectMemedAtestadosToCertificateHistory(
         : typeof linkData.qr_code === 'string' && linkData.qr_code.trim()
           ? linkData.qr_code.trim()
           : null;
+    const draft = row.linked_certificate;
+    const patientDeliveryEligible = providerReportedSigned && Boolean(pdfUrl);
     const label =
       typeof providerData.medication_name === 'string' && providerData.medication_name.trim()
         ? providerData.medication_name.trim()
-        : 'Atestado médico Memed (ICP-Brasil)';
+        : 'Atestado médico digital (ICP-Brasil)';
 
     return {
-      id: `memed:${row.memed_id}`,
+      id: draft?.id ?? `memed:${row.memed_id}`,
       source: 'memed',
       memed_id: row.memed_id,
       doctor_id: row.doctor_id,
       patient_id: row.patient_id,
-      certificate_type: 'otro',
+      certificate_type: draft?.certificate_type ?? 'otro',
       country_code: 'BR',
-      status: providerReportedSigned ? 'provider_reported_signed' : 'provider_verified',
+      status: patientDeliveryEligible ? 'patient_delivery_enabled'
+        : providerReportedSigned ? 'provider_signed' : 'recorded_pending_signature_and_delivery',
       provider_reported_signed: providerReportedSigned,
       signature_verified: row.pdf_signature_verified === true,
-      cuir: row.memed_id,
-      days_of_rest: 0,
-      rest_hours: 0,
-      start_date: row.created_at.slice(0, 10),
-      end_date: null,
-      diagnosis: null,
-      hide_diagnosis: true,
-      observations: label,
-      signed_pdf_url: pdfUrl,
-      memed_unlock_code: unlockCode,
-      qr_code_content: qrCodeContent,
+      cuir: draft?.cuir ?? null,
+      days_of_rest: draft?.days_of_rest ?? 0,
+      rest_hours: draft?.rest_hours ?? 0,
+      start_date: draft?.start_date ?? '',
+      end_date: draft?.end_date ?? null,
+      diagnosis: draft?.diagnosis ?? null,
+      hide_diagnosis: draft?.hide_diagnosis ?? true,
+      observations: draft?.observations ?? label,
+      signed_pdf_url: patientDeliveryEligible ? pdfUrl : null,
+      memed_unlock_code: patientDeliveryEligible ? unlockCode : null,
+      qr_code_content: patientDeliveryEligible ? qrCodeContent : null,
       created_at: row.created_at,
       patientName: patientMap[row.patient_id]?.fullName ?? 'Paciente',
       patientDni: patientMap[row.patient_id]?.dni ?? '',
@@ -215,6 +229,8 @@ export async function syncWebBrCertificateMemedEvent(
       patientId: input.patientId,
       prescriptionId: input.prescriptionId,
       ...(input.dispatchRequestId ? { requestId: input.dispatchRequestId } : {}),
+      ...(input.certificateId ? { certificateId: input.certificateId } : {}),
+      ...(input.medicalOrderId ? { medicalOrderId: input.medicalOrderId } : {}),
     }),
   });
 
@@ -225,6 +241,9 @@ export async function syncWebBrCertificateMemedEvent(
       digitalLinkUrl?: string | null;
       fullDocumentUrl?: string | null;
       digitalUnlockCode?: string | null;
+      issuanceState?: WebBrCertificateMemedConfirmation['issuanceState'];
+      providerReportedSigned?: boolean;
+      patientDeliveryEligible?: boolean;
     };
   } | null;
 
@@ -234,9 +253,15 @@ export async function syncWebBrCertificateMemedEvent(
     );
   }
 
+  const providerReportedSigned = envelope.data?.providerReportedSigned === true;
+  const patientDeliveryEligible = envelope.data?.patientDeliveryEligible === true;
   return {
     prescriptionId: input.prescriptionId,
-    deliveryUrl: envelope.data?.fullDocumentUrl ?? envelope.data?.digitalLinkUrl ?? null,
-    accessCode: envelope.data?.digitalUnlockCode ?? null,
+    issuanceState: patientDeliveryEligible ? 'patient_delivery_enabled'
+      : providerReportedSigned ? 'provider_signed' : 'recorded_pending_signature_and_delivery',
+    providerReportedSigned,
+    patientDeliveryEligible,
+    deliveryUrl: patientDeliveryEligible ? envelope.data?.fullDocumentUrl ?? null : null,
+    accessCode: patientDeliveryEligible ? envelope.data?.digitalUnlockCode ?? null : null,
   };
 }

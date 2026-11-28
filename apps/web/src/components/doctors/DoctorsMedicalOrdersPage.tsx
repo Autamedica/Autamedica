@@ -91,14 +91,18 @@ function formatDateTime(date: string, locale: string): string {
   });
 }
 
-function getStatusBadge(status: MedicalOrderStatus) {
+function getStatusBadge(status: MedicalOrderStatus, issuanceState?: string | null) {
   const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.draft;
   const Icon = config.icon;
+  const label = issuanceState === 'patient_delivery_enabled' ? 'Assinado e disponível para entrega'
+    : issuanceState === 'provider_signed' ? 'Assinatura confirmada; entrega pendente'
+      : issuanceState === 'recorded_pending_signature_and_delivery' ? 'Registro pendente de assinatura e entrega'
+        : config.label;
 
   return (
     <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${config.className}`}>
       <Icon className="h-3 w-3" />
-      {config.label}
+      {label}
     </span>
   );
 }
@@ -282,6 +286,10 @@ export function DoctorsMedicalOrdersPage() {
             )}
 
             {!ordersLoading && orders.map((order) => (
+              (() => {
+                const providerOrder = order as MedicalOrder & { memed_prescription_id?: string | null; memed_issuance_status?: string | null; memed_unlock_code?: string | null };
+                const isProviderOrder = Boolean(providerOrder.memed_prescription_id);
+                return (
               <div
                 key={order.id}
                 className="rounded-xl border border-neutral-200 bg-white p-4 transition-all hover:border-neutral-300 hover:shadow-sm sm:p-5"
@@ -292,11 +300,12 @@ export function DoctorsMedicalOrdersPage() {
                       <h3 className="truncate text-base font-semibold text-neutral-900">
                         {STUDY_TYPE_LABELS[order.study_type]}
                       </h3>
-                      {getStatusBadge(order.status)}
+                      {getStatusBadge(order.status, providerOrder.memed_issuance_status)}
                     </div>
                     <p className="text-sm text-neutral-700">
-                      {order.practices.map((practice) => practice.name).join(", ")}
+                      {order.practices.map((practice) => practice.name).join(", ") || (isProviderOrder ? 'Pedido de exames digital' : '')}
                     </p>
+                    {isProviderOrder && providerOrder.memed_unlock_code && <p className="mt-1 text-xs text-neutral-600">Código de acesso: <strong>{providerOrder.memed_unlock_code}</strong></p>}
                     {order.diagnosis && (
                       <p className="mt-1 text-sm text-neutral-500">
                         <span className="font-medium">Dx:</span> {order.diagnosis}
@@ -309,7 +318,7 @@ export function DoctorsMedicalOrdersPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    {order.status === "draft" ? (
+                    {order.status === "draft" && !isProviderOrder ? (
                       <button
                         type="button"
                         onClick={async () => {
@@ -335,6 +344,8 @@ export function DoctorsMedicalOrdersPage() {
                   </div>
                 </div>
               </div>
+                );
+              })()
             ))}
           </div>
         )}
@@ -343,6 +354,7 @@ export function DoctorsMedicalOrdersPage() {
       {showCreateModal && selectedPatientId && (
         <MedicalOrderCreateModal
           patientId={selectedPatientId as UUID}
+          countryCode={doctorCountry === "BR" ? "BR" : "AR"}
           onClose={() => setShowCreateModal(false)}
           onSaved={handleSaved}
           addMedicalOrder={addMedicalOrder}
