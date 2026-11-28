@@ -110,6 +110,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
     const candidateGuestToken = queryToken || bearerToken
 
     let isAuthorized = false
+    let isGuestTokenAuthorized = false
 
     // b) Si es petición de kiosco/invitado: validar token de acceso criptográfico
     if (candidateGuestToken) {
@@ -119,6 +120,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
         if (guestPayload?.callId === requestRecord.id &&
           guestPayload.roomId === requestRecord.cloudflare_room_id) {
           isAuthorized = true
+          isGuestTokenAuthorized = true
         }
       }
     }
@@ -255,7 +257,9 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
           .gte('created_at', startedAt)
           .order('created_at', { ascending: false }),
       ])
-      const tokenSuffix = candidateGuestToken ? `?token=${encodeURIComponent(candidateGuestToken)}` : ''
+      const tokenSuffix = isGuestTokenAuthorized && candidateGuestToken
+        ? `?token=${encodeURIComponent(candidateGuestToken)}`
+        : ''
       for (const row of memedRows ?? []) {
         if (row.status === 'deleted' || !isMemedGuestDeliveryEligible(row) || !findMemedDocumentUrl(row.digital_link_data)) continue
         const provider = row.provider_data && typeof row.provider_data === 'object' ? row.provider_data as Record<string, unknown> : {}
@@ -274,7 +278,14 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
         if (row.status !== 'active' || (row.signature_method !== 'ac_external' && !isArgentineElectronic)) continue
         const clinical = row.clinical_data && typeof row.clinical_data === 'object' ? row.clinical_data as Record<string, unknown> : {}
         const items = Array.isArray(clinical.items) ? clinical.items as Array<Record<string, unknown>> : []
-        const title = String(clinical.medication_name ?? items[0]?.commercialName ?? items[0]?.genericName ?? 'Receta médica')
+        const title = String(
+          clinical.medication_name
+          ?? items[0]?.commercial_name
+          ?? items[0]?.commercialName
+          ?? items[0]?.generic_name
+          ?? items[0]?.genericName
+          ?? 'Receta médica',
+        )
         documents.push({
           id: `core-${row.id}`, kind: 'core', title,
           provider: row.vendor_name === 'memed' ? 'Memed BR' : 'RCTA / Core AR',
@@ -284,9 +295,10 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
       }
       for (const row of certificates ?? []) {
         if (row.status !== 'signed') continue
+        const isBrRequest = requestRecord.care_country === 'BR'
         documents.push({
           id: `certificate-${row.id}`, kind: 'certificate',
-          title: row.certificate_type === 'reposo_laboral' ? 'Atestado médico' : 'Certificado médico',
+          title: isBrRequest ? 'Atestado médico' : 'Certificado médico',
           provider: 'AutaMedica', createdAt: row.created_at, status: row.status,
           verificationCode: row.cuir,
           downloadUrl: `/api/pharmacy/dispatch/${encodeURIComponent(id)}/documents/certificate-${encodeURIComponent(row.id)}${tokenSuffix}`,

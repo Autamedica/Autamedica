@@ -830,14 +830,10 @@ function DoctorCallContent({ roomId }: { roomId: string }) {
             })
           }}
           onClose={() => setShowMemedWidget(false)}
-          onFallbackToNativePrescription={() => {
-            setShowMemedWidget(false)
-            setShowPrescriptionModal(true)
-          }}
         />
       )}
 
-      {showPrescriptionModal && context?.patient?.id &&
+      {showPrescriptionModal && !isBrazilianDoctor && context?.patient?.id &&
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(context.patient.id) && (
         <PrescriptionCreateModal
           patientId={context.patient.id as UUID}

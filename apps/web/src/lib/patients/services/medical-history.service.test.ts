@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPatientCertificateDownloadable } from "./medical-history.service";
+import { buildMedicationName, isPatientCertificateDownloadable } from "./medical-history.service";
 
 const validCertificate = {
   status: "signed",
@@ -33,5 +33,17 @@ describe("patient medical history certificate visibility", () => {
       ...validCertificate,
       ...override,
     })).toBe(false);
+  });
+});
+
+describe("buildMedicationName", () => {
+  it("resolves snake_case commercial_name and generic_name stored by prescription backend", () => {
+    expect(buildMedicationName({}, { commercial_name: "Tafirol 1g", generic_name: "Paracetamol" })).toBe(
+      "Tafirol 1g",
+    );
+    expect(buildMedicationName({}, { generic_name: "Enalapril 10mg" })).toBe("Enalapril 10mg");
+    expect(buildMedicationName({}, { commercialName: "Actron 600" })).toBe("Actron 600");
+    expect(buildMedicationName({ medication_name: "Losartán 50mg" }, {})).toBe("Losartán 50mg");
+    expect(buildMedicationName({}, {})).toBe("Prescripcion medica");
   });
 });

@@ -228,4 +228,25 @@ describe("Web BR certificate Memed handoff", () => {
       "memed:memed-unsafe-url",
     ]);
   });
+
+  it("keeps AR CertificateCreateModal open for electronic signing and blocks BR native fallback regressions", () => {
+    const prescriptionsPageSource = readFileSync(
+      resolve(__dirname, "../../../components/doctors/DoctorsPrescriptionsPage.tsx"),
+      "utf-8",
+    );
+    const doctorCallPageSource = readFileSync(
+      resolve(__dirname, "../../../components/doctors/calls/DoctorCallPage.tsx"),
+      "utf-8",
+    );
+    const memedWidgetSource = readFileSync(
+      resolve(__dirname, "../../../components/doctors/medical/MemedPrescriptionWidget.tsx"),
+      "utf-8",
+    );
+
+    expect(prescriptionsPageSource).not.toContain('if (certificateCountry !== "BR") setShowCertificateModal(false)');
+    expect(prescriptionsPageSource).not.toContain("onFallbackToNativePrescription");
+    expect(doctorCallPageSource).not.toContain("onFallbackToNativePrescription");
+    expect(doctorCallPageSource).toContain("showPrescriptionModal && !isBrazilianDoctor");
+    expect(memedWidgetSource).not.toContain("Continuar con receta nativa Autamedica");
+  });
 });

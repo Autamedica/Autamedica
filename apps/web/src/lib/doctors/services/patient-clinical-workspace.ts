@@ -428,7 +428,7 @@ export async function verifyDoctorPatientAccess(
 ): Promise<boolean> {
   if (!isValidUuid(doctorId) || !isValidUuid(patientId)) return false;
 
-  const [careTeam, appt, privateIdentity, legacyRel] = await Promise.all([
+  const [careTeam, appt, privateIdentity, legacyRel, dispatchRel] = await Promise.all([
     admin
       .from('patient_care_team')
       .select('id')
@@ -459,12 +459,21 @@ export async function verifyDoctorPatientAccess(
       .eq('patient_id', patientId)
       .limit(1)
       .maybeSingle(),
+    admin
+      .from('pharmacy_dispatch_requests')
+      .select('id')
+      .eq('assigned_doctor_id', doctorId)
+      .eq('patient_id', patientId)
+      .in('status', ['matched', 'in_call', 'completed'])
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   return Boolean(
     careTeam.data?.id ||
       appt.data?.id ||
       privateIdentity.data?.id ||
-      legacyRel.data?.patient_id,
+      legacyRel.data?.patient_id ||
+      dispatchRel.data?.id,
   );
 }

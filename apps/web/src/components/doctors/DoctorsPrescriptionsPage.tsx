@@ -341,10 +341,23 @@ export function DoctorsPrescriptionsPage() {
     }
   }, []);
 
+  const [certificateCountry, setCertificateCountry] = useState<"AR" | "BR" | null>(null);
+  const [externalProviderEnabled, setExternalProviderEnabled] = useState(false);
+
   useEffect(() => {
-    if (!renewFromId || prescriptions.length === 0) return;
+    if (!renewFromId || !countryContextReady || prescriptions.length === 0) return;
     const source = prescriptions.find((rx) => rx.id === renewFromId);
     if (!source) return;
+    if (certificateCountry === "BR" && externalProviderEnabled) {
+      if (selectedPatientId) {
+        setShowMemedWidget(true);
+      } else {
+        setCreateModalInitialMode("external");
+        setShowCreateModal(true);
+      }
+      setRenewFromId(null);
+      return;
+    }
     const clinical = ((source as unknown as Record<string, unknown>).clinical_data ?? {}) as Record<
       string,
       unknown
@@ -366,22 +379,28 @@ export function DoctorsPrescriptionsPage() {
     setCreateModalInitialMode("registered");
     setShowCreateModal(true);
     setRenewFromId(null);
-  }, [renewFromId, prescriptions]);
+  }, [renewFromId, prescriptions, countryContextReady, certificateCountry, externalProviderEnabled, selectedPatientId]);
 
   useEffect(() => {
-    if (!requestedQuickAction) return;
+    if (!requestedQuickAction || !countryContextReady) return;
     if (requestedQuickAction === "prescriptions") {
-      setShowCreateModal(true);
+      if (certificateCountry === "BR" && externalProviderEnabled) {
+        if (selectedPatientId) {
+          setShowMemedWidget(true);
+        } else {
+          setCreateModalInitialMode("external");
+          setShowCreateModal(true);
+        }
+      } else if (certificateCountry === "AR") {
+        setCreateModalInitialMode("registered");
+        setShowCreateModal(true);
+      }
       setRequestedQuickAction(null);
       return;
     }
-    if (countryContextReady) {
-      setShowCertificateModal(true);
-      setRequestedQuickAction(null);
-    }
-  }, [requestedQuickAction, countryContextReady]);
-  const [certificateCountry, setCertificateCountry] = useState<"AR" | "BR" | null>(null);
-  const [externalProviderEnabled, setExternalProviderEnabled] = useState(false);
+    setShowCertificateModal(true);
+    setRequestedQuickAction(null);
+  }, [requestedQuickAction, countryContextReady, certificateCountry, externalProviderEnabled, selectedPatientId]);
   useEffect(() => {
     const controller = new AbortController();
     void fetch("/api/doctors/certificates?context=country", {
@@ -1450,7 +1469,6 @@ export function DoctorsPrescriptionsPage() {
               setSelectedPatientId(created.patient_id);
             }
             setDocMode("certificates");
-            if (certificateCountry !== "BR") setShowCertificateModal(false);
           }}
           onMemedIssued={() => {
             void fetchCertificates();
@@ -1556,6 +1574,7 @@ export function DoctorsPrescriptionsPage() {
                 });
               }
               refresh();
+              void fetchCertificates();
             }}
             onPrescriptionDeleted={async (prescriptionId) => {
               const response = await fetch("/api/doctors/prescriptions/memed-event", {
@@ -1576,13 +1595,9 @@ export function DoctorsPrescriptionsPage() {
                 );
               }
               refresh();
+              void fetchCertificates();
             }}
             onClose={() => setShowMemedWidget(false)}
-            onFallbackToNativePrescription={() => {
-              setShowMemedWidget(false);
-              setEditingPrescription(null);
-              setShowCreateModal(true);
-            }}
           />
         )}
     </DoctorsPortalFrame>

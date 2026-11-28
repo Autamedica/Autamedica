@@ -2,10 +2,39 @@ import type { APIRoute } from 'astro';
 import { logger } from '@autamedica/shared';
 import { resolvePatientContext } from '@/lib/patients/api/patient-context';
 import { createAstroAdminClient } from '@/lib/supabase';
-import { forbidden, internalError, jsonOk, notFound, unauthorized } from '@/lib/api-helpers';
+import { badRequest, forbidden, internalError, jsonOk, notFound, unauthorized } from '@/lib/api-helpers';
 import type { PatientPrescriptionDTO } from '@/lib/doctors/types/prescription-core.dto';
 
 import { supportsPatientPdfDownload } from './index';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function asObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+function asText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function hasMemedLink(value: unknown, depth = 0): boolean {
+  if (depth > 6 || !value || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return value.some((item) => hasMemedLink(item, depth + 1));
+  for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+    if (/(url|link|pdf|document)/i.test(key) && typeof nested === 'string') {
+      try {
+        const parsed = new URL(nested);
+        if (parsed.protocol === 'https:' && /(^|[.])memed[.]com(?:[.]br)?$/i.test(parsed.hostname)) {
+          return true;
+        }
+      } catch {
+        // Ignore malformed provider URLs.
+      }
+    }
+    if (nested && typeof nested === 'object' && hasMemedLink(nested, depth + 1)) return true;
+  }
+  return false;
+}
 
 interface ClinicalDataShape {
   medication_name?: string;
@@ -90,6 +119,74 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
 
   try {
     const admin = createAstroAdminClient(locals.runtime?.env);
+
+    if (prescriptionId.startsWith('memed-')) {
+      const memedRowId = prescriptionId.slice('memed-'.length);
+      if (!UUID_REGEX.test(memedRowId)) return badRequest('invalid_prescription_id');
+
+      const { data: memedRow, error: memedError } = await admin
+        .from('memed_prescriptions')
+        .select('id, doctor_id, patient_id, memed_id, status, pdf_signature_verified, provider_data, digital_link_data, created_at')
+        .eq('id', memedRowId)
+        .maybeSingle();
+
+      if (memedError) {
+        logger.error('[patients/prescriptions/id] memed query failed', memedError);
+        return internalError();
+      }
+      if (!memedRow || memedRow.status === 'deleted') return notFound('prescription_not_found');
+      if (memedRow.patient_id !== context.patientId) return forbidden('prescription_not_yours');
+
+      const provider = asObject(memedRow.provider_data);
+      const deliveryEligible = memedRow.pdf_signature_verified === true
+        || (provider.provider_reported_signed === true && provider.patient_delivery_eligible === true);
+      const hasUrl = hasMemedLink(memedRow.digital_link_data) || hasMemedLink(memedRow.provider_data);
+      const patientPdfUrl = deliveryEligible && hasUrl
+        ? `/api/patients/prescriptions/${encodeURIComponent(`memed-${memedRow.id}`)}/pdf`
+        : null;
+
+      let doctorName = 'Médico';
+      if (memedRow.doctor_id) {
+        const { data: doctor } = await admin
+          .from('doctors')
+          .select('id, user_id')
+          .eq('id', memedRow.doctor_id)
+          .maybeSingle();
+        if (doctor?.user_id) {
+          const { data: profile } = await admin
+            .from('profiles')
+            .select('first_name, last_name')
+            .eq('user_id', doctor.user_id)
+            .maybeSingle();
+          if (profile) {
+            doctorName = `Dr. ${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim();
+          }
+        }
+      }
+
+      const dto: PatientPrescriptionDTO = {
+        id: `memed-${memedRow.id}`,
+        medicationName:
+          asText(provider.medication_name) ??
+          asText(provider.medicationName) ??
+          asText(provider.nome) ??
+          asText(provider.name) ??
+          'Receita digital Memed',
+        dosage: asText(provider.dosage) ?? asText(provider.dose) ?? '',
+        frequency: asText(provider.frequency) ?? '',
+        instructions: asText(provider.instructions) ?? '',
+        status: memedRow.status,
+        cuir: asText(provider.cuir),
+        signedPdfUrl: patientPdfUrl,
+        prescribedDate: memedRow.created_at,
+        expiresAt: null,
+        doctorName,
+        isDigitalReady: Boolean(patientPdfUrl),
+      };
+      return jsonOk(dto);
+    }
+
+    if (!UUID_REGEX.test(prescriptionId)) return badRequest('invalid_prescription_id');
 
     const { data: row, error: rxError } = await admin
       .from('prescriptions')

@@ -601,4 +601,73 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
     })
   })
 
+  it('no filtra el JWT Bearer de Supabase en downloadUrl cuando autentica como usuario con sesión y localiza certificados AR', async () => {
+    const completedArReq = {
+      ...REQUEST_RECORD,
+      status: 'completed',
+      care_country: 'AR',
+      call_started_at: '2026-11-17T00:05:00.000Z',
+    }
+    const coreRows = [
+      {
+        id: 'rx-1',
+        status: 'active',
+        country_code: 'AR',
+        cuir: 'CUIR-AR-1',
+        clinical_data: { items: [{ commercial_name: 'Ibuprofeno 400mg' }] },
+        signed_pdf_url: 'prescriptions/CUIR-AR-1/signed.pdf',
+        signature_method: 'electronic_simple',
+        created_at: '2026-11-17T00:10:00.000Z',
+        vendor_name: null,
+      },
+    ]
+    const certificates = [
+      {
+        id: 'cert-1',
+        status: 'signed',
+        cuir: 'CERT-AR-1',
+        certificate_type: 'reposo_laboral',
+        signed_pdf_url: 'certificates/electronic/cert-1/hash.pdf',
+        created_at: '2026-11-17T00:11:00.000Z',
+      },
+    ]
+    supabaseMock.from.mockImplementation((table: string) => {
+      if (table === 'pharmacy_dispatch_requests') return buildTableChain(completedArReq)
+      if (table === 'doctors') return buildTableChain(DOCTOR_ROW)
+      if (table === 'profiles') return buildTableChain(PROFILE_ROW)
+      if (table === 'memed_prescriptions') return buildTableChain([])
+      if (table === 'prescriptions') return buildTableChain(coreRows)
+      if (table === 'medical_certificates') return buildTableChain(certificates)
+      return buildTableChain(null)
+    })
+
+    const supabaseJwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwYXRpZW50LXVzZXItMSJ9.fake-sig'
+    const ctx = makeContext({
+      headers: { authorization: `Bearer ${supabaseJwt}` },
+    })
+    ctx.locals.supabase = {
+      auth: {
+        getUser: vi.fn().mockImplementation((token?: string) =>
+          Promise.resolve({ data: { user: token === supabaseJwt ? { id: 'patient-user-1' } : null } }),
+        ),
+      },
+    } as unknown as typeof ctx.locals.supabase
+
+    const response = await GET(ctx)
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(body.data.documents).toHaveLength(2)
+    expect(body.data.documents[0]).toMatchObject({
+      id: 'core-rx-1',
+      title: 'Ibuprofeno 400mg',
+      downloadUrl: '/api/pharmacy/dispatch/req-1/documents/core-rx-1',
+    })
+    expect(body.data.documents[1]).toMatchObject({
+      id: 'certificate-cert-1',
+      title: 'Certificado médico',
+      downloadUrl: '/api/pharmacy/dispatch/req-1/documents/certificate-cert-1',
+    })
+    expect(JSON.stringify(body.data.documents)).not.toContain(supabaseJwt)
+  })
+
 })
