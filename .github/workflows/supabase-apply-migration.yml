@@ -6,15 +6,23 @@ on:
       migration_file:
         description: "Committed migration path (supabase/migrations/YYYYMMDDHHMMSS_name.sql)"
         required: true
-        default: "supabase/migrations/20261122231500_fix_eventual_patient_cpf_checksum_weights.sql"
+        default: "supabase/migrations/20261116110000_link_dispatch_certificates.sql"
         type: string
+      target_env:
+        description: "Target Supabase environment (staging or production)"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
 
 permissions:
   contents: read
 
 jobs:
   apply-migration:
-    name: Apply committed migration to Supabase Production
+    name: Apply committed migration to Supabase (${{ inputs.target_env }})
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -25,7 +33,9 @@ jobs:
       - name: Apply committed SQL migration via Supabase Management API
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID || 'qxjjrpksmwwrmubhvjew' }}
+          PROD_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID || 'qxjjrpksmwwrmubhvjew' }}
+          STAGING_PROJECT_ID: "qqevyncgnanpmvauehys"
+          TARGET_ENV: ${{ inputs.target_env }}
           MIGRATION_FILE: ${{ inputs.migration_file }}
         run: |
           set -euo pipefail
@@ -38,11 +48,19 @@ jobs:
           NAME="${BASH_REMATCH[2]}"
           test -f "${MIGRATION_FILE}" || { echo "::error::Migration file not found: ${MIGRATION_FILE}"; exit 1; }
 
-          python3 - "${MIGRATION_FILE}" "${VERSION}" "${NAME}" <<'PY'
+          if [[ "${TARGET_ENV}" == "staging" ]]; then
+            PROJECT_ID="${STAGING_PROJECT_ID}"
+          elif [[ "${TARGET_ENV}" == "production" ]]; then
+            PROJECT_ID="${PROD_PROJECT_ID}"
+          else
+            echo "::error::Unsupported target_env: ${TARGET_ENV}"
+            exit 1
+          fi
+
+          python3 - "${MIGRATION_FILE}" "${VERSION}" "${NAME}" "${PROJECT_ID}" "${TARGET_ENV}" <<'PY'
           import json, os, sys, urllib.request, urllib.error
 
-          path, version, name = sys.argv[1], sys.argv[2], sys.argv[3]
-          project_id = os.environ["SUPABASE_PROJECT_ID"]
+          path, version, name, project_id, target_env = sys.argv[1:6]
           token = os.environ["SUPABASE_ACCESS_TOKEN"]
           sql = open(path, "r", encoding="utf-8").read()
 
@@ -66,20 +84,41 @@ jobs:
                   sys.exit(1)
 
           status, _ = run_sql(sql)
-          print(f"Applied {path} (HTTP {status})")
+          print(f"[{target_env}:{project_id}] Applied {path} (HTTP {status})")
 
           ledger_sql = (
               "INSERT INTO supabase_migrations.schema_migrations (version, name) "
               f"VALUES ('{version}', '{name}') ON CONFLICT (version) DO NOTHING;"
           )
           l_status, _ = run_sql(ledger_sql)
-          print(f"Recorded schema_migrations version {version} (HTTP {l_status})")
+          print(f"[{target_env}:{project_id}] Recorded schema_migrations version {version} (HTTP {l_status})")
 
-          verify_sql = (
-              "SELECT strpos(pg_get_functiondef("
-              "'public.create_doctor_eventual_patient(uuid,text,text,text,text,date,text,text,text,text)'::regprocedure"
-              "), 'v_len + 2 - v_idx') > 0 AS cpf_weights_fixed;"
-          )
+          verify_sql = """
+          SELECT
+            (SELECT EXISTS (
+              SELECT 1 FROM supabase_migrations.schema_migrations
+              WHERE version = '__VERSION__'
+            )) AS migration_recorded,
+            (SELECT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND table_name = 'medical_certificates'
+                AND column_name = 'dispatch_request_id'
+            )) AS has_dispatch_request_id,
+            (SELECT COALESCE(json_agg(indexname ORDER BY indexname), '[]'::json)
+              FROM pg_indexes
+              WHERE schemaname = 'public'
+                AND tablename = 'medical_certificates'
+                AND indexname = 'medical_certificates_dispatch_request_idx'
+            ) AS dispatch_indexes,
+            (SELECT COUNT(*)::int
+              FROM information_schema.role_table_grants
+              WHERE table_schema = 'public'
+                AND table_name = 'spatial_ref_sys'
+                AND grantee IN ('anon', 'authenticated')
+                AND privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')
+            ) AS spatial_ref_sys_write_grants;
+          """.replace("__VERSION__", version)
           v_status, v_body = run_sql(verify_sql)
-          print(f"Verification (HTTP {v_status}): {v_body}")
+          print(f"[{target_env}:{project_id}] Verification (HTTP {v_status}): {v_body}")
           PY

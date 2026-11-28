@@ -191,9 +191,27 @@ export const GET: APIRoute = async ({ request, locals }) => {
   }
 };
 
+function extractPgErrorMetadata(error: unknown): {
+  pgCode?: string;
+  pgMessage: string;
+  pgHint?: string;
+} {
+  if (error && typeof error === "object") {
+    const rec = error as Record<string, unknown>;
+    return {
+      pgCode: typeof rec.code === "string" ? rec.code : undefined,
+      pgMessage: typeof rec.message === "string" ? rec.message : String(error),
+      pgHint: typeof rec.hint === "string" ? rec.hint : undefined,
+    };
+  }
+  return { pgMessage: String(error) };
+}
+
 export const POST: APIRoute = async ({ request, locals }) => {
   const context = await resolveAuthedDoctorContext(request, locals);
   if (context instanceof Response) return context;
+
+  let hasDispatchRequestId = false;
 
   try {
     const body = await request.json();
@@ -217,14 +235,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
     const admin = createAstroAdminClient(locals?.runtime?.env);
     const db = admin as unknown as SupabaseClient;
+    const dispatchRequestId = result.data.dispatch_request_id ?? null;
+    hasDispatchRequestId = Boolean(dispatchRequestId);
 
     // A dispatch encounter grants access only to its assigned doctor and linked patient.
     // Other certificates continue to require the patient's established care relationship.
-    if (result.data.dispatch_request_id) {
+    if (dispatchRequestId) {
       const { data: dispatch, error: dispatchError } = await db
         .from("pharmacy_dispatch_requests")
         .select("id, patient_id, assigned_doctor_id, care_country, status")
-        .eq("id", result.data.dispatch_request_id)
+        .eq("id", dispatchRequestId)
         .eq("patient_id", result.data.patient_id)
         .eq("assigned_doctor_id", context.doctorId)
         .eq("care_country", context.countryCode)
@@ -244,31 +264,33 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const cuir = `${result.data.country_code}-CERT-${timestampHex}-${randomHex}`;
     const qrContent = `https://autamedica.com/verify/${cuir}`;
 
+    const insertPayload: Record<string, unknown> = {
+      doctor_id: context.doctorId,
+      patient_id: result.data.patient_id,
+      appointment_id: result.data.appointment_id ?? null,
+      ...(dispatchRequestId ? { dispatch_request_id: dispatchRequestId } : {}),
+      cuir,
+      status: "draft",
+      certificate_type: result.data.certificate_type,
+      days_of_rest: result.data.days_of_rest,
+      rest_hours: result.data.rest_hours,
+      start_date: result.data.start_date,
+      end_date: result.data.end_date ?? null,
+      diagnosis: result.data.diagnosis ?? null,
+      hide_diagnosis: result.data.country_code === "BR" ? true : result.data.hide_diagnosis,
+      cid10_code: cid10Code,
+      cid_requested_by_patient: Boolean(cid10Code),
+      cid_consent_recorded_at: cid10Code ? new Date().toISOString() : null,
+      cid_consent_recorded_by: cid10Code ? context.userId : null,
+      observations: result.data.observations ?? null,
+      treatment: result.data.treatment ?? null,
+      qr_code_content: qrContent,
+      country_code: result.data.country_code,
+    };
+
     const { data: created, error } = await db
       .from("medical_certificates")
-      .insert({
-        doctor_id: context.doctorId,
-        patient_id: result.data.patient_id,
-        appointment_id: result.data.appointment_id ?? null,
-        dispatch_request_id: result.data.dispatch_request_id ?? null,
-        cuir,
-        status: "draft",
-        certificate_type: result.data.certificate_type,
-        days_of_rest: result.data.days_of_rest,
-        rest_hours: result.data.rest_hours,
-        start_date: result.data.start_date,
-        end_date: result.data.end_date ?? null,
-        diagnosis: result.data.diagnosis ?? null,
-        hide_diagnosis: result.data.country_code === "BR" ? true : result.data.hide_diagnosis,
-        cid10_code: cid10Code,
-        cid_requested_by_patient: Boolean(cid10Code),
-        cid_consent_recorded_at: cid10Code ? new Date().toISOString() : null,
-        cid_consent_recorded_by: cid10Code ? context.userId : null,
-        observations: result.data.observations ?? null,
-        treatment: result.data.treatment ?? null,
-        qr_code_content: qrContent,
-        country_code: result.data.country_code,
-      })
+      .insert(insertPayload)
       .select()
       .single();
 
@@ -283,8 +305,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     return jsonOk(created, 201);
   } catch (error) {
-    const details = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-    logger.error("[api/doctors/certificates] POST error", error);
-    return internalError("medical_certificates_post_failed", details);
+    const pgMeta = extractPgErrorMetadata(error);
+    logger.error("[api/doctors/certificates] POST error", {
+      code: pgMeta.pgCode,
+      message: pgMeta.pgMessage,
+      hint: pgMeta.pgHint,
+      doctorId: context.doctorId,
+      countryCode: context.countryCode,
+      hasDispatchRequestId,
+    });
+    return internalError("medical_certificates_post_failed");
   }
 };
