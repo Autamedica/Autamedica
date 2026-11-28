@@ -264,10 +264,10 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
         if (row.status === 'deleted' || !isMemedGuestDeliveryEligible(row) || !findMemedDocumentUrl(row.digital_link_data)) continue
         const provider = row.provider_data && typeof row.provider_data === 'object' ? row.provider_data as Record<string, unknown> : {}
         const linkData = row.digital_link_data
-        const label = String(provider.medication_name ?? provider.nome ?? provider.title ?? 'Receita digital Memed')
+        const label = String(provider.medication_name ?? provider.nome ?? provider.title ?? 'Receita digital')
         documents.push({
           id: `memed-${row.id}`, kind: 'memed', title: label,
-          provider: 'Memed BR', createdAt: row.created_at, status: row.status,
+          provider: 'Emissor digital', createdAt: row.created_at, status: row.status,
           verificationCode: findMemedString(linkData, new Set(['verificationcode', 'prescriptiontoken', 'recipetoken', 'tokenreceita', 'tokenfarmacia', 'farmaciatoken'])),
           accessCode: findMemedString(linkData, new Set(['unlockcode', 'accesscode', 'password', 'senha', 'codigodesbloqueio', 'codigoacesso', 'pin'])),
           downloadUrl: `/api/pharmacy/dispatch/${encodeURIComponent(id)}/documents/memed-${encodeURIComponent(row.id)}${tokenSuffix}`,

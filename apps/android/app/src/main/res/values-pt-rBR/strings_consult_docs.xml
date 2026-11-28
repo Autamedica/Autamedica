@@ -86,13 +86,13 @@
     <string name="doctor_dni_not_selected_state">Não selecionado</string>
 
     <string name="in_call_memed_rx_title">Emissão digital de receita (Brasil)</string>
-    <string name="in_call_memed_rx_description">Receitas digitais para CRM Brasil são emitidas e assinadas pelo emissor oficial Memed com certificado ICP-Brasil sem sair da videochamada.</string>
-    <string name="in_call_memed_rx_opening">Abrindo Memed…</string>
-    <string name="in_call_memed_rx_open_action">Emitir receita via Memed</string>
+    <string name="in_call_memed_rx_description">Emita receitas digitais do Brasil com assinatura qualificada ICP-Brasil sem sair da videochamada.</string>
+    <string name="in_call_memed_rx_opening">Abrindo emissor digital…</string>
+    <string name="in_call_memed_rx_open_action">Emitir receita digital</string>
     <string name="in_call_memed_cert_title">Emissão digital de atestado (Brasil)</string>
-    <string name="in_call_memed_cert_description">Atestados digitais para CRM Brasil são emitidos e assinados pelo emissor oficial Memed com certificado ICP-Brasil sem sair da videochamada.</string>
-    <string name="in_call_memed_cert_opening">Abrindo Memed…</string>
-    <string name="in_call_memed_cert_open_action">Emitir atestado via Memed</string>
+    <string name="in_call_memed_cert_description">Emita atestados digitais do Brasil com assinatura qualificada ICP-Brasil sem sair da videochamada.</string>
+    <string name="in_call_memed_cert_opening">Abrindo emissor digital…</string>
+    <string name="in_call_memed_cert_open_action">Emitir atestado digital</string>
 
     <string name="memed_webview_error_renderer">O visualizador web foi encerrado inesperadamente. Tente novamente para retomar a emissão sem sair da AutaMedica.</string>
 </resources>

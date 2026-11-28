@@ -1677,7 +1677,7 @@ private fun CertificateCard(
                     color = when { certificate.providerSignatureReported -> Color(0xFFE0F2FE); certificate.isActive -> Color(0xFFDCFCE7); else -> Color(0xFFF1F5F9) },
                 ) {
                     Text(
-                        text = when { certificate.providerSignatureReported -> "Firma informada por Memed"; certificate.isActive -> stringResource(R.string.prescriptions_cert_status_valid); else -> stringResource(R.string.prescriptions_cert_status_expired) },
+                        text = when { certificate.providerSignatureReported -> "Firma informada por el emisor"; certificate.isActive -> stringResource(R.string.prescriptions_cert_status_valid); else -> stringResource(R.string.prescriptions_cert_status_expired) },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = when { certificate.providerSignatureReported -> Color(0xFF0369A1); certificate.isActive -> Color(0xFF15803D); else -> Color(0xFF64748B) },
@@ -2013,7 +2013,7 @@ private fun CertificateDetailBottomSheet(
 
             if (certificate.providerSignatureReported) {
                 Text(
-                    text = "Memed informó que el documento fue firmado. AutaMedica verifica la integridad del PDF, pero no afirma una validación criptográfica local ICP-Brasil.",
+                    text = "El emisor informó que el documento fue firmado. AutaMedica verifica la integridad del PDF, pero no afirma una validación criptográfica local ICP-Brasil.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF475569),
                     modifier = Modifier.padding(horizontal = 4.dp),

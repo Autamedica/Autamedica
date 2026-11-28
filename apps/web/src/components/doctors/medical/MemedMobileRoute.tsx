@@ -72,7 +72,7 @@ function mapClinicalDenialMessage(code: string | undefined): {
     case 'memed_patient_country_required':
       return {
         kind: 'clinical_denied',
-        message: 'Este paciente não pertence ao escopo clínico Brasil para emissão Memed.',
+        message: 'Este paciente não pertence ao escopo clínico Brasil para emissão digital.',
       };
     case 'memed_patient_consent_required':
       return {
@@ -88,7 +88,7 @@ function mapClinicalDenialMessage(code: string | undefined): {
     default:
       return {
         kind: 'provider_error',
-        message: 'Não foi possível autorizar esta emissão no provedor Memed.',
+        message: 'Não foi possível autorizar esta emissão no portal digital.',
       };
   }
 }
@@ -256,7 +256,7 @@ export function MemedMobileRoute() {
         type: 'session_expired',
         code: 'EVENT_SESSION_EXPIRED',
         status: response.status,
-        message: 'Sessão expirada ao sincronizar evento Memed.',
+        message: 'Sessão expirada ao sincronizar a emissão do documento.',
       });
       throw new Error('Sessão médica expirada ao registrar a receita digital.');
     }

@@ -331,11 +331,11 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         authenticatedApiClient.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IllegalStateException("No se pudo cargar el historial Memed (HTTP ${response.code})")
+                throw IllegalStateException("No se pudo cargar el historial de documentos digitales (HTTP ${response.code})")
             }
             val envelope = JSONObject(raw)
             if (!envelope.optBoolean("success", false)) {
-                throw IllegalStateException("El servidor no autorizó la consulta del historial Memed")
+                throw IllegalStateException("El servidor no autorizó la consulta del historial de documentos digitales")
             }
             val data = envelope.optJSONArray("data") ?: return@use emptyList()
             buildList {
@@ -865,7 +865,7 @@ private fun mapCertificateIssueError(raw: String, httpCode: Int): String {
         "certificate_forbidden", "forbidden" ->
             "No tenés permisos clínicos sobre este paciente o certificado."
         "certificate_electronic_ar_only" ->
-            "La firma electrónica directa aplica solo a certificados emitidos en Argentina; en Brasil usá Memed ICP-Brasil."
+            "La firma electrónica directa aplica solo a certificados emitidos en Argentina; en Brasil usá el emisor digital oficial."
         "certificate_country_mismatch" ->
             "El país del profesional no coincide con el del paciente."
         else -> parsedError ?: "No se pudo firmar y emitir el certificado (HTTP $httpCode)"

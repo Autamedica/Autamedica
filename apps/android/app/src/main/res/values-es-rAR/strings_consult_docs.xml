@@ -86,13 +86,13 @@
     <string name="doctor_dni_not_selected_state">No seleccionado</string>
 
     <string name="in_call_memed_rx_title">Emisión digital de receta (Brasil)</string>
-    <string name="in_call_memed_rx_description">Las recetas digitales para CRM Brasil se emiten y firman por Memed con certificado ICP-Brasil sin salir de la videollamada.</string>
-    <string name="in_call_memed_rx_opening">Abriendo Memed…</string>
-    <string name="in_call_memed_rx_open_action">Emitir receta vía Memed</string>
+    <string name="in_call_memed_rx_description">Emití recetas digitales de Brasil con firma cualificada ICP-Brasil sin salir de la videollamada.</string>
+    <string name="in_call_memed_rx_opening">Abriendo emisor digital…</string>
+    <string name="in_call_memed_rx_open_action">Emitir receta digital</string>
     <string name="in_call_memed_cert_title">Emisión digital de certificado (Brasil)</string>
-    <string name="in_call_memed_cert_description">Los certificados digitales para CRM Brasil se emiten y firman por Memed con certificado ICP-Brasil sin salir de la videollamada.</string>
-    <string name="in_call_memed_cert_opening">Abriendo Memed…</string>
-    <string name="in_call_memed_cert_open_action">Emitir certificado vía Memed</string>
+    <string name="in_call_memed_cert_description">Emití certificados digitales de Brasil con firma cualificada ICP-Brasil sin salir de la videollamada.</string>
+    <string name="in_call_memed_cert_opening">Abriendo emisor digital…</string>
+    <string name="in_call_memed_cert_open_action">Emitir certificado digital</string>
 
     <string name="memed_webview_error_renderer">El visor web se reinició de forma inesperada. Reintentá para retomar la emisión sin salir de AutaMedica.</string>
 </resources>

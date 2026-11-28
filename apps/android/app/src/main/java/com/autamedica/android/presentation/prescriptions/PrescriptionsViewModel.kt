@@ -164,7 +164,7 @@ class PrescriptionsViewModel @Inject constructor(
                         SecureLog.error("[Certificates] Memed atestado PDF download unavailable", error)
                         onFailure(
                             if (error.message?.contains("http_403") == true) {
-                                "Memed no autorizó la entrega de este atestado (HTTP 403). Actualizá e intentá nuevamente."
+                                "El emisor digital no autorizó la entrega de este atestado (HTTP 403). Actualizá e intentá nuevamente."
                             } else {
                                 "No se pudo descargar el atestado. Verificá tu conexión e intentá nuevamente."
                             },

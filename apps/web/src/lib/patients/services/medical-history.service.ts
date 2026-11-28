@@ -264,7 +264,7 @@ function normalizeMemedRows(rows: unknown[], admin: Db): Promise<NormalizedMemed
         ?? asString(provider.nome)
         ?? asString(provider.name)
         ?? asString(provider.title)
-        ?? "Receita digital Memed";
+        ?? "Receita digital";
       // Keep the existing patient-facing Memed prescription link working when
       // a provider PDF URL/signature is not yet reported; prefer the full PDF
       // proxy as soon as Memed reports the signature and provides that artifact.

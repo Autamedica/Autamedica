@@ -142,7 +142,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 cuir = null,
                 signedPdfUrl = if (canDownloadPdf) "/api/patients/prescriptions/memed-${row.id}/pdf" else null,
                 qrCodeContent = links?.memedString("qr_code", "qrCode"),
-                medicationName = clinical.medicationName.ifBlank { "Receita digital Memed" },
+                medicationName = clinical.medicationName.ifBlank { "Receita digital" },
                 dosage = clinical.dosage,
                 frequency = clinical.frequency,
                 instructions = clinical.instructions,
@@ -422,7 +422,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 "br_special_prescription_provider_required" ->
                     "Este medicamento exige emissão pelo emissor digital oficial."
                 "br_requires_memed_provider" ->
-                    "Receitas oficiais no Brasil devem ser emitidas pelo emissor digital oficial (Memed)."
+                    "Receitas oficiais no Brasil devem ser emitidas pelo emissor digital oficial."
                 "br_patient_cpf_required", "BR_PATIENT_CPF_REQUIRED" ->
                     if (isBr) "É obrigatório informar um CPF válido do paciente para emitir no Brasil."
                     else "Se requiere un CPF válido del paciente para emitir en Brasil."
