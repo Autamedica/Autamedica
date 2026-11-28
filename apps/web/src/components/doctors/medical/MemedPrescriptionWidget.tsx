@@ -62,7 +62,7 @@ export function MemedPrescriptionWidget({
       void onSavedRef.current(id).then(() => {
         if (!cancelled) setIssuedId(id);
       }).catch(() => {
-        if (!cancelled) setErrorMessage('A Memed informou a emissão, mas o prontuário não confirmou a verificação. Verifique antes de compartilhar.');
+        if (!cancelled) setErrorMessage('O emissor informou a emissão, mas o prontuário não confirmou a verificação. Verifique antes de compartilhar.');
       });
     };
     const onDeleted = (id: string) => {

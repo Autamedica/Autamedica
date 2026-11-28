@@ -664,7 +664,7 @@ class DoctorPrescriptionsViewModel private constructor(
         val bridge = memedMobileBridgeRepository
             ?: return Result.failure(IllegalStateException("Emissor digital indisponível"))
         val session = _uiState.value.memedSession
-            ?: return Result.failure(IllegalStateException("Sessão Memed não iniciada"))
+            ?: return Result.failure(IllegalStateException("Sessão do emissor digital não iniciada"))
         return bridge.createSessionExchangeForLaunchUrl(
             canonicalLaunchUrl = session.canonicalLaunchUrl,
             forceRefreshSession = forceRefreshSession,

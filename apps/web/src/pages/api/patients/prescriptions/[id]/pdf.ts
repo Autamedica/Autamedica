@@ -188,7 +188,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
     return new Response(bytes.buffer as ArrayBuffer, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="memed-${row.id}.pdf"`,
+        'Content-Disposition': `attachment; filename="receita-digital-${row.id}.pdf"`,
         'Cache-Control': 'private, no-store, max-age=0',
         'X-Content-Type-Options': 'nosniff',
         'X-Content-SHA256': actualHash,

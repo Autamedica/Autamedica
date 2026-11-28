@@ -107,7 +107,7 @@ export function projectMemedAtestadosToCertificateHistory(
     const label =
       typeof providerData.medication_name === 'string' && providerData.medication_name.trim()
         ? providerData.medication_name.trim()
-        : 'Atestado médico Memed (ICP-Brasil)';
+        : 'Atestado médico digital (ICP-Brasil)';
 
     return {
       id: `memed:${row.memed_id}`,

@@ -384,7 +384,7 @@ export function CertificateCreateModal({
                         className="rounded-lg border border-am-primary-500/40 bg-am-primary-950/40 p-3 space-y-2 text-xs text-slate-200"
                       >
                         <p className="font-semibold text-am-primary-200">
-                          Atestado digital confirmado via Memed (ID: {memedConfirmation.prescriptionId}).
+                          Atestado digital confirmado pelo emissor (ID: {memedConfirmation.prescriptionId}).
                         </p>
                         <p className="text-slate-300">
                           O rascunho interno permanece separado como referência de revisão.
@@ -396,14 +396,14 @@ export function CertificateCreateModal({
                             rel="noopener noreferrer"
                             className="inline-block font-semibold text-am-primary-300 underline"
                           >
-                            Abrir documento emitido na Memed
+                            Abrir documento emitido
                           </a>
                         )}
                       </div>
                     ) : (
                       <>
                         <p className="text-xs text-slate-300 leading-relaxed">
-                          Para emitir o atestado oficial com assinatura qualificada ICP-Brasil (CFM), conclua a emissão diretamente na Memed. Este rascunho permanece como rascunho até a confirmação oficial.
+                          Para emitir o atestado oficial com assinatura qualificada ICP-Brasil (CFM), conclua a emissão no portal de emissão digital. Este rascunho permanece como rascunho até a confirmação oficial.
                         </p>
                         <button
                           type="button"
@@ -413,7 +413,7 @@ export function CertificateCreateModal({
                           }}
                           className="w-full rounded-xl bg-am-primary-600 px-4 py-3 text-sm font-semibold text-white hover:bg-am-primary-500 transition-colors"
                         >
-                          Assinar e emitir via Memed
+                          Assinar e emitir digitalmente
                         </button>
                       </>
                     )}

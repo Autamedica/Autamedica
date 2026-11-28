@@ -117,7 +117,7 @@ class MemedMobileBridgeRepository internal constructor(
         val parsed = json.decodeFromString<MemedSessionExchangeEnvelope>(responseText)
         val exchangeData = parsed.data
         check(parsed.success && exchangeData != null) {
-            "Resposta inválida do servidor de sessão Memed"
+            "Resposta inválida do servidor de sessão do emissor digital"
         }
         MemedMobileLaunchUrl.validateExchangeUrl(
             raw = exchangeData.exchangeUrl,
@@ -385,7 +385,7 @@ object MemedMobileLaunchUrl {
     fun validate(raw: String, expectedEncounterId: String, queryKey: String): String {
         require(queryKey == "appointmentId" || queryKey == "requestId" || queryKey == "patientId") { "Consulta inválida" }
         require(isUuid(expectedEncounterId)) { "Consulta inválida" }
-        require(raw.length < 512) { "Endereço Memed inválido" }
+        require(raw.length < 512) { "Endereço do emissor digital inválido" }
         val uri = URI(raw)
         require(
             uri.scheme == "https" &&
@@ -395,16 +395,16 @@ object MemedMobileLaunchUrl {
                 uri.fragment == null &&
                 uri.path == TARGET_PATH,
         ) {
-            "Destino Memed não autorizado"
+            "Destino do emissor digital não autorizado"
         }
         require(uri.rawQuery == "$queryKey=$expectedEncounterId") {
-            "Consulta Memed não corresponde à consulta atual"
+            "A consulta do emissor digital não corresponde à consulta atual"
         }
         return uri.toASCIIString()
     }
 
     fun extractCanonicalNextPath(rawLaunchUrl: String): String {
-        require(rawLaunchUrl.length < 512) { "Endereço Memed inválido" }
+        require(rawLaunchUrl.length < 512) { "Endereço do emissor digital inválido" }
         val uri = URI(rawLaunchUrl)
         require(
             uri.scheme == "https" &&
@@ -414,11 +414,11 @@ object MemedMobileLaunchUrl {
                 uri.fragment == null &&
                 uri.path == TARGET_PATH,
         ) {
-            "Destino Memed não autorizado"
+            "Destino do emissor digital não autorizado"
         }
-        val query = uri.rawQuery ?: error("Destino Memed inválido")
+        val query = uri.rawQuery ?: error("Destino do emissor digital inválido")
         val parts = query.split('=')
-        require(parts.size == 2) { "Destino Memed inválido" }
+        require(parts.size == 2) { "Destino do emissor digital inválido" }
         val key = parts[0]
         val value = parts[1]
         validate(rawLaunchUrl, value, key)
@@ -465,7 +465,7 @@ object MemedMobileLaunchUrl {
                 uri.fragment == null &&
                 uri.path == EXCHANGE_PATH,
         ) {
-            "Destino de exchange Memed não autorizado"
+            "Destino de exchange do emissor digital não autorizado"
         }
         val rawQuery = uri.rawQuery ?: error("Parâmetros de exchange ausentes")
         val params = rawQuery.split('&').associate { pair ->

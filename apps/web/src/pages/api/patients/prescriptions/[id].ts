@@ -171,7 +171,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
           asText(provider.medicationName) ??
           asText(provider.nome) ??
           asText(provider.name) ??
-          'Receita digital Memed',
+          'Receita digital',
         dosage: asText(provider.dosage) ?? asText(provider.dose) ?? '',
         frequency: asText(provider.frequency) ?? '',
         instructions: asText(provider.instructions) ?? '',

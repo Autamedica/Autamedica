@@ -543,7 +543,7 @@ class DoctorCertificatesViewModel private constructor(
         if (patientId.isBlank()) {
             _uiState.update {
                 it.copy(
-                    createError = "Seleccione un paciente antes de abrir Memed",
+                    createError = "Seleccione un paciente antes de abrir el emisor digital",
                     createErrorRes = R.string.cert_create_memed_select_patient,
                     createErrorArg = null,
                 )
@@ -574,7 +574,7 @@ class DoctorCertificatesViewModel private constructor(
                     _uiState.update {
                         it.copy(
                             isOpeningMemed = false,
-                            createError = UiErrorMapper.map(error, "No se pudo abrir Memed ICP-Brasil"),
+                            createError = UiErrorMapper.map(error, "No se pudo abrir el emisor digital ICP-Brasil"),
                             createErrorRes = null,
                             createErrorArg = null,
                         )
@@ -587,7 +587,7 @@ class DoctorCertificatesViewModel private constructor(
         val bridge = memedMobileBridgeRepository
             ?: return Result.failure(IllegalStateException("Emissor digital indisponível"))
         val session = _uiState.value.memedSession
-            ?: return Result.failure(IllegalStateException("Sessão Memed não iniciada"))
+            ?: return Result.failure(IllegalStateException("Sessão do emissor digital não iniciada"))
         return bridge.createSessionExchangeForLaunchUrl(
             canonicalLaunchUrl = session.canonicalLaunchUrl,
             forceRefreshSession = forceRefreshSession,

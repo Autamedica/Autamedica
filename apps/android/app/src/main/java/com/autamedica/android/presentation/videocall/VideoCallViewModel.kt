@@ -1664,7 +1664,7 @@ class VideoCallViewModel @Inject constructor(
             (state.patientId.isBlank() && !serverValidatedDispatch)
         ) {
             _uiState.update {
-                it.copy(memedLaunchError = "Consulta brasileira não autorizada para Memed")
+                it.copy(memedLaunchError = "Consulta brasileira não autorizada para emissão digital")
             }
             return
         }
@@ -1685,7 +1685,7 @@ class VideoCallViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isOpeningMemed = false,
-                            memedLaunchError = "Memed indisponível. Verifique a habilitação e os dados da consulta.",
+                            memedLaunchError = "Emissor digital indisponível. Verifique a habilitação e os dados da consulta.",
                         )
                     }
                 }
@@ -1707,7 +1707,7 @@ class VideoCallViewModel @Inject constructor(
 
     fun reportMemedBrowserError() {
         _uiState.update {
-            it.copy(memedLaunchError = "Navegador compatível não encontrado para abrir Memed.", memedLaunchNotice = null)
+            it.copy(memedLaunchError = "Navegador compatível não encontrado para abrir o emissor digital.", memedLaunchNotice = null)
         }
     }
 
@@ -1767,16 +1767,16 @@ class VideoCallViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isVerifyingMemedPrescription = false,
-                            memedLaunchError = "Memed no confirmó una receta nueva para esta consulta. Reabra el módulo y finalice la emisión.",
+                            memedLaunchError = "El emisor digital no confirmó una receta nueva para esta consulta. Reabra el módulo y finalice la emisión.",
                             memedLaunchNotice = null,
                         )
                     }
                     return@launch
                 }
 
-                var notice = "Receita confirmada pela Memed."
+                var notice = "Receita digital confirmada pelo emissor."
                 if (lastMemedConfirmedDispatchId != requestId) {
-                    val message = "A Memed confirmou o registro da receita nesta consulta. Identificador: ${confirmed.providerPrescriptionId}."
+                    val message = "O emissor digital confirmou o registro da receita nesta consulta. Identificador: ${confirmed.providerPrescriptionId}."
                     val notificationQueued = engine.sendChatMessage(message)
                     if (notificationQueued) {
                         val localMessage = ChatMessage(
@@ -1791,12 +1791,12 @@ class VideoCallViewModel @Inject constructor(
                             current.copy(chatMessages = current.chatMessages + localMessage)
                         }
                         lastMemedConfirmedDispatchId = requestId
-                        notice = "Receita confirmada pela Memed. Notificação enviada ao chat da consulta."
+                        notice = "Receita digital confirmada. Notificação enviada ao chat da consulta."
                     } else {
                         SecureLog.warn(
                             "[Telemedicine] Memed prescription verified; consultation chat is not ready for notification",
                         )
-                        notice = "Receita confirmada pela Memed. O chat não confirmou o envio da notificação ao paciente."
+                        notice = "Receita digital confirmada. O chat não confirmou o envio da notificação ao paciente."
                     }
                 }
                 _uiState.update {
@@ -1811,7 +1811,7 @@ class VideoCallViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isVerifyingMemedPrescription = false,
-                        memedLaunchError = "No fue posible confirmar el registro de la receta Memed.",
+                        memedLaunchError = "No fue posible confirmar el registro de la receta digital.",
                         memedLaunchNotice = null,
                     )
                 }
