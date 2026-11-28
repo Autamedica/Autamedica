@@ -147,6 +147,7 @@ export type IssuanceError =
   | { code: 'br_cfm_license_required' }
   | { code: 'br_doctor_cpf_required' }
   | { code: 'br_patient_cpf_required' }
+  | { code: 'br_requires_memed_provider' }
   | { code: 'br_special_prescription_provider_required' }
   | { code: 'farmalink_governance_disabled' }
   | { code: 'provider_governance_unavailable' }
@@ -763,12 +764,14 @@ export async function issuePrescription(
         : null;
   
   const farmalinkEnabled = runtimeEnv?.FARMALINK_ENABLED === 'true';
+  const allowBrazilInternalPades = runtimeEnv?.BR_ALLOW_INTERNAL_PADES_ISSUANCE === 'true';
   const requireExternalAc = runtimeEnv?.FARMALINK_REQUIRE_EXTERNAL_AC !== 'false';
   const issuanceGate = checkDirectPrescriptionIssuance({
     prescriptionCountry,
     doctorCountry,
     patientCountry: patient.care_country,
     farmalinkGovernanceEnabled: prescriptionCountry !== 'AR' || farmalinkEnabled,
+    allowBrazilInternalPades,
   });
   if ('code' in issuanceGate) return fail({ code: issuanceGate.code });
 

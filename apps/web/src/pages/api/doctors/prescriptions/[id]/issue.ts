@@ -38,6 +38,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       'br_cfm_license_required',
       'br_doctor_cpf_required',
       'br_patient_cpf_required',
+      'br_requires_memed_provider',
       'br_special_prescription_provider_required',
       'farmalink_governance_disabled',
       'farmalink_registration_required',

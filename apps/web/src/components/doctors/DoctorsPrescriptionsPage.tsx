@@ -616,7 +616,10 @@ export function DoctorsPrescriptionsPage() {
 
   const openPrimaryPrescriptionAction = (): void => {
     setEditingPrescription(null);
-    if (useBrMemedPrimary) {
+    if (certificateCountry === "BR") {
+      if (!externalProviderEnabled) {
+        return;
+      }
       if (selectedPatientId) {
         setShowMemedWidget(true);
       } else {
@@ -668,19 +671,23 @@ export function DoctorsPrescriptionsPage() {
                 Receita digital
               </button>
             )}
-            {(certificateCountry === "AR" || (certificateCountry === "BR" && !externalProviderEnabled)) && (
+            {certificateCountry === "AR" && (
               <button
                 type="button"
                 onClick={openPrimaryPrescriptionAction}
                 className="inline-flex items-center gap-2 rounded-xl bg-am-primary-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-am-primary-700 active:scale-[0.97]"
               >
                 <Plus className="h-4 w-4" />
-                {certificateCountry === "AR"
-                  ? externalProviderEnabled
-                    ? "Receta AR (Farmalink)"
-                    : "Receta AR interna"
-                  : "Receita BR interna"}
+                {externalProviderEnabled ? "Receta AR (Farmalink)" : "Receta AR interna"}
               </button>
+            )}
+            {certificateCountry === "BR" && !externalProviderEnabled && (
+              <span
+                role="status"
+                className="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+              >
+                Emissão oficial BR requer integração Memed ICP-Brasil ativa no ambiente.
+              </span>
             )}
             {!certificateCountry && (
               <span
@@ -809,14 +816,16 @@ export function DoctorsPrescriptionsPage() {
               manualmente.
             </p>
             <div className="mt-4 flex flex-wrap gap-2 justify-center">
-              <button
-                type="button"
-                onClick={openPrimaryPrescriptionAction}
-                className="inline-flex items-center gap-2 rounded-xl bg-am-primary-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-am-primary-700"
-              >
-                <Plus className="h-4 w-4" />
-                {useBrMemedPrimary ? "Receita digital" : "Nueva receta"}
-              </button>
+              {(certificateCountry === "AR" || useBrMemedPrimary) && (
+                <button
+                  type="button"
+                  onClick={openPrimaryPrescriptionAction}
+                  className="inline-flex items-center gap-2 rounded-xl bg-am-primary-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-am-primary-700"
+                >
+                  <Plus className="h-4 w-4" />
+                  {useBrMemedPrimary ? "Receita digital" : "Nueva receta"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setShowCertificateModal(true)}
@@ -1340,7 +1349,11 @@ export function DoctorsPrescriptionsPage() {
       </div>
 
       {/* ── PrescriptionCreateModal ── */}
-      {showCreateModal && (certificateCountry === "AR" || certificateCountry === "BR") && (
+      {showCreateModal &&
+        (certificateCountry === "AR" ||
+          (certificateCountry === "BR" &&
+            externalProviderEnabled &&
+            createModalInitialMode === "external")) && (
         <PrescriptionCreateModal
           allowEventualPatientCreation
           initialQuickPatientMode={createModalInitialMode}
@@ -1363,9 +1376,13 @@ export function DoctorsPrescriptionsPage() {
           updatePrescription={async (id: UUID, updates: Record<string, unknown>) => {
             await updatePrescription(id as string, updates);
           }}
-          issuePrescription={async (id: UUID) => {
-            return await issuePrescription(id as string);
-          }}
+          issuePrescription={
+            certificateCountry === "AR"
+              ? async (id: UUID) => {
+                  return await issuePrescription(id as string);
+                }
+              : undefined
+          }
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           editingPrescription={editingPrescription as any}
           renewalPrefill={renewalPrefill}

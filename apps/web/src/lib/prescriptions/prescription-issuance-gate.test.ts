@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   checkDirectPrescriptionIssuance as check,
@@ -30,11 +32,28 @@ describe('proof-of-issuance clinical gate', () => {
     });
   });
 
-  it('allows the independent Brazilian CFM path without Farmalink governance', () => {
+  it('blocks Brazilian direct PAdES issuance by default so official BR issuance stays on Memed', () => {
     expect(check({
       prescriptionCountry: 'BR', doctorCountry: 'BR', patientCountry: 'BR',
       farmalinkGovernanceEnabled: false,
+    })).toEqual({ ok: false, code: 'br_requires_memed_provider' });
+  });
+
+  it('allows Brazilian internal PAdES only when explicitly opted in by owner configuration without Farmalink', () => {
+    expect(check({
+      prescriptionCountry: 'BR', doctorCountry: 'BR', patientCountry: 'BR',
+      farmalinkGovernanceEnabled: false,
+      allowBrazilInternalPades: true,
     })).toEqual({ ok: true, country: 'BR' });
+  });
+
+  it('keeps Web BR prescription portal free of internal PAdES fallback controls', () => {
+    const pageSource = readFileSync(
+      resolve(__dirname, '../../components/doctors/DoctorsPrescriptionsPage.tsx'),
+      'utf-8',
+    );
+    expect(pageSource).not.toContain('Receita BR interna');
+    expect(pageSource).toContain('certificateCountry === "AR"\n              ? async (id: UUID) => {');
   });
 
   it('defaults Argentina to disabled until governance enables Farmalink', () => {

@@ -7,6 +7,7 @@ export type IssuanceGateCode =
   | 'prescription_country_required'
   | 'doctor_country_mismatch'
   | 'patient_country_required_or_mismatched'
+  | 'br_requires_memed_provider'
   | 'farmalink_governance_disabled';
 
 export type IssuanceCountry = 'AR' | 'BR';
@@ -16,6 +17,7 @@ export function checkDirectPrescriptionIssuance(input: {
   doctorCountry: string | null | undefined;
   patientCountry: string | null | undefined;
   farmalinkGovernanceEnabled: boolean;
+  allowBrazilInternalPades?: boolean;
 }): { ok: true; country: IssuanceCountry } | { ok: false; code: IssuanceGateCode } {
   const country = input.prescriptionCountry;
   if (country !== 'AR' && country !== 'BR') {
@@ -28,7 +30,13 @@ export function checkDirectPrescriptionIssuance(input: {
     return { ok: false, code: 'patient_country_required_or_mismatched' };
   }
 
-  // Brazil uses its independent CFM/CRM path. It never invokes RCTA or Farmalink.
+  // Official Brazilian prescriptions must be emitted through Memed ICP-Brasil.
+  // Never fall back to the internal PAdES emitter unless the owner explicitly
+  // enables internal fallback via environment configuration.
+  if (country === 'BR' && input.allowBrazilInternalPades !== true) {
+    return { ok: false, code: 'br_requires_memed_provider' };
+  }
+
   // Argentina follows the runtime Farmalink governance switch; professional
   // REFEPS/SSS validation and actual PAdES signing are checked independently.
   if (country === 'AR' && !input.farmalinkGovernanceEnabled) {
