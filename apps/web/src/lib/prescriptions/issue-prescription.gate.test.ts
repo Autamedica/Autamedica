@@ -136,4 +136,64 @@ describe('official prescription issue denies unverified issuance before any writ
     expect(writes.insert).not.toHaveBeenCalled();
     expect(writes.update).not.toHaveBeenCalled();
   });
+
+  it('rejects contradictory AR care_country with BR CRM license before any downstream calls', async () => {
+    const { writes } = fakeDb('AR');
+    const fromMock = vi.fn((table: string) => {
+      const doctor = {
+        id: 'doctor-demo', care_country: 'AR', license_type: 'CRM',
+        uf_brazil: 'SP', license_number: '12345',
+        professional_address: 'Av. Santa Fe 1500, CABA', refeps_id: 'REFEPS-DEMO',
+      };
+      const chain = {
+        select: vi.fn(),
+        eq: vi.fn(),
+        single: vi.fn(async () => ({ data: table === 'doctors' ? doctor : null, error: null })),
+        maybeSingle: vi.fn(async () => ({ data: table === 'doctors' ? doctor : null, error: null })),
+        insert: writes.insert,
+        update: writes.update,
+      };
+      chain.select.mockReturnValue(chain);
+      chain.eq.mockReturnValue(chain);
+      return chain;
+    });
+    const client = { from: fromMock, rpc: writes.rpc, storage: { from: writes.upload } } as unknown as SupabaseClient;
+
+    const result = await issuePrescription(client, 'rx-demo', 'user-doctor', { FARMALINK_ENABLED: 'true' });
+    expect(result).toEqual({ ok: false, error: { code: 'doctor_country_mismatch' } });
+    expect(fromMock.mock.calls.map((x: string[]) => x[0])).toEqual(['doctors']);
+    expect(writes.insert).not.toHaveBeenCalled();
+    expect(writes.update).not.toHaveBeenCalled();
+    expect(writes.rpc).not.toHaveBeenCalled();
+  });
+
+  it('rejects contradictory BR care_country with AR MN license before any downstream calls', async () => {
+    const { writes } = fakeDb('BR');
+    const fromMock = vi.fn((table: string) => {
+      const doctor = {
+        id: 'doctor-demo', care_country: 'BR', license_type: 'MN',
+        uf_brazil: null, license_number: '12345',
+        professional_address: 'Av. Paulista 1000, SP', refeps_id: null,
+      };
+      const chain = {
+        select: vi.fn(),
+        eq: vi.fn(),
+        single: vi.fn(async () => ({ data: table === 'doctors' ? doctor : null, error: null })),
+        maybeSingle: vi.fn(async () => ({ data: table === 'doctors' ? doctor : null, error: null })),
+        insert: writes.insert,
+        update: writes.update,
+      };
+      chain.select.mockReturnValue(chain);
+      chain.eq.mockReturnValue(chain);
+      return chain;
+    });
+    const client = { from: fromMock, rpc: writes.rpc, storage: { from: writes.upload } } as unknown as SupabaseClient;
+
+    const result = await issuePrescription(client, 'rx-demo', 'user-doctor', { FARMALINK_ENABLED: 'true' });
+    expect(result).toEqual({ ok: false, error: { code: 'doctor_country_mismatch' } });
+    expect(fromMock.mock.calls.map((x: string[]) => x[0])).toEqual(['doctors']);
+    expect(writes.insert).not.toHaveBeenCalled();
+    expect(writes.update).not.toHaveBeenCalled();
+    expect(writes.rpc).not.toHaveBeenCalled();
+  });
 });

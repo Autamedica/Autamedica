@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { primeRuntimeEnv, resetRuntimeEnvCache } from '@/lib/runtime-env';
 import { buildFarmalinkAltaRecetaRequest } from './farmalink.mapper';
@@ -158,6 +160,41 @@ describe('issuePrescription Farmalink wiring', () => {
       birthDate: '1979-03-15',
       sex: 'male',
     });
+  });
+
+  it('never leaks Brazil Memed onboarding columns (memed_birth_date) into the AR Farmalink mapper', () => {
+    primeRuntimeEnv({
+      FARMALINK_ORG_ID: '182',
+      FARMALINK_IP_ORIGIN: '8.8.8.8',
+      FARMALINK_HOMOLOGATION_COD_ENTIDAD: '7110',
+      FARMALINK_HOMOLOGATION_CREDENCIAL: '20123456786',
+      FARMALINK_DEFAULT_PRODUCT_CODE: '123',
+      FARMALINK_DEFAULT_DRUG_CODE: '1',
+    });
+
+    const doctorWithLeakedMemedField = {
+      ...doctor,
+      dni: '22333444',
+      official_birth_date: null,
+      memed_birth_date: '1994-10-09',
+    };
+    const mapInput = __testables.buildFarmalinkPrescriptionMapInput({
+      clinicalData: { diagnosis: 'Hipertension esencial' },
+      doctor: doctorWithLeakedMemedField as typeof doctor,
+      doctorName: 'Dr. Eduardo Marques',
+      item,
+      patient,
+      patientName: 'Maria Gonzalez',
+      now: '2026-05-18T12:00:00.000Z',
+      expiresAt: '2026-06-17T12:00:00.000Z',
+    });
+
+    expect(mapInput.prescriber.birthDate).toBe('');
+    const serviceSource = readFileSync(
+      resolve(__dirname, './issue-prescription.service.ts'),
+      'utf-8',
+    );
+    expect(serviceSource).not.toContain('memed_birth_date');
   });
 });
 

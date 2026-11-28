@@ -12,6 +12,49 @@ export type IssuanceGateCode =
 
 export type IssuanceCountry = 'AR' | 'BR';
 
+/**
+ * Resolves a prescriber's canonical country strictly from care_country and
+ * license metadata, mirroring Android's InCallDocumentPolicy.
+ * Contradictory combinations (e.g. AR + CRM or BR + MN/MP) fail closed (null).
+ */
+export function resolveDoctorCanonicalCountry(doctor: {
+  careCountry?: string | null;
+  licenseType?: string | null;
+  ufBrazil?: string | null;
+}): IssuanceCountry | null {
+  const careCountry = doctor.careCountry?.trim().toUpperCase() || null;
+  const licenseType = doctor.licenseType?.trim().toUpperCase() || null;
+  const ufBrazil = doctor.ufBrazil?.trim().toUpperCase() || null;
+  const hasValidUf = /^[A-Z]{2}$/.test(ufBrazil ?? '');
+  const hasAnyUf = Boolean(ufBrazil);
+
+  if (careCountry === 'AR' && (licenseType === 'CRM' || hasAnyUf)) {
+    return null;
+  }
+  if (careCountry === 'BR' && (licenseType === 'MN' || licenseType === 'MP')) {
+    return null;
+  }
+  if (licenseType === 'CRM' && !hasValidUf) {
+    return null;
+  }
+
+  const licenseCountry: IssuanceCountry | null =
+    licenseType === 'CRM'
+      ? 'BR'
+      : licenseType === 'MN' || licenseType === 'MP'
+        ? 'AR'
+        : null;
+
+  if (careCountry === 'AR' || careCountry === 'BR') {
+    if (licenseCountry && licenseCountry !== careCountry) {
+      return null;
+    }
+    return careCountry;
+  }
+
+  return licenseCountry;
+}
+
 export function checkDirectPrescriptionIssuance(input: {
   prescriptionCountry: string | null | undefined;
   doctorCountry: string | null | undefined;
