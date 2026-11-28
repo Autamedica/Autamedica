@@ -9984,6 +9984,47 @@ export type Database = {
           },
         ]
       }
+      memed_mobile_session_handoffs: {
+        Row: {
+          code_hash: string
+          created_at: string
+          doctor_id: string
+          encrypted_payload: string
+          expires_at: string
+          id: string
+          next_path: string
+          user_id: string
+        }
+        Insert: {
+          code_hash: string
+          created_at?: string
+          doctor_id: string
+          encrypted_payload: string
+          expires_at: string
+          id?: string
+          next_path: string
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          doctor_id?: string
+          encrypted_payload?: string
+          expires_at?: string
+          id?: string
+          next_path?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memed_mobile_session_handoffs_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "doctors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       memed_prescriptions: {
         Row: {
           created_at: string
@@ -14294,6 +14335,10 @@ export type Database = {
         }
         Returns: number
       }
+      cleanup_expired_memed_mobile_session_handoffs: {
+        Args: never
+        Returns: number
+      }
       cleanup_stuck_conversation_sessions: {
         Args: { threshold_interval: string }
         Returns: Json
@@ -14315,6 +14360,15 @@ export type Database = {
         Returns: {
           already_approved: boolean
           appointment_payment_id: string
+        }[]
+      }
+      consume_memed_mobile_session_handoff: {
+        Args: { p_code_hash: string }
+        Returns: {
+          doctor_id: string
+          encrypted_payload: string
+          next_path: string
+          user_id: string
         }[]
       }
       create_call: {

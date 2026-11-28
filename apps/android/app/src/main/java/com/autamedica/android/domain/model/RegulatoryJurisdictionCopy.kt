@@ -9,6 +9,41 @@ enum class RegulatoryJurisdiction {
     GENERIC,
 }
 
+enum class ClinicalJurisdictionResolution {
+    LOADING,
+    UNRESOLVED,
+    BR,
+    AR,
+}
+
+fun resolveClinicalJurisdictionState(
+    eligibility: DoctorEligibility?,
+    isLoadingEligibility: Boolean,
+): ClinicalJurisdictionResolution {
+    if (isLoadingEligibility) return ClinicalJurisdictionResolution.LOADING
+    if (eligibility == null) return ClinicalJurisdictionResolution.UNRESOLVED
+    return when (
+        resolveRegulatoryJurisdiction(
+            countryCode = eligibility.countryCode,
+            doctorLicense = eligibility.doctorLicense,
+        )
+    ) {
+        RegulatoryJurisdiction.BR -> ClinicalJurisdictionResolution.BR
+        RegulatoryJurisdiction.AR -> ClinicalJurisdictionResolution.AR
+        RegulatoryJurisdiction.GENERIC -> ClinicalJurisdictionResolution.UNRESOLVED
+    }
+}
+
+/**
+ * Shared client-side pre-check aligned with backend-authoritative eligibility:
+ * only blocks locally when the doctor has no professional license registered at all.
+ * When a license exists (even if client-cached `isEligible == false`), authoritative
+ * validation is deferred to the backend (`memed-mobile-preflight` for BR or issuance
+ * endpoints for AR) so valid medical accounts are never blocked by stale client state.
+ */
+fun requiresMissingLicenseClientBlock(eligibility: DoctorEligibility?): Boolean =
+    eligibility != null && !eligibility.isEligible && eligibility.doctorLicense.isNullOrBlank()
+
 /**
  * Resolves regulatory copy strictly from the doctor's or clinical document's
  * persisted jurisdiction (`care_country`, `license_type`, `uf_brazil`, or license prefix).

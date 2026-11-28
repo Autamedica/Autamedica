@@ -206,6 +206,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core.splashscreen)
     implementation(libs.androidx.browser)
+    implementation(libs.androidx.webkit)
 
     // Navigation
     implementation(libs.navigation.compose)
