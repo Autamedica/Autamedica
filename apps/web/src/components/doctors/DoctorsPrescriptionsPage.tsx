@@ -203,6 +203,11 @@ function printPrescriptionArtifact(rx: IssuedPrescription): boolean {
 }
 
 type CertificateItem = CreatedCertificate & {
+  source?: "internal" | "memed";
+  memed_id?: string | null;
+  memed_unlock_code?: string | null;
+  provider_reported_signed?: boolean;
+  signature_verified?: boolean;
   patientName?: string;
   patientDni?: string;
   signed_pdf_url?: string | null;
@@ -1214,16 +1219,32 @@ export function DoctorsPrescriptionsPage() {
                 {!certLoading && certificates.length > 0 && (
                   <div className="space-y-3">
                     {certificates.map((cert) => {
-                      const certUrl =
-                        cert.status === "draft" || cert.status === "signed"
+                      const isMemedAtestado = cert.source === "memed";
+                      const certUrl = isMemedAtestado
+                        ? cert.signed_pdf_url || undefined
+                        : cert.status === "draft" || cert.status === "signed"
                           ? `/api/doctors/certificates/${encodeURIComponent(cert.id)}/pdf`
                           : undefined;
                       const isBrCert = certificateCountry === "BR" || doctorCountry === "BR";
-                      const typeLabel =
-                        cert.certificate_type === "otro" && isBrCert
+                      const typeLabel = isMemedAtestado
+                        ? "Atestado Memed · ICP-Brasil"
+                        : cert.certificate_type === "otro" && isBrCert
                           ? "Atestado Médico"
                           : CERT_TYPE_LABELS[cert.certificate_type] ||
                             (isBrCert ? "Atestado Médico" : "Certificado Médico");
+                      const statusLabel = isMemedAtestado
+                        ? cert.signature_verified
+                          ? "Assinatura verificada"
+                          : cert.provider_reported_signed
+                            ? "Assinado na Memed (não verificado localmente)"
+                            : "Registrado na Memed"
+                        : cert.status === "signed"
+                          ? "Registrado (firma sin comprobar)"
+                          : cert.status === "draft"
+                            ? isBrCert
+                              ? "Rascunho sem assinatura"
+                              : "Borrador sin firma"
+                            : cert.status;
                       return (
                         <div
                           key={cert.id}
@@ -1236,40 +1257,41 @@ export function DoctorsPrescriptionsPage() {
                                   <FileCheck className="h-3 w-3" />
                                   {typeLabel}
                                 </span>
-                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-200">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-am-primary-50 px-2.5 py-0.5 text-xs font-semibold text-am-primary-700 border border-am-primary-200">
                                   <CheckCircle2 className="h-3 w-3" />
-                                  {cert.status === "signed"
-                                    ? "Registrado (firma sin comprobar)"
-                                    : cert.status === "draft"
-                                      ? "Borrador sin firma"
-                                      : cert.status}
+                                  {statusLabel}
                                 </span>
                               </div>
 
                               <h3 className="text-base font-semibold text-neutral-900">
-                                {Number(cert.rest_hours ?? 0) > 0
-                                  ? `${cert.rest_hours} horas de dispensa médica`
-                                  : cert.days_of_rest > 0
-                                    ? `${cert.days_of_rest} ${cert.days_of_rest === 1 ? "día" : "días"} de reposo médico`
-                                    : "Constancia de atención / Sin reposo"}
+                                {isMemedAtestado
+                                  ? "Atestado médico digital (Memed)"
+                                  : Number(cert.rest_hours ?? 0) > 0
+                                    ? `${cert.rest_hours} horas de dispensa médica`
+                                    : cert.days_of_rest > 0
+                                      ? `${cert.days_of_rest} ${cert.days_of_rest === 1 ? "día" : "días"} de reposo médico`
+                                      : "Constancia de atención / Sin reposo"}
                               </h3>
 
                               <p className="mt-1 text-sm text-neutral-600">
-                                Referencia:{" "}
+                                {isBrCert ? "Referência:" : "Referencia:"}{" "}
                                 <span className="font-medium text-neutral-800">
                                   {cert.start_date}
                                 </span>
-                                {Number(cert.rest_hours ?? 0) > 0
-                                  ? " · Período expresado en horas"
-                                  : cert.end_date
-                                    ? ` hasta ${cert.end_date}`
-                                    : ""}
+                                {!isMemedAtestado &&
+                                  (Number(cert.rest_hours ?? 0) > 0
+                                    ? " · Período expresado en horas"
+                                    : cert.end_date
+                                      ? ` hasta ${cert.end_date}`
+                                      : "")}
                               </p>
 
                               {cert.hide_diagnosis ? (
-                                <p className="mt-1 text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
+                                <p className="mt-1 text-xs font-semibold text-am-primary-700 flex items-center gap-1.5">
                                   <Shield className="h-3.5 w-3.5" />
-                                  Reservado por Secreto Médico (Ley 26.529 / Dec. 63/2024)
+                                  {isBrCert
+                                    ? "Sigilo médico preservado (CFM / LGPD)"
+                                    : "Reservado por Secreto Médico (Ley 26.529 / Dec. 63/2024)"}
                                 </p>
                               ) : cert.diagnosis ? (
                                 <p className="mt-1 text-sm text-neutral-700">
@@ -1283,19 +1305,28 @@ export function DoctorsPrescriptionsPage() {
                                 </p>
                               )}
 
+                              {isMemedAtestado && cert.memed_unlock_code && (
+                                <p className="mt-1 text-xs text-neutral-700">
+                                  Código de desbloqueio:{" "}
+                                  <span className="font-mono font-semibold text-neutral-900">
+                                    {cert.memed_unlock_code}
+                                  </span>
+                                </p>
+                              )}
+
                               <div className="mt-2 flex items-center gap-2 text-[11px] text-neutral-400">
                                 <Clock className="h-3 w-3" />
                                 <span>{formatDateTime(cert.created_at, dateLocale)}</span>
-                                {cert.status === "signed" && cert.cuir && (
+                                {(isMemedAtestado || cert.status === "signed") && cert.cuir && (
                                   <span className="font-mono text-[10px] text-am-primary-600 font-semibold bg-am-primary-50 px-2 py-0.5 rounded border border-am-primary-100">
-                                    Ref.: {cert.cuir}
+                                    {isMemedAtestado ? `Memed ID: ${cert.cuir}` : `Ref.: ${cert.cuir}`}
                                   </span>
                                 )}
                               </div>
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2">
-                              {firmarAvailable && cert.status === "draft" && (
+                              {!isMemedAtestado && firmarAvailable && cert.status === "draft" && (
                                 <button
                                   type="button"
                                   onClick={() => void startFirmarSignature(cert.id)}
@@ -1314,16 +1345,24 @@ export function DoctorsPrescriptionsPage() {
                                   rel="noopener noreferrer"
                                   className="inline-flex items-center gap-1.5 rounded-lg bg-am-primary-700 px-3 py-2 text-xs font-medium text-white transition hover:bg-am-primary-800 shadow-sm"
                                   title={
-                                    cert.status === "draft"
-                                      ? "Descargar PDF privado sin firma"
-                                      : "Descargar PDF firmado verificado"
+                                    isMemedAtestado
+                                      ? "Abrir documento oficial emitido na Memed"
+                                      : cert.status === "draft"
+                                        ? "Descargar PDF privado sin firma"
+                                        : "Descargar PDF firmado verificado"
                                   }
                                 >
                                   <Download className="h-3.5 w-3.5" />
-                                  {cert.status === "draft" ? "Descargar borrador" : "Descargar PDF"}
+                                  {isMemedAtestado
+                                    ? "Abrir PDF Memed"
+                                    : cert.status === "draft"
+                                      ? isBrCert
+                                        ? "Baixar rascunho"
+                                        : "Descargar borrador"
+                                      : "Descargar PDF"}
                                 </a>
                               )}
-                              {cert.cuir && (
+                              {!isMemedAtestado && cert.cuir && (
                                 <a
                                   href={`/verify/${encodeURIComponent(cert.cuir)}`}
                                   target="_blank"
@@ -1412,6 +1451,9 @@ export function DoctorsPrescriptionsPage() {
             }
             setDocMode("certificates");
             if (certificateCountry !== "BR") setShowCertificateModal(false);
+          }}
+          onMemedIssued={() => {
+            void fetchCertificates();
           }}
         />
       )}

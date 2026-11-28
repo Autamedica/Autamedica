@@ -7,6 +7,12 @@ import { doctorHasPatientAccess } from "@/lib/doctors/lib/resolve-room";
 import { logger } from "@autamedica/shared";
 import { z } from "zod";
 import { resolveBrazilianCidDisclosure } from "@/lib/doctors/services/brazilian-certificate-cid";
+import {
+  isMemedAtestadoRow,
+  mergeCertificateHistoryWithMemedAtestados,
+  projectMemedAtestadosToCertificateHistory,
+  type MemedAtestadoRow,
+} from "@/lib/doctors/services/certificate-memed-handoff";
 import { isMemedEnabled, isMemedPilotDoctor } from "@/lib/prescriptions/brazil/memed-pilot";
 
 const MedicalCertificateCreateSchema = z.object({
@@ -150,8 +156,49 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
     if (error) throw error;
 
+    // For Brazil, surface Memed-issued atestados alongside internal drafts so the
+    // doctor's Web atestados history never hides official Memed documents.
+    let memedAtestadoRows: MemedAtestadoRow[] = [];
+    const shouldIncludeMemedAtestados =
+      context.countryCode === "BR" &&
+      !certType &&
+      (!status || status === "provider_reported_signed" || status === "provider_verified");
+
+    if (shouldIncludeMemedAtestados) {
+      const memedQuery = admin
+        .from("memed_prescriptions")
+        .select("id, doctor_id, patient_id, memed_id, status, provider_data, digital_link_data, pdf_signature_verified, created_at")
+        .eq("doctor_id", context.doctorId)
+        .neq("status", "deleted");
+
+      if (patientId) {
+        memedQuery.eq("patient_id", patientId);
+      }
+
+      const { data: memedRows, error: memedError } = await memedQuery
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (memedError) {
+        logger.warn("[api/doctors/certificates] memed_prescriptions atestado lookup skipped", {
+          doctorId: context.doctorId,
+          code: memedError.code,
+          message: memedError.message,
+        });
+      } else {
+        memedAtestadoRows = ((memedRows ?? []) as MemedAtestadoRow[]).filter(isMemedAtestadoRow);
+      }
+    }
+
     // Enrich with patient names and DNI if available
-    const patientIds = Array.from(new Set((certificates ?? []).map((c) => c.patient_id).filter(Boolean)));
+    const patientIds = Array.from(
+      new Set(
+        [
+          ...(certificates ?? []).map((c) => c.patient_id),
+          ...memedAtestadoRows.map((m) => m.patient_id),
+        ].filter(Boolean),
+      ),
+    );
     const patientMap: Record<string, { fullName: string; dni: string }> = {};
 
     if (patientIds.length > 0) {
@@ -179,11 +226,17 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
     const enriched = (certificates ?? []).map((cert) => ({
       ...cert,
+      source: "internal" as const,
       patientName: patientMap[cert.patient_id]?.fullName ?? "Paciente",
       patientDni: patientMap[cert.patient_id]?.dni ?? "",
     }));
 
-    return jsonOk(enriched);
+    const projectedMemed = projectMemedAtestadosToCertificateHistory(
+      memedAtestadoRows,
+      patientMap,
+    ).filter((item) => !status || item.status === status);
+
+    return jsonOk(mergeCertificateHistoryWithMemedAtestados(enriched, projectedMemed));
   } catch (error) {
     const details = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
     logger.error("[api/doctors/certificates] GET error", error);
