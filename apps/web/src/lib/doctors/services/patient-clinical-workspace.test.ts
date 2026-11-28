@@ -4,6 +4,7 @@ import {
   computeBmi,
   computePrescriptionRenewalStatus,
   computeVitalAlerts,
+  isPureMemedAtestadoClinicalData,
   normalizeClinicalRecordType,
   resolveVitalRecordType,
   validateVitalRanges,
@@ -148,5 +149,59 @@ describe('patient-clinical-workspace helpers', () => {
     } as unknown as SupabaseClient;
 
     expect(await verifyDoctorPatientAccess(adminWithoutRelation, doctorId, patientId)).toBe(false);
+  });
+
+  it('falls back to commercial_name when generic_name is empty string and filters pure Memed atestados', () => {
+    const now = new Date('2026-11-27T12:00:00.000Z');
+    const memedRx = computePrescriptionRenewalStatus(
+      {
+        id: 'rx-memed-1',
+        status: 'draft',
+        created_at: '2026-11-25T12:00:00.000Z',
+        clinical_data: {
+          source: 'memed',
+          document_type: 'prescription',
+          items: [
+            { tipo: 'custom', custom_categoria: 'atestado', generic_name: '', commercial_name: 'Atestado' },
+            { generic_name: '', commercial_name: 'Dipirona 500mg', instructions: '1 comp 6/6h' },
+          ],
+        },
+      },
+      now,
+    );
+    expect(memedRx.medicationName).toBe('Dipirona 500mg');
+    expect(memedRx.prefill.items).toHaveLength(1);
+
+    expect(
+      isPureMemedAtestadoClinicalData({
+        source: 'memed',
+        document_type: 'atestado',
+        items: [{ tipo: 'custom', custom_categoria: 'atestado', commercial_name: 'Atestado 2 dias' }],
+      }),
+    ).toBe(true);
+    expect(
+      isPureMemedAtestadoClinicalData({
+        source: 'memed',
+        document_type: 'atestado',
+        items: [],
+      }),
+    ).toBe(true);
+    expect(
+      isPureMemedAtestadoClinicalData({
+        source: 'memed',
+        document_type: 'atestado',
+        items: [
+          { tipo: 'custom', custom_categoria: 'atestado', commercial_name: 'Atestado' },
+          { generic_name: '', commercial_name: 'Dipirona 500mg' },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      isPureMemedAtestadoClinicalData({
+        source: 'memed',
+        document_type: 'prescription',
+        items: [{ generic_name: 'Losartana 50mg' }],
+      }),
+    ).toBe(false);
   });
 });

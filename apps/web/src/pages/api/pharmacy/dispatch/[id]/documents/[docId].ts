@@ -43,16 +43,26 @@ function findMemedDocumentUrl(value: unknown, depth = 0): string | null {
   return null
 }
 
-function findMemedPdfUrl(value: unknown): string | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+function findMemedPdfUrl(value: unknown, depth = 0, inPdfContext = false): string | null {
+  if (depth > 7 || !value || typeof value !== 'object') return null
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findMemedPdfUrl(item, depth + 1, inPdfContext)
+      if (found) return found
+    }
+    return null
+  }
   const obj = value as Record<string, unknown>
-  const pdf = obj.pdf && typeof obj.pdf === 'object' && !Array.isArray(obj.pdf)
-    ? (obj.pdf as Record<string, unknown>)
-    : null
-  const candidates = [obj.pdf_url, obj.full_pdf_url, pdf?.url, pdf?.link]
-  for (const candidate of candidates) {
-    const safe = safeExternalDocumentUrl(candidate, /(^|[.])memed[.]com(?:[.]br)?$/i)
+  for (const [key, nested] of Object.entries(obj)) {
+    const documentKey = /(pdf|document)/i.test(key)
+    const matches = documentKey || (inPdfContext && /(url|link)/i.test(key))
+    if (!matches || typeof nested !== 'string') continue
+    const safe = safeExternalDocumentUrl(nested, /(^|[.])memed[.]com(?:[.]br)?$/i)
     if (safe) return safe
+  }
+  for (const [key, nested] of Object.entries(obj)) {
+    const found = findMemedPdfUrl(nested, depth + 1, inPdfContext || /(pdf|document)/i.test(key))
+    if (found) return found
   }
   return null
 }
@@ -64,7 +74,8 @@ async function fetchMemedPdfBytes(initialUrl: string): Promise<Uint8Array | null
   let current = new URL(initialUrl)
 
   for (let attempt = 0; attempt <= 3; attempt += 1) {
-    if (current.protocol !== 'https:' || !MEMED_REDIRECT_HOST_ALLOWLIST.test(current.hostname)) {
+    const normalizedHost = current.hostname.toLowerCase().replace(/\.$/, '')
+    if (current.protocol !== 'https:' || !MEMED_REDIRECT_HOST_ALLOWLIST.test(normalizedHost)) {
       return null
     }
 
@@ -161,7 +172,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
       if (!isMemedGuestDeliveryEligible(row)) {
         return forbidden('memed_signature_unverified')
       }
-      const pdfUrl = findMemedPdfUrl(row.digital_link_data)
+      const pdfUrl = findMemedPdfUrl(row.digital_link_data) ?? findMemedPdfUrl(row.provider_data)
       if (pdfUrl) {
         try {
           const pdfBytes = await fetchMemedPdfBytes(pdfUrl)

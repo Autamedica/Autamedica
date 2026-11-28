@@ -70,4 +70,21 @@ class MemedAtestadoFilterTest {
 
         assertFalse(isPureMemedAtestado(provider))
     }
+
+    @Test
+    fun `malformed non-primitive provider fields do not crash isPureMemedAtestado`() {
+        val provider = Json.parseToJsonElement(
+            """
+            {
+              "document_type": {"unexpected": "object"},
+              "has_atestado": [true],
+              "medications": [{"tipo": ["custom"], "custom_categoria": {"nested": "atestado"}}],
+              "medication_name": {"text": "Atestado"}
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        assertFalse(isPureMemedAtestado(provider))
+        assertFalse(isPureMemedAtestado(null))
+    }
 }

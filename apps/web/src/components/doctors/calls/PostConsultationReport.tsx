@@ -7,6 +7,7 @@ import { fetchApi, ApiError } from '@/lib/api-client';
 import type { SOAPReport } from '@autamedica/types';
 import type { UUID } from '@/types/medical';
 import { PrescriptionCreateModal } from '@/components/doctors/medical/PrescriptionCreateModal';
+import { MemedPrescriptionWidget } from '@/components/doctors/medical/MemedPrescriptionWidget';
 import { prescriptionService } from '@/lib/doctors/services/prescription.service';
 import {
   clearConsultationNotesDraft,
@@ -69,7 +70,41 @@ function ReportContent({ roomId }: { roomId: string }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [showPrescriptionModal, setShowPrescriptionModal] = useState(false);
+  const [showMemedWidget, setShowMemedWidget] = useState(false);
+  const [doctorCountry, setDoctorCountry] = useState<'AR' | 'BR' | null>(null);
+  const [externalProviderEnabled, setExternalProviderEnabled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/api/doctors/certificates?context=country', {
+      credentials: 'include',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const body = (await response.json()) as {
+          data?: { countryCode?: string; externalProviderEnabled?: boolean };
+        };
+        if (!controller.signal.aborted) {
+          setDoctorCountry(
+            body.data?.countryCode === 'BR'
+              ? 'BR'
+              : body.data?.countryCode === 'AR'
+                ? 'AR'
+                : null,
+          );
+          setExternalProviderEnabled(body.data?.externalProviderEnabled === true);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setDoctorCountry(null);
+          setExternalProviderEnabled(false);
+        }
+      });
+    return () => controller.abort();
+  }, []);
   const [selectedIncidentId, setSelectedIncidentId] = useState<string>('');
   const [closureEvidence, setClosureEvidence] = useState<ClinicalClosureEvidence>({
     painScaleVas: '',
@@ -517,13 +552,23 @@ function ReportContent({ roomId }: { roomId: string }) {
                     Ir a agenda
                   </a>
                   <button
-                    onClick={() => setShowPrescriptionModal(true)}
+                    onClick={() => {
+                      if (doctorCountry === 'BR') {
+                        if (externalProviderEnabled) {
+                          setShowMemedWidget(true);
+                        } else if (reportData?.patientId) {
+                          window.location.href = `/doctors/prescriptions?patientId=${encodeURIComponent(reportData.patientId)}`;
+                        }
+                        return;
+                      }
+                      setShowPrescriptionModal(true);
+                    }}
                     className="flex-1 py-3 rounded-xl shadow-am-sm text-sm font-medium text-white bg-am-doctor-600 hover:bg-am-doctor-700 transition-colors flex items-center justify-center gap-2"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
-                    Emitir receta
+                    {doctorCountry === 'BR' ? 'Emitir receita' : 'Emitir receta'}
                   </button>
                 </div>
               </div>
@@ -551,10 +596,39 @@ function ReportContent({ roomId }: { roomId: string }) {
           </>
         )}
 
-        {/* Prescription Modal */}
-        {showPrescriptionModal && reportData?.patientId && (
+        {/* Memed Widget (Brazil official digital prescription) */}
+        {showMemedWidget && doctorCountry === 'BR' && externalProviderEnabled && reportData?.patientId && (
+          <MemedPrescriptionWidget
+            patientId={reportData.patientId}
+            onPrescriptionSaved={async (prescriptionId) => {
+              await fetchApi('/api/doctors/prescriptions/memed-event', {
+                method: 'POST',
+                body: {
+                  action: 'issued',
+                  patientId: reportData.patientId,
+                  prescriptionId,
+                },
+              });
+            }}
+            onPrescriptionDeleted={async (prescriptionId) => {
+              await fetchApi('/api/doctors/prescriptions/memed-event', {
+                method: 'POST',
+                body: {
+                  action: 'deleted',
+                  patientId: reportData.patientId,
+                  prescriptionId,
+                },
+              });
+            }}
+            onClose={() => setShowMemedWidget(false)}
+          />
+        )}
+
+        {/* Prescription Modal (Argentina) */}
+        {showPrescriptionModal && doctorCountry !== 'BR' && reportData?.patientId && (
           <PrescriptionCreateModal
             patientId={reportData.patientId as UUID}
+            doctorCareCountry={doctorCountry ?? undefined}
             onClose={() => setShowPrescriptionModal(false)}
             onSaved={() => {
               setShowPrescriptionModal(false);

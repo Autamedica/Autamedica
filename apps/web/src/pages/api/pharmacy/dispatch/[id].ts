@@ -278,14 +278,19 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
         if (row.status !== 'active' || (row.signature_method !== 'ac_external' && !isArgentineElectronic)) continue
         const clinical = row.clinical_data && typeof row.clinical_data === 'object' ? row.clinical_data as Record<string, unknown> : {}
         const items = Array.isArray(clinical.items) ? clinical.items as Array<Record<string, unknown>> : []
-        const title = String(
-          clinical.medication_name
-          ?? items[0]?.commercial_name
-          ?? items[0]?.commercialName
-          ?? items[0]?.generic_name
-          ?? items[0]?.genericName
-          ?? 'Receta médica',
-        )
+        const firstNonEmpty = (...values: unknown[]): string | null => {
+          for (const value of values) {
+            if (typeof value === 'string' && value.trim()) return value.trim()
+          }
+          return null
+        }
+        const title = firstNonEmpty(
+          clinical.medication_name,
+          items[0]?.commercial_name,
+          items[0]?.commercialName,
+          items[0]?.generic_name,
+          items[0]?.genericName,
+        ) ?? 'Receta médica'
         documents.push({
           id: `core-${row.id}`, kind: 'core', title,
           provider: row.vendor_name === 'memed' ? 'Memed BR' : 'RCTA / Core AR',

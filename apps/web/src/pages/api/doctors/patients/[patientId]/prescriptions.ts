@@ -4,6 +4,7 @@ import { DOCTOR_ROLES, isAuthed, withAuthRole } from '@/lib/api-auth';
 import { badRequest, forbidden, internalError, jsonOk } from '@/lib/api-helpers';
 import {
   computePrescriptionRenewalStatus,
+  isPureMemedAtestadoClinicalData,
   isValidUuid,
   resolveActiveDoctorId,
   verifyDoctorPatientAccess,
@@ -41,9 +42,9 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
   }
 
   const now = new Date();
-  const prescriptions = ((data ?? []) as RawPrescriptionRow[]).map((row) =>
-    computePrescriptionRenewalStatus(row, now),
-  );
+  const prescriptions = ((data ?? []) as RawPrescriptionRow[])
+    .filter((row) => !isPureMemedAtestadoClinicalData(row.clinical_data))
+    .map((row) => computePrescriptionRenewalStatus(row, now));
 
   const expiringCount = prescriptions.filter((p) => p.renewalStatus === 'expiring_soon').length;
   const expiredCount = prescriptions.filter((p) => p.renewalStatus === 'expired').length;

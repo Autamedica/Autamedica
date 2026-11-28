@@ -670,4 +670,45 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
     expect(JSON.stringify(body.data.documents)).not.toContain(supabaseJwt)
   })
 
+  it('usa generic_name cuando commercial_name viene como string vacío en recetas core', async () => {
+    const completedArReq = {
+      ...REQUEST_RECORD,
+      status: 'completed',
+      care_country: 'AR',
+      call_started_at: '2026-11-17T00:05:00.000Z',
+    }
+    const coreRows = [
+      {
+        id: 'rx-generic',
+        status: 'active',
+        country_code: 'AR',
+        cuir: 'CUIR-AR-2',
+        clinical_data: { items: [{ commercial_name: '', generic_name: 'Enalapril 10mg' }] },
+        signed_pdf_url: 'prescriptions/CUIR-AR-2/signed.pdf',
+        signature_method: 'electronic_simple',
+        created_at: '2026-11-17T00:10:00.000Z',
+        vendor_name: null,
+      },
+    ]
+    supabaseMock.from.mockImplementation((table: string) => {
+      if (table === 'pharmacy_dispatch_requests') return buildTableChain(completedArReq)
+      if (table === 'doctors') return buildTableChain(DOCTOR_ROW)
+      if (table === 'profiles') return buildTableChain(PROFILE_ROW)
+      if (table === 'memed_prescriptions') return buildTableChain([])
+      if (table === 'prescriptions') return buildTableChain(coreRows)
+      if (table === 'medical_certificates') return buildTableChain([])
+      return buildTableChain(null)
+    })
+
+    const ctx = makeContext({ session: { user: { id: 'patient-user-1' } } })
+    const response = await GET(ctx)
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(body.data.documents).toHaveLength(1)
+    expect(body.data.documents[0]).toMatchObject({
+      id: 'core-rx-generic',
+      title: 'Enalapril 10mg',
+    })
+  })
+
 })

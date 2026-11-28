@@ -358,6 +358,10 @@ export function DoctorsPrescriptionsPage() {
       setRenewFromId(null);
       return;
     }
+    if (certificateCountry !== "AR") {
+      setRenewFromId(null);
+      return;
+    }
     const clinical = ((source as unknown as Record<string, unknown>).clinical_data ?? {}) as Record<
       string,
       unknown
@@ -366,15 +370,23 @@ export function DoctorsPrescriptionsPage() {
       ? (clinical.items as Array<Record<string, unknown>>)
       : [];
     const first = items[0] ?? {};
+    const firstNonEmpty = (...values: unknown[]): string => {
+      for (const value of values) {
+        if (typeof value === "string" && value.trim()) return value.trim();
+      }
+      return "";
+    };
     setRenewalPrefill({
-      medicationName: String(
-        first.generic_name ?? first.commercial_name ?? clinical.medication_name ?? "",
+      medicationName: firstNonEmpty(
+        first.generic_name,
+        first.commercial_name,
+        clinical.medication_name,
       ),
-      dosage: String(first.dosage ?? clinical.dosage ?? ""),
-      frequency: String(first.frequency ?? clinical.frequency ?? ""),
-      duration: String(first.duration ?? clinical.duration ?? ""),
-      diagnosis: String(clinical.diagnosis ?? ""),
-      instructions: String(first.instructions ?? clinical.notes ?? ""),
+      dosage: firstNonEmpty(first.dosage, clinical.dosage),
+      frequency: firstNonEmpty(first.frequency, clinical.frequency),
+      duration: firstNonEmpty(first.duration, clinical.duration),
+      diagnosis: firstNonEmpty(clinical.diagnosis),
+      instructions: firstNonEmpty(first.instructions, clinical.notes),
     });
     setCreateModalInitialMode("registered");
     setShowCreateModal(true);
@@ -1513,22 +1525,22 @@ export function DoctorsPrescriptionsPage() {
         <section className="fixed bottom-4 left-4 right-4 z-[60] mx-auto max-w-2xl rounded-xl border border-sky-200 bg-white p-4 shadow-xl" aria-live="polite">
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-sky-900">Receta digital registrada. Compartí el documento con el paciente.</p>
-              {memedDelivery.accessCode && <p className="mt-1 text-xs text-am-surface-600">Código de acceso: <strong>{memedDelivery.accessCode}</strong></p>}
+              <p className="text-sm font-semibold text-sky-900">Receita digital registrada. Compartilhe o documento com o paciente.</p>
+              {memedDelivery.accessCode && <p className="mt-1 text-xs text-am-surface-600">Código de acesso: <strong>{memedDelivery.accessCode}</strong></p>}
             </div>
-            <button type="button" onClick={() => setMemedDelivery(null)} className="rounded px-2 py-1 text-xs text-am-surface-500 hover:bg-am-surface-100">Cerrar</button>
+            <button type="button" onClick={() => setMemedDelivery(null)} className="rounded px-2 py-1 text-xs text-am-surface-500 hover:bg-am-surface-100">Fechar</button>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={memedDelivery.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-700">Abrir / descargar receta</a>
+            <a href={memedDelivery.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-700">Abrir / baixar receita</a>
             {memedDelivery.contact && !memedDelivery.contact.includes("@") && (
-              <a href={`https://wa.me/${memedDelivery.contact.replace(/\D/g, "")}?text=${encodeURIComponent(`Tu receta digital de AutaMedica: ${memedDelivery.url}${memedDelivery.accessCode ? `\nCódigo de acceso: ${memedDelivery.accessCode}` : ""}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-lg border border-sky-300 px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-50">Enviar por WhatsApp</a>
+              <a href={`https://wa.me/${memedDelivery.contact.replace(/\D/g, "")}?text=${encodeURIComponent(`Sua receita digital da AutaMedica: ${memedDelivery.url}${memedDelivery.accessCode ? `\nCódigo de acesso: ${memedDelivery.accessCode}` : ""}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-lg border border-sky-300 px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-50">Enviar por WhatsApp</a>
             )}
             {memedDelivery.contact.includes("@") && (
-              <a href={`mailto:${encodeURIComponent(memedDelivery.contact)}?subject=${encodeURIComponent("Tu receta digital de AutaMedica")}&body=${encodeURIComponent(`Tu receta digital: ${memedDelivery.url}${memedDelivery.accessCode ? `\nCódigo de acceso: ${memedDelivery.accessCode}` : ""}`)}`} className="inline-flex min-h-10 items-center rounded-lg border border-sky-300 px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-50">Enviar por email</a>
+              <a href={`mailto:${encodeURIComponent(memedDelivery.contact)}?subject=${encodeURIComponent("Sua receita digital da AutaMedica")}&body=${encodeURIComponent(`Sua receita digital: ${memedDelivery.url}${memedDelivery.accessCode ? `\nCódigo de acesso: ${memedDelivery.accessCode}` : ""}`)}`} className="inline-flex min-h-10 items-center rounded-lg border border-sky-300 px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-50">Enviar por e-mail</a>
             )}
             <button type="button" onClick={() => {
               void navigator.clipboard.writeText(memedDelivery.url).catch(() => undefined);
-            }} className="inline-flex min-h-10 items-center rounded-lg border border-sky-300 px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-50">Copiar enlace</button>
+            }} className="inline-flex min-h-10 items-center rounded-lg border border-sky-300 px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-50">Copiar link</button>
           </div>
         </section>
       )}

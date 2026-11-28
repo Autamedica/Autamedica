@@ -149,4 +149,71 @@ describe('GET /api/pharmacy/dispatch/[id]/documents/[docId] Memed PDF proxy', ()
     expect(response.status).toBe(302)
     expect(response.headers.get('Location')).toBe('https://documentos.memed.com.br/555.pdf')
   })
+
+  it('resolves nested digital_link_data.pdf.data.attributes.url and streams PDF bytes', async () => {
+    supabaseMock.from.mockImplementation((table: string) => {
+      if (table === 'pharmacy_dispatch_requests') {
+        return buildChain({
+          id: DISPATCH_ID,
+          patient_id: 'patient-1',
+          assigned_doctor_id: 'doc-1',
+          requested_by_user_id: null,
+          cloudflare_room_id: 'room-1',
+          status: 'completed',
+          call_started_at: '2026-11-28T10:00:00.000Z',
+          created_at: '2026-11-28T10:00:00.000Z',
+        })
+      }
+      if (table === 'memed_prescriptions') {
+        return buildChain({
+          id: RECORD_ID,
+          patient_id: 'patient-1',
+          doctor_id: 'doc-1',
+          memed_id: '555',
+          status: 'verified_at_provider',
+          pdf_signature_verified: false,
+          provider_data: {
+            provider_reported_signed: true,
+            patient_delivery_eligible: true,
+          },
+          digital_link_data: {
+            pdf: {
+              data: {
+                attributes: {
+                  url: 'https://documentos.memed.com.br/nested-555.pdf',
+                },
+              },
+            },
+          },
+          created_at: '2026-11-28T10:05:00.000Z',
+        })
+      }
+      return buildChain(null)
+    })
+
+    const pdfBytes = new TextEncoder().encode('%PDF-1.7\nNested Memed PDF')
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(pdfBytes, { status: 200, headers: { 'Content-Type': 'application/pdf' } }),
+    )
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+
+    const guestToken = await signGuestToken(
+      { callId: DISPATCH_ID, roomId: 'room-1', guestName: 'Guest' },
+      TEST_SECRET,
+    )
+
+    const response = await GET({
+      params: { id: DISPATCH_ID, docId: `memed-${RECORD_ID}` },
+      request: new Request(
+        `http://localhost/api/pharmacy/dispatch/${DISPATCH_ID}/documents/memed-${RECORD_ID}?token=${guestToken}`,
+      ),
+      locals: { runtime: { env: { GUEST_TOKEN_SECRET: TEST_SECRET } } },
+    } as unknown as Parameters<typeof GET>[0])
+
+    expect(response.status).toBe(200)
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://documentos.memed.com.br/nested-555.pdf',
+      expect.objectContaining({ redirect: 'manual' }),
+    )
+  })
 })

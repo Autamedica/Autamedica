@@ -29,6 +29,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -44,23 +45,23 @@ import javax.inject.Singleton
 
 internal fun isPureMemedAtestado(provider: JsonObject?): Boolean {
     if (provider == null) return false
-    val documentType = provider["document_type"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
-    val hasAtestado = provider["has_atestado"]?.jsonPrimitive?.contentOrNull == "true"
+    val documentType = (provider["document_type"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
+    val hasAtestado = (provider["has_atestado"] as? JsonPrimitive)?.contentOrNull == "true"
     if (documentType != "atestado" && !hasAtestado) return false
 
     val medications = provider["medications"] as? JsonArray
     if (medications != null) {
         val nonAtestadoMeds = medications.filter { element ->
             val med = element as? JsonObject ?: return@filter true
-            val tipo = med["tipo"]?.jsonPrimitive?.contentOrNull
-            val category = med["custom_categoria"]?.jsonPrimitive?.contentOrNull
+            val tipo = (med["tipo"] as? JsonPrimitive)?.contentOrNull
+            val category = (med["custom_categoria"] as? JsonPrimitive)?.contentOrNull
             !(tipo == "custom" && category == "atestado")
         }
         return nonAtestadoMeds.isEmpty()
     }
 
-    val medName = provider["medication_name"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
-        ?: provider["medicationName"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
+    val medName = (provider["medication_name"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
+        ?: (provider["medicationName"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
     return medName == null || medName.trim().startsWith("atestado", ignoreCase = true)
 }
 
@@ -141,7 +142,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 cuir = null,
                 signedPdfUrl = if (canDownloadPdf) "/api/patients/prescriptions/memed-${row.id}/pdf" else null,
                 qrCodeContent = links?.memedString("qr_code", "qrCode"),
-                medicationName = clinical.medicationName.ifBlank { "Prescripción Memed" },
+                medicationName = clinical.medicationName.ifBlank { "Receita digital Memed" },
                 dosage = clinical.dosage,
                 frequency = clinical.frequency,
                 instructions = clinical.instructions,
@@ -1226,7 +1227,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
     )
 
     private fun JsonObject.memedString(vararg keys: String): String? =
-        keys.firstNotNullOfOrNull { key -> this[key]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank) }
+        keys.firstNotNullOfOrNull { key -> (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }
 
     @Serializable
     private data class PrescriptionRowDto(

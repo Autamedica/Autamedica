@@ -120,4 +120,45 @@ describe('GET /api/patients/prescriptions/[id]', () => {
     const response = await GET(makeContext(`memed-${VALID_UUID}`));
     expect(response.status).toBe(403);
   });
+
+  it('resolves generic_name when commercial_name is an empty string on core prescriptions', async () => {
+    adminMock.from.mockImplementation((table: string) => {
+      if (table === 'prescriptions') {
+        return buildChain({
+          id: VALID_UUID,
+          status: 'active',
+          country_code: 'AR',
+          signature_method: 'electronic_simple',
+          vendor_name: null,
+          cuir: 'CUIR-AR-99',
+          signed_pdf_url: 'prescriptions/CUIR-AR-99/signed.pdf',
+          qr_code_content: 'https://autamedica.com/verify/CUIR-AR-99',
+          clinical_data: {
+            items: [{ commercial_name: '', generic_name: 'Enalapril 10mg', dosage: '10mg' }],
+          },
+          doctor_id: 'doc-1',
+          patient_id: 'patient-1',
+          created_at: '2026-11-28T10:00:00.000Z',
+        });
+      }
+      if (table === 'doctors') {
+        return buildChain({ id: 'doc-1', user_id: 'doc-user-1' });
+      }
+      if (table === 'profiles') {
+        return buildChain({ first_name: 'Juan', last_name: 'Pérez' });
+      }
+      return buildChain(null);
+    });
+
+    const response = await GET(makeContext(VALID_UUID));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.success).toBe(true);
+    expect(body.data).toMatchObject({
+      id: VALID_UUID,
+      medicationName: 'Enalapril 10mg',
+      dosage: '10mg',
+      doctorName: 'Dr. Juan Pérez',
+    });
+  });
 });

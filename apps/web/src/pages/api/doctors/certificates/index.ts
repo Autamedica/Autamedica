@@ -245,9 +245,11 @@ export const GET: APIRoute = async ({ request, locals }) => {
         const officialName = typeof p.official_full_name === "string" ? p.official_full_name.trim() : "";
         const privateName = typeof priv?.full_name === "string" ? priv.full_name.trim() : "";
         const fullName = profileName || officialName || privateName || "Paciente";
+        const primaryDoc = context.countryCode === "BR" ? p.cpf : p.dni;
+        const secondaryDoc = context.countryCode === "BR" ? p.dni : p.cpf;
         const documentNumber =
-          (typeof p.dni === "string" && p.dni.trim()) ||
-          (typeof p.cpf === "string" && p.cpf.trim()) ||
+          (typeof primaryDoc === "string" && primaryDoc.trim()) ||
+          (typeof secondaryDoc === "string" && secondaryDoc.trim()) ||
           (typeof priv?.document_number === "string" && priv.document_number.trim()) ||
           "";
         patientMap[p.id] = { fullName, dni: documentNumber };

@@ -313,6 +313,26 @@ export interface RawPrescriptionRow {
   signed_pdf_url?: string | null;
 }
 
+function firstNonEmptyText(...values: unknown[]): string {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return '';
+}
+
+export function isPureMemedAtestadoClinicalData(clinicalData: unknown): boolean {
+  if (!clinicalData || typeof clinicalData !== 'object' || Array.isArray(clinicalData)) return false;
+  const clinical = clinicalData as Record<string, unknown>;
+  if (clinical.source !== 'memed' || clinical.document_type !== 'atestado') return false;
+  const rawItems = Array.isArray(clinical.items) ? clinical.items : [];
+  const nonAtestadoItems = rawItems.filter((entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return true;
+    const item = entry as Record<string, unknown>;
+    return !(item.tipo === 'custom' && item.custom_categoria === 'atestado');
+  });
+  return nonAtestadoItems.length === 0;
+}
+
 export function computePrescriptionRenewalStatus(
   rx: RawPrescriptionRow,
   now: Date = new Date(),
@@ -324,14 +344,18 @@ export function computePrescriptionRenewalStatus(
     : [];
 
   const items: PrescriptionRenewalPrefillItem[] = rawItems
+    .filter((item) => !(item.tipo === 'custom' && item.custom_categoria === 'atestado'))
     .map((item) => ({
-      medicationName: String(
-        item.generic_name ?? item.commercial_name ?? item.medication_name ?? '',
-      ).trim(),
-      dosage: String(item.dosage ?? '').trim(),
-      frequency: String(item.frequency ?? '').trim(),
-      duration: String(item.duration ?? '').trim(),
-      instructions: String(item.instructions ?? '').trim(),
+      medicationName: firstNonEmptyText(
+        item.generic_name,
+        item.commercial_name,
+        item.commercialName,
+        item.medication_name,
+      ),
+      dosage: firstNonEmptyText(item.dosage),
+      frequency: firstNonEmptyText(item.frequency),
+      duration: firstNonEmptyText(item.duration),
+      instructions: firstNonEmptyText(item.instructions),
     }))
     .filter((item) => item.medicationName.length > 0);
 

@@ -104,10 +104,16 @@ export function mapCore(row: PrescriptionRow, doctorName: string): PatientPrescr
   const primaryItem = clinical.items?.[0];
   return {
     id: row.id,
-    medicationName: clinical.medication_name ?? primaryMed?.name ?? primaryItem?.commercial_name ?? primaryItem?.commercialName ?? primaryItem?.generic_name ?? 'Prescripcion medica',
-    dosage: clinical.dosage ?? primaryMed?.dosage ?? primaryItem?.dosage ?? '',
-    frequency: clinical.frequency ?? primaryMed?.frequency ?? '',
-    instructions: clinical.instructions ?? primaryMed?.instructions ?? primaryItem?.instructions ?? '',
+    medicationName:
+      asText(clinical.medication_name) ??
+      asText(primaryMed?.name) ??
+      asText(primaryItem?.commercial_name) ??
+      asText(primaryItem?.commercialName) ??
+      asText(primaryItem?.generic_name) ??
+      'Prescripcion medica',
+    dosage: asText(clinical.dosage) ?? asText(primaryMed?.dosage) ?? asText(primaryItem?.dosage) ?? '',
+    frequency: asText(clinical.frequency) ?? asText(primaryMed?.frequency) ?? '',
+    instructions: asText(clinical.instructions) ?? asText(primaryMed?.instructions) ?? asText(primaryItem?.instructions) ?? '',
     status: row.status,
     cuir: row.cuir,
     signedPdfUrl: supportsPatientPdfDownload(row) ? `/api/doctors/prescriptions/${encodeURIComponent(row.id)}/pdf` : null,

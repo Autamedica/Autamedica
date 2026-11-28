@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   X,
   FileText,
@@ -136,16 +136,22 @@ export function CertificateCreateModal({
   const [memedConfirmation, setMemedConfirmation] =
     useState<WebBrCertificateMemedConfirmation | null>(null);
 
+  const onCreatedRef = useRef(onCreated);
+  onCreatedRef.current = onCreated;
+
+  const successCertId = successCert?.id;
+  const successCertStatus = successCert?.status;
+
   useEffect(() => {
-    if (successCert?.status !== 'draft' || countryCode === 'BR') return;
+    if (!successCertId || successCertStatus !== 'draft' || countryCode === 'BR') return;
     let active = true;
-    void fetch(`/api/doctors/certificates/${successCert.id}/issue`, { cache: 'no-store' })
+    void fetch(`/api/doctors/certificates/${successCertId}/issue`, { cache: 'no-store' })
       .then(async response => {
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error?.message || 'No se pudo revisar el certificado');
         if (active && result.data.status === 'signed') {
           setSuccessCert(result.data.certificate);
-          onCreated?.(result.data.certificate);
+          onCreatedRef.current?.(result.data.certificate);
         }
         if (active && result.data.status === 'draft') {
           setReview(result.data);
@@ -153,7 +159,7 @@ export function CertificateCreateModal({
         }
       }).catch(error => { if (active) setErrorMsg(error.message); });
     return () => { active = false; };
-  }, [successCert, reviewRevision, onCreated, countryCode]);
+  }, [successCertId, successCertStatus, reviewRevision, countryCode]);
 
   const handleIssue = async () => {
     if (!successCert || !review || !confirmed || submitting) return;

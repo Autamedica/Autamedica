@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPureMemedAtestado, supportsPatientPdfDownload } from './index';
+import { isPureMemedAtestado, mapCore, supportsPatientPdfDownload } from './index';
 
 describe('patient prescription PDF visibility', () => {
   it.each([
@@ -63,5 +63,29 @@ describe('isPureMemedAtestado', () => {
         medication_name: 'Losartana 50mg',
       }),
     ).toBe(false);
+  });
+});
+
+describe('mapCore', () => {
+  it('falls back to generic_name when commercial_name is an empty string', () => {
+    const dto = mapCore(
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        status: 'active',
+        cuir: 'CUIR-AR-1',
+        signed_pdf_url: null,
+        qr_code_content: null,
+        clinical_data: {
+          items: [{ commercial_name: '', generic_name: 'Enalapril 10mg', dosage: '10mg' }],
+        },
+        doctor_id: '22222222-2222-4222-8222-222222222222',
+        country_code: 'AR',
+        signature_method: 'electronic_simple',
+        created_at: '2026-11-28T10:00:00Z',
+      },
+      'Dr. Test',
+    );
+    expect(dto.medicationName).toBe('Enalapril 10mg');
+    expect(dto.dosage).toBe('10mg');
   });
 });
