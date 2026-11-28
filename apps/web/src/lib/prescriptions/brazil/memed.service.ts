@@ -22,6 +22,8 @@ export interface MemedDoctorData {
 
 export interface MemedTokenResponse {
   token: string;
+  /** Numeric provider doctor key required by Memed's print-options API. */
+  providerDoctorId?: string;
   doctor: {
     nome: string;
     crm: string;
@@ -229,7 +231,7 @@ export class MemedService {
   }
 
 
-  private async doctorAttributes(response: Response): Promise<Record<string, unknown> & { token: string }> {
+  private async doctorAttributes(response: Response): Promise<Record<string, unknown> & { token: string; providerDoctorId?: string }> {
     let body: unknown;
     try {
       body = await response.json();
@@ -246,7 +248,15 @@ export class MemedService {
     if (typeof attrs.token !== 'string' || !attrs.token.trim()) {
       throw new Error('memed_token_missing_in_response');
     }
-    return { ...attrs, token: attrs.token };
+    const providerDoctorId = [data?.id, attrs.id].find((value) =>
+      (typeof value === 'number' && Number.isSafeInteger(value) && value > 0)
+      || (typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value)),
+    );
+    return {
+      ...attrs,
+      token: attrs.token,
+      ...(providerDoctorId !== undefined ? { providerDoctorId: String(providerDoctorId) } : {}),
+    };
   }
 
   /**
@@ -272,6 +282,7 @@ export class MemedService {
         assertMemedDoctorMatch(attrs, doctor);
         return {
           token: attrs.token,
+          ...(attrs.providerDoctorId ? { providerDoctorId: attrs.providerDoctorId } : {}),
           doctor: {
             nome: `${typeof attrs.nome === 'string' ? attrs.nome : ''} ${typeof attrs.sobrenome === 'string' ? attrs.sobrenome : ''}`.trim(),
             crm: doctor.crm,
@@ -341,12 +352,60 @@ export class MemedService {
 
     return {
       token: createdAttrs.token,
+      ...(createdAttrs.providerDoctorId ? { providerDoctorId: createdAttrs.providerDoctorId } : {}),
       doctor: {
         nome: `${typeof createdAttrs.nome === 'string' ? createdAttrs.nome : ''} ${typeof createdAttrs.sobrenome === 'string' ? createdAttrs.sobrenome : ''}`.trim(),
         crm: doctor.crm,
         uf: doctor.uf,
       },
     };
+  }
+
+  /**
+   * Apply AutaMedica's approved logo and print identity to the prescriber's
+   * Memed prescription template. Memed documents this endpoint for prescription
+   * printing; it does not promise the same template for atestados/exam orders.
+   */
+  async configurePrescriptionPrintBranding(
+    providerDoctorId: string,
+    doctorToken: string,
+    appUrl: string,
+  ): Promise<void> {
+    if (!/^[1-9]\d{0,15}$/.test(providerDoctorId) || !Number.isSafeInteger(Number(providerDoctorId))) {
+      throw new Error('memed_invalid_provider_doctor_id');
+    }
+    if (!doctorToken) throw new Error('memed_missing_doctor_token');
+    const base = new URL(appUrl);
+    if (base.protocol !== 'https:') throw new Error('memed_branding_origin_invalid');
+    const logoUrl = new URL('/logo.png', base).toString();
+    const url = `${this.config.apiUrl.replace(/\/$/, '')}/opcoes-receituario?token=${encodeURIComponent(doctorToken)}`;
+    const response = await this.request(url, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/vnd.api+json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        data: {
+          type: 'configuracoes-prescricao',
+          attributes: {
+            medicos_id: Number(providerDoctorId),
+            indice: 1,
+            ativo: true,
+            titulo: 'AutaMedica',
+            titulo_cor: '#0284C7',
+            subtitulo: 'Atendimento digital em saúde',
+            mostrar_cabecalho_rodape_simples: 1,
+            mostrar_cabecalho_rodape_especial: 1,
+            logo_nome: 'AutaMedica',
+            logo_src: logoUrl,
+            width_logo: 240,
+            height_logo: 72,
+          },
+        },
+      }),
+    });
+    if (!response.ok) throw new Error(`memed_print_branding_failed:${response.status}`);
   }
 
   /**

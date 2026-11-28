@@ -5,6 +5,7 @@ import { createAstroAdminClient } from "@/lib/supabase";
 import { doctorHasPatientAccess } from "@/lib/doctors/lib/resolve-room";
 import { logger } from "@autamedica/shared";
 import { z } from "zod";
+import { isMemedEnabled, isMemedPilotDoctor } from "@/lib/prescriptions/brazil/memed-pilot";
 
 const MedicalOrderCreateSchema = z.object({
   patient_id: z.string().uuid(),
@@ -95,6 +96,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const body = await request.json();
     if (body && typeof body === 'object' && (body as Record<string, unknown>).provider === 'memed'
         && (body as Record<string, unknown>).document_type === 'exam_order') {
+      const runtimeEnv = locals.runtime?.env as unknown as Record<string, unknown> | undefined;
+      if (!isMemedEnabled(runtimeEnv)) return forbidden('memed_issuance_not_enabled');
+      if (!isMemedPilotDoctor(runtimeEnv, context.doctorId)) return forbidden('memed_pilot_prescriber_only');
       const input = z.object({ patient_id: z.string().uuid(), provider: z.literal('memed'), document_type: z.literal('exam_order') }).safeParse(body);
       if (!input.success) return badRequest(input.error.message);
       const admin = createAstroAdminClient(locals?.runtime?.env);

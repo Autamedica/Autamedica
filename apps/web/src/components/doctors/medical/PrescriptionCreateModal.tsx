@@ -145,7 +145,7 @@ function prescriptionErrorMessage(error: unknown, phase: "save" | "issue"): stri
     prescription_country_required: "Definí el país de atención de la receta antes de emitir.",
     doctor_country_mismatch: "La matrícula o el país del médico no coinciden con la jurisdicción de esta receta.",
     patient_country_required_or_mismatched: "Confirmá el país clínico del paciente antes de emitir.",
-    br_requires_memed_provider: "En Brasil, la emisión oficial debe realizarse desde el receituário digital oficial (ICP-Brasil). Este PDF interno no es válido como emisión.",
+    br_requires_memed_provider: "En Brasil, la emisión oficial debe realizarse desde el módulo digital con firma ICP-Brasil. Este PDF interno no es válido como emisión.",
     ar_production_homologation_required: "Emisión oficial argentina deshabilitada hasta completar homologación y firma verificable. El borrador permanece guardado.",
     digital_signature_required: "No hay un certificado digital profesional disponible y verificable para firmar esta receta.",
     digital_signature_failed: "No se pudo firmar digitalmente la receta. No se considera emitida.",

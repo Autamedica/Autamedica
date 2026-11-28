@@ -188,6 +188,25 @@ async function handleMemedToken({ request, locals }: ApiContext, birthDateIso?: 
       } : {}),
     });
 
+    // Apply the approved AutaMedica identity through Memed's documented print
+    // options API. This endpoint documents prescription PDFs; atestado and exam
+    // PDF template coverage is not guaranteed by the provider documentation.
+    if (tokenData.providerDoctorId) {
+      const appUrl = locals.runtime?.env?.PUBLIC_APP_URL
+        ?? 'https://www.autamedica.com';
+      try {
+        await memed.configurePrescriptionPrintBranding(
+          tokenData.providerDoctorId,
+          tokenData.token,
+          appUrl,
+        );
+      } catch (error) {
+        logger.warn('[memed-token] provider print branding could not be updated', {
+          code: error instanceof Error ? error.message : 'unknown',
+        });
+      }
+    }
+
     // Store the confirmed CPF only in the private backend table. No DOB is retained.
     if (!storedCpf) await storeMemedDoctorCpf(admin, doctor.id, cpf);
 
