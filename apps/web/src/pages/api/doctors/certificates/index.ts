@@ -133,7 +133,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
       if (!hasAccess) return forbidden("forbidden_patient_access");
     }
 
-    const query = admin
+    // This migration-added provider link is not present in generated Supabase
+    // types yet, so keep this route query on the existing untyped admin client.
+    const query = (admin as unknown as SupabaseClient)
       .from("medical_certificates")
       .select('id,created_at,updated_at,doctor_id,patient_id,appointment_id,cuir,status,certificate_type,days_of_rest,rest_hours,start_date,end_date,diagnosis,hide_diagnosis,observations,qr_code_content,signed_pdf_url,country_code,cid10_code,cid_requested_by_patient,treatment,signature_method,signature_hash,signature_verified_at,memed_prescription_id,memed_issuance_status,memed_provider_reported_signed,memed_delivery_eligible')
       .eq("doctor_id", context.doctorId);
