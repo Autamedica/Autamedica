@@ -117,7 +117,29 @@ jobs:
                 AND table_name = 'spatial_ref_sys'
                 AND grantee IN ('anon', 'authenticated')
                 AND privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')
-            ) AS spatial_ref_sys_write_grants;
+            ) AS spatial_ref_sys_write_grants,
+            current_user AS db_current_user,
+            (SELECT tableowner
+              FROM pg_tables
+              WHERE schemaname = 'public'
+                AND tablename = 'spatial_ref_sys'
+            ) AS spatial_ref_sys_owner,
+            (SELECT COALESCE(
+                json_agg(
+                  json_build_object(
+                    'grantor', grantor,
+                    'grantee', grantee,
+                    'privilege', privilege_type
+                  ) ORDER BY grantee, privilege_type
+                ),
+                '[]'::json
+              )
+              FROM information_schema.role_table_grants
+              WHERE table_schema = 'public'
+                AND table_name = 'spatial_ref_sys'
+                AND grantee IN ('PUBLIC', 'anon', 'authenticated')
+                AND privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')
+            ) AS spatial_ref_sys_grant_details;
           """.replace("__VERSION__", version)
           v_status, v_body = run_sql(verify_sql)
           print(f"[{target_env}:{project_id}] Verification (HTTP {v_status}): {v_body}")

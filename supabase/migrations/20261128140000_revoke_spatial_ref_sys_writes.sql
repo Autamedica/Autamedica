@@ -5,7 +5,7 @@ BEGIN;
 DO $$
 BEGIN
   IF to_regclass('public.spatial_ref_sys') IS NOT NULL THEN
-    EXECUTE 'REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE public.spatial_ref_sys FROM anon, authenticated';
+    EXECUTE 'REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE public.spatial_ref_sys FROM PUBLIC, anon, authenticated';
   END IF;
 END;
 $$;

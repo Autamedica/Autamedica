@@ -64,7 +64,7 @@ describe("Web BR certificate Memed handoff", () => {
 
   it("syncs Memed confirmation via /api/doctors/prescriptions/memed-event without promoting draft status prematurely", async () => {
     const draft = { id: "draft-1", status: "draft", country_code: "BR" };
-    const fetchMock = vi.fn(async () =>
+    const fetchMock = vi.fn<typeof fetch>(async () =>
       new Response(
         JSON.stringify({
           success: true,
@@ -78,7 +78,7 @@ describe("Web BR certificate Memed handoff", () => {
     );
 
     const confirmation = await syncWebBrCertificateMemedEvent(
-      fetchMock as unknown as typeof fetch,
+      fetchMock,
       {
         action: "issued",
         patientId: PATIENT_ID,
@@ -95,8 +95,8 @@ describe("Web BR certificate Memed handoff", () => {
         cache: "no-store",
       }),
     );
-    const callInit = fetchMock.mock.calls[0]?.[1] as { body?: string } | undefined;
-    expect(JSON.parse(callInit?.body ?? "{}")).toEqual({
+    const callInit = fetchMock.mock.calls[0]?.[1];
+    expect(JSON.parse(typeof callInit?.body === "string" ? callInit.body : "{}")).toEqual({
       action: "issued",
       patientId: PATIENT_ID,
       prescriptionId: "memed-doc-98765",
