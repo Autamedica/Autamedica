@@ -407,7 +407,7 @@ describe('MemedService', () => {
     await service.configurePrescriptionPrintBranding(result.providerDoctorId!, result.token, 'https://www.autamedica.com');
 
     const [url, request] = fetchMock.mock.calls[1] as [string, RequestInit];
-    expect(url).toBe('https://integrations.api.memed.com.br/v1/opcoes-receituario?token=synthetic-token');
+    expect(url).toBe('https://api.memed.com.br/v1/opcoes-receituario?token=synthetic-token');
     expect(JSON.parse(String(request.body))).toMatchObject({ data: { attributes: {
       medicos_id: 12345, indice: 1, logo_nome: 'AutaMedica',
       logo_src: 'https://www.autamedica.com/logo.png', titulo: 'AutaMedica',

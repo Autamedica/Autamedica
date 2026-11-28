@@ -288,7 +288,7 @@ describe('Memed DEMO flow: synthetic doctor + synthetic patient, no real provide
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('accepts DEMO doctor + authorized BR patient, verifies mocked provider and records pending signature', async () => {
+  it('accepts DEMO doctor + authorized BR patient and enables delivery only after mocked signature and PDF', async () => {
     const token = await callToken();
     expect(token.status, JSON.stringify(token.error)).toBe(200);
     expect(token.data.patient).toMatchObject({
@@ -300,7 +300,7 @@ describe('Memed DEMO flow: synthetic doctor + synthetic patient, no real provide
     const event = await callEvent();
     expect(event.status).toBe(200);
     expect(event.data).toMatchObject({
-      status: 'recorded_pending_signature_and_delivery',
+      status: 'patient_delivery_enabled',
       prescriptionId: fakeRx,
       digitalLinkUrl: 'https://receita.memed.com.br/DEMO-RX-001',
       fullDocumentUrl: 'https://documentos.memed.com.br/DEMO-RX-001.pdf',
