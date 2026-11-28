@@ -1,0 +1,44 @@
+name: Deploy Memed certificate reconciliation schema
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Apply and verify migration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@b60b5899c73b63a2d2d651b1e90db8d4c9392f51 # v1.6.0
+        with:
+          version: latest
+
+      - name: Apply the Memed certificate reconciliation migration
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID || 'qxjjrpksmwwrmubhvjew' }}
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN}"
+          test "${SUPABASE_PROJECT_ID}" = "qxjjrpksmwwrmubhvjew"
+          migration_version=20261128150000
+          migration_file=supabase/migrations/${migration_version}_link_memed_atestados_to_certificate_drafts.sql
+          test -f "${migration_file}"
+
+          supabase link --project-ref "${SUPABASE_PROJECT_ID}"
+          # The repository intentionally lacks some legacy migration files. Apply only
+          # this additive migration, then record it after SQL execution succeeds.
+          supabase db query --remote --yes --file "${migration_file}"
+          supabase migration repair "${migration_version}" --status applied --remote --yes
+
+          supabase db query --remote --read-only --output table \
+            "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND ((table_name = 'medical_certificates' AND column_name IN ('memed_prescription_id', 'memed_issuance_status', 'memed_provider_reported_signed', 'memed_delivery_eligible')) OR (table_name = 'medical_orders' AND column_name IN ('memed_prescription_id', 'memed_issuance_status', 'memed_provider_reported_signed', 'memed_delivery_eligible', 'memed_digital_link_url', 'memed_unlock_code')) OR (table_name = 'diagnostic_studies' AND column_name = 'memed_item_key')) ORDER BY table_name, column_name;"
+
+          supabase db query --remote --read-only --output table \
+            "SELECT version FROM supabase_migrations.schema_migrations WHERE version = '${migration_version}';"
