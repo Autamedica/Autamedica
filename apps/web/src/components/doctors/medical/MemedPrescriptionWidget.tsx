@@ -8,7 +8,7 @@ interface MemedPrescriptionWidgetProps {
   onPrescriptionSaved: (memedId: string) => Promise<void>;
   onPrescriptionDeleted: (memedId: string) => Promise<void>;
   onClose: () => void;
-  onFallbackToNativePrescription: () => void;
+  onFallbackToNativePrescription?: () => void;
   /** Use the full viewport inside Android Custom Tabs. */
   mobileFullscreen?: boolean;
 }
@@ -197,10 +197,12 @@ export function MemedPrescriptionWidget({
               <button type="submit" className="rounded bg-blue-700 px-4 py-2 text-sm font-medium text-white">
                 Validar cadastro
               </button>
-              <button type="button" onClick={onFallbackToNativePrescription}
-                className="rounded border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800">
-                Continuar con receta nativa Autamedica
-              </button>
+              {onFallbackToNativePrescription && (
+                <button type="button" onClick={onFallbackToNativePrescription}
+                  className="rounded border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800">
+                  Voltar
+                </button>
+              )}
             </div>
           </form>
         )}
@@ -283,19 +285,21 @@ export function MemedPrescriptionWidget({
                   Abrir sem endereço (receita simples)
                 </button>
               )}
-              <button type="button" onClick={onFallbackToNativePrescription}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50">
-                Rascunho interno (sem validade em farmácia)
-              </button>
+              {onFallbackToNativePrescription && (
+                <button type="button" onClick={onFallbackToNativePrescription}
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50">
+                  Voltar
+                </button>
+              )}
             </div>
           </form>
         )}
         {loading && <div className="flex items-center gap-2 p-5 text-slate-700"><Loader2 className="h-5 w-5 animate-spin" />Carregando receituário digital...</div>}
         {errorMessage && <div role="alert" className="space-y-3 border-b border-amber-200 bg-amber-50 p-5 text-amber-950">
           <div className="flex items-start gap-2 text-sm"><AlertCircle className="h-5 w-5 shrink-0" />{errorMessage}</div>
-          {fallbackAvailable && <button type="button" onClick={onFallbackToNativePrescription}
+          {fallbackAvailable && onFallbackToNativePrescription && <button type="button" onClick={onFallbackToNativePrescription}
             className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
-            Continuar con receta nativa Autamedica
+            Voltar
           </button>}
         </div>}
         {issuedId && <div role="status" className="p-3 text-sm text-amber-800">

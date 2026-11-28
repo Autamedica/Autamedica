@@ -29,6 +29,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -41,6 +42,28 @@ import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+
+internal fun isPureMemedAtestado(provider: JsonObject?): Boolean {
+    if (provider == null) return false
+    val documentType = (provider["document_type"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
+    val hasAtestado = (provider["has_atestado"] as? JsonPrimitive)?.contentOrNull == "true"
+    if (documentType != "atestado" && !hasAtestado) return false
+
+    val medications = provider["medications"] as? JsonArray
+    if (medications != null) {
+        val nonAtestadoMeds = medications.filter { element ->
+            val med = element as? JsonObject ?: return@filter true
+            val tipo = (med["tipo"] as? JsonPrimitive)?.contentOrNull
+            val category = (med["custom_categoria"] as? JsonPrimitive)?.contentOrNull
+            !(tipo == "custom" && category == "atestado")
+        }
+        return nonAtestadoMeds.isEmpty()
+    }
+
+    val medName = (provider["medication_name"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
+        ?: (provider["medicationName"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
+    return medName == null || medName.trim().startsWith("atestado", ignoreCase = true)
+}
 
 @Singleton
 class PrescriptionRepositoryImpl @Inject constructor(
@@ -104,13 +127,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
         val memed = memedRows.mapNotNull { row ->
             val provider = row.providerData as? JsonObject
             val links = row.digitalLinkData as? JsonObject
-            val medications = provider?.get("medications") as? JsonArray
-            val isPureAtestado = (
-                provider?.memedString("document_type") == "atestado" ||
-                    provider?.get("has_atestado")?.jsonPrimitive?.contentOrNull == "true"
-                ) && (medications == null || medications.isEmpty()) &&
-                provider?.memedString("medication_name", "medicationName") == null
-            if (isPureAtestado) return@mapNotNull null
+            if (isPureMemedAtestado(provider)) return@mapNotNull null
             val clinical = parseClinicalData(provider)
             val documentUrl = links?.memedString("pdf_url", "document_url", "url", "link")
                 ?: provider?.memedString("pdf_url", "document_url", "digital_link", "url")
@@ -125,7 +142,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 cuir = null,
                 signedPdfUrl = if (canDownloadPdf) "/api/patients/prescriptions/memed-${row.id}/pdf" else null,
                 qrCodeContent = links?.memedString("qr_code", "qrCode"),
-                medicationName = clinical.medicationName.ifBlank { "Prescripción Memed" },
+                medicationName = clinical.medicationName.ifBlank { "Receita digital Memed" },
                 dosage = clinical.dosage,
                 frequency = clinical.frequency,
                 instructions = clinical.instructions,
@@ -404,6 +421,8 @@ class PrescriptionRepositoryImpl @Inject constructor(
                     "Valide seu CRM e UF junto ao CFM para emitir receitas no Brasil."
                 "br_special_prescription_provider_required" ->
                     "Este medicamento exige emissão pelo emissor digital oficial."
+                "br_requires_memed_provider" ->
+                    "Receitas oficiais no Brasil devem ser emitidas pelo emissor digital oficial (Memed)."
                 "br_patient_cpf_required", "BR_PATIENT_CPF_REQUIRED" ->
                     if (isBr) "É obrigatório informar um CPF válido do paciente para emitir no Brasil."
                     else "Se requiere un CPF válido del paciente para emitir en Brasil."
@@ -1208,7 +1227,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
     )
 
     private fun JsonObject.memedString(vararg keys: String): String? =
-        keys.firstNotNullOfOrNull { key -> this[key]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank) }
+        keys.firstNotNullOfOrNull { key -> (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }
 
     @Serializable
     private data class PrescriptionRowDto(

@@ -93,12 +93,14 @@ function getPrimaryPrescriptionItem(
     : {};
 }
 
-function buildMedicationName(
+export function buildMedicationName(
   clinicalData: Record<string, unknown>,
   item: Record<string, unknown>,
 ): string {
   return (
+    asString(item.commercial_name) ??
     asString(item.commercialName) ??
+    asString(item.generic_name) ??
     asString(item.genericName) ??
     asString(clinicalData.medication_name) ??
     "Prescripcion medica"

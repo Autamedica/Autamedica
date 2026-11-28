@@ -1,11 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   computeBmi,
   computePrescriptionRenewalStatus,
   computeVitalAlerts,
+  isPureMemedAtestadoClinicalData,
   normalizeClinicalRecordType,
   resolveVitalRecordType,
   validateVitalRanges,
+  verifyDoctorPatientAccess,
 } from './patient-clinical-workspace';
 
 describe('patient-clinical-workspace helpers', () => {
@@ -111,5 +114,94 @@ describe('patient-clinical-workspace helpers', () => {
     );
     expect(cancelled.renewalStatus).toBe('cancelled');
     expect(cancelled.canRenew).toBe(false);
+  });
+
+  it('grants verifyDoctorPatientAccess when doctor is assigned via pharmacy_dispatch_requests', async () => {
+    const doctorId = '11111111-1111-4111-8111-111111111111';
+    const patientId = '22222222-2222-4222-8222-222222222222';
+    const makeChain = (data: unknown) => {
+      const chain = {
+        select: vi.fn(),
+        eq: vi.fn(),
+        neq: vi.fn(),
+        in: vi.fn(),
+        limit: vi.fn(),
+        maybeSingle: vi.fn().mockResolvedValue({ data, error: null }),
+      };
+      chain.select.mockReturnValue(chain);
+      chain.eq.mockReturnValue(chain);
+      chain.neq.mockReturnValue(chain);
+      chain.in.mockReturnValue(chain);
+      chain.limit.mockReturnValue(chain);
+      return chain;
+    };
+
+    const adminWithDispatch = {
+      from: vi.fn((table: string) =>
+        makeChain(table === 'pharmacy_dispatch_requests' ? { id: 'dispatch-1' } : null),
+      ),
+    } as unknown as SupabaseClient;
+
+    expect(await verifyDoctorPatientAccess(adminWithDispatch, doctorId, patientId)).toBe(true);
+
+    const adminWithoutRelation = {
+      from: vi.fn(() => makeChain(null)),
+    } as unknown as SupabaseClient;
+
+    expect(await verifyDoctorPatientAccess(adminWithoutRelation, doctorId, patientId)).toBe(false);
+  });
+
+  it('falls back to commercial_name when generic_name is empty string and filters pure Memed atestados', () => {
+    const now = new Date('2026-11-27T12:00:00.000Z');
+    const memedRx = computePrescriptionRenewalStatus(
+      {
+        id: 'rx-memed-1',
+        status: 'draft',
+        created_at: '2026-11-25T12:00:00.000Z',
+        clinical_data: {
+          source: 'memed',
+          document_type: 'prescription',
+          items: [
+            { tipo: 'custom', custom_categoria: 'atestado', generic_name: '', commercial_name: 'Atestado' },
+            { generic_name: '', commercial_name: 'Dipirona 500mg', instructions: '1 comp 6/6h' },
+          ],
+        },
+      },
+      now,
+    );
+    expect(memedRx.medicationName).toBe('Dipirona 500mg');
+    expect(memedRx.prefill.items).toHaveLength(1);
+
+    expect(
+      isPureMemedAtestadoClinicalData({
+        source: 'memed',
+        document_type: 'atestado',
+        items: [{ tipo: 'custom', custom_categoria: 'atestado', commercial_name: 'Atestado 2 dias' }],
+      }),
+    ).toBe(true);
+    expect(
+      isPureMemedAtestadoClinicalData({
+        source: 'memed',
+        document_type: 'atestado',
+        items: [],
+      }),
+    ).toBe(true);
+    expect(
+      isPureMemedAtestadoClinicalData({
+        source: 'memed',
+        document_type: 'atestado',
+        items: [
+          { tipo: 'custom', custom_categoria: 'atestado', commercial_name: 'Atestado' },
+          { generic_name: '', commercial_name: 'Dipirona 500mg' },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      isPureMemedAtestadoClinicalData({
+        source: 'memed',
+        document_type: 'prescription',
+        items: [{ generic_name: 'Losartana 50mg' }],
+      }),
+    ).toBe(false);
   });
 });

@@ -55,6 +55,12 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         .callTimeout(15, TimeUnit.SECONDS)
         .build()
 
+    private val authenticatedApiClient = OkHttpClient.Builder()
+        .callTimeout(15, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
+
     override suspend fun getPatientCertificates(): Result<List<MedicalCertificate>> = runCatching {
         val patientId = resolvePatientId()
 
@@ -243,13 +249,11 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
             }
             .decodeList<CertificateRowDto>()
 
-        if (rows.isEmpty()) return@runCatching emptyList()
-
         val patientIds = rows.mapNotNull { it.patientId }.distinct()
         val (patientNameMap, patientDniMap) = resolvePatientsInfo(patientIds)
         val (doctorNameMap, doctorLicenseMap) = resolveDoctorsInfo(listOf(doctorId))
 
-        rows.map { row ->
+        val coreCertificates = rows.map { row ->
             val patId = row.patientId
             MedicalCertificate(
                 id = row.id,
@@ -276,8 +280,102 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
                 createdAt = row.createdAt,
             )
         }
+
+        val doctorCountry = supabaseClient.postgrest
+            .from("doctors")
+            .select(Columns.list("id", "care_country")) {
+                filter { eq("id", doctorId) }
+            }
+            .decodeSingleOrNull<DoctorRecordDto>()
+            ?.careCountry
+        val memedCertificates = if (doctorCountry == "BR") {
+            val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
+                ?: throw IllegalStateException("Sesión autenticada requerida para cargar los atestados")
+            fetchDoctorMemedAtestados(
+                accessToken = accessToken,
+                patientId = patientId,
+                doctorName = doctorNameMap[doctorId],
+                doctorLicense = doctorLicenseMap[doctorId],
+            )
+        } else emptyList()
+
+        (coreCertificates + memedCertificates).sortedByDescending { it.createdAt }
     }.onFailure {
         SecureLog.error("[Certificates] Failed fetching doctor certificates", it)
+    }
+
+    /**
+     * The Memed table is service-role only. Read the doctor's scoped history
+     * through the authenticated API instead of querying that table from Android.
+     */
+    private suspend fun fetchDoctorMemedAtestados(
+        accessToken: String,
+        patientId: String?,
+        doctorName: String?,
+        doctorLicense: String?,
+    ): List<MedicalCertificate> = withContext(Dispatchers.IO) {
+        val baseUrl = BuildConfig.WEB_API_URL.trimEnd('/') + "/api/doctors/certificates"
+        val endpoint = if (patientId.isNullOrBlank()) {
+            baseUrl
+        } else {
+            baseUrl + "?patientId=" + java.net.URLEncoder.encode(patientId, Charsets.UTF_8.name())
+        }
+        val request = Request.Builder()
+            .url(endpoint)
+            .header("Authorization", "Bearer $accessToken")
+            .header("Accept", "application/json")
+            .header("Cache-Control", "no-store")
+            .get()
+            .build()
+
+        authenticatedApiClient.newCall(request).execute().use { response ->
+            val raw = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                throw IllegalStateException("No se pudo cargar el historial Memed (HTTP ${response.code})")
+            }
+            val envelope = JSONObject(raw)
+            if (!envelope.optBoolean("success", false)) {
+                throw IllegalStateException("El servidor no autorizó la consulta del historial Memed")
+            }
+            val data = envelope.optJSONArray("data") ?: return@use emptyList()
+            buildList {
+                for (index in 0 until data.length()) {
+                    val item = data.optJSONObject(index) ?: continue
+                    if (item.optString("source") != "memed") continue
+
+                    val memedId = item.optString("memed_id").trim()
+                    val patientRecordId = item.optString("patient_id").trim()
+                    val createdAt = item.optString("created_at").trim()
+                    if (memedId.isBlank() || patientRecordId.isBlank() || createdAt.isBlank()) continue
+
+                    val pdfUrl = item.optString("signed_pdf_url").takeIf { it.isNotBlank() }
+                    val qrContent = item.optString("qr_code_content").takeIf { it.isNotBlank() }
+                    val providerReportedSigned = item.optBoolean("provider_reported_signed", false)
+                    add(
+                        MedicalCertificate(
+                            id = "memed:$memedId",
+                            cuir = memedId,
+                            status = item.optString("status", "provider_verified"),
+                            certificateType = CertificateType.OTRO,
+                            startDate = item.optString("start_date").takeIf { it.isNotBlank() }
+                                ?: createdAt.take(10),
+                            observations = item.optString("observations").takeIf { it.isNotBlank() },
+                            doctorName = doctorName,
+                            doctorLicense = doctorLicense,
+                            patientName = item.optString("patientName").takeIf { it.isNotBlank() },
+                            patientDni = item.optString("patientDni").takeIf { it.isNotBlank() },
+                            signedPdfUrl = pdfUrl,
+                            qrCodeContent = qrContent,
+                            countryCode = "BR",
+                            createdAt = createdAt,
+                            signatureMethod = "memed_provider_reported",
+                            source = "memed_br",
+                            providerSignatureReported = providerReportedSigned,
+                        ),
+                    )
+                }
+            }
+        }
     }
 
     override suspend fun createCertificate(request: CreateCertificateRequest): Result<MedicalCertificate> = runCatching {

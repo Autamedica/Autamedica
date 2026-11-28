@@ -228,4 +228,39 @@ describe("Web BR certificate Memed handoff", () => {
       "memed:memed-unsafe-url",
     ]);
   });
+
+  it("keeps AR CertificateCreateModal open for electronic signing and blocks BR native fallback regressions", () => {
+    const prescriptionsPageSource = readFileSync(
+      resolve(__dirname, "../../../components/doctors/DoctorsPrescriptionsPage.tsx"),
+      "utf-8",
+    );
+    const doctorCallPageSource = readFileSync(
+      resolve(__dirname, "../../../components/doctors/calls/DoctorCallPage.tsx"),
+      "utf-8",
+    );
+    const memedWidgetSource = readFileSync(
+      resolve(__dirname, "../../../components/doctors/medical/MemedPrescriptionWidget.tsx"),
+      "utf-8",
+    );
+    const certModalSource = readFileSync(
+      resolve(__dirname, "../../../components/doctors/medical/CertificateCreateModal.tsx"),
+      "utf-8",
+    );
+    const postReportSource = readFileSync(
+      resolve(__dirname, "../../../components/doctors/calls/PostConsultationReport.tsx"),
+      "utf-8",
+    );
+
+    expect(prescriptionsPageSource).not.toContain('if (certificateCountry !== "BR") setShowCertificateModal(false)');
+    expect(prescriptionsPageSource).not.toContain("onFallbackToNativePrescription");
+    expect(prescriptionsPageSource).toContain('if (certificateCountry !== "AR")');
+    expect(prescriptionsPageSource).toContain("Receita digital registrada. Compartilhe o documento com o paciente.");
+    expect(doctorCallPageSource).not.toContain("onFallbackToNativePrescription");
+    expect(doctorCallPageSource).toContain("showPrescriptionModal && !isBrazilianDoctor");
+    expect(memedWidgetSource).not.toContain("Continuar con receta nativa Autamedica");
+    expect(certModalSource).toContain("onCreatedRef.current = onCreated");
+    expect(certModalSource).not.toContain("[successCert, reviewRevision, onCreated, countryCode]");
+    expect(postReportSource).toContain("MemedPrescriptionWidget");
+    expect(postReportSource).toContain("showPrescriptionModal && doctorCountry !== 'BR'");
+  });
 });

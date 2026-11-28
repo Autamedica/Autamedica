@@ -81,16 +81,39 @@ export function supportsPatientPdfDownload(row: Pick<PrescriptionRow, 'status' |
   return row.status === 'active' && (row.signature_method === 'ac_external' || (row.country_code === 'AR' && row.signature_method === 'electronic_simple'));
 }
 
+export function isPureMemedAtestado(providerRaw: unknown): boolean {
+  const provider = asObject(providerRaw);
+  const isAtestado = provider.document_type === 'atestado' || provider.has_atestado === true;
+  if (!isAtestado) return false;
+
+  if (Array.isArray(provider.medications)) {
+    const nonAtestadoMeds = provider.medications.filter((item) => {
+      const med = asObject(item);
+      return !(med.tipo === 'custom' && med.custom_categoria === 'atestado');
+    });
+    return nonAtestadoMeds.length === 0;
+  }
+
+  const medName = asText(provider.medication_name) ?? asText(provider.medicationName);
+  return !medName || /^atestado\b/i.test(medName);
+}
+
 export function mapCore(row: PrescriptionRow, doctorName: string): PatientPrescriptionDTO & { provider: string } {
   const clinical = asObject(row.clinical_data) as ClinicalDataShape;
   const primaryMed = clinical.medications?.[0];
   const primaryItem = clinical.items?.[0];
   return {
     id: row.id,
-    medicationName: clinical.medication_name ?? primaryMed?.name ?? primaryItem?.commercial_name ?? primaryItem?.commercialName ?? primaryItem?.generic_name ?? 'Prescripcion medica',
-    dosage: clinical.dosage ?? primaryMed?.dosage ?? primaryItem?.dosage ?? '',
-    frequency: clinical.frequency ?? primaryMed?.frequency ?? '',
-    instructions: clinical.instructions ?? primaryMed?.instructions ?? primaryItem?.instructions ?? '',
+    medicationName:
+      asText(clinical.medication_name) ??
+      asText(primaryMed?.name) ??
+      asText(primaryItem?.commercial_name) ??
+      asText(primaryItem?.commercialName) ??
+      asText(primaryItem?.generic_name) ??
+      'Prescripcion medica',
+    dosage: asText(clinical.dosage) ?? asText(primaryMed?.dosage) ?? asText(primaryItem?.dosage) ?? '',
+    frequency: asText(clinical.frequency) ?? asText(primaryMed?.frequency) ?? '',
+    instructions: asText(clinical.instructions) ?? asText(primaryMed?.instructions) ?? asText(primaryItem?.instructions) ?? '',
     status: row.status,
     cuir: row.cuir,
     signedPdfUrl: supportsPatientPdfDownload(row) ? `/api/doctors/prescriptions/${encodeURIComponent(row.id)}/pdf` : null,
@@ -182,13 +205,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const memedDtos = memedRows
       .filter((row) => {
         if (row.status === 'deleted' || coreMemedIds.has(row.memed_id) || coreIds.has(row.id)) return false;
-        const provider = asObject(row.provider_data);
-        const medications = Array.isArray(provider.medications) ? provider.medications : [];
-        const isPureAtestado = (provider.document_type === 'atestado' || provider.has_atestado === true)
-          && medications.length === 0
-          && !asText(provider.medication_name)
-          && !asText(provider.medicationName);
-        return !isPureAtestado;
+        return !isPureMemedAtestado(row.provider_data);
       })
       .map((row) => {
         const provider = asObject(row.provider_data);

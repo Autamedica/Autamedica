@@ -43,17 +43,69 @@ function findMemedDocumentUrl(value: unknown, depth = 0): string | null {
   return null
 }
 
-function findMemedPdfUrl(value: unknown): string | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+function findMemedPdfUrl(value: unknown, depth = 0, inPdfContext = false): string | null {
+  if (depth > 7 || !value || typeof value !== 'object') return null
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findMemedPdfUrl(item, depth + 1, inPdfContext)
+      if (found) return found
+    }
+    return null
+  }
   const obj = value as Record<string, unknown>
-  const pdf = obj.pdf && typeof obj.pdf === 'object' && !Array.isArray(obj.pdf)
-    ? (obj.pdf as Record<string, unknown>)
-    : null
-  const candidates = [obj.pdf_url, obj.full_pdf_url, pdf?.url, pdf?.link]
-  for (const candidate of candidates) {
-    const safe = safeExternalDocumentUrl(candidate, /(^|[.])memed[.]com(?:[.]br)?$/i)
+  for (const [key, nested] of Object.entries(obj)) {
+    const documentKey = /(pdf|document)/i.test(key)
+    const matches = documentKey || (inPdfContext && /(url|link)/i.test(key))
+    if (!matches || typeof nested !== 'string') continue
+    const safe = safeExternalDocumentUrl(nested, /(^|[.])memed[.]com(?:[.]br)?$/i)
     if (safe) return safe
   }
+  for (const [key, nested] of Object.entries(obj)) {
+    const found = findMemedPdfUrl(nested, depth + 1, inPdfContext || /(pdf|document)/i.test(key))
+    if (found) return found
+  }
+  return null
+}
+
+const MAX_MEMED_PDF_BYTES = 25 * 1024 * 1024
+const MEMED_REDIRECT_HOST_ALLOWLIST = /(^|[.])(memed[.]com(?:[.]br)?|amazonaws[.]com|cloudfront[.]net|googleapis[.]com)$/i
+
+async function fetchMemedPdfBytes(initialUrl: string): Promise<Uint8Array | null> {
+  let current = new URL(initialUrl)
+
+  for (let attempt = 0; attempt <= 3; attempt += 1) {
+    const normalizedHost = current.hostname.toLowerCase().replace(/\.$/, '')
+    if (current.protocol !== 'https:' || !MEMED_REDIRECT_HOST_ALLOWLIST.test(normalizedHost)) {
+      return null
+    }
+
+    // Cloudflare Workers (workerd) does not support redirect: 'error'.
+    // Handle redirects manually against an explicit HTTPS allowlist.
+    const upstream = await fetch(current.toString(), {
+      method: 'GET',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(15_000),
+      headers: { Accept: 'application/pdf' },
+    })
+
+    if ([301, 302, 303, 307, 308].includes(upstream.status)) {
+      const location = upstream.headers.get('location')
+      if (!location || attempt === 3) return null
+      current = new URL(location, current)
+      continue
+    }
+
+    if (!upstream.ok) return null
+    const declaredLength = Number(upstream.headers.get('content-length') ?? 0)
+    if (declaredLength > MAX_MEMED_PDF_BYTES) return null
+
+    const pdfBytes = new Uint8Array(await upstream.arrayBuffer())
+    if (pdfBytes.byteLength < 5 || pdfBytes.byteLength > MAX_MEMED_PDF_BYTES) return null
+    const isPdf = pdfBytes[0] === 0x25 && pdfBytes[1] === 0x50
+      && pdfBytes[2] === 0x44 && pdfBytes[3] === 0x46 && pdfBytes[4] === 0x2d
+    return isPdf ? pdfBytes : null
+  }
+
   return null
 }
 
@@ -120,33 +172,22 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
       if (!isMemedGuestDeliveryEligible(row)) {
         return forbidden('memed_signature_unverified')
       }
-      const pdfUrl = findMemedPdfUrl(row.digital_link_data)
+      const pdfUrl = findMemedPdfUrl(row.digital_link_data) ?? findMemedPdfUrl(row.provider_data)
       if (pdfUrl) {
         try {
-          const upstream = await fetch(pdfUrl, {
-            method: 'GET',
-            redirect: 'error',
-            signal: AbortSignal.timeout(15_000),
-            headers: { Accept: 'application/pdf' },
-          })
-          if (upstream.ok) {
-            const pdfBytes = new Uint8Array(await upstream.arrayBuffer())
-            const isPdf = pdfBytes.byteLength >= 5
-              && pdfBytes[0] === 0x25 && pdfBytes[1] === 0x50
-              && pdfBytes[2] === 0x44 && pdfBytes[3] === 0x46 && pdfBytes[4] === 0x2d
-            if (isPdf) {
-              const sha256 = await certificateSha256(pdfBytes)
-              return new Response(Uint8Array.from(pdfBytes).buffer, {
-                headers: {
-                  'Content-Type': 'application/pdf',
-                  'Content-Disposition': `inline; filename="receita-memed-${recordId}.pdf"`,
-                  'Cache-Control': 'private, no-store, max-age=0',
-                  'X-Content-Type-Options': 'nosniff',
-                  'X-Content-SHA256': sha256,
-                  'X-Content-Length': String(pdfBytes.byteLength),
-                },
-              })
-            }
+          const pdfBytes = await fetchMemedPdfBytes(pdfUrl)
+          if (pdfBytes) {
+            const sha256 = await certificateSha256(pdfBytes)
+            return new Response(Uint8Array.from(pdfBytes).buffer, {
+              headers: {
+                'Content-Type': 'application/pdf',
+                'Content-Disposition': `inline; filename="receita-memed-${recordId}.pdf"`,
+                'Cache-Control': 'private, no-store, max-age=0',
+                'X-Content-Type-Options': 'nosniff',
+                'X-Content-SHA256': sha256,
+                'X-Content-Length': String(pdfBytes.byteLength),
+              },
+            })
           }
         } catch {
           // Fall back to safe provider digital link redirect if direct PDF fetch fails cleanly

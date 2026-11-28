@@ -202,10 +202,28 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const patientMap: Record<string, { fullName: string; dni: string }> = {};
 
     if (patientIds.length > 0) {
-      const { data: patients } = await admin
-        .from("patients")
-        .select("id, user_id, dni")
-        .in("id", patientIds);
+      type PrivateIdentityLookupRow = {
+        patient_id: string;
+        full_name: string | null;
+        document_number: string | null;
+      };
+      const untypedAdmin = admin as unknown as SupabaseClient;
+      const [{ data: patients }, privateIdentityResult] = await Promise.all([
+        admin
+          .from("patients")
+          .select("id, user_id, dni, cpf, official_full_name")
+          .in("id", patientIds),
+        Promise.resolve()
+          .then(() =>
+            untypedAdmin
+              .from("patient_private_identities")
+              .select("patient_id, full_name, document_number")
+              .eq("doctor_id", context.doctorId)
+              .in("patient_id", patientIds),
+          )
+          .catch(() => ({ data: null as PrivateIdentityLookupRow[] | null })),
+      ]);
+      const privateIdentities = (privateIdentityResult?.data ?? []) as PrivateIdentityLookupRow[];
 
       const userIds = (patients ?? []).map((p) => p.user_id).filter(Boolean);
       const { data: profiles } = userIds.length > 0
@@ -216,11 +234,25 @@ export const GET: APIRoute = async ({ request, locals }) => {
         : { data: [] };
 
       const profileMap = new Map((profiles ?? []).map((pr) => [pr.user_id, pr]));
+      const privateMap = new Map(
+        (privateIdentities ?? []).map((pi) => [pi.patient_id, pi]),
+      );
 
       for (const p of patients ?? []) {
         const prof = p.user_id ? profileMap.get(p.user_id) : null;
-        const fullName = prof ? `${prof.first_name ?? ""} ${prof.last_name ?? ""}`.trim() : "Paciente";
-        patientMap[p.id] = { fullName, dni: p.dni ?? "" };
+        const priv = privateMap.get(p.id);
+        const profileName = prof ? `${prof.first_name ?? ""} ${prof.last_name ?? ""}`.trim() : "";
+        const officialName = typeof p.official_full_name === "string" ? p.official_full_name.trim() : "";
+        const privateName = typeof priv?.full_name === "string" ? priv.full_name.trim() : "";
+        const fullName = profileName || officialName || privateName || "Paciente";
+        const primaryDoc = context.countryCode === "BR" ? p.cpf : p.dni;
+        const secondaryDoc = context.countryCode === "BR" ? p.dni : p.cpf;
+        const documentNumber =
+          (typeof primaryDoc === "string" && primaryDoc.trim()) ||
+          (typeof secondaryDoc === "string" && secondaryDoc.trim()) ||
+          (typeof priv?.document_number === "string" && priv.document_number.trim()) ||
+          "";
+        patientMap[p.id] = { fullName, dni: documentNumber };
       }
     }
 

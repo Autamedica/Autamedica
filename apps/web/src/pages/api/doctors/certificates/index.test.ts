@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   insertedPayloads: [] as Array<Record<string, unknown>>,
   certificateRows: [] as Array<Record<string, unknown>>,
   memedRows: [] as Array<Record<string, unknown>>,
+  patientRows: null as Array<Record<string, unknown>> | null,
+  privateIdentityRows: [] as Array<Record<string, unknown>>,
   queriedTables: [] as string[],
   loggerError: vi.fn(),
   loggerInfo: vi.fn(),
@@ -133,11 +135,23 @@ vi.mock("@/lib/supabase", () => ({
         const patientsChain = {
           select: vi.fn(() => patientsChain),
           in: vi.fn(async () => ({
-            data: [{ id: PATIENT_ID, user_id: null, dni: "" }],
+            data: mocks.patientRows ?? [{ id: PATIENT_ID, user_id: null, dni: "" }],
             error: null,
           })),
         };
         return patientsChain;
+      }
+
+      if (table === "patient_private_identities") {
+        const privChain = {
+          select: vi.fn(() => privChain),
+          eq: vi.fn(() => privChain),
+          in: vi.fn(async () => ({
+            data: mocks.privateIdentityRows,
+            error: null,
+          })),
+        };
+        return privChain;
       }
 
       throw new Error(`Unexpected table: ${table}`);
@@ -166,6 +180,8 @@ beforeEach(() => {
   mocks.insertedPayloads = [];
   mocks.certificateRows = [];
   mocks.memedRows = [];
+  mocks.patientRows = null;
+  mocks.privateIdentityRows = [];
   mocks.queriedTables = [];
 });
 
@@ -412,5 +428,68 @@ describe("GET /api/doctors/certificates", () => {
 
     expect(res.status).toBe(200);
     expect(mocks.queriedTables).not.toContain("memed_prescriptions");
+  });
+
+  it("enriches eventual BR patients from patient_private_identities and registered BR patients from cpf/official_full_name", async () => {
+    const EVENTUAL_PATIENT_ID = "66666666-6666-4666-8666-666666666666";
+    mocks.certificateRows = [
+      {
+        id: "cert-eventual-1",
+        doctor_id: DOCTOR_ID,
+        patient_id: EVENTUAL_PATIENT_ID,
+        certificate_type: "reposo_laboral",
+        status: "draft",
+        country_code: "BR",
+        cuir: "BR-EVT-001",
+        days_of_rest: 1,
+        start_date: "2026-11-28",
+        created_at: "2026-11-28T15:00:00Z",
+      },
+      {
+        id: "cert-registered-br",
+        doctor_id: DOCTOR_ID,
+        patient_id: PATIENT_ID,
+        certificate_type: "reposo_laboral",
+        status: "draft",
+        country_code: "BR",
+        cuir: "BR-REG-002",
+        days_of_rest: 2,
+        start_date: "2026-11-28",
+        created_at: "2026-11-28T14:00:00Z",
+      },
+    ];
+    mocks.patientRows = [
+      { id: EVENTUAL_PATIENT_ID, user_id: null, dni: null, cpf: null, official_full_name: null },
+      { id: PATIENT_ID, user_id: null, dni: "OLD-DNI", cpf: "12345678909", official_full_name: "Maria Silva" },
+    ];
+    mocks.privateIdentityRows = [
+      { patient_id: EVENTUAL_PATIENT_ID, full_name: "João Eventual", document_number: "98765432100" },
+    ];
+
+    const req = new Request("https://doctor.autamedica.com/api/doctors/certificates", {
+      method: "GET",
+    });
+
+    const res = await GET({
+      request: req,
+      locals: makeLocals(),
+    } as unknown as Parameters<typeof GET>[0]);
+
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as {
+      success: boolean;
+      data: Array<Record<string, unknown>>;
+    };
+    expect(json.success).toBe(true);
+    expect(json.data[0]).toMatchObject({
+      id: "cert-eventual-1",
+      patientName: "João Eventual",
+      patientDni: "98765432100",
+    });
+    expect(json.data[1]).toMatchObject({
+      id: "cert-registered-br",
+      patientName: "Maria Silva",
+      patientDni: "12345678909",
+    });
   });
 });
