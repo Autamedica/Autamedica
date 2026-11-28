@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildCertificateCreatePayload,
+  mergeCertificateHistoryWithMemedAtestados,
+  projectMemedAtestadosToCertificateHistory,
   shouldShowWebBrMemedAction,
   syncWebBrCertificateMemedEvent,
 } from "./certificate-memed-handoff";
@@ -140,5 +142,90 @@ describe("Web BR certificate Memed handoff", () => {
     expect(modalSource).toContain("syncWebBrCertificateMemedEvent");
     // AR flow still uses /issue review & confirmation
     expect(modalSource).toContain("/api/doctors/certificates/${successCert.id}/issue");
+  });
+
+  it("projects only non-deleted Memed atestado rows with safe HTTPS URLs and honest signature_verified=false", () => {
+    const projected = projectMemedAtestadosToCertificateHistory(
+      [
+        {
+          id: "row-1",
+          doctor_id: "doc-1",
+          patient_id: PATIENT_ID,
+          memed_id: "memed-atestado-1",
+          status: "verified_at_provider",
+          provider_data: {
+            document_type: "atestado",
+            has_atestado: true,
+            provider_reported_signed: true,
+            medication_name: "Atestado médico Memed",
+          },
+          digital_link_data: {
+            pdf_url: "https://receita.memed.com.br/pdf/memed-atestado-1",
+            unlock_code: "4321",
+          },
+          pdf_signature_verified: false,
+          created_at: "2026-11-28T14:20:00Z",
+        },
+        {
+          id: "row-2",
+          doctor_id: "doc-1",
+          patient_id: PATIENT_ID,
+          memed_id: "memed-rx-only",
+          status: "verified_at_provider",
+          provider_data: { document_type: "prescription", has_atestado: false },
+          digital_link_data: { pdf_url: "https://receita.memed.com.br/pdf/rx" },
+          created_at: "2026-11-28T14:25:00Z",
+        },
+        {
+          id: "row-3",
+          doctor_id: "doc-1",
+          patient_id: PATIENT_ID,
+          memed_id: "memed-deleted",
+          status: "deleted",
+          provider_data: { document_type: "atestado", has_atestado: true },
+          digital_link_data: { pdf_url: "https://receita.memed.com.br/pdf/del" },
+          created_at: "2026-11-28T14:30:00Z",
+        },
+        {
+          id: "row-4",
+          doctor_id: "doc-1",
+          patient_id: PATIENT_ID,
+          memed_id: "memed-unsafe-url",
+          status: "verified_at_provider",
+          provider_data: { document_type: "atestado", provider_reported_signed: false },
+          digital_link_data: { pdf_url: "https://evil.example.com/phish.pdf" },
+          created_at: "2026-11-28T14:10:00Z",
+        },
+      ],
+      { [PATIENT_ID]: { fullName: "Maria Silva", dni: "" } },
+    );
+
+    expect(projected).toHaveLength(2);
+    expect(projected[0]).toMatchObject({
+      id: "memed:memed-atestado-1",
+      source: "memed",
+      memed_id: "memed-atestado-1",
+      status: "provider_reported_signed",
+      provider_reported_signed: true,
+      signature_verified: false,
+      signed_pdf_url: "https://receita.memed.com.br/pdf/memed-atestado-1",
+      memed_unlock_code: "4321",
+      patientName: "Maria Silva",
+    });
+    expect(projected[1]).toMatchObject({
+      id: "memed:memed-unsafe-url",
+      status: "provider_verified",
+      signed_pdf_url: null,
+    });
+
+    const merged = mergeCertificateHistoryWithMemedAtestados(
+      [{ id: "draft-1", created_at: "2026-11-28T14:15:00Z" }],
+      projected,
+    );
+    expect(merged.map((item) => item.id)).toEqual([
+      "memed:memed-atestado-1",
+      "draft-1",
+      "memed:memed-unsafe-url",
+    ]);
   });
 });

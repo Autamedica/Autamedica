@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
   dispatchRow: null as Record<string, unknown> | null,
   insertError: null as { code?: string; message?: string; hint?: string } | null,
   insertedPayloads: [] as Array<Record<string, unknown>>,
+  certificateRows: [] as Array<Record<string, unknown>>,
+  memedRows: [] as Array<Record<string, unknown>>,
+  queriedTables: [] as string[],
   loggerError: vi.fn(),
   loggerInfo: vi.fn(),
 }));
@@ -46,6 +49,7 @@ vi.mock("@/lib/doctors/lib/resolve-room", () => ({
 vi.mock("@/lib/supabase", () => ({
   createAstroAdminClient: vi.fn(() => ({
     from: (table: string) => {
+      mocks.queriedTables.push(table);
       if (table === "doctors") {
         const chain = {
           select: vi.fn(() => chain),
@@ -79,7 +83,15 @@ vi.mock("@/lib/supabase", () => ({
       }
 
       if (table === "medical_certificates") {
+        const selectChain = {
+          eq: vi.fn(() => selectChain),
+          order: vi.fn(async () => ({
+            data: mocks.certificateRows,
+            error: null,
+          })),
+        };
         return {
+          select: vi.fn(() => selectChain),
           insert: (payload: Record<string, unknown>) => {
             mocks.insertedPayloads.push(payload);
             return {
@@ -103,12 +115,37 @@ vi.mock("@/lib/supabase", () => ({
         };
       }
 
+      if (table === "memed_prescriptions") {
+        const memedChain = {
+          select: vi.fn(() => memedChain),
+          eq: vi.fn(() => memedChain),
+          neq: vi.fn(() => memedChain),
+          order: vi.fn(() => memedChain),
+          limit: vi.fn(async () => ({
+            data: mocks.memedRows,
+            error: null,
+          })),
+        };
+        return memedChain;
+      }
+
+      if (table === "patients") {
+        const patientsChain = {
+          select: vi.fn(() => patientsChain),
+          in: vi.fn(async () => ({
+            data: [{ id: PATIENT_ID, user_id: null, dni: "" }],
+            error: null,
+          })),
+        };
+        return patientsChain;
+      }
+
       throw new Error(`Unexpected table: ${table}`);
     },
   })),
 }));
 
-import { POST } from "./index";
+import { GET, POST } from "./index";
 
 function makeLocals() {
   return {
@@ -127,6 +164,9 @@ beforeEach(() => {
   mocks.dispatchRow = null;
   mocks.insertError = null;
   mocks.insertedPayloads = [];
+  mocks.certificateRows = [];
+  mocks.memedRows = [];
+  mocks.queriedTables = [];
 });
 
 describe("POST /api/doctors/certificates", () => {
@@ -271,5 +311,106 @@ describe("POST /api/doctors/certificates", () => {
     expect(mocks.insertedPayloads[0].hide_diagnosis).toBe(false);
     expect(mocks.insertedPayloads[0].status).toBe("draft");
     expect("dispatch_request_id" in mocks.insertedPayloads[0]).toBe(false);
+  });
+});
+
+describe("GET /api/doctors/certificates", () => {
+  it("merges Memed-issued BR atestados into the Web certificates list while keeping internal drafts intact", async () => {
+    mocks.certificateRows = [
+      {
+        id: "draft-cert-1",
+        doctor_id: DOCTOR_ID,
+        patient_id: PATIENT_ID,
+        certificate_type: "reposo_laboral",
+        status: "draft",
+        country_code: "BR",
+        cuir: "BR-DRAFT-001",
+        days_of_rest: 2,
+        start_date: "2026-11-28",
+        created_at: "2026-11-28T14:00:00Z",
+      },
+    ];
+    mocks.memedRows = [
+      {
+        id: "memed-row-1",
+        doctor_id: DOCTOR_ID,
+        patient_id: PATIENT_ID,
+        memed_id: "memed-doc-777",
+        status: "verified_at_provider",
+        provider_data: {
+          document_type: "atestado",
+          has_atestado: true,
+          provider_reported_signed: true,
+          medication_name: "Atestado médico Memed",
+        },
+        digital_link_data: {
+          pdf_url: "https://receita.memed.com.br/pdf/memed-doc-777",
+          unlock_code: "9876",
+        },
+        pdf_signature_verified: false,
+        created_at: "2026-11-28T14:15:00Z",
+      },
+      {
+        id: "memed-row-rx",
+        doctor_id: DOCTOR_ID,
+        patient_id: PATIENT_ID,
+        memed_id: "memed-rx-888",
+        status: "verified_at_provider",
+        provider_data: { document_type: "prescription", has_atestado: false },
+        digital_link_data: { pdf_url: "https://receita.memed.com.br/pdf/rx-888" },
+        created_at: "2026-11-28T14:20:00Z",
+      },
+    ];
+
+    const req = new Request(
+      `https://doctor.autamedica.com/api/doctors/certificates?patientId=${PATIENT_ID}`,
+      { method: "GET" },
+    );
+
+    const res = await GET({
+      request: req,
+      locals: makeLocals(),
+    } as unknown as Parameters<typeof GET>[0]);
+
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as {
+      success: boolean;
+      data: Array<Record<string, unknown>>;
+    };
+    expect(json.success).toBe(true);
+    expect(json.data).toHaveLength(2);
+    expect(json.data[0]).toMatchObject({
+      id: "memed:memed-doc-777",
+      source: "memed",
+      status: "provider_reported_signed",
+      signature_verified: false,
+      signed_pdf_url: "https://receita.memed.com.br/pdf/memed-doc-777",
+      memed_unlock_code: "9876",
+    });
+    expect(json.data[1]).toMatchObject({
+      id: "draft-cert-1",
+      source: "internal",
+      status: "draft",
+    });
+  });
+
+  it("never queries memed_prescriptions for Argentina doctors", async () => {
+    mocks.doctorCountry = "AR";
+    mocks.doctorLicenseType = "MN";
+    mocks.doctorUfBrazil = null;
+    mocks.certificateRows = [];
+
+    const req = new Request(
+      `https://doctor.autamedica.com/api/doctors/certificates?patientId=${PATIENT_ID}`,
+      { method: "GET" },
+    );
+
+    const res = await GET({
+      request: req,
+      locals: makeLocals(),
+    } as unknown as Parameters<typeof GET>[0]);
+
+    expect(res.status).toBe(200);
+    expect(mocks.queriedTables).not.toContain("memed_prescriptions");
   });
 });

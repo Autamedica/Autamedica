@@ -11,6 +11,141 @@ export interface WebBrCertificateMemedConfirmation {
   accessCode: string | null;
 }
 
+export interface MemedAtestadoRow {
+  id: string;
+  doctor_id: string;
+  patient_id: string;
+  memed_id: string;
+  status?: string | null;
+  provider_data?: unknown;
+  digital_link_data?: unknown;
+  pdf_signature_verified?: boolean | null;
+  created_at: string;
+}
+
+export interface ProjectedMemedAtestadoItem {
+  id: string;
+  source: 'memed';
+  memed_id: string;
+  doctor_id: string;
+  patient_id: string;
+  certificate_type: string;
+  country_code: 'BR';
+  status: 'provider_reported_signed' | 'provider_verified';
+  provider_reported_signed: boolean;
+  signature_verified: boolean;
+  cuir: string;
+  days_of_rest: number;
+  rest_hours: number;
+  start_date: string;
+  end_date: null;
+  diagnosis: null;
+  hide_diagnosis: true;
+  observations: string;
+  signed_pdf_url: string | null;
+  memed_unlock_code: string | null;
+  qr_code_content: string | null;
+  created_at: string;
+  patientName: string;
+  patientDni: string;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function safeMemedHttpsUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const parsed = new URL(value.trim());
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'memed.com.br' && !host.endsWith('.memed.com.br')) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function isMemedAtestadoRow(row: MemedAtestadoRow): boolean {
+  if (row.status === 'deleted') return false;
+  const providerData = asRecord(row.provider_data);
+  return providerData.document_type === 'atestado' || providerData.has_atestado === true;
+}
+
+/**
+ * Projects verified Memed atestado rows into Web certificate history items
+ * without ever misrepresenting provider attestation as local cryptographic verification.
+ */
+export function projectMemedAtestadosToCertificateHistory(
+  rows: ReadonlyArray<MemedAtestadoRow>,
+  patientMap: Record<string, { fullName: string; dni: string }>,
+): ProjectedMemedAtestadoItem[] {
+  return rows.filter(isMemedAtestadoRow).map((row) => {
+    const providerData = asRecord(row.provider_data);
+    const linkData = asRecord(row.digital_link_data);
+    const providerReportedSigned =
+      providerData.provider_reported_signed === true ||
+      providerData.signature_status === 'provider_reported_signed';
+    const pdfUrl =
+      safeMemedHttpsUrl(linkData.pdf_url) ??
+      safeMemedHttpsUrl(linkData.document_url) ??
+      safeMemedHttpsUrl(linkData.url) ??
+      safeMemedHttpsUrl(linkData.link);
+    const unlockCode =
+      typeof linkData.unlock_code === 'string' && linkData.unlock_code.trim()
+        ? linkData.unlock_code.trim()
+        : null;
+    const qrCodeContent =
+      typeof linkData.qr_code_content === 'string' && linkData.qr_code_content.trim()
+        ? linkData.qr_code_content.trim()
+        : typeof linkData.qr_code === 'string' && linkData.qr_code.trim()
+          ? linkData.qr_code.trim()
+          : null;
+    const label =
+      typeof providerData.medication_name === 'string' && providerData.medication_name.trim()
+        ? providerData.medication_name.trim()
+        : 'Atestado médico Memed (ICP-Brasil)';
+
+    return {
+      id: `memed:${row.memed_id}`,
+      source: 'memed',
+      memed_id: row.memed_id,
+      doctor_id: row.doctor_id,
+      patient_id: row.patient_id,
+      certificate_type: 'otro',
+      country_code: 'BR',
+      status: providerReportedSigned ? 'provider_reported_signed' : 'provider_verified',
+      provider_reported_signed: providerReportedSigned,
+      signature_verified: row.pdf_signature_verified === true,
+      cuir: row.memed_id,
+      days_of_rest: 0,
+      rest_hours: 0,
+      start_date: row.created_at.slice(0, 10),
+      end_date: null,
+      diagnosis: null,
+      hide_diagnosis: true,
+      observations: label,
+      signed_pdf_url: pdfUrl,
+      memed_unlock_code: unlockCode,
+      qr_code_content: qrCodeContent,
+      created_at: row.created_at,
+      patientName: patientMap[row.patient_id]?.fullName ?? 'Paciente',
+      patientDni: patientMap[row.patient_id]?.dni ?? '',
+    };
+  });
+}
+
+export function mergeCertificateHistoryWithMemedAtestados<
+  T extends { created_at: string },
+>(certificates: ReadonlyArray<T>, memedAtestados: ReadonlyArray<ProjectedMemedAtestadoItem>): Array<T | ProjectedMemedAtestadoItem> {
+  return [...certificates, ...memedAtestados].sort(
+    (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+  );
+}
+
 /**
  * Determines whether the Web certificate modal should offer the qualified
  * Memed Brazil signature/issuance action. Only Brazilian drafts may launch
