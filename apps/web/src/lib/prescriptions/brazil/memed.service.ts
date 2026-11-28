@@ -48,12 +48,25 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
+function boundedJsonValue(value: unknown, maxChars: number): unknown | undefined {
+  try {
+    const encoded = JSON.stringify(value);
+    if (encoded === undefined || encoded.length > maxChars) return undefined;
+    return JSON.parse(encoded) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
 export interface MemedAtestadoDocument {
   tipo: 'custom';
   custom_categoria: 'atestado';
   nome?: string;
   descricao?: string;
   texto?: string;
+  posologia?: string;
+  sanitized_posology?: string;
+  additionalData?: { mentions?: unknown };
 }
 
 /** Detect a structured free-text medical certificate returned by Memed. */
@@ -76,12 +89,18 @@ export function extractMemedAtestadoDocuments(prescription: unknown): MemedAtest
     : Array.isArray(root.medicamentos) ? root.medicamentos : [];
   return source.filter(isMemedAtestadoDocument).map((value) => {
     const item = asRecord(value);
+    const additionalData = asRecord(item.additionalData ?? item.additional_data);
+    const mentions = boundedJsonValue(additionalData.mentions, 8_000);
     return {
       tipo: 'custom',
       custom_categoria: 'atestado',
       ...(typeof item.nome === 'string' ? { nome: item.nome.slice(0, 200) } : {}),
       ...(typeof item.descricao === 'string' ? { descricao: item.descricao.slice(0, 500) } : {}),
       ...(typeof item.texto === 'string' ? { texto: item.texto.slice(0, 4000) } : {}),
+      ...(typeof item.posologia === 'string' ? { posologia: item.posologia.slice(0, 4000) } : {}),
+      ...(typeof item.sanitized_posology === 'string'
+        ? { sanitized_posology: item.sanitized_posology.slice(0, 4000) } : {}),
+      ...(mentions !== undefined ? { additionalData: { mentions } } : {}),
     };
   });
 }

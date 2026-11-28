@@ -27,7 +27,11 @@ describe('MemedService', () => {
   it('preserves Memed structured atestado classification', () => {
     expect(extractMemedAtestadoDocuments({
       medicamentos: [
-        { tipo: 'custom', custom_categoria: 'atestado', nome: 'Atestado de afastamento', texto: 'Texto do médico' },
+        {
+          tipo: 'custom', custom_categoria: 'atestado', nome: 'Atestado de afastamento',
+          texto: 'Texto do médico', posologia: 'Afastamento por dois dias',
+          sanitized_posology: 'Afastamento por dois dias', additionalData: { mentions: ['CID-10 M54.5'] },
+        },
         { tipo: 'medicamento', nome: 'Medicamento' },
       ],
     })).toEqual([{
@@ -35,6 +39,9 @@ describe('MemedService', () => {
       custom_categoria: 'atestado',
       nome: 'Atestado de afastamento',
       texto: 'Texto do médico',
+      posologia: 'Afastamento por dois dias',
+      sanitized_posology: 'Afastamento por dois dias',
+      additionalData: { mentions: ['CID-10 M54.5'] },
     }]);
   });
   const originalEnv = process.env;

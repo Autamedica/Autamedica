@@ -7,6 +7,10 @@ export interface WebBrCertificateMemedEventInput {
 
 export interface WebBrCertificateMemedConfirmation {
   prescriptionId: string;
+  atestadoDetected: boolean;
+  providerReportedSigned: boolean;
+  pdfAvailable: boolean;
+  confirmed: boolean;
   deliveryUrl: string | null;
   accessCode: string | null;
 }
@@ -225,18 +229,31 @@ export async function syncWebBrCertificateMemedEvent(
       digitalLinkUrl?: string | null;
       fullDocumentUrl?: string | null;
       digitalUnlockCode?: string | null;
+      hasAtestado?: boolean;
+      providerReportedSigned?: boolean;
+      patientDeliveryEligible?: boolean;
     };
   } | null;
 
   if (!response.ok || envelope?.success !== true) {
     throw new Error(
-      envelope?.error?.message || 'Não foi possível confirmar o evento do atestado na Memed.',
+      envelope?.error?.message || 'Não foi possível confirmar o evento do atestado digital.',
     );
   }
 
+  const atestadoDetected = envelope.data?.hasAtestado === true;
+  const providerReportedSigned = envelope.data?.providerReportedSigned === true;
+  const fullDocumentUrl = envelope.data?.fullDocumentUrl ?? null;
+  const pdfAvailable = Boolean(fullDocumentUrl) && envelope.data?.patientDeliveryEligible === true;
+  const confirmed = atestadoDetected && providerReportedSigned && pdfAvailable;
+
   return {
     prescriptionId: input.prescriptionId,
-    deliveryUrl: envelope.data?.fullDocumentUrl ?? envelope.data?.digitalLinkUrl ?? null,
-    accessCode: envelope.data?.digitalUnlockCode ?? null,
+    atestadoDetected,
+    providerReportedSigned,
+    pdfAvailable,
+    confirmed,
+    deliveryUrl: confirmed ? fullDocumentUrl : null,
+    accessCode: confirmed ? envelope.data?.digitalUnlockCode ?? null : null,
   };
 }

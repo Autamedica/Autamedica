@@ -333,7 +333,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const documentReferences = sanitizeMemedDocumentReferences(rx.documents);
     const providerVerifiedAt = new Date().toISOString();
     const providerReportedSigned = rx.signed === 1 || rx.signed === true;
-    const patientDeliveryEligible = providerReportedSigned && Boolean(fullDocumentUrl);
+    const previousMemedPdfUrl = findProviderValue(
+      existingMemed?.digital_link_data,
+      /^(pdf_url|document_url|url_pdf|url_documento|file_url)$/i,
+    );
+    const availableFullDocumentUrl = fullDocumentUrl
+      ?? safeMemedDocumentUrl(existing?.physical_pdf_url)
+      ?? safeMemedDocumentUrl(previousMemedPdfUrl);
+    const patientDeliveryEligible = providerReportedSigned && Boolean(availableFullDocumentUrl);
     const clinicalData: Json = {
       document_type: hasAtestado ? 'atestado' : 'prescription',
       memed_structured_documents: structuredAtestados as unknown as Json,
@@ -485,10 +492,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
           digitalLinkUrl || fullDocumentUrl || documentReferences.length || persistedQrCodeContent
           || hasPreviousDigitalLink || existing.physical_pdf_url
         ),
+        hasAtestado,
+        providerReportedSigned,
+        patientDeliveryEligible,
         digitalLinkUrl: digitalLinkUrl ?? previousDigitalUrl,
-        fullDocumentUrl: fullDocumentUrl ?? previousFullPdfUrl
-          ?? (typeof existing.physical_pdf_url === 'string'
-            ? safeMemedDocumentUrl(existing.physical_pdf_url) : null),
+        fullDocumentUrl: availableFullDocumentUrl ?? previousFullPdfUrl,
         digitalUnlockCode: digitalUnlockCode ?? previousUnlockCode,
       });
     }
@@ -518,15 +526,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
       }
       return privateJsonOk({
         status: winner.status, prescriptionId, duplicate: true,
-        digitalLinkUrl, fullDocumentUrl, digitalUnlockCode,
+        hasAtestado, providerReportedSigned, patientDeliveryEligible,
+        digitalLinkUrl, fullDocumentUrl: availableFullDocumentUrl, digitalUnlockCode,
       });
     }
     if (insertError) throw insertError;
     return privateJsonOk({
       status: 'recorded_pending_signature_and_delivery',
       prescriptionId,
+      hasAtestado,
+      providerReportedSigned,
+      patientDeliveryEligible,
       digitalLinkUrl,
-      fullDocumentUrl,
+      fullDocumentUrl: availableFullDocumentUrl,
       digitalUnlockCode,
     });
   } catch (error) {

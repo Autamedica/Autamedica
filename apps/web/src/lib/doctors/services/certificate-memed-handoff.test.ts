@@ -73,6 +73,9 @@ describe("Web BR certificate Memed handoff", () => {
           data: {
             fullDocumentUrl: "https://memed.com.br/doc/98765",
             digitalUnlockCode: "ABCD-1234",
+          hasAtestado: true,
+          providerReportedSigned: true,
+          patientDeliveryEligible: true,
           },
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
@@ -106,6 +109,10 @@ describe("Web BR certificate Memed handoff", () => {
     });
     expect(confirmation).toEqual({
       prescriptionId: "memed-doc-98765",
+      atestadoDetected: true,
+      providerReportedSigned: true,
+      pdfAvailable: true,
+      confirmed: true,
       deliveryUrl: "https://memed.com.br/doc/98765",
       accessCode: "ABCD-1234",
     });
@@ -137,7 +144,7 @@ describe("Web BR certificate Memed handoff", () => {
     );
 
     expect(modalSource).toContain("MemedPrescriptionWidget");
-    expect(modalSource).toContain("Assinar e emitir via Memed");
+    expect(modalSource).toContain("Assinar e emitir digitalmente");
     expect(modalSource).toContain("Visualizar rascunho com marca d&apos;água");
     expect(modalSource).toContain("syncWebBrCertificateMemedEvent");
     // AR flow still uses /issue review & confirmation
