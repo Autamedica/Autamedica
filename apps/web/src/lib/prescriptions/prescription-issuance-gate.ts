@@ -7,15 +7,60 @@ export type IssuanceGateCode =
   | 'prescription_country_required'
   | 'doctor_country_mismatch'
   | 'patient_country_required_or_mismatched'
+  | 'br_requires_memed_provider'
   | 'farmalink_governance_disabled';
 
 export type IssuanceCountry = 'AR' | 'BR';
+
+/**
+ * Resolves a prescriber's canonical country strictly from care_country and
+ * license metadata, mirroring Android's InCallDocumentPolicy.
+ * Contradictory combinations (e.g. AR + CRM or BR + MN/MP) fail closed (null).
+ */
+export function resolveDoctorCanonicalCountry(doctor: {
+  careCountry?: string | null;
+  licenseType?: string | null;
+  ufBrazil?: string | null;
+}): IssuanceCountry | null {
+  const careCountry = doctor.careCountry?.trim().toUpperCase() || null;
+  const licenseType = doctor.licenseType?.trim().toUpperCase() || null;
+  const ufBrazil = doctor.ufBrazil?.trim().toUpperCase() || null;
+  const hasValidUf = /^[A-Z]{2}$/.test(ufBrazil ?? '');
+  const hasAnyUf = Boolean(ufBrazil);
+
+  if (careCountry === 'AR' && (licenseType === 'CRM' || hasAnyUf)) {
+    return null;
+  }
+  if (careCountry === 'BR' && (licenseType === 'MN' || licenseType === 'MP')) {
+    return null;
+  }
+  if (licenseType === 'CRM' && !hasValidUf) {
+    return null;
+  }
+
+  const licenseCountry: IssuanceCountry | null =
+    licenseType === 'CRM'
+      ? 'BR'
+      : licenseType === 'MN' || licenseType === 'MP'
+        ? 'AR'
+        : null;
+
+  if (careCountry === 'AR' || careCountry === 'BR') {
+    if (licenseCountry && licenseCountry !== careCountry) {
+      return null;
+    }
+    return careCountry;
+  }
+
+  return licenseCountry;
+}
 
 export function checkDirectPrescriptionIssuance(input: {
   prescriptionCountry: string | null | undefined;
   doctorCountry: string | null | undefined;
   patientCountry: string | null | undefined;
   farmalinkGovernanceEnabled: boolean;
+  allowBrazilInternalPades?: boolean;
 }): { ok: true; country: IssuanceCountry } | { ok: false; code: IssuanceGateCode } {
   const country = input.prescriptionCountry;
   if (country !== 'AR' && country !== 'BR') {
@@ -28,7 +73,13 @@ export function checkDirectPrescriptionIssuance(input: {
     return { ok: false, code: 'patient_country_required_or_mismatched' };
   }
 
-  // Brazil uses its independent CFM/CRM path. It never invokes RCTA or Farmalink.
+  // Official Brazilian prescriptions must be emitted through Memed ICP-Brasil.
+  // Never fall back to the internal PAdES emitter unless the owner explicitly
+  // enables internal fallback via environment configuration.
+  if (country === 'BR' && input.allowBrazilInternalPades !== true) {
+    return { ok: false, code: 'br_requires_memed_provider' };
+  }
+
   // Argentina follows the runtime Farmalink governance switch; professional
   // REFEPS/SSS validation and actual PAdES signing are checked independently.
   if (country === 'AR' && !input.farmalinkGovernanceEnabled) {

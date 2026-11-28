@@ -12,6 +12,7 @@ import { getRuntimeEnvValue } from '@/lib/runtime-env';
 import {
   checkDirectPrescriptionIssuance,
   hasEligibleProfessionalPadesCertificate,
+  resolveDoctorCanonicalCountry,
 } from './prescription-issuance-gate';
 import { FarmalinkClient, resolveFarmalinkConfig } from './farmalink.client';
 import { commitFarmalinkArtifact } from './farmalink.recovery.service';
@@ -147,6 +148,7 @@ export type IssuanceError =
   | { code: 'br_cfm_license_required' }
   | { code: 'br_doctor_cpf_required' }
   | { code: 'br_patient_cpf_required' }
+  | { code: 'br_requires_memed_provider' }
   | { code: 'br_special_prescription_provider_required' }
   | { code: 'farmalink_governance_disabled' }
   | { code: 'provider_governance_unavailable' }
@@ -193,7 +195,6 @@ interface IssueDoctor {
   official_birth_date?: string | null;
   official_cuil?: string | null;
   official_gender?: string | null;
-  memed_birth_date?: string | null;
 }
 
 function extractDniFromCuil(cuil: string | null | undefined): string | undefined {
@@ -415,7 +416,6 @@ function buildFarmalinkPrescriptionMapInput(input: {
       birthDate: firstText(
         readString(prescriber, ['birthDate', 'birth_date', 'fechaNacimiento', 'fecha_nacimiento']),
         input.doctor.official_birth_date ?? undefined,
-        input.doctor.memed_birth_date ?? undefined,
         readEnv(['FARMALINK_PRESCRIBER_BIRTH_DATE']),
       ) ?? '',
       documentNumber: firstText(
@@ -645,13 +645,22 @@ export async function issuePrescription(
   // 1. Resolve and validate doctor
   const { data: doctor } = await supabase
     .from('doctors')
-    .select('id, care_country, license_number, license_type, uf_brazil, rqe_number, cpf, specialty, refeps_id, enrollment_entity, enrollment_jurisdiction, professional_address, signature_image_url, stamp_image_url, care_guide_template, dni, cuil, gender, official_birth_date, official_cuil, official_gender, memed_birth_date')
+    .select('id, care_country, license_number, license_type, uf_brazil, rqe_number, cpf, specialty, refeps_id, enrollment_entity, enrollment_jurisdiction, professional_address, signature_image_url, stamp_image_url, care_guide_template, dni, cuil, gender, official_birth_date, official_cuil, official_gender')
     .eq('user_id', userId)
     .maybeSingle();
 
   if (!doctor) return fail({ code: 'doctor_not_found' });
   if (!doctor.license_number) return fail({ code: 'missing_license_number' });
   if (!doctor.professional_address) return fail({ code: 'missing_professional_address' });
+
+  const normalizedDoctorCountry = doctor.care_country?.trim().toUpperCase() || null;
+  const normalizedLicenseType = doctor.license_type?.trim().toUpperCase() || null;
+  if (
+    (normalizedDoctorCountry === 'AR' && (normalizedLicenseType === 'CRM' || Boolean(doctor.uf_brazil?.trim())))
+    || (normalizedDoctorCountry === 'BR' && (normalizedLicenseType === 'MN' || normalizedLicenseType === 'MP'))
+  ) {
+    return fail({ code: 'doctor_country_mismatch' });
+  }
 
   if (doctor.care_country === 'BR' || doctor.license_type === 'CRM') {
     const doctorCpf = String(doctor.cpf ?? '').replace(/\D/g, '');
@@ -756,19 +765,21 @@ export async function issuePrescription(
     return fail({ code: 'br_patient_cpf_required' });
   }
 
-  const doctorCountry = doctor.care_country === 'AR' || doctor.care_country === 'BR'
-    ? doctor.care_country
-    : doctor.license_type === 'CRM' && doctor.uf_brazil ? 'BR'
-      : doctor.license_type === 'MN' || doctor.license_type === 'MP' ? 'AR'
-        : null;
+  const doctorCountry = resolveDoctorCanonicalCountry({
+    careCountry: doctor.care_country,
+    licenseType: doctor.license_type,
+    ufBrazil: doctor.uf_brazil,
+  });
   
   const farmalinkEnabled = runtimeEnv?.FARMALINK_ENABLED === 'true';
+  const allowBrazilInternalPades = runtimeEnv?.BR_ALLOW_INTERNAL_PADES_ISSUANCE === 'true';
   const requireExternalAc = runtimeEnv?.FARMALINK_REQUIRE_EXTERNAL_AC !== 'false';
   const issuanceGate = checkDirectPrescriptionIssuance({
     prescriptionCountry,
     doctorCountry,
     patientCountry: patient.care_country,
     farmalinkGovernanceEnabled: prescriptionCountry !== 'AR' || farmalinkEnabled,
+    allowBrazilInternalPades,
   });
   if ('code' in issuanceGate) return fail({ code: issuanceGate.code });
 
