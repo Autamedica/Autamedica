@@ -460,6 +460,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const documentReferences = sanitizeMemedDocumentReferences(rx.documents);
     const providerVerifiedAt = new Date().toISOString();
     const providerReportedSigned = rx.signed === 1 || rx.signed === true;
+    const previousMemedPdfUrl = safeMemedDocumentUrl(findProviderValue(
+      existingMemed?.digital_link_data,
+      /^(pdf_url|document_url|url_pdf|url_documento|file_url)$/i,
+    ));
+    fullDocumentUrl = fullDocumentUrl
+      ?? (typeof existing?.physical_pdf_url === 'string' ? safeMemedDocumentUrl(existing.physical_pdf_url) : null)
+      ?? previousMemedPdfUrl;
     const patientDeliveryEligible = providerReportedSigned && Boolean(fullDocumentUrl);
     const issuanceState = patientDeliveryEligible ? 'patient_delivery_enabled'
       : providerReportedSigned ? 'provider_signed' : 'recorded_pending_signature_and_delivery';
@@ -628,6 +635,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return privateJsonOk({
         status: existing.status,
         issuanceState, providerReportedSigned, patientDeliveryEligible,
+        hasAtestado,
         hasExamOrder,
         prescriptionId,
         duplicate: true,
@@ -682,6 +690,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       });
       return privateJsonOk({
         status: issuanceState, issuanceState, providerReportedSigned, patientDeliveryEligible,
+        hasAtestado,
         hasExamOrder,
         prescriptionId, duplicate: true,
         digitalLinkUrl, fullDocumentUrl, digitalUnlockCode,
@@ -706,6 +715,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return privateJsonOk({
       status: issuanceState,
       issuanceState, providerReportedSigned, patientDeliveryEligible,
+      hasAtestado,
       hasExamOrder,
       prescriptionId,
       digitalLinkUrl,

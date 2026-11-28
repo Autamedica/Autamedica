@@ -73,6 +73,9 @@ describe("Web BR certificate Memed handoff", () => {
           data: {
             fullDocumentUrl: "https://memed.com.br/doc/98765",
             digitalUnlockCode: "ABCD-1234",
+            hasAtestado: true,
+            providerReportedSigned: true,
+            patientDeliveryEligible: true,
           },
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
@@ -106,11 +109,14 @@ describe("Web BR certificate Memed handoff", () => {
     });
     expect(confirmation).toEqual({
       prescriptionId: "memed-doc-98765",
-      issuanceState: 'recorded_pending_signature_and_delivery',
-      providerReportedSigned: false,
-      patientDeliveryEligible: false,
-      deliveryUrl: null,
-      accessCode: null,
+      atestadoDetected: true,
+      issuanceState: 'patient_delivery_enabled',
+      providerReportedSigned: true,
+      patientDeliveryEligible: true,
+      pdfAvailable: true,
+      confirmed: true,
+      deliveryUrl: "https://memed.com.br/doc/98765",
+      accessCode: "ABCD-1234",
     });
     // Internal draft object remains untouched as draft (never falsely signed locally)
     expect(draft.status).toBe("draft");
@@ -134,10 +140,11 @@ describe("Web BR certificate Memed handoff", () => {
   });
 
   it.each([
-    [{ providerReportedSigned: false, patientDeliveryEligible: false }, 'recorded_pending_signature_and_delivery', null],
-    [{ providerReportedSigned: true, patientDeliveryEligible: false }, 'provider_signed', null],
-    [{ providerReportedSigned: true, patientDeliveryEligible: true, fullDocumentUrl: 'https://memed.com.br/final.pdf', digitalUnlockCode: '1234' }, 'patient_delivery_enabled', 'https://memed.com.br/final.pdf'],
-  ])('models signature and delivery independently from HTTP success', async (data, expectedState, expectedUrl) => {
+    [{ hasAtestado: true, providerReportedSigned: false, patientDeliveryEligible: false }, 'recorded_pending_signature_and_delivery', null, false],
+    [{ hasAtestado: true, providerReportedSigned: true, patientDeliveryEligible: false }, 'provider_signed', null, false],
+    [{ hasAtestado: true, providerReportedSigned: true, patientDeliveryEligible: true, fullDocumentUrl: 'https://memed.com.br/final.pdf', digitalUnlockCode: '1234' }, 'patient_delivery_enabled', 'https://memed.com.br/final.pdf', true],
+    [{ hasAtestado: false, providerReportedSigned: true, patientDeliveryEligible: true, fullDocumentUrl: 'https://memed.com.br/not-an-atestado.pdf', digitalUnlockCode: '1234' }, 'patient_delivery_enabled', null, false],
+  ])('models signature, document type and delivery independently from HTTP success', async (data, expectedState, expectedUrl, expectedConfirmed) => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ success: true, data }), { status: 200 }));
     const confirmation = await syncWebBrCertificateMemedEvent(fetchMock, {
       action: 'issued', patientId: PATIENT_ID, prescriptionId: 'rx-state', certificateId: 'draft-uuid',
@@ -145,6 +152,7 @@ describe("Web BR certificate Memed handoff", () => {
     expect(confirmation.issuanceState).toBe(expectedState);
     expect(confirmation.deliveryUrl).toBe(expectedUrl);
     expect(confirmation.accessCode).toBe(expectedUrl ? '1234' : null);
+    expect(confirmation.confirmed).toBe(expectedConfirmed);
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({ certificateId: 'draft-uuid' });
   });
 

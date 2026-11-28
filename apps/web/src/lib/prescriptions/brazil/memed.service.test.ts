@@ -28,7 +28,7 @@ describe('MemedService', () => {
   it('preserves Memed structured atestado classification', () => {
     expect(extractMemedAtestadoDocuments({
       medicamentos: [
-        { tipo: 'custom', custom_categoria: 'atestado', nome: 'Atestado de afastamento', texto: 'Texto do médico', posologia: 'Afastamento: 2 dias', sanitized_posology: 'Afastamento por dois dias' },
+        { tipo: 'custom', custom_categoria: 'atestado', nome: 'Atestado de afastamento', texto: 'Texto do médico', posologia: 'Afastamento: 2 dias', sanitized_posology: 'Afastamento por dois dias', additionalData: { mentions: { returnDate: '2026-12-01' } } },
         { tipo: 'medicamento', nome: 'Medicamento' },
       ],
     })).toEqual([{
@@ -38,6 +38,7 @@ describe('MemedService', () => {
       texto: 'Texto do médico',
       posologia: 'Afastamento: 2 dias',
       sanitized_posology: 'Afastamento por dois dias',
+      additionalData: { mentions: { returnDate: '2026-12-01' } },
     }]);
   });
   it('preserves the provider exam instructions and catalog codes', () => {

@@ -9,8 +9,11 @@ export interface WebBrCertificateMemedEventInput {
 
 export interface WebBrCertificateMemedConfirmation {
   prescriptionId: string;
+  atestadoDetected: boolean;
   issuanceState: 'recorded_pending_signature_and_delivery' | 'provider_signed' | 'patient_delivery_enabled';
   providerReportedSigned: boolean;
+  pdfAvailable: boolean;
+  confirmed: boolean;
   patientDeliveryEligible: boolean;
   deliveryUrl: string | null;
   accessCode: string | null;
@@ -244,24 +247,31 @@ export async function syncWebBrCertificateMemedEvent(
       issuanceState?: WebBrCertificateMemedConfirmation['issuanceState'];
       providerReportedSigned?: boolean;
       patientDeliveryEligible?: boolean;
+      hasAtestado?: boolean;
     };
   } | null;
 
   if (!response.ok || envelope?.success !== true) {
     throw new Error(
-      envelope?.error?.message || 'Não foi possível confirmar o evento do atestado na Memed.',
+      envelope?.error?.message || 'Não foi possível confirmar o evento do atestado digital.',
     );
   }
 
+  const atestadoDetected = envelope.data?.hasAtestado === true;
   const providerReportedSigned = envelope.data?.providerReportedSigned === true;
   const patientDeliveryEligible = envelope.data?.patientDeliveryEligible === true;
+  const pdfAvailable = patientDeliveryEligible && Boolean(envelope.data?.fullDocumentUrl);
+  const confirmed = atestadoDetected && providerReportedSigned && pdfAvailable;
   return {
     prescriptionId: input.prescriptionId,
+    atestadoDetected,
     issuanceState: patientDeliveryEligible ? 'patient_delivery_enabled'
       : providerReportedSigned ? 'provider_signed' : 'recorded_pending_signature_and_delivery',
     providerReportedSigned,
     patientDeliveryEligible,
-    deliveryUrl: patientDeliveryEligible ? envelope.data?.fullDocumentUrl ?? null : null,
-    accessCode: patientDeliveryEligible ? envelope.data?.digitalUnlockCode ?? null : null,
+    pdfAvailable,
+    confirmed,
+    deliveryUrl: confirmed ? envelope.data?.fullDocumentUrl ?? null : null,
+    accessCode: confirmed ? envelope.data?.digitalUnlockCode ?? null : null,
   };
 }

@@ -378,22 +378,26 @@ export function CertificateCreateModal({
                     >
                       Visualizar rascunho com marca d&apos;água
                     </a>
-                    {memedConfirmation ? (
+                    {memedConfirmation && (
                       <div
                         role="status"
                         className="rounded-lg border border-am-primary-500/40 bg-am-primary-950/40 p-3 space-y-2 text-xs text-slate-200"
                       >
                         <p className="font-semibold text-am-primary-200">
-                          {memedConfirmation.issuanceState === 'patient_delivery_enabled'
+                          {memedConfirmation.confirmed
                             ? 'Atestado assinado e disponível para entrega ao paciente.'
-                            : memedConfirmation.issuanceState === 'provider_signed'
-                              ? 'Assinatura confirmada. O documento ainda não está disponível para entrega ao paciente.'
-                              : 'Documento registrado. Aguardando confirmação de assinatura e disponibilidade para entrega.'}
+                            : !memedConfirmation.atestadoDetected
+                              ? 'A emissão foi registrada, mas o retorno não contém um atestado estruturado.'
+                              : memedConfirmation.providerReportedSigned && !memedConfirmation.pdfAvailable
+                                ? 'Assinatura informada. O PDF completo ainda não está disponível para entrega.'
+                                : memedConfirmation.providerReportedSigned
+                                  ? 'Assinatura confirmada; a entrega ao paciente está pendente.'
+                                  : 'Documento registrado. Aguardando confirmação de assinatura e disponibilidade para entrega.'}
                         </p>
                         <p className="text-slate-300">
                           O rascunho interno permanece separado como referência de revisão.
                         </p>
-                        {memedConfirmation.deliveryUrl && (
+                        {memedConfirmation.confirmed && memedConfirmation.deliveryUrl && (
                           <a
                             href={memedConfirmation.deliveryUrl}
                             target="_blank"
@@ -404,10 +408,13 @@ export function CertificateCreateModal({
                           </a>
                         )}
                       </div>
-                    ) : (
+                    )}
+                    {!memedConfirmation?.confirmed && (
                       <>
                         <p className="text-xs text-slate-300 leading-relaxed">
-                          Para emitir o atestado oficial com assinatura qualificada ICP-Brasil (CFM), conclua a emissão pelo módulo digital integrado. Este rascunho permanece como rascunho até a confirmação oficial.
+                          {memedConfirmation
+                            ? 'Retome a emissão no portal digital e conclua o atestado. O estado continuará pendente até a assinatura e o PDF completo estarem disponíveis.'
+                            : 'Para emitir o atestado oficial com assinatura qualificada ICP-Brasil (CFM), conclua a emissão pelo módulo digital integrado. Este rascunho permanece como rascunho até a confirmação oficial.'}
                         </p>
                         <button
                           type="button"
@@ -417,7 +424,7 @@ export function CertificateCreateModal({
                           }}
                           className="w-full rounded-xl bg-am-primary-600 px-4 py-3 text-sm font-semibold text-white hover:bg-am-primary-500 transition-colors"
                         >
-                          Assinar e emitir digitalmente
+                          {memedConfirmation ? 'Continuar emissão digital' : 'Assinar e emitir digitalmente'}
                         </button>
                       </>
                     )}
@@ -782,7 +789,7 @@ export function CertificateCreateModal({
             });
             setMemedConfirmation(confirmation);
             setShowMemedWidget(false);
-            onMemedIssued?.(confirmation);
+            if (confirmation.confirmed) onMemedIssued?.(confirmation);
           }}
           onPrescriptionDeleted={async (prescriptionId) => {
             await syncWebBrCertificateMemedEvent(fetch, {
