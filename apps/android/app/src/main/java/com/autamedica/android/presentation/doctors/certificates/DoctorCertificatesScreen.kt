@@ -310,8 +310,11 @@ fun DoctorCertificatesScreen(
                             onOpenPdf = onOpenPdf,
                             onCopyCuir = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("CUIR", cert.cuir))
-                                Toast.makeText(context, context.getString(R.string.cert_toast_cuir_copied), Toast.LENGTH_SHORT).show()
+                                val label = if (cert.source == "memed_br") context.getString(R.string.cert_memed_id_label) else "CUIR"
+                                clipboard.setPrimaryClip(ClipData.newPlainText(label, cert.cuir))
+                                val message = if (cert.source == "memed_br") context.getString(R.string.cert_memed_id_copied)
+                                    else context.getString(R.string.cert_toast_cuir_copied)
+                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                             },
                             onOpenDetail = { selectedCertForDetail = cert }
                         )
@@ -337,17 +340,28 @@ fun DoctorCertificatesScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    QrCodeView(
-                        content = cert.effectiveQrContent,
-                        modifier = Modifier.size(160.dp),
-                        contentDescription = stringResource(R.string.cert_qr_validation_content_desc),
-                    )
+                    if (cert.isActive && cert.effectiveQrContent.isNotBlank()) {
+                        QrCodeView(
+                            content = cert.effectiveQrContent,
+                            modifier = Modifier.size(160.dp),
+                            contentDescription = stringResource(R.string.cert_qr_validation_content_desc),
+                        )
+                    }
                     Text(
-                        text = stringResource(R.string.cert_detail_cuir_label, cert.cuir),
+                        text = if (cert.source == "memed_br") "${stringResource(R.string.cert_memed_id_label)}: ${cert.cuir}"
+                            else stringResource(R.string.cert_detail_cuir_label, cert.cuir),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = PrimaryDark
                     )
+                    if (cert.source == "memed_br") {
+                        Text(
+                            text = if (cert.providerSignatureReported) stringResource(R.string.cert_memed_signature_reported)
+                                else stringResource(R.string.cert_memed_signature_pending),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AuTextSecondary,
+                        )
+                    }
                     cert.patientName?.let { name ->
                         val patientText = cert.patientDni?.takeIf { it.isNotBlank() }?.let { dni ->
                             stringResource(R.string.cert_detail_patient_with_dni, name, maskPatientDocument(dni))
@@ -393,24 +407,26 @@ fun DoctorCertificatesScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Button(
-                        onClick = {
-                            selectedCertForDetail = null
-                            onOpenPdf(cert)
-                        },
-                        enabled = cert.isActive,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AuSuccessText,
-                            contentColor = Color.White
-                        ),
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(stringResource(R.string.cert_detail_download_pdf), fontWeight = FontWeight.Bold)
+                    if (cert.source != "memed_br") {
+                        Button(
+                            onClick = {
+                                selectedCertForDetail = null
+                                onOpenPdf(cert)
+                            },
+                            enabled = cert.isActive,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AuSuccessText,
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(stringResource(R.string.cert_detail_download_pdf), fontWeight = FontWeight.Bold)
+                        }
                     }
                     TextButton(
                         onClick = { selectedCertForDetail = null },
@@ -431,9 +447,10 @@ private fun DoctorCertificateCard(
     onCopyCuir: () -> Unit,
     onOpenDetail: () -> Unit,
 ) {
+    val isMemed = certificate.source == "memed_br"
     val isValid = certificate.isActive
     val isPendingVerification = certificate.status.equals("signed", ignoreCase = true) && !isValid
-    val isPending = certificate.status == "draft" || isPendingVerification
+    val isPending = certificate.status == "draft" || isPendingVerification || isMemed
 
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -500,6 +517,8 @@ private fun DoctorCertificateCard(
                     Text(
                         text = when {
                             isValid -> stringResource(R.string.cert_status_valid)
+                            isMemed && certificate.providerSignatureReported -> stringResource(R.string.cert_memed_status_reported)
+                            isMemed -> stringResource(R.string.cert_memed_status_document)
                             isPendingVerification -> stringResource(R.string.cert_status_pending_verification)
                             certificate.status == "draft" -> stringResource(R.string.cert_status_draft)
                             else -> stringResource(R.string.cert_status_cancelled)
@@ -601,30 +620,32 @@ private fun DoctorCertificateCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Button(
-                        onClick = { onOpenPdf(certificate) },
-                        enabled = isValid && certificate.signedPdfUrl?.isNotBlank() == true,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AuSuccessText,
-                            contentColor = Color.White
-                        ),
-                        shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .heightIn(min = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.PictureAsPdf,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.clinical_ops_pdf),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold
-                        )
+                    if (!isMemed) {
+                        Button(
+                            onClick = { onOpenPdf(certificate) },
+                            enabled = isValid && certificate.signedPdfUrl?.isNotBlank() == true,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AuSuccessText,
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PictureAsPdf,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.clinical_ops_pdf),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
 
                     FilledTonalButton(
@@ -639,8 +660,17 @@ private fun DoctorCertificateCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(Icons.Outlined.QrCode, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(stringResource(R.string.clinical_ops_qr), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Icon(
+                                if (isMemed) Icons.Outlined.Description else Icons.Outlined.QrCode,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                if (isMemed) stringResource(R.string.cert_memed_details)
+                                    else stringResource(R.string.clinical_ops_qr),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
                         }
                     }
                 }

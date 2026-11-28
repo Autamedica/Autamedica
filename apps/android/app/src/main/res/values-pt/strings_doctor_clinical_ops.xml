@@ -75,6 +75,13 @@
     <string name="cert_status_draft">Rascunho sem assinatura</string>
     <string name="cert_status_valid">Registado</string>
     <string name="cert_status_cancelled">Cancelado</string>
+    <string name="cert_memed_id_label">ID Memed</string>
+    <string name="cert_memed_signature_reported">Assinatura informada pela Memed; não verificada criptograficamente pela AutaMedica.</string>
+    <string name="cert_memed_signature_pending">Documento registado pela Memed; confirmação da assinatura pendente.</string>
+    <string name="cert_memed_status_reported">Assinatura informada pela Memed</string>
+    <string name="cert_memed_status_document">Documento Memed</string>
+    <string name="cert_memed_details">Detalhes</string>
+    <string name="cert_memed_id_copied">ID Memed copiado</string>
     <string name="cert_days_of_rest_count">%1$d dias de repouso</string>
     <string name="cert_days_of_rest_one">1 dia de repouso</string>
     <string name="cert_no_rest">Sem repouso</string>
