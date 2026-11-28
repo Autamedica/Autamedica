@@ -15,6 +15,13 @@ import {
   User,
 } from "lucide-react";
 import { useRealPatients } from "@/hooks/doctors/useRealPatients";
+import { MemedPrescriptionWidget } from "@/components/doctors/medical/MemedPrescriptionWidget";
+import {
+  buildCertificateCreatePayload,
+  shouldShowWebBrMemedAction,
+  syncWebBrCertificateMemedEvent,
+  type WebBrCertificateMemedConfirmation,
+} from "@/lib/doctors/services/certificate-memed-handoff";
 
 interface CertificateCreateModalProps {
   patientId?: string;
@@ -25,6 +32,7 @@ interface CertificateCreateModalProps {
   countryCode?: "AR" | "BR";
   onClose: () => void;
   onCreated?: (certificate: CreatedCertificate) => void;
+  onMemedIssued?: (confirmation: WebBrCertificateMemedConfirmation) => void;
 }
 
 export interface CreatedCertificate {
@@ -99,6 +107,7 @@ export function CertificateCreateModal({
   countryCode = "AR",
   onClose,
   onCreated,
+  onMemedIssued,
 }: CertificateCreateModalProps) {
   const { patients, loading: loadingPatients } = useRealPatients();
 
@@ -123,6 +132,9 @@ export function CertificateCreateModal({
   } | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [reviewRevision, setReviewRevision] = useState(0);
+  const [showMemedWidget, setShowMemedWidget] = useState(false);
+  const [memedConfirmation, setMemedConfirmation] =
+    useState<WebBrCertificateMemedConfirmation | null>(null);
 
   useEffect(() => {
     if (successCert?.status !== 'draft' || countryCode === 'BR') return;
@@ -227,22 +239,22 @@ export function CertificateCreateModal({
     setErrorMsg(null);
 
     try {
-      const payload = {
-        patient_id: selectedPatientId,
-        appointment_id: appointmentId ?? null,
-        dispatch_request_id: dispatchRequestId ?? null,
-        certificate_type: certType,
-        days_of_rest: daysOfRest,
-        start_date: startDate,
-        end_date: calculatedEndDate,
-        diagnosis: diagnosis.trim() || null,
-        treatment: treatment.trim() || null,
-        hide_diagnosis: countryCode === "BR" ? true : hideDiagnosis,
-        cid10_code: countryCode === "BR" ? cid10Code.trim().toUpperCase() || null : null,
-        cid_requested_by_patient: countryCode === "BR" && Boolean(cid10Code.trim()) && cidPatientRequested,
-        observations: observations.trim() || null,
-        country_code: countryCode,
-      };
+      const payload = buildCertificateCreatePayload({
+        patientId: selectedPatientId,
+        appointmentId,
+        dispatchRequestId,
+        certificateType: certType,
+        daysOfRest,
+        startDate,
+        endDate: calculatedEndDate,
+        diagnosis,
+        treatment,
+        hideDiagnosis,
+        cid10Code,
+        cidPatientRequested,
+        observations,
+        countryCode,
+      });
 
       const res = await fetch("/api/doctors/certificates", {
         method: "POST",
@@ -349,8 +361,58 @@ export function CertificateCreateModal({
               </div>
 
               {errorMsg && <p role="alert" className="text-sm text-rose-300">{errorMsg}</p>}
-              {successCert.status === 'draft' && countryCode === 'BR' && (
-                <a href={`/api/doctors/certificates/${successCert.id}/pdf`} target="_blank" rel="noopener noreferrer" className="underline">Visualizar rascunho com marca d'água</a>
+              {shouldShowWebBrMemedAction(successCert, countryCode) && (
+                <div className="w-full space-y-3 rounded-xl border border-am-primary-500/30 bg-slate-950/60 p-4 text-left">
+                  <div className="flex flex-col gap-2">
+                    <a
+                      href={`/api/doctors/certificates/${successCert.id}/pdf`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium text-am-primary-300 underline hover:text-am-primary-200"
+                    >
+                      Visualizar rascunho com marca d&apos;água
+                    </a>
+                    {memedConfirmation ? (
+                      <div
+                        role="status"
+                        className="rounded-lg border border-am-primary-500/40 bg-am-primary-950/40 p-3 space-y-2 text-xs text-slate-200"
+                      >
+                        <p className="font-semibold text-am-primary-200">
+                          Atestado digital confirmado via Memed (ID: {memedConfirmation.prescriptionId}).
+                        </p>
+                        <p className="text-slate-300">
+                          O rascunho interno permanece separado como referência de revisão.
+                        </p>
+                        {memedConfirmation.deliveryUrl && (
+                          <a
+                            href={memedConfirmation.deliveryUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-block font-semibold text-am-primary-300 underline"
+                          >
+                            Abrir documento emitido na Memed
+                          </a>
+                        )}
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          Para emitir o atestado oficial com assinatura qualificada ICP-Brasil (CFM), conclua a emissão diretamente na Memed. Este rascunho permanece como rascunho até a confirmação oficial.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setErrorMsg(null);
+                            setShowMemedWidget(true);
+                          }}
+                          className="w-full rounded-xl bg-am-primary-600 px-4 py-3 text-sm font-semibold text-white hover:bg-am-primary-500 transition-colors"
+                        >
+                          Assinar e emitir via Memed
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
               )}
               {successCert.status === 'draft' && countryCode !== 'BR' && (
                 <button type="button" disabled={submitting} className="underline text-sm"
@@ -694,6 +756,35 @@ export function CertificateCreateModal({
           </div>
         )}
       </div>
+
+      {showMemedWidget && successCert && countryCode === "BR" && (
+        <MemedPrescriptionWidget
+          patientId={successCert.patient_id}
+          requestId={dispatchRequestId}
+          onPrescriptionSaved={async (prescriptionId) => {
+            const confirmation = await syncWebBrCertificateMemedEvent(fetch, {
+              action: "issued",
+              patientId: successCert.patient_id,
+              prescriptionId,
+              dispatchRequestId,
+            });
+            setMemedConfirmation(confirmation);
+            setShowMemedWidget(false);
+            onMemedIssued?.(confirmation);
+          }}
+          onPrescriptionDeleted={async (prescriptionId) => {
+            await syncWebBrCertificateMemedEvent(fetch, {
+              action: "deleted",
+              patientId: successCert.patient_id,
+              prescriptionId,
+              dispatchRequestId,
+            });
+            setMemedConfirmation(null);
+          }}
+          onClose={() => setShowMemedWidget(false)}
+          onFallbackToNativePrescription={() => setShowMemedWidget(false)}
+        />
+      )}
     </div>
   );
 }
