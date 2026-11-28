@@ -243,7 +243,8 @@ class PrescriptionsViewModelTest {
         var failureMessage: String? = null
         viewModel.openCertificatePdf(certificate, onReady = {}, onFailure = { failureMessage = it })
         assertThat(failureMessage).contains("HTTP 403")
-        assertThat(failureMessage).contains("Memed")
+        assertThat(failureMessage).contains("emisor digital")
+        assertThat(failureMessage).doesNotContain("Memed")
     }
 
     @Test
