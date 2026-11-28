@@ -25,14 +25,13 @@ type HandoffRow = {
   user_id: string;
   doctor_id: string;
   next_path: string;
-  access_token: string | null;
-  refresh_token: string | null;
+  encrypted_payload: string;
   expires_at: string;
-  consumed_at: string | null;
 };
 
 const mocks = vi.hoisted(() => ({
   handoffs: new Map<string, HandoffRow>(),
+  cleanupRpcCalls: 0,
   nowMs: Date.now(),
   memedMobileEnabled: 'true',
   memedRxEnabled: 'true',
@@ -70,12 +69,13 @@ vi.mock('@/lib/notifications/notification-triggers', () => ({}));
 vi.mock('@/lib/payments/triggers', () => ({}));
 
 vi.mock('@/lib/runtime-env', () => ({
+  getRuntimeEnvValue: vi.fn(() => undefined),
   primeRuntimeEnv: vi.fn(),
   resolvePublicSupabaseEnv: vi.fn(() => ({
     publicSupabaseUrl: 'https://qxjjrpksmwwrmubhvjew.supabase.co',
     publicSupabaseAnonKey: 'test-anon-key',
   })),
-  resolveServiceRoleKey: vi.fn(() => 'test-service-role-key'),
+  resolveServiceRoleKey: vi.fn(() => 'synthetic-admin-key-fixture'),
 }));
 
 vi.mock('@/lib/prescriptions/brazil/memed-patient', () => ({
@@ -90,8 +90,8 @@ vi.mock('@/lib/supabase', async (importOriginal) => {
       from: (table: string) => {
         if (table === 'memed_mobile_session_handoffs') {
           return {
-            insert: async (row: Omit<HandoffRow, 'consumed_at'>) => {
-              mocks.handoffs.set(row.code_hash, { ...row, consumed_at: null });
+            insert: async (row: HandoffRow) => {
+              mocks.handoffs.set(row.code_hash, { ...row });
               return { error: null };
             },
           };
@@ -156,20 +156,36 @@ vi.mock('@/lib/supabase', async (importOriginal) => {
         };
         return chain;
       },
-      rpc: async (fn: string, args: { p_code_hash: string }) => {
-        if (fn !== 'consume_memed_mobile_session_handoff') {
+      rpc: async (fn: string, args?: { p_code_hash: string }) => {
+        if (fn === 'cleanup_expired_memed_mobile_session_handoffs') {
+          mocks.cleanupRpcCalls += 1;
+          let deleted = 0;
+          for (const [key, entry] of mocks.handoffs.entries()) {
+            if (Date.parse(entry.expires_at) <= mocks.nowMs) {
+              mocks.handoffs.delete(key);
+              deleted += 1;
+            }
+          }
+          return { data: deleted, error: null };
+        }
+        if (fn !== 'consume_memed_mobile_session_handoff' || !args) {
           return { data: null, error: { message: 'unknown_rpc' } };
+        }
+        // Opportunistically purge expired rows first (mirrors SQL function)
+        for (const [key, entry] of mocks.handoffs.entries()) {
+          if (Date.parse(entry.expires_at) <= mocks.nowMs) {
+            mocks.handoffs.delete(key);
+          }
         }
         const row = mocks.handoffs.get(args.p_code_hash);
         if (!row) return { data: [], error: null };
-        if (row.consumed_at !== null) return { data: [], error: null };
-        if (Date.parse(row.expires_at) <= mocks.nowMs) return { data: [], error: null };
+        if (Date.parse(row.expires_at) <= mocks.nowMs) {
+          mocks.handoffs.delete(args.p_code_hash);
+          return { data: [], error: null };
+        }
 
-        const accessToken = row.access_token;
-        const refreshToken = row.refresh_token;
-        row.consumed_at = new Date(mocks.nowMs).toISOString();
-        row.access_token = null;
-        row.refresh_token = null;
+        // Atomic DELETE ... RETURNING
+        mocks.handoffs.delete(args.p_code_hash);
 
         return {
           data: [
@@ -177,8 +193,7 @@ vi.mock('@/lib/supabase', async (importOriginal) => {
               user_id: row.user_id,
               doctor_id: row.doctor_id,
               next_path: row.next_path,
-              access_token: accessToken,
-              refresh_token: refreshToken,
+              encrypted_payload: row.encrypted_payload,
             },
           ],
           error: null,
@@ -189,6 +204,9 @@ vi.mock('@/lib/supabase', async (importOriginal) => {
 });
 
 import {
+  decryptHandoffTokens,
+  encryptHandoffTokens,
+  hashHandoffCode,
   isValidHandoffCode,
   validateMemedMobileNextPath,
 } from '@/lib/prescriptions/brazil/memed-mobile-handoff';
@@ -230,7 +248,7 @@ function makeRuntimeLocals() {
       env: {
         PUBLIC_SUPABASE_URL: 'https://qxjjrpksmwwrmubhvjew.supabase.co',
         PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
-        SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
+        MEMED_MOBILE_HANDOFF_SECRET: 'synthetic-handoff-aes-key-material-for-unit-tests-only',
         MEMED_MOBILE_ENABLED: mocks.memedMobileEnabled,
         MEMED_RX_ENABLED: mocks.memedRxEnabled,
         MEMED_PILOT_DOCTOR_ID: DOCTOR_ID,
@@ -244,6 +262,7 @@ const originalFetch = globalThis.fetch;
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.handoffs.clear();
+  mocks.cleanupRpcCalls = 0;
   mocks.nowMs = Date.now();
   mocks.memedMobileEnabled = 'true';
   mocks.memedRxEnabled = 'true';
@@ -361,6 +380,17 @@ describe('Memed mobile server-side session handoff & middleware E2E', () => {
     expect(postJson.data.exchangeUrl).not.toContain(largeAccessToken);
     expect(postJson.data.exchangeUrl).not.toContain(refreshToken);
 
+    // Verify stored row encrypts tokens with AES-256-GCM (never stores plaintext tokens)
+    expect(mocks.cleanupRpcCalls).toBe(1);
+    const storedHash = await hashHandoffCode(postJson.data.code);
+    const storedRow = mocks.handoffs.get(storedHash);
+    expect(storedRow).toBeDefined();
+    expect(storedRow?.encrypted_payload.startsWith('v1:')).toBe(true);
+    expect(storedRow?.encrypted_payload).not.toContain(largeAccessToken);
+    expect(storedRow?.encrypted_payload).not.toContain(refreshToken);
+    expect(JSON.stringify(storedRow)).not.toContain(largeAccessToken);
+    expect(JSON.stringify(storedRow)).not.toContain(refreshToken);
+
     // 2. Middleware allows GET /api/doctors/memed-mobile/session-exchange without redirecting to /auth/login or /auth/callback
     const exchangeGetReq = new Request(postJson.data.exchangeUrl, {
       method: 'GET',
@@ -400,6 +430,8 @@ describe('Memed mobile server-side session handoff & middleware E2E', () => {
     expect(getRes.status).toBe(302);
     expect(getRes.headers.get('Location')).toBe(`https://doctor.autamedica.com${nextPath}`);
     expect(getRes.headers.get('Cache-Control')).toContain('no-store');
+    // Consumed row must be deleted immediately via DELETE ... RETURNING
+    expect(mocks.handoffs.size).toBe(0);
 
     const cookieNames = Array.from(webViewJar.store.keys());
     expect(cookieNames.some((name) => name.startsWith('sb-'))).toBe(true);
@@ -505,6 +537,8 @@ describe('Memed mobile server-side session handoff & middleware E2E', () => {
     } as unknown as Parameters<typeof exchangeGet>[0]);
     expect(expiredRes.status).toBe(401);
     expect(expiredJar.store.size).toBe(0);
+    // Expired row was opportunistically purged on consume attempt
+    expect(mocks.handoffs.size).toBe(0);
 
     // Nonexistent opaque code
     const missingJar = createCookieJar();
@@ -571,5 +605,59 @@ describe('Memed mobile server-side session handoff & middleware E2E', () => {
     expect(reachedNext).toBe(false);
     expect(res.status).toBe(302);
     expect(res.headers.get('Location')).toContain('/auth/login');
+  });
+
+  it('encrypts handoff tokens with AES-256-GCM random IVs and rejects tampered payloads or mismatched AAD/secrets', async () => {
+    const secret = 'synthetic-handoff-aes-key-material-for-unit-tests-only';
+    const otherSecret = 'different-synthetic-secret-material-for-negative-test';
+    const codeHash = 'a'.repeat(64);
+    const otherHash = 'b'.repeat(64);
+    const tokens = {
+      accessToken: 'jwt.access.payload',
+      refreshToken: 'rt_secret_value_999',
+    };
+
+    const enc1 = await encryptHandoffTokens(tokens, secret, codeHash);
+    const enc2 = await encryptHandoffTokens(tokens, secret, codeHash);
+    expect(enc1.startsWith('v1:')).toBe(true);
+    expect(enc1).not.toBe(enc2); // fresh random IV per record
+    expect(enc1).not.toContain(tokens.accessToken);
+    expect(enc1).not.toContain(tokens.refreshToken);
+
+    expect(await decryptHandoffTokens(enc1, secret, codeHash)).toEqual(tokens);
+    expect(await decryptHandoffTokens(enc1, otherSecret, codeHash)).toBeNull();
+    expect(await decryptHandoffTokens(enc1, secret, otherHash)).toBeNull();
+    expect(await decryptHandoffTokens(`${enc1.slice(0, -2)}AA`, secret, codeHash)).toBeNull();
+  });
+
+  it('opportunistically purges expired handoff rows when issuing a new handoff code', async () => {
+    const accessToken = makeUnsignedJwt(DOCTOR_USER_ID);
+    const nextPath = `/doctors/prescriptions/memed-mobile?appointmentId=${APPOINTMENT_ID}`;
+
+    // Seed an expired row
+    mocks.handoffs.set('f'.repeat(64), {
+      code_hash: 'f'.repeat(64),
+      user_id: DOCTOR_USER_ID,
+      doctor_id: DOCTOR_ID,
+      next_path: nextPath,
+      encrypted_payload: 'v1:stale.ciphertext',
+      expires_at: new Date(mocks.nowMs - 10_000).toISOString(),
+    });
+
+    const postRes = await exchangePost({
+      request: new Request('https://doctor.autamedica.com/api/doctors/memed-mobile/session-exchange', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ refreshToken: 'rt_fresh_123', next: nextPath }),
+      }),
+      locals: makeRuntimeLocals(),
+    } as unknown as Parameters<typeof exchangePost>[0]);
+
+    expect(postRes.status).toBe(200);
+    expect(mocks.handoffs.has('f'.repeat(64))).toBe(false);
+    expect(mocks.handoffs.size).toBe(1);
   });
 });

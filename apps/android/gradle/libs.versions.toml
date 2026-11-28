@@ -29,6 +29,7 @@ credentials = "1.3.0"
 googleid = "1.1.1"
 core-splashscreen = "1.2.0"
 androidx-browser = "1.9.0"
+androidx-webkit = "1.12.1"
 firebase-bom = "33.8.0"
 firebase-crashlytics-plugin = "3.0.8"
 firebase-perf-plugin = "2.0.2"
@@ -115,6 +116,7 @@ googleid = { group = "com.google.android.libraries.identity.googleid", name = "g
 # Splash screen
 core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "core-splashscreen" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "androidx-browser" }
+androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "androidx-webkit" }
 
 # Firebase
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebase-bom" }

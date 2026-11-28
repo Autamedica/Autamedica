@@ -3,6 +3,8 @@ BEGIN;
 -- ============================================================================
 -- Ephemeral single-use server-side session handoff codes for Android -> Memed
 -- mobile WebView bridge. Replaces manual client-side cookie forging.
+-- Tokens are encrypted at the application layer with AES-256-GCM before write,
+-- and rows are atomically deleted (DELETE ... RETURNING) on consumption.
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS public.memed_mobile_session_handoffs (
@@ -14,11 +16,12 @@ CREATE TABLE IF NOT EXISTS public.memed_mobile_session_handoffs (
     next_path LIKE '/doctors/prescriptions/memed-mobile?%'
     AND length(next_path) <= 256
   ),
-  access_token text,
-  refresh_token text,
+  encrypted_payload text NOT NULL CHECK (
+    encrypted_payload LIKE 'v1:%'
+    AND length(encrypted_payload) BETWEEN 48 AND 16384
+  ),
   created_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL,
-  consumed_at timestamptz,
   CONSTRAINT memed_mobile_session_handoffs_ttl_bounds CHECK (
     expires_at > created_at
     AND expires_at <= created_at + interval '120 seconds'
@@ -51,8 +54,8 @@ COMMENT ON POLICY memed_mobile_session_handoffs_deny_client_roles
   ON public.memed_mobile_session_handoffs
   IS 'Defense in depth: browser roles cannot read or mutate ephemeral Memed mobile handoff codes; service_role handles issuance and exchange.';
 
--- Atomically consume an unexpired, unused handoff code, wipe stored tokens
--- immediately, and purge stale expired rows.
+-- Atomically purge expired rows and consume an unexpired handoff code via
+-- DELETE ... RETURNING so no encrypted or plaintext tokens remain in the table.
 CREATE OR REPLACE FUNCTION public.consume_memed_mobile_session_handoff(
   p_code_hash text
 )
@@ -60,8 +63,7 @@ RETURNS TABLE (
   user_id uuid,
   doctor_id uuid,
   next_path text,
-  access_token text,
-  refresh_token text
+  encrypted_payload text
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -70,46 +72,36 @@ AS $$
 DECLARE
   v_row public.memed_mobile_session_handoffs%ROWTYPE;
 BEGIN
+  DELETE FROM public.memed_mobile_session_handoffs
+  WHERE expires_at <= now();
+
   IF p_code_hash IS NULL OR p_code_hash !~ '^[0-9a-f]{64}$' THEN
     RETURN;
   END IF;
 
-  SELECT *
-  INTO v_row
-  FROM public.memed_mobile_session_handoffs
+  DELETE FROM public.memed_mobile_session_handoffs
   WHERE code_hash = p_code_hash
-    AND consumed_at IS NULL
     AND expires_at > now()
-  FOR UPDATE SKIP LOCKED;
+  RETURNING *
+  INTO v_row;
 
   IF NOT FOUND THEN
     RETURN;
   END IF;
-
-  UPDATE public.memed_mobile_session_handoffs
-  SET consumed_at = now(),
-      access_token = NULL,
-      refresh_token = NULL
-  WHERE id = v_row.id;
-
-  DELETE FROM public.memed_mobile_session_handoffs
-  WHERE expires_at < now() - interval '5 minutes'
-     OR consumed_at < now() - interval '5 minutes';
 
   RETURN QUERY
   SELECT
     v_row.user_id,
     v_row.doctor_id,
     v_row.next_path,
-    v_row.access_token,
-    v_row.refresh_token;
+    v_row.encrypted_payload;
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.consume_memed_mobile_session_handoff(text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.consume_memed_mobile_session_handoff(text) TO service_role;
 
--- Explicit TTL cleanup routine for scheduled/operational maintenance.
+-- Explicit TTL cleanup routine for opportunistic calls and scheduled jobs.
 CREATE OR REPLACE FUNCTION public.cleanup_expired_memed_mobile_session_handoffs()
 RETURNS integer
 LANGUAGE plpgsql
@@ -120,8 +112,7 @@ DECLARE
   v_deleted integer := 0;
 BEGIN
   DELETE FROM public.memed_mobile_session_handoffs
-  WHERE expires_at < now() - interval '5 minutes'
-     OR consumed_at < now() - interval '5 minutes';
+  WHERE expires_at <= now();
 
   GET DIAGNOSTICS v_deleted = ROW_COUNT;
   RETURN v_deleted;

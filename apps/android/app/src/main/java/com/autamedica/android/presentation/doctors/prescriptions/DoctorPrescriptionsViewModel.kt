@@ -519,7 +519,7 @@ class DoctorPrescriptionsViewModel private constructor(
         }
 
         val eligibility = state.doctorEligibility
-        if (eligibility != null && !eligibility.isEligible && eligibility.doctorLicense.isNullOrBlank()) {
+        if (com.autamedica.android.domain.model.requiresMissingLicenseClientBlock(eligibility)) {
             _uiState.update {
                 it.copy(
                     createError = "Debe configurar su matrícula médica antes de emitir recetas",

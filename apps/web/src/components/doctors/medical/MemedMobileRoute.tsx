@@ -14,7 +14,7 @@ type MemedBridgeEventPayload = {
 
 type AndroidMemedBridgeWindow = Window & {
   AutamedicaMemedBridge?: {
-    onBridgeState?: (payload: string) => void;
+    postMessage?: (payload: string) => void;
   };
 };
 
@@ -28,13 +28,13 @@ type State = {
 
 function hasAndroidBridge(): boolean {
   if (typeof window === 'undefined') return false;
-  return typeof (window as AndroidMemedBridgeWindow).AutamedicaMemedBridge?.onBridgeState === 'function';
+  return typeof (window as AndroidMemedBridgeWindow).AutamedicaMemedBridge?.postMessage === 'function';
 }
 
 function notifyAndroidBridge(payload: MemedBridgeEventPayload): void {
   if (typeof window === 'undefined') return;
   try {
-    (window as AndroidMemedBridgeWindow).AutamedicaMemedBridge?.onBridgeState?.(
+    (window as AndroidMemedBridgeWindow).AutamedicaMemedBridge?.postMessage?.(
       JSON.stringify(payload),
     );
   } catch {

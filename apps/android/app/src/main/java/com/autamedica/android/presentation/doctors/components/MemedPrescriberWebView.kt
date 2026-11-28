@@ -6,7 +6,6 @@ import android.net.http.SslError
 import android.os.Message
 import android.view.ViewGroup
 import android.webkit.CookieManager
-import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
@@ -17,6 +16,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -74,12 +75,11 @@ internal fun configureMemedCookieManager(webView: WebView) {
     cookieManager.flush()
 }
 
-private class AutamedicaMemedJsBridge(
-    private val onPayload: (String) -> Unit,
-) {
-    @JavascriptInterface
-    fun onBridgeState(payload: String) {
-        onPayload(payload)
+private fun detachMemedWebMessageListener(webView: WebView) {
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+        runCatching {
+            WebViewCompat.removeWebMessageListener(webView, MEMED_JS_BRIDGE_NAME)
+        }
     }
 }
 
@@ -109,6 +109,7 @@ fun MemedPrescriberWebView(
     val webViewRef = remember { mutableStateOf<WebView?>(null) }
     val coroutineScope = rememberCoroutineScope()
     val retryController = remember(exchangeUrl) { MemedHandoffRetryController(maxAutoRetries = 1) }
+    val bridgeRetryLimiter = remember { MemedBridgeRetryRateLimiter(maxRetries = 2, cooldownMs = 5_000L) }
 
     var activeUrl by remember(exchangeUrl) { mutableStateOf(exchangeUrl) }
     var webViewInstanceKey by remember(exchangeUrl) { mutableIntStateOf(0) }
@@ -167,7 +168,7 @@ fun MemedPrescriberWebView(
     DisposableEffect(Unit) {
         onDispose {
             webViewRef.value?.let { webView ->
-                webView.removeJavascriptInterface(MEMED_JS_BRIDGE_NAME)
+                detachMemedWebMessageListener(webView)
                 webView.stopLoading()
                 webView.loadUrl("about:blank")
                 webView.clearHistory()
@@ -227,8 +228,21 @@ fun MemedPrescriberWebView(
                         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                         configureMemedCookieManager(this)
 
-                        addJavascriptInterface(
-                            AutamedicaMemedJsBridge { payloadJson ->
+                        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                            WebViewCompat.addWebMessageListener(
+                                this,
+                                MEMED_JS_BRIDGE_NAME,
+                                setOf(MemedWebViewNavigationPolicy.TRUSTED_BRIDGE_ORIGIN),
+                            ) { _, message, sourceOrigin, isMainFrame, _ ->
+                                if (
+                                    !MemedWebViewNavigationPolicy.isAuthorizedBridgeOrigin(
+                                        sourceOrigin = sourceOrigin.toString(),
+                                        isMainFrame = isMainFrame,
+                                    )
+                                ) {
+                                    return@addWebMessageListener
+                                }
+                                val payloadJson = message.data ?: return@addWebMessageListener
                                 post {
                                     val event = MemedWebViewNavigationPolicy.parseBridgeEvent(payloadJson)
                                         ?: return@post
@@ -238,17 +252,26 @@ fun MemedPrescriberWebView(
                                         return@post
                                     }
                                     if (event.code == "SESSION_RETRY_REQUESTED") {
-                                        retryController.resetForManualRetry()
-                                        executeRetry(forceRefreshSession = true)
+                                        if (bridgeRetryLimiter.tryAcquire()) {
+                                            retryController.resetForManualRetry()
+                                            executeRetry(forceRefreshSession = true)
+                                        } else {
+                                            isLoading = false
+                                            errorState = MemedWebViewErrorState(
+                                                code = MemedWebViewErrorCode.SESSION_EXPIRED_IN_PAGE,
+                                                diagnosticCode = "SESSION_RETRY_RATE_LIMITED",
+                                                detailMessage = event.message,
+                                                canAutoRetry = false,
+                                            )
+                                        }
                                         return@post
                                     }
                                     MemedWebViewNavigationPolicy.errorFromBridgeEvent(event)?.let { failure ->
                                         handleWebViewFailure(failure)
                                     }
                                 }
-                            },
-                            MEMED_JS_BRIDGE_NAME,
-                        )
+                            }
+                        }
 
                         webChromeClient = object : WebChromeClient() {
                             override fun onCreateWindow(
@@ -401,7 +424,7 @@ fun MemedPrescriberWebView(
                                 detail: RenderProcessGoneDetail,
                             ): Boolean {
                                 (view.parent as? ViewGroup)?.removeView(view)
-                                view.removeJavascriptInterface(MEMED_JS_BRIDGE_NAME)
+                                detachMemedWebMessageListener(view)
                                 view.destroy()
                                 if (webViewRef.value === view) {
                                     webViewRef.value = null

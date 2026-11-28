@@ -448,11 +448,11 @@ class DoctorCertificatesViewModel private constructor(
         }
 
         val eligibility = state.doctorEligibility
-        if (eligibility != null && !eligibility.isEligible) {
+        if (com.autamedica.android.domain.model.requiresMissingLicenseClientBlock(eligibility)) {
             _uiState.update {
                 it.copy(
-                    createError = eligibility.reason ?: "El profesional no cumple los requisitos para emitir certificados",
-                    createErrorRes = if (eligibility.reason == null) R.string.cert_error_not_eligible else null,
+                    createError = eligibility?.reason ?: "El profesional no cumple los requisitos para emitir certificados",
+                    createErrorRes = if (eligibility?.reason == null) R.string.cert_error_not_eligible else null,
                     createErrorArg = null,
                     isDiagnosisValidationError = false,
                 )

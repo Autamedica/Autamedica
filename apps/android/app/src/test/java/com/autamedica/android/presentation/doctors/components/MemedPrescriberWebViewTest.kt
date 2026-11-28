@@ -185,4 +185,63 @@ class MemedPrescriberWebViewTest {
         assertTrue(prescriberWebView.contains("LiveRegionMode.Assertive"))
         assertFalse(videoCallScreen.contains("applyStatusBarPadding = false"))
     }
+
+    @Test
+    fun `restricts WebMessageListener bridge to trusted main-frame origin and rate-limits retry requests`() {
+        assertTrue(
+            MemedWebViewNavigationPolicy.isAuthorizedBridgeOrigin(
+                sourceOrigin = "https://doctor.autamedica.com",
+                isMainFrame = true,
+            ),
+        )
+        assertFalse(
+            MemedWebViewNavigationPolicy.isAuthorizedBridgeOrigin(
+                sourceOrigin = "https://doctor.autamedica.com",
+                isMainFrame = false,
+            ),
+        )
+        assertFalse(
+            MemedWebViewNavigationPolicy.isAuthorizedBridgeOrigin(
+                sourceOrigin = "https://partners.memed.com.br",
+                isMainFrame = true,
+            ),
+        )
+        assertFalse(
+            MemedWebViewNavigationPolicy.isAuthorizedBridgeOrigin(
+                sourceOrigin = "https://evil.example",
+                isMainFrame = true,
+            ),
+        )
+
+        var fakeNowMs = 1_000L
+        val limiter = MemedBridgeRetryRateLimiter(
+            maxRetries = 2,
+            cooldownMs = 5_000L,
+            nowMsProvider = { fakeNowMs },
+        )
+        assertTrue(limiter.tryAcquire())
+        // Blocked within 5s cooldown
+        fakeNowMs += 4_999L
+        assertFalse(limiter.tryAcquire())
+        // Allowed once 5s cooldown elapses (2nd retry)
+        fakeNowMs += 1L
+        assertTrue(limiter.tryAcquire())
+        // Hard-capped at 2 retries per WebView instance even after cooldown
+        fakeNowMs += 60_000L
+        assertFalse(limiter.tryAcquire())
+
+        val androidMainDir = listOf(
+            File("src/main/java/com/autamedica/android"),
+            File("app/src/main/java/com/autamedica/android"),
+            File("apps/android/app/src/main/java/com/autamedica/android"),
+        ).first { it.exists() }
+        val prescriberWebView = File(androidMainDir, "presentation/doctors/components/MemedPrescriberWebView.kt").readText()
+
+        assertTrue(prescriberWebView.contains("WebViewFeature.WEB_MESSAGE_LISTENER"))
+        assertTrue(prescriberWebView.contains("WebViewCompat.addWebMessageListener"))
+        assertTrue(prescriberWebView.contains("isAuthorizedBridgeOrigin"))
+        assertTrue(prescriberWebView.contains("MemedBridgeRetryRateLimiter"))
+        assertFalse(prescriberWebView.contains("addJavascriptInterface"))
+        assertFalse(prescriberWebView.contains("@JavascriptInterface"))
+    }
 }

@@ -9986,39 +9986,33 @@ export type Database = {
       }
       memed_mobile_session_handoffs: {
         Row: {
-          access_token: string | null
           code_hash: string
-          consumed_at: string | null
           created_at: string
           doctor_id: string
+          encrypted_payload: string
           expires_at: string
           id: string
           next_path: string
-          refresh_token: string | null
           user_id: string
         }
         Insert: {
-          access_token?: string | null
           code_hash: string
-          consumed_at?: string | null
           created_at?: string
           doctor_id: string
+          encrypted_payload: string
           expires_at: string
           id?: string
           next_path: string
-          refresh_token?: string | null
           user_id: string
         }
         Update: {
-          access_token?: string | null
           code_hash?: string
-          consumed_at?: string | null
           created_at?: string
           doctor_id?: string
+          encrypted_payload?: string
           expires_at?: string
           id?: string
           next_path?: string
-          refresh_token?: string | null
           user_id?: string
         }
         Relationships: [
@@ -14371,10 +14365,9 @@ export type Database = {
       consume_memed_mobile_session_handoff: {
         Args: { p_code_hash: string }
         Returns: {
-          access_token: string | null
           doctor_id: string
+          encrypted_payload: string
           next_path: string
-          refresh_token: string | null
           user_id: string
         }[]
       }

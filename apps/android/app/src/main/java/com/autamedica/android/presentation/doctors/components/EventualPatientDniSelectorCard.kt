@@ -704,7 +704,7 @@ fun PatientSmallAvatar(
                 text = initials,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.ExtraBold,
-                color = PortalPatientsAction,
+                color = PrimaryDark,
             )
         }
     }
@@ -748,12 +748,15 @@ fun ShareDocumentToPatientButton(
                 }
             }
         },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .heightIn(min = 48.dp),
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.5.dp, AuEmerald),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF065F46)),
+        border = BorderStroke(1.5.dp, PrimaryDark),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryDark),
     ) {
-        Icon(Icons.Outlined.Share, contentDescription = null, tint = AuEmerald, modifier = Modifier.size(18.dp))
+        Icon(Icons.Outlined.Share, contentDescription = null, tint = PrimaryDark, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = if (contact.isNotBlank()) {

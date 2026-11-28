@@ -105,6 +105,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       nextPath: normalizedNext,
       accessToken,
       refreshToken,
+      runtimeEnv,
     });
 
     const requestUrl = new URL(request.url);
@@ -142,8 +143,9 @@ export const GET: APIRoute = async ({ request, cookies, locals }) => {
   }
 
   try {
+    const runtimeEnv = locals.runtime?.env as unknown as Record<string, unknown> | undefined;
     const admin = createAstroAdminClient(locals.runtime?.env);
-    const consumed = await consumeHandoffCode(admin, rawCode);
+    const consumed = await consumeHandoffCode(admin, rawCode, runtimeEnv);
     if (!consumed) {
       return withNoStore(unauthorized('handoff_code_invalid_or_expired'));
     }

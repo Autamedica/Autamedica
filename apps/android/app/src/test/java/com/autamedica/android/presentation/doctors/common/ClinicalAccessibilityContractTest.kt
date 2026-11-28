@@ -2,6 +2,7 @@ package com.autamedica.android.presentation.doctors.common
 
 import com.autamedica.android.domain.model.ClinicalJurisdictionResolution
 import com.autamedica.android.domain.model.DoctorEligibility
+import com.autamedica.android.domain.model.requiresMissingLicenseClientBlock
 import com.autamedica.android.domain.model.resolveClinicalJurisdictionState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -110,8 +111,67 @@ class ClinicalAccessibilityContractTest {
         assertTrue(certScreen.contains("resolveClinicalJurisdictionState("))
         assertTrue(rxVm.contains("resolveClinicalJurisdictionState("))
         assertTrue(certVm.contains("resolveClinicalJurisdictionState("))
+        assertTrue(rxVm.contains("requiresMissingLicenseClientBlock("))
+        assertTrue(certVm.contains("requiresMissingLicenseClientBlock("))
         assertTrue(certVm.contains("isDiagnosisValidationError"))
         assertTrue(certScreen.contains("diagnosisFocusRequester"))
+    }
+
+    @Test
+    fun `requiresMissingLicenseClientBlock aligns prescriptions and certificates with backend-authoritative eligibility`() {
+        assertFalse(requiresMissingLicenseClientBlock(null))
+        assertTrue(
+            requiresMissingLicenseClientBlock(
+                DoctorEligibility(
+                    isEligible = false,
+                    doctorLicense = null,
+                    validationStatus = "pending",
+                    countryCode = "AR",
+                ),
+            ),
+        )
+        assertTrue(
+            requiresMissingLicenseClientBlock(
+                DoctorEligibility(
+                    isEligible = false,
+                    doctorLicense = "   ",
+                    validationStatus = "pending",
+                    countryCode = "AR",
+                ),
+            ),
+        )
+        // Licensed doctors with client-cached isEligible=false must NOT be hard-blocked locally;
+        // backend endpoints (memed-mobile-preflight / issuance APIs) decide authoritatively.
+        assertFalse(
+            requiresMissingLicenseClientBlock(
+                DoctorEligibility(
+                    isEligible = false,
+                    doctorLicense = "CRM-SP 123456",
+                    validationStatus = "pending_review",
+                    countryCode = "BR",
+                ),
+            ),
+        )
+        assertFalse(
+            requiresMissingLicenseClientBlock(
+                DoctorEligibility(
+                    isEligible = false,
+                    doctorLicense = "MN 54321",
+                    validationStatus = "pending",
+                    countryCode = "AR",
+                ),
+            ),
+        )
+        assertFalse(
+            requiresMissingLicenseClientBlock(
+                DoctorEligibility(
+                    isEligible = true,
+                    doctorLicense = "MN 54321",
+                    validationStatus = "valid",
+                    countryCode = "AR",
+                ),
+            ),
+        )
     }
 
     @Test
@@ -140,10 +200,12 @@ class ClinicalAccessibilityContractTest {
         assertTrue(orderCreate.contains("Role.RadioButton"))
         assertTrue(orderCreate.contains("onClick = null"))
 
-        // Localized DNI/CPF selector & no hardcoded AR phone placeholders
+        // Localized DNI/CPF selector, valid theme tokens & no hardcoded AR phone placeholders
         assertFalse(patientSelector.contains("+54 9 11"))
         assertFalse(patientSelector.contains("Ej: 32456789"))
         assertFalse(patientSelector.contains("Nombre y Apellido completos"))
+        assertFalse(patientSelector.contains("AuEmerald"))
+        assertFalse(patientSelector.contains("PortalPatientsAction"))
         assertTrue(patientSelector.contains("LiveRegionMode.Assertive"))
 
         // FlowRow instead of horizontalScroll for certificate & order chips

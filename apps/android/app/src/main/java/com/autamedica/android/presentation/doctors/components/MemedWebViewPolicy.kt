@@ -49,6 +49,8 @@ data class MemedBridgeJsEvent(
 object MemedWebViewNavigationPolicy {
     private val bridgeJson = Json { ignoreUnknownKeys = true }
 
+    const val TRUSTED_BRIDGE_ORIGIN = "https://doctor.autamedica.com"
+
     private val AUTAMEDICA_HOSTS = setOf(
         "doctor.autamedica.com",
         "autamedica.com",
@@ -73,6 +75,11 @@ object MemedWebViewNavigationPolicy {
         "/signin",
         "/ingresar",
     )
+
+    fun isAuthorizedBridgeOrigin(sourceOrigin: String?, isMainFrame: Boolean): Boolean {
+        if (!isMainFrame) return false
+        return sourceOrigin?.trim()?.trimEnd('/').equals(TRUSTED_BRIDGE_ORIGIN, ignoreCase = true)
+    }
 
     fun isTrustedInWebViewHost(host: String): Boolean {
         val normalized = host.lowercase()
@@ -216,5 +223,30 @@ class MemedHandoffRetryController(private val maxAutoRetries: Int = 1) {
 
     fun resetForManualRetry() {
         autoRetriesUsed = 0
+    }
+}
+
+/**
+ * Strictly caps web-initiated `SESSION_RETRY_REQUESTED` messages per WebView
+ * instance (max 2 retries, >= 5s cooldown) to prevent retry loops or handoff abuse.
+ */
+class MemedBridgeRetryRateLimiter(
+    private val maxRetries: Int = 2,
+    private val cooldownMs: Long = 5_000L,
+    private val nowMsProvider: () -> Long = { System.currentTimeMillis() },
+) {
+    private var retriesUsed = 0
+    private var lastRetryAtMs: Long? = null
+
+    fun tryAcquire(): Boolean {
+        if (retriesUsed >= maxRetries) return false
+        val nowMs = nowMsProvider()
+        val last = lastRetryAtMs
+        if (last != null && nowMs - last < cooldownMs) {
+            return false
+        }
+        retriesUsed += 1
+        lastRetryAtMs = nowMs
+        return true
     }
 }

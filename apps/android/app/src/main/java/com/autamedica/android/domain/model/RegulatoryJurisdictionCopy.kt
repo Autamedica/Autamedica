@@ -35,6 +35,16 @@ fun resolveClinicalJurisdictionState(
 }
 
 /**
+ * Shared client-side pre-check aligned with backend-authoritative eligibility:
+ * only blocks locally when the doctor has no professional license registered at all.
+ * When a license exists (even if client-cached `isEligible == false`), authoritative
+ * validation is deferred to the backend (`memed-mobile-preflight` for BR or issuance
+ * endpoints for AR) so valid medical accounts are never blocked by stale client state.
+ */
+fun requiresMissingLicenseClientBlock(eligibility: DoctorEligibility?): Boolean =
+    eligibility != null && !eligibility.isEligible && eligibility.doctorLicense.isNullOrBlank()
+
+/**
  * Resolves regulatory copy strictly from the doctor's or clinical document's
  * persisted jurisdiction (`care_country`, `license_type`, `uf_brazil`, or license prefix).
  * Never derives legal/regulatory references from the Android device locale.
