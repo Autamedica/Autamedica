@@ -192,8 +192,10 @@ async function handleMemedToken({ request, locals }: ApiContext, birthDateIso?: 
     // options API. This endpoint documents prescription PDFs; atestado and exam
     // PDF template coverage is not guaranteed by the provider documentation.
     if (tokenData.providerDoctorId) {
-      const appUrl = locals.runtime?.env?.PUBLIC_APP_URL
-        ?? 'https://www.autamedica.com';
+      const configuredAppUrl = locals.runtime?.env?.PUBLIC_APP_URL;
+      const appUrl = typeof configuredAppUrl === 'string'
+        ? configuredAppUrl
+        : 'https://www.autamedica.com';
       try {
         await memed.configurePrescriptionPrintBranding(
           tokenData.providerDoctorId,

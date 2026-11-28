@@ -120,7 +120,7 @@ async function reconcileMemedExamOrder(
     issuanceState: 'recorded_pending_signature_and_delivery' | 'provider_signed' | 'patient_delivery_enabled';
     providerReportedSigned: boolean; patientDeliveryEligible: boolean;
     fullDocumentUrl: string | null; digitalLinkUrl: string | null; digitalUnlockCode: string | null; qrCodeContent: string | null;
-    examItems: Array<{ nome?: string; descricao?: string; indicacoes?: string; sanitized_indicacoes?: string; codigo_tuss?: string; codigo_sus?: string }>;
+    examItems: Array<{ id?: string; nome?: string; descricao?: string; indicacoes?: string; sanitized_indicacoes?: string; codigo_tuss?: string; codigo_sus?: string }>;
     diagnosis: string | null;
   },
 ): Promise<void> {
