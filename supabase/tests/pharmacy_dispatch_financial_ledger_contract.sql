@@ -31,7 +31,8 @@ BEGIN
   v_query := substring(v_commission FROM v_start FOR v_end-v_start);
   IF position('normalize_pharmacy_dispatch_phone' IN v_query)=0
      OR position('normalize_pharmacy_dispatch_document' IN v_query)=0
-     OR position(' or ' IN v_query)>0 THEN
+     OR position(' or ' IN v_query)>0
+     OR position('pr.referral_partner_id' IN v_query)>0 THEN
     RAISE EXCEPTION 'First-acquisition dedup must compare the complete document AND phone pair';
   END IF;
 
