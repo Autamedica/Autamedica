@@ -234,7 +234,7 @@ export function DoctorsPortalFrame({
       if (!active || document.visibilityState !== "visible" || heartbeatInFlight) return;
       heartbeatInFlight = true;
       try {
-        await fetchApi<{ timestamp: string; refreshed: boolean }>(
+        await fetchApi<{ timestamp: string; refreshed: boolean | null }>(
           "/api/doctors/on-duty/heartbeat",
           { method: "POST" },
         );

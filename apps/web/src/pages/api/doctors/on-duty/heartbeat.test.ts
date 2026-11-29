@@ -72,6 +72,20 @@ describe('POST /api/doctors/on-duty/heartbeat', () => {
     })
   })
 
+  it('marks older RPC success without updated row evidence as unverified', async () => {
+    mocks.rpc.mockResolvedValue({
+      data: { success: true, timestamp: '2026-11-29T10:00:00.000Z' },
+      error: null,
+    })
+
+    const response = await POST(makeContext())
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      success: true,
+      data: { timestamp: '2026-11-29T10:00:00.000Z', refreshed: null },
+    })
+  })
+
   it('does not report success when the RPC returns an unexpected failure result', async () => {
     mocks.rpc.mockResolvedValue({
       data: { success: false, code: 'DOCTOR_PENDING_CLINICAL_APPROVAL' },

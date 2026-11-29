@@ -41,11 +41,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const timestamp = typeof result.timestamp === 'string'
       ? result.timestamp
       : new Date().toISOString()
+    // Older production RPC definitions return success without a row count.
+    // Treat that response as accepted but unverified, never as a confirmed refresh.
+    const refreshed = result.code === 'DOCTOR_NOT_ON_DUTY'
+      ? false
+      : typeof result.updated_rows === 'number'
+        ? result.updated_rows > 0
+        : null
 
-    return jsonOk({
-      timestamp,
-      refreshed: result.success === true,
-    })
+    return jsonOk({ timestamp, refreshed })
   } catch (err) {
     logger.error('[api/doctors/on-duty/heartbeat] POST error', err)
     return internalError('Error al procesar latido de guardia médica')
