@@ -60,7 +60,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     if (body.action === 'ingest_movements') {
       if (!UUID.test(String(body.batch_id ?? '')) || !Array.isArray(body.movements)
-        || body.movements.length < 1 || body.movements.length > 500) {
+        || body.movements.length < 1 || body.movements.length > 100) {
         return badRequest('invalid_reconciliation_movements')
       }
       const results = []
