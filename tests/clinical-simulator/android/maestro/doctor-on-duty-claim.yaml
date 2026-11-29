@@ -1,0 +1,21 @@
+appId: ${APP_ID:-com.autamedica.android}
+tags:
+  - clinical-simulator
+  - doctor
+  - on-duty
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      text: ".*(Guardia|Plantão|Cola|Fila).*"
+    timeout: 15000
+- tapOn:
+    text: ".*(Guardia|Plantão|Cola|Fila).*"
+- extendedWaitUntil:
+    visible:
+      text: ".*(Atender|Aceptar|Aceitar).*"
+    timeout: 15000
+- tapOn:
+    text: ".*(Atender|Aceptar|Aceitar).*"
+- takeScreenshot: "doctor-on-duty-claim-${SCENARIO_ID:-sim}"

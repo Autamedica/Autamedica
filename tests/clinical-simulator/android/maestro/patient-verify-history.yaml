@@ -1,0 +1,21 @@
+appId: ${APP_ID:-com.autamedica.android}
+tags:
+  - clinical-simulator
+  - patient
+  - history-parity
+---
+- launchApp:
+    clearState: false
+- tapOn:
+    text: ".*(Documentos|Recetas|Receitas|Historial|Histórico).*"
+- extendedWaitUntil:
+    visible:
+      text: ".*(Recetas|Receitas|Certificados|Atestados|Historial|Histórico).*"
+    timeout: 15000
+- runFlow:
+    when:
+      true: ${EXPECTED_DOCUMENT_REF}
+    commands:
+      - assertVisible:
+          text: ".*${EXPECTED_DOCUMENT_REF}.*"
+- takeScreenshot: "patient-history-${SCENARIO_ID:-sim}"

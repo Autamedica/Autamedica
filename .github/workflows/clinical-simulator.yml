@@ -1,0 +1,107 @@
+name: Clinical Operations Simulator
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/clinical-simulator/**'
+      - '.github/workflows/clinical-simulator.yml'
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: 'Scenario to execute'
+        required: true
+        default: 'jordan-circuit'
+        type: choice
+        options:
+          - jordan-circuit
+          - normal-operation
+          - prod-readonly-probe
+          - argentina-farmalink
+          - brazil-memed-vidaas
+          - session-and-payment-recovery
+          - fault-injection-resilience
+          - concurrency-load
+      country:
+        description: 'Clinical jurisdiction'
+        required: true
+        default: 'AR'
+        type: choice
+        options:
+          - AR
+          - BR
+      execution_mode:
+        description: 'Execution mode (fail-closed in production)'
+        required: true
+        default: 'dry-run'
+        type: choice
+        options:
+          - dry-run
+          - prod-readonly
+          - staging-full
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: '0'
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9.15.2'
+
+jobs:
+  simulator-unit-and-contracts:
+    name: Simulator Unit & Contract Suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          pnpm-version: ${{ env.PNPM_VERSION }}
+          build-core: 'false'
+
+      - name: TypeScript check (clinical-simulator)
+        run: npx tsc -p tests/clinical-simulator/tsconfig.json --noEmit
+
+      - name: ESLint check (clinical-simulator)
+        run: npx eslint --max-warnings 0 tests/clinical-simulator
+
+      - name: Run clinical-simulator Vitest suite
+        run: npx vitest run --config tests/clinical-simulator/vitest.config.ts
+
+  simulator-run:
+    name: Execute Clinical Simulation Scenario
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    needs: simulator-unit-and-contracts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          pnpm-version: ${{ env.PNPM_VERSION }}
+          build-core: 'false'
+
+      - name: Run simulation scenario and generate consultation report
+        run: |
+          npx tsx tests/clinical-simulator/cli.ts \
+            --scenario "${{ inputs.scenario || 'jordan-circuit' }}" \
+            --country "${{ inputs.country || 'AR' }}" \
+            --mode "${{ inputs.execution_mode || 'dry-run' }}"
+        env:
+          SIM_TARGET_ENV: ${{ inputs.execution_mode == 'prod-readonly' && 'production' || (inputs.execution_mode == 'staging-full' && 'staging' || 'local') }}
+          SIM_WEB_URL: ${{ inputs.execution_mode == 'prod-readonly' && 'https://www.autamedica.com' || (inputs.execution_mode == 'staging-full' && secrets.STAGING_WEB_URL || 'http://127.0.0.1:4321') }}
+          SIM_SUPABASE_URL: ${{ inputs.execution_mode == 'prod-readonly' && secrets.PUBLIC_SUPABASE_URL || (inputs.execution_mode == 'staging-full' && secrets.STAGING_SUPABASE_URL || 'http://127.0.0.1:54321') }}
+          SIM_SUPABASE_ANON_KEY: ${{ inputs.execution_mode == 'prod-readonly' && secrets.PUBLIC_SUPABASE_ANON_KEY || '' }}
+
+      - name: Upload simulation consultation reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: clinical-simulator-reports-${{ inputs.scenario || 'jordan-circuit' }}-${{ inputs.country || 'AR' }}
+          path: |
+            tests/clinical-simulator/reports/*.json
+            tests/clinical-simulator/reports/*.md
+            tests/clinical-simulator/reports/*.html
+          retention-days: 14
