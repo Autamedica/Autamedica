@@ -64,6 +64,86 @@ CREATE TRIGGER trg_guard_pharmacy_dispatch_refund
 BEFORE UPDATE ON public.pharmacy_dispatch_refunds
 FOR EACH ROW EXECUTE FUNCTION public.guard_pharmacy_dispatch_refund();
 
+-- Patient cancellation of a paid, still-unassigned request must enter the same
+-- human refund workflow. Cancellation itself never calls Mercado Pago.
+CREATE UNIQUE INDEX IF NOT EXISTS admin_approval_cancelled_paid_dispatch_request_key
+  ON public.admin_approval_decisions ((payload->>'dispatch_request_id'))
+  WHERE payload->>'action_type' = 'cancelled_paid_dispatch';
+
+CREATE OR REPLACE FUNCTION public.queue_cancelled_paid_dispatch_refund_review()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_payment public.pharmacy_dispatch_payments%ROWTYPE;
+BEGIN
+  IF NEW.status::text <> 'cancelled'
+     OR OLD.status::text = 'cancelled' THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT * INTO v_payment
+  FROM public.pharmacy_dispatch_payments p
+  WHERE p.dispatch_request_id = NEW.id
+    AND p.status = 'approved'
+    AND p.provider = 'mercadopago'
+    AND p.provider_payment_id ~ '^[0-9]{1,20}
+  'Idempotent provider refund attempts for pharmacy dispatch payments. A local row is not proof of provider refund; approved requires provider evidence.';
+
+COMMIT;
+
+    AND p.paid_at IS NOT NULL
+  ORDER BY p.paid_at DESC NULLS LAST, p.created_at DESC
+  LIMIT 1;
+
+  IF NOT FOUND THEN RETURN NEW; END IF;
+
+  -- An existing expiry decision already owns this paid request.
+  IF EXISTS (
+    SELECT 1 FROM public.admin_approval_decisions d
+    WHERE d.payload->>'dispatch_request_id' = NEW.id::text
+      AND d.payload->>'action_type' = 'expired_paid_dispatch'
+      AND d.status = 'PENDING_HUMAN_APPROVAL'
+  ) THEN
+    RETURN NEW;
+  END IF;
+
+  INSERT INTO public.admin_approval_decisions
+    (domain, status, proposed_by, summary, risk_reason, impact_scope, payload)
+  VALUES
+    ('money', 'PENDING_HUMAN_APPROVAL', 'system',
+     'Solicitud pagada cancelada por el paciente',
+     'La solicitud se canceló antes de la asignación; debe resolverse el pago con evidencia del PSP',
+     'Farmacia Express; revisión administrativa y posible reembolso',
+     jsonb_build_object(
+       'action_type', 'cancelled_paid_dispatch',
+       'dispatch_request_id', NEW.id,
+       'payment_id', v_payment.id,
+       'mp_payment_id', v_payment.provider_payment_id,
+       'amount_minor', v_payment.amount_minor,
+       'currency', v_payment.currency,
+       'care_country', NEW.care_country
+     ))
+  ON CONFLICT ((payload->>'dispatch_request_id'))
+    WHERE payload->>'action_type' = 'cancelled_paid_dispatch'
+  DO NOTHING;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.queue_cancelled_paid_dispatch_refund_review()
+  FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_queue_cancelled_paid_dispatch_refund_review
+  ON public.pharmacy_dispatch_requests;
+CREATE TRIGGER trg_queue_cancelled_paid_dispatch_refund_review
+AFTER UPDATE OF status ON public.pharmacy_dispatch_requests
+FOR EACH ROW
+WHEN (NEW.status::text = 'cancelled')
+EXECUTE FUNCTION public.queue_cancelled_paid_dispatch_refund_review();
+
 COMMENT ON TABLE public.pharmacy_dispatch_refunds IS
   'Idempotent provider refund attempts for pharmacy dispatch payments. A local row is not proof of provider refund; approved requires provider evidence.';
 
