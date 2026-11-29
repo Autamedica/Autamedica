@@ -52,6 +52,17 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 | JF-043 | AR/BR | QR/directa | Generalista aprobado | heartbeat vencido y FCM ausente/en blanco | no elegible; no crear oferta, mantener request en cola | test negativo helper + matcher |
 | JF-044 | AR/BR | QR/directa | Generalista aprobado | oferta ya emitida; luego desaparece señal de presencia | claim permitido solo si oferta sigue pendiente/vigente y se conservan guards clínicos, país, tier y ocupación | test de aceptación sintético |
 | JF-045 | AR/BR | QR/directa | Médico | ocupado o con otra oferta pendiente vigente | excluir del matcher y de capacidad | test de concurrencia + capacidad |
+| JF-046 | AR/BR | Android/Web | Médico de guardia | registra un FCM nuevo con heartbeat vencido y solicitud de su país en cola | el trigger despierta la cola y el matcher emite una única oferta de 30s | SQL behavior + row offer sintética |
+| JF-047 | AR/BR | Android/Web | Médico de guardia | rota el token mientras conserva guardia y la oferta anterior expiró/cerró | reintenta el wake-up del mismo país; no duplica la oferta anterior | SQL behavior + IDs de oferta |
+| JF-048 | AR/BR | Android/Web | Médico de guardia | token vacío, eliminado o idéntico al ya guardado | no genera oferta ni reintento extra; no retira una oferta viva | trigger contract + SQL negative |
+| JF-049 | AR/BR | Edge FCM | Médico | Firebase devuelve UNREGISTERED | limpia únicamente el token que originó el envío | unit test + update condicionado por token |
+| JF-050 | AR/BR | Edge FCM | Médico | el token cambia durante el envío fallido | la limpieza condicional preserva el token renovado | test de carrera del helper + DB filter |
+| JF-051 | AR/BR | Edge FCM | Médico | Firebase responde 429, 5xx o error de red/credenciales | clasificar transitorio/permanente según proveedor; nunca borrar token | Deno tests + provider code redacted |
+| JF-052 | AR | Matcher | Un médico y dos solicitudes | dos sesiones Postgres simultáneas intentan seleccionar al mismo médico | una sola oferta pending global para ese médico; la otra solicitud sigue en cola | script Python con dos sesiones y barrera |
+| JF-053 | AR | Claim RPC | Dos procesos del mismo médico | dos sesiones reclaman simultáneamente la misma oferta | una sola aceptación, llamada e invitación | script Python con dos sesiones paralelas + DB readback |
+| JF-054 | AR/BR | Matcher | Médico AR | solicitudes AR y BR simultáneas | el médico AR nunca recibe oferta BR | SQL behavior + test paralelo local |
+| JF-055 | AR/BR | Cola | Médico | oferta rechazada o expirada | liberar la oferta y avanzar al siguiente candidato, respetando una sola oferta activa | expirador/matcher + test de cola |
+| JF-056 | AR/BR | Matcher | Médico ocupado | `current_active_request_id` no nulo o claim concurrente ya asignado | no crear una segunda oferta ni asignación | lock contract + test paralelo local |
 
 ## Casos especiales obligatorios
 

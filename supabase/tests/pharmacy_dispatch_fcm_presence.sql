@@ -7,6 +7,7 @@ DECLARE
   v_capacity text := lower(pg_get_functiondef('public.get_country_on_duty_capacity(text)'::regprocedure));
   v_wrapper text := lower(pg_get_functiondef('public.match_dispatch_doctors(uuid)'::regprocedure));
   v_claim text := lower(pg_get_functiondef('public.claim_pharmacy_request_tier(uuid,uuid)'::regprocedure));
+  v_atomic_claim text := lower(pg_get_functiondef('app_private.claim_pharmacy_dispatch_offer_atomic(uuid,uuid,uuid)'::regprocedure));
 BEGIN
   IF position('last_heartbeat_at' IN v_presence) = 0
      OR position('fcm_token' IN v_presence) = 0
@@ -26,11 +27,17 @@ BEGIN
     RAISE EXCEPTION 'Public matcher must enforce configured country payment before delegating';
   END IF;
 
-  IF position('fcm_token' IN v_claim) > 0
-     OR position('last_heartbeat_at' IN v_claim) > 0
-     OR position('valid_offer_required' IN v_claim) = 0
-     OR position('current_active_request_id' IN v_claim) = 0 THEN
-    RAISE EXCEPTION 'Claim must rely on a valid, doctor-specific offer and keep busy-state guard';
+  IF position('fcm_token' IN v_atomic_claim) > 0
+     OR position('last_heartbeat_at >' IN v_atomic_claim) > 0
+     OR position('last_heartbeat_at<' IN v_atomic_claim) > 0
+     OR position('interval ''90 seconds''' IN v_atomic_claim) > 0
+     OR position('valid_offer_required' IN v_atomic_claim) = 0
+     OR position('current_active_request_id' IN v_atomic_claim) = 0 THEN
+    RAISE EXCEPTION 'Atomic claim must rely on a valid, doctor-specific offer and keep busy-state guard';
+  END IF;
+
+  IF position('claim_pharmacy_dispatch_offer_atomic' IN v_claim) = 0 THEN
+    RAISE EXCEPTION 'Public claim RPC must delegate to the atomic claim implementation';
   END IF;
 END;
 $presence$;
