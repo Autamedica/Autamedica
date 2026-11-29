@@ -1,33 +1,43 @@
 # Jordan + Farmacia Express — Registro de riesgos
 
-**Fecha:** 2026-11-28  
-**Estado global:** NO-GO para habilitación comercial hasta completar ambos E2E.
+**Fecha de corte:** 2026-11-28  
+**Estado:** **Día 1 OPEN / READY FOR DAY 2**.  
+**Lanzamiento comercial:** **NO-GO** hasta completar E2E AR/BR, verificación documental y conciliación PSP.  
+**DRI/coordinación del plan:** `@ecucondorSA`. Los responsables externos de cada proveedor todavía deben individualizarse.
 
-| ID | Riesgo | Evidencia | Severidad | Acción requerida | Bloquea |
-|---|---|---|---|---|---|
-| JR-001 | Producción tiene switches de despacho/checkout/Jordan encendidos antes de E2E verificado | Lectura de `platform_operational_switches` | CRÍTICO | Decisión ejecutiva y control rollout; no modificar flags en auditoría | Lanzamiento/operación |
-| JR-002 | Staging no es paridad de producción ni permite E2E Gen2 completo | 387 vs 227 registros; 175 comunes, 212 prod-only, 52 staging-only; faltan offers, recovery sessions, pricing | CRÍTICO | Reconstruir de forma controlada o disponer de QA DB aislada actual | Día 2–9 |
-| JR-003 | Eligibility matcher vs capacity RPC inconsistente | Matcher ignora heartbeat/FCM; capacity exige heartbeat <90s, ignora FCM | ALTO | Predicado único heartbeat vigente OR FCM validado; tests | Día 2–3 |
-| JR-004 | Acceso directo omite preflight backend de capacidad | request.ts solo hace preflight para referral/QR/pharmacy/kiosk | ALTO | Unificar check antes de crear fila cobrable para cualquier origen | Día 4 |
-| JR-005 | Exposición de RPC legacy SECURITY DEFINER a anon | Supabase advisor: create/get/cancel legacy Pharmacy APIs | ALTO | Trazar consumidores; retirar grants o envolver en endpoint autenticado sin romper clientes | Día 2–3 |
-| JR-006 | get_country_on_duty_capacity SECURITY DEFINER público a anon/auth | SQL grants + advisor | ALTO | Revisar si es divulgación agregada aceptada; reducir permisos/limitar método, no romper preflight cliente | Día 3 |
-| JR-007 | Recuperación Web por DNI/CPF+teléfono sin OTP y sin rate limit visible | recover-queue.ts | ALTO | Rate limit distribuido/IP/huella, bloqueo, métricas sin PII y respuesta anti-enumeración | Día 8 |
-| JR-008 | Refund AR no probado/acción broker refund ausente | argentina-broker.ts solo create/get/search | CRÍTICO | Diseñar y probar ruta AR de devolución y reconcile; no simular aprobación | Día 6 |
-| JR-009 | Refund BR existe para expired paid dispatch pero no se probó proveedor | admin/approvals.ts con X-Idempotency-Key; reconciliación aún requerida | ALTO | Test TEST Mercado Pago y webhooks duplicados; verify status provider | Día 6 |
-| JR-010 | Deploy prod queda detrás de main | main 4b0a3cca; Web/Doctors production f6c176b; Production Deploy de 4b0a3cca cancelled | ALTO | Verificar workflow y despliegue a SHA exacto tras revisión; no deploy desde auditoría | Release |
-| JR-011 | Preview web tiene pagos Jordan habilitados | env var ENABLE_JORDAN_PAYMENTS=true en preview | ALTO | Confirmar aislamiento de cuentas/entornos y credenciales TEST | Antes de pruebas |
-| JR-012 | E2E clínico no acreditado | release evidence existente NO-GO; PSP TEST/SFU/documento final pendientes | CRÍTICO | E2E AR Farmalink/CUIR y BR Memed/ICP-Brasil con evidencia del proveedor | Lanzamiento |
-| JR-013 | Identidad para atribución primera visita no certificada | docs existentes registran que phone/CPF typed no son KYC y #728 pendiente | ALTO | No autorizar payout por dato autodeclarado; revisar legal/identity gate | Liquidación de partner |
-| JR-014 | 20 tablas con RLS sin políticas, algunas relevantes a despacho/pagos | Supabase advisor INFO | MEDIO/ALTO | Confirmar grants y acceso efectivo; no asumir RLS enabled = aislamiento probado | Seguridad |
-| JR-015 | 67 RPC SECURITY DEFINER ejecutables por authenticated global | Supabase advisor WARN | MEDIO/ALTO | Revisar lista por superficie; reducir solo con pruebas de contrato | Seguridad |
-| JR-016 | Protección de contraseñas filtradas deshabilitada | Supabase advisor WARN | MEDIO | Evaluar activación en ventana de seguridad independiente | Seguridad general |
-| JR-017 | Comisiones/reembolsos contables requieren conciliar parcial refund y provider status | trigger invierte comisión cuando local payment status cambia | ALTO | Probar refund total/parcial, charged back, webhook duplicado y ledger | Día 6–7 |
-| JR-018 | Sin evidencia de owners asignados | No se obtuvo roster de responsables por área | MEDIO | Asignar nombres a responsables técnicos/operativos antes del Día 2 | Día 1 gate |
+| ID | Riesgo / hecho | Evidencia y evaluación objetiva | Severidad | Acción / día | DRI | Bloquea |
+|---|---|---|---|---|---|---|
+| JR-001 | Switches productivos de despacho, checkout, Jordan y MP/Pix están encendidos sin E2E integral acreditado | Lectura de `platform_operational_switches`; configuración no prueba flujo funcional, pero habilita operacionalmente el camino | CRÍTICO | Mantener decisión ejecutiva/rollout separada; no cambiar flags en Día 1. Revisar control de exposición antes de GO | `@ecucondorSA` | Lanzamiento/operación |
+| JR-002 | Staging no tiene paridad de esquema ni migraciones con producción | Prod 387; staging 227; 175 comunes, 212 prod-only, 52 staging-only; faltan `dispatch_offers`, `pharmacy_guest_dispatch_sessions`, `pharmacy_dispatch_pricing_configs`. CI local aislado replay/RLS/backup pasó | ALTO para E2E; mitigado para QA de Día 1 | Definir reconstrucción/QA aislado con diff estructural y sin repair manual antes de E2E (Días 2–9) | `@ecucondorSA` | E2E |
+| JR-003 | Predicados de elegibilidad y capacidad no coinciden con la regla congelada | Matcher actual permite guardia explícita sin heartbeat/FCM; capacity exige heartbeat reciente e ignora FCM. Regla de producto: heartbeat vigente O FCM válido | ALTO | Unificar elegibilidad/presencia y pruebas separadas de push, claim y asignación (Días 2–3) | `@ecucondorSA` | Despacho |
+| JR-004 | Entrada directa omite preflight server-side | `request.ts` preflight solo si QR/referral/pharmacy/kiosk; acceso directo no llama capacidad antes de crear solicitud | ALTO | Igualar preflight de QR y directa antes de solicitud/pago; tests capacidad cero y error RPC (Día 4) | `@ecucondorSA` | Cobro y admisión |
+| JR-005 | Tres RPC legacy SECURITY DEFINER son ejecutables por anon | Los tres tienen consumidores Web/Android confirmados y funcionan como capacidad de invitado por UUID opaco; tabla legacy no otorga SELECT directo a anon. No es evidencia automática de fuga | MEDIO / controlado | Preservar contrato vigente; completar inventario de inputs/salidas/UUID, tests negativos y plan de retiro solo cuando migren consumidores (Días 3–4) | `@ecucondorSA` | Revisión de seguridad |
+| JR-006 | RPC pública de capacidad SECURITY DEFINER | Devuelve solo entero agregado por país; consumida por Web/Android. Hoy el predicado de capacidad está desalineado del matcher | MEDIO | Mantener el contrato agregado; corregir predicado junto con matcher y probar no divulgación/país (Día 3) | `@ecucondorSA` | Capacidad/consistencia |
+| JR-007 | Recuperación Web sin rate limit explícito | Handler devuelve 404 genérico para combinación inexistente/incorrecta, pero no se observa límite explícito IP/dispositivo ni prueba temporal/distribuida | ALTO | Rate limit distribuido, métricas no sensibles, concurrencia, expiración y revocación; sin OTP por regla congelada (Día 8) | `@ecucondorSA` | Recuperación segura |
+| JR-008 | Refund AR no implementado en broker ni probado | Broker actual observa create/get/search; el diseño debe usar el payment_id MLA original, clave idempotente, consulta posterior del pago/refunds y ledger solo tras confirmación | CRÍTICO para reembolsos; no bloquea abrir Día 1 | Definir/implementar acción broker y probar con pago TEST MLA; test de reintento/webhook duplicado (Días 5–7) | `@ecucondorSA` + responsable financiero/proveedor por nombrar | Refund AR |
+| JR-009 | Refund BR no acreditado E2E | Existe ruta admin para caso de solicitud pagada expirada con idempotency key; read-back PSP, refund TEST y conciliación no probados | ALTO | Probar MLB TEST, estado provider, refund total/parcial y reverso contable (Días 5–7) | `@ecucondorSA` + responsable financiero/proveedor por nombrar | Refund BR |
+| JR-010 | Web/Doctors production están detrás de main | Deploy productivo más reciente de ambos apunta a `f6c176b...`; main `4b0a3cca...` está 3 commits adelante. La diferencia incluye gradle Android, test Android y migración Memed certificate drafts | ALTO para release; documentado en Día 1 | Revisar release y desplegar solo por pipeline aprobado desde SHA integrado; no desplegar este PR documental | `@ecucondorSA` | Release |
+| JR-011 | Preview Web tiene pagos Jordan habilitados y aislamiento no probado | Variable `ENABLE_JORDAN_PAYMENTS=true`; DB/credenciales PSP de Preview no se verificaron | ALTO antes de checkout QA | No ejecutar checkout en Preview hasta demostrar DB/PSP TEST y secretos por entorno independientes | `@ecucondorSA` | Checkout QA |
+| JR-012 | E2E integral clínico no acreditado | Falta pago TEST, FCM/claim real, SFU real y documento final Farmalink/CUIR o Memed/ICP-Brasil | CRÍTICO para GO | Obtener credenciales/ambientes autorizados y ejecutar flujo por país con artefactos verificables (Días 9–10) | `@ecucondorSA` + responsables de proveedor por nombrar | Lanzamiento comercial |
+| JR-013 | Identidad de primera visita no es KYC | CPF/DNI/teléfono ingresados por usuario no prueban titularidad; gate confiable de identidad no acreditado | ALTO para payout partner | No pagar comisión por identidad autodeclarada; mantener fail-closed hasta verificador confiable y revisión legal | `@ecucondorSA` | Liquidación partner |
+| JR-014 | Advisor señala tablas RLS enabled sin policy | RLS sin policy suele bloquear acceso directo, pero los grants y funciones SECURITY DEFINER requieren verificar acceso efectivo. No presumir filtración por el warning solo | MEDIO | Completar auditoría de grants/owners/definer por tabla y paths efectivos; no abrir policies amplias | `@ecucondorSA` | Hardening seguridad |
+| JR-015 | Advisor informa 67 funciones SECURITY DEFINER ejecutables por authenticated | Es un conteo agregado, no dictamen de vulnerabilidad de cada rutina; 4 funciones de farmacia/capacidad fueron revisadas por ACL y consumidores | MEDIO | Inventariar restantes por firma, caller, ownership y contrato; reducir permisos solo con regresión de consumidor | `@ecucondorSA` | Hardening seguridad |
+| JR-016 | Protección de contraseñas filtradas deshabilitada | Warning general de Supabase; no relacionado con los defectos del matcher ni con apertura del Día 1 | MEDIO | Plan de seguridad/autenticación independiente y activación controlada | `@ecucondorSA` | Seguridad general |
+| JR-017 | Reversión contable puede seguir estado local sin confirmar estado del proveedor | Triggers revierten comisión si payment local pasa a refunded/cancelled/rejected; faltan pruebas parcial/full refund, dispute y conciliación | ALTO | Estado local solo después de reconciliar proveedor; pruebas idempotentes y ledger por operación (Días 5–7) | `@ecucondorSA` + responsable financiero por nombrar | Conciliación |
+| JR-018 | Responsables de cada área/proveedor no estaban individualizados | DRI/coordinación de plan asignado a `@ecucondorSA`; no existe evidencia de responsables externos nominados | MEDIO | Designar responsable financiero, FCM/SFU, Farmalink/CUIR y Memed/ICP-Brasil antes de sus pruebas externas | `@ecucondorSA` | E2E externo |
 
-## Tratamiento
+## Criterio de tratamiento
 
-- No cambiar switches o credenciales en este inventario.
-- No ejecutar casos sintéticos en producción.
-- No corregir políticas mediante concesiones amplias de RLS.
-- No confundir revisión de código con prueba de proveedor.
-- No clasificar riesgo como cerrado por solo cambiar un flag, abrir PR o pasar test mock.
+- Un hallazgo auditado y asignado a un día posterior no impide abrir Día 1, siempre que no se presente como resuelto.
+- Los días 2–10 mantienen sus propios criterios técnicos; la apertura de Día 1 no rebaja sus pruebas.
+- No cambiar switches, credenciales, ni variables productivas desde este inventario.
+- No correr fixtures sintéticos, pagos artificiales, ofertas ni documentos de prueba contra producción.
+- No retirar RPC legacy sin migrar los consumidores Web/Android ni abrir policies amplias para silenciar Advisor.
+- No tratar un token FCM configurado como evidencia de entrega, ni un heartbeat como prueba de que el médico recibió/aceptó oferta.
+- No tratar aprobación manual como pago PSP; no marcar reembolso por estado local sin confirmación del proveedor.
+- No confundir documento DEMO/borrador/mock con documento final legalmente emitido y verificable.
+- No tocar Farmalink/CUIR, reglas de firma AR, Memed/ICP-Brasil, gobernanza de firma BR ni `versionCode` en Día 1.
+
+## Decisión
+
+**DÍA 1 = OPEN / READY FOR DAY 2.** La línea base, la QA alternativa de CI, el inventario, la matriz, los riesgos y el DRI están documentados. Los riesgos JR-001 a JR-018 no se borran: se mantienen asignados a días y condiciones de salida. **Día 1 no se declara DONE y el lanzamiento comercial sigue NO-GO** hasta cumplir E2E y conciliación de AR y BR.
