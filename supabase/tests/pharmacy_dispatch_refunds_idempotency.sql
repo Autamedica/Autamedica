@@ -49,6 +49,20 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Refund immutability trigger is missing';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.pharmacy_dispatch_requests'::regclass
+      AND tgname='trg_queue_cancelled_paid_dispatch_refund_review' AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Paid cancellation must enqueue the administrative refund review';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid='public.queue_cancelled_paid_dispatch_refund_review()'::regprocedure
+  ) THEN
+    RAISE EXCEPTION 'Paid cancellation refund review trigger function is missing';
+  END IF;
 END;
 $refund_contract$;
 ROLLBACK;
