@@ -14,7 +14,7 @@ type Switches = {
  switch_audit?:Record<string,{updated_by:string;updated_by_name?:string|null;updated_at:string;reason:string|null}>
 }
 type PharmacyPayment = {id:string;request_id:string;amount_minor:number;currency:string;status:string;provider:string;payment_mode:string|null;manual_approval_pending:boolean;request_status:string|null;provider_payment_id:string|null;metadata?:Record<string,unknown>|null;assigned_doctor_id:string|null;jordan_commission_minor:number|null;created_at:string}
-type Approval = { id:string; status:string; domain:string; proposed_by:string; summary:string; risk_reason:string; impact_scope:string; created_at:string; payload?:{action_type?:string;risk_level?:string;recommendation?:string;operation_summary?:string;source?:string} }
+type Approval = { id:string; status:string; domain:string; proposed_by:string; summary:string; risk_reason:string; impact_scope:string; created_at:string; payload?:{action_type?:string;risk_level?:string;recommendation?:string;operation_summary?:string;source?:string;care_country?:string} }
 type SwitchKey = Exclude<keyof Switches,'updated_by'|'updated_at'|'switch_audit'>
 function errorMessage(err: unknown): string {
  if (typeof err === 'string') return err
