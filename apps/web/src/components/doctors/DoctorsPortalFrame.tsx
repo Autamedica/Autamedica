@@ -222,6 +222,44 @@ export function DoctorsPortalFrame({
     };
   }, [user?.id]);
 
+  // Duty heartbeat belongs to the global portal frame, not the dashboard widget:
+  // physicians keep their guard status while navigating between portal sections.
+  // The server-side RPC refreshes only doctors whose canonical duty row is on.
+  useEffect(() => {
+    if (!user?.id) return;
+
+    let active = true;
+    let heartbeatInFlight = false;
+    const sendOnDutyHeartbeat = async () => {
+      if (!active || document.visibilityState !== "visible" || heartbeatInFlight) return;
+      heartbeatInFlight = true;
+      try {
+        await fetchApi<{ timestamp: string; refreshed: boolean }>(
+          "/api/doctors/on-duty/heartbeat",
+          { method: "POST" },
+        );
+      } catch {
+        // A missed heartbeat expires naturally; it never enables or extends duty by itself.
+      } finally {
+        heartbeatInFlight = false;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") void sendOnDutyHeartbeat();
+    };
+
+    void sendOnDutyHeartbeat();
+    const interval = window.setInterval(() => void sendOnDutyHeartbeat(), 30000);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [user?.id]);
+
   const { doctor, refetch: refetchDoctor } = useCurrentDoctor(user?.id);
   const { stats } = useDoctorStats(doctor?.id, user?.id);
   const { exists: _doctorExists } = useCheckDoctorExists(user?.id);

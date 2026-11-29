@@ -21,7 +21,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     // Never retry a rejected user-scoped heartbeat with service-role.
     // The fallback previously bypassed caller authorization decisions.
-    const { error } = await auth.supabase.rpc('doctor_heartbeat' as never, {
+    const { data, error } = await auth.supabase.rpc('doctor_heartbeat' as never, {
       p_doctor_id: doctorId,
     } as never)
 
@@ -30,19 +30,22 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return internalError('Error al registrar latido de guardia médica')
     }
 
-    const timestamp = new Date().toISOString()
+    const result = data as { success?: unknown; code?: unknown; timestamp?: unknown } | null
+    if (result?.success !== true && result?.code !== 'DOCTOR_NOT_ON_DUTY') {
+      logger.error('[api/doctors/on-duty/heartbeat] unexpected RPC result', {
+        code: typeof result?.code === 'string' ? result.code : 'UNKNOWN',
+      })
+      return internalError('Error al registrar latido de guardia médica')
+    }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        timestamp,
-        data: { timestamp },
-      }),
-      {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    )
+    const timestamp = typeof result.timestamp === 'string'
+      ? result.timestamp
+      : new Date().toISOString()
+
+    return jsonOk({
+      timestamp,
+      refreshed: result.success === true,
+    })
   } catch (err) {
     logger.error('[api/doctors/on-duty/heartbeat] POST error', err)
     return internalError('Error al procesar latido de guardia médica')
