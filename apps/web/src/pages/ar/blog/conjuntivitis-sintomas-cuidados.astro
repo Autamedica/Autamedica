@@ -1,0 +1,34 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  localeOverride: 'es' as const,
+  title: 'Conjuntivitis: síntomas, contagio y cuidados para los ojos',
+  description: 'Cómo reconocer una conjuntivitis, qué medidas de higiene ayudan a evitar contagios y cuándo el ojo rojo necesita atención rápida.',
+  canonical: 'https://www.autamedica.com/ar/blog/conjuntivitis-sintomas-cuidados',
+  keywords: 'conjuntivitis síntomas, ojo rojo, conjuntivitis contagiosa, picazón ocular, secreción ojos',
+  category: 'Oftalmología · Salud ocular',
+  readMinutes: 5,
+  sections: [
+    { heading: 'Qué puede causar conjuntivitis', paragraphs: [
+      'La conjuntivitis es la inflamación de la conjuntiva, el tejido que recubre la parte blanca del ojo y el interior de los párpados. Puede tener causas virales, bacterianas o alérgicas; por eso no todos los casos se contagian ni requieren el mismo tratamiento.',
+      'Los síntomas frecuentes incluyen ojo rojo, picazón o ardor, sensación de arenilla, lagrimeo y secreción que puede pegar los párpados. La combinación de síntomas ayuda a orientar, pero no alcanza para identificar la causa sin evaluación cuando hay dudas o signos de gravedad.'
+    ] },
+    { heading: 'Cuidados para reducir irritación y transmisión', paragraphs: [
+      'Laváte las manos con frecuencia, evitá frotarte los ojos y no compartas toallas, almohadas, maquillaje ni gotas. Si usás lentes de contacto, suspendé su uso hasta recibir indicaciones y hasta que el ojo esté recuperado.',
+      'No uses gotas antibióticas, corticoides ni preparados caseros por cuenta propia. El tratamiento depende de la causa y algunas gotas pueden ser perjudiciales si se utilizan sin evaluación.'
+    ], bullets: ['Limpiá secreciones con material limpio y sin reutilizarlo entre ojos.', 'No compartas toallas, fundas, cosméticos ni envases de gotas.', 'Evitá lentes de contacto mientras haya síntomas.', 'Consultá si el cuadro empeora o no evoluciona como se esperaba.'] },
+    { heading: 'Cuándo consultar con urgencia', paragraphs: [
+      'Dolor ocular importante, sensibilidad marcada a la luz, visión borrosa o pérdida de visión, traumatismo, exposición a sustancias químicas o un ojo muy rojo en una persona que usa lentes de contacto requieren evaluación rápida. La conjuntivitis en un recién nacido también necesita consulta urgente.',
+      'La mayoría de los ojos rojos no son una emergencia, pero no conviene asumir que se trata de una conjuntivitis simple cuando aparece dolor intenso o alteración visual.'
+    ] }
+  ],
+  sources: [
+    { label: 'Consejo Argentino de Oftalmología — Conjuntivitis', url: 'https://www.oftalmologos.org.ar/pacientes/lista-de-patologias/conjuntivitis' },
+    { label: 'Gobierno de la Ciudad de Buenos Aires — Conjuntivitis durante el verano', url: 'https://buenosaires.gob.ar/salud/conjuntivitis-durante-el-verano' }
+  ],
+  relatedHref: '/ar/blog',
+  relatedLabel: 'Ver otras guías de salud'
+};
+---
+<PrescriptionArticle {...article} />
