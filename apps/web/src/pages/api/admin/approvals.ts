@@ -117,7 +117,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
         if (updateError) throw updateError
       }
     }
-  } catch (error) { return internalError(error instanceof Error ? error.message : 'approval_action_execution_failed') }
+  } catch (error) {
+    if (error instanceof Error
+      && error.message === 'pharmacy_refund_argentina_requires_separate_authorization') {
+      return badRequest(error.message)
+    }
+    return internalError(error instanceof Error ? error.message : 'approval_action_execution_failed')
+  }
   const now = new Date().toISOString()
   const { data, error } = await db.from('admin_approval_decisions').update({
     status: body.decision, reviewed_by: auth.user.id, reviewed_at: now, review_notes: notes.slice(0, 2000), updated_at: now,
