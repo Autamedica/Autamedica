@@ -76,9 +76,9 @@ BEGIN
   INSERT INTO auth.users(id,email)
     VALUES(v_doctor_user,'queue-ci-'||v_doctor_user||'@example.invalid');
   INSERT INTO public.doctors(
-      id,user_id,license_type,license_number,specialty,active)
-    VALUES(v_doctor,v_doctor_user,'MN','CI-TEST-123','Medicina General',true);
-  IF (SELECT care_country FROM public.doctors WHERE id=v_doctor) <> 'AR' THEN
+      id,user_id,care_country,license_type,license_number,specialty,active)
+    VALUES(v_doctor,v_doctor_user,'AR','MN','CI-TEST-123','Medicina General',true);
+  IF (SELECT care_country FROM public.doctors WHERE id=v_doctor) IS DISTINCT FROM 'AR' THEN
     RAISE EXCEPTION 'Generated doctor country mismatch';
   END IF;
 
