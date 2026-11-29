@@ -272,6 +272,7 @@ DECLARE
   v_doctor_id uuid;
   v_country text;
   v_request_id uuid;
+  v_match_result jsonb;
 BEGIN
   IF NULLIF(pg_catalog.btrim(NEW.fcm_token), '') IS NULL THEN
     RETURN NEW;
@@ -330,10 +331,14 @@ BEGIN
       -- The wrapper enforces live operational switches, country tariff,
       -- payment-first and all matcher eligibility checks. This trigger only
       -- wakes the existing engine; it never duplicates candidate selection.
-      PERFORM public.match_dispatch_doctors(v_request_id);
+      SELECT public.match_dispatch_doctors(v_request_id) INTO v_match_result;
+      IF COALESCE(v_match_result->>'code','') NOT IN ('OFFER_SENT','OFFER_ALREADY_PENDING') THEN
+        RAISE WARNING 'dispatch_fcm_queue_wakeup_not_dispatched: code=%',
+          COALESCE(v_match_result->>'code','NO_RESULT');
+      END IF;
     EXCEPTION WHEN OTHERS THEN
       -- FCM registration must commit even if a queued request cannot be nudged.
-      RAISE WARNING 'dispatch_fcm_queue_wakeup_deferred: %', SQLSTATE;
+      RAISE WARNING 'dispatch_fcm_queue_wakeup_deferred: sqlstate=% message=%', SQLSTATE, SQLERRM;
     END;
   END IF;
 
