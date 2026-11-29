@@ -70,6 +70,7 @@ export function isLocallyValidFcmMessage(message: unknown): boolean {
     const normalized = key.toLowerCase();
     if (
       normalized === "from" ||
+      normalized === "message_type" ||
       normalized === "gcm" ||
       normalized.startsWith("gcm.") ||
       normalized.startsWith("google.")
