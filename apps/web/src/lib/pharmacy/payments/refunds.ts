@@ -190,6 +190,9 @@ export async function refundPharmacyDispatchPayment(
   if (!['cancelled', 'expired'].includes(dispatch.status)) {
     throw new Error('pharmacy_refund_requires_cancelled_or_expired_request')
   }
+  if (dispatch.assigned_doctor_id || dispatch.call_id || dispatch.call_started_at) {
+    throw new Error('pharmacy_refund_not_eligible_after_assignment_or_call')
+  }
 
   const { data: payment, error: paymentError } = await admin
     .from('pharmacy_dispatch_payments')
