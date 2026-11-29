@@ -1,7 +1,7 @@
 # Jordan + Farmacia Express — Criterios diarios de aceptación
 
 **Corte:** 2026-11-29  
-**Main al corte:** `a4b2eb4cd4a24cbb97fc057eae66fc3c2e86b9f4`  
+**Main al corte:** `d2cd3ef2b5d5bc0a904be115ea46b8014fc08f50`  
 **Día 12:** contingencia y cierre del plan; no habilita GO por sí mismo.
 
 ## Distinción de estados
@@ -41,13 +41,13 @@ No cuentan como DONE:
 | 1 | Auditoría, baseline, inventario, matriz de pruebas, QA y riesgos | OPEN / base aceptada para continuar | Se conservan los siete entregables de auditoría. El estado OPEN no habilita operación comercial. |
 | 2 | Predicado de presencia común: heartbeat vigente o FCM registrado, manteniendo país, licencia, aprobación, tier, ocupación y oferta pendiente | Integrado en `main` | PR #922 integrado. La migración `20261128170000` todavía no estaba aplicada en producción al último control. |
 | 3 | Wake-up FCM, clasificación Firebase, limpieza segura de token, auditoría de intentos, exclusión de oferta duplicada y claim atómico | Integrado en `main` | PR #924 squash, commit `37d50ab2d00a9193a9df3fdf96e20bc70ec5e161`. PR Validation, Security, Quality Gates, Migration Replay, recovery drill y CI PASS. No prueba entrega FCM real al dispositivo. |
-| 4 | QR opaco, individual y revocable por acrílico; atribución server-side; preflight QR y acceso directo | IMPLEMENTADO EN RAMA | PR #934, HEAD `0a8c1380e24e3d57660b5ef52c7abe8c907de343`. E2E crítico, Migration Replay, Security, Quality Gates, PR Validation y gobernanza PASS. Build general completó typecheck, Astro check, paquetes y build web; Lighthouse seguía en ejecución al corte. El preflight es una fotografía de capacidad, no reserva un médico. |
-| 5 | Ledger de doble partida, evidencia PSP y primera adquisición por país + CPF/DNI + teléfono normalizados | IMPLEMENTADO EN RAMA | PR #935, HEAD `85e79dc2e7821b9cc9b4c2d2160cf2d0d6ab80ef`. PR Validation, gobernanza y Migration Replay PASS. Pendientes CI completo con destino `main`, evidencia PSP real y conciliación externa. |
-| 6 | Reembolsos idempotentes, elegibilidad antes de asignación/llamada, intentos y separación de refund/chargeback | IMPLEMENTADO EN RAMA | PR #936, HEAD `a030589dfaae55bb7127036cf5b9e0bd51e753bd`. PR Validation, gobernanza y Migration Replay PASS. Pendientes CI completo con destino `main`, cuentas TEST MLA/MLB y readback PSP real. |
-| 7 | Conciliación por fuente, lote, movimiento, obligación y beneficiario en AR/BR | IMPLEMENTADO EN RAMA CON BLOQUEO FINANCIERO EXPLÍCITO | PR #938, HEAD `89ed6ad06af3360ba54e3cd6fef87955f1135e97`. PR Validation, gobernanza y Migration Replay PASS. Cada lote que contribuye a una obligación exige su propia atestación. Honorarios médicos requieren coincidencia de `beneficiary_reference` con Pix/CBU/alias registrado. La comisión Jordan queda `observed` hasta registrar y verificar el destino de pago del socio; ese dato no existe actualmente en `commercial_referral_partners`. No hay cierre financiero real sin extractos AR/BR y evidencia de fuente. |
-| 8 | Rate limit distribuido, HMAC de identificadores, recuperación segura y aislamiento AR/BR | IMPLEMENTADO EN RAMA | PR #937, HEAD `f67201e64c82ebf08fbbb6d589d0857d3249edf1`. PR Validation, gobernanza y Migration Replay PASS. El bucket de identidad incluye país, documento y teléfono; AR/BR no comparten bloqueos. Pendiente CI completo con destino `main` y validar la frontera Cloudflare/IP en producción. |
+| 4 | QR opaco, individual y revocable por acrílico; atribución server-side; preflight QR y acceso directo | INTEGRADO EN `main` | PR #934 squash integrado en `d2cd3ef2b5d5bc0a904be115ea46b8014fc08f50`. CI completo, Lighthouse, E2E crítico, Migration Replay, Security, Quality Gates, PR Validation y gobernanza PASS. El preflight es una fotografía de capacidad, no reserva un médico. |
+| 5 | Ledger canónico, evidencia PSP y primera adquisición por país + CPF/DNI + teléfono normalizados | IMPLEMENTADO EN RAMA / VALIDACIÓN EN CURSO | PR #935, HEAD `fb57fb3178ab3eefd0ea4316ac566f47f3740d0d`, base `main` `d2cd3ef2...`. PR Validation, gobernanza, Security y Migration Replay PASS; CI, E2E y Quality Gates aún en ejecución. Migración fuente corregida para retirar un bloque SQL duplicado; test negativo ajustado para comprobar SQLSTATE 23514 y permanencia en `pending`. Siguen pendientes evidencia PSP real y conciliación externa. |
+| 6 | Reembolsos idempotentes, elegibilidad antes de asignación/llamada, intentos y separación de refund/chargeback | REENCADENADO / VALIDACIÓN PENDIENTE | PR #936, HEAD `715f2ac48f15ab8d7556bdafc1460813756eee67`, sobre D5 `fb57fb3178ab3eefd0ea4316ac566f47f3740d0d`. Su replay previo se ejecutó sobre la migración D5 defectuosa y no acredita el HEAD actual; falta replay/CI actual, pruebas TEST MLA/MLB y readback PSP real. |
+| 7 | Conciliación por fuente, lote, movimiento, obligación y beneficiario en AR/BR | REENCADENADO / BLOQUEO FINANCIERO EXPLÍCITO | PR #938, HEAD `e6cc65bb249251352da2035d0e4db2bf0e22e13b`, sobre D6 `715f2ac48f15ab8d7556bdafc1460813756eee67`. La migración exige atestación por cada lote que contribuye a una obligación; honorarios médicos requieren coincidencia de `beneficiary_reference` con Pix/CBU/alias. La comisión Jordan queda `observed` hasta registrar y verificar el destino de pago del socio; ese dato no existe actualmente en `commercial_referral_partners`. El replay previo falló sobre la cadena D5 defectuosa y debe repetirse sobre el HEAD actual. No hay cierre financiero real sin extractos AR/BR y evidencia de fuente. |
+| 8 | Rate limit distribuido, HMAC de identificadores, recuperación segura y aislamiento AR/BR | REENCADENADO / VALIDACIÓN PENDIENTE | PR #937, HEAD `ab968ef5867b76dca4beee53e3bede502cafe30e`, sobre D7 `e6cc65bb249251352da2035d0e4db2bf0e22e13b`. El bucket de identidad incluye país, documento y teléfono; AR/BR no comparten bloqueos. Replay previo sobre la cadena anterior no acredita el HEAD actual; falta repetirlo y completar CI, además de validar la frontera Cloudflare/IP en producción. |
 
-Las ramas D4–D8 están encadenadas sin colisiones: D4 → D5 → D6 → D7 → D8. Los PR #935–#937/#938 siguen siendo implementación en rama; sus controles individuales PASS no sustituyen la integración y CI completo sobre `main`.
+D3 (#924) y D4 (#934) están integrados en `main`. D5–D8 permanecen en la secuencia `D5 → D6 → D7 → D8`; los PR #935–#937/#938 no se consideran DONE hasta pasar sus controles sobre los HEAD actuales e integrarse en `main` en ese orden.
 
 ## Días 9–12: aceptación clínica y habilitación
 
@@ -79,8 +79,8 @@ No se ejecutaron migraciones remotas, pagos, reembolsos, transferencias ni prueb
 ## Resultado al corte
 
 **Días 1–3:** base de auditoría y código de presencia/FCM integrado en `main`.  
-**Día 4:** código rebasado sobre el `main` vigente; falta terminar Lighthouse/CI para integrar.  
-**Días 5–8:** ramas lineales con PR Validation, gobernanza y Migration Replay PASS; falta integrarlas individualmente y ejecutar CI completo sobre `main`.  
+**Día 4:** integrado en `main` por PR #934; CI/Lighthouse y E2E PASS.  
+**Días 5–8:** ramas reencadenadas; D5 ya pasa Migration Replay y completa CI/E2E/Quality Gates; D6–D8 deben revalidar después de la corrección de D5. Ninguna rama fue desplegada ni aplicada a producción.  
 **Días 9–10:** E2E clínico Web/Android AR/BR no acreditado.  
 **Día 11:** NO-GO. **Día 12:** contingencia y cierre, pendiente.
 
