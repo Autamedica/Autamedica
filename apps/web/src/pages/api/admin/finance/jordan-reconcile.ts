@@ -5,11 +5,9 @@ import { badRequest, conflict, forbidden, internalError, jsonOk } from '@/lib/ap
 import { createAstroAdminClient } from '@/lib/supabase'
 import { getRuntimeEnvValue } from '@/lib/runtime-env'
 import {
-  classifyVerifiedPharmacyPayment,
-  reconcilePharmacyProviderPayment,
-  type LocalPharmacyPayment,
-  type VerifiedPharmacyProviderPayment,
-} from '@/lib/pharmacy/payments/referral-finance'
+  applyVerifiedJordanMercadoPagoPayment,
+  type JordanMercadoPagoPayment,
+} from '@/lib/pharmacy/payments/jordan-finance'
 import { logger } from '@autamedica/shared'
 import { isJordanCommissionEligible } from '@/lib/pharmacy/payments/jordan-commission-eligibility'
 
@@ -35,17 +33,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
     const { data: dispatch, error: dispatchError } = await admin
       .from('pharmacy_dispatch_requests')
-      .select('id,referral_partner_id,care_country')
+      .select('id,referral_partner_id,care_country,tier_requested')
       .eq('id', dispatchId).maybeSingle()
     if (dispatchError) throw dispatchError
-    if (!['BR', 'AR'].includes(dispatch?.care_country) || !dispatch?.referral_partner_id) {
+    if (dispatch?.care_country !== 'BR' || dispatch?.tier_requested !== 'general' || !dispatch?.referral_partner_id) {
       return badRequest('jordan_country_dispatch_required')
     }
     const { data: partner, error: partnerError } = await admin
-      .from('commercial_referral_partners').select('code')
+      .from('commercial_referral_partners').select('code,active')
       .eq('id',dispatch.referral_partner_id).maybeSingle()
     if (partnerError) throw partnerError
-    if (partner?.code !== 'JORDAN') return badRequest('jordan_country_dispatch_required')
+    if (partner?.code !== 'JORDAN' || partner.active !== true) return badRequest('jordan_country_dispatch_required')
 
     const { data: local, error: localError } = await admin.from('pharmacy_dispatch_payments')
       .select('id,dispatch_request_id,provider_payment_id,provider_preference_id,amount_minor,currency,status,provider')
@@ -53,11 +51,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (localError) throw localError
     if (!local?.provider_preference_id) return conflict('no_checkout_preference_to_reconcile')
 
-    const secret = (dispatch.care_country === 'AR'
-      ? (locals.runtime?.env?.MERCADOPAGO_ACCESS_TOKEN_AR as string | undefined)
-        ?? getRuntimeEnvValue('MERCADOPAGO_ACCESS_TOKEN_AR')
-      : undefined)
-      ?? (locals.runtime?.env?.MERCADOPAGO_ACCESS_TOKEN as string | undefined)
+    const secret = (locals.runtime?.env?.MERCADOPAGO_ACCESS_TOKEN as string | undefined)
       ?? getRuntimeEnvValue('MERCADOPAGO_ACCESS_TOKEN')
     if (!secret) return internalError('payment_provider_not_configured')
 
@@ -74,26 +68,28 @@ export const POST: APIRoute = async ({ request, locals }) => {
       logger.warn('[jordan-reconcile] Provider search unavailable',{ status:response.status })
       return internalError('payment_provider_unavailable')
     }
-    const result = await response.json() as { results?: VerifiedPharmacyProviderPayment[] }
-    // Detect ALL matching provider charges before enforcing the local payment ID.
-    // A second charge must trigger manual review, never be silently ignored.
-    const withoutPinnedPaymentId: LocalPharmacyPayment = {
-      ...(local as LocalPharmacyPayment), provider_payment_id: null,
-    }
+    const result = await response.json() as { results?: JordanMercadoPagoPayment[] }
+    // Search is constrained by this dispatch external_reference. Keep every
+    // matching provider charge so the DB can flag a second payment as review.
     const candidates = (result.results ?? []).filter(p =>
-      classifyVerifiedPharmacyPayment(withoutPinnedPaymentId,p) !== null,
+      p.external_reference === `pharm:${dispatchId}` || p.metadata?.dispatch_id === dispatchId,
     )
-    if (candidates.length > 1) {
-      return conflict('multiple_matching_payments_manual_review_required')
-    }
     if (candidates.length === 0) {
       return jsonOk({ providerMatchedPayments:0,eligibleCommissionCreated:false,
         reason:'no_provider_verified_payment',paidOut:false })
     }
-    const evidence = candidates[0]
-    if (!evidence) return conflict('missing_provider_payment')
-    const reconciled = await reconcilePharmacyProviderPayment(admin,evidence)
-    if (!reconciled.handled) return conflict(reconciled.reason ?? 'provider_match_failed')
+
+    let reconciledCount = 0
+    for (const evidence of candidates) {
+      const reconciled = await applyVerifiedJordanMercadoPagoPayment(
+        admin, evidence, { source: 'admin_reconcile', accessToken: secret, dispatchId },
+      )
+      if (!reconciled.handled) return conflict(reconciled.reason ?? 'provider_match_failed')
+      reconciledCount += 1
+    }
+    if (candidates.length > 1) {
+      return conflict('multiple_matching_payments_manual_review_required')
+    }
 
     // Provider reconciliation triggers the database's first phone/CPF acquisition decision.
     const [
@@ -118,9 +114,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
       && commission?.amount_minor === tariff.partner_commission_minor
       && isJordanCommissionEligible(payment?.status, commission))
     return jsonOk({
-      providerMatchedPayments:1,
+      providerMatchedPayments:reconciledCount,
       verifiedStatus:payment?.status ?? 'unknown',
       eligibleCommissionCreated,
+      commissionIdentityRule: 'BR + normalized CPF + normalized phone',
       requiresTrustedIdentityVerification: false,
       paidOut:false,
       providerConfirmedIsNotBankSettled:true,

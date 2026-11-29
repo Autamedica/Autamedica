@@ -3,6 +3,7 @@ import type { Database, Json } from '@autamedica/types'
 import { logger } from '@autamedica/shared'
 import { getRuntimeEnvValue } from '@/lib/runtime-env'
 import { reconcilePharmacyProviderPayment } from '@/lib/pharmacy/payments/referral-finance'
+import { applyVerifiedJordanMercadoPagoPayment, type JordanMercadoPagoPayment } from '@/lib/pharmacy/payments/jordan-finance'
 import {
   APPOINTMENT_PAYMENT_COMMISSION_BPS,
   APPOINTMENT_PAYMENT_CURRENCY,
@@ -59,8 +60,10 @@ interface MercadoPagoPaymentDetail {
   external_reference?: string | null
   date_approved?: string | null
   date_last_updated?: string | null
-  transaction_details?: Record<string, unknown> | null
+  transaction_details?: { net_received_amount?: number | null; [key: string]: unknown } | null
   metadata?: Record<string, unknown> | null
+  collector_id?: string | number | null
+  fee_details?: Array<{ amount?: number | null }> | null
 }
 
 interface AppointmentWithPaymentContext {
@@ -584,6 +587,7 @@ export const appointmentPaymentsService = {
     supabase: Db,
     type: string,
     dataId: string,
+    eventId?: string | null,
   ): Promise<{ handled: boolean; ignored?: boolean; reason?: string }> {
     if (type !== 'payment') {
       logger.info('[appointment-payments] Unhandled MercadoPago webhook type', { type, dataId })
@@ -616,6 +620,17 @@ export const appointmentPaymentsService = {
     // dispatch, not an appointment guessed from DNI/CPF/name/phone.
     if (payment.metadata?.payment_type === 'pharmacy_consultation' ||
         payment.external_reference?.startsWith('pharm:')) {
+      const jordan = await applyVerifiedJordanMercadoPagoPayment(
+        supabase as unknown as SupabaseClient,
+        payment as JordanMercadoPagoPayment,
+        { source: 'webhook', eventId },
+      )
+      if (jordan.handled) {
+        return { handled: true, ignored: false, reason: jordan.reason }
+      }
+
+      // Non-Jordan pharmacy dispatches keep the pre-existing country-specific
+      // reconciliation path. AR/MLA broker handling is deliberately unchanged.
       const reconciliation = await reconcilePharmacyProviderPayment(
         supabase as unknown as SupabaseClient, payment,
       )

@@ -1,0 +1,109 @@
+BEGIN;
+
+DO $$
+DECLARE
+  v_events oid := to_regclass('public.pharmacy_dispatch_payment_events');
+  v_ledger oid := to_regclass('public.pharmacy_dispatch_financial_ledger');
+  v_apply regprocedure := to_regprocedure(
+    'public.apply_jordan_payment_evidence(uuid,text,text,text,integer,text,text,text,text,text,text,text,timestamptz,text,text,text,text,integer,integer)'
+  );
+  v_apply_def text;
+  v_commission_def text;
+  v_payment_constraint text;
+BEGIN
+  IF v_events IS NULL OR v_ledger IS NULL THEN
+    RAISE EXCEPTION 'jordan_financial_ledger_tables_missing';
+  END IF;
+
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = v_events)
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = v_ledger) THEN
+    RAISE EXCEPTION 'jordan_financial_ledger_rls_disabled';
+  END IF;
+
+  IF has_table_privilege('anon', v_events, 'SELECT')
+     OR has_table_privilege('authenticated', v_events, 'SELECT')
+     OR has_table_privilege('anon', v_ledger, 'SELECT')
+     OR has_table_privilege('authenticated', v_ledger, 'SELECT') THEN
+    RAISE EXCEPTION 'jordan_financial_ledger_exposed_to_client_roles';
+  END IF;
+
+  IF NOT has_table_privilege('service_role', v_events, 'INSERT')
+     OR NOT has_table_privilege('service_role', v_events, 'SELECT')
+     OR NOT has_table_privilege('service_role', v_ledger, 'INSERT')
+     OR NOT has_table_privilege('service_role', v_ledger, 'SELECT') THEN
+    RAISE EXCEPTION 'jordan_financial_ledger_service_role_grants_missing';
+  END IF;
+
+  IF has_table_privilege('service_role', v_events, 'UPDATE')
+     OR has_table_privilege('service_role', v_events, 'DELETE')
+     OR has_table_privilege('service_role', v_ledger, 'UPDATE')
+     OR has_table_privilege('service_role', v_ledger, 'DELETE') THEN
+    RAISE EXCEPTION 'jordan_financial_ledger_mutation_grants_present';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = v_events AND tgname = 'trg_pharmacy_payment_events_immutable'
+      AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = v_ledger AND tgname = 'trg_pharmacy_financial_ledger_immutable'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'jordan_financial_ledger_append_only_triggers_missing';
+  END IF;
+
+  IF v_apply IS NULL THEN
+    RAISE EXCEPTION 'jordan_provider_evidence_rpc_missing';
+  END IF;
+  IF NOT has_function_privilege('service_role', v_apply, 'EXECUTE')
+     OR has_function_privilege('anon', v_apply, 'EXECUTE')
+     OR has_function_privilege('authenticated', v_apply, 'EXECUTE') THEN
+    RAISE EXCEPTION 'jordan_provider_evidence_rpc_acl_invalid';
+  END IF;
+  IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_apply) THEN
+    RAISE EXCEPTION 'jordan_provider_evidence_rpc_must_be_security_definer';
+  END IF;
+
+  v_apply_def := pg_get_functiondef(v_apply);
+  IF position('pharm:' IN v_apply_def) = 0
+     OR position('MLB' IN v_apply_def) = 0
+     OR position('provider_payment_attached_to_another_request' IN v_apply_def) = 0
+     OR position('multiple_provider_payments_for_request' IN v_apply_def) = 0
+     OR position('payment_approved_after_request_terminal_state' IN v_apply_def) = 0
+     OR position('FOR UPDATE' IN v_apply_def) = 0
+     OR position('under_review' IN v_apply_def) = 0
+     OR position('7900' IN v_apply_def) > 0 THEN
+    RAISE EXCEPTION 'jordan_provider_evidence_rpc_contract_incomplete';
+  END IF;
+
+  SELECT pg_get_functiondef('public.sync_pharmacy_referral_commission()'::regprocedure)
+    INTO v_commission_def;
+  IF position('pharmacy_acrylic_qr_codes' IN v_commission_def) = 0
+     OR position('v_cpf' IN v_commission_def) = 0
+     OR position('v_phone' IN v_commission_def) = 0
+     OR position('END = v_phone' IN v_commission_def) = 0
+     OR position('OR (v_cpf' IN v_commission_def) > 0 THEN
+    RAISE EXCEPTION 'jordan_commission_qr_or_composite_identity_guard_missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.pharmacy_dispatch_payments'::regclass
+      AND tgname = 'trg_guard_jordan_provider_approved_payment'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'jordan_manual_approval_provider_guard_missing';
+  END IF;
+
+  SELECT pg_get_constraintdef(oid) INTO v_payment_constraint
+  FROM pg_constraint
+  WHERE conrelid = 'public.pharmacy_dispatch_payments'::regclass
+    AND conname = 'pharmacy_dispatch_payments_status_check';
+  IF v_payment_constraint IS NULL OR position('under_review' IN v_payment_constraint) = 0 THEN
+    RAISE EXCEPTION 'jordan_payment_under_review_state_missing';
+  END IF;
+END;
+$$;
+
+ROLLBACK;

@@ -85,3 +85,22 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 | JF-060 | AR/BR | QR registrado | — | checkout nuevo | copiar mismo QR ID desde solicitud a payment | request/payment join |
 | JF-061 | AR/BR | Acceso directo | — | cliente envía pharmacyId sin QR | permitir intake sin atribución de farmacia/QR | request row con QR/farmacia null |
 | JF-062 | AR/BR | QR de acrílico | — | QR revocado entre solicitud y pago | no reescribir atribución histórica; checkout conserva el ID original | request/payment join |
+
+| JF-063 | BR/Jordan | QR individual activo | — | pago aprobado por Mercado Pago MLB | una confirmación verificada y una sola imputación financiera | webhook firmado + GET PSP + event y ledger |
+| JF-064 | BR/Jordan | QR individual activo | — | webhook repetido con mismo payment ID, estado y date_last_updated | una sola transición PSP y un solo conjunto de asientos | idempotency_key + conteo de ledger |
+| JF-065 | BR/Jordan | Webhook | — | firma ausente o inválida | HTTP 401; ningún cambio financiero | firma HMAC + conteo previo/posterior |
+| JF-066 | BR/Jordan | QR individual activo | — | importe o moneda distintos de la tarifa activa | under_review; sin asignación ni comisión | evento anomaly + request sin activar |
+| JF-067 | BR/Jordan | QR individual activo | — | aprobación PSP posterior a solicitud expired/cancelled | under_review; nunca reabrir ni asignar automáticamente | PSP date_approved + request terminal |
+| JF-068 | BR/Jordan | QR individual activo | — | dos payment IDs aprobados para una solicitud | preservar el pago original, marcar revisión y bloquear doble distribución | dos eventos PSP + un ledger base + review_required |
+| JF-069 | BR/Jordan | QR individual activo | — | external_reference o metadata apunta a otra solicitud | rechazar asociación y enviar a revisión | provider evidence + referencia local |
+| JF-070 | BR/Jordan | QR/directa | — | proveedor devuelve rejected/cancelled | no activar matcher, honorario ni comisión | payment state + ausencia de ledger de distribución |
+| JF-071 | BR/Jordan | Finance Admin | Admin | aprobación manual sin confirmación PSP MLB | rechazar; no producir aprobación ni ledger | endpoint negativo + guard DB |
+| JF-072 | BR/Jordan | Acceso directo o QR inválido | — | sin QR individual activo y válido | no generar comisión comercial | ausencia de comisión + ledger sin partner |
+| JF-073 | BR/Jordan | QR individual activo | Médico | pago aprobado y consulta aún no completada | honorario reservado; no liquidado ni pagado | ledger doctor_fee_reserved + doctor_earnings posterior |
+| JF-074 | BR/Jordan | Checkout pendiente | — | Mercado Pago no disponible / timeout de consulta | conservar pending; no inferir aprobación | status local + ausencia de PSP evidence |
+| JF-075 | BR/Jordan | QR individual activo | — | pago aprobado después del vencimiento | registrar bajo revisión; no asignar médico | event under_review + no offer |
+| JF-076 | BR/Jordan | Webhook + polling concurrentes | — | misma transacción observada por dos workers | una confirmación, una comisión y un ledger base | locks por solicitud/pago + unique idempotency keys |
+| JF-077 | BR/Jordan | Mercado Pago MLB | — | collector_id no coincide con users/me o cuenta no es BR/MLB | under_review; no distribuir importes | seller ID + country_id/site_id |
+| JF-078 | BR/Jordan | Pago aprobado | — | provider_fee_details disponibles | registrar costo PSP y margen neto real sin alterar gross margin | fee_details + ledger fee/net |
+| JF-079 | BR/Jordan | Pago aprobado | — | proveedor no informa fee/net received | no inventar costo; dejar margen neto sin determinar | provider_fee_minor NULL + gross ledger only |
+| JF-080 | BR/Jordan | Mercado Pago refund/chargeback | — | proveedor informa devolución o chargeback | mantener bajo revisión hasta flujo idempotente del Día 6; no borrar historia | PSP evidence + review_required |

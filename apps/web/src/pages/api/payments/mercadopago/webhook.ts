@@ -57,6 +57,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       supabase,
       type,
       dataId,
+      requestId,
     )
 
     if (result?.ignored) {

@@ -27,31 +27,82 @@ export const GET: APIRoute = async ({ request, locals }) => {
  }
 
  const {data:payments,error}=await db.from('pharmacy_dispatch_payments')
-  .select('id,dispatch_request_id,amount_minor,currency,provider,status,provider_payment_id,paid_at,created_at,metadata')
+  .select('id,dispatch_request_id,amount_minor,currency,provider,status,provider_payment_id,paid_at,created_at,metadata,review_required,provider_status_detail,provider_verified_at,provider_seller_id,provider_fee_minor,provider_net_received_minor,pharmacy_acrylic_qr_id')
   .order('created_at',{ascending:false}).limit(200)
  if(error) return internalError('pharmacy_payments_unavailable')
  const ids=(payments??[]).map((p:any)=>p.dispatch_request_id).filter(Boolean)
  const {data:requests}=ids.length?await db.from('pharmacy_dispatch_requests')
-  .select('id,status,assigned_doctor_id,doctor_fee_brl,doctor_fee_minor,price_brl,price_minor,currency').in('id',ids):{data:[]}
+  .select('id,status,care_country,referral_partner_id,pharmacy_acrylic_qr_id,assigned_doctor_id,doctor_fee_brl,doctor_fee_minor,price_brl,price_minor,currency').in('id',ids):{data:[]}
  const byId=new Map<string, any>((requests??[]).map((r:any)=>[r.id,r]))
+ const referralPartnerIds=[...new Set((requests??[]).map((r:any)=>r.referral_partner_id).filter(Boolean))]
+ const {data:referralPartners,error:referralPartnerError}=referralPartnerIds.length
+  ?await db.from('commercial_referral_partners').select('id,code').in('id',referralPartnerIds)
+  :{data:[],error:null}
+ if(referralPartnerError) return internalError('pharmacy_referral_partners_unavailable')
+ const referralPartnerById=new Map<string,any>((referralPartners??[]).map((row:any)=>[row.id,row]))
  const doctorIds=[...new Set((requests??[]).map((r:any)=>r.assigned_doctor_id).filter(Boolean))]
  const {data:doctors}=doctorIds.length?await db.from('doctors').select('id,user_id').in('id',doctorIds):{data:[]}
  const doctorById=new Map<string, any>((doctors??[]).map((d:any)=>[d.id,d]))
+ const {data:doctorEarningRows,error:doctorEarningError}=ids.length?await db.from('doctor_earnings')
+  .select('dispatch_request_id,status,gross_amount,net_amount,currency,created_at,updated_at')
+  .in('dispatch_request_id',ids):{data:[],error:null}
+ if(doctorEarningError) return internalError('pharmacy_doctor_earnings_unavailable')
+ const doctorEarningByDispatch=new Map<string, any>((doctorEarningRows??[]).map((row:any)=>[row.dispatch_request_id,row]))
  const {data:commissionRows,error:commissionError}=ids.length?await db.from('commercial_referral_commissions')
   .select('dispatch_request_id,amount_minor,status').in('dispatch_request_id',ids):{data:[],error:null}
  if(commissionError) return internalError('pharmacy_commissions_unavailable')
  const commissionByDispatch=new Map<string, any>((commissionRows??[]).map((row:any)=>[row.dispatch_request_id,row]))
+ const [
+  {data:financialEvents,error:eventError},
+  {data:financialEntries,error:ledgerError},
+ ]=ids.length?await Promise.all([
+  db.from('pharmacy_dispatch_payment_events')
+   .select('id,dispatch_request_id,provider_event_id,provider_payment_id,provider_status,normalized_status,event_source,event_type,reason_code,amount_minor,currency,occurred_at')
+   .in('dispatch_request_id',ids).order('occurred_at',{ascending:false}),
+  db.from('pharmacy_dispatch_financial_ledger')
+   .select('id,dispatch_request_id,dispatch_payment_id,entry_type,amount_minor,currency,entry_status,beneficiary_type,beneficiary_id,idempotency_key,reversal_of_entry_id,source_reference,created_at')
+   .in('dispatch_request_id',ids).order('created_at',{ascending:false}),
+ ]):[{data:[],error:null},{data:[],error:null}]
+ if(eventError) return internalError('pharmacy_payment_events_unavailable')
+ if(ledgerError) return internalError('pharmacy_financial_ledger_unavailable')
+ const eventsByDispatch=new Map<string, any[]>()
+ for(const event of financialEvents??[]){const rows=eventsByDispatch.get(event.dispatch_request_id)??[];rows.push(event);eventsByDispatch.set(event.dispatch_request_id,rows)}
+ const ledgerByDispatch=new Map<string, any[]>()
+ for(const entry of financialEntries??[]){const rows=ledgerByDispatch.get(entry.dispatch_request_id)??[];rows.push(entry);ledgerByDispatch.set(entry.dispatch_request_id,rows)}
  return jsonOk((payments??[]).map((p:any)=>{
   const req=byId.get(p.dispatch_request_id)
   const doctor=req?.assigned_doctor_id?doctorById.get(req.assigned_doctor_id):null
   const doctorFeeMinor=typeof req?.doctor_fee_minor==='number'&&Number.isFinite(req.doctor_fee_minor)?req.doctor_fee_minor:(req?.doctor_fee_brl?Math.round(Number(req.doctor_fee_brl)*100):null)
   return {...p,request_id:p.dispatch_request_id,assigned_doctor_id:req?.assigned_doctor_id??null,
    request_status:req?.status??null,
+   partner_code:referralPartnerById.get(req?.referral_partner_id)?.code??null,
+   is_jordan_br:req?.care_country==='BR'&&referralPartnerById.get(req?.referral_partner_id)?.code==='JORDAN',
    payment_mode:typeof p.metadata?.payment_mode==='string'?p.metadata.payment_mode:null,
    manual_approval_pending:p.metadata?.manual_approval_pending===true,
    doctor_user_id:doctor?.user_id??null,doctor_fee_minor:doctorFeeMinor,
    jordan_commission_minor:commissionByDispatch.get(p.dispatch_request_id)?.status==='eligible'||commissionByDispatch.get(p.dispatch_request_id)?.status==='paid'?commissionByDispatch.get(p.dispatch_request_id).amount_minor:0,
-   commercial_commission_status:commissionByDispatch.get(p.dispatch_request_id)?.status??null}
+   commercial_commission_status:commissionByDispatch.get(p.dispatch_request_id)?.status??null,
+   qr_id:req?.pharmacy_acrylic_qr_id??p.pharmacy_acrylic_qr_id??null,
+   doctor_earning_status:doctorEarningByDispatch.get(p.dispatch_request_id)?.status??null,
+   doctor_earning_gross_amount:doctorEarningByDispatch.get(p.dispatch_request_id)?.gross_amount??null,
+   doctor_earning_net_amount:doctorEarningByDispatch.get(p.dispatch_request_id)?.net_amount??null,
+   financial_events:eventsByDispatch.get(p.dispatch_request_id)??[],
+   financial_ledger:ledgerByDispatch.get(p.dispatch_request_id)??[],
+   financial_totals:(ledgerByDispatch.get(p.dispatch_request_id)??[]).reduce((totals:any,entry:any)=>{
+    if(entry.entry_type==='patient_payment_confirmed') totals.patient_collected_minor+=entry.amount_minor
+    if(entry.entry_type==='doctor_fee_reserved') totals.doctor_fee_reserved_minor+=entry.amount_minor
+    if(entry.entry_type==='commercial_commission_generated') totals.commission_generated_minor+=entry.amount_minor
+    if(entry.entry_type==='commercial_commission_settled') totals.commission_settled_minor+=entry.amount_minor
+    if(entry.entry_type==='provider_processing_fee') totals.provider_fee_minor=(totals.provider_fee_minor??0)+entry.amount_minor
+    if(entry.entry_type==='platform_gross_margin') totals.platform_gross_margin_minor+=entry.amount_minor
+    if(entry.entry_type==='platform_net_margin') totals.platform_net_margin_minor=(totals.platform_net_margin_minor??0)+entry.amount_minor
+    return totals
+   },{patient_collected_minor:0,doctor_fee_reserved_minor:0,commission_generated_minor:0,
+      commission_settled_minor:commissionByDispatch.get(p.dispatch_request_id)?.status==='paid'
+       ? Number(commissionByDispatch.get(p.dispatch_request_id)?.amount_minor??0):0,
+      doctor_fee_settled_minor:doctorEarningByDispatch.get(p.dispatch_request_id)?.status==='paid'
+       ? Number(doctorEarningByDispatch.get(p.dispatch_request_id)?.gross_amount??0):0,
+      provider_fee_minor:null,platform_gross_margin_minor:0,platform_net_margin_minor:null})}
  }))
 }
 
@@ -85,8 +136,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (candidateError) return internalError('pharmacy_payment_lookup_failed')
   if (!candidate) return badRequest('pharmacy_payment_not_found')
   const { data: dispatchRequest, error: requestError } = await db.from('pharmacy_dispatch_requests')
-   .select('status').eq('id', candidate.dispatch_request_id).maybeSingle()
+   .select('status,care_country,referral_partner_id').eq('id', candidate.dispatch_request_id).maybeSingle()
   if (requestError) return internalError('pharmacy_dispatch_lookup_failed')
+  if (dispatchRequest?.care_country === 'BR' && dispatchRequest.referral_partner_id) {
+   const { data: partner, error: partnerError } = await db.from('commercial_referral_partners')
+    .select('code').eq('id',dispatchRequest.referral_partner_id).maybeSingle()
+   if (partnerError) return internalError('pharmacy_partner_lookup_failed')
+   if (partner?.code === 'JORDAN') return badRequest('jordan_requires_provider_verified_mercadopago_payment')
+  }
   if (!isManualPilotApprovalEligible({
    provider: candidate.provider,
    payment_mode: typeof candidate.metadata?.payment_mode === 'string' ? candidate.metadata.payment_mode : null,

@@ -55,7 +55,8 @@ El Día 1 se abre cuando los hallazgos están auditados, documentados, asignados
 | 2 | Unificar señal de presencia: heartbeat vigente (<90s) O destino FCM registrado no vacío; usar predicado común en matcher y capacidad sin perder autorización clínica, país, licencia, tier, ocupación y exclusión de oferta pendiente. La aceptación conserva validación de oferta individual vigente y sus guards propios | Replay de migraciones + pruebas SQL positivas/negativas de las dos señales y de ausencia de ambas; tests de claim confirman que no se exige renovar presencia después de emitir una oferta válida | `@ecucondorSA` |
 | 3 | Cerrar el ciclo de presencia: wake-up/reintento cuando se registra o rota FCM, errores de entrega/invalidación de token, concurrencia de claim y una sola oferta activa por médico | Tests de evento FCM, push provider, expiración/rotación y claim concurrente; evidencia separada de intento, aceptación y asignación | `@ecucondorSA` |
 | 4 | Registrar un QR opaco (token aleatorio de 256 bits, solo SHA-256 persistido), único y revocable por acrílico; resolverlo en servidor; vincular solicitud y pago al mismo QR ID; mantener acceso directo sin atribución y sin confiar en pharmacyId del cliente; aplicar preflight server-side antes de crear solicitud y checkout en ambos caminos | Dos acrílicos de una farmacia producen atribuciones separadas; QR desconocido/revocado se rechaza; acceso directo funciona sin atribución; capacidad cero no crea solicitud ni checkout; checkout revalida capacidad | `@ecucondorSA` |
-| 5–7 | Estados PSP, pagos tardíos/duplicados, reembolso AR/BR, idempotencia, conciliación y deduplicación de comisiones por país + CPF/DNI + teléfono | Evidencia del proveedor y ledger; prueba de coincidencia exacta del par y de no colisión por documento/teléfono aislados | `@ecucondorSA`; depende de cuentas TEST MLA/MLB |
+| 5 | Brasil/Jordan: webhook y readback MLB, estados PSP independientes, historial append-only, ledger, idempotencia y revisión por anomalías; distribución 79/40/10 por tarifa activa | Replay SQL + pruebas JF-063–JF-080; ninguna aprobación manual ni pago tardío activa asignación; honorario/comisión generados separados de su liquidación | `@ecucondorSA`; depende de Días 3–4 integrados y cuenta MLB TEST |
+| 6–7 | Cancelaciones, devoluciones AR/BR y conciliación final de cobros, honorarios, comisiones, reversos y fondos netos | Pruebas MLA/MLB TEST, referencias de devolución y conciliación por payment ID / request ID / ledger | `@ecucondorSA`; depende de cuentas TEST MLA/MLB |
 | 8 | Rate limit distribuido, controles anti-abuso y recuperación segura Web/Android | Tests positivos, negativos, concurrencia, expiración, revocación y abuso | `@ecucondorSA` |
 | 9–10 | E2E clínico AR y BR, videollamada y documento final firmado/verificable | Referencia de proveedor, artefacto final y resultado de verificación | `@ecucondorSA`; depende de FCM, SFU, Farmalink/CUIR y Memed/ICP-Brasil |
 
@@ -72,3 +73,13 @@ El Día 1 se abre cuando los hallazgos están auditados, documentados, asignados
 
 **DÍA 1 = OPEN / READY FOR DAY 2.**  
 El Día 1 sigue sin declararse DONE mientras el PR #921 esté abierto. El Día 2 tiene una corrección funcional preparada en rama/PR separado; su estado dependerá del replay/CI, revisión e integración. **GO comercial continúa NO-GO** hasta acreditar E2E AR y BR.
+
+## Actualización de seguimiento — Día 5 (2026-11-29)
+
+**Estado:** IMPLEMENTACIÓN EN RAMA / PENDIENTE DE CI, REVIEW E INTEGRACIÓN.
+
+- Rama: `feat/jordan-day-5-financial-ledger-2026-11-29`.
+- Base: rama Día 4 `feat/jordan-day-4-acrylic-qr-capacity-2026-11-28`.
+- El Día 3 todavía no está integrado en esta base. No integrar Día 5 en `main` hasta cerrar Días 3 y 4 en orden.
+- El cambio no aplica migraciones remotas, no modifica switches ni credenciales y no habilita pagos productivos.
+- Las devoluciones/chargebacks quedan en `under_review` para el Día 6; no se implementa el desembolso ni la reversión de comisiones en el Día 5.

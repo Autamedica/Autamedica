@@ -12,6 +12,7 @@ import {
   type VerifiedPharmacyProviderPayment,
 } from '@/lib/pharmacy/payments/referral-finance'
 import { logger } from '@autamedica/shared'
+import { applyVerifiedJordanMercadoPagoPayment, type JordanMercadoPagoPayment } from '@/lib/pharmacy/payments/jordan-finance'
 
 /**
  * Patient-facing read is protected by the original scoped guest token and
@@ -33,13 +34,32 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!dispatch) return unauthorized('pharmacy_request_token_required')
 
     const fetchPayment = async () => admin.from('pharmacy_dispatch_payments')
-      .select('id,provider,provider_payment_id,provider_preference_id,status,amount_minor,currency,metadata')
+      .select('id,provider,provider_payment_id,provider_preference_id,status,amount_minor,currency,metadata,review_required,provider_status_detail')
       .eq('dispatch_request_id',dispatch.id)
       .maybeSingle()
 
     const { data: local, error } = await fetchPayment()
     if (error) throw error
     if (!local) return jsonOk({ status: 'not_started' })
+
+    let isJordanBr = false
+    if (dispatch.care_country === 'BR') {
+      const { data: dispatchContext, error: dispatchContextError } = await admin
+        .from('pharmacy_dispatch_requests')
+        .select('referral_partner_id')
+        .eq('id', dispatch.id)
+        .maybeSingle()
+      if (dispatchContextError) throw dispatchContextError
+      if (dispatchContext?.referral_partner_id) {
+        const { data: partner, error: partnerError } = await admin
+          .from('commercial_referral_partners')
+          .select('code')
+          .eq('id', dispatchContext.referral_partner_id)
+          .maybeSingle()
+        if (partnerError) throw partnerError
+        isJordanBr = partner?.code === 'JORDAN'
+      }
+    }
 
     const isManualOverride = String(local.provider_payment_id ?? '').startsWith('MANUAL_OVERRIDE_')
     if (local.provider === 'mercadopago' && !isManualOverride) {
@@ -114,10 +134,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
                 status: local.status,
                 provider: local.provider,
               }
-              providerPayments = (result.results ?? []).filter(payment =>
-                classifyVerifiedPharmacyPayment(localEvidence, payment) !== null,
-              )
-              if (providerPayments.length > 1) {
+              const providerResults = result.results ?? []
+              providerPayments = isJordanBr
+                ? providerResults.filter(payment =>
+                  payment.external_reference === 'pharm:' + dispatch.id
+                  || payment.metadata?.dispatch_id === dispatch.id,
+                )
+                : providerResults.filter(payment =>
+                  classifyVerifiedPharmacyPayment(localEvidence, payment) !== null,
+                )
+              if (!isJordanBr && providerPayments.length > 1) {
                 logger.warn('[pharmacy-payment/status] BR multiple provider payments match dispatch; reconciliation withheld', {
                   dispatchId: dispatch.id,
                   candidateCount: providerPayments.length,
@@ -128,7 +154,20 @@ export const POST: APIRoute = async ({ request, locals }) => {
               logger.warn('[pharmacy-payment/status] BR provider search unavailable', { httpStatus: response.status })
             }
           }
-          if (providerPayments.length === 1) {
+          if (isJordanBr) {
+            for (const providerPayment of providerPayments) {
+              const result = await applyVerifiedJordanMercadoPagoPayment(
+                admin,
+                providerPayment as JordanMercadoPagoPayment,
+                { source: 'poll', accessToken, dispatchId: dispatch.id },
+              )
+              if (!result.handled) {
+                logger.warn('[pharmacy-payment/status] Jordan BR PSP evidence was not applied', {
+                  dispatchId: dispatch.id, reason: result.reason,
+                })
+              }
+            }
+          } else if (providerPayments.length === 1) {
             const result = await reconcilePharmacyProviderPayment(admin, providerPayments[0])
             if (!result.handled) logger.warn('[pharmacy-payment/status] BR PSP evidence rejected', { reason: result.reason })
           }
@@ -144,6 +183,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       // Legacy rows created by the old manual fallback are recovered by the
       // next Pagar action; never block the real Mercado Pago checkout behind review.
       manualApprovalRequired: false,
+      reviewRequired: latest?.review_required === true,
+      providerStatusDetail: latest?.provider_status_detail ?? null,
     })
   } catch (error) {
     logger.error('[pharmacy-payment/status] Error checking payment', {
