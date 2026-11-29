@@ -4,7 +4,8 @@ DECLARE
   v_tables text[] := ARRAY[
     'jordan_reconciliation_batches',
     'jordan_reconciliation_movements',
-    'jordan_reconciliation_allocations'
+    'jordan_reconciliation_allocations',
+    'jordan_reconciliation_source_verifications'
   ];
   v_table text;
   v_oid oid;
@@ -74,6 +75,10 @@ BEGIN
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'trg_jordan_reconciliation_allocations_immutable'
+      AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'trg_jordan_reconciliation_source_verifications_immutable'
       AND NOT tgisinternal
   ) THEN
     RAISE EXCEPTION 'day7_append_only_trigger_missing';
