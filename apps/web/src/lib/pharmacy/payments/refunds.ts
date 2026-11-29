@@ -212,14 +212,16 @@ export async function refundPharmacyDispatchPayment(
     .eq('dispatch_payment_id', local.id)
     .maybeSingle()
   if (existingError) throw existingError
-  if (existing?.status === 'approved') {
-    return { status: 'approved', refundId: existing.provider_refund_id ?? undefined, idempotent: true }
-  }
-
   const providerPayment = await getVerifiedPayment(dispatch, local, env)
   validateProviderPayment(providerPayment, local, dispatch)
   if (!['approved', 'refunded', 'charged_back'].includes(providerPayment.status)) {
     throw new Error('pharmacy_refund_provider_payment_not_approved')
+  }
+  if (local.status === 'refunded'
+      && providerPayment.status !== 'refunded'
+      && providerPayment.status !== 'charged_back'
+      && (providerPayment.transaction_amount_refunded ?? 0) <= 0) {
+    throw new Error('pharmacy_refund_local_provider_state_conflict')
   }
   const alreadyRefundedMinor = Math.round((providerPayment.transaction_amount_refunded ?? 0) * 100)
   const remainingMinor = Math.max(0, local.amount_minor - alreadyRefundedMinor)
@@ -259,9 +261,6 @@ export async function refundPharmacyDispatchPayment(
         .eq('dispatch_payment_id', local.id)
         .maybeSingle()
       if (racedError || !raced) throw insertError
-      if (raced.status === 'approved') {
-        return { status: 'approved', refundId: raced.provider_refund_id ?? undefined, idempotent: true }
-      }
     }
   }
 
