@@ -14,7 +14,27 @@ export const GET: APIRoute = async ({ request, locals }) => {
   if (status === 'pending') query = query.eq('status', 'PENDING_HUMAN_APPROVAL')
   const { data, error } = await query
   if (error) return internalError('approval_inbox_unavailable')
-  return jsonOk(data ?? [])
+  const approvals = (data ?? []) as Array<{ payload?: Record<string, unknown> }>
+  const requestIds = [...new Set(approvals
+    .map((approval) => approval.payload?.dispatch_request_id)
+    .filter((value): value is string => typeof value === 'string'))]
+  if (requestIds.length > 0) {
+    const { data: dispatches, error: dispatchError } = await db
+      .from('pharmacy_dispatch_requests')
+      .select('id, care_country')
+      .in('id', requestIds)
+    if (dispatchError) return internalError('approval_dispatch_country_unavailable')
+    const countryByRequest = new Map<string, string | null>(
+      (dispatches ?? []).map((dispatch: { id: string; care_country: string | null }) => [dispatch.id, dispatch.care_country]),
+    )
+    for (const approval of approvals) {
+      const requestId = approval.payload?.dispatch_request_id
+      if (typeof requestId === 'string') {
+        approval.payload = { ...(approval.payload ?? {}), care_country: countryByRequest.get(requestId) ?? null }
+      }
+    }
+  }
+  return jsonOk(approvals)
 }
 async function executeApprovedAction(db: any, payload: Record<string, unknown>, locals: any, resolutionAction?: string, actorId?: string, reviewNotes?: string): Promise<void> {
   if (['expired_paid_dispatch', 'cancelled_paid_dispatch'].includes(String(payload.action_type))) {
