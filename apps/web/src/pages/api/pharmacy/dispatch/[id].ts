@@ -331,7 +331,7 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
     const { data: requestRecord, error: lookupError } = await admin
       .from('pharmacy_dispatch_requests')
-      .select('id, patient_id, requested_by_user_id, care_country, cloudflare_room_id, status, search_started_at, created_at')
+      .select('id, patient_id, requested_by_user_id, care_country, cloudflare_room_id, status, search_started_at, created_at, assigned_doctor_id, call_id, call_started_at')
       .eq('id', id)
       .maybeSingle()
     if (lookupError) return internalError()
