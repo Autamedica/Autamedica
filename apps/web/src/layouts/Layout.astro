@@ -22,6 +22,8 @@ interface Props {
   title?: string;
   description?: string;
   canonical?: string;
+  seoKeywords?: string;
+  hreflangAlternates?: Array<{ lang: string; href: string }>;
   ogImage?: string;
   ogType?: 'website' | 'article';
   publishedTime?: string;
@@ -35,6 +37,8 @@ const {
   title = t('layout.defaultTitle'),
   description = t('layout.defaultDescription'),
   canonical,
+  seoKeywords = 'telemedicina, consulta virtual, médico online, salud digital, consultas online, AutaMedica, receta digital, historia clínica digital, telemedicina Argentina',
+  hreflangAlternates = [],
   ogImage = '/images/seo/og-main.png',
   ogType = 'website',
   publishedTime,
@@ -71,7 +75,7 @@ const needsCareCountry = Boolean(careContext && !careContext.careCountry);
 ---
 
 <!doctype html>
-<html lang={locale} dir="ltr">
+<html lang={locale === "pt" ? "pt-BR" : "es-AR"} dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
@@ -89,13 +93,15 @@ const needsCareCountry = Boolean(careContext && !careContext.careCountry);
       locale={locale === 'pt' ? 'pt_BR' : 'es_AR'}
       twitterSite="@autamedica"
       twitterCreator="@autamedica"
-      keywords="telemedicina, consulta virtual, médico online, salud digital, consultas online, HIPAA, AutaMedica, receta digital, historia clínica digital, inteligencia artificial médica, telemedicina Argentina, consulta médica virtual"
+      keywords={seoKeywords}
+      hreflangAlternates={hreflangAlternates}
     />
 
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:wght@400;600;700&display=swap" rel="stylesheet" /></noscript>
 
     <script is:inline define:vars={{
       PUBLIC_SUPABASE_URL: publicSupabaseUrl,

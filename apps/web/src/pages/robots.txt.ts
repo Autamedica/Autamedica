@@ -10,6 +10,9 @@ export const GET: APIRoute = ({ site }) => {
     'Disallow: /auth/',
     'Disallow: /admin/',
     'Disallow: /api/',
+    'Disallow: /patients/',
+    'Disallow: /doctors/',
+    'Disallow: /companies/',
     '',
     `Sitemap: ${baseUrl}/sitemap.xml`,
   ];

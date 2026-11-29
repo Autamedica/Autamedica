@@ -1,0 +1,72 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "SNCR: como funciona a integração dos serviços de prescrição eletrônica",
+  "description": "Um resumo da documentação técnica publicada pela Anvisa para integração de serviços prescritores com o Sistema Nacional de Controle de Receituários.",
+  "canonical": "https://www.autamedica.com/br/blog/sncr-integracao-prescricao-eletronica",
+  "keywords": "SNCR integração API prescrição, Anvisa documentação técnica, serviço prescritor Brasil",
+  "category": "Interoperabilidade e APIs",
+  "readMinutes": 6,
+  "sections": [
+    {
+      "heading": "O papel do SNCR",
+      "paragraphs": [
+        "O Sistema Nacional de Controle de Receituários foi criado para apoiar o controle e a rastreabilidade dos receituários sujeitos às regras sanitárias correspondentes. A Anvisa disponibiliza documentos para serviços prescritores que precisam integrar seus sistemas ao ambiente nacional.",
+        "O SNCR não deve ser confundido com um prontuário eletrônico ou com uma plataforma clínica completa. A integração trata de funções específicas do sistema de receituários e não substitui os demais requisitos de assinatura, identificação e segurança."
+      ]
+    },
+    {
+      "heading": "O que a documentação técnica deve esclarecer",
+      "paragraphs": [
+        "A documentação oficial reúne orientações e materiais para integração, incluindo informações técnicas e ambientes de teste quando disponibilizados. A implementação precisa respeitar versão, formato, autenticação, tratamento de erros e regras de negócio definidas pelo órgão.",
+        "Uma equipe técnica deve manter controle de versão dos contratos, evidências de testes, registros de chamadas e tratamento de indisponibilidade. Não é correto afirmar que uma plataforma está integrada ou homologada apenas porque desenvolveu um cliente de API."
+      ],
+      "bullets": [
+        "Confirmar a versão vigente dos documentos da Anvisa.",
+        "Separar sandbox de ambiente produtivo.",
+        "Mapear autenticação, erros, reprocessamento e idempotência.",
+        "Preservar evidências de emissão e validação.",
+        "Documentar o escopo de integração efetivamente liberado."
+      ]
+    },
+    {
+      "heading": "Transição vigente e funcionalidades do SNCR",
+      "paragraphs": [
+        "Desde 30 de setembro de 2026, o SNCR disponibiliza funcionalidades para emissão eletrônica de Notificações de Receita, como A, B e B2, além das categorias específicas previstas pela Anvisa. A adoção da via eletrônica não tornou obrigatória a eliminação dos receituários físicos.",
+        "Para Receitas de Controle Especial (RCE) e Receitas Sujeitas à Retenção (RET), a Anvisa prorrogou o período de transição até 3 de março de 2027. Durante esse período, a emissão eletrônica sem número do SNCR permanece admitida nos termos da regra transitória. Essa exceção não deve ser confundida com as Notificações de Receita eletrônicas, que seguem o fluxo de numeração do SNCR.",
+        "A Anvisa também atualiza orientações operacionais, modelos e documentos técnicos. Antes de implementar ou anunciar uma integração, a equipe deve conferir a edição mais recente das perguntas e respostas, a documentação técnica e a situação operacional do SNCR."
+      ]
+    },
+    {
+      "heading": "Como comunicar uma integração com precisão",
+      "paragraphs": [
+        "A comunicação comercial deve indicar se o produto está em desenvolvimento, em testes, integrado em ambiente de homologação ou operando em produção dentro do escopo autorizado. Cada estado tem um significado diferente.",
+        "A integração também não substitui o requisito de assinatura aplicável a cada categoria de medicamento. O desenho do sistema precisa combinar a interface técnica com as obrigações sanitárias e profissionais."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Anvisa — Perguntas e respostas da RDC 1.000/2025 — 2ª edição",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/farmacias/perguntas-e-respostas-rdc-1000-2025-2a-edicao.pdf"
+    },
+    {
+      "label": "Anvisa — Documentos técnicos do SNCR",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/documentos-do-sncr"
+    },
+    {
+      "label": "Anvisa — Prorrogação da transição de RCE/RET até 3 de março de 2027",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2026/20a-reuniao-ordinaria-publica-da-anvisa-periodo-de-transicao-para-emissao-de-receitas-eletronicas-no-sncr-e-prorrogado"
+    },
+    {
+      "label": "Anvisa — Situação operacional do SNCR",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/situacao-do-sncr-ocorrencias-e-orientacoes"
+    }
+  ],
+  "relatedHref": "/br/medicos/prescricao-eletronica",
+  "relatedLabel": "Ver landing profissional"
+};
+---
+<PrescriptionArticle {...article} />

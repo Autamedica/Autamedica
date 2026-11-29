@@ -63,7 +63,8 @@ const megaNav: MegaNavItem[] = [
         links: [
           { href: "/reserva-saude", label: isPt ? "Reserva de Saúde & Planos" : "Reserva de Saúde & Planos" },
           { href: "/consulta-medica-online", label: isPt ? "Consulta Médica Online" : "Consulta Médica Online" },
-          { href: "/receta-electronica", label: isPt ? "Receita Digital" : "Receta Electrónica" },
+          { href: isPt ? "/br/pacientes/receita-digital" : "/ar/pacientes/receta-digital", label: isPt ? "Receita Digital" : "Receta Electrónica" },
+          { href: isPt ? "/br/medicos/prescricao-eletronica" : "/ar/medicos/receta-electronica", label: isPt ? "Prescrição eletrônica" : "Receta electrónica para médicos" },
           { href: "/certificados-medicos", label: isPt ? "Atestados Médicos" : "Certificados Médicos" },
           { href: "/descargar", label: isPt ? "App Android (Google Play)" : "App Android (Google Play)" },
         ]

@@ -1,0 +1,50 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Prescrição eletrônica no Brasil: como funciona e quem responde pelo processo",
+  "description": "Entenda o fluxo de prescrição digital no Brasil, a responsabilidade do prescritor e por que as regras variam conforme a categoria do medicamento.",
+  "canonical": "https://www.autamedica.com/br/blog/prescricao-eletronica-no-brasil",
+  "alternateCanonical": "https://www.autamedica.com/ar/blog/guia-receta-electronica-argentina",
+  "keywords": "prescrição eletrônica Brasil, receita digital, sistema prescritor, Anvisa, SNCR",
+  "category": "Saúde digital e regulação",
+  "readMinutes": 7,
+  "sections": [
+    {
+      "heading": "O que caracteriza uma prescrição eletrônica",
+      "paragraphs": [
+        "A prescrição eletrônica é criada em ambiente digital e deve permitir identificar o prescritor, o paciente e o conteúdo prescrito, além de verificar autoria e integridade segundo as regras aplicáveis. Uma fotografia de papel ou um PDF sem mecanismo de autenticação não equivale automaticamente a uma receita digital válida.",
+        "No Brasil, o tipo de medicamento influencia a forma documental, a assinatura e o circuito de controle. Por isso, um sistema não deve apresentar todas as categorias como se estivessem sujeitas aos mesmos requisitos."
+      ]
+    },
+    {
+      "heading": "O papel do prescritor e do serviço",
+      "paragraphs": [
+        "A decisão de prescrever pertence ao profissional habilitado e depende de avaliação clínica. O software organiza dados e documentos, mas não substitui o julgamento profissional nem elimina as responsabilidades legais do prescritor.",
+        "A Anvisa publica orientações e documentação técnica para serviços prescritores que se integram ao Sistema Nacional de Controle de Receituários (SNCR). É importante separar a integração técnica do serviço da habilitação e conformidade regulatória de cada fluxo."
+      ]
+    },
+    {
+      "heading": "Como conferir a validade",
+      "paragraphs": [
+        "A categoria do medicamento determina se será exigida assinatura qualificada ICP-Brasil ou se outro mecanismo poderá ser aceito dentro das condições normativas. A farmácia deve validar o documento pelo meio previsto para aquela categoria.",
+        "Pacientes devem conservar o documento original ou o link disponibilizado pelo serviço prescritor e evitar depender de capturas de tela desconectadas do mecanismo de autenticação."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Anvisa — Perguntas e respostas da RDC 1.000/2025",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/perguntas-e-respostas/perguntas-e-respostas-rdc-1000-2025-1-ed"
+    },
+    {
+      "label": "Anvisa — Documentos técnicos do SNCR",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/documentos-do-sncr"
+    }
+  ],
+  "relatedHref": "/br/medicos/prescricao-eletronica",
+  "relatedLabel": "Ver informação para profissionais"
+};
+---
+<PrescriptionArticle {...article} />

@@ -1,0 +1,64 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "es" as const,
+  "title": "Guía de receta electrónica en Argentina: actores, datos y validación",
+  "description": "Una guía para comprender el circuito argentino de receta electrónica, los roles de las plataformas y los controles que debe conservar el paciente.",
+  "canonical": "https://www.autamedica.com/ar/blog/guia-receta-electronica-argentina",
+  "alternateCanonical": "https://www.autamedica.com/br/blog/prescricao-eletronica-no-brasil",
+  "keywords": "guía receta electrónica Argentina, receta digital, Ley 27553, CUIR, ReNaPDiS",
+  "category": "Regulación y salud digital",
+  "readMinutes": 7,
+  "sections": [
+    {
+      "heading": "Qué significa que una receta nazca digital",
+      "paragraphs": [
+        "Una receta electrónica no es simplemente una fotografía de una indicación manuscrita. Se crea en un sistema digital, conserva datos estructurados y debe permitir identificar al profesional, al paciente y a la prescripción. La autenticidad, integridad y trazabilidad dependen del sistema y del circuito que intervienen.",
+        "En Argentina, la Ley 27.553 y su reglamentación establecieron el marco para las recetas electrónicas o digitales. Es importante distinguir el documento electrónico válido de una copia visual que no permite verificar su origen."
+      ]
+    },
+    {
+      "heading": "Plataformas, CUIR y responsabilidades",
+      "paragraphs": [
+        "El Ministerio de Salud indica que las plataformas deben estar registradas y aprobadas en el Registro Nacional de Plataformas Digitales de Salud (ReNaPDiS) para intervenir en los circuitos alcanzados. La regulación también contempla identificadores de receta, interoperabilidad y conservación documental.",
+        "El CUIR funciona como identificador único de la receta. No reemplaza la matrícula ni la firma del profesional: los elementos cumplen funciones complementarias dentro del documento y su validación."
+      ],
+      "bullets": [
+        "Verificar que el sistema utilizado esté habilitado para el circuito.",
+        "Revisar la identificación del profesional y del paciente.",
+        "Conservar el documento o identificador entregado por el sistema.",
+        "Consultar a la farmacia ante dudas sobre validación o cobertura."
+      ]
+    },
+    {
+      "heading": "Qué debe comprobar el paciente",
+      "paragraphs": [
+        "Antes de presentar una receta, conviene conservar el archivo original o el mecanismo de acceso generado por el sistema. Un pantallazo reenviado o una impresión aislada puede no permitir la verificación que exige la farmacia.",
+        "La prescripción siempre depende de la evaluación y decisión del profesional habilitado. Una aplicación puede organizar la atención y el circuito documental, pero no debe prometer una receta automática ni sustituir una consulta clínica."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ministerio de Salud — Receta electrónica",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica"
+    },
+    {
+      "label": "ReNaPDiS — Plataformas de receta electrónica",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica/plataformas"
+    },
+    {
+      "label": "Resolución 2214/2025",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/415349/texto"
+    },
+    {
+      "label": "Ley 27.553",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/340919/actualizacion"
+    }
+  ],
+  "relatedHref": "/ar/medicos/receta-electronica",
+  "relatedLabel": "Ver información para profesionales"
+};
+---
+<PrescriptionArticle {...article} />

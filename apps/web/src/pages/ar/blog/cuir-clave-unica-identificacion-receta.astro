@@ -1,0 +1,57 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "es" as const,
+  "title": "CUIR: qué es y cómo ayuda a identificar una receta electrónica",
+  "description": "Explicación del Código Único de Identificación de Receta en Argentina, su relación con la trazabilidad y lo que no reemplaza.",
+  "canonical": "https://www.autamedica.com/ar/blog/cuir-clave-unica-identificacion-receta",
+  "keywords": "CUIR receta electrónica, Código Único Identificación Receta, validar receta digital Argentina",
+  "category": "Identificación y trazabilidad",
+  "readMinutes": 5,
+  "sections": [
+    {
+      "heading": "Qué identifica el CUIR",
+      "paragraphs": [
+        "El Código Único de Identificación de Receta es un identificador asociado a la prescripción electrónica dentro del marco regulatorio argentino. Permite individualizar el documento y facilitar procesos de consulta, interoperabilidad y trazabilidad.",
+        "El código no convierte por sí solo cualquier archivo en una receta válida. Debe estar vinculado a una prescripción creada por un profesional habilitado en el sistema correspondiente y acompañada por los restantes datos y mecanismos exigidos."
+      ]
+    },
+    {
+      "heading": "Qué datos y controles lo acompañan",
+      "paragraphs": [
+        "La identificación de la receta convive con la información del prescriptor, el paciente y el medicamento. La normativa nacional define requisitos para los datos del documento y para los repositorios y plataformas que participan.",
+        "Para pacientes, la regla práctica es conservar el documento original o el identificador y utilizar la vía de verificación que indique el sistema. Para profesionales, es importante que el software no genere identificadores aislados del circuito regulado."
+      ]
+    },
+    {
+      "heading": "Errores frecuentes",
+      "paragraphs": [
+        "Confundir CUIR con matrícula profesional, asumir que el código sustituye la firma o pensar que una imagen con un código impreso garantiza la autenticidad son errores que conviene evitar.",
+        "Ante una discrepancia de datos, duplicación o problema de dispensación, debe consultarse al profesional o al proveedor que emitió la receta, sin modificar el archivo recibido."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ministerio de Salud — Receta electrónica",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica"
+    },
+    {
+      "label": "ReNaPDiS — Plataformas de receta electrónica",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica/plataformas"
+    },
+    {
+      "label": "Resolución 2214/2025",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/415349/texto"
+    },
+    {
+      "label": "Ley 27.553",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/340919/actualizacion"
+    }
+  ],
+  "relatedHref": "/ar/pacientes/receta-digital",
+  "relatedLabel": "Ver información para pacientes"
+};
+---
+<PrescriptionArticle {...article} />

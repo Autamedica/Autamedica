@@ -1,0 +1,110 @@
+---
+import CountryPrescriptionLanding from '../../../components/seo/CountryPrescriptionLanding.astro';
+
+const page = {
+  "localeOverride": "es" as const,
+  "countryLabel": "Argentina",
+  "audienceLabel": "Profesionales de la salud",
+  "canonical": "https://www.autamedica.com/ar/medicos/receta-electronica",
+  "alternateCanonical": "https://www.autamedica.com/br/medicos/prescricao-eletronica",
+  "xDefaultCanonical": "https://www.autamedica.com/doctors",
+  "title": "Receta electrónica para médicos | AutaMedica Argentina",
+  "description": "Conocé cómo una plataforma médica puede integrar gestión de pacientes, teleconsulta y prescripción electrónica. Requisitos argentinos de ReNaPDiS y CUIR.",
+  "keywords": "software receta electrónica médicos Argentina, sistema de prescripción médica, plataforma médica, ReNaPDiS, CUIR, receta electrónica",
+  "eyebrow": "Plataforma para profesionales · Argentina",
+  "h1": "Emití y gestioná recetas electrónicas dentro de tu flujo clínico.",
+  "intro": "AutaMedica reúne herramientas para gestionar pacientes, organizar la atención y acompañar la emisión de recetas digitales cuando el profesional y el circuito correspondiente están habilitados para hacerlo.",
+  "regulatoryTitle": "Qué exige el marco argentino",
+  "regulatorySummary": "La Ley 27.553 y su reglamentación establecen el uso de recetas electrónicas o digitales para las prescripciones alcanzadas. Las plataformas que intervienen deben estar registradas y aprobadas en ReNaPDiS; la Resolución 2214/2025 detalla requisitos de identificación, CUIR, repositorios e interoperabilidad. Antes de emitir, el profesional debe verificar que el sistema y su flujo concreto estén habilitados. Esta explicación describe el marco general y no constituye una certificación de la plataforma.",
+  "featuresTitle": "Una herramienta profesional debe resolver más que el PDF",
+  "features": [
+    {
+      "title": "Flujo clínico conectado",
+      "description": "Organizá agenda, consultas y contexto del paciente para que la documentación acompañe la atención, sin sustituir el criterio del profesional."
+    },
+    {
+      "title": "Prescripción estructurada",
+      "description": "La emisión digital requiere datos completos del prescriptor, paciente, medicamento e identificadores exigidos por el circuito aplicable."
+    },
+    {
+      "title": "Trazabilidad y seguimiento",
+      "description": "Conservá el contexto documental y verificá los mecanismos de identificación, conservación y validación que correspondan al proveedor habilitado."
+    }
+  ],
+  "stepsTitle": "Un circuito responsable de prescripción",
+  "steps": [
+    {
+      "title": "Evaluación clínica",
+      "description": "El profesional valora al paciente, sus antecedentes y la pertinencia de la indicación. La herramienta no prescribe de manera autónoma."
+    },
+    {
+      "title": "Emisión en el sistema habilitado",
+      "description": "La receta debe generarse en un sistema y flujo que cumplan los requisitos regulatorios vigentes e incluir el CUIR, obligatorio en toda prescripción."
+    },
+    {
+      "title": "Entrega y verificación",
+      "description": "El paciente recibe el documento o identificador previsto por el circuito. La farmacia valida la prescripción en el sistema correspondiente."
+    }
+  ],
+  "faqTitle": "Preguntas frecuentes de profesionales",
+  "faqs": [
+    {
+      "question": "¿Cualquier software puede emitir recetas electrónicas válidas en Argentina?",
+      "answer": "No. El profesional debe utilizar una plataforma registrada y aprobada para el circuito aplicable. La existencia de un PDF o de un generador de documentos no acredita por sí sola el cumplimiento regulatorio."
+    },
+    {
+      "question": "¿Qué función cumple el CUIR?",
+      "answer": "Es el Código Único de Identificación de Receta previsto por la regulación nacional. Se utiliza para identificar unívocamente la receta y facilitar la trazabilidad e interoperabilidad."
+    },
+    {
+      "question": "¿La receta digital reemplaza la evaluación médica?",
+      "answer": "No. La indicación es una decisión del profesional habilitado, tomada a partir de una evaluación clínica. El software organiza el proceso documental, no reemplaza el juicio médico."
+    }
+  ],
+  "relatedTitle": "Profundizá sobre prescripción electrónica",
+  "relatedArticles": [
+    {
+      "href": "/ar/blog/guia-receta-electronica-argentina",
+      "title": "Guía de receta electrónica en Argentina",
+      "description": "Conceptos y circuito regulatorio nacional."
+    },
+    {
+      "href": "/ar/blog/renapdis-plataformas-receta-electronica",
+      "title": "ReNaPDiS y plataformas",
+      "description": "Cómo verificar las plataformas habilitadas."
+    },
+    {
+      "href": "/ar/blog/cuir-clave-unica-identificacion-receta",
+      "title": "CUIR: identificación de recetas",
+      "description": "Identificación y trazabilidad del documento."
+    },
+    {
+      "href": "/ar/blog/software-receta-electronica-profesionales",
+      "title": "Cómo evaluar un software médico",
+      "description": "Criterios para elegir una solución profesional."
+    }
+  ],
+  "referencesTitle": "Fuentes oficiales",
+  "references": [
+    {
+      "label": "Ministerio de Salud — Receta electrónica y ReNaPDiS",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica"
+    },
+    {
+      "label": "Registro de plataformas de receta electrónica",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica/plataformas"
+    },
+    {
+      "label": "Resolución 2214/2025 — texto oficial",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/415349/texto"
+    },
+    {
+      "label": "Ley 27.553 — texto actualizado",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/340919/actualizacion"
+    }
+  ],
+  "ctaLabel": "Crear cuenta profesional",
+  "secondaryLabel": "Ver guía para pacientes"
+};
+---
+<CountryPrescriptionLanding {...page} />

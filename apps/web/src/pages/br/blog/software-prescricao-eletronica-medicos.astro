@@ -1,0 +1,58 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Como escolher um software de prescrição eletrônica para médicos",
+  "description": "Critérios para avaliar software médico no Brasil: assinatura, categorias de receituário, SNCR, segurança de dados e integração ao fluxo clínico.",
+  "canonical": "https://www.autamedica.com/br/blog/software-prescricao-eletronica-medicos",
+  "alternateCanonical": "https://www.autamedica.com/ar/blog/software-receta-electronica-profesionales",
+  "keywords": "software prescrição eletrônica médicos, sistema receita digital, plataforma médica Brasil",
+  "category": "Tecnologia para consultórios",
+  "readMinutes": 7,
+  "sections": [
+    {
+      "heading": "Comece pelos requisitos regulatórios",
+      "paragraphs": [
+        "Um software não deve ser escolhido apenas pela facilidade de gerar arquivos. É necessário confirmar quais categorias de receituário atende, quais mecanismos de assinatura utiliza e se o fluxo respeita as exigências sanitárias aplicáveis.",
+        "No Brasil, as regras de assinatura variam de acordo com a categoria do medicamento. Para medicamentos sujeitos a controle especial da Portaria 344/1998, a Anvisa exige assinatura qualificada ICP-Brasil; outras categorias podem admitir assinatura avançada nas condições oficiais."
+      ]
+    },
+    {
+      "heading": "Avalie integração e segurança",
+      "paragraphs": [
+        "Pergunte se o fornecedor integra com serviços externos e com o SNCR, qual é o escopo liberado e como mantém evidências técnicas. Uma API implementada em sandbox não é equivalente a operação produtiva ou autorização regulatória.",
+        "Como o sistema processa dados pessoais e de saúde, são necessários controles de acesso por função, autenticação, trilhas de auditoria, política de retenção e resposta a incidentes."
+      ],
+      "bullets": [
+        "Categorias de receituário efetivamente suportadas.",
+        "Mecanismo de assinatura e validação por categoria.",
+        "Escopo e ambiente das integrações.",
+        "Proteção de dados e segregação de acessos.",
+        "Tratamento de correção, cancelamento e indisponibilidade.",
+        "Suporte para profissionais e farmácias."
+      ]
+    },
+    {
+      "heading": "O software precisa caber na rotina clínica",
+      "paragraphs": [
+        "Agenda, cadastro de pacientes, histórico e prescrição devem estar conectados de forma coerente, sem obrigar o profissional a repetir informações nem a perder o contexto do atendimento.",
+        "Compare o custo total, a dependência de prestadores externos, o suporte, a exportação dos dados e o tempo necessário para treinar a equipe. Solicite demonstração do fluxo real e documentação antes de contratar."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Anvisa — Perguntas e respostas da RDC 1.000/2025",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/perguntas-e-respostas/perguntas-e-respostas-rdc-1000-2025-1-ed"
+    },
+    {
+      "label": "Anvisa — Documentos técnicos do SNCR",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/documentos-do-sncr"
+    }
+  ],
+  "relatedHref": "/br/medicos/prescricao-eletronica",
+  "relatedLabel": "Conhecer a AutaMedica para profissionais"
+};
+---
+<PrescriptionArticle {...article} />

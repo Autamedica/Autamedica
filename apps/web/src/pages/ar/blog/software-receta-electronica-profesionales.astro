@@ -1,0 +1,66 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "es" as const,
+  "title": "Cómo elegir software de receta electrónica para profesionales de salud",
+  "description": "Una lista de evaluación para comparar plataformas: habilitación, interoperabilidad, seguridad, experiencia clínica y soporte.",
+  "canonical": "https://www.autamedica.com/ar/blog/software-receta-electronica-profesionales",
+  "alternateCanonical": "https://www.autamedica.com/br/blog/software-prescricao-eletronica-medicos",
+  "keywords": "software receta electrónica profesionales, sistema prescripción médica, plataforma médica Argentina",
+  "category": "Tecnología para consultorios",
+  "readMinutes": 7,
+  "sections": [
+    {
+      "heading": "Primero, verificar el marco regulatorio",
+      "paragraphs": [
+        "La primera pregunta no es qué tan rápido genera un PDF, sino si el proveedor y el flujo están habilitados para el tipo de prescripción que utilizará el profesional. En Argentina, debe revisarse la información pública de ReNaPDiS y el alcance de la plataforma.",
+        "La documentación comercial debe distinguir las capacidades disponibles de las funciones sujetas a terceros, registros o configuraciones específicas. Evitá promesas genéricas de validez universal."
+      ]
+    },
+    {
+      "heading": "Evaluar el flujo de trabajo",
+      "paragraphs": [
+        "Un sistema útil reduce recaptura de datos y acompaña el flujo clínico: agenda, identidad del paciente, antecedentes, prescripción, entrega y seguimiento. Debe permitir corregir errores de manera trazable y contar con soporte cuando el documento no pueda validarse.",
+        "La interoperabilidad debe demostrarse con documentación concreta. Preguntá qué datos se intercambian, con qué sistemas, bajo qué autorización y qué ocurre cuando la integración no está disponible."
+      ],
+      "bullets": [
+        "Habilitación y alcance regulatorio verificables.",
+        "Autenticación, permisos y auditoría.",
+        "Integración documentada, no solo anunciada.",
+        "Manejo de correcciones, anulaciones y duplicados.",
+        "Exportación y conservación de datos.",
+        "Soporte al profesional y al paciente."
+      ]
+    },
+    {
+      "heading": "Seguridad y costo total",
+      "paragraphs": [
+        "La historia clínica y la receta contienen datos sensibles. Deben existir controles de acceso por rol, registro de eventos, políticas de conservación y mecanismos para atender incidentes y solicitudes de los titulares.",
+        "Compará el costo total: licencias, firma, integraciones, mensajería, soporte y dependencia de proveedores externos. Una plataforma económica que no resuelve los puntos críticos puede generar más trabajo y riesgo."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ministerio de Salud — Receta electrónica",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica"
+    },
+    {
+      "label": "ReNaPDiS — Plataformas de receta electrónica",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica/plataformas"
+    },
+    {
+      "label": "Resolución 2214/2025",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/415349/texto"
+    },
+    {
+      "label": "Ley 27.553",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/340919/actualizacion"
+    }
+  ],
+  "relatedHref": "/ar/medicos/receta-electronica",
+  "relatedLabel": "Conocer AutaMedica para profesionales"
+};
+---
+<PrescriptionArticle {...article} />

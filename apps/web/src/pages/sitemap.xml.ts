@@ -1,12 +1,18 @@
 import type { APIRoute } from 'astro';
 
-const ROUTES: Array<{ path: string; priority: string; changefreq: string }> = [
+const ROUTES: Array<{ path: string; priority: string; changefreq: string; lastmod?: string }> = [
   { path: '/', priority: '1.0', changefreq: 'daily' },
   { path: '/nosotros', priority: '0.9', changefreq: 'monthly' },
   { path: '/patients', priority: '0.9', changefreq: 'weekly' },
   { path: '/doctors', priority: '0.9', changefreq: 'weekly' },
   { path: '/companies', priority: '0.8', changefreq: 'weekly' },
   { path: '/platform', priority: '0.7', changefreq: 'weekly' },
+
+  // Landings regionales de receta electrónica — Argentina y Brasil
+  { path: '/ar/medicos/receta-electronica', priority: '0.95', changefreq: 'weekly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/ar/pacientes/receta-digital', priority: '0.9', changefreq: 'weekly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/medicos/prescricao-eletronica', priority: '0.95', changefreq: 'weekly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/pacientes/receita-digital', priority: '0.9', changefreq: 'weekly', lastmod: '2026-11-29T00:00:00.000Z' },
 
   // SEO Landing Pages
   { path: '/telemedicina-argentina', priority: '0.85', changefreq: 'weekly' },
@@ -77,6 +83,18 @@ const ROUTES: Array<{ path: string; priority: string; changefreq: string }> = [
   { path: '/blog/por-que-farmacias-rechazan-recetas-whatsapp-pdf-decreto-63', priority: '0.85', changefreq: 'monthly' },
   { path: '/blog/calculadora-dosis-pediatrica-paracetamol-ibuprofeno-peso', priority: '0.85', changefreq: 'monthly' },
 
+  // Clúster regional de recetas electrónicas — 10 artículos nuevos
+  { path: '/ar/blog/guia-receta-electronica-argentina', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/ar/blog/renapdis-plataformas-receta-electronica', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/ar/blog/cuir-clave-unica-identificacion-receta', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/ar/blog/receta-electronica-validar-farmacia', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/ar/blog/software-receta-electronica-profesionales', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/prescricao-eletronica-no-brasil', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/assinatura-digital-receita-medica', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/sncr-integracao-prescricao-eletronica', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/receita-controle-especial-digital', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/software-prescricao-eletronica-medicos', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+
   // SEO FAQ Articles (People Also Ask - Google)
   { path: '/blog/que-hizo-el-protomedicato', priority: '0.75', changefreq: 'monthly' },
   { path: '/blog/que-es-r1-r2-r3-r4-en-medicina', priority: '0.75', changefreq: 'monthly' },
@@ -99,12 +117,13 @@ function buildSitemapXml(base: URL): string {
   const lastmod = resolveLastmod();
   const baseUrl = base.toString().replace(/\/$/, '');
 
-  const urls = ROUTES.map(({ path, priority, changefreq }) => {
+  const urls = ROUTES.map(({ path, priority, changefreq, lastmod: routeLastmodOverride }) => {
     const loc = path === '/' ? `${baseUrl}/` : `${baseUrl}${path}`;
+    const routeLastmod = routeLastmodOverride ?? lastmod;
     return [
       '  <url>',
       `    <loc>${loc}</loc>`,
-      `    <lastmod>${lastmod}</lastmod>`,
+      `    <lastmod>${routeLastmod}</lastmod>`,
       `    <changefreq>${changefreq}</changefreq>`,
       `    <priority>${priority}</priority>`,
       '  </url>',

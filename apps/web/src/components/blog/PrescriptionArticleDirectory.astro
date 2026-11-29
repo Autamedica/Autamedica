@@ -1,0 +1,37 @@
+---
+interface Props { localeOverride?: 'es' | 'pt' }
+const locale = Astro.props.localeOverride ?? Astro.locals.locale ?? 'es';
+const isPt = locale === 'pt';
+const prefix = isPt ? '/br/blog/' : '/ar/blog/';
+const articles = isPt ? [
+  { slug: 'prescricao-eletronica-no-brasil', title: 'Prescrição eletrônica no Brasil: conceitos e responsabilidades', description: 'Entenda o fluxo digital, a responsabilidade do prescritor e a diferença entre receita digital e imagem de papel.' },
+  { slug: 'assinatura-digital-receita-medica', title: 'Assinatura avançada e ICP-Brasil: quando cada uma se aplica', description: 'Veja por que a categoria do medicamento e a regra vigente determinam o tipo de assinatura.' },
+  { slug: 'sncr-integracao-prescricao-eletronica', title: 'SNCR: integração de sistemas de prescrição', description: 'O que a Anvisa publica para serviços prescritores e como interpretar a documentação técnica.' },
+  { slug: 'receita-controle-especial-digital', title: 'Receita de controle especial digital: pontos de atenção', description: 'Requisitos de forma, assinatura e rastreabilidade para medicamentos controlados.' },
+  { slug: 'software-prescricao-eletronica-medicos', title: 'Como escolher software de prescrição eletrônica para médicos', description: 'Critérios técnicos, clínicos, regulatórios e de segurança para avaliar uma plataforma.' },
+] : [
+  { slug: 'guia-receta-electronica-argentina', title: 'Guía de receta electrónica en Argentina', description: 'Conceptos, actores y controles que intervienen en una prescripción electrónica.' },
+  { slug: 'renapdis-plataformas-receta-electronica', title: 'ReNaPDiS y plataformas de receta electrónica', description: 'Qué exige el registro nacional y qué debe verificarse antes de elegir un sistema.' },
+  { slug: 'cuir-clave-unica-identificacion-receta', title: 'CUIR: clave única de identificación de receta', description: 'Para qué sirve el identificador y cómo se vincula con la trazabilidad documental.' },
+  { slug: 'receta-electronica-validar-farmacia', title: 'Cómo verificar una receta electrónica en la farmacia', description: 'Qué datos revisar y por qué una captura o PDF aislado no reemplaza la validación.' },
+  { slug: 'software-receta-electronica-profesionales', title: 'Software de receta electrónica para profesionales', description: 'Una guía para evaluar interoperabilidad, seguridad y flujos de trabajo médicos.' },
+];
+---
+<section class="seo-section prescription-directory">
+  <div class="seo-container">
+    <h2>{isPt ? 'Guias sobre prescrição eletrônica' : 'Guías sobre receta electrónica'}</h2>
+    <div class="seo-grid-3">
+      {articles.map((article) => (
+        <a class="seo-card prescription-directory-card" href={prefix + article.slug}>
+          <h3>{article.title}</h3><p>{article.description}</p>
+          <span>{isPt ? 'Ler artigo →' : 'Leer artículo →'}</span>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+<style>
+  @import '../../styles/seo-landing.css';
+  .prescription-directory-card { display: block; text-decoration: none; }
+  .prescription-directory-card span { display: inline-block; margin-top: var(--space-3); color: var(--au-accent); font-weight: var(--font-semibold); }
+</style>
