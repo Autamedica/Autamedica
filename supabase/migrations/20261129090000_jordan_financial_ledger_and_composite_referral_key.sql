@@ -253,8 +253,8 @@ CREATE INDEX IF NOT EXISTS idx_pharmacy_financial_entries_account
 
 ALTER TABLE public.pharmacy_dispatch_financial_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pharmacy_dispatch_financial_entries ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.pharmacy_dispatch_financial_events FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON TABLE public.pharmacy_dispatch_financial_entries FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON TABLE public.pharmacy_dispatch_financial_events FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON TABLE public.pharmacy_dispatch_financial_entries FROM PUBLIC,anon,authenticated,service_role;
 GRANT SELECT ON TABLE public.pharmacy_dispatch_financial_events TO service_role;
 GRANT SELECT ON TABLE public.pharmacy_dispatch_financial_entries TO service_role;
 
@@ -491,6 +491,15 @@ DROP TRIGGER IF EXISTS trg_sync_pharmacy_partner_commission_ledger
 CREATE TRIGGER trg_sync_pharmacy_partner_commission_ledger
 AFTER INSERT OR UPDATE OF status ON public.commercial_referral_commissions
 FOR EACH ROW EXECUTE FUNCTION app_private.sync_pharmacy_partner_commission_ledger();
+
+-- Backfill legacy terminal payment rows that predate the new evidence counters.
+-- The financial-ledger trigger posts only the provider-confirmed reversal delta.
+UPDATE public.pharmacy_dispatch_payments
+SET provider_amount_refunded_minor=amount_minor
+WHERE status='refunded' AND provider_amount_refunded_minor=0;
+UPDATE public.pharmacy_dispatch_payments
+SET provider_chargeback_minor=amount_minor
+WHERE status='charged_back' AND provider_chargeback_minor=0;
 
 -- Backfill already-known commercial events. event_key uniqueness makes replay safe.
 DO $backfill$
