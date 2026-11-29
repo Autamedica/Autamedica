@@ -258,9 +258,11 @@ Deno.serve(withEdgeSentry("send-push-notification", async (req) => {
 
     const offerId = data?.offer_id;
     const requestId = data?.request_id;
+    const attemptId = data?.dispatch_push_attempt_id;
     const hasDispatchAttemptContext = isDispatchNotification &&
       typeof offerId === "string" && UUID_PATTERN.test(offerId) &&
-      typeof requestId === "string" && UUID_PATTERN.test(requestId);
+      typeof requestId === "string" && UUID_PATTERN.test(requestId) &&
+      typeof attemptId === "string" && UUID_PATTERN.test(attemptId);
 
     recordOutcome = async (outcome: PushAttemptOutcome) => {
       if (!hasDispatchAttemptContext) return;
@@ -273,6 +275,7 @@ Deno.serve(withEdgeSentry("send-push-notification", async (req) => {
           completed_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         })
+        .eq("id", attemptId)
         .eq("offer_id", offerId)
         .eq("dispatch_request_id", requestId)
         .eq("user_id", userId)
