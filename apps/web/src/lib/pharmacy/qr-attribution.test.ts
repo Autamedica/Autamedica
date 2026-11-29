@@ -8,13 +8,13 @@ describe('parsePharmacyQrAttribution', () => {
     expect(parsePharmacyQrAttribution(params)).toEqual({ referralCode: 'JORDAN', qrToken: token });
   });
 
-  it('keeps missing or malformed QR token optional', () => {
+  it('preserves malformed QR credentials so the server rejects them instead of treating them as direct access', () => {
     const params = new URL('https://www.autamedica.com/farmacia/solicitar?ref=JORDAN&qr=bad%20source').searchParams;
-    expect(parsePharmacyQrAttribution(params)).toEqual({ referralCode: 'JORDAN', qrToken: null });
+    expect(parsePharmacyQrAttribution(params)).toEqual({ referralCode: 'JORDAN', qrToken: 'bad source' });
   });
 
-  it('does not accept human-readable source labels as QR credentials', () => {
+  it('passes legacy human-readable source labels to the API for rejection', () => {
     const params = new URL('https://www.autamedica.com/farmacia/solicitar?ref=%3Cscript%3E&qr_source=POINT_01').searchParams;
-    expect(parsePharmacyQrAttribution(params)).toEqual({ referralCode: null, qrToken: null });
+    expect(parsePharmacyQrAttribution(params)).toEqual({ referralCode: null, qrToken: 'POINT_01' });
   });
 });
