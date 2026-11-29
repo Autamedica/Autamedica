@@ -64,6 +64,15 @@ BEGIN
     RAISE EXCEPTION 'day7_allocation_rpc_exposed_to_client';
   END IF;
 
+  IF has_function_privilege('anon',
+       'public.verify_jordan_reconciliation_batch_source(uuid,text,text,uuid)',
+       'EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.verify_jordan_reconciliation_batch_source(uuid,text,text,uuid)',
+       'EXECUTE') THEN
+    RAISE EXCEPTION 'day7_source_verification_rpc_exposed_to_client';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgname = 'trg_jordan_reconciliation_batches_immutable'
