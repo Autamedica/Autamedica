@@ -19,16 +19,16 @@
 
 6. **Atribución y comisión.** Solo se genera comisión cuando el QR individual registrado, la farmacia, el source code y el partner Jordan activo coinciden. La clave de primera adquisición usa conjuntamente país BR + CPF normalizado + teléfono normalizado; no se deduplica por uno solo de esos campos. No se declara KYC.
 
-7. **Liquidación comercial registrada.** La transferencia a un socio debe existir fuera del sistema y aportar referencia externa. Una RPC registra en la misma transacción el estado `paid`, el evento de liquidación, el asiento `commercial_commission_settled` y la auditoría. No inicia ni envía transferencias. El lock order es solicitud → pago → comisión.
+7. **Liquidaciones externas registradas.** La transferencia a un socio debe existir fuera del sistema y aportar referencia externa. Las RPC de liquidación de comisiones y honorarios registran en la misma transacción el estado `paid`, el evento de liquidación, los asientos `commercial_commission_settled` o `doctor_fee_settled` y la auditoría. Exigen referencia externa de una transferencia ya ejecutada; no inician ni envían transferencias. El lock order es solicitud → pago → comisión.
 
 7. **Interfaces y recuperación.** El webhook, consulta de estado y recuperación administrativa utilizan el mismo flujo Jordan. El endpoint financiero expone eventos y asientos sin PII clínica. La ruta de pagos no Jordan mantiene su conciliación anterior; Argentina conserva la ruta separada.
 
 ## Pruebas incorporadas
 
 - Vitest: normalización de estados PSP y cálculo de fee a partir de `fee_details` o gross/net recibidos.
-- SQL contract: RLS/ACL, append-only, permisos service_role, RPC de aplicación y liquidación, estado `under_review`, seller checks y clave compuesta de atribución.
+- SQL contract: RLS/ACL, append-only, permisos service_role, RPC de aplicación, liquidación de médico y socio, estado `under_review`, seller checks y clave compuesta de atribución.
 - CI y Migration Replay: añadido el contrato SQL para ejecutarse en Supabase local descartable.
-- Matriz: JF-063 a JF-081.
+- Matriz: JF-063 a JF-082.
 
 ## Límites y bloqueos
 

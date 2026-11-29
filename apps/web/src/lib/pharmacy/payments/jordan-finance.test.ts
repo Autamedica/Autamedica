@@ -16,7 +16,7 @@ describe('Jordan provider payment normalization', () => {
     ['cancelled', 'cancelled'],
     ['canceled', 'cancelled'],
     ['expired', 'expired'],
-    ['refunded', 'refunded'],
+    ['refunded', 'under_review'],
     ['charged_back', 'under_review'],
     ['in_mediation', 'under_review'],
     ['unknown_provider_status', 'under_review'],

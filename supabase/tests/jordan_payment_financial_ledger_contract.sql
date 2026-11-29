@@ -10,8 +10,12 @@ DECLARE
   v_settle regprocedure := to_regprocedure(
     'public.admin_mark_jordan_commission_paid(uuid,text,uuid)'
   );
+  v_doctor_settle regprocedure := to_regprocedure(
+    'public.admin_mark_jordan_doctor_fee_paid(uuid,text,uuid)'
+  );
   v_apply_def text;
   v_settle_def text;
+  v_doctor_settle_def text;
   v_commission_def text;
   v_payment_constraint text;
 BEGIN
@@ -88,8 +92,23 @@ BEGIN
     SELECT 1 FROM pg_constraint
     WHERE conrelid = 'public.pharmacy_dispatch_financial_ledger'::regclass
       AND pg_get_constraintdef(oid) LIKE '%commercial_commission_settled%'
+      AND pg_get_constraintdef(oid) LIKE '%doctor_fee_settled%'
   ) THEN
-    RAISE EXCEPTION 'jordan_commission_settlement_entry_type_missing';
+    RAISE EXCEPTION 'jordan_settlement_entry_types_missing';
+  END IF;
+
+  IF v_doctor_settle IS NULL
+     OR NOT has_function_privilege('service_role', v_doctor_settle, 'EXECUTE')
+     OR has_function_privilege('anon', v_doctor_settle, 'EXECUTE')
+     OR has_function_privilege('authenticated', v_doctor_settle, 'EXECUTE')
+     OR NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_doctor_settle) THEN
+    RAISE EXCEPTION 'jordan_doctor_settlement_rpc_acl_invalid';
+  END IF;
+  v_doctor_settle_def := pg_get_functiondef(v_doctor_settle);
+  IF position('doctor_fee_settled' IN v_doctor_settle_def) = 0
+     OR position('pharmacy_dispatch_financial_ledger' IN v_doctor_settle_def) = 0
+     OR position('external_transfer_initiated' IN v_doctor_settle_def) = 0 THEN
+    RAISE EXCEPTION 'jordan_doctor_settlement_ledger_contract_missing';
   END IF;
 
   v_apply_def := pg_get_functiondef(v_apply);

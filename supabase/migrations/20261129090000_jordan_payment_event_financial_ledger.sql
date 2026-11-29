@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS public.pharmacy_dispatch_financial_ledger (
     REFERENCES public.pharmacy_dispatch_payment_events(id) ON DELETE RESTRICT,
   entry_type text NOT NULL
     CHECK (entry_type IN (
-      'patient_payment_confirmed','doctor_fee_reserved',
+      'patient_payment_confirmed','doctor_fee_reserved','doctor_fee_settled',
       'commercial_commission_generated','commercial_commission_settled',
       'platform_gross_margin','provider_processing_fee','platform_net_margin',
       'compensating_adjustment'
@@ -376,7 +376,10 @@ BEGIN
       FROM public.pharmacy_dispatch_payments pp
       JOIN public.pharmacy_dispatch_requests pr ON pr.id = pp.dispatch_request_id
       WHERE pp.dispatch_request_id <> NEW.dispatch_request_id
-        AND pp.status IN ('approved', 'refunded')
+        AND (
+          pp.status IN ('approved', 'refunded')
+          OR (pp.status = 'under_review' AND pp.paid_at IS NOT NULL)
+        )
         AND pr.care_country = 'BR'
         AND regexp_replace(COALESCE(pr.patient_cpf, pr.patient_dni, ''), '[^0-9]', '', 'g') = v_cpf
         AND CASE
@@ -632,8 +635,10 @@ BEGIN
 
   UPDATE public.pharmacy_dispatch_payments
   SET status = v_apply_status,
+      -- Never attach an anomalous provider ID to the local payment projection.
+      -- The ID remains preserved in the immutable evidence event for later review.
       provider_payment_id = CASE
-        WHEN v_payment.provider_payment_id IS NULL THEN p_provider_payment_id
+        WHEN v_review_reason IS NULL AND v_payment.provider_payment_id IS NULL THEN p_provider_payment_id
         ELSE v_payment.provider_payment_id
       END,
       paid_at = CASE
@@ -822,6 +827,8 @@ DECLARE
   v_initial public.commercial_referral_commissions%ROWTYPE;
   v_event_id uuid;
   v_expected_commission integer;
+  v_was_paid boolean := false;
+  v_settlement_entry_exists boolean := false;
 BEGIN
   IF p_commission_id IS NULL OR p_actor_id IS NULL
      OR p_payment_reference IS NULL
@@ -881,12 +888,17 @@ BEGIN
     IF v_commission.payment_reference IS DISTINCT FROM btrim(p_payment_reference) THEN
       RETURN jsonb_build_object('success', false, 'code', 'COMMISSION_ALREADY_SETTLED_WITH_DIFFERENT_REFERENCE');
     END IF;
-    RETURN jsonb_build_object('success', true, 'idempotent', true,
-      'commission_id', v_commission.id, 'status', v_commission.status,
-      'payment_reference', v_commission.payment_reference);
-  END IF;
-
-  IF v_commission.status <> 'eligible' THEN
+    v_was_paid := true;
+    SELECT EXISTS (
+      SELECT 1 FROM public.pharmacy_dispatch_financial_ledger l
+      WHERE l.idempotency_key = 'jordan:' || v_commission.id::text || ':commission-settled'
+    ) INTO v_settlement_entry_exists;
+    IF v_settlement_entry_exists THEN
+      RETURN jsonb_build_object('success', true, 'idempotent', true,
+        'commission_id', v_commission.id, 'status', v_commission.status,
+        'payment_reference', v_commission.payment_reference);
+    END IF;
+  ELSIF v_commission.status <> 'eligible' THEN
     RETURN jsonb_build_object('success', false, 'code', 'COMMISSION_NOT_ELIGIBLE');
   END IF;
 
@@ -900,6 +912,18 @@ BEGIN
      OR v_payment.currency IS DISTINCT FROM 'BRL'
      OR v_payment.paid_at IS NULL THEN
     RETURN jsonb_build_object('success', false, 'code', 'PROVIDER_VERIFIED_PAYMENT_REQUIRED');
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.pharmacy_dispatch_requests d
+    JOIN public.pharmacy_acrylic_qr_codes q ON q.id = d.pharmacy_acrylic_qr_id
+    WHERE d.id = v_request.id
+      AND d.pharmacy_acrylic_qr_id IS NOT NULL
+      AND q.source_code = d.referral_source_code
+      AND q.pharmacy_id = d.pharmacy_id
+  ) THEN
+    RETURN jsonb_build_object('success', false, 'code', 'VALID_JORDAN_QR_ATTRIBUTION_REQUIRED');
   END IF;
 
   SELECT c.partner_commission_minor
@@ -939,15 +963,17 @@ BEGIN
     WHERE idempotency_key = 'jordan:commission:' || v_commission.id::text || ':settlement-event';
   END IF;
 
-  UPDATE public.commercial_referral_commissions
-     SET status = 'paid',
-         payment_reference = btrim(p_payment_reference),
-         paid_at = now(),
-         paid_by = p_actor_id
-   WHERE id = v_commission.id
-     AND status = 'eligible';
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'jordan_commission_settlement_race' USING ERRCODE = '40001';
+  IF NOT v_was_paid THEN
+    UPDATE public.commercial_referral_commissions
+       SET status = 'paid',
+           payment_reference = btrim(p_payment_reference),
+           paid_at = now(),
+           paid_by = p_actor_id
+     WHERE id = v_commission.id
+       AND status = 'eligible';
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'jordan_commission_settlement_race' USING ERRCODE = '40001';
+    END IF;
   END IF;
 
   INSERT INTO public.pharmacy_dispatch_financial_ledger (
@@ -983,7 +1009,8 @@ BEGIN
   );
 
   RETURN jsonb_build_object(
-    'success', true, 'idempotent', false,
+    'success', true, 'idempotent', v_was_paid,
+    'ledger_backfilled', v_was_paid,
     'commission_id', v_commission.id, 'status', 'paid',
     'payment_reference', btrim(p_payment_reference),
     'amount_minor', v_commission.amount_minor, 'currency', 'BRL'
@@ -998,6 +1025,219 @@ GRANT EXECUTE ON FUNCTION public.admin_mark_jordan_commission_paid(uuid,text,uui
 
 COMMENT ON FUNCTION public.admin_mark_jordan_commission_paid(uuid,text,uuid) IS
   'Records a previously completed Jordan BR partner transfer by external reference; never sends money and appends the settlement to the immutable financial ledger.';
+
+
+
+-- Records an externally executed doctor transfer for a completed Jordan BR
+-- dispatch. It updates the existing earning projection and appends an immutable
+-- ledger entry in one transaction; it never initiates a bank/payment transfer.
+CREATE OR REPLACE FUNCTION public.admin_mark_jordan_doctor_fee_paid(
+  p_earning_id uuid,
+  p_payment_reference text,
+  p_actor_id uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_initial public.doctor_earnings%ROWTYPE;
+  v_earning public.doctor_earnings%ROWTYPE;
+  v_request public.pharmacy_dispatch_requests%ROWTYPE;
+  v_payment public.pharmacy_dispatch_payments%ROWTYPE;
+  v_partner public.commercial_referral_partners%ROWTYPE;
+  v_event_id uuid;
+  v_expected_fee integer;
+  v_ref_before text;
+  v_ledger_exists boolean := false;
+BEGIN
+  IF p_earning_id IS NULL OR p_actor_id IS NULL
+     OR p_payment_reference IS NULL
+     OR length(btrim(p_payment_reference)) NOT BETWEEN 4 AND 200 THEN
+    RAISE EXCEPTION 'jordan_doctor_settlement_input_invalid'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_initial
+  FROM public.doctor_earnings
+  WHERE id = p_earning_id;
+  IF NOT FOUND OR v_initial.dispatch_request_id IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'code', 'PHARMACY_DISPATCH_EARNING_REQUIRED');
+  END IF;
+
+  -- Lock order matches provider approval and commission settlement.
+  SELECT * INTO v_request
+  FROM public.pharmacy_dispatch_requests
+  WHERE id = v_initial.dispatch_request_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success', false, 'code', 'DISPATCH_NOT_FOUND');
+  END IF;
+
+  SELECT * INTO v_partner
+  FROM public.commercial_referral_partners
+  WHERE id = v_request.referral_partner_id;
+  IF NOT FOUND OR v_request.care_country IS DISTINCT FROM 'BR'
+     OR v_request.tier_requested::text IS DISTINCT FROM 'general'
+     OR v_request.status::text IS DISTINCT FROM 'completed'
+     OR v_partner.code IS DISTINCT FROM 'JORDAN'
+     OR v_partner.active IS DISTINCT FROM TRUE
+     OR v_request.assigned_doctor_id IS DISTINCT FROM v_initial.doctor_id THEN
+    RETURN jsonb_build_object('success', false, 'code', 'COMPLETED_BR_JORDAN_DOCTOR_EARNING_REQUIRED');
+  END IF;
+
+  SELECT * INTO v_payment
+  FROM public.pharmacy_dispatch_payments
+  WHERE dispatch_request_id = v_request.id
+  FOR UPDATE;
+  IF NOT FOUND OR v_payment.status IS DISTINCT FROM 'approved'
+     OR v_payment.provider IS DISTINCT FROM 'mercadopago'
+     OR v_payment.provider_payment_id IS NULL
+     OR v_payment.provider_payment_id !~ '^[0-9]{1,20}$'
+     OR v_payment.provider_verified_at IS NULL
+     OR v_payment.provider_seller_id IS NULL
+     OR v_payment.review_required IS TRUE
+     OR v_payment.currency IS DISTINCT FROM 'BRL'
+     OR v_payment.paid_at IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'code', 'PROVIDER_VERIFIED_PAYMENT_REQUIRED');
+  END IF;
+
+  SELECT * INTO v_earning
+  FROM public.doctor_earnings
+  WHERE id = p_earning_id
+    AND dispatch_request_id = v_request.id
+    AND doctor_id = v_request.assigned_doctor_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success', false, 'code', 'DOCTOR_EARNING_IDENTITY_CHANGED');
+  END IF;
+
+  v_ref_before := COALESCE(v_earning.metadata->>'payment_reference', '');
+  IF v_earning.status = 'paid' THEN
+    IF v_ref_before IS DISTINCT FROM btrim(p_payment_reference) THEN
+      RETURN jsonb_build_object('success', false, 'code', 'DOCTOR_EARNING_ALREADY_PAID_WITH_DIFFERENT_REFERENCE');
+    END IF;
+    SELECT EXISTS (
+      SELECT 1 FROM public.pharmacy_dispatch_financial_ledger l
+      WHERE l.idempotency_key = 'jordan:' || v_earning.id::text || ':doctor-fee-settled'
+    ) INTO v_ledger_exists;
+    IF v_ledger_exists THEN
+      RETURN jsonb_build_object('success', true, 'idempotent', true,
+        'earning_id', v_earning.id, 'status', 'paid', 'payment_reference', v_ref_before);
+    END IF;
+  ELSIF v_earning.status <> 'pending' THEN
+    RETURN jsonb_build_object('success', false, 'code', 'DOCTOR_EARNING_NOT_PAYABLE');
+  END IF;
+
+  SELECT c.doctor_fee_minor
+    INTO v_expected_fee
+  FROM public.pharmacy_dispatch_pricing_configs c
+  WHERE c.country_code = 'BR' AND c.currency = 'BRL';
+  IF NOT FOUND OR v_expected_fee IS NULL OR v_expected_fee <= 0
+     OR v_earning.currency IS DISTINCT FROM 'BRL'
+     OR round(v_earning.gross_amount)::integer IS DISTINCT FROM v_expected_fee THEN
+    RETURN jsonb_build_object('success', false, 'code', 'DOCTOR_FEE_TARIFF_MISMATCH');
+  END IF;
+
+  INSERT INTO public.pharmacy_dispatch_payment_events (
+    dispatch_request_id, dispatch_payment_id, provider, event_source,
+    event_type, provider_event_id, provider_payment_id, provider_approved_at,
+    provider_status, normalized_status, amount_minor, currency, seller_id,
+    reason_code, idempotency_key, evidence, occurred_at
+  ) VALUES (
+    v_request.id, v_payment.id, 'mercadopago', 'admin_reconcile',
+    'local_state_transition', NULL, v_payment.provider_payment_id, v_payment.paid_at,
+    'doctor_fee_settled', 'approved', v_payment.amount_minor, 'BRL',
+    v_payment.provider_seller_id, NULL,
+    'jordan:earning:' || v_earning.id::text || ':settlement-event',
+    jsonb_build_object(
+      'earning_id', v_earning.id,
+      'doctor_id', v_earning.doctor_id,
+      'payment_reference', btrim(p_payment_reference),
+      'actor_id', p_actor_id,
+      'external_transfer_initiated', false
+    ),
+    now()
+  )
+  ON CONFLICT (idempotency_key) DO NOTHING
+  RETURNING id INTO v_event_id;
+
+  IF v_event_id IS NULL THEN
+    SELECT id INTO v_event_id
+    FROM public.pharmacy_dispatch_payment_events
+    WHERE idempotency_key = 'jordan:earning:' || v_earning.id::text || ':settlement-event';
+  END IF;
+
+  IF v_earning.status <> 'paid' THEN
+    UPDATE public.doctor_earnings
+       SET status = 'paid',
+           paid_at = now(),
+           metadata = COALESCE(
+             CASE WHEN jsonb_typeof(metadata) = 'object' THEN metadata ELSE '{}'::jsonb END,
+             '{}'::jsonb
+           ) || jsonb_build_object(
+             'payment_reference', btrim(p_payment_reference),
+             'payout_approved_by', p_actor_id,
+             'settlement_source', 'admin_mark_jordan_doctor_fee_paid'
+           ),
+           updated_at = now()
+     WHERE id = v_earning.id
+       AND status = 'pending';
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'jordan_doctor_settlement_race' USING ERRCODE = '40001';
+    END IF;
+  END IF;
+
+  INSERT INTO public.pharmacy_dispatch_financial_ledger (
+    dispatch_request_id, dispatch_payment_id, source_event_id, entry_type,
+    amount_minor, currency, entry_status, beneficiary_type, beneficiary_id,
+    idempotency_key, source_reference, metadata
+  ) VALUES (
+    v_request.id, v_payment.id, v_event_id, 'doctor_fee_settled',
+    v_expected_fee, 'BRL', 'settled', 'doctor', v_earning.doctor_id,
+    'jordan:' || v_earning.id::text || ':doctor-fee-settled',
+    btrim(p_payment_reference),
+    jsonb_build_object(
+      'earning_id', v_earning.id,
+      'actor_id', p_actor_id,
+      'external_transfer_initiated', false
+    )
+  )
+  ON CONFLICT (idempotency_key) DO NOTHING;
+
+  INSERT INTO public.audit_logs (
+    user_id, action, resource_type, resource_id, metadata
+  ) VALUES (
+    p_actor_id, 'pharmacy_doctor_earning_paid',
+    'doctor_earnings', v_earning.id,
+    jsonb_build_object(
+      'payment_reference', btrim(p_payment_reference),
+      'amount_minor', v_expected_fee,
+      'currency', 'BRL',
+      'dispatch_request_id', v_request.id,
+      'ledger_entry_type', 'doctor_fee_settled'
+    )
+  );
+
+  RETURN jsonb_build_object(
+    'success', true,
+    'idempotent', v_earning.status = 'paid',
+    'ledger_backfilled', v_earning.status = 'paid',
+    'earning_id', v_earning.id, 'status', 'paid',
+    'payment_reference', btrim(p_payment_reference),
+    'amount_minor', v_expected_fee, 'currency', 'BRL'
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.admin_mark_jordan_doctor_fee_paid(uuid,text,uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_mark_jordan_doctor_fee_paid(uuid,text,uuid)
+  TO service_role;
+
+COMMENT ON FUNCTION public.admin_mark_jordan_doctor_fee_paid(uuid,text,uuid) IS
+  'Records a previously completed Jordan BR doctor transfer by external reference; never sends money and appends the settlement to the immutable financial ledger.';
 
 
 COMMIT;

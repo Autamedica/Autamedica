@@ -32,7 +32,7 @@ export function normalizeJordanProviderStatus(status: string): string {
     case 'rejected': return 'rejected'
     case 'cancelled': case 'canceled': return 'cancelled'
     case 'expired': return 'expired'
-    case 'refunded': return 'refunded'
+    case 'refunded': return 'under_review'
     case 'charged_back': case 'in_mediation': return 'under_review'
     default: return 'under_review'
   }

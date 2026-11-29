@@ -106,3 +106,4 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 | JF-080 | BR/Jordan | Mercado Pago refund/chargeback | — | proveedor informa devolución o chargeback | mantener bajo revisión hasta flujo idempotente del Día 6; no borrar historia | PSP evidence + review_required |
 
 | JF-081 | BR/Jordan | Finance Admin | Admin | transferencia externa já executada + referência válida | marcar comissão como paga uma única vez e anexar evento + ledger settlement; nenhuma transferência é iniciada | RPC transacional + referência externa + evento/ledger append-only |
+| JF-082 | BR/Jordan | Finance Admin / payout | Admin | transferencia médica externa ya ejecutada + referencia válida | marcar honorario pagado una vez y anexar evento + ledger `doctor_fee_settled`; no iniciar transferencia | RPC transaccional + referencia + `doctor_earnings` + asiento inmutable |

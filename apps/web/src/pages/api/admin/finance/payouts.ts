@@ -57,8 +57,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return badRequest('earningId is required');
     }
 
-    if (!paymentReference) {
-      return badRequest('paymentReference is required to record the bank transfer');
+    if (typeof paymentReference !== 'string'
+        || paymentReference.trim().length < 4
+        || paymentReference.trim().length > 200) {
+      return badRequest('valid paymentReference is required to record the bank transfer');
     }
 
     // 1. Fetch current earning to verify it's pending
@@ -70,6 +72,47 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     if (fetchErr || !earning) {
       return badRequest('doctor earning record not found');
+    }
+
+    // Jordan BR dispatch-originated doctor fees use the same append-only
+    // financial ledger as patient collection and partner commissions.
+    if (earning.dispatch_request_id) {
+      const { data: dispatch, error: dispatchError } = await admin
+        .from('pharmacy_dispatch_requests')
+        .select('care_country,referral_partner_id')
+        .eq('id', earning.dispatch_request_id)
+        .maybeSingle();
+      if (dispatchError) throw dispatchError;
+      if (dispatch?.referral_partner_id) {
+        const { data: partner, error: partnerError } = await admin
+          .from('commercial_referral_partners')
+          .select('code')
+          .eq('id', dispatch.referral_partner_id)
+          .maybeSingle();
+        if (partnerError) throw partnerError;
+        if (partner?.code === 'JORDAN') {
+          if (dispatch.care_country !== 'BR') {
+            return badRequest('jordan_doctor_fee_requires_brazil');
+          }
+          const { data: result, error: settlementError } = await (admin as any).rpc(
+            'admin_mark_jordan_doctor_fee_paid',
+            {
+              p_earning_id: earning.id,
+              p_payment_reference: paymentReference.trim(),
+              p_actor_id: auth.userId,
+            },
+          );
+          if (settlementError) throw settlementError;
+          if (!result?.success) {
+            return badRequest(result?.code ?? 'jordan_doctor_fee_settlement_failed');
+          }
+          return jsonOk({
+            success: true,
+            message: 'Jordan BR doctor transfer reference recorded in the financial ledger.',
+            ...result,
+          });
+        }
+      }
     }
 
     if (earning.status !== 'pending') {
