@@ -53,7 +53,7 @@ El Día 1 se abre cuando los hallazgos están auditados, documentados, asignados
 | Día | Trabajo | Criterio de salida | Responsable DRI |
 |---|---|---|---|
 | 2 | Unificar señal de presencia: heartbeat vigente (<90s) O destino FCM registrado no vacío; usar predicado común en matcher y capacidad sin perder autorización clínica, país, licencia, tier, ocupación y exclusión de oferta pendiente. La aceptación conserva validación de oferta individual vigente y sus guards propios | Replay de migraciones + pruebas SQL positivas/negativas de las dos señales y de ausencia de ambas; tests de claim confirman que no se exige renovar presencia después de emitir una oferta válida | `@ecucondorSA` |
-| 3 | Cerrar el ciclo de presencia: wake-up/reintento cuando se registra o rota FCM, errores de entrega/invalidación de token, concurrencia de claim y una sola oferta activa por médico | Tests de evento FCM, push provider, expiración/rotación y claim concurrente; evidencia separada de intento, aceptación y asignación | `@ecucondorSA` |
+| 3 | Activar el matcher al registrar/rotar FCM; clasificar resultados Firebase y limpiar tokens solo con evidencia de invalidez; guardar intento por oferta/ciclo; garantizar una oferta pending por médico y claim único con lock order solicitud → disponibilidad → oferta | Deno tests FCM; SQL wake-up/ACL/contratos; dos sesiones Postgres paralelas prueban selección y claim; replay+CI PASS en HEAD exacto; revisión e integración | `@ecucondorSA` |
 | 4 | Registrar un QR opaco, único y revocable por acrílico; resolverlo en servidor; vincular solicitud, pago y consulta al mismo QR; mantener acceso directo sin atribución; aplicar el mismo preflight server-side antes de crear solicitud/pago en ambos caminos | Dos acrílicos de una farmacia producen atribuciones separadas; QR desconocido/revocado se rechaza; acceso directo funciona; capacidad cero no crea solicitud ni checkout | `@ecucondorSA` |
 | 5–7 | Estados PSP, pagos tardíos/duplicados, reembolso AR/BR, idempotencia, conciliación y deduplicación de comisiones por país + CPF/DNI + teléfono | Evidencia del proveedor y ledger; prueba de coincidencia exacta del par y de no colisión por documento/teléfono aislados | `@ecucondorSA`; depende de cuentas TEST MLA/MLB |
 | 8 | Rate limit distribuido, controles anti-abuso y recuperación segura Web/Android | Tests positivos, negativos, concurrencia, expiración, revocación y abuso | `@ecucondorSA` |
@@ -64,11 +64,13 @@ El Día 1 se abre cuando los hallazgos están auditados, documentados, asignados
 - Staging no se declara reparado ni espejo de producción. Se usa CI local aislado para replay y contratos; no se hacen pruebas de proveedor en staging divergente.
 - No se cambian switches productivos ni se ejecutan pagos, ofertas, llamadas o documentos sintéticos contra producción.
 - No se modifican Farmalink/CUIR, Memed/ICP-Brasil, reglas de firma ni `versionCode`.
-- El Día 2 se informa como **IMPLEMENTADO / PENDIENTE DE CI, REVIEW E INTEGRACIÓN** hasta satisfacer el DoD. Un PR abierto no es DONE.
-- El token FCM almacenado no prueba que Firebase lo considere vigente ni que el dispositivo reciba el push. Esas evidencias pertenecen al Día 3 / E2E posterior.
+- Día 1 permanece **OPEN / READY FOR DAY 2**; PR #921 se integró por squash en `main` (`e748dedf...`).
+- Día 2 se integró por squash en `main` mediante PR #922 (`8be8b8c6...`). La integración no sustituye evidencia E2E de Firebase/PSP/SFU.
+- Día 3 está implementado en rama `feat/jordan-day-3-fcm-concurrency-2026-11-28`; no se declara DONE hasta que los tests añadidos, replay, CI y revisión pasen sobre el HEAD definitivo y se integre.
+- El token FCM almacenado no prueba que Firebase lo considere vigente ni que el dispositivo reciba el push. `accepted_by_fcm` solo representa aceptación del proveedor, no entrega al teléfono ni aceptación humana.
 - No declarar GO comercial con el cierre documental o la aceptación de un médico; siguen pendientes pagos, SFU, documento final y conciliación por país.
 
 ## Resultado al corte
 
 **DÍA 1 = OPEN / READY FOR DAY 2.**  
-El Día 1 sigue sin declararse DONE mientras el PR #921 esté abierto. El Día 2 tiene una corrección funcional preparada en rama/PR separado; su estado dependerá del replay/CI, revisión e integración. **GO comercial continúa NO-GO** hasta acreditar E2E AR y BR.
+PR #921 y PR #922 están integrados en `main` por squash, en orden. El Día 3 está implementado en rama separada y pendiente de ejecutar sus nuevos gates sobre el HEAD final, revisión e integración. **Día 3 no está DONE todavía. GO comercial continúa NO-GO** hasta acreditar E2E AR y BR.
