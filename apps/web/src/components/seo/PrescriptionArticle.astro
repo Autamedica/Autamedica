@@ -41,7 +41,7 @@ const articleData = {
   <main class="prescription-article">
     <header class="seo-hero">
       <div class="seo-container">
-        <a class="prescription-back" href="/blog">{isPt ? '← Voltar ao blog' : '← Volver al blog'}</a>
+        <a class="prescription-back" href={isPt ? '/br/blog' : '/blog'}>{isPt ? '← Voltar ao blog' : '← Volver al blog'}</a>
         <span class="seo-badge">{props.category}</span>
         <h1>{props.title}</h1>
         <p class="seo-subtitle">{props.description}</p>
