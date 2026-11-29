@@ -88,7 +88,7 @@ BEGIN
   WHERE table_schema='public' AND table_name='dispatch_push_attempts';
 
   IF v_attempt_cols IS NULL
-     OR NOT (v_attempt_cols @> ARRAY['offer_id','dispatch_request_id','doctor_id','user_id','country_code','provider_status','provider_http_status','provider_error_code','http_request_id','attempted_at','completed_at'])
+     OR NOT (v_attempt_cols @> ARRAY['offer_id','offer_offered_at','dispatch_request_id','doctor_id','user_id','country_code','provider_status','provider_http_status','provider_error_code','http_request_id','attempted_at','completed_at'])
      OR v_attempt_cols && ARRAY['fcm_token','token','patient_dni','patient_cpf','patient_phone','patient_name','symptom_summary','message_payload'] THEN
     RAISE EXCEPTION 'Dispatch push-attempt schema must be non-clinical and token-free';
   END IF;
