@@ -10,7 +10,7 @@ Estas reglas son la referencia funcional para los días 2–11. Una modificació
 | 1 | Países | Argentina (AR) y Brasil (BR), con separación de jurisdicción y moneda | E2E AR y BR independientes |
 | 2 | Profesionales | Generalistas y especialistas; especialista solo si acepta participar explícitamente y está habilitado/configurado | Tests de opt-in, especialidad y autorización |
 | 3 | Elegibilidad | Heartbeat vigente **o** FCM válido habilita una oferta; no prueba entrega, recepción ni aceptación | Tests separados de elegibilidad, entrega, aceptación y asignación |
-| 4 | Identidad | CPF/DNI + teléfono son identificadores operativos; no constituyen identidad certificada | Controles de acceso y mensajes sin filtración; no declarar KYC |
+| 4 | Identidad/comisiones | Usar conjuntamente CPF/DNI normalizado + teléfono normalizado como clave operativa; sin verificación externa adicional. No equivale a KYC ni identidad certificada | Pruebas de coincidencia exacta del par, país y deduplicación; no declarar KYC |
 | 5 | Reembolsos | Reembolso cuando corresponda según país y estado; evidencia del proveedor + conciliación | Prueba controlada de cada broker y repetición idempotente |
 | 6 | Recuperación | Sin OTP; token protegido, expiración, uso controlado, rate limit, no enumeración y revocación | Tests positivos, negativos, concurrencia y abuso |
 | 7 | Lanzamiento | No habilitar comercialmente sin consulta completa, documento final válido del proveedor y conciliación financiera en ambos países | GO formal con evidencia AR y BR |
