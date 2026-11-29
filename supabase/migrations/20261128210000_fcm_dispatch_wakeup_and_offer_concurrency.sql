@@ -361,7 +361,7 @@ BEGIN
     'app_private.match_dispatch_doctors_without_switch(uuid)'::regprocedure
   ) INTO v_definition;
 
-  IF pg_catalog.position('FOR UPDATE OF dds SKIP LOCKED' IN pg_catalog.upper(v_definition))=0 THEN
+  IF position('FOR UPDATE OF dds SKIP LOCKED' IN pg_catalog.upper(v_definition))=0 THEN
     v_limit_count :=
       (pg_catalog.length(v_definition)-pg_catalog.length(pg_catalog.replace(v_definition,v_marker,'')))
       / pg_catalog.length(v_marker);
@@ -375,8 +375,8 @@ BEGIN
     );
   END IF;
 
-  IF pg_catalog.position('  UPDATE public.dispatch_offers' IN v_definition)=0
-     OR pg_catalog.position('expires_at<=pg_catalog.now()' IN pg_catalog.lower(v_definition))=0 THEN
+  IF position('  UPDATE public.dispatch_offers' IN v_definition)=0
+     OR position('expires_at<=pg_catalog.now()' IN pg_catalog.lower(v_definition))=0 THEN
     v_insert_count :=
       (pg_catalog.length(v_definition)-pg_catalog.length(pg_catalog.replace(v_definition,v_insert_marker,'')))
       / pg_catalog.length(v_insert_marker);
@@ -386,7 +386,7 @@ BEGIN
     v_definition := pg_catalog.replace(v_definition,v_insert_marker,v_replacement);
   END IF;
 
-  IF pg_catalog.position('FOR UPDATE OF dds SKIP LOCKED' IN pg_catalog.upper(v_definition))=0 THEN
+  IF position('FOR UPDATE OF dds SKIP LOCKED' IN pg_catalog.upper(v_definition))=0 THEN
     RAISE EXCEPTION 'Matcher candidate row is not protected by SKIP LOCKED';
   END IF;
 
@@ -596,8 +596,8 @@ BEGIN
 
   v_room_id:=COALESCE(
     v_req.cloudflare_room_id,
-    'room_pharm_'||pg_catalog.floor(pg_catalog.extract(epoch from pg_catalog.now()))::bigint::text
-      ||'_'||pg_catalog.substring(pg_catalog.md5(pg_catalog.random()::text) from 1 for 8)
+    'room_pharm_'||floor(extract(epoch from pg_catalog.now()))::bigint::text
+      ||'_'||substring(pg_catalog.md5(pg_catalog.random()::text) from 1 for 8)
   );
 
   SELECT c.id INTO v_call_id
@@ -727,6 +727,7 @@ AS $claim$
 DECLARE
   v_request_id uuid;
   v_doctor_id uuid;
+  v_result jsonb;
 BEGIN
   SELECT o.dispatch_request_id,o.doctor_id
     INTO v_request_id,v_doctor_id
@@ -737,9 +738,15 @@ BEGIN
     RETURN jsonb_build_object('success',false,'error','offer_not_found');
   END IF;
 
-  RETURN app_private.claim_pharmacy_dispatch_offer_atomic(
+  v_result := app_private.claim_pharmacy_dispatch_offer_atomic(
     v_doctor_id,v_request_id,p_offer_id
   );
+  IF COALESCE(v_result->>'success','false') <> 'true' THEN
+    RETURN v_result || jsonb_build_object(
+      'error',COALESCE(v_result->>'error',v_result->>'code','claim_failed')
+    );
+  END IF;
+  RETURN v_result;
 END;
 $claim$;
 
