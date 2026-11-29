@@ -237,7 +237,7 @@ export async function refundPharmacyDispatchPayment(
   if (!initialReconciliation.handled) {
     throw new Error(initialReconciliation.reason ?? 'pharmacy_refund_reconciliation_failed')
   }
-  if (!['approved', 'refunded', 'charged_back'].includes(providerPayment.status)) {
+  if (!['approved', 'partially_refunded', 'refunded', 'charged_back'].includes(providerPayment.status)) {
     throw new Error('pharmacy_refund_provider_payment_not_approved')
   }
 
@@ -274,6 +274,9 @@ export async function refundPharmacyDispatchPayment(
       if (error) throw error
     }
     return { status: 'approved', idempotent: true }
+  }
+  if (existing?.status === 'partially_refunded') {
+    return { status: 'partially_refunded', idempotent: true }
   }
 
   const idempotencyKey = existing?.idempotency_key
