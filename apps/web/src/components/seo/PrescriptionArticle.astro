@@ -1,0 +1,94 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Navbar from '../Navbar.astro';
+import Footer from '../Footer.astro';
+
+interface Section { heading: string; paragraphs: string[]; bullets?: string[] }
+interface Props {
+  localeOverride: 'es' | 'pt'; title: string; description: string;
+  canonical: string; alternateCanonical?: string; keywords: string;
+  category: string; readMinutes: number; sections: Section[];
+  sources: Array<{ label: string; url: string }>;
+  relatedHref: string; relatedLabel: string;
+}
+const props = Astro.props;
+const isPt = props.localeOverride === 'pt';
+const lang = isPt ? 'pt-BR' : 'es-AR';
+const otherLang = isPt ? 'es-AR' : 'pt-BR';
+const date = '2026-11-29';
+const hreflangAlternates = [
+  { lang, href: props.canonical },
+  ...(props.alternateCanonical ? [{ lang: otherLang, href: props.alternateCanonical }] : []),
+  { lang: 'x-default', href: props.canonical },
+];
+const baseUrl = 'https://www.autamedica.com';
+const articleData = {
+  '@context': 'https://schema.org', '@type': 'Article',
+  '@id': `${props.canonical}#article`,
+  headline: props.title, description: props.description,
+  mainEntityOfPage: { '@type': 'WebPage', '@id': props.canonical },
+  datePublished: date, dateModified: date, inLanguage: lang,
+  author: { '@type': 'Organization', '@id': `${baseUrl}/#organization`, name: 'Equipo editorial AutaMedica' },
+  publisher: { '@type': 'Organization', '@id': `${baseUrl}/#organization`,
+    name: 'AutaMedica', logo: { '@type': 'ImageObject', url: `${baseUrl}/images/brand/logo_bioceramic.jpg` } },
+};
+---
+<Layout localeOverride={props.localeOverride} title={props.title} description={props.description}
+  canonical={props.canonical} seoKeywords={props.keywords} hreflangAlternates={hreflangAlternates}
+  ogType="article" publishedTime={`${date}T00:00:00Z`} ogImage="/images/seo/og-main.webp">
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(articleData)} />
+  <Navbar localeOverride={props.localeOverride} />
+  <main class="prescription-article">
+    <header class="seo-hero">
+      <div class="seo-container">
+        <a class="prescription-back" href="/blog">{isPt ? '← Voltar ao blog' : '← Volver al blog'}</a>
+        <span class="seo-badge">{props.category}</span>
+        <h1>{props.title}</h1>
+        <p class="seo-subtitle">{props.description}</p>
+        <div class="prescription-article-meta">
+          <span>{isPt ? 'Equipe editorial AutaMedica' : 'Equipo editorial AutaMedica'}</span>
+          <span>{props.readMinutes} {isPt ? 'min de leitura' : 'min de lectura'}</span>
+          <time datetime={date}>{isPt ? '29 de novembro de 2026' : '29 de noviembre de 2026'}</time>
+        </div>
+      </div>
+    </header>
+    <article class="seo-section">
+      <div class="prescription-article-prose">
+        {props.sections.map((section) => (
+          <section>
+            <h2>{section.heading}</h2>
+            {section.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+            {section.bullets && <ul>{section.bullets.map((bullet) => <li>{bullet}</li>)}</ul>}
+          </section>
+        ))}
+        <aside class="prescription-editorial-note">
+          {isPt
+            ? 'Nota editorial: conteúdo informativo com base nas fontes oficiais indicadas. Não substitui orientação jurídica, sanitária ou avaliação profissional do caso concreto.'
+            : 'Nota editorial: contenido informativo basado en las fuentes oficiales indicadas. No sustituye asesoramiento jurídico, sanitario ni la evaluación profesional de un caso concreto.'}
+        </aside>
+        <section class="prescription-sources">
+          <h2>{isPt ? 'Fontes oficiais e referências' : 'Fuentes oficiales y referencias'}</h2>
+          <ul>{props.sources.map((source) => (
+            <li><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label} ↗</a></li>
+          ))}</ul>
+        </section>
+        <a class="seo-btn-secondary" href={props.relatedHref}>{props.relatedLabel}</a>
+      </div>
+    </article>
+  </main>
+  <Footer localeOverride={props.localeOverride} />
+</Layout>
+<style>
+  @import '../../styles/seo-landing.css';
+  .prescription-article .seo-hero { display: block; padding-bottom: var(--space-12); }
+  .prescription-article .seo-container { max-width: 900px; }
+  .prescription-back { display: inline-block; margin-bottom: var(--space-6); color: var(--au-accent); text-decoration: none; }
+  .prescription-article-meta { display: flex; flex-wrap: wrap; gap: var(--space-4); color: var(--au-text-tertiary); font-size: var(--text-sm); margin-top: var(--space-6); }
+  .prescription-article-prose { max-width: 780px; margin: 0 auto; }
+  .prescription-article-prose section { margin-bottom: var(--space-10); }
+  .prescription-article-prose h2 { text-align: left; margin-bottom: var(--space-4); }
+  .prescription-article-prose p, .prescription-article-prose li { line-height: 1.8; color: var(--au-text-secondary); }
+  .prescription-article-prose ul { padding-left: 1.3rem; margin: var(--space-4) 0; }
+  .prescription-editorial-note { border-left: 3px solid var(--au-accent); background: var(--au-surface); padding: var(--space-4); font-size: var(--text-sm); line-height: 1.7; margin: var(--space-8) 0; }
+  .prescription-sources a { color: var(--au-accent); text-decoration: underline; text-underline-offset: 3px; }
+</style>

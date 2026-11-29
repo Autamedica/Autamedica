@@ -1,0 +1,64 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "es" as const,
+  "title": "Cómo validar una receta electrónica en la farmacia",
+  "description": "Qué comprobar al presentar una receta digital en Argentina y por qué el archivo, el identificador y la consulta al sistema cumplen funciones distintas.",
+  "canonical": "https://www.autamedica.com/ar/blog/receta-electronica-validar-farmacia",
+  "keywords": "validar receta electrónica farmacia, receta digital farmacia Argentina, CUIR farmacia",
+  "category": "Guía para pacientes",
+  "readMinutes": 6,
+  "sections": [
+    {
+      "heading": "La validación no es solo leer un PDF",
+      "paragraphs": [
+        "La farmacia necesita comprobar que la prescripción corresponde a un documento auténtico, que identifica al profesional y al paciente y que mantiene el estado requerido para su dispensación. El mecanismo concreto depende del sistema y de los convenios aplicables.",
+        "Una imagen enviada por mensajería no debe confundirse con la receta electrónica original. El documento o identificador que entrega la plataforma debe conservarse y presentarse por el canal que indique el servicio."
+      ]
+    },
+    {
+      "heading": "Qué información conviene tener disponible",
+      "paragraphs": [
+        "El paciente debe conservar el archivo o enlace original, el CUIR obligatorio en toda prescripción y los datos de la prescripción. Si la farmacia comunica un problema, es útil registrar el mensaje exacto y consultar al profesional o al proveedor emisor.",
+        "No se debe editar el archivo ni reconstruirlo manualmente. Una corrección debe realizarla el profesional mediante el sistema de prescripción correspondiente, dejando trazabilidad del cambio."
+      ],
+      "bullets": [
+        "Presentar el documento original o el enlace oficial.",
+        "Verificar que el nombre del paciente sea correcto.",
+        "Comprobar profesional, medicamento y presentación.",
+        "Conservar el CUIR de la receta; es obligatorio en toda prescripción.",
+        "Solicitar al emisor la corrección de cualquier dato erróneo."
+      ]
+    },
+    {
+      "heading": "Qué hacer ante un rechazo",
+      "paragraphs": [
+        "Un rechazo puede deberse a un dato incompleto, un problema de conexión, una incompatibilidad del circuito o una prescripción que necesita revisión. No es prudente concluir de inmediato que todas las recetas digitales son inválidas.",
+        "La farmacia, el profesional y el proveedor deben aclarar cuál es el punto de falla. La normativa del Ministerio de Salud y las condiciones del sistema aplicable son la referencia para resolver la incidencia."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ministerio de Salud — Receta electrónica",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica"
+    },
+    {
+      "label": "ReNaPDiS — Plataformas de receta electrónica",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica/plataformas"
+    },
+    {
+      "label": "Resolución 2214/2025",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/415349/texto"
+    },
+    {
+      "label": "Ley 27.553",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/340919/actualizacion"
+    }
+  ],
+  "relatedHref": "/ar/pacientes/receta-digital",
+  "relatedLabel": "Ver guía para pacientes"
+};
+---
+<PrescriptionArticle {...article} />

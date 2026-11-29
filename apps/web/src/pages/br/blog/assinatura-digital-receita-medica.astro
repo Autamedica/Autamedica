@@ -1,0 +1,49 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Assinatura avançada e ICP-Brasil em receitas médicas: qual é a diferença?",
+  "description": "Entenda a distinção entre assinatura eletrônica avançada e qualificada ICP-Brasil e por que a categoria do medicamento importa.",
+  "canonical": "https://www.autamedica.com/br/blog/assinatura-digital-receita-medica",
+  "keywords": "assinatura digital receita médica, ICP-Brasil receita, assinatura avançada Anvisa, receita controlada",
+  "category": "Assinatura e identidade digital",
+  "readMinutes": 6,
+  "sections": [
+    {
+      "heading": "Duas categorias de assinatura, requisitos diferentes",
+      "paragraphs": [
+        "A assinatura eletrônica avançada e a assinatura eletrônica qualificada não são sinônimos. A assinatura qualificada utiliza certificado digital ICP-Brasil. A avançada depende de outros mecanismos de identificação e integridade que atendam às condições legais aplicáveis.",
+        "A escolha não deve ser feita apenas pela conveniência do usuário. Para receitas, é necessário considerar o tipo de medicamento e a regulamentação sanitária específica."
+      ]
+    },
+    {
+      "heading": "O que a Anvisa esclarece para a RDC 1.000/2025",
+      "paragraphs": [
+        "Nas orientações oficiais consultadas, a Anvisa informa que medicamentos sujeitos a controle especial da Portaria 344/1998 exigem assinatura qualificada ICP-Brasil. Para outras categorias, incluindo prescrições de medicamentos sujeitos à retenção e antimicrobianos, a assinatura avançada pode ser admitida nas condições descritas pela regulamentação.",
+        "Essa distinção é sensível a atualizações normativas. Profissionais e sistemas devem consultar a versão vigente das perguntas e respostas e os documentos técnicos do SNCR antes de configurar um fluxo."
+      ]
+    },
+    {
+      "heading": "O que um sistema precisa demonstrar",
+      "paragraphs": [
+        "A plataforma deve demonstrar como identifica o profissional, protege a integridade do conteúdo, associa a assinatura ao documento e mantém evidências verificáveis. Também precisa evitar que o mesmo mecanismo seja aplicado indiscriminadamente a categorias diferentes.",
+        "A presença de um botão chamado “assinar digitalmente” não é prova suficiente. Solicite documentação do provedor de assinatura, do tipo de certificado, do vínculo com o documento e das condições de validação pela farmácia."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Anvisa — Perguntas e respostas da RDC 1.000/2025 — 2ª edição",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/farmacias/perguntas-e-respostas-rdc-1000-2025-2a-edicao.pdf"
+    },
+    {
+      "label": "Anvisa — Documentos técnicos do SNCR",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/documentos-do-sncr"
+    }
+  ],
+  "relatedHref": "/br/pacientes/receita-digital",
+  "relatedLabel": "Ver informação para pacientes"
+};
+---
+<PrescriptionArticle {...article} />

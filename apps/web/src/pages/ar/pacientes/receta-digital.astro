@@ -1,0 +1,105 @@
+---
+import CountryPrescriptionLanding from '../../../components/seo/CountryPrescriptionLanding.astro';
+
+const page = {
+  "localeOverride": "es" as const,
+  "countryLabel": "Argentina",
+  "audienceLabel": "Pacientes",
+  "canonical": "https://www.autamedica.com/ar/pacientes/receta-digital",
+  "alternateCanonical": "https://www.autamedica.com/br/pacientes/receita-digital",
+  "xDefaultCanonical": "https://www.autamedica.com/receta-digital",
+  "title": "Receta digital en Argentina: cómo funciona | AutaMedica",
+  "description": "Conocé cómo funciona una receta digital en Argentina, qué datos identificar y por qué debe emitirse mediante un circuito habilitado tras evaluación médica.",
+  "keywords": "receta digital Argentina, receta médica electrónica, cómo recibir receta digital, CUIR, validar receta farmacia",
+  "eyebrow": "Información para pacientes · Argentina",
+  "h1": "Tu receta digital empieza con una evaluación médica.",
+  "intro": "La receta electrónica permite que una indicación médica se emita y circule en formato digital. En AutaMedica, el acceso a la atención y a los documentos depende del flujo clínico disponible y de que la prescripción sea médicamente indicada.",
+  "regulatoryTitle": "Cómo se regula la receta electrónica en Argentina",
+  "regulatorySummary": "La normativa nacional establece la receta electrónica o digital para las prescripciones comprendidas y exige que los sistemas intervinientes estén registrados y aprobados en ReNaPDiS. La receta debe contener los datos exigidos y la Clave Única de Identificación de Receta (CUIR), obligatoria en toda prescripción. La aceptación y dispensa dependen de la validez del documento y de su verificación por el circuito farmacéutico; no alcanza con una imagen o un PDF sin trazabilidad.",
+  "featuresTitle": "Qué conviene verificar como paciente",
+  "features": [
+    {
+      "title": "Identidad del profesional",
+      "description": "Revisá que la receta identifique al profesional prescriptor y sus datos de matrícula según los requisitos del documento."
+    },
+    {
+      "title": "Identificador de la receta",
+      "description": "Conservá el CUIR de la receta. La normativa exige que toda prescripción lo consigne."
+    },
+    {
+      "title": "Indicaciones claras",
+      "description": "Comprobá que medicamento, presentación, dosis y demás datos estén completos. Ante una duda, consultá al profesional antes de usar la medicación."
+    }
+  ],
+  "stepsTitle": "Cómo se desarrolla el circuito",
+  "steps": [
+    {
+      "title": "Consulta y evaluación",
+      "description": "Un profesional matriculado evalúa el motivo de consulta, los antecedentes y si corresponde emitir una prescripción."
+    },
+    {
+      "title": "Emisión electrónica",
+      "description": "Si la receta está indicada, el profesional la emite mediante el sistema y el flujo habilitados para esa categoría."
+    },
+    {
+      "title": "Recepción y farmacia",
+      "description": "Recibís el documento o identificador digital. La farmacia verifica la receta mediante los mecanismos del circuito correspondiente."
+    }
+  ],
+  "faqTitle": "Preguntas frecuentes",
+  "faqs": [
+    {
+      "question": "¿Puedo obtener una receta sin una evaluación médica?",
+      "answer": "No debe garantizarse una receta por el solo hecho de solicitarla. La decisión de prescribir corresponde al profesional luego de valorar el caso."
+    },
+    {
+      "question": "¿Una foto de una receta manuscrita es una receta electrónica?",
+      "answer": "No. Una fotografía o escaneo de papel no equivale a una prescripción que nació digital y cumple los requisitos del sistema aplicable."
+    },
+    {
+      "question": "¿Debo imprimir la receta?",
+      "answer": "Depende de las instrucciones del sistema y del circuito de dispensación. Conservá el documento original o su identificador y seguí las indicaciones de la farmacia."
+    }
+  ],
+  "relatedTitle": "Más información sobre recetas digitales",
+  "relatedArticles": [
+    {
+      "href": "/ar/blog/guia-receta-electronica-argentina",
+      "title": "Guía de receta electrónica",
+      "description": "Cómo funciona el marco nacional."
+    },
+    {
+      "href": "/ar/blog/cuir-clave-unica-identificacion-receta",
+      "title": "Qué es el CUIR",
+      "description": "La identificación de la receta."
+    },
+    {
+      "href": "/ar/blog/receta-electronica-validar-farmacia",
+      "title": "Validación en farmacia",
+      "description": "Qué revisar al presentar tu receta."
+    }
+  ],
+  "referencesTitle": "Fuentes oficiales",
+  "references": [
+    {
+      "label": "Ministerio de Salud — Receta electrónica y ReNaPDiS",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica"
+    },
+    {
+      "label": "Registro de plataformas de receta electrónica",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica/plataformas"
+    },
+    {
+      "label": "Resolución 2214/2025 — texto oficial",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/415349/texto"
+    },
+    {
+      "label": "Ley 27.553 — texto actualizado",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/340919/actualizacion"
+    }
+  ],
+  "ctaLabel": "Acceder a AutaMedica",
+  "secondaryLabel": "Ver información para profesionales"
+};
+---
+<CountryPrescriptionLanding {...page} />

@@ -1,0 +1,110 @@
+---
+import CountryPrescriptionLanding from '../../../components/seo/CountryPrescriptionLanding.astro';
+
+const page = {
+  "localeOverride": "pt" as const,
+  "countryLabel": "Brasil",
+  "audienceLabel": "Profissionais de saúde",
+  "canonical": "https://www.autamedica.com/br/medicos/prescricao-eletronica",
+  "alternateCanonical": "https://www.autamedica.com/ar/medicos/receta-electronica",
+  "xDefaultCanonical": "https://www.autamedica.com/doctors",
+  "title": "Software de prescrição eletrônica | AutaMedica Brasil",
+  "description": "Conheça uma plataforma médica para gestão de pacientes, telemedicina e apoio à prescrição digital. Entenda os requisitos brasileiros de assinatura e SNCR.",
+  "keywords": "software prescrição eletrônica médicos, sistema de prescrição médica, receita digital Brasil, assinatura ICP-Brasil, SNCR, software médico",
+  "eyebrow": "Plataforma para profissionais · Brasil",
+  "h1": "Prescrição digital integrada ao fluxo de atendimento médico.",
+  "intro": "A AutaMedica reúne ferramentas digitais para organizar pacientes, consultas e documentação clínica. A emissão de cada receita depende da categoria do medicamento, do profissional e do fluxo de assinatura e registro legalmente aplicável.",
+  "regulatoryTitle": "O que muda conforme a categoria da receita",
+  "regulatorySummary": "No Brasil, a assinatura e o fluxo de prescrição não são iguais para todas as categorias. As orientações da Anvisa para a RDC 1.000/2025 distinguem medicamentos sujeitos a controle especial da Portaria 344/1998 — que exigem assinatura qualificada ICP-Brasil — de outras prescrições para as quais a assinatura avançada pode ser admitida nas condições normativas. O SNCR publica documentação técnica para integração dos serviços prescritores. Esta página não afirma que toda categoria ou integração esteja habilitada na AutaMedica.",
+  "featuresTitle": "O que avaliar em um software médico",
+  "features": [
+    {
+      "title": "Contexto clínico",
+      "description": "Agenda, dados do paciente e registro clínico devem apoiar a decisão do profissional e evitar duplicação de informações."
+    },
+    {
+      "title": "Assinatura adequada",
+      "description": "O sistema deve selecionar o mecanismo de assinatura compatível com a categoria do medicamento e a regulamentação vigente."
+    },
+    {
+      "title": "Interoperabilidade verificável",
+      "description": "Integrações com serviços prescritores e SNCR devem ser documentadas, testadas e descritas com precisão, sem confundir compatibilidade com homologação."
+    }
+  ],
+  "stepsTitle": "Etapas de um fluxo seguro",
+  "steps": [
+    {
+      "title": "Avaliação profissional",
+      "description": "O prescritor avalia o paciente e decide se há indicação, respeitando suas atribuições e as regras do conselho profissional."
+    },
+    {
+      "title": "Receita e assinatura",
+      "description": "O documento é criado no fluxo compatível com a categoria do medicamento e recebe a assinatura exigida para aquele caso."
+    },
+    {
+      "title": "Registro e validação",
+      "description": "Quando aplicável, o serviço prescritor interage com o SNCR e a farmácia confere a autenticidade e a situação do documento."
+    }
+  ],
+  "faqTitle": "Perguntas frequentes de profissionais",
+  "faqs": [
+    {
+      "question": "Toda receita digital no Brasil exige ICP-Brasil?",
+      "answer": "Não. A exigência depende da categoria do medicamento e da regra aplicável. Para medicamentos sujeitos a controle especial da Portaria 344/1998, a Anvisa exige assinatura qualificada ICP-Brasil. Outras categorias podem admitir assinatura avançada nas condições previstas."
+    },
+    {
+      "question": "O SNCR é um software de prontuário?",
+      "answer": "Não. O SNCR é o Sistema Nacional de Controle de Receituários. A Anvisa disponibiliza orientações e documentação para integração de serviços prescritores."
+    },
+    {
+      "question": "Uma integração com API significa que o sistema está automaticamente autorizado?",
+      "answer": "Não. Integração técnica, habilitação regulatória e conformidade do fluxo são verificações distintas. É necessário confirmar o escopo efetivamente homologado e os requisitos aplicáveis."
+    }
+  ],
+  "relatedTitle": "Guias sobre prescrição eletrônica no Brasil",
+  "relatedArticles": [
+    {
+      "href": "/br/blog/prescricao-eletronica-no-brasil",
+      "title": "Prescrição eletrônica no Brasil",
+      "description": "Conceitos e responsabilidades."
+    },
+    {
+      "href": "/br/blog/assinatura-digital-receita-medica",
+      "title": "Assinatura avançada e ICP-Brasil",
+      "description": "Quando cada forma de assinatura é exigida."
+    },
+    {
+      "href": "/br/blog/sncr-integracao-prescricao-eletronica",
+      "title": "Integração com o SNCR",
+      "description": "Documentação e requisitos técnicos."
+    },
+    {
+      "href": "/br/blog/software-prescricao-eletronica-medicos",
+      "title": "Como escolher um software",
+      "description": "Critérios técnicos e regulatórios."
+    }
+  ],
+  "referencesTitle": "Fontes oficiais",
+  "references": [
+    {
+      "label": "Anvisa — Perguntas e respostas sobre a RDC 1.000/2025 — 2ª edição",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/farmacias/perguntas-e-respostas-rdc-1000-2025-2a-edicao.pdf"
+    },
+    {
+      "label": "Anvisa — Documentos técnicos do SNCR",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/documentos-do-sncr"
+    },
+    {
+      "label": "Anvisa — Situação operacional do SNCR",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/situacao-do-sncr-ocorrencias-e-orientacoes"
+    },
+    {
+      "label": "Anvisa — Prazo de transição para RCE/RET",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2026/20a-reuniao-ordinaria-publica-da-anvisa-periodo-de-transicao-para-emissao-de-receitas-eletronicas-no-sncr-e-prorrogado"
+    }
+  ],
+  "ctaLabel": "Criar conta profissional",
+  "secondaryLabel": "Ver informação para pacientes"
+};
+---
+<CountryPrescriptionLanding {...page} />

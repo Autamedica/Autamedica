@@ -67,7 +67,8 @@ const columns = [
       { text: 'Justificativo médico', href: '/justificativo-medico' },
       { text: locale === 'pt' ? 'Atestado para o trabalho' : 'Certificado laboral', href: '/certificado-medico-laboral' },
       { text: locale === 'pt' ? 'Aptidão física' : 'Aptitud física', href: '/certificado-aptitud-fisica' },
-      { text: locale === 'pt' ? 'Receita digital' : 'Receta electrónica', href: '/receta-electronica' },
+      { text: locale === 'pt' ? 'Receita digital' : 'Receta electrónica', href: locale === 'pt' ? '/br/pacientes/receita-digital' : '/ar/pacientes/receta-digital' },
+      { text: locale === 'pt' ? 'Prescrição para profissionais' : 'Receta para profesionales', href: locale === 'pt' ? '/br/medicos/prescricao-eletronica' : '/ar/medicos/receta-electronica' },
     ]
   },
   {
@@ -88,7 +89,7 @@ const columns = [
       { text: t('landing.footer.terms'), href: '/terms' },
       { text: locale === 'pt' ? 'Lei 26.529' : 'Ley 26529', href: '/blog/que-dice-la-ley-26529' },
       { text: locale === 'pt' ? 'Lei 27.553' : 'Ley 27553', href: '/ley-27553-telemedicina' },
-      { text: locale === 'pt' ? 'Ministério da Saúde — ID 0268' : 'Ministerio de Salud — ID 0268', href: '/receta-electronica' },
+      { text: locale === 'pt' ? 'Informações oficiais sobre o SNCR' : 'Información oficial sobre ReNaPDiS', href: locale === 'pt' ? 'https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/documentos-do-sncr' : 'https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica' },
     ]
   }
 ];

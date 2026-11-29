@@ -1,0 +1,60 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Receita de controle especial digital: assinatura e conferência",
+  "description": "Pontos de atenção para profissionais e pacientes sobre a receita eletrônica de medicamentos sujeitos a controle especial no Brasil.",
+  "canonical": "https://www.autamedica.com/br/blog/receita-controle-especial-digital",
+  "keywords": "receita controle especial digital, receita controlada ICP-Brasil, Portaria 344, SNCR",
+  "category": "Medicamentos sujeitos a controle",
+  "readMinutes": 6,
+  "sections": [
+    {
+      "heading": "Por que a categoria do medicamento muda o fluxo",
+      "paragraphs": [
+        "Os medicamentos sujeitos a controle especial seguem regras próprias de receituário, identificação, guarda e dispensação. A digitalização não elimina esses controles; ela exige que o sistema preserve as condições sanitárias e de segurança previstas.",
+        "Para medicamentos sujeitos a controle especial da Portaria 344/1998, a regra de assinatura eletrônica qualificada ICP-Brasil permanece aplicável. O profissional também deve distinguir as Notificações de Receita, com numeração pelo SNCR, das Receitas de Controle Especial (RCE) e das Receitas Sujeitas à Retenção (RET), que possuem regra transitória própria."
+      ]
+    },
+    {
+      "heading": "Assinatura, formulário e validação",
+      "paragraphs": [
+        "A assinatura qualificada deve estar vinculada ao documento digital de forma verificável. O sistema também precisa respeitar os modelos e campos exigidos para o receituário correspondente e as atualizações da documentação técnica.",
+        "A farmácia deve validar o documento pelo fluxo previsto e não apenas confiar em uma imagem enviada por mensagem. Pacientes devem preservar o arquivo original ou o mecanismo oficial de acesso."
+      ]
+    },
+    {
+      "heading": "Prazo de transição para RCE e RET",
+      "paragraphs": [
+        "Em 29 de outubro de 2026, a Anvisa prorrogou até 3 de março de 2027 o período de transição para emissão de RCE e RET no fluxo eletrônico do SNCR. Até o fim desse período, a emissão eletrônica sem número SNCR é admitida nos termos da regra transitória.",
+        "Essa prorrogação não elimina a numeração do SNCR para as Notificações de Receita eletrônicas, não altera a exigência de assinatura aplicável aos medicamentos da Portaria 344/1998 e não torna a emissão eletrônica obrigatória para todos os receituários. As vias físicas continuam disponíveis conforme as regras específicas."
+      ]
+    },
+    {
+      "heading": "Cuidados práticos",
+      "paragraphs": [
+        "Profissionais devem verificar a atualização do serviço, do certificado e dos modelos documentais antes da emissão. Se houver indisponibilidade, erro de validação ou divergência de dados, o caso precisa ser tratado pelo procedimento legal e operacional aplicável.",
+        "Não se deve prometer emissão de receita controlada em qualquer aplicativo ou para qualquer situação clínica. A decisão de prescrever depende de avaliação profissional e os requisitos podem variar conforme o medicamento e a norma vigente."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Anvisa — Perguntas e respostas da RDC 1.000/2025 — 2ª edição",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/farmacias/perguntas-e-respostas-rdc-1000-2025-2a-edicao.pdf"
+    },
+    {
+      "label": "Anvisa — Documentos técnicos do SNCR",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/documentos-do-sncr"
+    },
+    {
+      "label": "Anvisa — Prorrogação da transição de RCE/RET até 3 de março de 2027",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2026/20a-reuniao-ordinaria-publica-da-anvisa-periodo-de-transicao-para-emissao-de-receitas-eletronicas-no-sncr-e-prorrogado"
+    }
+  ],
+  "relatedHref": "/br/pacientes/receita-digital",
+  "relatedLabel": "Ver guia para pacientes"
+};
+---
+<PrescriptionArticle {...article} />

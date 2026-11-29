@@ -1,0 +1,64 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "es" as const,
+  "title": "ReNaPDiS: cómo verificar una plataforma de receta electrónica",
+  "description": "Qué es el registro argentino de plataformas digitales de salud, por qué importa y cómo revisar la habilitación antes de utilizar un sistema.",
+  "canonical": "https://www.autamedica.com/ar/blog/renapdis-plataformas-receta-electronica",
+  "keywords": "ReNaPDiS plataformas receta electrónica, registro plataforma digital salud, sistema receta médica Argentina",
+  "category": "Registro y cumplimiento",
+  "readMinutes": 6,
+  "sections": [
+    {
+      "heading": "Qué es ReNaPDiS",
+      "paragraphs": [
+        "El Registro Nacional de Plataformas Digitales de Salud forma parte de la infraestructura pública argentina para ordenar la identificación y la interoperabilidad de los sistemas digitales que intervienen en salud. En materia de recetas, el registro se relaciona con la posibilidad de operar dentro del marco regulatorio correspondiente.",
+        "La información oficial del Ministerio de Salud explica el proceso de registro y publica referencias para consultar plataformas. Es importante distinguir el registro de una plataforma y las condiciones particulares de cada profesional, medicamento o integración."
+      ]
+    },
+    {
+      "heading": "Qué revisar antes de elegir un proveedor",
+      "paragraphs": [
+        "No alcanza con que una página web ofrezca descargar un PDF. Deben poder verificarse el proveedor, su estado registral y los mecanismos de identificación, firma, generación del CUIR e interoperabilidad que correspondan.",
+        "También conviene revisar cómo se gestionan correcciones, anulaciones, duplicados, disponibilidad del servicio, conservación documental y soporte ante una farmacia que no pueda validar la receta."
+      ],
+      "bullets": [
+        "Nombre legal y datos del proveedor.",
+        "Registro y alcance del sistema en ReNaPDiS.",
+        "Mecanismos de autenticación y firma.",
+        "Trazabilidad, conservación y validación.",
+        "Canal de soporte para profesionales y farmacias."
+      ]
+    },
+    {
+      "heading": "Registro no equivale a garantía universal",
+      "paragraphs": [
+        "La habilitación debe leerse dentro de su alcance. No significa que cualquier tipo de receta, integración o medicamento esté automáticamente cubierto sin requisitos adicionales. Las reglas técnicas y sanitarias pueden diferenciar categorías de prescripción.",
+        "La mejor práctica para un consultorio es documentar qué proveedor utiliza, qué circuito está habilitado y quién responde por cada tramo de la emisión y entrega."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ministerio de Salud — Receta electrónica",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica"
+    },
+    {
+      "label": "ReNaPDiS — Plataformas de receta electrónica",
+      "url": "https://www.argentina.gob.ar/salud/digital/renapdis/receta-electronica/plataformas"
+    },
+    {
+      "label": "Resolución 2214/2025",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/415349/texto"
+    },
+    {
+      "label": "Ley 27.553",
+      "url": "https://www.argentina.gob.ar/normativa/nacional/340919/actualizacion"
+    }
+  ],
+  "relatedHref": "/ar/medicos/receta-electronica",
+  "relatedLabel": "Ver landing profesional"
+};
+---
+<PrescriptionArticle {...article} />

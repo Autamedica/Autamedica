@@ -1,0 +1,101 @@
+---
+import CountryPrescriptionLanding from '../../../components/seo/CountryPrescriptionLanding.astro';
+
+const page = {
+  "localeOverride": "pt" as const,
+  "countryLabel": "Brasil",
+  "audienceLabel": "Pacientes",
+  "canonical": "https://www.autamedica.com/br/pacientes/receita-digital",
+  "alternateCanonical": "https://www.autamedica.com/ar/pacientes/receta-digital",
+  "xDefaultCanonical": "https://www.autamedica.com/receta-digital",
+  "title": "Receita digital no Brasil: como funciona | AutaMedica",
+  "description": "Entenda como funciona uma receita digital no Brasil, como conferir sua assinatura e por que as regras variam conforme o medicamento.",
+  "keywords": "receita digital Brasil, receita médica eletrônica, prescrição digital, validar receita eletrônica, receita controlada ICP-Brasil",
+  "eyebrow": "Informação para pacientes · Brasil",
+  "h1": "Sua receita digital começa com uma avaliação médica.",
+  "intro": "A prescrição eletrônica permite que uma orientação médica seja criada e compartilhada em formato digital. Na AutaMedica, o acesso a consultas e documentos depende do fluxo clínico disponível e de indicação feita por um profissional.",
+  "regulatoryTitle": "Como funciona a regra brasileira",
+  "regulatorySummary": "A legislação brasileira diferencia as categorias de medicamentos e os requisitos de assinatura. Para medicamentos sujeitos a controle especial da Portaria 344/1998, a Anvisa exige assinatura qualificada ICP-Brasil. Outras categorias podem admitir assinatura avançada conforme as regras vigentes. A farmácia deve validar o documento pelo mecanismo previsto para aquela categoria; uma captura de tela ou arquivo sem autenticação não comprova, por si só, a validade.",
+  "featuresTitle": "O que conferir ao receber uma receita",
+  "features": [
+    {
+      "title": "Dados do prescritor",
+      "description": "Confira a identificação profissional, o registro e os dados obrigatórios que constam no documento."
+    },
+    {
+      "title": "Assinatura e validação",
+      "description": "A forma de assinatura depende do tipo de medicamento. Siga a orientação de validação indicada pelo serviço prescritor e pela farmácia."
+    },
+    {
+      "title": "Documento original",
+      "description": "Guarde o arquivo original, link ou código disponibilizado pelo sistema. Não altere nem compartilhe dados pessoais desnecessariamente."
+    }
+  ],
+  "stepsTitle": "Como acontece o processo",
+  "steps": [
+    {
+      "title": "Consulta médica",
+      "description": "O profissional avalia o motivo da consulta, os antecedentes e se há indicação clínica para prescrever."
+    },
+    {
+      "title": "Emissão digital",
+      "description": "Quando indicada, a receita é gerada com os dados e a assinatura exigidos para a categoria do medicamento."
+    },
+    {
+      "title": "Apresentação na farmácia",
+      "description": "Apresente o documento original ou o identificador fornecido. A farmácia confere a autenticidade e as condições de dispensação."
+    }
+  ],
+  "faqTitle": "Perguntas frequentes",
+  "faqs": [
+    {
+      "question": "Toda receita digital precisa de certificado ICP-Brasil?",
+      "answer": "Não. A regra varia. A Anvisa exige assinatura qualificada ICP-Brasil para medicamentos sujeitos a controle especial da Portaria 344/1998; outras categorias podem admitir assinatura avançada conforme a regulamentação."
+    },
+    {
+      "question": "Posso receber uma receita sem falar com um médico?",
+      "answer": "A prescrição depende de avaliação e decisão de um profissional habilitado. Nenhum aplicativo deve garantir uma receita antes dessa avaliação."
+    },
+    {
+      "question": "Posso usar uma foto ou captura de tela na farmácia?",
+      "answer": "Não presuma que uma imagem isolada seja suficiente. Utilize o documento original ou o mecanismo de validação informado pelo serviço prescritor e confirme com a farmácia."
+    }
+  ],
+  "relatedTitle": "Leia mais sobre receitas digitais",
+  "relatedArticles": [
+    {
+      "href": "/br/blog/prescricao-eletronica-no-brasil",
+      "title": "Prescrição eletrônica no Brasil",
+      "description": "Entenda o fluxo digital."
+    },
+    {
+      "href": "/br/blog/assinatura-digital-receita-medica",
+      "title": "Assinatura digital e ICP-Brasil",
+      "description": "Requisitos por categoria."
+    },
+    {
+      "href": "/br/blog/receita-controle-especial-digital",
+      "title": "Receita de controle especial",
+      "description": "Cuidados na validação."
+    }
+  ],
+  "referencesTitle": "Fontes oficiais",
+  "references": [
+    {
+      "label": "Anvisa — Perguntas e respostas sobre a RDC 1.000/2025 — 2ª edição",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/farmacias/perguntas-e-respostas-rdc-1000-2025-2a-edicao.pdf"
+    },
+    {
+      "label": "Anvisa — Documentos técnicos do SNCR",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/controlados/sncr/documentos-do-sncr"
+    },
+    {
+      "label": "Anvisa — Prazo de transição para RCE/RET",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2026/20a-reuniao-ordinaria-publica-da-anvisa-periodo-de-transicao-para-emissao-de-receitas-eletronicas-no-sncr-e-prorrogado"
+    }
+  ],
+  "ctaLabel": "Acessar a AutaMedica",
+  "secondaryLabel": "Ver informação para profissionais"
+};
+---
+<CountryPrescriptionLanding {...page} />
