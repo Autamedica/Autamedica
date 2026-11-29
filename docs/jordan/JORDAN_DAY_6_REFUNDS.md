@@ -2,36 +2,41 @@
 
 **Alcance:** pagos de Farmacia Express en AR/BR. No modifica Farmalink/CUIR, Memed/ICP-Brasil ni reglas de firma. No ejecuta reembolsos reales durante CI.
 
-## Reglas implementadas
+## Elegibilidad estricta
 
-- Cancelar una solicitud no equivale a devolver el dinero.
-- Solo se solicita reembolso cuando la solicitud está `cancelled` o `expired`; una consulta `matched`, `in_call` o `completed` requiere revisión humana y queda fuera de la devolución automática.
-- Se exige pago Mercado Pago real, ID numérico y estado proveedor consultado en vivo. Los pagos manuales/override no se reembolsan por este carril.
-- La moneda, el importe, `external_reference`, `metadata.dispatch_id` y el país del proveedor se contrastan contra la solicitud/pago local antes de pedir la devolución.
-- Se persiste una operación de reembolso antes de llamar al proveedor. La clave idempotente estable se reutiliza ante timeout/reintento; una operación aprobada es terminal.
-- AR usa exclusivamente el broker MLA firmado y validado como cuenta AR/MLA. BR usa la cuenta MLB configurada para BR.
-- El pago local pasa a `refunded` solo después de respuesta del proveedor confirmada y reconciliación. El trigger existente revierte la comisión asociada. No se genera liquidación ni se altera un honorario ya pagado.
-- Un fallo/timeout no se interpreta como rechazo definitivo ni habilita un segundo cobro/devolución; la fila queda reintentable con la misma clave.
+Una devolución por cancelación solo puede iniciarse si la solicitud está en \`cancelled\` o \`expired\` y nunca tuvo médico asignado ni llamada (\`assigned_doctor_id\`, \`call_id\`, \`call_started_at\` deben ser NULL).
 
-## Límites
+La regla se aplica en tres puntos:
+1. API de cancelación del paciente: filtros atómicos también exigen que no exista asignación/llamada.
+2. Servicio financiero: vuelve a leer el estado y aplica \`isPharmacyDispatchRefundEligible\`.
+3. Triggers de revisión administrativa: solo generan aprobación para una transición desde \`searching\`/\`expired\` sin asignación/llamada; el pago tardío también se excluye si ya hubo médico o llamada.
 
-- La tabla `pharmacy_dispatch_refunds` registra operación e idempotencia; no es por sí sola comprobante de dinero devuelto.
-- Se admite una operación de reembolso total por pago. No se implementa reembolso parcial solicitado por importe arbitrario.
-- Las decisiones administrativas existentes de solicitud pagada vencida (`expired_paid_dispatch`) usan el mismo servicio central.
-- El Día 7 conserva conciliación PSP/ledger completa como tarea separada.
-- No se aplicó migración remota ni se modificaron switches, secretos, deployments o cuentas de proveedor.
+Una transición automática de \`in_call\` a \`cancelled\` no se convierte en una devolución elegible.
 
-## Pruebas
+## Evidencia PSP y ejecución
 
-JF-076: cancelada + pago aprobado → reembolso confirmado y pago local refunded.  
-JF-077: solicitud expirada + pago aprobado → misma operación idempotente.  
-JF-078: dos solicitudes concurrentes/reintento → una fila por pago y misma clave.  
-JF-079: timeout tras aceptación del PSP → reintento reutiliza clave; no duplica refund.  
-JF-080: pago pending/rejected/manual → no llamar al endpoint de refund.  
-JF-081: país/moneda/importe/referencia/metadata discordantes → no llamar al PSP.  
-JF-082: solicitud matched/in_call/completed → revisión humana, sin refund automático.  
-JF-083: respuesta pending/failed → no marcar pago refunded ni cerrar conciliación.  
-JF-084: proveedor confirma refund → trigger revierte comisión elegible/pagada una sola vez.  
-JF-085: AR usa broker MLA; BR usa MLB; ninguna credencial cruza de país.
+- Solo pagos Mercado Pago con ID numérico y consulta directa al proveedor. Se validan país/cuenta, moneda, importe, \`external_reference\`, \`metadata.dispatch_id\` y tipo de pago.
+- Pagos manuales/override no usan este carril.
+- La operación de reembolso se persiste antes de llamar al PSP.
+- Cada intento queda en \`pharmacy_dispatch_refund_attempts\`, con número y clave idempotente propia. Un timeout o estado pendiente conserva la misma clave; solo rechazo/fallo terminal documentado habilita un nuevo intento con otra clave.
+- La aceptación HTTP del POST no marca un pago como devuelto: se exige una consulta posterior al pago. \`approved\` en la tabla de reembolso representa devolución total verificada; \`pending\` representa aceptación todavía no conciliada.
+- \`partially_refunded\`, \`refunded\` y \`charged_back\` son estados distintos. Un contracargo no llama al endpoint de refund. Si el PSP ya informó devolución parcial, el servicio conserva ese estado y no repite automáticamente el mismo importe; requiere resolución administrativa del remanente.
+- AR utiliza el broker MLA firmado; BR usa la cuenta MLB. No se cruzan credenciales.
 
-**Aceptación pendiente:** Migration Replay, tests API/SQL, CI, revisión de código y merge. No habilita GO comercial.
+## Restricciones y límites
+
+- Una cancelación de consulta no equivale a devolver el dinero.
+- Una solicitud asignada o con llamada creada/iniciada no es elegible para devolución por este flujo, incluso si el status cambió posteriormente a \`cancelled\`.
+- Una operación de refund por pago; no hay importe arbitrario enviado por el paciente.
+- Un rechazo definitivo habilita nuevo intento numerado; timeout, red o estado pendiente nunca generan una clave nueva.
+- El libro de Día 5 registra la evidencia financiera; no prueba liquidación bancaria.
+- No hay sandbox MLA/MLB ejecutado, reembolso real, migración remota ni despliegue. Día 7 conserva conciliación bancaria/PSP y liquidaciones.
+
+## Pruebas incorporadas
+
+- Contrato SQL: RLS, claves únicas, trigger de inmutabilidad, trigger de cancelación solo preasignación y tabla de intentos.
+- Unit tests de elegibilidad: permite solo cancelada/expirada sin asignación ni llamada; rechaza asignada, llamada creada o iniciada.
+- Migration Replay añade \`pharmacy_dispatch_refunds_idempotency.sql\` después de los contratos de D3, D4 y D5.
+- No existe evidencia de ejecución del replay/CI sobre el HEAD final todavía.
+
+**Estado:** código preparado en rama; pendiente de replay local, CI, revisión humana y lectura real de proveedor en TEST MLA/MLB. No habilita GO comercial.
