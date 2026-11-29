@@ -1,5 +1,11 @@
 BEGIN;
 
+-- Set legacy full-refund evidence before installing the ledger trigger;
+-- this does not fire the commission trigger (which is UPDATE OF status only).
+UPDATE public.pharmacy_dispatch_payments
+   SET provider_amount_refunded_minor=amount_minor
+ WHERE status='refunded' AND provider_amount_refunded_minor=0;
+
 CREATE OR REPLACE FUNCTION app_private.sync_pharmacy_payment_financial_ledger()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $function$
@@ -164,14 +170,43 @@ FOR EACH ROW EXECUTE FUNCTION app_private.sync_pharmacy_partner_commission_ledge
 DO $backfill$
 DECLARE r record;
 BEGIN
-  UPDATE public.pharmacy_dispatch_payments
-     SET provider_amount_refunded_minor=amount_minor
-   WHERE status='refunded' AND provider_amount_refunded_minor=0;
-  UPDATE public.pharmacy_dispatch_payments
-     SET provider_chargeback_minor=amount_minor
-   WHERE status='charged_back' AND provider_chargeback_minor=0;
-  UPDATE public.pharmacy_dispatch_payments SET status=status
-   WHERE status IN ('approved','partially_refunded','refunded','charged_back');
+  FOR r IN
+    SELECT id,dispatch_request_id,amount_minor,currency,provider_payment_id,status,
+           provider_amount_refunded_minor,provider_chargeback_minor,provider_fee_minor
+    FROM public.pharmacy_dispatch_payments
+    WHERE status IN ('approved','partially_refunded','refunded','charged_back')
+  LOOP
+    PERFORM app_private.post_pharmacy_dispatch_financial_event(
+      'pharmacy-payment:'||r.id::text||':captured','payment_captured',
+      r.dispatch_request_id,r.id,r.currency,r.amount_minor,
+      'mercadopago_receivable','consultation_revenue',r.provider_payment_id,
+      jsonb_build_object('backfill',true)
+    );
+    IF r.provider_amount_refunded_minor>0 THEN
+      PERFORM app_private.post_pharmacy_dispatch_financial_event(
+        'pharmacy-payment:'||r.id::text||':refund:backfill',
+        'payment_refunded',r.dispatch_request_id,r.id,r.currency,
+        r.provider_amount_refunded_minor,'contra_revenue','mercadopago_receivable',
+        r.provider_payment_id,jsonb_build_object('backfill',true)
+      );
+    END IF;
+    IF r.provider_chargeback_minor>0 THEN
+      PERFORM app_private.post_pharmacy_dispatch_financial_event(
+        'pharmacy-payment:'||r.id::text||':chargeback:backfill',
+        'payment_chargeback',r.dispatch_request_id,r.id,r.currency,
+        r.provider_chargeback_minor,'chargeback_loss','mercadopago_receivable',
+        r.provider_payment_id,jsonb_build_object('backfill',true)
+      );
+    END IF;
+    IF r.provider_fee_minor>0 THEN
+      PERFORM app_private.post_pharmacy_dispatch_financial_event(
+        'pharmacy-payment:'||r.id::text||':psp-fee:backfill',
+        'psp_fee',r.dispatch_request_id,r.id,r.currency,r.provider_fee_minor,
+        'psp_fee_expense','mercadopago_receivable',r.provider_payment_id,
+        jsonb_build_object('backfill',true)
+      );
+    END IF;
+  END LOOP;
 
   FOR r IN
     SELECT id,dispatch_request_id,gross_amount,currency,doctor_id,status
