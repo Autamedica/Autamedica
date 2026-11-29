@@ -51,7 +51,9 @@ BEGIN
     RAISE EXCEPTION 'Queue wake-up must remain duty-event driven; presence eligibility belongs in matcher';
   END IF;
 
-  IF position('last_heartbeat_at' IN v_atomic_claim) > 0
+  IF position('last_heartbeat_at >' IN v_atomic_claim) > 0
+     OR position('last_heartbeat_at<' IN v_atomic_claim) > 0
+     OR position('interval ''90 seconds''' IN v_atomic_claim) > 0
      OR position('fcm_token' IN v_atomic_claim) > 0
      OR position('is_on_duty' IN v_atomic_claim) = 0
      OR position('is_doctor_dispatch_approved' IN v_atomic_claim) = 0
