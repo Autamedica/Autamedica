@@ -33,8 +33,8 @@ export const prerender = false;
       if (typeof saved.referralCode === 'string' && /^[A-Z0-9_-]{3,32}$/.test(saved.referralCode)) {
         params.set('ref', saved.referralCode);
       }
-      if (typeof saved.qrSourceCode === 'string' && /^[A-Z0-9_-]{3,64}$/.test(saved.qrSourceCode)) {
-        params.set('qr_source', saved.qrSourceCode);
+      if (typeof saved.qrToken === 'string' && /^[0-9a-f]{64}$/i.test(saved.qrToken)) {
+        params.set('qr', saved.qrToken);
       }
 
       const destination = params.size
