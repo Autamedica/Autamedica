@@ -78,7 +78,7 @@ export async function reconcilePharmacyProviderPayment(
 
   const { data: row, error } = await (admin as any)
     .from('pharmacy_dispatch_payments')
-    .select('id,dispatch_request_id,provider_payment_id,amount_minor,currency,status,provider,provider_amount_refunded_minor,provider_chargeback_minor,provider_fee_minor')
+    .select('id,dispatch_request_id,provider_payment_id,amount_minor,currency,status,provider,paid_at,provider_amount_refunded_minor,provider_chargeback_minor,provider_fee_minor')
     .eq('dispatch_request_id', dispatchId)
     .maybeSingle()
   if (error) throw error
@@ -112,7 +112,7 @@ export async function reconcilePharmacyProviderPayment(
       provider_chargeback_minor: Math.max(Number(row.provider_chargeback_minor ?? 0), chargebackMinor),
       ...(feeMinor === null ? {} : { provider_fee_minor: feeMinor }),
       paid_at: ['approved', 'partially_refunded', 'refunded', 'charged_back'].includes(next)
-        ? payment.date_approved ?? null : null,
+        ? payment.date_approved ?? row.paid_at ?? null : null,
       updated_at: new Date().toISOString(),
     })
     .eq('id', row.id)
