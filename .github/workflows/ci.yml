@@ -16,7 +16,9 @@ on:
       - 'pnpm-workspace.yaml'
       - 'turbo.json'
   push:
-    branches: [main]
+    branches:
+      - main
+      - fix/dispatch-heartbeat-required-20261117
     paths:
       - 'apps/**'
       - 'packages/**'

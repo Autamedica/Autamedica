@@ -8,6 +8,14 @@ on:
       - 'supabase/tests/**'
       - 'supabase/config.toml'
       - '.github/workflows/migration-replay-audit.yml'
+  push:
+    branches:
+      - fix/dispatch-heartbeat-required-20261117
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - 'supabase/config.toml'
+      - '.github/workflows/migration-replay-audit.yml'
   workflow_dispatch:
 
 concurrency:
