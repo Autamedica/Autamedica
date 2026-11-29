@@ -516,8 +516,7 @@ BEGIN
     IF v_existing_allocation.allocated_amount_minor IS DISTINCT FROM p_allocated_amount_minor
        OR v_existing_allocation.expected_amount_minor IS DISTINCT FROM v_expected
        OR v_existing_allocation.care_country IS DISTINCT FROM v_batch.care_country
-       OR v_existing_allocation.currency IS DISTINCT FROM v_batch.currency
-       OR v_existing_allocation.identity_verified IS DISTINCT FROM v_valid THEN
+       OR v_existing_allocation.currency IS DISTINCT FROM v_batch.currency THEN
       RAISE EXCEPTION 'reconciliation_allocation_reused_with_different_payload'
         USING ERRCODE = '23505';
     END IF;
