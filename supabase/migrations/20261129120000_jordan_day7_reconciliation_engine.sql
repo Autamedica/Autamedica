@@ -141,6 +141,12 @@ CREATE TRIGGER trg_jordan_reconciliation_allocations_immutable
 BEFORE UPDATE OR DELETE ON public.jordan_reconciliation_allocations
 FOR EACH ROW EXECUTE FUNCTION app_private.reject_jordan_reconciliation_mutation();
 
+DROP TRIGGER IF EXISTS trg_jordan_reconciliation_source_verifications_immutable
+  ON public.jordan_reconciliation_source_verifications;
+CREATE TRIGGER trg_jordan_reconciliation_source_verifications_immutable
+BEFORE UPDATE OR DELETE ON public.jordan_reconciliation_source_verifications
+FOR EACH ROW EXECUTE FUNCTION app_private.reject_jordan_reconciliation_mutation();
+
 CREATE OR REPLACE FUNCTION public.create_jordan_reconciliation_batch(
   p_care_country text,
   p_source_kind text,
