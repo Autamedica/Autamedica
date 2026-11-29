@@ -125,16 +125,16 @@ def main() -> int:
         # Create queued AR and BR requests before a physician becomes reachable.
         psql(f"""
           INSERT INTO public.pharmacy_dispatch_requests(
-            id,patient_dni,patient_phone,patient_name,tier_requested,
+            id,patient_dni,patient_cpf,patient_phone,patient_name,tier_requested,
             care_country,cloudflare_room_id,status
           ) VALUES
-            ('{request_a}','CI-D3-A','0000000001','Day3 synthetic A','general',
+            ('{request_a}','CI-D3-A',NULL,'0000000001','Day3 synthetic A','general',
              'AR','{rooms[request_a]}','searching'),
-            ('{request_b}','CI-D3-B','0000000002','Day3 synthetic B','general',
+            ('{request_b}','CI-D3-B',NULL,'0000000002','Day3 synthetic B','general',
              'AR','{rooms[request_b]}','searching'),
-            ('{request_busy}','CI-D3-C','0000000003','Day3 synthetic busy','general',
+            ('{request_busy}','CI-D3-C',NULL,'0000000003','Day3 synthetic busy','general',
              'AR','{rooms[request_busy]}','searching'),
-            ('{request_br}',NULL,'0000000004','Day3 synthetic BR','general',
+            ('{request_br}',NULL,'00000000000','0000000004','Day3 synthetic BR','general',
              'BR','{rooms[request_br]}','searching');
         """)
 
