@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main]
+    branches: [main, feat/jordan-day-4-acrylic-qr-capacity-2026-11-28]
     paths:
       - 'apps/**'
       - 'packages/**'
