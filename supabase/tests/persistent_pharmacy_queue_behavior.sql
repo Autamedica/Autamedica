@@ -11,6 +11,7 @@ SET search_path TO '' AS $mock_push$ SELECT 1::bigint $mock_push$;
 DO $test$
 DECLARE
   v_ar uuid;
+  v_ar_next uuid;
   v_br uuid;
   v_doctor uuid := gen_random_uuid();
   v_doctor_user uuid := gen_random_uuid();
@@ -31,6 +32,13 @@ BEGIN
   VALUES ('00000000000','0000000000','Synthetic BR','general',
       'BR','ci-queue-br-'||gen_random_uuid()::text,'searching')
   RETURNING id INTO v_br;
+
+  INSERT INTO public.pharmacy_dispatch_requests(
+      patient_dni,patient_phone,patient_name,tier_requested,
+      care_country,cloudflare_room_id,status)
+  VALUES ('CI-AR-NEXT','0000000001','Synthetic AR Next','general',
+      'AR','ci-queue-ar-next-'||gen_random_uuid()::text,'searching')
+  RETURNING id INTO v_ar_next;
 
   IF (SELECT status::text FROM public.pharmacy_dispatch_requests WHERE id=v_ar) <> 'searching'
      OR (SELECT status::text FROM public.pharmacy_dispatch_requests WHERE id=v_br) <> 'searching'
@@ -117,20 +125,17 @@ BEGIN
     RAISE EXCEPTION 'Doctor without a presence signal received an offer';
   END IF;
 
-  -- FCM-only signal: a registered, non-empty destination qualifies even when
-  -- the telemetry heartbeat is stale. This does not prove Firebase delivery.
+  -- FCM-only signal: registering a destination must automatically wake the
+  -- oldest request in the physician's own country. No explicit matcher RPC from
+  -- the test/client is allowed to substitute for the profile trigger.
   UPDATE public.profiles
-  SET fcm_token='synthetic-dispatch-fcm-token'
+  SET fcm_token='synthetic-dispatch-fcm-token', device_platform='android'
   WHERE user_id=v_doctor_user;
 
   IF NOT app_private.has_doctor_dispatch_presence(v_doctor) THEN
     RAISE EXCEPTION 'Registered FCM destination did not satisfy the shared presence predicate';
   END IF;
 
-  -- The current queue wake-up trigger watches duty-status changes, not
-  -- profiles.fcm_token; explicitly invoke the matcher to exercise the now
-  -- eligible candidate. A profile-token wake-up remains a follow-up item.
-  SELECT public.match_dispatch_doctors(v_ar) INTO v_result;
   IF NOT EXISTS (
        SELECT 1 FROM public.dispatch_offers o
        WHERE o.dispatch_request_id=v_ar AND o.doctor_id=v_doctor
@@ -138,17 +143,63 @@ BEGIN
      )
      OR EXISTS (
        SELECT 1 FROM public.dispatch_offers o
+       WHERE o.dispatch_request_id IN (v_br,v_ar_next)
+     )
+  THEN
+    RAISE EXCEPTION 'FCM registration did not automatically wake only the oldest AR request';
+  END IF;
+
+  -- Re-saving the same token must not generate another offer or notification.
+  UPDATE public.profiles
+  SET fcm_token='synthetic-dispatch-fcm-token'
+  WHERE user_id=v_doctor_user;
+  IF (
+    SELECT count(*) FROM public.dispatch_offers
+    WHERE doctor_id=v_doctor AND status='pending' AND expires_at>NOW()
+  ) <> 1 THEN
+    RAISE EXCEPTION 'Unchanged FCM token caused a duplicate pending offer';
+  END IF;
+
+  -- Simulate that the first request/offer has reached its independent 30-second
+  -- expiry. A real token rotation must then wake the next AR request.
+  UPDATE public.dispatch_offers
+  SET status='expired'
+  WHERE dispatch_request_id=v_ar AND doctor_id=v_doctor AND status='pending';
+  UPDATE public.pharmacy_dispatch_requests
+  SET status='expired'
+  WHERE id=v_ar AND status='searching';
+
+  UPDATE public.profiles
+  SET fcm_token='synthetic-dispatch-fcm-token-rotated'
+  WHERE user_id=v_doctor_user;
+
+  IF NOT EXISTS (
+       SELECT 1 FROM public.dispatch_offers o
+       WHERE o.dispatch_request_id=v_ar_next AND o.doctor_id=v_doctor
+         AND o.status='pending' AND o.expires_at>NOW()
+     )
+     OR EXISTS (
+       SELECT 1 FROM public.dispatch_offers o
        WHERE o.dispatch_request_id=v_br
      )
   THEN
-    RAISE EXCEPTION 'FCM-only eligible doctor did not receive only the AR offer: %',v_result;
+    RAISE EXCEPTION 'FCM token rotation did not wake the next same-country request';
   END IF;
 
-  -- Removing the FCM destination and keeping a stale heartbeat excludes the
-  -- doctor from new matching; it must not revoke an already-issued live offer.
-  UPDATE public.profiles SET fcm_token=NULL WHERE user_id=v_doctor_user;
+  -- Clearing the destination never wakes a queue or revokes an already-issued
+  -- live offer; it only removes the future FCM presence signal.
+  UPDATE public.profiles
+  SET fcm_token=NULL, device_platform=NULL
+  WHERE user_id=v_doctor_user;
   IF app_private.has_doctor_dispatch_presence(v_doctor) THEN
     RAISE EXCEPTION 'Doctor without heartbeat or FCM destination remained eligible';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.dispatch_offers
+    WHERE dispatch_request_id=v_ar_next AND doctor_id=v_doctor
+      AND status='pending' AND expires_at>NOW()
+  ) THEN
+    RAISE EXCEPTION 'Clearing FCM revoked an already-issued live offer';
   END IF;
 
   -- Recovery hashes are strictly server-only, and must be revoked when the
@@ -173,18 +224,18 @@ BEGIN
   -- A valid, doctor-specific offer is claimable without a second heartbeat/FCM
   -- check; claim revalidates duty, clinical approval, country, tier and busy-state.
   PERFORM set_config('request.jwt.claim.role','service_role',true);
-  SELECT public.claim_pharmacy_request_tier(v_doctor,v_ar) INTO v_result;
+  SELECT public.claim_pharmacy_request_tier(v_doctor,v_ar_next) INTO v_result;
   IF COALESCE(v_result->>'success','false') <> 'true'
-    OR (SELECT status::text FROM public.pharmacy_dispatch_requests WHERE id=v_ar) <> 'matched'
-    OR (SELECT assigned_doctor_id FROM public.pharmacy_dispatch_requests WHERE id=v_ar) <> v_doctor
+    OR (SELECT status::text FROM public.pharmacy_dispatch_requests WHERE id=v_ar_next) <> 'matched'
+    OR (SELECT assigned_doctor_id FROM public.pharmacy_dispatch_requests WHERE id=v_ar_next) <> v_doctor
   THEN
-    RAISE EXCEPTION 'AR offer acceptance failed: %',v_result;
+    RAISE EXCEPTION 'AR offer acceptance failed after FCM signal removal: %',v_result;
   END IF;
 
   UPDATE public.pharmacy_dispatch_requests SET status='in_call'
-  WHERE id=v_ar AND status='matched';
+  WHERE id=v_ar_next AND status='matched';
 
-  IF (SELECT status::text FROM public.pharmacy_dispatch_requests WHERE id=v_ar) <> 'in_call' THEN
+  IF (SELECT status::text FROM public.pharmacy_dispatch_requests WHERE id=v_ar_next) <> 'in_call' THEN
     RAISE EXCEPTION 'Accepted AR patient did not become video-joinable';
   END IF;
 END;
