@@ -129,7 +129,9 @@ BEGIN
   UPDATE public.commercial_referral_commissions
   SET status='paid', payment_reference='CI-TRANSFER-REF', paid_at=now()
   WHERE dispatch_request_id=dispatch_first AND status='eligible';
-  UPDATE public.pharmacy_dispatch_payments SET status='refunded',paid_at=NULL WHERE id=payment_first;
+  UPDATE public.pharmacy_dispatch_payments
+  SET status='refunded',paid_at=NULL,provider_amount_refunded_minor=7900
+  WHERE id=payment_first;
   IF (SELECT status FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_first)<>'reversed'
   THEN RAISE EXCEPTION 'refund failed to reverse commission'; END IF;
 
@@ -139,7 +141,7 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS err=MESSAGE_TEXT;
     IF err='refunded payment was reopened' THEN RAISE; END IF;
-    IF err<>'pharmacy_refunded_payment_terminal' THEN
+    IF err<>'pharmacy_financial_terminal_state' THEN
       RAISE EXCEPTION 'unexpected refund guard: %',err;
     END IF;
   END;
