@@ -8,6 +8,7 @@ import {
   GUEST_QUEUE_RECOVERY_DAYS,
   verifyGuestQueueRecoveryToken,
 } from '@/lib/pharmacy/guest-queue-recovery'
+import { consumeGuestRecoveryRateLimit, guestRecoveryClientIp } from '@/lib/pharmacy/guest-recovery-rate-limit'
 import { logger } from '@autamedica/shared'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -29,6 +30,33 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!secret) return serviceUnavailable('guest_token_not_configured')
 
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
+    // Resume is also an anonymous bearer endpoint. Apply distributed limits
+    // before reading session/request data; dimensions are HMACed server-side.
+    try {
+      const ipLimit = await consumeGuestRecoveryRateLimit(
+        admin, secret, 'ip', guestRecoveryClientIp(request), 30, 600, 900,
+      )
+      if (!ipLimit.allowed) {
+        return new Response(JSON.stringify({ error: 'too_many_requests' }), {
+          status: 429,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store',
+            'Retry-After': String(ipLimit.retryAfterSeconds) },
+        })
+      }
+      const requestLimit = await consumeGuestRecoveryRateLimit(
+        admin, secret, 'request', requestId, 30, 1800, 1800,
+      )
+      const sessionLimit = await consumeGuestRecoveryRateLimit(
+        admin, secret, 'session', recoveryToken, 20, 1800, 1800,
+      )
+      if (!requestLimit.allowed || !sessionLimit.allowed) {
+        return unauthorized('guest_recovery_invalid')
+      }
+    } catch {
+      logger.error('[api/pharmacy/dispatch/resume] rate_limit_unavailable')
+      return serviceUnavailable('guest_recovery_unavailable')
+    }
+
     const { data: session, error: readError } = await admin
       .from('pharmacy_guest_dispatch_sessions')
       .select('request_id,token_sha256,expires_at,revoked_at')
@@ -57,7 +85,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // Legacy completed requests had their credential revoked by the older
     // trigger. Allow a valid unexpired device secret only for completed
     // encounters so patients can still retrieve the signed documents.
-    if (session.revoked_at && !['completed', 'pending_payment', 'expired'].includes(String(activeRequest.status))) {
+    // Historical completed encounters may have been revoked by the old trigger;
+    // retain read access for document delivery only. Expired and pending queues
+    // must honor revocation and cannot use a revoked bearer credential.
+    if (session.revoked_at && activeRequest.status !== 'completed') {
       return unauthorized('guest_recovery_invalid')
     }
 
