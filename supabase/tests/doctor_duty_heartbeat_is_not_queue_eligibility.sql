@@ -11,6 +11,7 @@ DECLARE
   v_matcher text := lower(pg_get_functiondef('app_private.match_dispatch_doctors_without_switch(uuid)'::regprocedure));
   v_trigger text := lower(pg_get_functiondef('app_private.dispatch_waiting_patient_on_doctor_presence()'::regprocedure));
   v_claim text := lower(pg_get_functiondef('public.claim_pharmacy_request_tier(uuid,uuid)'::regprocedure));
+  v_atomic_claim text := lower(pg_get_functiondef('app_private.claim_pharmacy_dispatch_offer_atomic(uuid,uuid,uuid)'::regprocedure));
   v_activation text := lower(pg_get_functiondef('public.activate_paid_pharmacy_dispatch()'::regprocedure));
   v_expiry text := lower(pg_get_functiondef('public.expire_stale_dispatch_requests()'::regprocedure));
   v_cancel text := lower(pg_get_functiondef('public.cancel_my_pharmacy_dispatch_request(uuid)'::regprocedure));
@@ -50,16 +51,20 @@ BEGIN
     RAISE EXCEPTION 'Queue wake-up must remain duty-event driven; presence eligibility belongs in matcher';
   END IF;
 
-  IF position('last_heartbeat_at' IN v_claim) > 0
-     OR position('fcm_token' IN v_claim) > 0
-     OR position('is_on_duty' IN v_claim) = 0
-     OR position('is_doctor_dispatch_approved' IN v_claim) = 0
-     OR position('care_country' IN v_claim) = 0
-     OR position('license_number' IN v_claim) = 0
-     OR position('valid_offer_required' IN v_claim) = 0
-     OR position('current_active_request_id' IN v_claim) = 0
-     OR position('active_tiers' IN v_claim) = 0 THEN
-    RAISE EXCEPTION 'Claim must validate its active offer and clinical/duty/country/tier/busy guards without rechecking presence';
+  IF position('last_heartbeat_at' IN v_atomic_claim) > 0
+     OR position('fcm_token' IN v_atomic_claim) > 0
+     OR position('is_on_duty' IN v_atomic_claim) = 0
+     OR position('is_doctor_dispatch_approved' IN v_atomic_claim) = 0
+     OR position('care_country' IN v_atomic_claim) = 0
+     OR position('license_number' IN v_atomic_claim) = 0
+     OR position('valid_offer_required' IN v_atomic_claim) = 0
+     OR position('current_active_request_id' IN v_atomic_claim) = 0
+     OR position('active_tiers' IN v_atomic_claim) = 0 THEN
+    RAISE EXCEPTION 'Atomic claim must validate its active offer and clinical/duty/country/tier/busy guards without rechecking presence';
+  END IF;
+
+  IF position('claim_pharmacy_dispatch_offer_atomic' IN v_claim) = 0 THEN
+    RAISE EXCEPTION 'Public claim RPC must delegate to the atomic claim implementation';
   END IF;
 
   IF position('last_heartbeat_at' IN v_active) > 0 THEN
