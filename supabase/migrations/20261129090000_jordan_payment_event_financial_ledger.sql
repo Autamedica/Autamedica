@@ -334,7 +334,7 @@ BEGIN
     IF NEW.provider IS DISTINCT FROM 'mercadopago'
        OR NEW.currency IS DISTINCT FROM 'BRL'
        OR NEW.provider_payment_id IS NULL
-       OR NEW.provider_payment_id !~ '^[0-9]{1,20}$'
+       OR (NEW.provider_payment_id ~ '[^0-9]' OR length(NEW.provider_payment_id) NOT BETWEEN 1 AND 20)
        OR NEW.paid_at IS NULL
        OR NEW.provider_verified_at IS NULL
        OR NEW.provider_seller_id IS NULL THEN
@@ -538,7 +538,7 @@ BEGIN
     v_review_reason := COALESCE(v_review_reason, 'payment_amount_or_currency_mismatch');
   END IF;
 
-  IF p_provider_payment_id IS NULL OR p_provider_payment_id !~ '^[0-9]{1,20}$' THEN
+  IF p_provider_payment_id IS NULL OR (p_provider_payment_id ~ '[^0-9]' OR length(p_provider_payment_id) NOT BETWEEN 1 AND 20) THEN
     v_review_reason := COALESCE(v_review_reason, 'provider_payment_id_invalid');
   END IF;
 
@@ -985,7 +985,7 @@ BEGIN
   IF v_payment.status IS DISTINCT FROM 'approved'
      OR v_payment.provider IS DISTINCT FROM 'mercadopago'
      OR v_payment.provider_payment_id IS NULL
-     OR v_payment.provider_payment_id !~ '^[0-9]{1,20}$'
+     OR (v_payment.provider_payment_id ~ '[^0-9]' OR length(v_payment.provider_payment_id) NOT BETWEEN 1 AND 20)
      OR v_payment.provider_verified_at IS NULL
      OR v_payment.provider_seller_id IS NULL
      OR v_payment.review_required IS TRUE
@@ -1174,7 +1174,7 @@ BEGIN
   IF NOT FOUND OR v_payment.status IS DISTINCT FROM 'approved'
      OR v_payment.provider IS DISTINCT FROM 'mercadopago'
      OR v_payment.provider_payment_id IS NULL
-     OR v_payment.provider_payment_id !~ '^[0-9]{1,20}$'
+     OR (v_payment.provider_payment_id ~ '[^0-9]' OR length(v_payment.provider_payment_id) NOT BETWEEN 1 AND 20)
      OR v_payment.provider_verified_at IS NULL
      OR v_payment.provider_seller_id IS NULL
      OR v_payment.review_required IS TRUE
@@ -1313,7 +1313,7 @@ BEGIN
   IF NEW.status <> 'approved' OR NEW.review_required IS TRUE
      OR (TG_OP = 'UPDATE' AND OLD.status = NEW.status) THEN RETURN NEW; END IF;
   IF NEW.provider <> 'mercadopago' OR NEW.currency <> 'BRL'
-     OR NEW.provider_payment_id IS NULL OR NEW.provider_payment_id !~ '^[0-9]{1,20}$'
+     OR NEW.provider_payment_id IS NULL OR (NEW.provider_payment_id ~ '[^0-9]' OR length(NEW.provider_payment_id) NOT BETWEEN 1 AND 20)
      OR NEW.paid_at IS NULL OR NEW.provider_verified_at IS NULL OR NEW.provider_seller_id IS NULL THEN
     RETURN NEW;
   END IF;
@@ -1356,7 +1356,7 @@ BEGIN
         AND pay.status = 'approved'
         AND pay.review_required IS FALSE
         AND pay.provider = 'mercadopago'
-        AND pay.provider_payment_id ~ '^[0-9]{1,20}$'
+        AND (pay.provider_payment_id !~ '[^0-9]' AND length(pay.provider_payment_id) BETWEEN 1 AND 20)
         AND pay.paid_at IS NOT NULL
         AND pay.currency = pricing.currency
         AND pay.amount_minor = pricing.consultation_price_minor
