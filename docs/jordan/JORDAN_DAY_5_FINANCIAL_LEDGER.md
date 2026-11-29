@@ -18,7 +18,7 @@ La migración \`20261129090000_jordan_financial_ledger_and_composite_referral_ke
 - Cobro verificado: débito a cuenta por cobrar del PSP y crédito a ingreso de consulta.
 - Honorario médico: costo y obligación al crearse el earning; salida de obligación cuando el sistema registra el pago.
 - Comisión de canal: gasto y obligación al quedar elegible; pago o reversión como eventos separados.
-- Reembolso, contracargo y tarifa PSP como categorías independientes.
+- Reembolso y tarifa PSP como categorías independientes. El estado `charged_back` se conserva separado, pero el importe disputado no se infiere del estado del pago: requiere lectura del caso `/v1/chargebacks/{case_id}` y su `amount` antes de crear el asiento monetario.
 - Importes en unidades menores (centavos/centavos de ARS). Solo se registra tarifa del PSP cuando viene informada por evidencia del proveedor; no se estima.
 
 Cada evento crea dos asientos por igual importe y moneda. La tabla financiera es privada para clientes; los roles cliente no reciben SELECT ni escritura. El evento del libro no demuestra liquidación bancaria: la conciliación de caja/beneficiario sigue requiriendo referencia y readback del proveedor o banco.
