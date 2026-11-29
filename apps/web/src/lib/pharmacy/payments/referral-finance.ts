@@ -102,8 +102,12 @@ export async function reconcilePharmacyProviderPayment(
   // A charged_back status identifies a dispute, not its disputed amount.
   // Preserve only a separately verified /v1/chargebacks/{case_id} amount.
   const chargebackMinor = Number(row.provider_chargeback_minor ?? 0)
-  const feeMinor = Array.isArray(payment.fee_details)
-    ? payment.fee_details.reduce((sum, fee) => sum + Math.max(0, Math.round((fee.amount ?? 0) * 100)), 0)
+  const feeDetails = Array.isArray(payment.fee_details) ? payment.fee_details : []
+  const hasFeeEvidence = feeDetails.some(fee => typeof fee.amount === 'number' &&
+    Number.isFinite(fee.amount) && fee.amount >= 0)
+  const feeMinor = hasFeeEvidence
+    ? feeDetails.reduce((sum, fee) => sum + (typeof fee.amount === 'number' &&
+        Number.isFinite(fee.amount) && fee.amount >= 0 ? Math.round(fee.amount * 100) : 0), 0)
     : null
   const { error: updateError } = await (admin as any).from('pharmacy_dispatch_payments')
     .update({
@@ -111,7 +115,8 @@ export async function reconcilePharmacyProviderPayment(
       provider_payment_id: String(payment.id),
       provider_amount_refunded_minor: Math.max(Number(row.provider_amount_refunded_minor ?? 0), refundedMinor),
       provider_chargeback_minor: Math.max(Number(row.provider_chargeback_minor ?? 0), chargebackMinor),
-      ...(feeMinor === null ? {} : { provider_fee_minor: feeMinor }),
+      ...(feeMinor === null || row.provider_fee_minor != null
+        ? {} : { provider_fee_minor: feeMinor }),
       paid_at: ['approved', 'partially_refunded', 'refunded', 'charged_back'].includes(next)
         ? payment.date_approved ?? row.paid_at ?? null : null,
       updated_at: new Date().toISOString(),
