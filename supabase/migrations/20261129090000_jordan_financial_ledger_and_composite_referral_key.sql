@@ -85,7 +85,7 @@ REVOKE ALL ON FUNCTION app_private.normalize_pharmacy_dispatch_document(text,tex
   FROM PUBLIC,anon,authenticated;
 
 CREATE OR REPLACE FUNCTION public.sync_pharmacy_referral_commission()
-RETURNS trigger LANGUAGE plpgsql
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET search_path='pg_catalog','public','app_private'
 AS $function$
 DECLARE
@@ -122,8 +122,10 @@ BEGIN
        OR NEW.paid_at IS NULL OR v_commission_minor<=0
        OR NOT (
          (NEW.provider='mercadopago' AND NEW.provider_payment_id ~ '^[0-9]{1,20}$')
-         OR (left(COALESCE(NEW.provider_payment_id,''),16)='MANUAL_OVERRIDE_'
-             AND NULLIF(NEW.metadata->>'manual_override_by','') IS NOT NULL)
+         OR (NEW.provider='manual'
+             AND left(COALESCE(NEW.provider_payment_id,''),16)='MANUAL_OVERRIDE_'
+             AND NULLIF(NEW.metadata->>'manual_override_by','') IS NOT NULL
+             AND NULLIF(NEW.metadata->>'manual_override_at','') IS NOT NULL)
        ) THEN RETURN NEW; END IF;
 
     v_phone:=app_private.normalize_pharmacy_dispatch_phone(v_country,v_phone);
@@ -173,6 +175,7 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+REVOKE ALL ON FUNCTION public.sync_pharmacy_referral_commission() FROM PUBLIC,anon,authenticated;
 
 CREATE TABLE IF NOT EXISTS public.pharmacy_dispatch_financial_events(
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
