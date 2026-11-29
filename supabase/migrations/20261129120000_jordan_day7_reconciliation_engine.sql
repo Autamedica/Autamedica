@@ -249,7 +249,10 @@ BEGIN
        OR v_existing.currency IS DISTINCT FROM p_currency
        OR v_existing.movement_type IS DISTINCT FROM p_movement_type
        OR v_existing.direction IS DISTINCT FROM p_direction
-       OR v_existing.external_payment_id IS DISTINCT FROM NULLIF(btrim(p_external_payment_id), '') THEN
+       OR v_existing.external_payment_id IS DISTINCT FROM NULLIF(btrim(p_external_payment_id), '')
+       OR v_existing.external_reference IS DISTINCT FROM NULLIF(btrim(p_external_reference), '')
+       OR v_existing.occurred_at IS DISTINCT FROM p_occurred_at
+       OR v_existing.evidence IS DISTINCT FROM p_evidence THEN
       RAISE EXCEPTION 'external_movement_id_reused_with_different_payload' USING ERRCODE = '23505';
     END IF;
     RETURN jsonb_build_object('success', true, 'idempotent', true, 'movement_id', v_existing.id);
@@ -326,6 +329,7 @@ DECLARE
   v_valid boolean := false;
   v_observation text := NULL;
   v_id uuid;
+  v_existing_allocation public.jordan_reconciliation_allocations%ROWTYPE;
   v_payment public.pharmacy_dispatch_payments%ROWTYPE;
   v_request public.pharmacy_dispatch_requests%ROWTYPE;
   v_partner_code text;
@@ -506,11 +510,21 @@ BEGIN
   RETURNING id INTO v_id;
 
   IF v_id IS NULL THEN
-    SELECT id INTO v_id FROM public.jordan_reconciliation_allocations
+    SELECT * INTO v_existing_allocation FROM public.jordan_reconciliation_allocations
     WHERE movement_id = p_movement_id AND local_entity_type = p_local_entity_type
       AND local_entity_id = p_local_entity_id;
+    IF v_existing_allocation.allocated_amount_minor IS DISTINCT FROM p_allocated_amount_minor
+       OR v_existing_allocation.expected_amount_minor IS DISTINCT FROM v_expected
+       OR v_existing_allocation.care_country IS DISTINCT FROM v_batch.care_country
+       OR v_existing_allocation.currency IS DISTINCT FROM v_batch.currency
+       OR v_existing_allocation.identity_verified IS DISTINCT FROM v_valid THEN
+      RAISE EXCEPTION 'reconciliation_allocation_reused_with_different_payload'
+        USING ERRCODE = '23505';
+    END IF;
     RETURN jsonb_build_object('success', true, 'idempotent', true,
-      'allocation_id', v_id, 'identity_verified', v_valid, 'observation_code', v_observation);
+      'allocation_id', v_existing_allocation.id,
+      'identity_verified', v_existing_allocation.identity_verified,
+      'observation_code', v_existing_allocation.observation_code);
   END IF;
 
   RETURN jsonb_build_object('success', true, 'idempotent', false,
