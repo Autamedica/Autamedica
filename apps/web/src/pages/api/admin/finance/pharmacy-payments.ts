@@ -184,14 +184,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
  if(partnerLookupError) return internalError('pharmacy_partner_lookup_failed')
  if(partnerTarget?.code==='JORDAN'){
   if(dispatchTarget?.care_country!=='BR') return badRequest('jordan_commission_requires_brazil')
-  const {data:result,error}=await db.rpc('admin_mark_jordan_commission_paid',{
+  const {data:result,error}=await db.rpc('record_jordan_commission_payout_reference',{
    p_commission_id:commissionId,
    p_payment_reference:paymentReference,
    p_actor_id:auth.user.id,
   })
-  if(error) return internalError('jordan_commission_settlement_failed')
+  if(error) return internalError('jordan_commission_payout_reference_failed')
   if(!result?.success) return badRequest(result?.code??'jordan_commission_settlement_failed')
-  return jsonOk(result)
+  return jsonOk({...result, message:'Transferencia declarada; pendiente de conciliación externa. No equivale a liquidación.'})
  }
  const now = new Date().toISOString()
  const { data, error } = await db.from('commercial_referral_commissions')
