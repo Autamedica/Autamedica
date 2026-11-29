@@ -99,8 +99,9 @@ export async function reconcilePharmacyProviderPayment(
   const refundedMinor = payment.status === 'refunded'
     ? row.amount_minor
     : Math.round((payment.transaction_amount_refunded ?? 0) * 100)
-  const chargebackMinor = payment.status === 'charged_back'
-    ? Math.max(0, row.amount_minor - refundedMinor) : 0
+  // A charged_back status identifies a dispute, not its disputed amount.
+  // Preserve only a separately verified /v1/chargebacks/{case_id} amount.
+  const chargebackMinor = Number(row.provider_chargeback_minor ?? 0)
   const feeMinor = Array.isArray(payment.fee_details)
     ? payment.fee_details.reduce((sum, fee) => sum + Math.max(0, Math.round((fee.amount ?? 0) * 100)), 0)
     : null
