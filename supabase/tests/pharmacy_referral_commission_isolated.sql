@@ -1,5 +1,5 @@
 -- Disposable local Supabase only. No real patients, payments or partner payouts.
--- Proves first Jordan acquisition by normalized Brazilian phone OR CPF.
+-- Proves first Jordan acquisition by normalized country + document + phone composite identity.
 BEGIN;
 DO $guard$
 BEGIN
@@ -18,6 +18,7 @@ DECLARE
   dispatch_ar uuid := '00000000-0000-4000-8000-00000000b105';
   dispatch_ar_repeat uuid := '00000000-0000-4000-8000-00000000b106';
   dispatch_ar_direct uuid := '00000000-0000-4000-8000-00000000b107';
+  dispatch_manual uuid := '00000000-0000-4000-8000-00000000b108';
   payment_first uuid := '00000000-0000-4000-8000-00000000b201';
   payment_phone_repeat uuid := '00000000-0000-4000-8000-00000000b202';
   payment_cpf_repeat uuid := '00000000-0000-4000-8000-00000000b203';
@@ -25,6 +26,7 @@ DECLARE
   payment_ar uuid := '00000000-0000-4000-8000-00000000b205';
   payment_ar_repeat uuid := '00000000-0000-4000-8000-00000000b206';
   payment_ar_direct uuid := '00000000-0000-4000-8000-00000000b207';
+  payment_manual uuid := '00000000-0000-4000-8000-00000000b208';
   err text;
 BEGIN
   SELECT id INTO STRICT partner FROM public.commercial_referral_partners
@@ -46,11 +48,15 @@ BEGIN
     (dispatch_cpf_repeat, '+55 (11) 2222-2222','123.456.789-09','SYNTHETIC ONLY','general',
      'cf-room-referral-test-cpf-repeat','searching','BR',partner),
     (dispatch_direct, '+55 (11) 3333-3333','32165498700','SYNTHETIC ONLY','general',
-     'cf-room-referral-test-direct','searching','BR',NULL);
+     'cf-room-referral-test-direct','searching','BR',NULL),
+    (dispatch_manual, '+55 (11) 4444-4444','98765432100','SYNTHETIC AUDITED MANUAL','general',
+     'cf-room-referral-test-manual','searching','BR',partner);
 
   INSERT INTO public.pharmacy_dispatch_payments
     (id,dispatch_request_id,amount_minor,currency,status)
-  VALUES (payment_first,dispatch_first,7900,'BRL','initializing');
+  VALUES
+    (payment_first,dispatch_first,7900,'BRL','initializing'),
+    (payment_manual,dispatch_manual,7900,'BRL','initializing');
 
   IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_first)
   THEN RAISE EXCEPTION 'unpaid pharmacy request created commission'; END IF;
@@ -72,14 +78,18 @@ BEGIN
   INSERT INTO public.pharmacy_dispatch_payments
     (id,dispatch_request_id,amount_minor,currency,status,provider_payment_id,paid_at)
   VALUES (payment_phone_repeat,dispatch_phone_repeat,7900,'BRL','approved','222222222222',now());
-  IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_phone_repeat)
-  THEN RAISE EXCEPTION 'repeat phone received a Jordan commission'; END IF;
+  IF (SELECT count(*) FROM public.commercial_referral_commissions
+      WHERE dispatch_request_id=dispatch_phone_repeat AND amount_minor=1000
+        AND currency='BRL' AND status='eligible')<>1
+  THEN RAISE EXCEPTION 'phone-only match with a different CPF must remain a distinct first acquisition'; END IF;
 
   INSERT INTO public.pharmacy_dispatch_payments
     (id,dispatch_request_id,amount_minor,currency,status,provider_payment_id,paid_at)
   VALUES (payment_cpf_repeat,dispatch_cpf_repeat,7900,'BRL','approved','333333333333',now());
-  IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_cpf_repeat)
-  THEN RAISE EXCEPTION 'repeat CPF received a Jordan commission'; END IF;
+  IF (SELECT count(*) FROM public.commercial_referral_commissions
+      WHERE dispatch_request_id=dispatch_cpf_repeat AND amount_minor=1000
+        AND currency='BRL' AND status='eligible')<>1
+  THEN RAISE EXCEPTION 'CPF-only match with a different phone must remain a distinct first acquisition'; END IF;
 
   -- Direct BR payment is still R$79 but never creates a Jordan commission.
   INSERT INTO public.pharmacy_dispatch_payments
@@ -88,7 +98,8 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_direct)
   THEN RAISE EXCEPTION 'unattributed consultation was credited to Jordan'; END IF;
 
-  -- A fully audited manual override may replace a previous provider payment ID.
+  -- An audited manual override is set while payment is initializing;
+  -- replacing the PSP identity after approval remains forbidden.
   UPDATE public.pharmacy_dispatch_payments SET
     provider_payment_id='MANUAL_OVERRIDE_00000000-0000-4000-8000-00000000a001',
     metadata=jsonb_build_object(
@@ -97,12 +108,18 @@ BEGIN
       'manual_override_reason','Synthetic payment approval fallback',
       'manual_override_evidence_reference','CI-MANUAL-OVERRIDE-01'
     )
-  WHERE id=payment_first;
+  WHERE id=payment_manual;
+  UPDATE public.pharmacy_dispatch_payments SET status='approved',paid_at=now()
+  WHERE id=payment_manual;
   IF NOT EXISTS (
     SELECT 1 FROM public.pharmacy_dispatch_payments
-    WHERE id=payment_first AND provider_payment_id LIKE 'MANUAL_OVERRIDE_%'
+    WHERE id=payment_manual AND provider_payment_id LIKE 'MANUAL_OVERRIDE_%'
       AND metadata->>'manual_override_by' IS NOT NULL
-  ) THEN RAISE EXCEPTION 'audited MANUAL_OVERRIDE payment identity was rejected'; END IF;
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.commercial_referral_commissions
+    WHERE dispatch_request_id=dispatch_manual AND amount_minor=1000
+      AND currency='BRL' AND status='eligible'
+  ) THEN RAISE EXCEPTION 'audited MANUAL_OVERRIDE was not accepted before approval'; END IF;
 
   -- A repeated webhook cannot duplicate the first commission.
   UPDATE public.pharmacy_dispatch_payments SET status='approved' WHERE id=payment_first;
@@ -112,7 +129,9 @@ BEGIN
   UPDATE public.commercial_referral_commissions
   SET status='paid', payment_reference='CI-TRANSFER-REF', paid_at=now()
   WHERE dispatch_request_id=dispatch_first AND status='eligible';
-  UPDATE public.pharmacy_dispatch_payments SET status='refunded',paid_at=NULL WHERE id=payment_first;
+  UPDATE public.pharmacy_dispatch_payments
+  SET status='refunded',paid_at=NULL,provider_amount_refunded_minor=7900
+  WHERE id=payment_first;
   IF (SELECT status FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_first)<>'reversed'
   THEN RAISE EXCEPTION 'refund failed to reverse commission'; END IF;
 
@@ -122,7 +141,7 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS err=MESSAGE_TEXT;
     IF err='refunded payment was reopened' THEN RAISE; END IF;
-    IF err<>'pharmacy_refunded_payment_terminal' THEN
+    IF err<>'pharmacy_financial_terminal_state' THEN
       RAISE EXCEPTION 'unexpected refund guard: %',err;
     END IF;
   END;
@@ -147,7 +166,7 @@ BEGIN
       AND currency='ARS' AND status='eligible'
   ) THEN RAISE EXCEPTION 'First AR Jordan acquisition did not create exactly one ARS 2.000 commission'; END IF;
 
-  -- A repeat acquisition by the same AR phone receives no second commission.
+  -- Same AR phone with a different DNI is a distinct composite identity and earns its first commission.
   INSERT INTO public.pharmacy_dispatch_requests
     (id,patient_phone,patient_dni,patient_name,tier_requested,
      cloudflare_room_id,status,care_country,referral_partner_id)
@@ -156,8 +175,11 @@ BEGIN
   INSERT INTO public.pharmacy_dispatch_payments
     (id,dispatch_request_id,amount_minor,currency,status,provider_payment_id,paid_at)
   VALUES (payment_ar_repeat,dispatch_ar_repeat,1500000,'ARS','approved','666666666666',now());
-  IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_ar_repeat)
-  THEN RAISE EXCEPTION 'repeat AR phone received a Jordan commission'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.commercial_referral_commissions
+    WHERE dispatch_request_id=dispatch_ar_repeat AND amount_minor=200000
+      AND currency='ARS' AND status='eligible'
+  ) THEN RAISE EXCEPTION 'same AR phone with a different DNI must remain a distinct first acquisition'; END IF;
 
   -- A direct Argentina pharmacy payment never earns a Jordan commission.
   INSERT INTO public.pharmacy_dispatch_requests
@@ -172,4 +194,4 @@ BEGIN
   THEN RAISE EXCEPTION 'unattributed AR consultation was credited to Jordan'; END IF;
 END $test$;
 ROLLBACK;
-SELECT 'PASS: BRL and ARS first-acquisition commissions; duplicates blocked; audited manual override accepted; refunds reverse commission' AS smoke_result;
+SELECT 'PASS: composite identity by country+document+phone; partial-field matches distinct; direct consultations excluded; manual override audited; refunds reverse commission' AS smoke_result;
