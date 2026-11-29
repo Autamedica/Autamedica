@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS public.pharmacy_dispatch_refunds (
   amount_minor integer NOT NULL CHECK (amount_minor > 0),
   currency text NOT NULL CHECK (currency IN ('BRL','ARS')),
   status text NOT NULL DEFAULT 'processing'
-    CHECK (status IN ('processing','pending','approved','rejected','failed')),
+    CHECK (status IN ('processing','pending','approved','rejected','failed','partially_refunded','chargeback')),
   reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 8 AND 500),
   requested_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   provider_status_detail text,
@@ -28,6 +28,31 @@ CREATE TABLE IF NOT EXISTS public.pharmacy_dispatch_refunds (
 
 CREATE INDEX IF NOT EXISTS idx_pharmacy_dispatch_refunds_status
   ON public.pharmacy_dispatch_refunds(status, created_at DESC);
+
+-- A payment may require another explicitly numbered attempt only after a
+-- provider rejection/failure. Each attempt has its own immutable idempotency key.
+CREATE TABLE IF NOT EXISTS public.pharmacy_dispatch_refund_attempts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  refund_id uuid NOT NULL REFERENCES public.pharmacy_dispatch_refunds(id) ON DELETE RESTRICT,
+  attempt_no integer NOT NULL CHECK (attempt_no > 0),
+  idempotency_key text NOT NULL UNIQUE CHECK (length(idempotency_key) BETWEEN 16 AND 96),
+  provider_refund_id text UNIQUE,
+  status text NOT NULL DEFAULT 'processing'
+    CHECK (status IN ('processing','pending','approved','rejected','failed')),
+  provider_status_detail text,
+  provider_response jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  completed_at timestamptz,
+  UNIQUE (refund_id, attempt_no)
+);
+
+ALTER TABLE public.pharmacy_dispatch_refund_attempts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.pharmacy_dispatch_refund_attempts FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.pharmacy_dispatch_refund_attempts TO service_role;
+
+CREATE INDEX IF NOT EXISTS idx_pharmacy_dispatch_refund_attempts_latest
+  ON public.pharmacy_dispatch_refund_attempts(refund_id, attempt_no DESC);
 
 ALTER TABLE public.pharmacy_dispatch_refunds ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.pharmacy_dispatch_refunds FROM PUBLIC, anon, authenticated;
@@ -80,7 +105,10 @@ DECLARE
   v_payment public.pharmacy_dispatch_payments%ROWTYPE;
 BEGIN
   IF NEW.status::text <> 'cancelled'
-     OR OLD.status::text = 'cancelled' THEN
+     OR OLD.status::text NOT IN ('searching','expired')
+     OR NEW.assigned_doctor_id IS NOT NULL
+     OR NEW.call_id IS NOT NULL
+     OR NEW.call_started_at IS NOT NULL THEN
     RETURN NEW;
   END IF;
 
@@ -111,8 +139,8 @@ BEGIN
     (domain, status, proposed_by, summary, risk_reason, impact_scope, payload)
   VALUES
     ('money', 'PENDING_HUMAN_APPROVAL', 'system',
-     'Solicitud pagada cancelada por el paciente',
-     'La solicitud se canceló antes de la asignación; debe resolverse el pago con evidencia del PSP',
+     'Solicitud pagada cancelada antes de la asignación',
+     'Solo se admite cancelación previa a asignación/llamada; debe resolverse el pago con evidencia del PSP',
      'Farmacia Express; revisión administrativa y posible reembolso',
      jsonb_build_object(
        'action_type', 'cancelled_paid_dispatch',
@@ -163,7 +191,10 @@ BEGIN
   SELECT * INTO v_request
   FROM public.pharmacy_dispatch_requests r
   WHERE r.id = NEW.dispatch_request_id
-    AND r.status::text = 'cancelled';
+    AND r.status::text = 'cancelled'
+    AND r.assigned_doctor_id IS NULL
+    AND r.call_id IS NULL
+    AND r.call_started_at IS NULL;
   IF NOT FOUND THEN RETURN NEW; END IF;
 
   INSERT INTO public.admin_approval_decisions
@@ -202,6 +233,8 @@ WHEN (NEW.status = 'approved')
 EXECUTE FUNCTION public.queue_late_paid_cancelled_dispatch_refund_review();
 
 COMMENT ON TABLE public.pharmacy_dispatch_refunds IS
-  'Idempotent provider refund attempts for pharmacy dispatch payments. A local row is not proof of provider refund; approved requires provider evidence.';
+  'Idempotent refund workflow per pharmacy payment. Partial refunds and chargebacks remain distinct from a fully confirmed refund.';
+COMMENT ON TABLE public.pharmacy_dispatch_refund_attempts IS
+  'Immutable-key provider attempts. A new key is created only after a terminal provider rejection/failure.';
 
 COMMIT;
