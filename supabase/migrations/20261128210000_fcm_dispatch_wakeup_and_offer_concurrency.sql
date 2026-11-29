@@ -43,8 +43,9 @@ COMMENT ON INDEX public.dispatch_offers_one_pending_per_doctor_uidx IS
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.dispatch_push_attempts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  offer_id uuid NOT NULL UNIQUE
+  offer_id uuid NOT NULL
     REFERENCES public.dispatch_offers(id) ON DELETE CASCADE,
+  offer_offered_at timestamptz NOT NULL,
   dispatch_request_id uuid NOT NULL
     REFERENCES public.pharmacy_dispatch_requests(id) ON DELETE CASCADE,
   doctor_id uuid NOT NULL REFERENCES public.doctors(id) ON DELETE CASCADE,
@@ -63,9 +64,13 @@ CREATE TABLE IF NOT EXISTS public.dispatch_push_attempts (
   attempted_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   completed_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
-  updated_at timestamptz NOT NULL DEFAULT pg_catalog.now()
+  updated_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
+  CONSTRAINT dispatch_push_attempts_offer_cycle_unique
+    UNIQUE (offer_id, offer_offered_at)
 );
 
+CREATE INDEX IF NOT EXISTS idx_dispatch_push_attempts_offer_time
+  ON public.dispatch_push_attempts(offer_id, offer_offered_at DESC);
 CREATE INDEX IF NOT EXISTS idx_dispatch_push_attempts_request_time
   ON public.dispatch_push_attempts(dispatch_request_id, attempted_at DESC);
 CREATE INDEX IF NOT EXISTS idx_dispatch_push_attempts_status_time
@@ -97,6 +102,7 @@ DECLARE
   v_existing_request_id bigint;
   v_offer_id uuid;
   v_dispatch_request_id uuid;
+  v_offer_offered_at timestamptz;
   v_doctor_id uuid;
   v_country text;
   v_is_dispatch boolean :=
@@ -120,8 +126,8 @@ BEGIN
       RETURN NULL;
     END IF;
 
-    SELECT o.doctor_id, r.care_country
-      INTO v_doctor_id, v_country
+    SELECT o.doctor_id, r.care_country, o.offered_at
+      INTO v_doctor_id, v_country, v_offer_offered_at
     FROM public.dispatch_offers o
     JOIN public.pharmacy_dispatch_requests r
       ON r.id=o.dispatch_request_id
@@ -137,21 +143,23 @@ BEGIN
     END IF;
 
     INSERT INTO public.dispatch_push_attempts(
-      offer_id, dispatch_request_id, doctor_id, user_id, country_code,
+      offer_id, offer_offered_at, dispatch_request_id, doctor_id, user_id, country_code,
       provider_status, attempted_at, updated_at
     ) VALUES (
-      v_offer_id, v_dispatch_request_id, v_doctor_id, p_user_id, v_country,
+      v_offer_id, v_offer_offered_at, v_dispatch_request_id,
+      v_doctor_id, p_user_id, v_country,
       'queued', pg_catalog.now(), pg_catalog.now()
     )
-    ON CONFLICT (offer_id) DO NOTHING
+    ON CONFLICT (offer_id, offer_offered_at) DO NOTHING
     RETURNING id INTO v_attempt_id;
 
     -- A repeated matcher call for the same offer must not send duplicate pushes.
     IF v_attempt_id IS NULL THEN
-      SELECT http_request_id
-        INTO v_existing_request_id
+      SELECT id, http_request_id
+        INTO v_attempt_id, v_existing_request_id
       FROM public.dispatch_push_attempts
-      WHERE offer_id=v_offer_id;
+      WHERE offer_id=v_offer_id
+        AND offer_offered_at=v_offer_offered_at;
       RETURN v_existing_request_id;
     END IF;
   END IF;
@@ -200,7 +208,11 @@ BEGIN
       'userId', p_user_id,
       'title', p_title,
       'body', p_body,
-      'data', COALESCE(p_data, '{}'::jsonb)
+      'data', COALESCE(p_data, '{}'::jsonb) ||
+        CASE WHEN v_attempt_id IS NOT NULL
+          THEN jsonb_build_object('dispatch_push_attempt_id',v_attempt_id::text)
+          ELSE '{}'::jsonb
+        END
     ),
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
