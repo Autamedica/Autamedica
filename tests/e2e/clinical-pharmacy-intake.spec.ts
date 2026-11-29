@@ -114,7 +114,7 @@ test.describe('Pharmacy intake AR/BR clinical country', () => {
       })
     })
 
-    await page.goto('/farmacia/solicitar?careCountry=BR&qr_source=SANTANA_DO_LIVRAMENTO_01')
+    await page.goto('/farmacia/solicitar?careCountry=BR&qr=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
     await waitForPharmacyHydration(page)
     await page.getByRole('textbox', { name: 'CPF' }).fill('11144477735')
     await page.getByLabel('Nome completo').fill('PACIENTE SINTETICO TEST')
@@ -126,7 +126,7 @@ test.describe('Pharmacy intake AR/BR clinical country', () => {
 
     expect(receivedBody).toMatchObject({
       careCountry: 'BR',
-      qrSourceCode: 'SANTANA_DO_LIVRAMENTO_01',
+      qrToken: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     })
   })
 
