@@ -104,7 +104,8 @@ AS $function$
 DECLARE
   v_payment public.pharmacy_dispatch_payments%ROWTYPE;
 BEGIN
-  IF NEW.status::text <> 'cancelled'
+  IF NEW.care_country IS DISTINCT FROM 'BR'
+     OR NEW.status::text <> 'cancelled'
      OR OLD.status::text NOT IN ('searching','expired')
      OR NEW.assigned_doctor_id IS NOT NULL
      OR NEW.call_id IS NOT NULL
@@ -191,6 +192,7 @@ BEGIN
   SELECT * INTO v_request
   FROM public.pharmacy_dispatch_requests r
   WHERE r.id = NEW.dispatch_request_id
+    AND r.care_country = 'BR'
     AND r.status::text = 'cancelled'
     AND r.assigned_doctor_id IS NULL
     AND r.call_id IS NULL
