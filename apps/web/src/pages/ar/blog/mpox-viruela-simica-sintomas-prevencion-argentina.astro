@@ -1,0 +1,34 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  localeOverride: 'es' as const,
+  title: 'Mpox o viruela símica: síntomas, transmisión y qué hacer en Argentina',
+  description: 'Cómo reconocer manifestaciones compatibles con Mpox, qué medidas tomar ante una sospecha y qué informa la vigilancia epidemiológica argentina.',
+  canonical: 'https://www.autamedica.com/ar/blog/mpox-viruela-simica-sintomas-prevencion-argentina',
+  keywords: 'mpox Argentina, viruela símica síntomas, lesiones mpox, transmisión viruela del mono, prevención mpox',
+  category: 'Infectología · Vigilancia epidemiológica',
+  readMinutes: 7,
+  sections: [
+    { heading: 'Qué es Mpox y cómo puede manifestarse', paragraphs: [
+      'Mpox, también llamada viruela símica, es una infección viral que puede producir lesiones en la piel o las mucosas, fiebre, dolor de cabeza, dolores musculares, cansancio e inflamación de ganglios. Las lesiones pueden aparecer en distintas partes del cuerpo, incluso en la región genital, anal o en mucosas, y no siempre son numerosas ni visibles al principio.',
+      'La transmisión puede ocurrir por contacto estrecho, especialmente piel con piel, con lesiones o materiales contaminados. No corresponde asociar la enfermedad a una identidad, orientación sexual o grupo social: cualquier persona con exposición compatible puede necesitar evaluación.'
+    ] },
+    { heading: 'Qué se sabe de la situación argentina', paragraphs: [
+      'El Boletín Epidemiológico Nacional publicado el 24 de noviembre de 2026 informó 22 casos confirmados y 125 notificados en Argentina durante 2026, con datos consolidados hasta la semana epidemiológica 39. La cifra describe el período de vigilancia informado; no significa que toda lesión cutánea sea Mpox ni que exista transmisión generalizada en todo el país.',
+      'El Ministerio de Salud sostiene la vigilancia, el diagnóstico por laboratorio y el seguimiento de contactos. Los datos pueden cambiar con nuevas ediciones del boletín, por lo que conviene consultar la actualización oficial más reciente.'
+    ] },
+    { heading: 'Qué hacer ante una sospecha', paragraphs: [
+      'Si aparecen lesiones compatibles o hubo contacto estrecho con un caso, evitá el contacto físico cercano y no compartas toallas, ropa de cama u objetos personales. Contactá a un servicio de salud para recibir indicaciones sobre evaluación, pruebas y medidas de cuidado; no intentes diagnosticarte por fotografías.',
+      'La indicación de vacunación, cuando corresponde, depende de las recomendaciones sanitarias vigentes y de la evaluación de riesgo. No se debe asumir que toda persona necesita vacunarse ni iniciar medidas por cuenta propia.'
+    ] }
+  ],
+  sources: [
+    { label: 'Ministerio de Salud — Mpox / viruela símica: síntomas y prevención', url: 'https://www.argentina.gob.ar/node/328274' },
+    { label: 'Ministerio de Salud — Boletín Epidemiológico Nacional, semana 45 (24/11/2026)', url: 'https://www.argentina.gob.ar/noticias/actualizacion-del-boletin-epidemiologico-nacional-de-la-semana-ndeg-45' }
+  ],
+  relatedHref: '/ar/blog',
+  relatedLabel: 'Ver otras guías de salud'
+};
+---
+<PrescriptionArticle {...article} />
