@@ -28,7 +28,9 @@ BEGIN
   END IF;
 
   IF position('fcm_token' IN v_atomic_claim) > 0
-     OR position('last_heartbeat_at' IN v_atomic_claim) > 0
+     OR position('last_heartbeat_at >' IN v_atomic_claim) > 0
+     OR position('last_heartbeat_at<' IN v_atomic_claim) > 0
+     OR position('interval ''90 seconds''' IN v_atomic_claim) > 0
      OR position('valid_offer_required' IN v_atomic_claim) = 0
      OR position('current_active_request_id' IN v_atomic_claim) = 0 THEN
     RAISE EXCEPTION 'Atomic claim must rely on a valid, doctor-specific offer and keep busy-state guard';
