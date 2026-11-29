@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { badRequest, internalError, jsonOk, serviceUnavailable, unauthorized } from '@/lib/api-helpers'
+import { badRequest, conflict, internalError, jsonOk, serviceUnavailable, unauthorized } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { getRuntimeEnvValue } from '@/lib/runtime-env'
 import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
@@ -57,7 +57,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // Jordan is an attribution overlay, not a different payment requirement.
     const { data: source, error: sourceError } = await admin
       .from('pharmacy_dispatch_requests')
-      .select('referral_partner_id,referral_source_code,commercial_referral_partners!pharmacy_dispatch_requests_referral_partner_id_fkey(code,active)')
+      .select('referral_partner_id,referral_source_code,pharmacy_acrylic_qr_id,commercial_referral_partners!pharmacy_dispatch_requests_referral_partner_id_fkey(code,active)')
       .eq('id', dispatch.id).maybeSingle()
     if (sourceError) throw sourceError
     const partner = source?.commercial_referral_partners as { code?: string; active?: boolean } | null
@@ -92,9 +92,22 @@ export const POST: APIRoute = async ({ request, locals }) => {
         ?? getRuntimeEnvValue('MERCADOPAGO_ACCESS_TOKEN')
       : undefined
     const { data: old, error: oldError } = await admin.from('pharmacy_dispatch_payments')
-      .select('id,status,checkout_url,amount_minor,currency,provider,provider_preference_id,provider_payment_id,referral_source_code,metadata')
+      .select('id,status,checkout_url,amount_minor,currency,provider,provider_preference_id,provider_payment_id,referral_source_code,pharmacy_acrylic_qr_id,metadata')
       .eq('dispatch_request_id',dispatch.id).maybeSingle()
     if (oldError) throw oldError
+    // Do not block a previously-created, approved or reusable checkout.
+    // Any new/recovered PSP checkout must repeat the authoritative capacity
+    // preflight because availability may have changed since intake.
+    const reusableCheckout = old?.status === 'approved' || (old?.status === 'pending' && Boolean(old.checkout_url))
+    if (!reusableCheckout) {
+      const { data: capacity, error: capacityError } = await admin.rpc('get_country_on_duty_capacity', {
+        p_care_country: dispatch.care_country,
+      })
+      if (capacityError || typeof capacity !== 'number' || !Number.isSafeInteger(capacity) || capacity < 0) {
+        return serviceUnavailable('doctor_availability_unavailable')
+      }
+      if (capacity === 0) return conflict('no_doctors_available_now')
+    }
     if (old) {
       if (old.amount_minor !== amountCents || old.currency !== currency) throw new Error('checkout_amount_changed')
       if (qrSourceCode && old.referral_source_code !== qrSourceCode) {
@@ -106,6 +119,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             metadata: {
               ...previousMetadata,
               referral_source_code: qrSourceCode,
+              pharmacy_acrylic_qr_id: source?.pharmacy_acrylic_qr_id ?? null,
               referral_partner_code: partner?.code ?? null,
             },
           })
@@ -236,6 +250,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           amount_minor: amountCents,
           currency,
           referral_source_code: qrSourceCode,
+          pharmacy_acrylic_qr_id: source?.pharmacy_acrylic_qr_id ?? null,
           metadata: {
             payment_type: 'pharmacy_consultation',
             dispatch_id: dispatch.id,
