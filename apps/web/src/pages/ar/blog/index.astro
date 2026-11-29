@@ -1,0 +1,96 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Navbar from '../../../components/Navbar.astro';
+import Footer from '../../../components/Footer.astro';
+
+const articles = [
+  { slug: 'gripe-a-sintomas-cuando-consultar', title: 'Gripe A: síntomas, diferencias con un resfrío y cuándo consultar', description: 'Síntomas de influenza, grupos con mayor riesgo y señales que requieren atención.', category: 'Infectología · Salud respiratoria' },
+  { slug: 'glucemia-alta-hiperglucemia-sintomas', title: 'Glucemia alta: síntomas de hiperglucemia y cuándo pedir ayuda', description: 'Cómo reconocer señales de glucosa elevada, confirmar el diagnóstico y detectar una urgencia.', category: 'Endocrinología · Metabolismo' },
+  { slug: 'prostata-sintomas-cuando-consultar', title: 'Próstata inflamada o agrandada: síntomas y cuándo consultar', description: 'Qué pueden significar los cambios al orinar y por qué no equivalen automáticamente a cáncer.', category: 'Urología · Salud masculina' },
+  { slug: 'gastritis-sintomas-causas-senales-alerta', title: 'Gastritis: síntomas, causas frecuentes y señales de alarma', description: 'Molestias digestivas, causas posibles y signos de sangrado o complicación.', category: 'Gastroenterología · Salud digestiva' },
+  { slug: 'mpox-viruela-simica-sintomas-prevencion-argentina', title: 'Mpox o viruela símica: síntomas, transmisión y qué hacer en Argentina', description: 'Manifestaciones compatibles, medidas ante una sospecha y vigilancia epidemiológica local.', category: 'Infectología · Vigilancia epidemiológica' },
+  { slug: 'acv-sintomas-como-actuar', title: 'ACV: síntomas repentinos y cómo actuar sin perder tiempo', description: 'Señales súbitas de accidente cerebrovascular y activación inmediata de emergencias.', category: 'Neurología · Emergencias' },
+  { slug: 'enfermedad-renal-cronica-deteccion-riesgo', title: 'Enfermedad renal crónica: por qué puede avanzar sin síntomas', description: 'Factores de riesgo y controles de laboratorio para detectar daño renal a tiempo.', category: 'Nefrología · Prevención y detección' },
+  { slug: 'infeccion-urinaria-sintomas-cuando-consultar', title: 'Infección urinaria: síntomas, análisis y señales de alarma', description: 'Síntomas de cistitis, señales de infección renal y riesgos de automedicarse.', category: 'Urología · Salud urinaria' },
+  { slug: 'conjuntivitis-sintomas-cuidados', title: 'Conjuntivitis: síntomas, contagio y cuidados para los ojos', description: 'Causas posibles, higiene y señales que requieren evaluación oftalmológica rápida.', category: 'Oftalmología · Salud ocular' },
+  { slug: 'apendicitis-sintomas-dolor-abdominal', title: 'Apendicitis: dolor abdominal y señales que requieren una guardia', description: 'Dolor progresivo, síntomas acompañantes y cuándo acudir sin demora a una guardia.', category: 'Gastroenterología · Urgencias' }
+];
+const canonical = 'https://www.autamedica.com/ar/blog';
+const collectionData = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  '@id': `${canonical}#collection`,
+  name: 'Guías de salud AutaMedica Argentina',
+  description: 'Contenidos informativos sobre síntomas, enfermedades, prevención y señales de alarma para lectores de Argentina.',
+  url: canonical,
+  inLanguage: 'es-AR',
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: articles.map((article, index) => ({
+      '@type': 'ListItem', position: index + 1,
+      url: `${canonical}/${article.slug}`, name: article.title,
+    })),
+  },
+};
+---
+<Layout
+  localeOverride="es"
+  title="Guías de salud: síntomas, enfermedades y prevención en Argentina"
+  description="Artículos informativos sobre síntomas, enfermedades, prevención y señales de alarma, con referencias del Ministerio de Salud y entidades médicas."
+  canonical={canonical}
+  seoKeywords="síntomas, enfermedades, salud, prevención, señales de alarma, Argentina"
+  hreflangAlternates={[{ lang: 'es-AR', href: canonical }, { lang: 'x-default', href: canonical }]}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(collectionData)} />
+  <Navbar localeOverride="es" />
+  <main class="health-blog">
+    <header class="seo-hero">
+      <div class="seo-container">
+        <span class="seo-badge">Salud e información</span>
+        <h1>Guías de salud para entender síntomas y señales de alarma</h1>
+        <p class="seo-subtitle">Contenido educativo en español argentino, basado en fuentes públicas y referencias sanitarias. La información no reemplaza una evaluación individual ni el servicio de emergencias.</p>
+      </div>
+    </header>
+    <section class="seo-section">
+      <div class="seo-container">
+        <div class="seo-grid-3">
+          {articles.map((article) => (
+            <a class="seo-card health-article-card" href={`/ar/blog/${article.slug}`}>
+              <span class="health-category">{article.category}</span>
+              <h2>{article.title}</h2>
+              <p>{article.description}</p>
+              <span class="health-read">Leer artículo →</span>
+            </a>
+          ))}
+        </div>
+        <section class="existing-health">
+          <h2>Más información sobre salud</h2>
+          <p>También podés consultar contenidos ya publicados sobre dengue, diabetes tipo 2, presión arterial y vacunación antigripal.</p>
+          <ul>
+            <li><a href="/blog/dengue-argentina-prevencion-real">Dengue en Argentina: prevención y cuidados</a></li>
+            <li><a href="/blog/diabetes-tipo-2-antes-medicacion">Diabetes tipo 2: qué saber antes de hablar de medicación</a></li>
+            <li><a href="/blog/presion-arterial-normal-cuando-preocuparse">Presión arterial: valores y cuándo preocuparse</a></li>
+            <li><a href="/blog/vacuna-antigripal-h3n2-2026">Vacunación antigripal: información para 2026</a></li>
+          </ul>
+        </section>
+        <aside class="health-editorial-note">
+          <strong>Importante:</strong> ante señales de emergencia —como signos súbitos de ACV, dificultad respiratoria intensa, dolor abdominal fuerte y progresivo, sangrado digestivo o alteración de la conciencia— acudí a una guardia o llamá al servicio de emergencias de tu localidad. No esperes una respuesta online.
+        </aside>
+      </div>
+    </section>
+  </main>
+  <Footer localeOverride="es" />
+</Layout>
+<style>
+  @import '../../../styles/seo-landing.css';
+  .health-article-card { display: flex; flex-direction: column; min-height: 100%; text-decoration: none; }
+  .health-category { display: inline-block; color: var(--au-accent); font-size: var(--text-xs); font-weight: var(--font-semibold); margin-bottom: var(--space-3); }
+  .health-article-card h2 { text-align: left; font-size: var(--text-xl); line-height: 1.35; margin: 0 0 var(--space-3); }
+  .health-article-card p { color: var(--au-text-secondary); line-height: 1.65; }
+  .health-read { color: var(--au-accent); font-weight: var(--font-semibold); margin-top: auto; padding-top: var(--space-4); }
+  .existing-health { margin-top: var(--space-10); }
+  .existing-health h2 { text-align: left; }
+  .existing-health li { margin-bottom: var(--space-2); }
+  .existing-health a { color: var(--au-accent); text-decoration: underline; text-underline-offset: 3px; }
+  .health-editorial-note { margin-top: var(--space-8); padding: var(--space-4); border-left: 3px solid var(--au-accent); background: var(--au-surface); line-height: 1.7; }
+</style>
