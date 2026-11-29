@@ -1,5 +1,15 @@
 # Jordan + Farmacia Express — Criterios diarios de aceptación
 
+**Corte:** 2026-11-28  
+**Día 1:** **OPEN / READY FOR DAY 2**  
+**Alcance congelado:** auditoría, inventario, pruebas y documentación. No incluye cambios funcionales, migraciones ni cambios en producción.
+
+## Distinción de estados
+
+- **OPEN:** el día tiene línea base verificable, riesgos clasificados, entorno de prueba elegido, evidencia mínima y responsables; se puede iniciar el siguiente día del plan.
+- **DONE:** se completó la aceptación técnica íntegra definida para ese día.
+- **GO comercial:** decisión separada. El Día 1 OPEN no habilita pagos, despacho ni lanzamiento comercial.
+
 ## Definition of Done para cada día
 
 Un día se declara DONE solo cuando:
@@ -22,42 +32,41 @@ No cuentan como DONE:
 - Documento DEMO o borrador como documento final firmado.
 - Tarea programada sin ejecución y evidencia.
 
-## Gate de Día 1
+## Gate de apertura del Día 1
 
-Día 1 entrega los siguientes 7 archivos:
-- `JORDAN_PRODUCT_RULES.md`
-- `JORDAN_BASELINE.md`
-- `JORDAN_TECHNICAL_INVENTORY.md`
-- `JORDAN_TEST_MATRIX.md`
-- `JORDAN_QA_ENVIRONMENT.md`
-- `JORDAN_DAILY_ACCEPTANCE.md`
-- `JORDAN_RISK_REGISTER.md`
+El Día 1 se abre cuando los hallazgos están auditados, documentados, asignados y ordenados por día. No exige implementar durante el Día 1 las correcciones funcionales que el plan reserva para los días 2–9.
 
-Día 1 permanece BLOCKED hasta:
-- línea base SHA/deploy verificada y divergencia de release resuelta/documentada;
-- staging recuperado o DB de QA alternativa que refleje esquema actual;
-- disponibilidad: un predicado común matcher/capacity/claim que implemente heartbeat O FCM;
-- preflight de capacidad idéntico en API para QR y directa;
-- revisión de RPC SECURITY DEFINER/ACL legacy y capacidad;
-- estrategia de refund AR acreditada;
-- rate limit y no enumeration para recuperación Web;
-- dueños de ejecución y dependencias externas asignados.
+| Criterio | Evidencia | Resultado |
+|---|---|---|
+| Siete entregables del Día 1 | Reglas, baseline, inventario, matriz, QA, acceptance y riesgos en `docs/jordan/` | PASS |
+| SHA y divergencia de despliegue | `main` = `4b0a3cca26d3ca335d0b876df00dff3b84928ee6`; Web/Doctors production = `f6c176b34da4fcd346e34e4788d6589218286141`; diferencia documentada (3 commits) | PASS — divergencia registrada, no corregida ni desplegada |
+| QA aislado alternativo | CI run `46201781541` sobre el SHA exacto de `main`: migraciones replay, RLS, backup descartable, tests, build y CI completos SUCCESS | PASS para SQL/contratos; no sustituye pruebas de proveedor |
+| RPC SECURITY DEFINER / ACL | Cuatro funciones de la superficie revisada contrastadas con permisos, consumidores y contratos; excepciones intencionales registradas | PASS — revisión acotada; sin revocaciones a ciegas |
+| Predicado matcher/capacity/claim | Inconsistencia y contrato de producto registrados para los días 2–3 | PASS de auditoría; corrección pendiente Día 3 |
+| Preflight QR/directa | Omisión del preflight en intake directo registrada para Día 4 | PASS de auditoría; corrección pendiente Día 4 |
+| Reembolso AR | Estrategia de proveedor documentada con idempotencia y reconciliación; prueba MLA TEST pendiente del Día 6 | PASS de diseño; no probado |
+| Recuperación Web | Respuesta genérica anti-enumeración verificada en código; rate limit explícito ausente y asignado al Día 8 | PASS de auditoría; corrección pendiente Día 8 |
+| Responsable | DRI del plan asignado a `@ecucondorSA`; dependencias externas y pruebas exigidas registradas | PASS |
 
-## Criterios especiales del plan de 12 días
+## Pendientes asignados a días posteriores
 
-| Día | Aceptación |
-|---|---|
-| 1 | Línea base, inventario, matriz, entornos, riesgos y dueños |
-| 2 | País y médico elegible; opt-in de especialista explícito |
-| 3 | Matcher/capacidad/claim unificados y pruebas de los estados |
-| 4 | QR/referral registrado; preflight servidor idéntico QR/directa antes de crear pago |
-| 5 | Máquina de estados pagos, expiración, webhook tardío/duplicado y reconciliación |
-| 6 | Refund proveedor AR/BR, idempotencia, respuesta y reversión contable probados |
-| 7 | Honorarios, comisiones, costes y neto conciliados por ID de operación |
-| 8 | Recuperación Web/Android segura, rate limit, expiración y revocación |
-| 9 | E2E AR + documento Farmalink final; E2E BR + documento Memed final |
-| 10 | Regresiones completas sobre Web/Android y separación AR/BR |
-| 11 | Habilitación controlada solo tras aprobación formal y rollback probado |
-| 12 | Reserva por dependencias/regresión; no se usa para declarar pruebas inexistentes como PASS |
+| Día | Trabajo | Criterio de salida | Responsable DRI |
+|---|---|---|---|
+| 2–3 | Unificar elegibilidad, disponibilidad y aceptación; heartbeat vigente O FCM registrado válido; conservar autorización clínica/país/licencia/tier/ocupación | Tests independientes de elegibilidad, push, aceptación y asignación | `@ecucondorSA` |
+| 4 | Aplicar el mismo preflight server-side a QR y acceso directo antes de crear solicitud/pago | Prueba API: capacidad cero no crea solicitud ni checkout en ambos caminos | `@ecucondorSA` |
+| 5–7 | Estados PSP, pagos tardíos/duplicados, reembolso AR/BR, idempotencia y conciliación | Evidencia de proveedor y ledger por IDs de operación | `@ecucondorSA`; depende de cuentas TEST MLA/MLB |
+| 8 | Rate limit distribuido, controles anti-abuso y recuperación segura Web/Android | Tests positivos, negativos, concurrencia, expiración, revocación y abuso | `@ecucondorSA` |
+| 9–10 | E2E clínico AR y BR, videollamada y documento final firmado/verificable | Referencia de proveedor, artefacto final y resultado de verificación | `@ecucondorSA`; depende de FCM, SFU, Farmalink/CUIR y Memed/ICP-Brasil |
 
-No cambia la estimación: 10–12 días hábiles como objetivo, no garantía.
+## Límites de apertura
+
+- Staging no se declara reparado ni espejo de producción. Se usa CI local aislado como alternativa para replay y contratos; no se hacen pruebas de proveedor en staging divergente.
+- No se cambia lógica de matcher, preflight, pagos o recuperación durante Día 1: son tareas de días posteriores según las reglas congeladas.
+- No se modifican switches productivos ni se ejecutan pagos, ofertas, llamadas o documentos sintéticos contra producción.
+- No se tocan Farmalink/CUIR, Memed/ICP-Brasil, reglas de firma ni `versionCode`.
+- Los switches productivos observados siguen siendo una decisión operativa separada. El estado OPEN no es autorización de lanzamiento.
+
+## Resultado
+
+**DÍA 1 = OPEN / READY FOR DAY 2.**  
+La auditoría y la preparación quedaron cerradas; los defectos funcionales y dependencias externas permanecen abiertos en los días asignados. **Día 1 no se declara DONE y el lanzamiento comercial continúa NO-GO** hasta que los E2E y la conciliación de ambos países estén demostrados.
