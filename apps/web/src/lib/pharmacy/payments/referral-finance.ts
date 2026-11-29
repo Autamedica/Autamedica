@@ -18,6 +18,7 @@ export interface VerifiedPharmacyProviderPayment {
   status_detail?: string | null
   transaction_amount: number
   transaction_amount_refunded?: number | null
+  fee_details?: Array<{ amount?: number | null; type?: string | null }> | null
   currency_id: string
   external_reference?: string | null
   date_approved?: string | null
@@ -37,7 +38,7 @@ export interface LocalPharmacyPayment {
 export function classifyVerifiedPharmacyPayment(
   local: LocalPharmacyPayment,
   payment: VerifiedPharmacyProviderPayment,
-): 'pending' | 'approved' | 'rejected' | 'cancelled' | 'refunded' | null {
+): 'pending' | 'approved' | 'rejected' | 'cancelled' | 'partially_refunded' | 'refunded' | 'charged_back' | null {
   const providerId = String(payment.id)
   if (!/^\d{1,20}$/.test(providerId)) return null
   if (local.provider !== 'mercadopago' || !['BRL', 'ARS'].includes(local.currency)) return null
@@ -48,10 +49,13 @@ export function classifyVerifiedPharmacyPayment(
   if (payment.metadata?.payment_type !== 'pharmacy_consultation' ||
       payment.metadata?.dispatch_id !== local.dispatch_request_id) return null
 
-  // Any refund voids eligibility; a partially refunded payment is NOT a full sale.
-  if ((payment.transaction_amount_refunded ?? 0) > 0 ||
-      payment.status_detail === 'partially_refunded' ||
-      payment.status === 'refunded' || payment.status === 'charged_back') return 'refunded'
+  // Keep full refunds, partial refunds and chargebacks distinct in the ledger.
+  if (payment.status === 'charged_back') return 'charged_back'
+  const refundedMinor = Math.round((payment.transaction_amount_refunded ?? 0) * 100)
+  const totalMinor = Math.round(payment.transaction_amount * 100)
+  if (payment.status === 'refunded' || (totalMinor > 0 && refundedMinor >= totalMinor)) return 'refunded'
+  if (refundedMinor > 0 || payment.status === 'partially_refunded' ||
+      payment.status_detail === 'partially_refunded') return 'partially_refunded'
 
   if (payment.status === 'approved' && payment.date_approved) return 'approved'
   if (payment.status === 'pending' || payment.status === 'in_process' ||
@@ -72,9 +76,9 @@ export async function reconcilePharmacyProviderPayment(
     return { handled: false, reason: 'unmatched_pharmacy_payment_reference' }
   }
 
-  const { data: row, error } = await admin
+  const { data: row, error } = await (admin as any)
     .from('pharmacy_dispatch_payments')
-    .select('id,dispatch_request_id,provider_payment_id,amount_minor,currency,status,provider')
+    .select('id,dispatch_request_id,provider_payment_id,amount_minor,currency,status,provider,paid_at,provider_amount_refunded_minor,provider_chargeback_minor,provider_fee_minor')
     .eq('dispatch_request_id', dispatchId)
     .maybeSingle()
   if (error) throw error
@@ -85,22 +89,41 @@ export async function reconcilePharmacyProviderPayment(
 
   const next = classifyVerifiedPharmacyPayment(row as LocalPharmacyPayment, payment)
   if (!next) return { handled: false, reason: 'pharmacy_payment_evidence_mismatch' }
-  if (row.status === 'refunded' ||
-      (row.status === 'approved' && next === 'pending')) {
+  if (row.status === 'refunded' || row.status === 'charged_back' ||
+      (row.status === 'approved' && next === 'pending') ||
+      (row.status === 'partially_refunded' && next === 'approved')) {
     return { handled: true }
   }
   // Reconciliation is idempotent via dispatch_request_id, provider_payment_id
   // uniqueness and the DB trigger's single commission row per dispatch.
-  const { error: updateError } = await admin.from('pharmacy_dispatch_payments')
+  const refundedMinor = payment.status === 'refunded'
+    ? row.amount_minor
+    : Math.round((payment.transaction_amount_refunded ?? 0) * 100)
+  // A charged_back status identifies a dispute, not its disputed amount.
+  // Preserve only a separately verified /v1/chargebacks/{case_id} amount.
+  const chargebackMinor = Number(row.provider_chargeback_minor ?? 0)
+  const feeDetails = Array.isArray(payment.fee_details) ? payment.fee_details : []
+  const hasFeeEvidence = feeDetails.some(fee => typeof fee.amount === 'number' &&
+    Number.isFinite(fee.amount) && fee.amount >= 0)
+  const feeMinor = hasFeeEvidence
+    ? feeDetails.reduce((sum, fee) => sum + (typeof fee.amount === 'number' &&
+        Number.isFinite(fee.amount) && fee.amount >= 0 ? Math.round(fee.amount * 100) : 0), 0)
+    : null
+  const { error: updateError } = await (admin as any).from('pharmacy_dispatch_payments')
     .update({
       status: next,
       provider_payment_id: String(payment.id),
-      paid_at: next === 'approved' ? payment.date_approved : null,
+      provider_amount_refunded_minor: Math.max(Number(row.provider_amount_refunded_minor ?? 0), refundedMinor),
+      provider_chargeback_minor: Math.max(Number(row.provider_chargeback_minor ?? 0), chargebackMinor),
+      ...(feeMinor === null || row.provider_fee_minor != null
+        ? {} : { provider_fee_minor: feeMinor }),
+      paid_at: ['approved', 'partially_refunded', 'refunded', 'charged_back'].includes(next)
+        ? payment.date_approved ?? row.paid_at ?? null : null,
       updated_at: new Date().toISOString(),
     })
     .eq('id', row.id)
     .eq('dispatch_request_id', dispatchId)
-    .in('status', ['initializing', 'pending', 'approved', 'rejected', 'cancelled', 'failed'])
+    .in('status', ['initializing', 'pending', 'approved', 'partially_refunded', 'rejected', 'cancelled', 'failed'])
   if (updateError) throw updateError
 
   return { handled: true }
