@@ -28,7 +28,7 @@
 - Vitest: normalización de estados PSP y cálculo de fee a partir de `fee_details` o gross/net recibidos.
 - SQL contract: RLS/ACL, append-only, permisos service_role, RPC de aplicación, liquidación de médico y socio, estado `under_review`, seller checks y clave compuesta de atribución.
 - CI y Migration Replay: añadido el contrato SQL para ejecutarse en Supabase local descartable.
-- Matriz: JF-063 a JF-082.
+- Matriz: JF-063 a JF-083.
 
 ## Límites y bloqueos
 

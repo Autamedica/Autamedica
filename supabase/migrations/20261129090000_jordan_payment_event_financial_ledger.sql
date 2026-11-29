@@ -83,9 +83,10 @@ CREATE TABLE IF NOT EXISTS public.pharmacy_dispatch_financial_ledger (
       'compensating_adjustment'
     )),
   amount_minor integer NOT NULL CHECK (
-    (entry_type = 'platform_net_margin' AND amount_minor <> 0)
+    entry_type = 'platform_net_margin'
     OR (entry_type = 'platform_gross_margin' AND amount_minor >= 0)
-    OR (entry_type NOT IN ('platform_net_margin','platform_gross_margin') AND amount_minor > 0)
+    OR (entry_type = 'provider_processing_fee' AND amount_minor >= 0)
+    OR (entry_type NOT IN ('platform_net_margin','platform_gross_margin','provider_processing_fee') AND amount_minor > 0)
   ),
   currency text NOT NULL CHECK (currency = 'BRL'),
   entry_status text NOT NULL
@@ -742,7 +743,7 @@ BEGIN
   END IF;
 
   IF COALESCE(p_provider_fee_minor, v_payment.provider_fee_minor) IS NOT NULL THEN
-    IF COALESCE(p_provider_fee_minor, v_payment.provider_fee_minor) > 0 THEN
+    -- A known zero fee is still evidence; do not confuse it with an unknown fee.
     INSERT INTO public.pharmacy_dispatch_financial_ledger (
       dispatch_request_id, dispatch_payment_id, source_event_id, entry_type,
       amount_minor, currency, entry_status, beneficiary_type, beneficiary_id,
@@ -756,24 +757,22 @@ BEGIN
       jsonb_build_object('source', 'provider_fee_details')
     )
     ON CONFLICT (idempotency_key) DO NOTHING;
-    END IF;
 
-    IF v_platform_minor <> COALESCE(p_provider_fee_minor, v_payment.provider_fee_minor) THEN
-      INSERT INTO public.pharmacy_dispatch_financial_ledger (
-        dispatch_request_id, dispatch_payment_id, source_event_id, entry_type,
-        amount_minor, currency, entry_status, beneficiary_type, beneficiary_id,
-        idempotency_key, source_reference, metadata
-      ) VALUES (
-        p_dispatch_request_id, v_payment.id, v_event_id, 'platform_net_margin',
-        v_platform_minor - COALESCE(p_provider_fee_minor, v_payment.provider_fee_minor),
-        'BRL', 'generated', 'platform', NULL,
-        'jordan:' || v_payment.id::text || ':platform-net',
-        'dispatch:' || p_dispatch_request_id::text,
-        jsonb_build_object('gross_margin_minor', v_platform_minor,
-                           'processor_fee_minor', COALESCE(p_provider_fee_minor, v_payment.provider_fee_minor))
-      )
-      ON CONFLICT (idempotency_key) DO NOTHING;
-    END IF;
+    -- Zero and negative net margin are both known financial results.
+    INSERT INTO public.pharmacy_dispatch_financial_ledger (
+      dispatch_request_id, dispatch_payment_id, source_event_id, entry_type,
+      amount_minor, currency, entry_status, beneficiary_type, beneficiary_id,
+      idempotency_key, source_reference, metadata
+    ) VALUES (
+      p_dispatch_request_id, v_payment.id, v_event_id, 'platform_net_margin',
+      v_platform_minor - COALESCE(p_provider_fee_minor, v_payment.provider_fee_minor),
+      'BRL', 'generated', 'platform', NULL,
+      'jordan:' || v_payment.id::text || ':platform-net',
+      'dispatch:' || p_dispatch_request_id::text,
+      jsonb_build_object('gross_margin_minor', v_platform_minor,
+                         'processor_fee_minor', COALESCE(p_provider_fee_minor, v_payment.provider_fee_minor))
+    )
+    ON CONFLICT (idempotency_key) DO NOTHING;
   END IF;
 
   RETURN jsonb_build_object('handled', true, 'is_jordan_dispatch', true,

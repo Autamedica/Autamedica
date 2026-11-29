@@ -107,3 +107,4 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 
 | JF-081 | BR/Jordan | Finance Admin | Admin | transferencia externa já executada + referência válida | marcar comissão como paga uma única vez e anexar evento + ledger settlement; nenhuma transferência é iniciada | RPC transacional + referência externa + evento/ledger append-only |
 | JF-082 | BR/Jordan | Finance Admin / payout | Admin | transferencia médica externa ya ejecutada + referencia válida | marcar honorario pagado una vez y anexar evento + ledger `doctor_fee_settled`; no iniciar transferencia | RPC transaccional + referencia + `doctor_earnings` + asiento inmutable |
+| JF-083 | BR/Jordan | Mercado Pago fee data | — | PSP informa fee/net igual a zero | gravar fee conhecido R$0 e margem líquida R$29/R$0 conforme tarifa, sem mostrar “não informado” | PSP fee_details/net_received + asientos fee/net con importe cero |

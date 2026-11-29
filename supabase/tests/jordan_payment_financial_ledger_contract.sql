@@ -93,6 +93,7 @@ BEGIN
     WHERE conrelid = 'public.pharmacy_dispatch_financial_ledger'::regclass
       AND pg_get_constraintdef(oid) LIKE '%commercial_commission_settled%'
       AND pg_get_constraintdef(oid) LIKE '%doctor_fee_settled%'
+      AND pg_get_constraintdef(oid) LIKE '%provider_processing_fee%'
   ) THEN
     RAISE EXCEPTION 'jordan_settlement_entry_types_missing';
   END IF;
