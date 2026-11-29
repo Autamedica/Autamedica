@@ -170,6 +170,28 @@ export const POST: APIRoute = async ({ request, locals }) => {
  if (!commissionId || !/^[0-9a-f-]{36}$/i.test(commissionId) || !paymentReference || paymentReference.length > 200) {
   return badRequest('commission_id_and_transfer_reference_required')
  }
+ const {data:commissionTarget,error:commissionLookupError}=await db.from('commercial_referral_commissions')
+  .select('id,dispatch_request_id,dispatch_payment_id,referral_partner_id,amount_minor,currency,status')
+  .eq('id',commissionId).maybeSingle()
+ if(commissionLookupError) return internalError('pharmacy_commission_lookup_failed')
+ if(!commissionTarget) return badRequest('commission_not_found')
+ const {data:dispatchTarget,error:dispatchLookupError}=await db.from('pharmacy_dispatch_requests')
+  .select('care_country').eq('id',commissionTarget.dispatch_request_id).maybeSingle()
+ if(dispatchLookupError) return internalError('pharmacy_dispatch_lookup_failed')
+ const {data:partnerTarget,error:partnerLookupError}=await db.from('commercial_referral_partners')
+  .select('code').eq('id',commissionTarget.referral_partner_id).maybeSingle()
+ if(partnerLookupError) return internalError('pharmacy_partner_lookup_failed')
+ if(partnerTarget?.code==='JORDAN'){
+  if(dispatchTarget?.care_country!=='BR') return badRequest('jordan_commission_requires_brazil')
+  const {data:result,error}=await db.rpc('admin_mark_jordan_commission_paid',{
+   p_commission_id:commissionId,
+   p_payment_reference:paymentReference,
+   p_actor_id:auth.user.id,
+  })
+  if(error) return internalError('jordan_commission_settlement_failed')
+  if(!result?.success) return badRequest(result?.code??'jordan_commission_settlement_failed')
+  return jsonOk(result)
+ }
  const now = new Date().toISOString()
  const { data, error } = await db.from('commercial_referral_commissions')
   .update({ status: 'paid', payment_reference: paymentReference, paid_at: now, paid_by: auth.user.id })

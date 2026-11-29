@@ -77,7 +77,10 @@ export async function applyVerifiedJordanMercadoPagoPayment(
   if (partnerError) throw partnerError
   if (partner?.code !== 'JORDAN') return { handled: false, reason: 'not_a_jordan_dispatch' }
   if (dispatch.care_country !== 'BR') {
-    return { handled: false, reason: 'not_a_brazilian_jordan_dispatch' }
+    // A Jordan referral outside Brazil is an integrity violation. Do not
+    // return "unhandled": the caller must not fall through to generic payment
+    // reconciliation for a misattributed Jordan transaction.
+    throw new Error('jordan_dispatch_country_mismatch')
   }
   if (dispatch.tier_requested !== 'general' || partner.active !== true) {
     // Do not fall through to the legacy generic reconciler for a BR Jordan

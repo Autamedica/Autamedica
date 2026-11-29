@@ -7,7 +7,11 @@ DECLARE
   v_apply regprocedure := to_regprocedure(
     'public.apply_jordan_payment_evidence(uuid,text,text,text,integer,text,text,text,text,text,text,text,timestamptz,text,text,text,text,integer,integer)'
   );
+  v_settle regprocedure := to_regprocedure(
+    'public.admin_mark_jordan_commission_paid(uuid,text,uuid)'
+  );
   v_apply_def text;
+  v_settle_def text;
   v_commission_def text;
   v_payment_constraint text;
 BEGIN
@@ -63,6 +67,29 @@ BEGIN
   END IF;
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_apply) THEN
     RAISE EXCEPTION 'jordan_provider_evidence_rpc_must_be_security_definer';
+  END IF;
+
+  IF v_settle IS NULL
+     OR NOT has_function_privilege('service_role', v_settle, 'EXECUTE')
+     OR has_function_privilege('anon', v_settle, 'EXECUTE')
+     OR has_function_privilege('authenticated', v_settle, 'EXECUTE')
+     OR NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_settle) THEN
+    RAISE EXCEPTION 'jordan_commission_settlement_rpc_acl_invalid';
+  END IF;
+  v_settle_def := pg_get_functiondef(v_settle);
+  IF position('commercial_commission_settled' IN v_settle_def) = 0
+     OR position('pharmacy_dispatch_financial_ledger' IN v_settle_def) = 0
+     OR position('payment_reference' IN v_settle_def) = 0
+     OR position('external_transfer_initiated' IN v_settle_def) = 0 THEN
+    RAISE EXCEPTION 'jordan_commission_settlement_ledger_contract_missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.pharmacy_dispatch_financial_ledger'::regclass
+      AND pg_get_constraintdef(oid) LIKE '%commercial_commission_settled%'
+  ) THEN
+    RAISE EXCEPTION 'jordan_commission_settlement_entry_type_missing';
   END IF;
 
   v_apply_def := pg_get_functiondef(v_apply);

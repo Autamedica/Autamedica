@@ -104,3 +104,5 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 | JF-078 | BR/Jordan | Pago aprobado | — | provider_fee_details disponibles | registrar costo PSP y margen neto real sin alterar gross margin | fee_details + ledger fee/net |
 | JF-079 | BR/Jordan | Pago aprobado | — | proveedor no informa fee/net received | no inventar costo; dejar margen neto sin determinar | provider_fee_minor NULL + gross ledger only |
 | JF-080 | BR/Jordan | Mercado Pago refund/chargeback | — | proveedor informa devolución o chargeback | mantener bajo revisión hasta flujo idempotente del Día 6; no borrar historia | PSP evidence + review_required |
+
+| JF-081 | BR/Jordan | Finance Admin | Admin | transferencia externa já executada + referência válida | marcar comissão como paga uma única vez e anexar evento + ledger settlement; nenhuma transferência é iniciada | RPC transacional + referência externa + evento/ledger append-only |

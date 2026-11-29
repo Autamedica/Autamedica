@@ -78,13 +78,14 @@ CREATE TABLE IF NOT EXISTS public.pharmacy_dispatch_financial_ledger (
   entry_type text NOT NULL
     CHECK (entry_type IN (
       'patient_payment_confirmed','doctor_fee_reserved',
-      'commercial_commission_generated','platform_gross_margin',
-      'provider_processing_fee','platform_net_margin',
+      'commercial_commission_generated','commercial_commission_settled',
+      'platform_gross_margin','provider_processing_fee','platform_net_margin',
       'compensating_adjustment'
     )),
   amount_minor integer NOT NULL CHECK (
     (entry_type = 'platform_net_margin' AND amount_minor <> 0)
-    OR (entry_type <> 'platform_net_margin' AND amount_minor > 0)
+    OR (entry_type = 'platform_gross_margin' AND amount_minor >= 0)
+    OR (entry_type NOT IN ('platform_net_margin','platform_gross_margin') AND amount_minor > 0)
   ),
   currency text NOT NULL CHECK (currency = 'BRL'),
   entry_status text NOT NULL
@@ -563,7 +564,7 @@ BEGIN
     WHEN 'cancelled' THEN 'cancelled'
     WHEN 'canceled' THEN 'cancelled'
     WHEN 'expired' THEN 'expired'
-    WHEN 'refunded' THEN 'refunded'
+    WHEN 'refunded' THEN 'under_review'
     WHEN 'charged_back' THEN 'under_review'
     WHEN 'in_mediation' THEN 'under_review'
     ELSE 'under_review'
@@ -798,5 +799,205 @@ COMMENT ON FUNCTION public.apply_jordan_payment_evidence(
   text, text, timestamptz, text, text, text, text, integer, integer
 ) IS
   'Applies server-verified Mercado Pago evidence to one BR/Jordan dispatch atomically; only service_role may execute.';
+
+
+-- Records an externally executed partner transfer. This function does not
+-- initiate any payment; it appends a settlement event and ledger entry while
+-- marking the commission projection paid in the same DB transaction.
+CREATE OR REPLACE FUNCTION public.admin_mark_jordan_commission_paid(
+  p_commission_id uuid,
+  p_payment_reference text,
+  p_actor_id uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_commission public.commercial_referral_commissions%ROWTYPE;
+  v_payment public.pharmacy_dispatch_payments%ROWTYPE;
+  v_request public.pharmacy_dispatch_requests%ROWTYPE;
+  v_partner public.commercial_referral_partners%ROWTYPE;
+  v_initial public.commercial_referral_commissions%ROWTYPE;
+  v_event_id uuid;
+  v_expected_commission integer;
+BEGIN
+  IF p_commission_id IS NULL OR p_actor_id IS NULL
+     OR p_payment_reference IS NULL
+     OR length(btrim(p_payment_reference)) NOT BETWEEN 4 AND 200 THEN
+    RAISE EXCEPTION 'jordan_commission_settlement_input_invalid'
+      USING ERRCODE = '22023';
+  END IF;
+
+  -- Initial unlocked read obtains immutable foreign-key identities only.
+  SELECT * INTO v_initial
+  FROM public.commercial_referral_commissions
+  WHERE id = p_commission_id;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success', false, 'code', 'COMMISSION_NOT_FOUND');
+  END IF;
+
+  -- Common lock order for finance operations: request -> payment -> commission.
+  SELECT * INTO v_request
+  FROM public.pharmacy_dispatch_requests
+  WHERE id = v_initial.dispatch_request_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success', false, 'code', 'DISPATCH_NOT_FOUND');
+  END IF;
+
+  SELECT * INTO v_partner
+  FROM public.commercial_referral_partners
+  WHERE id = v_initial.referral_partner_id;
+  IF NOT FOUND OR v_request.care_country IS DISTINCT FROM 'BR'
+     OR v_request.tier_requested::text IS DISTINCT FROM 'general'
+     OR v_partner.code IS DISTINCT FROM 'JORDAN'
+     OR v_partner.active IS DISTINCT FROM TRUE THEN
+    RETURN jsonb_build_object('success', false, 'code', 'BR_JORDAN_COMMISSION_REQUIRED');
+  END IF;
+
+  SELECT * INTO v_payment
+  FROM public.pharmacy_dispatch_payments
+  WHERE id = v_initial.dispatch_payment_id
+    AND dispatch_request_id = v_initial.dispatch_request_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success', false, 'code', 'PAYMENT_NOT_FOUND');
+  END IF;
+
+  SELECT * INTO v_commission
+  FROM public.commercial_referral_commissions
+  WHERE id = p_commission_id
+    AND dispatch_request_id = v_initial.dispatch_request_id
+    AND dispatch_payment_id = v_initial.dispatch_payment_id
+    AND referral_partner_id = v_initial.referral_partner_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success', false, 'code', 'COMMISSION_IDENTITY_CHANGED');
+  END IF;
+
+  IF v_commission.status = 'paid' THEN
+    IF v_commission.payment_reference IS DISTINCT FROM btrim(p_payment_reference) THEN
+      RETURN jsonb_build_object('success', false, 'code', 'COMMISSION_ALREADY_SETTLED_WITH_DIFFERENT_REFERENCE');
+    END IF;
+    RETURN jsonb_build_object('success', true, 'idempotent', true,
+      'commission_id', v_commission.id, 'status', v_commission.status,
+      'payment_reference', v_commission.payment_reference);
+  END IF;
+
+  IF v_commission.status <> 'eligible' THEN
+    RETURN jsonb_build_object('success', false, 'code', 'COMMISSION_NOT_ELIGIBLE');
+  END IF;
+
+  IF v_payment.status IS DISTINCT FROM 'approved'
+     OR v_payment.provider IS DISTINCT FROM 'mercadopago'
+     OR v_payment.provider_payment_id IS NULL
+     OR v_payment.provider_payment_id !~ '^[0-9]{1,20}$'
+     OR v_payment.provider_verified_at IS NULL
+     OR v_payment.provider_seller_id IS NULL
+     OR v_payment.review_required IS TRUE
+     OR v_payment.currency IS DISTINCT FROM 'BRL'
+     OR v_payment.paid_at IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'code', 'PROVIDER_VERIFIED_PAYMENT_REQUIRED');
+  END IF;
+
+  SELECT c.partner_commission_minor
+    INTO v_expected_commission
+  FROM public.pharmacy_dispatch_pricing_configs c
+  WHERE c.country_code = 'BR' AND c.currency = 'BRL';
+  IF NOT FOUND OR v_commission.amount_minor IS DISTINCT FROM v_expected_commission
+     OR v_commission.currency IS DISTINCT FROM 'BRL' THEN
+    RETURN jsonb_build_object('success', false, 'code', 'COMMISSION_TARIFF_MISMATCH');
+  END IF;
+
+  INSERT INTO public.pharmacy_dispatch_payment_events (
+    dispatch_request_id, dispatch_payment_id, provider, event_source,
+    event_type, provider_event_id, provider_payment_id, provider_approved_at,
+    provider_status, normalized_status, amount_minor, currency, seller_id,
+    reason_code, idempotency_key, evidence, occurred_at
+  ) VALUES (
+    v_request.id, v_payment.id, 'mercadopago', 'admin_reconcile',
+    'local_state_transition', NULL, v_payment.provider_payment_id, v_payment.paid_at,
+    'commission_settled', 'approved', v_payment.amount_minor, 'BRL',
+    v_payment.provider_seller_id, NULL,
+    'jordan:commission:' || v_commission.id::text || ':settlement-event',
+    jsonb_build_object(
+      'commission_id', v_commission.id,
+      'payment_reference', btrim(p_payment_reference),
+      'actor_id', p_actor_id,
+      'external_transfer_initiated', false
+    ),
+    now()
+  )
+  ON CONFLICT (idempotency_key) DO NOTHING
+  RETURNING id INTO v_event_id;
+
+  IF v_event_id IS NULL THEN
+    SELECT id INTO v_event_id
+    FROM public.pharmacy_dispatch_payment_events
+    WHERE idempotency_key = 'jordan:commission:' || v_commission.id::text || ':settlement-event';
+  END IF;
+
+  UPDATE public.commercial_referral_commissions
+     SET status = 'paid',
+         payment_reference = btrim(p_payment_reference),
+         paid_at = now(),
+         paid_by = p_actor_id
+   WHERE id = v_commission.id
+     AND status = 'eligible';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'jordan_commission_settlement_race' USING ERRCODE = '40001';
+  END IF;
+
+  INSERT INTO public.pharmacy_dispatch_financial_ledger (
+    dispatch_request_id, dispatch_payment_id, source_event_id, entry_type,
+    amount_minor, currency, entry_status, beneficiary_type, beneficiary_id,
+    idempotency_key, source_reference, metadata
+  ) VALUES (
+    v_request.id, v_payment.id, v_event_id, 'commercial_commission_settled',
+    v_commission.amount_minor, 'BRL', 'settled', 'partner',
+    v_commission.referral_partner_id,
+    'jordan:' || v_commission.id::text || ':commission-settled',
+    btrim(p_payment_reference),
+    jsonb_build_object(
+      'commission_id', v_commission.id,
+      'actor_id', p_actor_id,
+      'external_transfer_initiated', false
+    )
+  )
+  ON CONFLICT (idempotency_key) DO NOTHING;
+
+  INSERT INTO public.audit_logs (
+    user_id, action, resource_type, resource_id, metadata
+  ) VALUES (
+    p_actor_id, 'pharmacy_referral_commission_paid',
+    'commercial_referral_commissions', v_commission.id,
+    jsonb_build_object(
+      'payment_reference', btrim(p_payment_reference),
+      'amount_minor', v_commission.amount_minor,
+      'currency', 'BRL',
+      'dispatch_request_id', v_request.id,
+      'ledger_entry_type', 'commercial_commission_settled'
+    )
+  );
+
+  RETURN jsonb_build_object(
+    'success', true, 'idempotent', false,
+    'commission_id', v_commission.id, 'status', 'paid',
+    'payment_reference', btrim(p_payment_reference),
+    'amount_minor', v_commission.amount_minor, 'currency', 'BRL'
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.admin_mark_jordan_commission_paid(uuid,text,uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_mark_jordan_commission_paid(uuid,text,uuid)
+  TO service_role;
+
+COMMENT ON FUNCTION public.admin_mark_jordan_commission_paid(uuid,text,uuid) IS
+  'Records a previously completed Jordan BR partner transfer by external reference; never sends money and appends the settlement to the immutable financial ledger.';
+
 
 COMMIT;
