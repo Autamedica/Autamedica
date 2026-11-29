@@ -1,0 +1,54 @@
+-- Contract test: refund operations are private, immutable and idempotent by payment/key.
+-- Run only in the disposable migration-replay database.
+BEGIN;
+DO $refund_contract$
+DECLARE
+  v_guard text := lower(pg_get_functiondef('public.guard_pharmacy_dispatch_refund()'::regprocedure));
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='pharmacy_dispatch_refunds' AND c.relrowsecurity
+  ) THEN
+    RAISE EXCEPTION 'Refund table must exist with RLS enabled';
+  END IF;
+
+  IF has_table_privilege('anon','public.pharmacy_dispatch_refunds','SELECT')
+     OR has_table_privilege('authenticated','public.pharmacy_dispatch_refunds','SELECT')
+     OR has_table_privilege('anon','public.pharmacy_dispatch_refunds','INSERT')
+     OR has_table_privilege('authenticated','public.pharmacy_dispatch_refunds','INSERT') THEN
+    RAISE EXCEPTION 'Refund table must not be directly accessible to client roles';
+  END IF;
+
+  IF position('idempotency_key' IN v_guard)=0
+     OR position('dispatch_payment_id' IN v_guard)=0
+     OR position('pharmacy_refund_identity_immutable' IN v_guard)=0
+     OR position('pharmacy_refund_approved_terminal' IN v_guard)=0 THEN
+    RAISE EXCEPTION 'Refund guard must protect identity and terminal provider-confirmed success';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname='public' AND tablename='pharmacy_dispatch_refunds'
+      AND indexdef ILIKE '%UNIQUE%dispatch_payment_id%'
+  ) THEN
+    RAISE EXCEPTION 'Only one idempotent full-refund operation is allowed per payment';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname='public' AND tablename='pharmacy_dispatch_refunds'
+      AND indexdef ILIKE '%UNIQUE%idempotency_key%'
+  ) THEN
+    RAISE EXCEPTION 'Refund provider idempotency key must be unique';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.pharmacy_dispatch_refunds'::regclass
+      AND tgname='trg_guard_pharmacy_dispatch_refund' AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Refund immutability trigger is missing';
+  END IF;
+END;
+$refund_contract$;
+ROLLBACK;
