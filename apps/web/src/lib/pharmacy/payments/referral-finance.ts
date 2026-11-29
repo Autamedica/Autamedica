@@ -76,7 +76,7 @@ export async function reconcilePharmacyProviderPayment(
     return { handled: false, reason: 'unmatched_pharmacy_payment_reference' }
   }
 
-  const { data: row, error } = await admin
+  const { data: row, error } = await (admin as any)
     .from('pharmacy_dispatch_payments')
     .select('id,dispatch_request_id,provider_payment_id,amount_minor,currency,status,provider,provider_amount_refunded_minor,provider_chargeback_minor,provider_fee_minor')
     .eq('dispatch_request_id', dispatchId)
@@ -101,7 +101,7 @@ export async function reconcilePharmacyProviderPayment(
   const feeMinor = Array.isArray(payment.fee_details)
     ? payment.fee_details.reduce((sum, fee) => sum + Math.max(0, Math.round((fee.amount ?? 0) * 100)), 0)
     : null
-  const { error: updateError } = await admin.from('pharmacy_dispatch_payments')
+  const { error: updateError } = await (admin as any).from('pharmacy_dispatch_payments')
     .update({
       status: next,
       provider_payment_id: String(payment.id),
