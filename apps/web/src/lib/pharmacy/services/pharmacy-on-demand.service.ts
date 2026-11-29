@@ -213,6 +213,21 @@ export class PharmacyOnDemandService {
     const doctor = await this.resolveDoctor(admin, doctorUserId)
     if (!doctor) return null
 
+    const dispatchAdmin = admin as unknown as SupabaseClient
+    const { data: duty, error: dutyError } = await dispatchAdmin
+      .from('doctor_duty_status')
+      .select('is_on_duty,duty_started_at')
+      .eq('doctor_id', doctor.id)
+      .maybeSingle()
+
+    // Missing/error canonical state is not replaced with the legacy boolean.
+    if (dutyError) {
+      logger.error('[PharmacyOnDemandService.getDoctorOnDutyStatus] Canonical duty read failed', {
+        code: dutyError.code ?? 'INTERNAL',
+      })
+      throw new Error('failed_to_read_canonical_doctor_duty')
+    }
+
     const { data: activeSession } = await admin
       .from('doctor_on_duty_sessions')
       .select('id')
@@ -228,8 +243,8 @@ export class PharmacyOnDemandService {
       .eq('status', 'pending')
 
     return {
-      onDuty: doctor.on_duty_pharmacy,
-      since: doctor.on_duty_since,
+      onDuty: duty?.is_on_duty === true,
+      since: duty?.duty_started_at ?? null,
       activeSessionId: activeSession?.id ? String(activeSession.id) : null,
       waitingQueueCount: queueCount || 0,
     }

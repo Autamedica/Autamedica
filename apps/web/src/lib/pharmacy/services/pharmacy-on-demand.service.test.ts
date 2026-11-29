@@ -121,6 +121,75 @@ describe('PharmacyOnDemandService', () => {
     )
   })
 
+  it('reads canonical Gen-2 duty and never falls back to a conflicting legacy flag', async () => {
+    const maybeSingle = (data: unknown) => vi.fn().mockResolvedValue({ data, error: null })
+    const mockAdmin = {
+      from: vi.fn((table: string) => {
+        if (table === 'doctors') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: maybeSingle({
+                  id: 'doc-1',
+                  user_id: 'user-1',
+                  license_number: 'MP-123',
+                  specialty: 'Clinica Medica',
+                  on_duty_pharmacy: false,
+                  on_duty_since: null,
+                  profiles: { first_name: 'Juan', last_name: 'Perez' },
+                }),
+              }),
+            }),
+          }
+        }
+        if (table === 'doctor_duty_status') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: maybeSingle({
+                  is_on_duty: true,
+                  duty_started_at: '2026-11-29T09:00:00.000Z',
+                }),
+              }),
+            }),
+          }
+        }
+        if (table === 'doctor_on_duty_sessions') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  order: vi.fn().mockReturnValue({
+                    limit: vi.fn().mockReturnValue({
+                      maybeSingle: maybeSingle({ id: 'session-canonical' }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }
+        }
+        if (table === 'pharmacy_consultation_requests') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockResolvedValue({ count: 0, error: null }),
+            }),
+          }
+        }
+        return {}
+      }),
+    } as unknown as SupabaseClient
+
+    const status = await service.getDoctorOnDutyStatus(mockAdmin, 'user-1')
+
+    expect(status).toEqual({
+      onDuty: true,
+      since: '2026-11-29T09:00:00.000Z',
+      activeSessionId: 'session-canonical',
+      waitingQueueCount: 0,
+    })
+  })
+
   it('toggles doctor on-duty status and creates active duty session', async () => {
     const mockAdmin = {
       from: vi.fn((table: string) => {
