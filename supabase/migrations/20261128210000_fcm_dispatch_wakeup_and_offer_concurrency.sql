@@ -338,7 +338,7 @@ BEGIN
       END IF;
     EXCEPTION WHEN OTHERS THEN
       -- FCM registration must commit even if a queued request cannot be nudged.
-      RAISE WARNING 'dispatch_fcm_queue_wakeup_deferred: sqlstate=% message=%', SQLSTATE, SQLERRM;
+      RAISE WARNING 'dispatch_fcm_queue_wakeup_deferred: sqlstate=%', SQLSTATE;
     END;
   END IF;
 
