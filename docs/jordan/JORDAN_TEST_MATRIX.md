@@ -9,9 +9,9 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 |---|---|---|---|---|---|---|
 | JF-001 | AR | QR Jordan activo | Generalista aprobado | heartbeat <90s | elegible para oferta | log + fila offer sintética |
 | JF-002 | AR | Directa | Generalista aprobado | heartbeat <90s | mismo preflight que QR antes de checkout | API trace |
-| JF-003 | BR | QR Jordan activo | Generalista aprobado | heartbeat vencido + FCM válido | elegible; push se intenta; oferta vence si no acepta | test predicate + push result + expiry |
-| JF-004 | BR | Directa | Generalista aprobado | heartbeat vigente + FCM vacío | elegible según decisión congelada; entrega alternativa observable | matcher + fallback |
-| JF-005 | AR/BR | QR/directa | Médico | ambos inválidos | no elegible y no cobrar | HTTP response + no payment row |
+| JF-003 | BR | QR Jordan activo | Generalista aprobado | heartbeat vencido + destino FCM registrado no vacío | elegible; push se intenta; oferta vence si no acepta | test predicado + resultado push + expiración |
+| JF-004 | BR | Directa | Generalista aprobado | heartbeat vigente + FCM vacío | elegible según regla congelada; la entrega alternativa debe ser observable | matcher + fallback |
+| JF-005 | AR/BR | QR/directa | Médico | heartbeat vencido y FCM vacío/nulo | no elegible para nueva oferta | HTTP/result code + no offer |
 | JF-006 | AR/BR | QR/directa | Especialista | opt-in ausente | no elegible para oferta de especialista | DB fixture + matcher |
 | JF-007 | AR/BR | QR/directa | Especialista | opt-in activo, matrícula aprobada | elegible en tier permitido | audit config + offer |
 | JF-008 | AR/BR | QR | — | partner/kiosk inexistente o inactivo | rechazar intake, sin crear pago/solicitud | HTTP + DB no row |
@@ -37,7 +37,6 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 | JF-028 | AR/BR | Web/Android | Paciente/médico | país cruzado | rechazo por mismatch sin acceso ni asignación | SQL isolation test |
 | JF-029 | AR/BR | Web/Android | — | pago/ledger | suma PSP, fee doctor, comisión, reversos concilian | conciliación por IDs no por PII |
 | JF-030 | AR/BR | Web/Android | — | cierre total | no activar comercial hasta todos los casos críticos aprobados | acta GO + run/artifacts |
-
 | JF-031 | AR/BR | QR de acrílico activo | — | token registrado para farmacia A / etiqueta mostrador 1 | resolver servidor y atribuir solicitud al QR y farmacia correctos | QR registry + dispatch row |
 | JF-032 | AR/BR | QR desconocido o revocado | — | token inválido/inactivo | rechazar antes de crear solicitud o checkout | HTTP + ausencia de filas |
 | JF-033 | AR/BR | Dos QR distintos de la misma farmacia | — | acrílico mostrador y acrílico entrada | mantener IDs separados y métricas/conversiones por pieza | scan events + dispatch IDs |
@@ -48,12 +47,17 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 | JF-038 | AR/BR | QR/referral repetido | Paciente sintético | mismo país + mismo CPF/DNI normalizado + mismo teléfono normalizado | una sola elegibilidad de primera visita/comisión por clave compuesta | trigger + ledger idempotente |
 | JF-039 | AR/BR | QR/referral | Paciente sintético | mismo documento, teléfono distinto | evaluar como clave compuesta distinta; no deduplicar por documento aislado | test SQL del trigger |
 | JF-040 | AR/BR | QR/referral | Paciente sintético | mismo teléfono, documento distinto | evaluar como clave compuesta distinta; no deduplicar por teléfono aislado | test SQL del trigger |
+| JF-041 | AR/BR | QR/directa | Generalista aprobado | heartbeat vigente; FCM ausente o en blanco | elegible para nueva oferta | test del predicado y matcher |
+| JF-042 | AR/BR | QR/directa | Generalista aprobado | heartbeat vencido; destino FCM registrado no vacío | elegible para nueva oferta; el envío es best-effort | test del predicado, fila offer y resultado push |
+| JF-043 | AR/BR | QR/directa | Generalista aprobado | heartbeat vencido y FCM ausente/en blanco | no elegible; no crear oferta, mantener request en cola | test negativo helper + matcher |
+| JF-044 | AR/BR | QR/directa | Generalista aprobado | oferta ya emitida; luego desaparece señal de presencia | claim permitido solo si oferta sigue pendiente/vigente y se conservan guards clínicos, país, tier y ocupación | test de aceptación sintético |
+| JF-045 | AR/BR | QR/directa | Médico | ocupado o con otra oferta pendiente vigente | excluir del matcher y de capacidad | test de concurrencia + capacidad |
 
 ## Casos especiales obligatorios
 
-- Médico con heartbeat vencido y FCM válido.
-- Médico con FCM inválido y heartbeat vigente.
-- Médico sin ninguno válido.
+- Médico con heartbeat vencido y FCM registrado no vacío.
+- Médico con FCM vacío y heartbeat vigente.
+- Médico sin ambos indicadores.
 - Especialista que no participó expresamente.
 - QR con socio o farmacia inexistente/inactivo.
 - Acceso directo sin farmacia.
