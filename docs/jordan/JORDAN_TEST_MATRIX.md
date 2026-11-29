@@ -113,3 +113,16 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 | JF-086 | BR/Jordan | Finance Admin | Admin | referencia manual de transferencia de comisión | registrar solo `pending_reconciliation`; comisión sigue `eligible`; sin asiento `commercial_commission_settled` | ledger `commercial_commission_payout_reported`; estado original intacto |
 | JF-087 | BR/Jordan | Admin payouts | Admin | referencia manual de transferencia médica | registrar solo `pending_reconciliation`; `doctor_earnings.status` no se cambia a `paid` | ledger `doctor_fee_payout_reported`; sin asiento settled |
 | JF-088 | BR/Jordan | Finance Admin | Admin | DB indica paid o existe referencia manual sin extracto externo | mostrar como reportado/no verificado; nunca sumar a liquidado | falta de match bancario/PSP mantiene settlement_verified=false |
+
+| JF-089 | AR | Extracto PSP MLA | Admin | lote con cuenta y SHA-256 | registrar manifiesto idempotente; nunca mezclar con BRL/MLB | batch + country/site/currency |
+| JF-090 | BR | Extracto PSP MLB | Admin | lote con cuenta y SHA-256 | registrar manifiesto idempotente; nunca mezclar con ARS/MLA | batch + country/site/currency |
+| JF-091 | AR/BR | Extracto bancario | Admin | movimiento de transferencia de salida | conservar movimiento inmutable y exigir asignación exacta | movement id + source SHA |
+| JF-092 | AR/BR | Ingesta repetida | Admin | mismo batch + external movement ID + mismo payload | idempotente; no duplicar movimiento | unique batch/external movement ID |
+| JF-093 | AR/BR | Ingesta repetida | Admin | mismo ID externo con importe/moneda/tipo distintos | rechazar reutilización conflictiva | RPC error + un solo movimiento original |
+| JF-094 | AR/BR | Cobro paciente | Admin | payment ID, importe y moneda exactos | reconciled; no settled por confirmación PSP | provider statement + local payment |
+| JF-095 | AR/BR | Comisión/honorario | Admin | transferencia bancaria parcial | mantener pending hasta cubrir obligación completa | allocations + status view |
+| JF-096 | AR/BR | Comisión/honorario | Admin | un débito bancario agrupado distribuido en varias obligaciones | settled solo si suma de asignaciones = débito y cada obligación queda cubierta | batch statement + allocation sum |
+| JF-097 | AR/BR | Comisión/honorario | Admin | transferencia excede obligación o movimiento | observed; nunca settled | derived status + mismatch |
+| JF-098 | AR/BR | Honorario médico | Admin | servicio incompleto o sin pago PSP real | rechazar conciliación de honorario | completed service + verified patient payment |
+| JF-099 | AR/BR | Cobro | Admin | referencia manual/placeholder sin ID PSP real | no reconciliar como cobro PSP | provider payment identity guard |
+| JF-100 | AR/BR | Seguridad | — | anon/authenticated intenta leer/escribir o ejecutar RPC D7 | denegar; solo service_role con endpoint admin | ACL + RLS contract |
