@@ -297,8 +297,15 @@ BEGIN
       AND v_movement.movement_type = 'patient_collection'
       AND v_movement.direction = 'in'
       AND v_payment.status = 'approved'
+      AND v_payment.provider = 'mercadopago'
       AND v_payment.provider_payment_id IS NOT NULL
+      AND v_payment.provider_payment_id !~ '[^0-9]'
+      AND length(v_payment.provider_payment_id) BETWEEN 1 AND 20
       AND v_payment.provider_payment_id = v_movement.external_payment_id
+      AND (
+        v_country = 'AR'
+        OR (v_payment.provider_verified_at IS NOT NULL AND v_payment.provider_seller_id IS NOT NULL)
+      )
       AND p_allocated_amount_minor = v_expected
       AND v_movement.amount_minor = v_expected THEN
       v_valid := true;
@@ -445,7 +452,10 @@ SELECT
   a.observation_code,
   CASE
     WHEN NOT a.identity_verified THEN 'observed'
+    WHEN e.allocated_amount_minor > e.expected_amount_minor THEN 'observed'
+    WHEN mt.allocated_amount_minor > m.amount_minor THEN 'observed'
     WHEN e.allocated_amount_minor IS DISTINCT FROM e.expected_amount_minor THEN 'pending'
+    WHEN e.all_allocations_verified IS NOT TRUE THEN 'observed'
     WHEN b.source_kind = 'bank_statement'
       AND m.direction = 'out'
       AND m.movement_type = 'bank_transfer'
