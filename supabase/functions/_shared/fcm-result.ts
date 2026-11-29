@@ -180,7 +180,7 @@ export async function clearFcmTokenIfUnchanged(
         eq: (column: string, value: unknown) => {
           eq: (column: string, value: unknown) => {
             select: (columns: string) => {
-              maybeSingle: () => Promise<{ data: unknown; error: unknown }>;
+              maybeSingle: () => PromiseLike<{ data: unknown; error: unknown }>;
             };
           };
         };
