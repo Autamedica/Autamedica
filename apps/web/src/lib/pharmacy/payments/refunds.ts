@@ -25,6 +25,9 @@ interface RefundRequestRow {
   id: string
   care_country: string
   status: string
+  assigned_doctor_id: string | null
+  call_id: string | null
+  call_started_at: string | null
 }
 
 interface ProviderRefundResult {
