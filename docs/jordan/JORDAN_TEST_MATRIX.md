@@ -38,6 +38,14 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 | JF-029 | AR/BR | Web/Android | — | pago/ledger | suma PSP, fee doctor, comisión, reversos concilian | conciliación por IDs no por PII |
 | JF-030 | AR/BR | Web/Android | — | cierre total | no activar comercial hasta todos los casos críticos aprobados | acta GO + run/artifacts |
 
+| JF-031 | AR/BR | QR de acrílico activo | — | token registrado para farmacia A / etiqueta mostrador 1 | resolver servidor y atribuir solicitud al QR y farmacia correctos | QR registry + dispatch row |
+| JF-032 | AR/BR | QR desconocido o revocado | — | token inválido/inactivo | rechazar antes de crear solicitud o checkout | HTTP + ausencia de filas |
+| JF-033 | AR/BR | Dos QR distintos de la misma farmacia | — | acrílico mostrador y acrílico entrada | mantener IDs separados y métricas/conversiones por pieza | scan events + dispatch IDs |
+| JF-034 | AR/BR | Acceso directo | — | sin QR | permitir consulta sin atribución comercial | HTTP + request sin QR/referral |
+| JF-035 | AR/BR | QR manipulado | — | `qr_source` o `pharmacyId` no respaldados por registro | no conceder atribución solo por texto/ID cliente | API test + no attributed request |
+| JF-036 | AR/BR | QR activo | — | flujo completo | scan → solicitud → pago PSP confirmado → consulta completada conserva mismo QR | joins por QR ID + ledger |
+| JF-037 | AR/BR | QR activo escaneado desde celular personal | — | no existe kiosco ni device fingerprint | permitir ingreso y atribuir por QR sin registrar dispositivo | E2E + ausencia de fingerprint |
+
 ## Casos especiales obligatorios
 
 - Médico con heartbeat vencido y FCM válido.
