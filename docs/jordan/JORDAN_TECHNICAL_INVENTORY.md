@@ -101,8 +101,10 @@ Una oferta es individual y caduca en 30 segundos; el expirador permite avanzar a
 - Tarifario en `pharmacy_dispatch_pricing_configs` (moneda y unidades menores por país).
 - Honorarios médicos se generan al completar por `record_pharmacy_dispatch_doctor_earning`, idempotente por dispatch.
 - Comisión comercial en `commercial_referral_commissions`, idempotente por dispatch y primera visita.
-- CPF/DNI y teléfono son identificadores operativos, no prueba de identidad.
-- La comisión elegible no autoriza payout automático: el gate de identidad confiable sigue pendiente. No pagar socio con identidad autodeclarada.
+- Decisión 4-B: la elegibilidad de primera visita/comisión usa conjuntamente país + CPF/DNI normalizado + teléfono normalizado, sin verificación externa adicional.
+- Esto no se denomina KYC ni acredita legalmente la identidad: es una clave operativa aceptada por decisión de producto.
+- Brecha actual comprobada: la función productiva `sync_pharmacy_referral_commission()` aplica coincidencia por documento **o** teléfono; debe alinearse con la clave compuesta de 4-B durante los Días 5–7.
+- La comisión comercial se registra en el ledger de forma idempotente; su liquidación sigue siendo una operación financiera separada y no se debe confundir con la elegibilidad ni con el cobro PSP.
 
 ### Recuperación Web y Android
 
@@ -113,7 +115,7 @@ Una oferta es individual y caduca en 30 segundos; el expirador permite avanzar a
 - Android conserva token aleatorio de 256 bits en SecurePreferences/Keystore vinculado a usuario/sala.
 - Web usa DNI/CPF + teléfono y solicitud pagada reciente (24h), rota token y crea sesión si no existía.
 - Para combinaciones incorrectas/no encontradas, handler usa respuesta genérica 404; reduce enumeración por contenido, pero no demuestra resistencia a análisis temporal ni abuso distribuido.
-- No se observó rate limiter explícito por IP/dispositivo en el endpoint Web.
+- No se observó rate limiter explícito en el endpoint Web; el Día 8 debe limitar por IP, cuenta/sesión y solicitud, sin fingerprint ni identificadores persistentes del dispositivo.
 - No hay OTP por regla congelada; DNI/CPF+teléfono no se consideran identidad certificada.
 
 **Trabajo asignado:** Día 8. Incorporar rate limit distribuido por IP, cuenta/sesión y solicitud, sin fingerprint ni identificadores persistentes de dispositivo; métricas agregadas, límites de abuso, concurrencia segura, expiración y revocación. Probar respuestas y tiempos sin hacer enumerable el endpoint.
