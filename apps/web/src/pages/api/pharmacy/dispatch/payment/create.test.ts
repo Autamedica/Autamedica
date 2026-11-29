@@ -63,6 +63,8 @@ function buildChain(data: unknown, error: unknown = null) {
 }
 
 let mainPaymentInsertChain: ReturnType<typeof buildChain> | null = null
+let dispatchSourceReadChain: ReturnType<typeof buildChain> | null = null
+let existingPaymentReadChain: ReturnType<typeof buildChain> | null = null
 
 function makeContext(): Parameters<typeof POST>[0] {
   return {
@@ -97,15 +99,17 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
     })
     const paymentInsert = buildChain({ id: 'payment-1' })
     mainPaymentInsertChain = paymentInsert
+    dispatchSourceReadChain = buildChain({
+      referral_partner_id: 'partner-jordan',
+      referral_source_code: 'SANTANA_DO_LIVRAMENTO_01',
+      commercial_referral_partners: { code: 'JORDAN', active: true },
+    })
+    existingPaymentReadChain = buildChain(null)
     const chains = [
-      buildChain({
-        referral_partner_id: 'partner-jordan',
-        referral_source_code: 'SANTANA_DO_LIVRAMENTO_01',
-        commercial_referral_partners: { code: 'JORDAN', active: true },
-      }),
+      dispatchSourceReadChain,
       buildChain({ country_code: 'BR', currency: 'BRL', consultation_price_minor: 7900, doctor_fee_minor: 4000, partner_commission_minor: 1000, require_payment_before_dispatch: true }),
       buildChain({ doctor_fee_minor: 4000, price_minor: 7900, currency: 'BRL' }),
-      buildChain(null),
+      existingPaymentReadChain,
       buildChain({ jordan_qr_payments_enabled: true, pharmacy_express_payments_enabled: true, global_pix_mp_payments_enabled: true }),
       buildChain([
         { scope_key: 'BR', commercial_status: 'enabled', financial_status: 'ready' },
@@ -156,6 +160,9 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
       }),
     }))
     expect(fetch).toHaveBeenCalledTimes(1)
+    expect(dispatchSourceReadChain?.select.mock.calls[0]?.[0]).not.toContain('pharmacy_acrylic_qr_id')
+    expect(existingPaymentReadChain?.select.mock.calls[0]?.[0]).not.toContain('pharmacy_acrylic_qr_id')
+    expect(mainPaymentInsertChain?.insert.mock.calls[0]?.[0]).not.toHaveProperty('pharmacy_acrylic_qr_id')
   })
 
   it('does not create checkout after a request has reached a terminal state', async () => {

@@ -53,11 +53,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return badRequest('pharmacy_payment_request_not_payable')
     }
 
+    // QR attribution is copied from the dispatch by the database trigger when
+    // the QR-registry migration is installed. Avoid querying/writing that optional
+    // FK here so direct checkout remains compatible before that migration.
     // Amount and currency are sourced from the active country tariff.
     // Jordan is an attribution overlay, not a different payment requirement.
     const { data: source, error: sourceError } = await admin
       .from('pharmacy_dispatch_requests')
-      .select('referral_partner_id,referral_source_code,pharmacy_acrylic_qr_id,commercial_referral_partners!pharmacy_dispatch_requests_referral_partner_id_fkey(code,active)')
+      .select('referral_partner_id,referral_source_code,commercial_referral_partners!pharmacy_dispatch_requests_referral_partner_id_fkey(code,active)')
       .eq('id', dispatch.id).maybeSingle()
     if (sourceError) throw sourceError
     const partner = source?.commercial_referral_partners as { code?: string; active?: boolean } | null
@@ -92,7 +95,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         ?? getRuntimeEnvValue('MERCADOPAGO_ACCESS_TOKEN')
       : undefined
     const { data: old, error: oldError } = await admin.from('pharmacy_dispatch_payments')
-      .select('id,status,checkout_url,amount_minor,currency,provider,provider_preference_id,provider_payment_id,referral_source_code,pharmacy_acrylic_qr_id,metadata')
+      .select('id,status,checkout_url,amount_minor,currency,provider,provider_preference_id,provider_payment_id,referral_source_code,metadata')
       .eq('dispatch_request_id',dispatch.id).maybeSingle()
     if (oldError) throw oldError
     // Do not block a previously-created, approved or reusable checkout.
@@ -119,7 +122,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
             metadata: {
               ...previousMetadata,
               referral_source_code: qrSourceCode,
-              pharmacy_acrylic_qr_id: source?.pharmacy_acrylic_qr_id ?? null,
               referral_partner_code: partner?.code ?? null,
             },
           })
@@ -250,7 +252,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
           amount_minor: amountCents,
           currency,
           referral_source_code: qrSourceCode,
-          pharmacy_acrylic_qr_id: source?.pharmacy_acrylic_qr_id ?? null,
           metadata: {
             payment_type: 'pharmacy_consultation',
             dispatch_id: dispatch.id,

@@ -799,9 +799,28 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     }))
     expect(response.status).toBe(200)
     expect(dispatchTable.insert).toHaveBeenCalledWith(expect.objectContaining({
-      pharmacy_id: null, pharmacy_acrylic_qr_id: null, referral_source_code: null, kiosk_id: null,
+      pharmacy_id: null, referral_source_code: null, kiosk_id: null,
     }))
+    expect(dispatchTable.insert.mock.calls[0]?.[0]).not.toHaveProperty('pharmacy_acrylic_qr_id')
     expect(supabaseMock.from).not.toHaveBeenCalledWith('pharmacy_acrylic_qr_codes')
+  })
+
+  it('fails closed with an explicit service error when the QR registry migration is absent', async () => {
+    supabaseMock.from.mockImplementation((table: string) => table === 'pharmacy_acrylic_qr_codes'
+      ? buildTableChain(null, { code: '42P01' })
+      : buildTableChain(null))
+
+    const response = await POST(makeContext({
+      body: {
+        careCountry: 'AR', patientDni: '38123456', patientGenderCode: 'M',
+        patientPhone: '+5491122334455', patientName: 'Paciente QR',
+        qrToken: 'd'.repeat(64),
+      },
+    }))
+
+    expect(response.status).toBe(503)
+    expect((await response.json()).error.message).toBe('pharmacy_qr_registry_unavailable')
+    expect(supabaseMock.from).not.toHaveBeenCalledWith('pharmacy_dispatch_requests')
   })
 
   it('rechaza un QR desconocido o revocado antes de crear la solicitud', async () => {
