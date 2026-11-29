@@ -55,8 +55,9 @@ El Día 1 se abre cuando los hallazgos están auditados, documentados, asignados
 | 2 | Unificar señal de presencia: heartbeat vigente (<90s) O destino FCM registrado no vacío; usar predicado común en matcher y capacidad sin perder autorización clínica, país, licencia, tier, ocupación y exclusión de oferta pendiente. La aceptación conserva validación de oferta individual vigente y sus guards propios | Replay de migraciones + pruebas SQL positivas/negativas de las dos señales y de ausencia de ambas; tests de claim confirman que no se exige renovar presencia después de emitir una oferta válida | `@ecucondorSA` |
 | 3 | Cerrar el ciclo de presencia: wake-up/reintento cuando se registra o rota FCM, errores de entrega/invalidación de token, concurrencia de claim y una sola oferta activa por médico | Tests de evento FCM, push provider, expiración/rotación y claim concurrente; evidencia separada de intento, aceptación y asignación | `@ecucondorSA` |
 | 4 | Registrar un QR opaco (token aleatorio de 256 bits, solo SHA-256 persistido), único y revocable por acrílico; resolverlo en servidor; vincular solicitud y pago al mismo QR ID; mantener acceso directo sin atribución y sin confiar en pharmacyId del cliente; aplicar preflight server-side antes de crear solicitud y checkout en ambos caminos | Dos acrílicos de una farmacia producen atribuciones separadas; QR desconocido/revocado se rechaza; acceso directo funciona sin atribución; capacidad cero no crea solicitud ni checkout; checkout revalida capacidad | `@ecucondorSA` |
-| 5 | Brasil/Jordan: webhook y readback MLB, estados PSP independientes, historial append-only, ledger, idempotencia y revisión por anomalías; distribución 79/40/10 por tarifa activa | Replay SQL + pruebas JF-063–JF-085; ninguna aprobación manual ni pago tardío activa asignación; honorario/comisión generados separados de su liquidación | `@ecucondorSA`; depende de Días 3–4 integrados y cuenta MLB TEST |
-| 6–7 | Cancelaciones, devoluciones AR/BR y conciliación final de cobros, honorarios, comisiones, reversos y fondos netos | Pruebas MLA/MLB TEST, referencias de devolución y conciliación por payment ID / request ID / ledger | `@ecucondorSA`; depende de cuentas TEST MLA/MLB |
+| 5 | Brasil/Jordan: webhook y readback MLB, estados PSP independientes, historial append-only, ledger, idempotencia y revisión por anomalías; distribución 79/40/10 por tarifa activa | Replay SQL + pruebas JF-063–JF-088; ninguna aprobación manual ni pago tardío activa asignación; honorario/comisión generados separados de su liquidación | `@ecucondorSA`; depende de Días 3–4 integrados y cuenta MLB TEST |
+| 6 | Reembolsos, cancelaciones, contracargos y reversos AR/BR; idempotencia del reembolso y de la reversión de comisión | PSP refund ID + payment ID original; no borrar el asiento original; replay de reintentos y contracargos | `@ecucondorSA`; depende de cuentas TEST MLA/MLB |
+| 7 | Conciliación financiera independiente AR/BR: cobros de pacientes, comisiones, honorarios, devoluciones/reversiones, fondos pendientes y liquidaciones efectivas | Extracto/API PSP + extracto bancario + ledger local; conciliación por IDs y monto/moneda; `settled` solo con evidencia de movimiento efectivo | `@ecucondorSA`; requiere proveedores, cuentas, formatos y responsables confirmados |
 | 8 | Rate limit distribuido, controles anti-abuso y recuperación segura Web/Android | Tests positivos, negativos, concurrencia, expiración, revocación y abuso | `@ecucondorSA` |
 | 9–10 | E2E clínico AR y BR, videollamada y documento final firmado/verificable | Referencia de proveedor, artefacto final y resultado de verificación | `@ecucondorSA`; depende de FCM, SFU, Farmalink/CUIR y Memed/ICP-Brasil |
 
@@ -83,3 +84,16 @@ El Día 1 sigue sin declararse DONE mientras el PR #921 esté abierto. El Día 2
 - El Día 3 todavía no está integrado en esta base. No integrar Día 5 en `main` hasta cerrar Días 3 y 4 en orden.
 - El cambio no aplica migraciones remotas, no modifica switches ni credenciales y no habilita pagos productivos.
 - Las devoluciones/chargebacks quedan en `under_review` para el Día 6; no se implementa el desembolso ni la reversión de comisiones en el Día 5.
+
+
+## Alcance confirmado — Día 7: Comisiones y liquidaciones
+
+**Objetivo:** cerrar conciliación financiera; no volver a implementar pagos ni reembolsos de los Días 5 y 6.
+
+Conciliar por separado cobros confirmados al paciente, comisiones de socio/farmacia, honorarios médicos, devoluciones/reversiones, importes efectivamente liquidados y fondos pendientes. La referencia manual o el estado local `paid` no prueban liquidación.
+
+**Dependencias:** Día 5 aporta libro/eventos/comisiones/honorarios; Día 6 aporta refunds/reversos/chargebacks/idempotencia; Día 7 cruza esos registros con los extractos y los movimientos reales.
+
+**Faltantes de especificación antes de implementar:** proveedores y formatos de extractos AR/BR; claves de correlación externa por país; tratamiento de diferencias, pagos parciales, demoras y movimientos huérfanos; estados formales; responsables y autorizadores; pruebas independientes por país.
+
+**Cierre:** cada cobro debe coincidir con PSP; comisión y honorario con elegibilidad y pago real; refunds/chargebacks con movimiento original y reversos; fondos pendientes separados de liquidados. Argentina y Brasil se procesan en circuitos independientes. El GO comercial permanece NO-GO hasta acreditar conciliación de ambos países.

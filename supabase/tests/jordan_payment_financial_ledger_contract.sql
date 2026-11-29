@@ -8,10 +8,10 @@ DECLARE
     'public.apply_jordan_payment_evidence(uuid,text,text,text,integer,text,text,text,text,text,text,text,timestamptz,text,text,text,text,integer,integer)'
   );
   v_settle regprocedure := to_regprocedure(
-    'public.admin_mark_jordan_commission_paid(uuid,text,uuid)'
+    'public.record_jordan_commission_payout_reference(uuid,text,uuid)'
   );
   v_doctor_settle regprocedure := to_regprocedure(
-    'public.admin_mark_jordan_doctor_fee_paid(uuid,text,uuid)'
+    'public.record_jordan_doctor_payout_reference(uuid,text,uuid)'
   );
   v_match regprocedure := to_regprocedure('public.match_dispatch_doctors(uuid)');
   v_dispatch_approval_trigger regprocedure := to_regprocedure('public.dispatch_jordan_after_payment_approval()');
@@ -22,6 +22,8 @@ DECLARE
   v_dispatch_trigger_def text;
   v_commission_def text;
   v_payment_constraint text;
+  v_event_check text;
+  v_ledger_status_check text;
 BEGIN
   IF v_events IS NULL OR v_ledger IS NULL THEN
     RAISE EXCEPTION 'jordan_financial_ledger_tables_missing';
@@ -51,6 +53,23 @@ BEGIN
      OR has_table_privilege('service_role', v_ledger, 'UPDATE')
      OR has_table_privilege('service_role', v_ledger, 'DELETE') THEN
     RAISE EXCEPTION 'jordan_financial_ledger_mutation_grants_present';
+  END IF;
+
+  SELECT string_agg(pg_get_constraintdef(oid), ' ')
+    INTO v_event_check
+  FROM pg_constraint
+  WHERE conrelid = v_events AND contype = 'c';
+  IF v_event_check IS NULL OR position('payout_reference_reported' IN v_event_check) = 0 THEN
+    RAISE EXCEPTION 'jordan_payout_reference_event_type_missing';
+  END IF;
+
+  SELECT string_agg(pg_get_constraintdef(oid), ' ')
+    INTO v_ledger_status_check
+  FROM pg_constraint
+  WHERE conrelid = v_ledger AND contype = 'c';
+  IF v_ledger_status_check IS NULL
+     OR position('pending_reconciliation' IN v_ledger_status_check) = 0 THEN
+    RAISE EXCEPTION 'jordan_payout_pending_reconciliation_state_missing';
   END IF;
 
   IF NOT EXISTS (
@@ -85,16 +104,20 @@ BEGIN
     RAISE EXCEPTION 'jordan_commission_settlement_rpc_acl_invalid';
   END IF;
   v_settle_def := pg_get_functiondef(v_settle);
-  IF position('commercial_commission_settled' IN v_settle_def) = 0
-     OR position('pharmacy_dispatch_financial_ledger' IN v_settle_def) = 0
-     OR position('payment_reference' IN v_settle_def) = 0
-     OR position('external_transfer_initiated' IN v_settle_def) = 0 THEN
-    RAISE EXCEPTION 'jordan_commission_settlement_ledger_contract_missing';
+  IF position('commercial_commission_payout_reported' IN v_settle_def) = 0
+     OR position('pending_reconciliation' IN v_settle_def) = 0
+     OR position('manual_reference_is_not_settlement_evidence' IN v_settle_def) = 0
+     OR position('SET status = ''paid''' IN v_settle_def) > 0
+     OR position('UPDATE public.commercial_referral_commissions' IN v_settle_def) > 0
+     OR position('pharmacy_dispatch_financial_ledger' IN v_settle_def) = 0 THEN
+    RAISE EXCEPTION 'jordan_commission_reference_must_not_mark_paid';
   END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conrelid = 'public.pharmacy_dispatch_financial_ledger'::regclass
+      AND pg_get_constraintdef(oid) LIKE '%commercial_commission_payout_reported%'
+      AND pg_get_constraintdef(oid) LIKE '%doctor_fee_payout_reported%'
       AND pg_get_constraintdef(oid) LIKE '%commercial_commission_settled%'
       AND pg_get_constraintdef(oid) LIKE '%doctor_fee_settled%'
       AND pg_get_constraintdef(oid) LIKE '%provider_processing_fee%'
@@ -110,10 +133,12 @@ BEGIN
     RAISE EXCEPTION 'jordan_doctor_settlement_rpc_acl_invalid';
   END IF;
   v_doctor_settle_def := pg_get_functiondef(v_doctor_settle);
-  IF position('doctor_fee_settled' IN v_doctor_settle_def) = 0
-     OR position('pharmacy_dispatch_financial_ledger' IN v_doctor_settle_def) = 0
-     OR position('external_transfer_initiated' IN v_doctor_settle_def) = 0 THEN
-    RAISE EXCEPTION 'jordan_doctor_settlement_ledger_contract_missing';
+  IF position('doctor_fee_payout_reported' IN v_doctor_settle_def) = 0
+     OR position('pending_reconciliation' IN v_doctor_settle_def) = 0
+     OR position('manual_reference_is_not_settlement_evidence' IN v_doctor_settle_def) = 0
+     OR position('UPDATE public.doctor_earnings' IN v_doctor_settle_def) > 0
+     OR position('pharmacy_dispatch_financial_ledger' IN v_doctor_settle_def) = 0 THEN
+    RAISE EXCEPTION 'jordan_doctor_reference_must_not_mark_paid';
   END IF;
 
   v_apply_def := pg_get_functiondef(v_apply);

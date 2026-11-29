@@ -95,7 +95,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             return badRequest('jordan_doctor_fee_requires_brazil');
           }
           const { data: result, error: settlementError } = await (admin as any).rpc(
-            'admin_mark_jordan_doctor_fee_paid',
+            'record_jordan_doctor_payout_reference',
             {
               p_earning_id: earning.id,
               p_payment_reference: paymentReference.trim(),
@@ -104,11 +104,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
           );
           if (settlementError) throw settlementError;
           if (!result?.success) {
-            return badRequest(result?.code ?? 'jordan_doctor_fee_settlement_failed');
+            return badRequest(result?.code ?? 'jordan_doctor_payout_reference_failed');
           }
           return jsonOk({
             success: true,
-            message: 'Jordan BR doctor transfer reference recorded in the financial ledger.',
+            message: 'Transferencia declarada; pendiente de conciliación externa. El estado paid no acredita liquidación.',
             ...result,
           });
         }

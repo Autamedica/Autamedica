@@ -92,6 +92,8 @@ export const GET: APIRoute = async ({ request, locals }) => {
     if(entry.entry_type==='patient_payment_confirmed') totals.patient_collected_minor+=entry.amount_minor
     if(entry.entry_type==='doctor_fee_reserved') totals.doctor_fee_reserved_minor+=entry.amount_minor
     if(entry.entry_type==='commercial_commission_generated') totals.commission_generated_minor+=entry.amount_minor
+    if(entry.entry_type==='commercial_commission_payout_reported') totals.commission_payout_reported_minor+=entry.amount_minor
+    if(entry.entry_type==='doctor_fee_payout_reported') totals.doctor_fee_payout_reported_minor+=entry.amount_minor
     if(entry.entry_type==='commercial_commission_settled') totals.commission_settled_minor+=entry.amount_minor
     if(entry.entry_type==='doctor_fee_settled') totals.doctor_fee_settled_minor+=entry.amount_minor
     if(entry.entry_type==='provider_processing_fee') totals.provider_fee_minor=(totals.provider_fee_minor??0)+entry.amount_minor
@@ -99,12 +101,8 @@ export const GET: APIRoute = async ({ request, locals }) => {
     if(entry.entry_type==='platform_net_margin') totals.platform_net_margin_minor=(totals.platform_net_margin_minor??0)+entry.amount_minor
     return totals
    },{patient_collected_minor:0,doctor_fee_reserved_minor:0,commission_generated_minor:0,
-      commission_settled_minor:commissionByDispatch.get(p.dispatch_request_id)?.status==='paid'
-       && !(ledgerByDispatch.get(p.dispatch_request_id)??[]).some((entry:any)=>entry.entry_type==='commercial_commission_settled')
-       ? Number(commissionByDispatch.get(p.dispatch_request_id)?.amount_minor??0):0,
-      doctor_fee_settled_minor:doctorEarningByDispatch.get(p.dispatch_request_id)?.status==='paid'
-       && !(ledgerByDispatch.get(p.dispatch_request_id)??[]).some((entry:any)=>entry.entry_type==='doctor_fee_settled')
-       ? Number(doctorEarningByDispatch.get(p.dispatch_request_id)?.gross_amount??0):0,
+      commission_payout_reported_minor:0,doctor_fee_payout_reported_minor:0,
+      commission_settled_minor:0,doctor_fee_settled_minor:0,
       provider_fee_minor:null,platform_gross_margin_minor:0,platform_net_margin_minor:null})}
  }))
 }

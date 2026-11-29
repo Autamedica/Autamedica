@@ -19,16 +19,16 @@
 
 6. **Atribución y comisión.** Solo se genera comisión cuando el QR individual registrado, la farmacia, el source code y el partner Jordan activo coinciden. La clave de primera adquisición usa conjuntamente país BR + CPF normalizado + teléfono normalizado; no se deduplica por uno solo de esos campos. No se declara KYC.
 
-7. **Liquidaciones externas registradas.** La transferencia a un socio debe existir fuera del sistema y aportar referencia externa. Las RPC de liquidación de comisiones y honorarios registran en la misma transacción el estado `paid`, el evento de liquidación, los asientos `commercial_commission_settled` o `doctor_fee_settled` y la auditoría. Exigen referencia externa de una transferencia ya ejecutada; no inician ni envían transferencias. El lock order es solicitud → pago → comisión.
+7. **Referencias de pagos a beneficiarios.** El administrador puede declarar una referencia de transferencia para comisión u honorario. El sistema registra el evento y un asiento `*_payout_reported` con estado `pending_reconciliation`; no cambia `commercial_referral_commissions.status`, no cambia `doctor_earnings.status` y no escribe asientos `*_settled`. Una referencia manual, incluso si contiene un número bancario, no demuestra movimiento efectivo. Solo Día 7, al contrastar extracto externo, puede generar `*_settled`.
 
 7. **Interfaces y recuperación.** El webhook, consulta de estado y recuperación administrativa utilizan el mismo flujo Jordan. El endpoint financiero expone eventos y asientos sin PII clínica. La ruta de pagos no Jordan mantiene su conciliación anterior; Argentina conserva la ruta separada.
 
 ## Pruebas incorporadas
 
 - Vitest: normalización de estados PSP y cálculo de fee a partir de `fee_details` o gross/net recibidos.
-- SQL contract: RLS/ACL, append-only, permisos service_role, RPC de aplicación, liquidación de médico y socio, estado `under_review`, seller checks y clave compuesta de atribución.
+- SQL contract: RLS/ACL, append-only, permisos service_role, RPC de aplicación y registro de referencias pendientes, estado `under_review`, seller checks y clave compuesta de atribución.
 - CI y Migration Replay: añadido el contrato SQL para ejecutarse en Supabase local descartable.
-- Matriz: JF-063 a JF-085.
+- Matriz: JF-063 a JF-088.
 
 ## Límites y bloqueos
 
@@ -38,9 +38,18 @@
 - **No se habilitó:** switch comercial, cobros reales, desembolsos ni despliegues.
 - **Días 3–4:** el Día 3 aún no está integrado en la base del Día 4. Este trabajo está apilado sobre la rama Día 4 y no se debe integrar en main hasta cerrar la secuencia D3 → D4 → D5.
 - **Día 6:** las devoluciones y chargebacks quedan `under_review`; su reembolso, reversión y reintento idempotente pertenecen al Día 6.
-- **Día 7:** la conciliación completa del PSP contra banco, honorarios, comisiones y netos permanece pendiente.
+- **Día 7:** debe importar/consultar evidencia externa AR y BR, conciliar cobros, comisiones, honorarios y reversos, y convertir reportes pendientes en `settled` solo tras comprobar el movimiento efectivo. Los formatos de extractos, proveedores/cuentas y responsables siguen por definir.
 
 ## Decisión
 
 **DÍA 5 = IMPLEMENTADO EN RAMA / PENDIENTE DE VALIDACIÓN.**  
 No se declara DONE ni GO comercial hasta que Migration Replay, CI, pruebas de concurrencia y verificación PSP TEST terminen en PASS sobre la secuencia integrada.
+
+
+## Límite financiero reforzado — definición del Día 7
+
+- Una referencia ingresada por operador se almacena como declaración pendiente de conciliación, nunca como prueba de pago.
+- Los asientos `commercial_commission_settled` y `doctor_fee_settled` quedan reservados para evidencia externa conciliada del Día 7.
+- Un `doctor_earnings.status='paid'` legado se muestra como estado operativo; no computa como liquidación verificada si no existe asiento conciliado.
+- Los reembolsos y reversos se originan en el Día 6; el Día 7 solo comprueba su correspondencia con PSP, movimiento bancario, cobro original y comisión/honorario revertidos.
+- No se inicia ninguna transferencia ni reembolso desde la conciliación.
