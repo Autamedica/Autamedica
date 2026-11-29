@@ -128,7 +128,10 @@ DECLARE
 BEGIN
   IF NEW.status='approved' THEN
     SELECT d.referral_partner_id,d.care_country,d.patient_phone,
-           COALESCE(d.patient_cpf,d.patient_dni),p.active
+           COALESCE(
+             app_private.normalize_pharmacy_dispatch_document(d.patient_cpf),
+             app_private.normalize_pharmacy_dispatch_document(d.patient_dni)
+           ),p.active
     INTO v_partner,v_country,v_phone,v_document,v_partner_active
     FROM public.pharmacy_dispatch_requests d
     LEFT JOIN public.commercial_referral_partners p ON p.id=d.referral_partner_id
@@ -177,8 +180,9 @@ BEGIN
         AND pr.care_country=v_country
         AND pr.referral_partner_id=v_partner
         AND app_private.normalize_pharmacy_dispatch_phone(pr.care_country,pr.patient_phone)=v_phone
-        AND app_private.normalize_pharmacy_dispatch_document(
-          COALESCE(pr.patient_cpf,pr.patient_dni)
+        AND COALESCE(
+          app_private.normalize_pharmacy_dispatch_document(pr.patient_cpf),
+          app_private.normalize_pharmacy_dispatch_document(pr.patient_dni)
         )=v_document
     ) INTO v_prior_paid;
 
@@ -326,7 +330,7 @@ DECLARE
   v_chargeback_delta bigint := 0;
   v_fee_delta bigint := 0;
 BEGIN
-  IF NEW.status='approved'
+  IF NEW.status IN ('approved','partially_refunded','refunded','charged_back')
      AND (TG_OP='INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
     PERFORM app_private.post_pharmacy_dispatch_financial_event(
       'pharmacy-payment:'||NEW.id::text||':captured',
@@ -449,14 +453,16 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
 BEGIN
-  IF NEW.status='eligible' AND (TG_OP='INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
+  IF NEW.status IN ('eligible','paid') AND (TG_OP='INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
     PERFORM app_private.post_pharmacy_dispatch_financial_event(
       'pharmacy-partner-commission:'||NEW.id::text||':accrued',
       'partner_commission_accrued',NEW.dispatch_request_id,NEW.dispatch_payment_id,
       NEW.currency,NEW.amount_minor,'partner_commission_expense','partner_payable',
       NULL,jsonb_build_object('commission_id',NEW.id,'partner_id',NEW.referral_partner_id)
     );
-  ELSIF NEW.status='paid' AND (TG_OP='INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
+  END IF;
+
+  IF NEW.status='paid' AND (TG_OP='INSERT' OR OLD.status IS DISTINCT FROM NEW.status) THEN
     PERFORM app_private.post_pharmacy_dispatch_financial_event(
       'pharmacy-partner-commission:'||NEW.id::text||':paid',
       'partner_commission_paid',NEW.dispatch_request_id,NEW.dispatch_payment_id,
@@ -520,7 +526,7 @@ BEGIN
   END LOOP;
 
   FOR r IN
-    SELECT e.id,e.dispatch_request_id,e.gross_amount,e.currency,e.doctor_id
+    SELECT e.id,e.dispatch_request_id,e.gross_amount,e.currency,e.doctor_id,e.status
     FROM public.doctor_earnings e
     WHERE e.dispatch_request_id IS NOT NULL
       AND COALESCE(e.metadata->>'source','')='pharmacy_dispatch'
@@ -531,6 +537,14 @@ BEGIN
       round(r.gross_amount)::bigint,'clinical_service_cost','doctor_payable',
       NULL,jsonb_build_object('backfill',true,'doctor_earning_id',r.id,'doctor_id',r.doctor_id)
     );
+    IF r.status='paid' THEN
+      PERFORM app_private.post_pharmacy_dispatch_financial_event(
+        'pharmacy-doctor-earning:'||r.id::text||':paid',
+        'doctor_fee_paid',r.dispatch_request_id,NULL,r.currency,
+        round(r.gross_amount)::bigint,'doctor_payable','payout_clearing',
+        NULL,jsonb_build_object('backfill',true,'doctor_earning_id',r.id,'doctor_id',r.doctor_id)
+      );
+    END IF;
   END LOOP;
 
   FOR r IN
