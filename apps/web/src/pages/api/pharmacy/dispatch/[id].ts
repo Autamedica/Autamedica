@@ -380,6 +380,9 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
     if (!['searching', 'expired'].includes(String(requestRecord.status)) || !cancellationWindowOpen) {
       return conflict('cancellation_available_after_15_minutes')
     }
+    if (requestRecord.assigned_doctor_id || requestRecord.call_id || requestRecord.call_started_at) {
+      return conflict('request_already_assigned_or_called')
+    }
 
     const { data: activeOffer, error: offerError } = await admin
       .from('dispatch_offers')
