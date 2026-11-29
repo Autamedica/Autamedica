@@ -1,0 +1,34 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  localeOverride: 'es' as const,
+  title: 'Gastritis: síntomas, causas frecuentes y señales de alarma',
+  description: 'Qué molestias puede producir la gastritis, qué factores pueden irritar el estómago y en qué situaciones hace falta atención médica.',
+  canonical: 'https://www.autamedica.com/ar/blog/gastritis-sintomas-causas-senales-alerta',
+  keywords: 'gastritis síntomas, dolor en la boca del estómago, causas gastritis, náuseas, gastritis cuándo consultar',
+  category: 'Gastroenterología · Salud digestiva',
+  readMinutes: 6,
+  sections: [
+    { heading: 'Qué es la gastritis', paragraphs: [
+      'La gastritis es la inflamación del revestimiento interno del estómago. Puede ser aguda o persistente y, en algunas personas, no provoca síntomas. Cuando aparecen molestias, suelen incluir dolor o malestar en la parte superior del abdomen, náuseas y, a veces, vómitos.',
+      'Entre las causas posibles están la infección por Helicobacter pylori, el consumo de alcohol y determinados medicamentos, incluidos algunos antiinflamatorios. El estrés físico de una enfermedad grave también puede intervenir. No toda acidez o dolor abdominal es gastritis.'
+    ] },
+    { heading: 'Cómo se investiga', paragraphs: [
+      'La evaluación depende de la duración de los síntomas, la edad, los antecedentes y las señales asociadas. Según el caso, pueden indicarse pruebas para detectar H. pylori, análisis de sangre o una endoscopia. El tratamiento se define según la causa; no todas las personas necesitan los mismos medicamentos.',
+      'Evitá el uso prolongado de antiinflamatorios sin indicación y consultá antes de suspender un tratamiento prescripto. No uses antibióticos por tu cuenta: si hay H. pylori, el esquema debe ser indicado por un profesional.'
+    ] },
+    { heading: 'Señales de alarma', paragraphs: [
+      'Vómitos con sangre o con material parecido a borra de café, materia fecal negra o alquitranada, desmayo, debilidad intensa o dolor abdominal intenso requieren atención urgente. También conviene consultar si el dolor persiste, reaparece o se acompaña de pérdida de peso involuntaria o dificultad para tragar.',
+      'Esta guía orienta sobre cuándo pedir ayuda, pero no permite confirmar gastritis ni descartar úlcera, sangrado u otras causas de dolor abdominal.'
+    ] }
+  ],
+  sources: [
+    { label: 'MedlinePlus — Gastritis', url: 'https://medlineplus.gov/spanish/ency/article/001150.htm' },
+    { label: 'Manual MSD — Gastritis: información para el público', url: 'https://www.msdmanuals.com/es/hogar/trastornos-gastrointestinales/gastritis-y-%C3%BAlcera-gastroduodenal/gastritis' }
+  ],
+  relatedHref: '/ar/blog',
+  relatedLabel: 'Ver otras guías de salud'
+};
+---
+<PrescriptionArticle {...article} />
