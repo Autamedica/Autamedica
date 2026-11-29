@@ -37,8 +37,8 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 | JF-028 | AR/BR | Web/Android | Paciente/médico | país cruzado | rechazo por mismatch sin acceso ni asignación | SQL isolation test |
 | JF-029 | AR/BR | Web/Android | — | pago/ledger | suma PSP, fee doctor, comisión, reversos concilian | conciliación por IDs no por PII |
 | JF-030 | AR/BR | Web/Android | — | cierre total | no activar comercial hasta todos los casos críticos aprobados | acta GO + run/artifacts |
-| JF-031 | AR/BR | QR de acrílico activo | — | token registrado para farmacia A / etiqueta mostrador 1 | resolver servidor y atribuir solicitud al QR y farmacia correctos | QR registry + dispatch row |
-| JF-032 | AR/BR | QR desconocido o revocado | — | token inválido/inactivo | rechazar antes de crear solicitud o checkout | HTTP + ausencia de filas |
+| JF-031 | AR/BR | QR de acrílico activo | — | token opaco registrado para farmacia A / etiqueta mostrador 1 | resolver SHA-256 en servidor y atribuir solicitud al QR y farmacia correctos | QR registry + dispatch row |
+| JF-032 | AR/BR | QR desconocido o revocado | — | token no registrado o revocado | rechazar antes de crear solicitud o checkout | HTTP + ausencia de filas |
 | JF-033 | AR/BR | Dos QR distintos de la misma farmacia | — | acrílico mostrador y acrílico entrada | mantener IDs separados y métricas/conversiones por pieza | scan events + dispatch IDs |
 | JF-034 | AR/BR | Acceso directo | — | sin QR | permitir consulta sin atribución comercial | HTTP + request sin QR/referral |
 | JF-035 | AR/BR | QR manipulado | — | `qr_source` o `pharmacyId` no respaldados por registro | no conceder atribución solo por texto/ID cliente | API test + no attributed request |
@@ -78,3 +78,10 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 - Proveedor no disponible o sin ambiente TEST = BLOCKED, no PASS.
 - Un test que solo comprueba código/SQL no prueba FCM, PSP, firma, PDF o entrega de documento.
 - Adjuntar logs redacted, request IDs y respuestas proveedor sin tokens ni PII.
+
+| JF-057 | AR/BR | Acceso directo | — | capacidad cero | bloquear antes de insertar solicitud, sin atribución | API trace + no request/payment |
+| JF-058 | AR/BR | QR registrado | — | token válido y farmacia activa | persistir QR ID y farmacia resueltos en servidor | request row + registry join |
+| JF-059 | AR/BR | QR registrado | — | token desconocido/revocado | no crear solicitud ni pago | HTTP + ausencia de filas |
+| JF-060 | AR/BR | QR registrado | — | checkout nuevo | copiar mismo QR ID desde solicitud a payment | request/payment join |
+| JF-061 | AR/BR | Acceso directo | — | cliente envía pharmacyId sin QR | permitir intake sin atribución de farmacia/QR | request row con QR/farmacia null |
+| JF-062 | AR/BR | QR de acrílico | — | QR revocado entre solicitud y pago | no reescribir atribución histórica; checkout conserva el ID original | request/payment join |
