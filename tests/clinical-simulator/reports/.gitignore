@@ -1,0 +1,6 @@
+*
+!.gitignore
+!.gitkeep
+!report-generator.ts
+
+*.tsbuildinfo

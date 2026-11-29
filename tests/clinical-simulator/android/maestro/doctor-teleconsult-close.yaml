@@ -1,0 +1,15 @@
+appId: ${APP_ID:-com.autamedica.android}
+tags:
+  - clinical-simulator
+  - doctor
+  - teleconsultation
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      text: ".*(Finalizar|Cerrar consulta|Encerrar).*"
+    timeout: 15000
+- tapOn:
+    text: ".*(Finalizar|Cerrar consulta|Encerrar).*"
+- takeScreenshot: "doctor-teleconsult-close-${SCENARIO_ID:-sim}"

@@ -1,0 +1,34 @@
+appId: ${APP_ID:-com.autamedica.android}
+tags:
+  - clinical-simulator
+  - patient
+  - jordan-circuit
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      text: ".*(Consulta Express|Plantão|Farmacia|Farmácia).*"
+    timeout: 15000
+- tapOn:
+    text: ".*(Consulta Express|Plantão|Farmacia|Farmácia).*"
+- extendedWaitUntil:
+    visible:
+      text: ".*(DNI|CPF|Teléfono|Telefone).*"
+    timeout: 12000
+- tapOn:
+    text: ".*(DNI|CPF).*"
+- inputText: ${PATIENT_DOCUMENT}
+- tapOn:
+    text: ".*(Teléfono|Telefone).*"
+- inputText: ${PATIENT_PHONE}
+- runFlow:
+    when:
+      visible:
+        text: ".*(LGPD|Aceito|Acepto).*"
+    commands:
+      - tapOn:
+          text: ".*(LGPD|Aceito|Acepto).*"
+- tapOn:
+    text: ".*(Continuar|Solicitar|Confirmar).*"
+- takeScreenshot: "patient-qr-intake-${SCENARIO_ID:-sim}"

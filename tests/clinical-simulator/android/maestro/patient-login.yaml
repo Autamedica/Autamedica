@@ -1,0 +1,29 @@
+appId: ${APP_ID:-com.autamedica.android}
+tags:
+  - clinical-simulator
+  - patient
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      text: ".*(Iniciar sesión|Entrar|AutaMedica).*"
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        text: ".*(Iniciar sesión|Entrar).*"
+    commands:
+      - tapOn:
+          text: ".*(Correo|Email|E-mail).*"
+      - inputText: ${PATIENT_EMAIL}
+      - tapOn:
+          text: ".*(Contraseña|Senha).*"
+      - inputText: ${PATIENT_PASSWORD}
+      - tapOn:
+          text: ".*(Iniciar sesión|Entrar).*"
+      - extendedWaitUntil:
+          visible:
+            text: ".*(Inicio|Início|Consultas|Recetas|Receitas).*"
+          timeout: 20000
+- takeScreenshot: "patient-login-${SCENARIO_ID:-sim}"
