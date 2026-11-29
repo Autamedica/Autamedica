@@ -94,6 +94,17 @@ const ROUTES: Array<{ path: string; priority: string; changefreq: string; lastmo
   { path: '/br/blog/sncr-integracao-prescricao-eletronica', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
   { path: '/br/blog/receita-controle-especial-digital', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
   { path: '/br/blog/software-prescricao-eletronica-medicos', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog', priority: '0.85', changefreq: 'weekly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/sintomas-infarto-como-agir', priority: '0.78', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/diabetes-sintomas-diagnostico', priority: '0.78', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/pancreatite-sintomas-dor-abdominal', priority: '0.78', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/conjuntivite-sintomas-cuidados', priority: '0.78', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/lupus-sintomas-diagnostico', priority: '0.78', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/virose-sintomas-hidratacao', priority: '0.78', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/labirintite-tontura-sinais-alerta', priority: '0.78', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/apendicite-sintomas-dor-lado-direito', priority: '0.78', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/covid-sintomas-gravidade-prevencao', priority: '0.78', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
+  { path: '/br/blog/caxumba-sintomas-vacina-prevencao', priority: '0.78', changefreq: 'monthly', lastmod: '2026-11-29T00:00:00.000Z' },
 
   // SEO FAQ Articles (People Also Ask - Google)
   { path: '/blog/que-hizo-el-protomedicato', priority: '0.75', changefreq: 'monthly' },
