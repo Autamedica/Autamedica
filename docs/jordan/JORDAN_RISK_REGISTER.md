@@ -26,6 +26,8 @@
 | JR-017 | Reversión contable puede seguir estado local sin confirmar estado del proveedor | Triggers revierten comisión si payment local pasa a refunded/cancelled/rejected; faltan pruebas parcial/full refund, dispute y conciliación | ALTO | Estado local solo después de reconciliar proveedor; pruebas idempotentes y ledger por operación (Días 5–7) | `@ecucondorSA` + responsable financiero por nombrar | Conciliación |
 | JR-018 | Responsables de cada área/proveedor no estaban individualizados | DRI/coordinación de plan asignado a `@ecucondorSA`; no existe evidencia de responsables externos nominados | MEDIO | Designar responsable financiero, FCM/SFU, Farmalink/CUIR y Memed/ICP-Brasil antes de sus pruebas externas | `@ecucondorSA` | E2E externo |
 
+| JR-019 | `qr_source` acepta un código con formato válido sin resolverlo contra un registro por acrílico | `qr-attribution.ts` solo valida patrón; `request.ts` persiste el texto. `pharmacyId` identifica farmacia, no pieza publicitaria. No se encontró registro de QR emitidos por acrílico | ALTO para atribución y métricas | Día 4: registro de QR opaco, individual, revocable; resolución server-side; métricas por QR y persistencia hasta el ledger. Mantener acceso directo y no usar fingerprint/kioscos | `@ecucondorSA` | Atribución comercial |
+
 ## Criterio de tratamiento
 
 - Un hallazgo auditado y asignado a un día posterior no impide abrir Día 1, siempre que no se presente como resuelto.
