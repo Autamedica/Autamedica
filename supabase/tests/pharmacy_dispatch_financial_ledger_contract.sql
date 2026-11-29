@@ -17,6 +17,10 @@ BEGIN
     RAISE EXCEPTION 'Country-specific CPF/DNI normalization contract failed';
   END IF;
 
+  IF position('new.provider_payment_id is not null' IN v_commission)=0 THEN
+    RAISE EXCEPTION 'Referral commission must require an explicit non-null PSP payment ID or audited manual override';
+  END IF;
+
   IF position('v_phone is null or v_document is null' IN v_commission)=0
      OR position('normalize_pharmacy_dispatch_phone' IN v_commission)=0
      OR position('normalize_pharmacy_dispatch_document' IN v_commission)=0 THEN
