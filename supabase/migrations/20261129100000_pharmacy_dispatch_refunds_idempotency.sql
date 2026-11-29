@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS public.pharmacy_dispatch_refunds (
   idempotency_key text NOT NULL UNIQUE
     CHECK (length(idempotency_key) BETWEEN 16 AND 64),
   amount_minor integer NOT NULL CHECK (amount_minor > 0),
-  currency text NOT NULL CHECK (currency IN ('BRL','ARS')),
+  currency text NOT NULL CONSTRAINT pharmacy_dispatch_refunds_brazil_only_ck CHECK (currency = 'BRL'),
   status text NOT NULL DEFAULT 'processing'
     CHECK (status IN ('processing','pending','approved','rejected','failed','partially_refunded','chargeback')),
   reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 8 AND 500),
@@ -57,6 +57,64 @@ CREATE INDEX IF NOT EXISTS idx_pharmacy_dispatch_refund_attempts_latest
 ALTER TABLE public.pharmacy_dispatch_refunds ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.pharmacy_dispatch_refunds FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.pharmacy_dispatch_refunds TO service_role;
+
+CREATE OR REPLACE FUNCTION public.enforce_br_pharmacy_dispatch_refund()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_request public.pharmacy_dispatch_requests%ROWTYPE;
+  v_payment public.pharmacy_dispatch_payments%ROWTYPE;
+BEGIN
+  SELECT * INTO v_request
+  FROM public.pharmacy_dispatch_requests
+  WHERE id = NEW.dispatch_request_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'pharmacy_refund_request_not_found' USING ERRCODE='23503';
+  END IF;
+
+  SELECT * INTO v_payment
+  FROM public.pharmacy_dispatch_payments
+  WHERE id = NEW.dispatch_payment_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'pharmacy_refund_payment_not_found' USING ERRCODE='23503';
+  END IF;
+
+  IF v_request.care_country IS DISTINCT FROM 'BR'
+     OR NEW.currency IS DISTINCT FROM 'BRL'
+     OR v_payment.currency IS DISTINCT FROM 'BRL'
+     OR v_payment.dispatch_request_id IS DISTINCT FROM v_request.id
+     OR v_payment.provider IS DISTINCT FROM 'mercadopago'
+     OR v_payment.provider_payment_id IS NULL
+     OR length(v_payment.provider_payment_id) NOT BETWEEN 1 AND 20
+     OR v_payment.provider_payment_id ~ '[^0-9]'
+     OR v_payment.status NOT IN ('approved','partially_refunded')
+     OR NEW.amount_minor > v_payment.amount_minor THEN
+    RAISE EXCEPTION 'pharmacy_refund_requires_verified_brazil_payment'
+      USING ERRCODE='23514';
+  END IF;
+
+  IF v_request.status::text NOT IN ('cancelled','expired')
+     OR v_request.assigned_doctor_id IS NOT NULL
+     OR v_request.call_id IS NOT NULL
+     OR v_request.call_started_at IS NOT NULL THEN
+    RAISE EXCEPTION 'pharmacy_refund_requires_pre_assignment_cancellation'
+      USING ERRCODE='23514';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.enforce_br_pharmacy_dispatch_refund()
+  FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_enforce_br_pharmacy_dispatch_refund
+  ON public.pharmacy_dispatch_refunds;
+CREATE TRIGGER trg_enforce_br_pharmacy_dispatch_refund
+BEFORE INSERT ON public.pharmacy_dispatch_refunds
+FOR EACH ROW EXECUTE FUNCTION public.enforce_br_pharmacy_dispatch_refund();
 
 CREATE OR REPLACE FUNCTION public.guard_pharmacy_dispatch_refund()
 RETURNS trigger
