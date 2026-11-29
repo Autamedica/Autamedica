@@ -61,11 +61,16 @@ BEGIN
   SET status='approved',provider_payment_id='9100000004',paid_at=now()
   WHERE id=v_payment_pair;
   -- SQL NULL must not satisfy the PSP-evidence predicate for commission accrual.
-  UPDATE public.pharmacy_dispatch_payments
-  SET status='approved',paid_at=now()
-  WHERE id=v_payment_no_provider;
+  BEGIN
+    UPDATE public.pharmacy_dispatch_payments
+    SET status='approved',paid_at=now()
+    WHERE id=v_payment_no_provider;
+    RAISE EXCEPTION 'Approved payment without a provider payment ID must be rejected';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
   IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=v_no_provider) THEN
-    RAISE EXCEPTION 'Approved payment without a provider payment ID must not accrue a referral commission';
+    RAISE EXCEPTION 'Payment without provider proof must not accrue a referral commission';
   END IF;
 
   IF (SELECT count(*) FROM public.commercial_referral_commissions
