@@ -4,6 +4,8 @@ BEGIN;
 DO $refund_contract$
 DECLARE
   v_guard text := lower(pg_get_functiondef('public.guard_pharmacy_dispatch_refund()'::regprocedure));
+  v_cancel_guard text := lower(pg_get_functiondef('public.queue_cancelled_paid_dispatch_refund_review()'::regprocedure));
+  v_late_guard text := lower(pg_get_functiondef('public.queue_late_paid_cancelled_dispatch_refund_review()'::regprocedure));
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -57,6 +59,15 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Paid cancellation must enqueue the administrative refund review';
   END IF;
+
+  IF position('old.status' IN v_cancel_guard)=0
+     OR position('searching' IN v_cancel_guard)=0
+     OR position('expired' IN v_cancel_guard)=0
+     OR position('assigned_doctor_id' IN v_cancel_guard)=0
+     OR position('call_id' IN v_cancel_guard)=0
+     OR position('call_started_at' IN v_cancel_guard)=0 THEN
+    RAISE EXCEPTION 'Cancellation refund review must exclude assigned or called requests and non-patient lifecycle transitions';
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_proc
     WHERE oid='public.queue_cancelled_paid_dispatch_refund_review()'::regprocedure
@@ -70,6 +81,24 @@ BEGIN
       AND tgname='trg_queue_late_paid_cancelled_dispatch_refund_review' AND NOT tgisinternal
   ) THEN
     RAISE EXCEPTION 'Late provider approval after cancellation must enqueue refund review';
+  END IF;
+  IF position('assigned_doctor_id' IN v_late_guard)=0
+     OR position('call_id' IN v_late_guard)=0
+     OR position('call_started_at' IN v_late_guard)=0 THEN
+    RAISE EXCEPTION 'Late-payment refund review must exclude requests already assigned or called';
+  END IF;
+
+  IF to_regclass('public.pharmacy_dispatch_refund_attempts') IS NULL
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_indexes
+       WHERE schemaname='public' AND tablename='pharmacy_dispatch_refund_attempts'
+         AND indexdef ILIKE '%UNIQUE%refund_id%attempt_no%'
+     ) THEN
+    RAISE EXCEPTION 'Retryable refund-attempt ledger with ordered unique attempts is missing';
+  END IF;
+  IF has_table_privilege('anon','public.pharmacy_dispatch_refund_attempts','SELECT')
+     OR has_table_privilege('authenticated','public.pharmacy_dispatch_refund_attempts','SELECT') THEN
+    RAISE EXCEPTION 'Refund attempts must not be exposed to client roles';
   END IF;
 END;
 $refund_contract$;
