@@ -760,6 +760,29 @@ BEGIN
     RETURN jsonb_build_object('success',false,'error','offer_not_found');
   END IF;
 
+  -- Keep the public Web RPC's security contract explicit. The shared atomic
+  -- helper repeats every check after locking the request/doctor/offer rows.
+  IF COALESCE(auth.jwt()->>'role','') <> 'service_role'
+     AND NOT EXISTS (
+       SELECT 1 FROM public.doctors d
+       WHERE d.id=v_doctor_id
+         AND d.user_id=auth.uid()
+         AND auth.uid() IS NOT NULL
+     ) THEN
+    RAISE EXCEPTION 'No autorizado para aceptar esta oferta' USING ERRCODE='42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.doctors d
+    WHERE d.id=v_doctor_id
+      AND d.active IS TRUE
+      AND app_private.is_doctor_dispatch_approved(d.id)
+      AND NULLIF(btrim(d.license_number),'') IS NOT NULL
+      AND upper(btrim(d.license_number)) !~ '^PENDING'
+  ) THEN
+    RETURN jsonb_build_object('success',false,'error','doctor_not_clinically_eligible');
+  END IF;
+
   v_result := app_private.claim_pharmacy_dispatch_offer_atomic(
     v_doctor_id,v_request_id,p_offer_id
   );
