@@ -767,6 +767,10 @@ BEGIN
     );
   END IF;
   RETURN v_result;
+EXCEPTION WHEN OTHERS THEN
+  -- Preserve the legacy Web RPC contract. The exception block rolls back any
+  -- subtransaction writes before returning a structured error to the client.
+  RETURN jsonb_build_object('success',false,'error',SQLERRM);
 END;
 $claim$;
 
