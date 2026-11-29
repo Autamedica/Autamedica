@@ -96,8 +96,11 @@ export async function reconcilePharmacyProviderPayment(
   }
   // Reconciliation is idempotent via dispatch_request_id, provider_payment_id
   // uniqueness and the DB trigger's single commission row per dispatch.
-  const refundedMinor = Math.round((payment.transaction_amount_refunded ?? 0) * 100)
-  const chargebackMinor = payment.status === 'charged_back' ? row.amount_minor : 0
+  const refundedMinor = payment.status === 'refunded'
+    ? row.amount_minor
+    : Math.round((payment.transaction_amount_refunded ?? 0) * 100)
+  const chargebackMinor = payment.status === 'charged_back'
+    ? Math.max(0, row.amount_minor - refundedMinor) : 0
   const feeMinor = Array.isArray(payment.fee_details)
     ? payment.fee_details.reduce((sum, fee) => sum + Math.max(0, Math.round((fee.amount ?? 0) * 100)), 0)
     : null
