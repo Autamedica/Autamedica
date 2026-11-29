@@ -60,6 +60,11 @@ BEGIN
     RAISE EXCEPTION 'Paid cancellation must enqueue the administrative refund review';
   END IF;
 
+  IF position('new.care_country is distinct from ''br''' IN v_cancel_guard)=0
+     OR position('r.care_country = ''br''' IN v_late_guard)=0 THEN
+    RAISE EXCEPTION 'D6 refund approval triggers must enqueue only BR/MLB requests';
+  END IF;
+
   IF position('old.status' IN v_cancel_guard)=0
      OR position('searching' IN v_cancel_guard)=0
      OR position('expired' IN v_cancel_guard)=0
