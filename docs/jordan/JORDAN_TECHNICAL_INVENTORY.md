@@ -1,7 +1,7 @@
 # Jordan + Farmacia Express — Inventario técnico
 
 **Corte:** 2026-11-28  
-**Fuente:** main SHA `4b0a3cca26d3ca335d0b876df00dff3b84928ee6` + lectura read-only de Supabase producción + inspección de consumidores y migraciones.  
+**Fuente:** main SHA `8be8b8c6fb60cd5c3a0462deeba51e7d3379ac97` (Día 1 y Día 2 integrados) + lectura read-only de Supabase producción + inspección de consumidores y migraciones.  
 **Día 1:** OPEN / READY FOR DAY 2. Este inventario no es autorización de cambios productivos.
 
 ## Arquitectura vigente
@@ -59,13 +59,13 @@ Funciones y tablas:
 - Presencia/ocupación: `public.doctor_duty_status`.
 - Token de destino FCM: `profiles.fcm_token`.
 
-Comportamiento vigente observado:
-- El matcher privado conserva aprobación clínica, licencia válida, profesional activo, mismo país, guardia explícita, tier aplicable, no ocupado, ausencia de oferta pendiente y exclusión de candidato ya intentado/aceptado según ventana.
-- El matcher privado no exige heartbeat reciente ni token FCM: la guardia explícita basta hoy para crear una oferta.
-- La función `get_country_on_duty_capacity` en producción exige `last_heartbeat_at` de menos de 90 segundos y no incluye la alternativa FCM.
-- La migración `20261117190000_duty_queue_independent_of_heartbeat.sql` y la migración posterior `20261120133008_restore_fresh_heartbeat_country_capacity_20261120.sql` explican la divergencia actual.
-- `supabase/tests/pharmacy_dispatch_fcm_presence.sql` codifica matcher sin heartbeat/FCM y capacity solo con heartbeat reciente.
-- La regla de producto congelada es distinta: **heartbeat vigente O FCM válido** habilita elegibilidad. Por eso la regla actual tampoco es equivalente: el matcher permite médico sin ninguno; capacity excluye médico con FCM válido pero heartbeat vencido.
+Comportamiento vigente en `main` después del Día 2:
+- La migración `20261128170000_unify_dispatch_presence_eligibility.sql` introduce `app_private.has_doctor_dispatch_presence(uuid)`.
+- El predicado común exige guardia explícita y (heartbeat de menos de 90 segundos O token FCM registrado no vacío).
+- Matcher privado y `get_country_on_duty_capacity` consumen el mismo helper; se conservan aprobación clínica, licencia, país, tier, ocupación, exclusión de oferta pendiente y ranking.
+- Las migraciones `20261117190000_duty_queue_independent_of_heartbeat.sql` y `20261120133008_restore_fresh_heartbeat_country_capacity_20261120.sql` explican la divergencia histórica, corregida por el Día 2.
+- Claim acepta una oferta individual vigente sin volver a exigir heartbeat/FCM, pero vuelve a comprobar guardia, autorización, país, licencia, tier y ocupación.
+- La oferta individual sigue venciendo en 30 segundos; la búsqueda del paciente se conserva por 15 minutos.
 
 Distinciones obligatorias:
 1. **Elegibilidad:** cumple reglas clínicas, jurisdicción, guardia, tier y presencia aceptable según regla congelada.
@@ -76,7 +76,17 @@ Distinciones obligatorias:
 
 Una oferta es individual y caduca en 30 segundos; el expirador permite avanzar al siguiente candidato. El claim valida oferta vigente, médico clínicamente habilitado, licencia, país, guardia y estado no ocupado; al aceptar actualiza heartbeat. No se debe confundir ni eliminar la validación de claim con la regla de elegibilidad previa.
 
-**Trabajo asignado:** Días 2–3. Unificar predicado y contratos para heartbeat vigente O FCM válido manteniendo controles clínicos, país, licencia, tier, ocupación y una oferta por médico. Agregar pruebas separadas de elegibilidad, push, aceptación, expiración y asignación. No modificar hoy porque el alcance congelado del Día 1 es documental.
+**Día 2 — integrado en main:** predicado compartido heartbeat vigente O FCM no vacío en matcher y capacidad. La aceptación mantiene el contrato de oferta.
+  
+**Día 3 — implementación en rama `feat/jordan-day-3-fcm-concurrency-2026-11-28`:**
+- Reactivación automática de cola en INSERT/rotación real de `profiles.fcm_token`; token idéntico, vacío o eliminado no despierta la cola. El trigger llama al matcher existente y no duplica selección.
+- Edge `send-push-notification` clasifica `UNREGISTERED`, `INVALID_ARGUMENT` ambiguo, errores transitorios, credenciales y aceptación 2xx. Solo invalida un token con evidencia suficiente y un UPDATE condicionado a que el token almacenado siga siendo exactamente el enviado.
+- `dispatch_push_attempts` persiste estados no clínicos por oferta y ciclo `offered_at`, con `dispatch_push_attempt_id` en el payload interno para que la respuesta actualice el intento exacto. No almacena token, PII ni payload.
+- Índice parcial único impide dos ofertas `pending` globales para el mismo doctor; matcher bloquea el slot `doctor_duty_status` con `FOR UPDATE OF dds SKIP LOCKED`.
+- Web y Android delegan en el mismo claim atómico con lock order solicitud → disponibilidad → oferta. Un error después de aceptar la oferta provoca rollback transaccional.
+- Pruebas preparadas: Deno clasificación y carrera de rotación; SQL wake-up automático; contrato ACL/locks; Python con dos sesiones Postgres independientes para matcher y claim, limitado estrictamente al Supabase local `127.0.0.1:54322`.
+
+El Día 3 permanece en rama hasta que replay, CI, revisión y PR pasen sobre el SHA final. Sin dispositivo/proyecto Firebase QA no se declarará probada la recepción del push en un teléfono.
 
 ### Pagos y notificaciones
 
