@@ -453,13 +453,19 @@ DECLARE
   v_request public.pharmacy_dispatch_requests%ROWTYPE;
   v_payment public.pharmacy_dispatch_payments%ROWTYPE;
   v_partner_code text;
+  v_partner_active boolean;
   v_event_id uuid;
   v_next_status text;
   v_apply_status text;
   v_review_reason text := NULL;
   v_price_minor integer;
   v_doctor_fee_minor integer;
+  v_commission_tariff_minor integer;
+  v_price_currency text;
   v_commission_minor integer := 0;
+  v_phone text;
+  v_cpf text;
+  v_prior_paid boolean := false;
   v_platform_minor integer;
   v_commission public.commercial_referral_commissions%ROWTYPE;
   v_commission_found boolean := false;
@@ -475,8 +481,8 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  SELECT r, p.code
-    INTO v_request, v_partner_code
+  SELECT r, p.code, p.active
+    INTO v_request, v_partner_code, v_partner_active
   FROM public.pharmacy_dispatch_requests r
   LEFT JOIN public.commercial_referral_partners p ON p.id = r.referral_partner_id
   WHERE r.id = p_dispatch_request_id
@@ -507,15 +513,21 @@ BEGIN
       'duplicate', true, 'status', v_payment.status, 'review_required', v_payment.review_required);
   END IF;
 
-  SELECT c.consultation_price_minor, c.doctor_fee_minor
-    INTO v_price_minor, v_doctor_fee_minor
+  SELECT c.consultation_price_minor, c.doctor_fee_minor,
+         c.partner_commission_minor, c.currency
+    INTO v_price_minor, v_doctor_fee_minor, v_commission_tariff_minor, v_price_currency
   FROM public.pharmacy_dispatch_pricing_configs c
-  WHERE c.country_code = 'BR' AND c.currency = 'BRL';
+  WHERE c.country_code = 'BR';
 
   IF NOT FOUND OR v_price_minor IS NULL OR v_doctor_fee_minor IS NULL
      OR v_price_minor <= 0 OR v_doctor_fee_minor <= 0
-     OR v_doctor_fee_minor >= v_price_minor THEN
+     OR v_doctor_fee_minor >= v_price_minor
+     OR v_price_currency IS DISTINCT FROM 'BRL' THEN
     v_review_reason := 'jordan_pricing_configuration_invalid';
+  END IF;
+
+  IF v_partner_active IS DISTINCT FROM TRUE THEN
+    v_review_reason := COALESCE(v_review_reason, 'jordan_partner_inactive');
   END IF;
 
   IF v_payment.provider IS DISTINCT FROM 'mercadopago'
@@ -601,6 +613,125 @@ BEGIN
     v_next_status := 'under_review';
   END IF;
 
+  -- Determine the final distribution BEFORE the payment can become approved.
+  -- The existing AFTER UPDATE trigger may call the doctor matcher immediately.
+  IF v_next_status = 'approved' AND v_review_reason IS NULL THEN
+    SELECT * INTO v_commission
+    FROM public.commercial_referral_commissions c
+    WHERE c.dispatch_request_id = p_dispatch_request_id
+      AND c.dispatch_payment_id = v_payment.id
+      AND c.status IN ('eligible','paid')
+    LIMIT 1;
+    v_commission_found := FOUND;
+
+    SELECT EXISTS (
+      SELECT 1
+      FROM public.pharmacy_dispatch_requests d
+      JOIN public.pharmacy_acrylic_qr_codes q ON q.id = d.pharmacy_acrylic_qr_id
+      WHERE d.id = p_dispatch_request_id
+        AND d.pharmacy_acrylic_qr_id IS NOT NULL
+        AND q.source_code = d.referral_source_code
+        AND q.pharmacy_id = d.pharmacy_id
+    ) INTO v_qr_valid;
+
+    v_commission_minor := 0;
+    IF v_commission_found THEN
+      IF NOT v_qr_valid THEN
+        v_review_reason := 'existing_commission_without_valid_qr';
+      ELSE
+        v_commission_minor := v_commission.amount_minor;
+      END IF;
+    ELSIF v_qr_valid THEN
+      v_phone := regexp_replace(COALESCE(v_request.patient_phone, ''), '[^0-9]', '', 'g');
+      IF left(v_phone, 2) = '55' AND length(v_phone) IN (12, 13) THEN
+        v_phone := substring(v_phone FROM 3);
+      END IF;
+      IF length(v_phone) NOT IN (10, 11) THEN v_phone := NULL; END IF;
+      v_cpf := regexp_replace(COALESCE(v_request.patient_cpf, v_request.patient_dni, ''), '[^0-9]', '', 'g');
+      IF length(v_cpf) <> 11 THEN v_cpf := NULL; END IF;
+
+      IF v_phone IS NOT NULL AND v_cpf IS NOT NULL THEN
+        -- Same lock order/keys as sync_pharmacy_referral_commission:
+        -- phone first, then CPF, both scoped to the active Jordan partner.
+        PERFORM pg_advisory_xact_lock(
+          hashtext(v_request.referral_partner_id::text), hashtext('phone:' || v_phone)
+        );
+        PERFORM pg_advisory_xact_lock(
+          hashtext(v_request.referral_partner_id::text), hashtext('cpf:' || v_cpf)
+        );
+
+        SELECT EXISTS (
+          SELECT 1
+          FROM public.pharmacy_dispatch_payments pp
+          JOIN public.pharmacy_dispatch_requests pr ON pr.id = pp.dispatch_request_id
+          WHERE pp.dispatch_request_id <> p_dispatch_request_id
+            AND (
+              pp.status IN ('approved', 'refunded')
+              OR (pp.status = 'under_review' AND pp.paid_at IS NOT NULL)
+            )
+            AND pr.care_country = 'BR'
+            AND (
+              (v_phone IS NOT NULL AND
+                CASE
+                  WHEN left(regexp_replace(COALESCE(pr.patient_phone,''),'[^0-9]','','g'),2)='55'
+                       AND length(regexp_replace(COALESCE(pr.patient_phone,''),'[^0-9]','','g')) IN (12,13)
+                    THEN substring(regexp_replace(COALESCE(pr.patient_phone,''),'[^0-9]','','g') FROM 3)
+                  ELSE regexp_replace(COALESCE(pr.patient_phone,''),'[^0-9]','','g')
+                END = v_phone)
+              AND (v_cpf IS NOT NULL AND
+                regexp_replace(COALESCE(pr.patient_cpf,pr.patient_dni,''),'[^0-9]','','g') = v_cpf)
+            )
+        ) INTO v_prior_paid;
+
+        IF NOT v_prior_paid THEN
+          IF v_commission_tariff_minor IS NULL OR v_commission_tariff_minor <= 0
+             OR v_price_currency IS DISTINCT FROM 'BRL' THEN
+            v_review_reason := 'jordan_commission_pricing_invalid';
+          ELSE
+            v_commission_minor := v_commission_tariff_minor;
+          END IF;
+        END IF;
+      END IF;
+    END IF;
+
+    v_platform_minor := v_price_minor - v_doctor_fee_minor - v_commission_minor;
+    IF v_platform_minor < 0 THEN
+      v_review_reason := COALESCE(v_review_reason, 'financial_allocation_exceeds_payment');
+    END IF;
+
+    -- Reserve the commission in this transaction before the payment approval
+    -- trigger can dispatch a doctor; its existing unique key prevents duplication.
+    IF v_review_reason IS NULL
+       AND v_commission_minor > 0
+       AND NOT v_commission_found
+       AND NOT v_prior_paid THEN
+      INSERT INTO public.commercial_referral_commissions (
+        dispatch_request_id, dispatch_payment_id, referral_partner_id,
+        amount_minor, currency, status, eligible_at
+      ) VALUES (
+        p_dispatch_request_id, v_payment.id, v_request.referral_partner_id,
+        v_commission_minor, 'BRL', 'eligible', v_now
+      )
+      ON CONFLICT (dispatch_request_id) DO NOTHING;
+
+      SELECT * INTO v_commission
+      FROM public.commercial_referral_commissions c
+      WHERE c.dispatch_request_id = p_dispatch_request_id
+        AND c.dispatch_payment_id = v_payment.id
+        AND c.status IN ('eligible','paid')
+      LIMIT 1;
+      v_commission_found := FOUND;
+      IF NOT v_commission_found THEN
+        v_commission_minor := 0;
+        v_platform_minor := v_price_minor - v_doctor_fee_minor;
+      END IF;
+    END IF;
+
+    IF v_review_reason IS NOT NULL THEN
+      v_next_status := 'under_review';
+    END IF;
+  END IF;
+
   v_apply_status := CASE
     WHEN v_preserve_approved AND v_payment.status = 'approved' THEN 'approved'
     ELSE v_next_status
@@ -661,42 +792,7 @@ BEGIN
       'reason', v_review_reason, 'payment_event_id', v_event_id);
   END IF;
 
-  -- Commission is generated by the QR- and composite-identity-guarded trigger.
-  SELECT * INTO v_commission
-  FROM public.commercial_referral_commissions c
-  WHERE c.dispatch_request_id = p_dispatch_request_id
-    AND c.dispatch_payment_id = v_payment.id
-    AND c.status IN ('eligible','paid')
-  LIMIT 1;
-  v_commission_found := FOUND;
-
-  SELECT EXISTS (
-    SELECT 1
-    FROM public.pharmacy_dispatch_requests d
-    JOIN public.pharmacy_acrylic_qr_codes q ON q.id = d.pharmacy_acrylic_qr_id
-    WHERE d.id = p_dispatch_request_id
-      AND d.pharmacy_acrylic_qr_id IS NOT NULL
-      AND q.source_code = d.referral_source_code
-      AND q.pharmacy_id = d.pharmacy_id
-  ) INTO v_qr_valid;
-
-  IF NOT v_qr_valid THEN
-    v_commission_minor := 0;
-  ELSIF v_commission_found THEN
-    v_commission_minor := v_commission.amount_minor;
-  ELSE
-    v_commission_minor := 0;
-  END IF;
-
-  v_platform_minor := v_price_minor - v_doctor_fee_minor - v_commission_minor;
-  IF v_platform_minor < 0 THEN
-    UPDATE public.pharmacy_dispatch_payments
-       SET status = 'under_review', review_required = true
-     WHERE id = v_payment.id;
-    RETURN jsonb_build_object('handled', true, 'is_jordan_dispatch', true,
-      'status', 'under_review', 'review_required', true,
-      'reason', 'financial_allocation_exceeds_payment', 'payment_event_id', v_event_id);
-  END IF;
+  -- Financial allocation was validated before the approval transition.
 
   INSERT INTO public.pharmacy_dispatch_financial_ledger (
     dispatch_request_id, dispatch_payment_id, source_event_id, entry_type,
@@ -1237,6 +1333,76 @@ GRANT EXECUTE ON FUNCTION public.admin_mark_jordan_doctor_fee_paid(uuid,text,uui
 
 COMMENT ON FUNCTION public.admin_mark_jordan_doctor_fee_paid(uuid,text,uuid) IS
   'Records a previously completed Jordan BR doctor transfer by external reference; never sends money and appends the settlement to the immutable financial ledger.';
+
+
+
+CREATE OR REPLACE FUNCTION public.dispatch_jordan_after_payment_approval()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public','pg_temp'
+AS $function$
+DECLARE v_status text; v_country text; v_tier text;
+BEGIN
+  IF NEW.status <> 'approved' OR NEW.review_required IS TRUE
+     OR (TG_OP = 'UPDATE' AND OLD.status = NEW.status) THEN RETURN NEW; END IF;
+  IF NEW.provider <> 'mercadopago' OR NEW.currency <> 'BRL'
+     OR NEW.provider_payment_id IS NULL OR NEW.provider_payment_id !~ '^[0-9]{1,20}$'
+     OR NEW.paid_at IS NULL OR NEW.provider_verified_at IS NULL OR NEW.provider_seller_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  SELECT r.status::text, r.care_country, r.tier_requested::text
+    INTO v_status, v_country, v_tier
+  FROM public.pharmacy_dispatch_requests r WHERE r.id = NEW.dispatch_request_id;
+  IF v_status = 'searching' AND v_country = 'BR' AND v_tier = 'general' THEN
+    PERFORM public.match_dispatch_doctors(NEW.dispatch_request_id);
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.dispatch_jordan_after_payment_approval()
+  FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.match_dispatch_doctors(p_dispatch_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public','app_private','pg_temp'
+AS $function$
+DECLARE v_enabled boolean; v_country text; v_tier text;
+BEGIN
+  SELECT dispatch_engine_enabled INTO v_enabled FROM public.platform_operational_switches WHERE id = 'global';
+  IF v_enabled IS DISTINCT FROM TRUE THEN
+    RETURN jsonb_build_object('success', false, 'code', 'DISPATCH_ENGINE_DISABLED');
+  END IF;
+  SELECT care_country, tier_requested::text INTO v_country, v_tier
+  FROM public.pharmacy_dispatch_requests WHERE id = p_dispatch_id;
+  IF v_country = 'BR' THEN
+    IF v_tier IS DISTINCT FROM 'general' THEN
+      RETURN jsonb_build_object('success', false, 'code', 'BRAZIL_GENERAL_CONSULTATION_ONLY');
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1
+      FROM public.pharmacy_dispatch_payments pay
+      JOIN public.pharmacy_dispatch_pricing_configs pricing
+        ON pricing.country_code = 'BR' AND pricing.currency = 'BRL'
+      WHERE pay.dispatch_request_id = p_dispatch_id
+        AND pay.status = 'approved'
+        AND pay.review_required IS FALSE
+        AND pay.provider = 'mercadopago'
+        AND pay.provider_payment_id ~ '^[0-9]{1,20}$'
+        AND pay.paid_at IS NOT NULL
+        AND pay.currency = pricing.currency
+        AND pay.amount_minor = pricing.consultation_price_minor
+        AND pay.provider_verified_at IS NOT NULL
+        AND pay.provider_seller_id IS NOT NULL
+    ) THEN
+      RETURN jsonb_build_object('success', false, 'code', 'BRAZIL_PAYMENT_REQUIRED_OR_UNDER_REVIEW');
+    END IF;
+  END IF;
+  RETURN app_private.match_dispatch_doctors_without_switch(p_dispatch_id);
+END;
+$function$;
 
 
 COMMIT;

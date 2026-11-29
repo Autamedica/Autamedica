@@ -13,9 +13,13 @@ DECLARE
   v_doctor_settle regprocedure := to_regprocedure(
     'public.admin_mark_jordan_doctor_fee_paid(uuid,text,uuid)'
   );
+  v_match regprocedure := to_regprocedure('public.match_dispatch_doctors(uuid)');
+  v_dispatch_approval_trigger regprocedure := to_regprocedure('public.dispatch_jordan_after_payment_approval()');
   v_apply_def text;
   v_settle_def text;
   v_doctor_settle_def text;
+  v_match_def text;
+  v_dispatch_trigger_def text;
   v_commission_def text;
   v_payment_constraint text;
 BEGIN
@@ -113,6 +117,30 @@ BEGIN
   END IF;
 
   v_apply_def := pg_get_functiondef(v_apply);
+  IF position('INSERT INTO public.commercial_referral_commissions' IN v_apply_def) = 0
+     OR position('INSERT INTO public.commercial_referral_commissions' IN v_apply_def)
+        > position('UPDATE public.pharmacy_dispatch_payments' IN v_apply_def)
+     OR position('financial_allocation_exceeds_payment' IN v_apply_def)
+        > position('UPDATE public.pharmacy_dispatch_payments' IN v_apply_def) THEN
+    RAISE EXCEPTION 'jordan_financial_allocation_must_precede_payment_approval';
+  END IF;
+
+  IF v_match IS NULL THEN RAISE EXCEPTION 'jordan_dispatch_match_wrapper_missing'; END IF;
+  v_match_def := pg_get_functiondef(v_match);
+  IF position('review_required IS FALSE' IN v_match_def) = 0
+     OR position('pharmacy_dispatch_pricing_configs' IN v_match_def) = 0
+     OR position('7900' IN v_match_def) > 0 THEN
+    RAISE EXCEPTION 'jordan_dispatch_match_financial_review_guard_missing';
+  END IF;
+
+  IF v_dispatch_approval_trigger IS NULL THEN
+    RAISE EXCEPTION 'jordan_dispatch_payment_approval_trigger_missing';
+  END IF;
+  v_dispatch_trigger_def := pg_get_functiondef(v_dispatch_approval_trigger);
+  IF position('NEW.review_required IS TRUE' IN v_dispatch_trigger_def) = 0 THEN
+    RAISE EXCEPTION 'jordan_dispatch_approval_trigger_review_guard_missing';
+  END IF;
+
   IF position('pharm:' IN v_apply_def) = 0
      OR position('MLB' IN v_apply_def) = 0
      OR position('provider_payment_attached_to_another_request' IN v_apply_def) = 0
