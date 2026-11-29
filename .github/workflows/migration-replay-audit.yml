@@ -80,6 +80,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/pharmacy_dispatch_fcm_presence.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/pharmacy_dispatch_day3_lock_contract.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/pharmacy_acrylic_qr_registry_contract.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/pharmacy_dispatch_financial_ledger_contract.sql
           python3 scripts/db/test_dispatch_offer_concurrency.py
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/doctor_eventual_patient_security.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/doctor_brazil_enablement_authority.sql
