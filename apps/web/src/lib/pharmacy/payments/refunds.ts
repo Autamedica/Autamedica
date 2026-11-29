@@ -52,6 +52,18 @@ function isProviderPayment(value: unknown): value is VerifiedPharmacyProviderPay
     && typeof p.external_reference === 'string'
 }
 
+export function isPharmacyDispatchRefundEligible(request: {
+  status: string
+  assigned_doctor_id: string | null
+  call_id: string | null
+  call_started_at: string | null
+}): boolean {
+  return ['cancelled', 'expired'].includes(request.status)
+    && request.assigned_doctor_id === null
+    && request.call_id === null
+    && request.call_started_at === null
+}
+
 function validateProviderPayment(
   payment: VerifiedPharmacyProviderPayment,
   local: RefundPaymentRow,
@@ -187,10 +199,10 @@ export async function refundPharmacyDispatchPayment(
   if (requestError) throw requestError
   if (!request) throw new Error('pharmacy_refund_request_not_found')
   const dispatch = request as RefundRequestRow
-  if (!['cancelled', 'expired'].includes(dispatch.status)) {
-    throw new Error('pharmacy_refund_requires_cancelled_or_expired_request')
-  }
-  if (dispatch.assigned_doctor_id || dispatch.call_id || dispatch.call_started_at) {
+  if (!isPharmacyDispatchRefundEligible(dispatch)) {
+    if (!['cancelled', 'expired'].includes(dispatch.status)) {
+      throw new Error('pharmacy_refund_requires_cancelled_or_expired_request')
+    }
     throw new Error('pharmacy_refund_not_eligible_after_assignment_or_call')
   }
 
