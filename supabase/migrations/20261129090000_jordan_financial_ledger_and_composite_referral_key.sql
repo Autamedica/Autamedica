@@ -130,7 +130,7 @@ BEGIN
     IF v_phone IS NULL OR v_document IS NULL THEN RETURN NEW; END IF;
 
     PERFORM pg_catalog.pg_advisory_xact_lock(
-      pg_catalog.hashtext(v_partner::text||':'||v_country),
+      pg_catalog.hashtext(v_country),
       pg_catalog.hashtext(v_document||':'||v_phone)
     );
 
@@ -141,7 +141,6 @@ BEGIN
       WHERE pp.dispatch_request_id<>NEW.dispatch_request_id
         AND pp.status IN ('approved','partially_refunded','refunded','charged_back')
         AND pr.care_country=v_country
-        AND pr.referral_partner_id=v_partner
         AND app_private.normalize_pharmacy_dispatch_phone(pr.care_country,pr.patient_phone)=v_phone
         AND COALESCE(
           app_private.normalize_pharmacy_dispatch_document(pr.care_country,pr.patient_cpf),
