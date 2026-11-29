@@ -144,6 +144,69 @@ FOR EACH ROW
 WHEN (NEW.status::text = 'cancelled')
 EXECUTE FUNCTION public.queue_cancelled_paid_dispatch_refund_review();
 
+-- Also catch the race where payment approval arrives AFTER patient cancellation.
+CREATE OR REPLACE FUNCTION public.queue_late_paid_cancelled_dispatch_refund_review()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_request public.pharmacy_dispatch_requests%ROWTYPE;
+BEGIN
+  IF NEW.status <> 'approved'
+     OR (TG_OP = 'UPDATE' AND OLD.status = NEW.status)
+     OR NEW.provider <> 'mercadopago'
+     OR NEW.provider_payment_id !~ '^[0-9]{1,20}
+  'Idempotent provider refund attempts for pharmacy dispatch payments. A local row is not proof of provider refund; approved requires provider evidence.';
+
+COMMIT;
+
+     OR NEW.paid_at IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT * INTO v_request
+  FROM public.pharmacy_dispatch_requests r
+  WHERE r.id = NEW.dispatch_request_id
+    AND r.status::text = 'cancelled';
+  IF NOT FOUND THEN RETURN NEW; END IF;
+
+  INSERT INTO public.admin_approval_decisions
+    (domain, status, proposed_by, summary, risk_reason, impact_scope, payload)
+  VALUES
+    ('money', 'PENDING_HUMAN_APPROVAL', 'system',
+     'Pago confirmado después de cancelar la solicitud',
+     'El proveedor confirmó un cobro para una solicitud ya cancelada; requiere revisión financiera',
+     'Farmacia Express; revisión administrativa y posible reembolso',
+     jsonb_build_object(
+       'action_type', 'cancelled_paid_dispatch',
+       'dispatch_request_id', v_request.id,
+       'payment_id', NEW.id,
+       'mp_payment_id', NEW.provider_payment_id,
+       'amount_minor', NEW.amount_minor,
+       'currency', NEW.currency,
+       'care_country', v_request.care_country,
+       'late_payment_after_cancellation', true
+     ))
+  ON CONFLICT ((payload->>'dispatch_request_id'))
+    WHERE payload->>'action_type' = 'cancelled_paid_dispatch'
+  DO NOTHING;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.queue_late_paid_cancelled_dispatch_refund_review()
+  FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_queue_late_paid_cancelled_dispatch_refund_review
+  ON public.pharmacy_dispatch_payments;
+CREATE TRIGGER trg_queue_late_paid_cancelled_dispatch_refund_review
+AFTER INSERT OR UPDATE OF status ON public.pharmacy_dispatch_payments
+FOR EACH ROW
+WHEN (NEW.status = 'approved')
+EXECUTE FUNCTION public.queue_late_paid_cancelled_dispatch_refund_review();
+
 COMMENT ON TABLE public.pharmacy_dispatch_refunds IS
   'Idempotent provider refund attempts for pharmacy dispatch payments. A local row is not proof of provider refund; approved requires provider evidence.';
 
