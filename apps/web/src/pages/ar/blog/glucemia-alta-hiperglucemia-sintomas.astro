@@ -1,0 +1,34 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  localeOverride: 'es' as const,
+  title: 'Glucemia alta: síntomas de hiperglucemia y cuándo pedir ayuda',
+  description: 'Cómo reconocer señales compatibles con glucosa elevada, por qué un análisis confirma el diagnóstico y cuándo una descompensación es urgente.',
+  canonical: 'https://www.autamedica.com/ar/blog/glucemia-alta-hiperglucemia-sintomas',
+  keywords: 'glucemia alta, hiperglucemia síntomas, azúcar alta en sangre, glucosa elevada, diabetes Argentina',
+  category: 'Endocrinología · Metabolismo',
+  readMinutes: 6,
+  sections: [
+    { heading: 'Qué significa tener la glucemia alta', paragraphs: [
+      'La glucemia es la concentración de glucosa en sangre. Cuando supera los valores esperados se habla de hiperglucemia. Puede relacionarse con diabetes, infecciones, algunos medicamentos u otras situaciones clínicas; un resultado aislado debe interpretarse según el contexto y el tipo de análisis.',
+      'La diabetes tipo 2 puede desarrollarse durante años con pocos síntomas. Por eso, sentirse bien no descarta glucosa elevada y una búsqueda en internet no reemplaza el control de laboratorio.'
+    ] },
+    { heading: 'Qué señales pueden aparecer', paragraphs: [
+      'Cuando la glucosa se mantiene elevada, algunas personas presentan más sed, necesidad de orinar con frecuencia, hambre, cansancio, visión borrosa, pérdida de peso no buscada o infecciones repetidas. Estas manifestaciones no son exclusivas de la diabetes y no permiten establecer un diagnóstico por sí solas.',
+      'El diagnóstico se confirma mediante pruebas de laboratorio indicadas e interpretadas por un profesional. Si ya tenés diabetes, seguí el plan de controles acordado y registrá los valores cuando tu equipo de salud te lo haya indicado.'
+    ], bullets: ['Sed intensa o boca seca persistente.', 'Orinar más de lo habitual, incluso durante la noche.', 'Cansancio, visión borrosa o pérdida de peso sin explicación.', 'Infecciones que se repiten o heridas que tardan en cerrar.'] },
+    { heading: 'Cuándo es una urgencia', paragraphs: [
+      'En una persona con diabetes o glucosa muy elevada, vómitos repetidos, dolor abdominal, respiración profunda o dificultosa, aliento afrutado, somnolencia marcada o confusión pueden indicar una complicación aguda y requieren atención de emergencia.',
+      'No aumentes ni suspendas insulina u otros medicamentos por tu cuenta. La conducta depende de los valores, la medicación, la alimentación, otras enfermedades y el estado general.'
+    ] }
+  ],
+  sources: [
+    { label: 'Ministerio de Salud — Diabetes mellitus: síntomas, diagnóstico y cuidado', url: 'https://www.argentina.gob.ar/node/28115' },
+    { label: 'Ministerio de Salud — Cuidados de la persona con diabetes', url: 'https://www.argentina.gob.ar/salud/cuidados-de-la-persona-con-diabetes' }
+  ],
+  relatedHref: '/ar/blog',
+  relatedLabel: 'Ver otras guías de salud'
+};
+---
+<PrescriptionArticle {...article} />
