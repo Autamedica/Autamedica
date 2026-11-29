@@ -86,11 +86,11 @@ describe('Jordan commercial payment proof', () => {
     expect(updatePayload).toEqual(expect.objectContaining({ status: 'approved' }))
     expect(allowedStatuses).toContain('failed')
   })
-  it('voids any refunded or partially refunded sale', () => {
-    expect(classifyVerifiedPharmacyPayment(local, { ...approved, status: 'refunded' })).toBe('refunded')
-    expect(classifyVerifiedPharmacyPayment(local, { ...approved, transaction_amount_refunded: 1 })).toBe('refunded')
-    expect(classifyVerifiedPharmacyPayment(local, { ...approved, status_detail: 'partially_refunded' })).toBe('refunded')
-    expect(classifyVerifiedPharmacyPayment(local, { ...approved, status: 'charged_back' })).toBe('refunded')
+  it('keeps full refund, partial refund and chargeback as separate financial states', () => {
+    expect(classifyVerifiedPharmacyPayment(local, { ...approved, status: 'refunded', transaction_amount_refunded: 79 })).toBe('refunded')
+    expect(classifyVerifiedPharmacyPayment(local, { ...approved, transaction_amount_refunded: 10 })).toBe('partially_refunded')
+    expect(classifyVerifiedPharmacyPayment(local, { ...approved, status_detail: 'partially_refunded' })).toBe('partially_refunded')
+    expect(classifyVerifiedPharmacyPayment(local, { ...approved, status: 'charged_back' })).toBe('charged_back')
   })
   it('does not award pending, rejected or cancelled payments', () => {
     expect(classifyVerifiedPharmacyPayment(local, { ...approved, status: 'pending' })).toBe('pending')
