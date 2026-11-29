@@ -6,7 +6,7 @@
 
 ## 1. Decisión
 
-<NO-GO> **HABILITACIÓN COMERCIAL NO AUTORIZADA.**
+**NO-GO — HABILITACIÓN COMERCIAL NO AUTORIZADA.**
 
 El Día 11 se ejecutó como gate de habilitación controlada: se consultó la configuración operativa real, se verificó el despliegue y se contrastaron las condiciones técnicas contra producción. No se activó ni desactivó ningún switch, no se aplicó ninguna migración y no se inició ningún cobro, despacho, videollamada o documento sintético.
 
