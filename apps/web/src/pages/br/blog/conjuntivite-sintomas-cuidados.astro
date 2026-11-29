@@ -1,0 +1,55 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Conjuntivite: sintomas, transmissão e cuidados seguros",
+  "description": "Veja como a conjuntivite costuma aparecer, quais cuidados reduzem a transmissão e quando alterações nos olhos precisam de avaliação rápida.",
+  "canonical": "https://www.autamedica.com/br/blog/conjuntivite-sintomas-cuidados",
+  "keywords": "conjuntivite sintomas, olho vermelho, conjuntivite viral, conjuntivite bacteriana, prevenção conjuntivite",
+  "category": "Oftalmologia · Saúde ocular",
+  "readMinutes": 6,
+  "sections": [
+    {
+      "heading": "Quais são os sintomas de conjuntivite?",
+      "paragraphs": [
+        "A conjuntivite é uma inflamação da conjuntiva, membrana fina que reveste a parte branca do olho e o interior das pálpebras. Pode causar vermelhidão, lacrimejamento, coceira, sensação de areia, inchaço das pálpebras, secreção e sensibilidade à luz.",
+        "Existem causas virais, bacterianas, alérgicas e irritativas. A aparência do olho não permite identificar com segurança o agente causador nem escolher o colírio adequado."
+      ],
+      "bullets": [
+        "Olhos vermelhos e lacrimejantes.",
+        "Coceira, ardor ou sensação de corpo estranho.",
+        "Pálpebras inchadas ou grudadas ao acordar.",
+        "Secreção e sensibilidade à luz."
+      ]
+    },
+    {
+      "heading": "Como reduzir o risco de transmissão?",
+      "paragraphs": [
+        "Algumas formas infecciosas podem se espalhar pelo contato das mãos com secreções ou por objetos compartilhados. Lave as mãos com frequência, evite tocar ou coçar os olhos e não compartilhe toalhas, fronhas, maquiagem ou colírios.",
+        "Enquanto houver secreção ou suspeita de conjuntivite infecciosa, evite compartilhar objetos pessoais e siga as orientações do serviço de saúde sobre atividades coletivas e retorno ao trabalho ou à escola."
+      ]
+    },
+    {
+      "heading": "Quando procurar avaliação médica?",
+      "paragraphs": [
+        "Procure avaliação rápida se houver dor ocular importante, piora ou redução da visão, fotofobia intensa, trauma ou produto químico no olho. Pessoas que usam lentes de contato e apresentam olho vermelho devem interromper o uso e buscar orientação profissional.",
+        "Não utilize colírios antibióticos, corticoides ou anestésicos por conta própria. O tratamento varia conforme a causa e alguns colírios podem agravar determinados quadros."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ministério da Saúde — Principais doenças oculares",
+      "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/doencas-oculares/principais-doencas-oculares/principais-doencas-oculares/"
+    },
+    {
+      "label": "Biblioteca Virtual em Saúde do Ministério da Saúde — Conjuntivite",
+      "url": "https://bvsms.saude.gov.br/conjutivite/"
+    }
+  ],
+  "relatedHref": "/br/blog",
+  "relatedLabel": "Ver outras guias de saúde"
+};
+---
+<PrescriptionArticle {...article} />
