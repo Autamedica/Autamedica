@@ -68,7 +68,12 @@ No integrar #928 completo ni renombrar archivos de forma cosmética. La reparaci
 - comprobar que la ingesta/conciliación reconoce los estados e importes que realmente produce D6, incluidos refund parcial, refund total y chargeback, sin inventar importes ni declarar liquidación por referencia manual;
 - ejecutar replay desde cero y pruebas de contrato sobre la secuencia completa.
 
-El motor D7 no se considera integrado por el hecho de que exista en #928. La rama alternativa también requiere revisión de compatibilidad de tablas, RPC y endpoint antes de portar el delta.
+Además de las colisiones de versión, hay dos incompatibilidades funcionales que impiden una extracción mecánica:
+
+- La función D7 consulta provider_verified_at, provider_seller_id y review_required en pharmacy_dispatch_payments. Esos campos aparecen en la migración D5 alternativa de #928, pero no son creados por las dos migraciones canónicas de D5 en #927. Al excluir el D5 alternativo, D7 queda sin ese contrato de columnas y sin la prueba de read-back de vendedor que su predicate BR exige. Hay que adaptar D7 al modelo canónico o portar explícitamente la evidencia y sus safeguards al D5 canónico, con pruebas. No basta con añadir columnas vacías.
+- La rama dispatch_refund de D7 busca un payment por ID, exige status='refunded' y compara la asignación con el importe íntegro original. Al mismo tiempo acepta movement_type='chargeback'. Eso no representa un refund parcial y mezcla chargeback con refund. D7 debe vincular la operación de devolución real creada por D6, conciliar el importe devuelto efectivo y tratar chargeback como entidad/estado distinto, con monto obtenido del read-back del caso externo. No inferir el monto del estado.
+
+El motor D7 no se considera integrado por el hecho de que exista en #928. La rama alternativa también requiere revisión de compatibilidad de tablas, RPC y endpoint antes de portar el delta. Estos dos puntos son bloqueantes de comportamiento y datos, además de los conflictos de migración.
 
 ### 3.3 Gate de integración previo al Día 9
 
