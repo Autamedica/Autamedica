@@ -1,5 +1,5 @@
 -- Disposable local Supabase only. No real patients, payments or partner payouts.
--- Proves first Jordan acquisition by normalized Brazilian phone OR CPF.
+-- Proves first Jordan acquisition by normalized country + document + phone composite identity.
 BEGIN;
 DO $guard$
 BEGIN
@@ -72,14 +72,18 @@ BEGIN
   INSERT INTO public.pharmacy_dispatch_payments
     (id,dispatch_request_id,amount_minor,currency,status,provider_payment_id,paid_at)
   VALUES (payment_phone_repeat,dispatch_phone_repeat,7900,'BRL','approved','222222222222',now());
-  IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_phone_repeat)
-  THEN RAISE EXCEPTION 'repeat phone received a Jordan commission'; END IF;
+  IF (SELECT count(*) FROM public.commercial_referral_commissions
+      WHERE dispatch_request_id=dispatch_phone_repeat AND amount_minor=1000
+        AND currency='BRL' AND status='eligible')<>1
+  THEN RAISE EXCEPTION 'phone-only match with a different CPF must remain a distinct first acquisition'; END IF;
 
   INSERT INTO public.pharmacy_dispatch_payments
     (id,dispatch_request_id,amount_minor,currency,status,provider_payment_id,paid_at)
   VALUES (payment_cpf_repeat,dispatch_cpf_repeat,7900,'BRL','approved','333333333333',now());
-  IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_cpf_repeat)
-  THEN RAISE EXCEPTION 'repeat CPF received a Jordan commission'; END IF;
+  IF (SELECT count(*) FROM public.commercial_referral_commissions
+      WHERE dispatch_request_id=dispatch_cpf_repeat AND amount_minor=1000
+        AND currency='BRL' AND status='eligible')<>1
+  THEN RAISE EXCEPTION 'CPF-only match with a different phone must remain a distinct first acquisition'; END IF;
 
   -- Direct BR payment is still R$79 but never creates a Jordan commission.
   INSERT INTO public.pharmacy_dispatch_payments
@@ -147,7 +151,7 @@ BEGIN
       AND currency='ARS' AND status='eligible'
   ) THEN RAISE EXCEPTION 'First AR Jordan acquisition did not create exactly one ARS 2.000 commission'; END IF;
 
-  -- A repeat acquisition by the same AR phone receives no second commission.
+  -- Same AR phone with a different DNI is a distinct composite identity and earns its first commission.
   INSERT INTO public.pharmacy_dispatch_requests
     (id,patient_phone,patient_dni,patient_name,tier_requested,
      cloudflare_room_id,status,care_country,referral_partner_id)
@@ -156,8 +160,11 @@ BEGIN
   INSERT INTO public.pharmacy_dispatch_payments
     (id,dispatch_request_id,amount_minor,currency,status,provider_payment_id,paid_at)
   VALUES (payment_ar_repeat,dispatch_ar_repeat,1500000,'ARS','approved','666666666666',now());
-  IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_ar_repeat)
-  THEN RAISE EXCEPTION 'repeat AR phone received a Jordan commission'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.commercial_referral_commissions
+    WHERE dispatch_request_id=dispatch_ar_repeat AND amount_minor=200000
+      AND currency='ARS' AND status='eligible'
+  ) THEN RAISE EXCEPTION 'same AR phone with a different DNI must remain a distinct first acquisition'; END IF;
 
   -- A direct Argentina pharmacy payment never earns a Jordan commission.
   INSERT INTO public.pharmacy_dispatch_requests
@@ -172,4 +179,4 @@ BEGIN
   THEN RAISE EXCEPTION 'unattributed AR consultation was credited to Jordan'; END IF;
 END $test$;
 ROLLBACK;
-SELECT 'PASS: BRL and ARS first-acquisition commissions; duplicates blocked; audited manual override accepted; refunds reverse commission' AS smoke_result;
+SELECT 'PASS: composite identity by country+document+phone; partial-field matches distinct; direct consultations excluded; manual override audited; refunds reverse commission' AS smoke_result;
