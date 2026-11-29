@@ -202,6 +202,22 @@ BEGIN
     RAISE EXCEPTION 'Clearing FCM revoked an already-issued live offer';
   END IF;
 
+  -- An explicitly empty registration is also a no-op for queue wake-up.
+  UPDATE public.profiles
+  SET fcm_token='',device_platform='android'
+  WHERE user_id=v_doctor_user;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.dispatch_offers
+    WHERE dispatch_request_id=v_ar_next AND doctor_id=v_doctor
+      AND status='pending' AND expires_at>NOW()
+  ) OR EXISTS (
+    SELECT 1 FROM public.dispatch_offers
+    WHERE dispatch_request_id IN (v_br)
+      AND doctor_id=v_doctor
+  ) THEN
+    RAISE EXCEPTION 'Empty FCM token unexpectedly changed the existing offer or crossed country';
+  END IF;
+
   -- Recovery hashes are strictly server-only, and must be revoked when the
   -- original guest leaves the waiting queue.
   IF has_table_privilege('anon','public.pharmacy_guest_dispatch_sessions','SELECT')
