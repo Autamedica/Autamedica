@@ -45,15 +45,17 @@ BEGIN
   WHERE id IN (v_payment,v_payment_phone,v_payment_document,v_payment_pair);
 
   UPDATE public.pharmacy_dispatch_payments
-  SET status='approved',
-      provider_payment_id=CASE
-        WHEN id=v_payment THEN '9100000001'
-        WHEN id=v_payment_phone THEN '9100000002'
-        WHEN id=v_payment_document THEN '9100000003'
-        ELSE '9100000004'
-      END,
-      paid_at=now()
-  WHERE id IN (v_payment,v_payment_phone,v_payment_document,v_payment_pair);
+  SET status='approved',provider_payment_id='9100000001',paid_at=now()
+  WHERE id=v_payment;
+  UPDATE public.pharmacy_dispatch_payments
+  SET status='approved',provider_payment_id='9100000002',paid_at=now()
+  WHERE id=v_payment_phone;
+  UPDATE public.pharmacy_dispatch_payments
+  SET status='approved',provider_payment_id='9100000003',paid_at=now()
+  WHERE id=v_payment_document;
+  UPDATE public.pharmacy_dispatch_payments
+  SET status='approved',provider_payment_id='9100000004',paid_at=now()
+  WHERE id=v_payment_pair;
 
   IF (SELECT count(*) FROM public.commercial_referral_commissions
       WHERE dispatch_request_id=v_first AND amount_minor=1000 AND status='eligible')<>1 THEN
