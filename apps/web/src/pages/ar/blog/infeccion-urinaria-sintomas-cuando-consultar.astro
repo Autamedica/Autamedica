@@ -1,0 +1,34 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  localeOverride: 'es' as const,
+  title: 'Infección urinaria: síntomas, análisis y señales de alarma',
+  description: 'Cómo reconocer molestias urinarias frecuentes, cuándo puede estar comprometido el riñón y por qué no conviene automedicarse con antibióticos.',
+  canonical: 'https://www.autamedica.com/ar/blog/infeccion-urinaria-sintomas-cuando-consultar',
+  keywords: 'infección urinaria síntomas, cistitis, ardor al orinar, ganas frecuentes de orinar, infección renal',
+  category: 'Urología · Salud urinaria',
+  readMinutes: 6,
+  sections: [
+    { heading: 'Síntomas habituales de una infección urinaria', paragraphs: [
+      'Una infección urinaria puede afectar la vejiga o comprometer otras partes del aparato urinario. Cuando afecta la vejiga, puede provocar ardor al orinar, necesidad urgente y frecuente de ir al baño, presión o dolor en la parte baja del abdomen y cambios en el aspecto de la orina.',
+      'El olor o el color de la orina, por sí solos, no confirman una infección. El diagnóstico se apoya en la evaluación clínica y, según el caso, en un análisis de orina o un urocultivo.'
+    ], bullets: ['Ardor o dolor al orinar.', 'Urgencia y aumento de la frecuencia urinaria.', 'Presión o molestias en la parte baja del abdomen.', 'Orina turbia o con sangre, que requiere evaluación.'] },
+    { heading: 'Cuándo puede ser una infección renal', paragraphs: [
+      'Fiebre, escalofríos, dolor en un costado o en la espalda, náuseas y vómitos pueden indicar que la infección alcanzó los riñones. Estos signos requieren consulta inmediata, porque una infección renal puede complicarse.',
+      'Durante el embarazo, en varones, en niños, en personas mayores frágiles o con enfermedades que afectan las defensas, la evaluación debe individualizarse y no conviene retrasarla.'
+    ] },
+    { heading: 'Por qué evitar la automedicación', paragraphs: [
+      'No uses antibióticos sobrantes ni compartas tratamientos. La elección depende del cuadro, los antecedentes, los resultados y la resistencia bacteriana local. Tomar un antibiótico inadecuado puede retrasar el diagnóstico y contribuir a la resistencia.',
+      'Si aparece confusión, deterioro general intenso, fiebre con escalofríos o dolor de espalda o costado, buscá atención urgente. Si no podés orinar, también necesitás evaluación inmediata.'
+    ] }
+  ],
+  sources: [
+    { label: 'MedlinePlus — Infección urinaria en adultos', url: 'https://medlineplus.gov/spanish/ency/article/000521.htm' },
+    { label: 'Ministerio de Salud — Epidemiología de la infección urinaria', url: 'https://www.argentina.gob.ar/sites/default/files/infecciones-prevalentes_uni-6.pdf' }
+  ],
+  relatedHref: '/ar/blog',
+  relatedLabel: 'Ver otras guías de salud'
+};
+---
+<PrescriptionArticle {...article} />
