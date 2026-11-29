@@ -27,23 +27,23 @@ BEGIN
 
   SELECT pg_catalog.pg_get_indexdef('public.dispatch_offers_one_pending_per_doctor_uidx'::regclass)
     INTO v_index_def;
-  IF pg_catalog.position('UNIQUE' IN pg_catalog.upper(v_index_def))=0
-     OR pg_catalog.position('(doctor_id)' IN v_index_def)=0
-     OR pg_catalog.position('status' IN pg_catalog.lower(v_index_def))=0
-     OR pg_catalog.position('pending' IN pg_catalog.lower(v_index_def))=0 THEN
+  IF position('UNIQUE' IN pg_catalog.upper(v_index_def))=0
+     OR position('(doctor_id)' IN v_index_def)=0
+     OR position('status' IN pg_catalog.lower(v_index_def))=0
+     OR position('pending' IN pg_catalog.lower(v_index_def))=0 THEN
     RAISE EXCEPTION 'Pending-offer uniqueness index does not guard doctor_id WHERE status=pending: %',v_index_def;
   END IF;
 
-  IF pg_catalog.position('for update of dds skip locked' IN v_matcher)=0
-     OR pg_catalog.position('has_doctor_dispatch_presence(d.id)' IN v_matcher)=0 THEN
+  IF position('for update of dds skip locked' IN v_matcher)=0
+     OR position('has_doctor_dispatch_presence(d.id)' IN v_matcher)=0 THEN
     RAISE EXCEPTION 'Matcher must lock/skip the physician duty row and reuse shared presence';
   END IF;
 
-  IF pg_catalog.position('new.fcm_token' IN v_wake)=0
-     OR pg_catalog.position('old.fcm_token' IN v_wake)=0
-     OR pg_catalog.position('public.match_dispatch_doctors' IN v_wake)=0
-     OR pg_catalog.position('care_country' IN v_wake)=0
-     OR pg_catalog.position('current_active_request_id' IN v_wake)=0 THEN
+  IF position('new.fcm_token' IN v_wake)=0
+     OR position('old.fcm_token' IN v_wake)=0
+     OR position('public.match_dispatch_doctors' IN v_wake)=0
+     OR position('care_country' IN v_wake)=0
+     OR position('current_active_request_id' IN v_wake)=0 THEN
     RAISE EXCEPTION 'FCM change trigger must ignore unchanged/empty tokens and wake the existing same-country matcher';
   END IF;
 
@@ -61,20 +61,20 @@ BEGIN
     RAISE EXCEPTION 'FCM INSERT and token-change triggers must be installed separately';
   END IF;
 
-  IF pg_catalog.position('-- lock 1:' IN v_claim)=0
-     OR pg_catalog.position('-- lock 2:' IN v_claim)=0
-     OR pg_catalog.position('-- lock 3:' IN v_claim)=0
+  IF position('-- lock 1:' IN v_claim)=0
+     OR position('-- lock 2:' IN v_claim)=0
+     OR position('-- lock 3:' IN v_claim)=0
      OR NOT (
-       pg_catalog.position('-- lock 1:' IN v_claim)
-       < pg_catalog.position('-- lock 2:' IN v_claim)
-       AND pg_catalog.position('-- lock 2:' IN v_claim)
-       < pg_catalog.position('-- lock 3:' IN v_claim)
+       position('-- lock 1:' IN v_claim)
+       < position('-- lock 2:' IN v_claim)
+       AND position('-- lock 2:' IN v_claim)
+       < position('-- lock 3:' IN v_claim)
      ) THEN
     RAISE EXCEPTION 'Atomic claim must use request -> duty -> offer lock order';
   END IF;
 
-  IF pg_catalog.position('claim_pharmacy_dispatch_offer_atomic' IN v_web_claim)=0
-     OR pg_catalog.position('claim_pharmacy_dispatch_offer_atomic' IN v_android_claim)=0 THEN
+  IF position('claim_pharmacy_dispatch_offer_atomic' IN v_web_claim)=0
+     OR position('claim_pharmacy_dispatch_offer_atomic' IN v_android_claim)=0 THEN
     RAISE EXCEPTION 'Web and Android claim entry points must delegate to the same atomic implementation';
   END IF;
 
