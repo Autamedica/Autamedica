@@ -105,9 +105,57 @@ BEGIN
     RAISE EXCEPTION 'Approved doctor still refused by clinical authorization predicate';
   END IF;
 
+  -- A registered FCM destination is delivery-only. With a stale heartbeat,
+  -- this doctor must not be eligible for a new offer.
+  UPDATE public.profiles
+  SET fcm_token='synthetic-dispatch-fcm-token'
+  WHERE user_id=v_doctor_user;
+
   INSERT INTO public.doctor_duty_status(
       doctor_id,is_on_duty,last_heartbeat_at,duty_started_at)
-    VALUES(v_doctor,true,NOW(),NOW());
+    VALUES(v_doctor,true,NOW()-INTERVAL '91 seconds',NOW());
+
+  IF app_private.has_doctor_dispatch_presence(v_doctor) THEN
+    RAISE EXCEPTION 'Stale heartbeat with FCM destination incorrectly qualified';
+  END IF;
+
+  SELECT public.match_dispatch_doctors(v_ar) INTO v_result;
+  IF v_result->>'code' <> 'WAITING_FOR_COUNTRY_DOCTOR'
+     OR EXISTS (
+       SELECT 1 FROM public.dispatch_offers
+       WHERE dispatch_request_id=v_ar AND doctor_id=v_doctor AND status='pending'
+     ) THEN
+    RAISE EXCEPTION 'FCM-only doctor with stale heartbeat received a new offer: %',v_result;
+  END IF;
+
+  -- A future timestamp is invalid too; it cannot be used to keep presence alive.
+  UPDATE public.doctor_duty_status
+  SET last_heartbeat_at=NOW()+INTERVAL '1 second'
+  WHERE doctor_id=v_doctor;
+
+  IF app_private.has_doctor_dispatch_presence(v_doctor) THEN
+    RAISE EXCEPTION 'Future heartbeat incorrectly qualified';
+  END IF;
+
+  SELECT public.match_dispatch_doctors(v_ar) INTO v_result;
+  IF EXISTS (
+    SELECT 1 FROM public.dispatch_offers
+    WHERE dispatch_request_id=v_ar AND doctor_id=v_doctor AND status='pending'
+  ) THEN
+    RAISE EXCEPTION 'Future heartbeat received a clinical offer';
+  END IF;
+
+  -- Remove FCM and prove that only a fresh server heartbeat enables matching.
+  UPDATE public.profiles SET fcm_token=NULL WHERE user_id=v_doctor_user;
+  UPDATE public.doctor_duty_status
+  SET last_heartbeat_at=NOW()
+  WHERE doctor_id=v_doctor;
+
+  IF NOT app_private.has_doctor_dispatch_presence(v_doctor) THEN
+    RAISE EXCEPTION 'Fresh heartbeat did not qualify the approved on-duty doctor';
+  END IF;
+
+  SELECT public.match_dispatch_doctors(v_ar) INTO v_result;
 
   IF NOT EXISTS(
        SELECT 1 FROM public.dispatch_offers o

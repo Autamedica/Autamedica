@@ -4,9 +4,11 @@
 BEGIN;
 DO $guard_contract$
 DECLARE
+  v_presence text := lower(pg_get_functiondef('app_private.has_doctor_dispatch_presence(uuid)'::regprocedure));
   v_capacity text := lower(pg_get_functiondef('public.get_country_on_duty_capacity(text)'::regprocedure));
   v_active text := lower(pg_get_functiondef('public.get_active_on_duty_doctors()'::regprocedure));
   v_matcher text := lower(pg_get_functiondef('app_private.match_dispatch_doctors_without_switch(uuid)'::regprocedure));
+  v_heartbeat text := lower(pg_get_functiondef('public.doctor_heartbeat(uuid)'::regprocedure));
   v_trigger text := lower(pg_get_functiondef('app_private.dispatch_waiting_patient_on_doctor_presence()'::regprocedure));
   v_claim text := lower(pg_get_functiondef('public.claim_pharmacy_request_tier(uuid,uuid)'::regprocedure));
   v_duty_activation text := lower(pg_get_functiondef('public.set_doctor_duty_status(uuid,boolean,public.dispatch_tier_category[])'::regprocedure));
@@ -14,18 +16,28 @@ DECLARE
   v_expiry text := lower(pg_get_functiondef('public.expire_stale_dispatch_requests()'::regprocedure));
   v_cancel text := lower(pg_get_functiondef('public.cancel_my_pharmacy_dispatch_request(uuid)'::regprocedure));
 BEGIN
-  IF position('last_heartbeat_at' IN v_capacity) = 0
-     OR position('interval ''90 seconds''' IN v_capacity) = 0
+  IF position('last_heartbeat_at' IN v_presence) = 0
+     OR position('interval ''90 seconds''' IN v_presence) = 0
+     OR position('s.last_heartbeat_at <= pg_catalog.now()' IN v_presence) = 0
+     OR position('fcm_token' IN v_presence) > 0 THEN
+    RAISE EXCEPTION 'Shared presence must require a non-future heartbeat <=90 seconds and never use FCM';
+  END IF;
+  IF position('has_doctor_dispatch_presence(d.id)' IN v_capacity) = 0
+     OR position('last_heartbeat_at' IN v_capacity) > 0
      OR position('fcm_token' IN v_capacity) > 0 THEN
-    RAISE EXCEPTION 'Country capacity must require a heartbeat no older than 90 seconds and never depend on FCM registration';
+    RAISE EXCEPTION 'Country capacity must use the strict shared heartbeat predicate';
   END IF;
   IF position('last_heartbeat_at' IN v_active) > 0 THEN
     RAISE EXCEPTION 'Active doctor radar must show explicit guard duty independently of heartbeat';
   END IF;
-  IF position('dds.last_heartbeat_at >= now() - interval ''90 seconds''' IN v_matcher) = 0
-     OR position('dds.last_heartbeat_at <= now()' IN v_matcher) = 0
+  IF position('has_doctor_dispatch_presence(d.id)' IN v_matcher) = 0
+     OR position('last_heartbeat_at' IN v_matcher) > 0
      OR position('fcm_token' IN v_matcher) > 0 THEN
-    RAISE EXCEPTION 'Offer eligibility must require heartbeat <=90 seconds; FCM cannot qualify a doctor';
+    RAISE EXCEPTION 'Matcher must use the strict shared heartbeat predicate; FCM cannot qualify a doctor';
+  END IF;
+  IF position('get diagnostics v_updated_rows = row_count' IN v_heartbeat) = 0
+     OR position('if v_updated_rows = 0' IN v_heartbeat) = 0 THEN
+    RAISE EXCEPTION 'Heartbeat RPC must report zero updated duty rows as failure';
   END IF;
   IF position('new.last_heartbeat_at' IN v_trigger) > 0
      OR position('fcm_token' IN v_trigger) > 0
