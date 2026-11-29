@@ -81,7 +81,7 @@ def main() -> int:
         request_br: f"cf-day3-br-{suffix}",
     }
 
-    original_push = scalar(
+    original_push = psql(
         "SELECT pg_catalog.pg_get_functiondef("
         "'app_private.send_authenticated_dispatch_push(uuid,text,text,jsonb)'::regprocedure)"
     )
@@ -112,6 +112,7 @@ def main() -> int:
         """)
         push_overridden = True
 
+        fixtures_started = True
         psql("""
           UPDATE public.platform_operational_switches
           SET dispatch_engine_enabled=true
@@ -120,7 +121,6 @@ def main() -> int:
           SET require_payment_before_dispatch=false
           WHERE country_code IN ('AR','BR');
         """)
-        fixtures_started = True
 
         # Create queued AR and BR requests before a physician becomes reachable.
         psql(f"""
@@ -161,8 +161,10 @@ def main() -> int:
               fcm_token=NULL,device_platform=NULL
           WHERE user_id='{user_id}';
 
-          ALTER TABLE public.doctor_duty_status
-            DISABLE TRIGGER trg_dispatch_on_doctor_presence;
+        """)
+        psql("ALTER TABLE public.doctor_duty_status DISABLE TRIGGER trg_dispatch_on_doctor_presence;")
+        duty_trigger_disabled = True
+        psql(f"""
           INSERT INTO public.doctor_duty_status(
             doctor_id,is_on_duty,active_tiers,duty_started_at,
             current_active_request_id,last_heartbeat_at,updated_at
@@ -170,9 +172,8 @@ def main() -> int:
             '{doctor_id}',true,ARRAY['general']::public.dispatch_tier_category[],
             pg_catalog.now(),NULL,pg_catalog.now(),pg_catalog.now()
           );
-          ALTER TABLE public.doctor_duty_status
-            ENABLE TRIGGER trg_dispatch_on_doctor_presence;
         """)
+        psql("ALTER TABLE public.doctor_duty_status ENABLE TRIGGER trg_dispatch_on_doctor_presence;")
         duty_trigger_disabled = False
 
         # The BEFORE INSERT delay holds the doctor's duty row lock long enough
