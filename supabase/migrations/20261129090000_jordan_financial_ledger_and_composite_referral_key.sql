@@ -122,7 +122,7 @@ BEGIN
        OR NEW.paid_at IS NULL OR v_commission_minor<=0
        OR NOT (
          (NEW.provider='mercadopago' AND NEW.provider_payment_id ~ '^[0-9]{1,20}$')
-         OR (NEW.provider='manual'
+         OR (NEW.provider='mercadopago'
              AND left(COALESCE(NEW.provider_payment_id,''),16)='MANUAL_OVERRIDE_'
              AND NULLIF(NEW.metadata->>'manual_override_by','') IS NOT NULL
              AND NULLIF(NEW.metadata->>'manual_override_at','') IS NOT NULL)
