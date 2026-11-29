@@ -1,52 +1,69 @@
-import { withEdgeSentry } from '../_shared/sentry.ts';
-import { trustedPushAuthorization } from '../_shared/push-authorization.ts';
-import { createClient } from '@supabase/supabase-js'
-import { corsHeaders } from '../_shared/cors.ts'
+import { withEdgeSentry } from "../_shared/sentry.ts";
+import { trustedPushAuthorization } from "../_shared/push-authorization.ts";
+import { createClient } from "@supabase/supabase-js";
+import { corsHeaders } from "../_shared/cors.ts";
+import {
+  classifyFcmResponse,
+  clearFcmTokenIfUnchanged,
+  isLocallyValidFcmMessage,
+  noFcmTokenOutcome,
+  type PushAttemptOutcome,
+} from "../_shared/fcm-result.ts";
 
-console.info('Send Push Notification function started')
+console.info("Send Push Notification function started");
 
 interface ServiceAccount {
-  type: string
-  project_id: string
-  private_key_id: string
-  private_key: string
-  client_email: string
-  client_id: string
-  token_uri: string
-  auth_uri: string
+  type: string;
+  project_id: string;
+  private_key_id: string;
+  private_key: string;
+  client_email: string;
+  client_id: string;
+  token_uri: string;
+  auth_uri: string;
 }
 
 interface PushPayload {
-  userId: string
-  title: string
-  body: string
-  data?: Record<string, string>
+  userId: string;
+  title: string;
+  body: string;
+  data?: Record<string, string>;
 }
+
+class FcmTransportError extends Error {
+  constructor(
+    readonly providerHttpStatus: number | null,
+    readonly providerErrorCode: string,
+  ) {
+    super("fcm_transport_error");
+    this.name = "FcmTransportError";
+  }
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function base64UrlEncode(input: string): string {
   return btoa(input)
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '')
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 function base64UrlDecodeToBinary(input: string): Uint8Array {
-  const b64 = input.replace(/-/g, '+').replace(/_/g, '/')
-  const padded = b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), '=')
-  const raw = atob(padded)
-  const bytes = new Uint8Array(raw.length)
-  for (let i = 0; i < raw.length; i++) {
-    bytes[i] = raw.charCodeAt(i)
-  }
-  return bytes
+  const b64 = input.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), "=");
+  const raw = atob(padded);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
 }
 
 function pemToBinary(pem: string): Uint8Array {
   const body = pem
-    .replace(/-----BEGIN [A-Z ]+-----/g, '')
-    .replace(/-----END [A-Z ]+-----/g, '')
-    .replace(/\s+/g, '')
-  return base64UrlDecodeToBinary(body)
+    .replace(/-----BEGIN [A-Z ]+-----/g, "")
+    .replace(/-----END [A-Z ]+-----/g, "")
+    .replace(/\s+/g, "");
+  return base64UrlDecodeToBinary(body);
 }
 
 async function signJwt(
@@ -55,40 +72,33 @@ async function signJwt(
   tokenUri: string,
   scope: string,
 ): Promise<string> {
-  const now = Math.floor(Date.now() / 1000)
-
-  const header = { alg: 'RS256', typ: 'JWT' }
+  const now = Math.floor(Date.now() / 1000);
+  const header = { alg: "RS256", typ: "JWT" };
   const claims = {
     iss: clientEmail,
     scope,
     aud: tokenUri,
     iat: now,
     exp: now + 3600,
-  }
-
-  const signingInput = `${base64UrlEncode(JSON.stringify(header))}.${base64UrlEncode(JSON.stringify(claims))}`
+  };
+  const signingInput = `${base64UrlEncode(JSON.stringify(header))}.${base64UrlEncode(JSON.stringify(claims))}`;
 
   const key = await crypto.subtle.importKey(
-    'pkcs8',
+    "pkcs8",
     pemToBinary(privateKey) as BufferSource,
-    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
     false,
-    ['sign'],
-  )
-
+    ["sign"],
+  );
   const signature = await crypto.subtle.sign(
-    'RSASSA-PKCS1-v1_5',
+    "RSASSA-PKCS1-v1_5",
     key,
     new TextEncoder().encode(signingInput),
-  )
-
-  const sigBytes = new Uint8Array(signature)
-  let sigBase64 = ''
-  for (let i = 0; i < sigBytes.length; i++) {
-    sigBase64 += String.fromCharCode(sigBytes[i])
-  }
-
-  return `${signingInput}.${base64UrlEncode(sigBase64)}`
+  );
+  const sigBytes = new Uint8Array(signature);
+  let sigBase64 = "";
+  for (let i = 0; i < sigBytes.length; i++) sigBase64 += String.fromCharCode(sigBytes[i]);
+  return `${signingInput}.${base64UrlEncode(sigBase64)}`;
 }
 
 async function getAccessToken(sa: ServiceAccount): Promise<string> {
@@ -96,175 +106,373 @@ async function getAccessToken(sa: ServiceAccount): Promise<string> {
     sa.client_email,
     sa.private_key,
     sa.token_uri,
-    'https://www.googleapis.com/auth/firebase.messaging',
-  )
+    "https://www.googleapis.com/auth/firebase.messaging",
+  );
 
-  const res = await fetch(sa.token_uri, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion: jwt,
-    }),
-  })
-
-  const body = await res.json().catch(() => null) as { access_token?: string; error?: string } | null
-
-  if (!res.ok || !body?.access_token) {
-    throw new Error(`OAuth2 token exchange failed: ${res.status} ${JSON.stringify(body)}`)
+  let res: Response;
+  try {
+    res = await fetch(sa.token_uri, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion: jwt,
+      }),
+    });
+  } catch {
+    throw new FcmTransportError(null, "FCM_OAUTH_NETWORK_ERROR");
   }
 
-  return body.access_token
+  const body = await res.json().catch(() => null) as { access_token?: string; error?: string } | null;
+  if (!res.ok || !body?.access_token) {
+    throw new FcmTransportError(
+      res.status,
+      res.status === 400 || res.status === 401 || res.status === 403
+        ? "FCM_OAUTH_CREDENTIALS_REJECTED"
+        : "FCM_OAUTH_TEMPORARY_FAILURE",
+    );
+  }
+  return body.access_token;
 }
 
-async function sendFcm(sa: ServiceAccount, message: Record<string, unknown>): Promise<{ ok: boolean; status: number; body: unknown }> {
-  const accessToken = await getAccessToken(sa)
-
-  const res = await fetch(
-    `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
+async function sendFcm(
+  sa: ServiceAccount,
+  message: Record<string, unknown>,
+): Promise<{ status: number; body: unknown }> {
+  const accessToken = await getAccessToken(sa);
+  let res: Response;
+  try {
+    res = await fetch(
+      `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message }),
       },
-      body: JSON.stringify({ message }),
-    },
-  )
+    );
+  } catch {
+    throw new FcmTransportError(null, "FCM_SEND_NETWORK_ERROR");
+  }
 
-  const body = await res.json().catch(() => null)
-  return { ok: res.ok, status: res.status, body }
+  const responseBody = await res.json().catch(() => null);
+  return { status: res.status, body: responseBody };
 }
 
 function parseServiceAccount(raw: string | null): ServiceAccount | null {
-  if (!raw) return null
+  if (!raw) return null;
   try {
-    return JSON.parse(raw) as ServiceAccount
+    const parsed = JSON.parse(raw) as Partial<ServiceAccount>;
+    if (
+      typeof parsed.project_id !== "string" ||
+      typeof parsed.client_email !== "string" ||
+      typeof parsed.private_key !== "string" ||
+      typeof parsed.token_uri !== "string"
+    ) return null;
+    return parsed as ServiceAccount;
   } catch {
-    return null
+    return null;
   }
 }
 
-Deno.serve(withEdgeSentry('send-push-notification', async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+function transportFailureOutcome(error: unknown): PushAttemptOutcome {
+  if (error instanceof FcmTransportError) {
+    const permanent = error.providerHttpStatus === 400 ||
+      error.providerHttpStatus === 401 ||
+      error.providerHttpStatus === 403;
+    return {
+      status: permanent ? "permanent_error" : "transient_error",
+      providerHttpStatus: error.providerHttpStatus,
+      providerErrorCode: error.providerErrorCode,
+      clearToken: false,
+    };
   }
+  return {
+    status: "transient_error",
+    providerHttpStatus: null,
+    providerErrorCode: "FCM_UNEXPECTED_TRANSPORT_FAILURE",
+    clearToken: false,
+  };
+}
 
-  if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, headers: corsHeaders })
+Deno.serve(withEdgeSentry("send-push-notification", async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
   }
-  if (!trustedPushAuthorization(req.headers.get('Authorization'), {
-    cronSecret: Deno.env.get('CRON_SECRET'),
-    serviceRoleKey: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "method_not_allowed" }), {
+      status: 405,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  if (!trustedPushAuthorization(req.headers.get("Authorization"), {
+    cronSecret: Deno.env.get("CRON_SECRET"),
+    serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
   })) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 
-  let bodyPayload: PushPayload | null = null
+  let bodyPayload: PushPayload | null = null;
   try {
-    bodyPayload = await req.json() as PushPayload
+    bodyPayload = await req.json() as PushPayload;
   } catch {
-    bodyPayload = null
+    bodyPayload = null;
   }
 
+  let recordOutcome: ((outcome: PushAttemptOutcome) => Promise<void>) | null = null;
 
   try {
     const supabaseAdmin = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
       {
         auth: {
           autoRefreshToken: false,
           persistSession: false,
         },
       },
-    )
+    );
 
-    const { userId, title, body, data } = bodyPayload ?? {}
-
-    if (!userId) {
-      return new Response(JSON.stringify({ error: 'userId is required' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-    }
-
-    const { data: profile, error: profileError } = await supabaseAdmin
-      .from('profiles')
-      .select('fcm_token')
-      .eq('user_id', userId)
-      .single()
-
-    if (profileError || !profile?.fcm_token) {
-      console.warn('[FCM] recipient_token_missing')
-      return new Response(JSON.stringify({ success: false, error: 'no_token' }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-    }
-
-    const sa = parseServiceAccount(Deno.env.get('FIREBASE_SERVICE_ACCOUNT') ?? null)
-    if (!sa) {
-      console.error('FIREBASE_SERVICE_ACCOUNT secret is missing or invalid')
-      return new Response(JSON.stringify({ error: 'firebase_not_configured' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const { userId, title, body, data } = bodyPayload ?? {};
+    if (typeof userId !== "string" || !UUID_PATTERN.test(userId)) {
+      return new Response(JSON.stringify({ error: "userId is required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const isCallNotification = (
-      data?.type === 'CALL_STARTED' ||
-      data?.type === 'PATIENT_CONNECTED' ||
-      data?.type === 'INCOMING_CALL'
-    )
-
+      data?.type === "CALL_STARTED" ||
+      data?.type === "PATIENT_CONNECTED" ||
+      data?.type === "INCOMING_CALL"
+    );
     const isDispatchNotification = (
-      data?.type === 'pharmacy_dispatch_incoming' ||
-      data?.notification_type === 'pharmacy_dispatch_incoming'
-    )
+      data?.type === "pharmacy_dispatch_incoming" ||
+      data?.notification_type === "pharmacy_dispatch_incoming"
+    );
+
+    const offerId = data?.offer_id;
+    const requestId = data?.request_id;
+    const hasDispatchAttemptContext = isDispatchNotification &&
+      typeof offerId === "string" && UUID_PATTERN.test(offerId) &&
+      typeof requestId === "string" && UUID_PATTERN.test(requestId);
+
+    recordOutcome = async (outcome: PushAttemptOutcome) => {
+      if (!hasDispatchAttemptContext) return;
+      const { error } = await supabaseAdmin
+        .from("dispatch_push_attempts")
+        .update({
+          provider_status: outcome.status,
+          provider_http_status: outcome.providerHttpStatus,
+          provider_error_code: outcome.providerErrorCode,
+          completed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("offer_id", offerId)
+        .eq("dispatch_request_id", requestId)
+        .eq("user_id", userId)
+        .eq("provider_status", "queued");
+
+      if (error) {
+        // Do not log token, recipient payload, patient data, or provider body.
+        console.warn("[FCM] dispatch_attempt_outcome_persist_failed", {
+          code: typeof error.code === "string" ? error.code : "DB_ERROR",
+        });
+      }
+    };
+
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from("profiles")
+      .select("fcm_token")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (profileError) {
+      const outcome: PushAttemptOutcome = {
+        status: "transient_error",
+        providerHttpStatus: null,
+        providerErrorCode: "PROFILE_LOOKUP_FAILED",
+        clearToken: false,
+      };
+      await recordOutcome(outcome);
+      return new Response(JSON.stringify({
+        success: false,
+        status: outcome.status,
+        error: outcome.providerErrorCode,
+      }), {
+        status: 503,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const usedToken = typeof profile?.fcm_token === "string" ? profile.fcm_token : "";
+    if (!usedToken.trim()) {
+      const outcome = noFcmTokenOutcome();
+      await recordOutcome(outcome);
+      console.info("[FCM] recipient_token_missing");
+      return new Response(JSON.stringify({
+        success: false,
+        status: outcome.status,
+        error: outcome.providerErrorCode,
+      }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const sa = parseServiceAccount(Deno.env.get("FIREBASE_SERVICE_ACCOUNT") ?? null);
+    if (!sa) {
+      const outcome: PushAttemptOutcome = {
+        status: "permanent_error",
+        providerHttpStatus: null,
+        providerErrorCode: "FIREBASE_NOT_CONFIGURED",
+        clearToken: false,
+      };
+      await recordOutcome(outcome);
+      console.error("[FCM] service_account_not_configured");
+      return new Response(JSON.stringify({
+        success: false,
+        status: outcome.status,
+        error: outcome.providerErrorCode,
+      }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const message: Record<string, unknown> = {
-      token: profile.fcm_token,
+      token: usedToken,
       data: {
-        type: data?.type ?? 'GENERAL',
-        title: title ?? 'AutaMedica',
-        body: body ?? '',
+        type: data?.type ?? "GENERAL",
+        title: title ?? "AutaMedica",
+        body: body ?? "",
         ...data,
       },
       android: {
-        priority: (isCallNotification || isDispatchNotification) ? 'high' : 'normal',
+        priority: (isCallNotification || isDispatchNotification) ? "high" : "normal",
       },
-    }
+    };
 
-    // Las notificaciones de llamada (CALL_STARTED / INCOMING_CALL / PATIENT_CONNECTED)
-    // y los dispatch on-demand son data-only con prioridad máxima: la app recibe el
-    // mensaje en onMessageReceived aunque esté en background (proceso FCM vivo) y
-    // construye la notificación full-screen en su canal dedicado. Al no incluir el
-    // bloque `notification`, FCM no lo renderiza como BigTextStyle del sistema y el
-    // countdown regresivo del dispatch (30 s) puede correr desde la app.
+    // Call and dispatch notifications stay data-only. Android builds the
+    // dedicated notification and its 30-second countdown from the data payload.
     if (!isCallNotification && !isDispatchNotification) {
-      message.notification = { title: title ?? 'AutaMedica', body: body ?? '' }
+      message.notification = { title: title ?? "AutaMedica", body: body ?? "" };
     }
 
-    // flash: countdown regresivo del dispatch (30 s) puede correr desde la app.
-    // Los dispatch DEBEN quedar en data-only puro: si se incluye el bloque
-    // android.notification, FCM renderiza además una notificación del sistema
-    // (tag FCM-Notification) duplicada sobre la custom con countdown. El canal
-    // autamedica_dispatch_incoming lo crea la app en createDispatchChannel().
-    // El bloque `android` ya fue seteado arriba con priority high para
-    // call/dispatch y normal para el resto.
-
-    const result = await sendFcm(sa, message)
-
-    if (!result.ok) {
-      console.error('[FCM] send failed', { status: result.status })
-      return new Response(
-        JSON.stringify({ success: false, error: 'fcm_send_failed' }),
-        { status: result.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      )
+    const payloadIsValid = isLocallyValidFcmMessage(message);
+    if (!payloadIsValid) {
+      const outcome: PushAttemptOutcome = {
+        status: "permanent_error",
+        providerHttpStatus: null,
+        providerErrorCode: "LOCAL_PAYLOAD_INVALID",
+        clearToken: false,
+      };
+      await recordOutcome(outcome);
+      console.error("[FCM] local_payload_validation_failed", {
+        type: data?.type ?? "GENERAL",
+      });
+      return new Response(JSON.stringify({
+        success: false,
+        status: outcome.status,
+        error: outcome.providerErrorCode,
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
-    console.info('[FCM] Sent notification', { type: data?.type ?? 'GENERAL', status: result.status })
-    return new Response(JSON.stringify({ success: true, type: data?.type ?? 'GENERAL', fcm: result.body }), {
-      status: 200,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+    let result: { status: number; body: unknown };
+    try {
+      result = await sendFcm(sa, message);
+    } catch (error) {
+      const outcome = transportFailureOutcome(error);
+      await recordOutcome(outcome);
+      console.warn("[FCM] send_transport_failed", {
+        status: outcome.status,
+        providerErrorCode: outcome.providerErrorCode,
+      });
+      return new Response(JSON.stringify({
+        success: false,
+        status: outcome.status,
+        error: outcome.providerErrorCode,
+      }), {
+        status: outcome.providerHttpStatus && outcome.providerHttpStatus >= 400 &&
+            outcome.providerHttpStatus < 600
+          ? outcome.providerHttpStatus
+          : 503,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
+    const outcome = classifyFcmResponse(result.status, result.body, payloadIsValid);
+    if (outcome.clearToken) {
+      const cleared = await clearFcmTokenIfUnchanged(
+        supabaseAdmin,
+        userId,
+        usedToken,
+      );
+      if (cleared.error) {
+        console.warn("[FCM] invalid_token_cleanup_failed", {
+          code: "PROFILE_UPDATE_FAILED",
+        });
+      } else if (!cleared.cleared) {
+        // The token was rotated after this send began; preserve the new value.
+        console.info("[FCM] invalid_token_cleanup_skipped_token_rotated");
+      }
+    }
+
+    await recordOutcome(outcome);
+
+    if (outcome.status === "accepted_by_fcm") {
+      console.info("[FCM] accepted_by_provider", {
+        type: data?.type ?? "GENERAL",
+        status: result.status,
+      });
+      return new Response(JSON.stringify({
+        success: true,
+        status: outcome.status,
+        type: data?.type ?? "GENERAL",
+      }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    console.warn("[FCM] provider_rejected_message", {
+      status: outcome.status,
+      httpStatus: outcome.providerHttpStatus,
+      providerErrorCode: outcome.providerErrorCode,
+    });
+    return new Response(JSON.stringify({
+      success: false,
+      status: outcome.status,
+      error: outcome.providerErrorCode,
+    }), {
+      status: result.status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   } catch {
-    console.error('send-push-notification error:', { code: 'push_delivery_failed' })
-    return new Response(JSON.stringify({ error: 'Internal server error' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (recordOutcome) {
+      await recordOutcome({
+        status: "transient_error",
+        providerHttpStatus: null,
+        providerErrorCode: "FCM_HANDLER_FAILURE",
+        clearToken: false,
+      }).catch(() => undefined);
+    }
+    console.error("send-push-notification error:", { code: "push_delivery_failed" });
+    return new Response(JSON.stringify({
+      success: false,
+      status: "transient_error",
+      error: "FCM_HANDLER_FAILURE",
+    }), {
+      status: 503,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
-}))
+}));
