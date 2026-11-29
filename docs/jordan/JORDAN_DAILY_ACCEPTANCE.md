@@ -1,0 +1,72 @@
+# Jordan + Farmacia Express — Criterios diarios de aceptación
+
+**Corte:** 2026-11-28  
+**Día 1:** **OPEN / READY FOR DAY 2**  
+**Alcance congelado:** auditoría, inventario, pruebas y documentación. No incluye cambios funcionales, migraciones ni cambios en producción.
+
+## Distinción de estados
+
+- **OPEN:** el día tiene línea base verificable, riesgos clasificados, entorno de prueba elegido, evidencia mínima y responsables; se puede iniciar el siguiente día del plan.
+- **DONE:** se completó la aceptación técnica íntegra definida para ese día.
+- **GO comercial:** decisión separada. El Día 1 OPEN no habilita pagos, despacho ni lanzamiento comercial.
+
+## Definition of Done para cada día
+
+Un día se declara DONE solo cuando:
+1. el código de alcance está integrado en `main` mediante PR revisado;
+2. CI obligatoria terminó PASS sobre el SHA integrado;
+3. migraciones aplicables están verificadas en entorno de destino;
+4. prueba funcional demuestra el comportamiento corregido;
+5. regresiones AR/BR relevantes pasan por separado;
+6. controles de seguridad/RLS/ACL aplicables están verificados;
+7. evidencia adjunta: run, artifact, logs redacted, IDs sintéticos o PSP;
+8. todo pendiente tiene dueño, severidad y bloqueo/fecha objetivo.
+
+No cuentan como DONE:
+- PR abierto o mergeable.
+- Código presente sin test.
+- Migración creada pero no aplicada/verificada.
+- Test mock como sustituto de proveedor real.
+- Deploy exitoso de un SHA distinto del revisado.
+- Pago aprobado por override manual como si fuera PSP.
+- Documento DEMO o borrador como documento final firmado.
+- Tarea programada sin ejecución y evidencia.
+
+## Gate de apertura del Día 1
+
+El Día 1 se abre cuando los hallazgos están auditados, documentados, asignados y ordenados por día. No exige implementar durante el Día 1 las correcciones funcionales que el plan reserva para los días 2–9.
+
+| Criterio | Evidencia | Resultado |
+|---|---|---|
+| Siete entregables del Día 1 | Reglas, baseline, inventario, matriz, QA, acceptance y riesgos en `docs/jordan/` | PASS |
+| SHA y divergencia de despliegue | `main` = `4b0a3cca26d3ca335d0b876df00dff3b84928ee6`; Web/Doctors production = `f6c176b34da4fcd346e34e4788d6589218286141`; diferencia documentada (3 commits) | PASS — divergencia registrada, no corregida ni desplegada |
+| QA aislado alternativo | CI run `46201781541` sobre el SHA exacto de `main`: migraciones replay, RLS, backup descartable, tests, build y CI completos SUCCESS | PASS para SQL/contratos; no sustituye pruebas de proveedor |
+| RPC SECURITY DEFINER / ACL | Cuatro funciones de la superficie revisada contrastadas con permisos, consumidores y contratos; excepciones intencionales registradas | PASS — revisión acotada; sin revocaciones a ciegas |
+| Predicado matcher/capacity/claim | Inconsistencia y contrato de producto registrados para los días 2–3 | PASS de auditoría; corrección pendiente Día 3 |
+| Preflight QR/directa | Omisión del preflight en intake directo registrada para Día 4 | PASS de auditoría; corrección pendiente Día 4 |
+| Reembolso AR | Estrategia de proveedor documentada con idempotencia y reconciliación; prueba MLA TEST pendiente del Día 6 | PASS de diseño; no probado |
+| Recuperación Web | Respuesta genérica anti-enumeración verificada en código; rate limit explícito ausente y asignado al Día 8 | PASS de auditoría; corrección pendiente Día 8 |
+| Responsable | DRI del plan asignado a `@ecucondorSA`; dependencias externas y pruebas exigidas registradas | PASS |
+
+## Pendientes asignados a días posteriores
+
+| Día | Trabajo | Criterio de salida | Responsable DRI |
+|---|---|---|---|
+| 2–3 | Unificar elegibilidad, disponibilidad y aceptación; heartbeat vigente O FCM registrado válido; conservar autorización clínica/país/licencia/tier/ocupación | Tests independientes de elegibilidad, push, aceptación y asignación | `@ecucondorSA` |
+| 4 | Registrar un QR opaco, único y revocable por acrílico; resolverlo en servidor; vincular solicitud, pago y consulta al mismo QR; mantener acceso directo sin atribución; aplicar el mismo preflight server-side antes de crear solicitud/pago en ambos caminos | Dos acrílicos de una farmacia producen atribuciones separadas; QR desconocido/revocado se rechaza; acceso directo funciona; capacidad cero no crea solicitud ni checkout | `@ecucondorSA` |
+| 5–7 | Estados PSP, pagos tardíos/duplicados, reembolso AR/BR, idempotencia, conciliación y deduplicación de comisiones por país + CPF/DNI + teléfono | Evidencia del proveedor y ledger; prueba de coincidencia exacta del par y de no colisión por documento/teléfono aislados | `@ecucondorSA`; depende de cuentas TEST MLA/MLB |
+| 8 | Rate limit distribuido, controles anti-abuso y recuperación segura Web/Android | Tests positivos, negativos, concurrencia, expiración, revocación y abuso | `@ecucondorSA` |
+| 9–10 | E2E clínico AR y BR, videollamada y documento final firmado/verificable | Referencia de proveedor, artefacto final y resultado de verificación | `@ecucondorSA`; depende de FCM, SFU, Farmalink/CUIR y Memed/ICP-Brasil |
+
+## Límites de apertura
+
+- Staging no se declara reparado ni espejo de producción. Se usa CI local aislado como alternativa para replay y contratos; no se hacen pruebas de proveedor en staging divergente.
+- No se cambia lógica de matcher, preflight, pagos o recuperación durante Día 1: son tareas de días posteriores según las reglas congeladas.
+- No se modifican switches productivos ni se ejecutan pagos, ofertas, llamadas o documentos sintéticos contra producción.
+- No se tocan Farmalink/CUIR, Memed/ICP-Brasil, reglas de firma ni `versionCode`.
+- Los switches productivos observados siguen siendo una decisión operativa separada. El estado OPEN no es autorización de lanzamiento.
+
+## Resultado
+
+**DÍA 1 = OPEN / READY FOR DAY 2.**  
+La auditoría y la preparación quedaron cerradas; los defectos funcionales y dependencias externas permanecen abiertos en los días asignados. **Día 1 no se declara DONE y el lanzamiento comercial continúa NO-GO** hasta que los E2E y la conciliación de ambos países estén demostrados.
