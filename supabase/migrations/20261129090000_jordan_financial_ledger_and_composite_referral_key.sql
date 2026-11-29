@@ -83,7 +83,7 @@ AS $function$
       WHEN p_country IN ('BR','AR')
        AND pg_catalog.left(digits,2)=CASE WHEN p_country='BR' THEN '55' ELSE '54' END
        AND pg_catalog.length(digits) IN (12,13)
-      THEN pg_catalog.substring(digits FROM 3)
+      THEN pg_catalog.substr(digits,3)
       ELSE digits
     END AS digits
     FROM raw
