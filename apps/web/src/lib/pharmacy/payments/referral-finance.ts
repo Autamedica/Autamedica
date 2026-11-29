@@ -37,7 +37,7 @@ export interface LocalPharmacyPayment {
 export function classifyVerifiedPharmacyPayment(
   local: LocalPharmacyPayment,
   payment: VerifiedPharmacyProviderPayment,
-): 'pending' | 'approved' | 'rejected' | 'cancelled' | 'refunded' | null {
+): 'pending' | 'approved' | 'rejected' | 'cancelled' | 'partially_refunded' | 'refunded' | 'charged_back' | null {
   const providerId = String(payment.id)
   if (!/^\d{1,20}$/.test(providerId)) return null
   if (local.provider !== 'mercadopago' || !['BRL', 'ARS'].includes(local.currency)) return null
@@ -48,10 +48,12 @@ export function classifyVerifiedPharmacyPayment(
   if (payment.metadata?.payment_type !== 'pharmacy_consultation' ||
       payment.metadata?.dispatch_id !== local.dispatch_request_id) return null
 
-  // Any refund voids eligibility; a partially refunded payment is NOT a full sale.
-  if ((payment.transaction_amount_refunded ?? 0) > 0 ||
-      payment.status_detail === 'partially_refunded' ||
-      payment.status === 'refunded' || payment.status === 'charged_back') return 'refunded'
+  // Keep chargebacks and partial refunds distinct: neither is a fully settled sale.
+  if (payment.status === 'charged_back') return 'charged_back'
+  const refundedMinor = Math.round((payment.transaction_amount_refunded ?? 0) * 100)
+  const totalMinor = Math.round(payment.transaction_amount * 100)
+  if (payment.status === 'refunded' || (totalMinor > 0 && refundedMinor >= totalMinor)) return 'refunded'
+  if (refundedMinor > 0 || payment.status_detail === 'partially_refunded') return 'partially_refunded'
 
   if (payment.status === 'approved' && payment.date_approved) return 'approved'
   if (payment.status === 'pending' || payment.status === 'in_process' ||
@@ -100,7 +102,7 @@ export async function reconcilePharmacyProviderPayment(
     })
     .eq('id', row.id)
     .eq('dispatch_request_id', dispatchId)
-    .in('status', ['initializing', 'pending', 'approved', 'rejected', 'cancelled', 'failed'])
+    .in('status', ['initializing', 'pending', 'approved', 'partially_refunded', 'charged_back', 'rejected', 'cancelled', 'failed'])
   if (updateError) throw updateError
 
   return { handled: true }
