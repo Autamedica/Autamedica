@@ -69,7 +69,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return unauthorized('mercadopago_broker_signature_invalid')
   }
 
-  let body: { action?: string; dispatchId?: string; amountMinor?: number; paymentId?: string }
+  let body: { action?: string; dispatchId?: string; amountMinor?: number; paymentId?: string; idempotencyKey?: string }
   try {
     body = JSON.parse(rawBody) as typeof body
   } catch {
@@ -153,6 +153,60 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (!response.ok) return serviceUnavailable('argentina_mercadopago_payment_lookup_unavailable')
       const payment = safePayment(await response.json() as MercadoPagoPayment, dispatchId)
       return payment ? jsonOk({ found: true, payment }) : jsonOk({ found: false })
+    }
+
+    if (body.action === 'refund_payment') {
+      failureStage = 'refund_payment'
+      const paymentId = typeof body.paymentId === 'string' ? body.paymentId : ''
+      const amountMinor = Number(body.amountMinor)
+      const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey : ''
+      if (!PAYMENT_ID.test(paymentId)) return badRequest('invalid_provider_payment_id')
+      if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) return badRequest('invalid_refund_amount')
+      if (!/^[A-Za-z0-9:_-]{16,64}$/.test(idempotencyKey)) return badRequest('invalid_refund_idempotency_key')
+
+      const paymentResponse = await providerFetch('/v1/payments/' + encodeURIComponent(paymentId), token)
+      if (!paymentResponse.ok) return serviceUnavailable('argentina_mercadopago_payment_lookup_unavailable')
+      const providerPayment = await paymentResponse.json() as MercadoPagoPayment
+      const payment = safePayment(providerPayment, dispatchId)
+      if (!payment || payment.id !== paymentId) return badRequest('argentina_refund_payment_evidence_mismatch')
+      if (payment.status !== 'approved' && payment.status !== 'refunded') {
+        return badRequest('argentina_refund_payment_not_approved')
+      }
+      const outstandingMinor = Math.max(0,
+        Math.round((payment.transaction_amount - (payment.transaction_amount_refunded ?? 0)) * 100))
+      if (outstandingMinor === 0) {
+        return jsonOk({ refund: { id: null, status: 'approved', status_detail: 'already_refunded', amount: 0 } })
+      }
+      if (amountMinor !== outstandingMinor) return badRequest('argentina_refund_amount_mismatch')
+
+      const refundResponse = await providerFetch(
+        '/v1/payments/' + encodeURIComponent(paymentId) + '/refunds',
+        token,
+        {
+          method: 'POST',
+          headers: { 'X-Idempotency-Key': idempotencyKey },
+          body: JSON.stringify({ amount: amountMinor / 100 }),
+        },
+      )
+      if (!refundResponse.ok) {
+        const error = new Error('argentina_mercadopago_refund_failed')
+        captureSentryException(error, {
+          surface: 'mercadopago_argentina_broker', layer: 'server', owner: 'argentina_broker',
+          runtimeEnv: locals.runtime?.env,
+          tags: { country: 'AR', failure_stage: failureStage, provider_http_status: refundResponse.status },
+        })
+        return serviceUnavailable('argentina_mercadopago_refund_unavailable')
+      }
+      const refund = await refundResponse.json() as {
+        id?: string | number; status?: string; status_detail?: string | null; amount?: number
+      }
+      if (refund.id == null || typeof refund.status !== 'string') {
+        return serviceUnavailable('argentina_mercadopago_refund_response_invalid')
+      }
+      return jsonOk({ refund: {
+        id: String(refund.id), status: refund.status,
+        status_detail: refund.status_detail ?? null, amount: refund.amount ?? amountMinor / 100,
+      } })
     }
 
     if (body.action === 'search_payment') {
