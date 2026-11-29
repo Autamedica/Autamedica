@@ -143,10 +143,9 @@ def main() -> int:
           VALUES('{user_id}','day3-{suffix}@example.invalid');
 
           INSERT INTO public.doctors(
-            id,user_id,care_country,license_type,license_number,
-            specialty,active
+            id,user_id,license_type,license_number,specialty,active
           ) VALUES(
-            '{doctor_id}','{user_id}','AR','MN','CI-D3-{suffix}',
+            '{doctor_id}','{user_id}','MN','CI-D3-{suffix}',
             'Medicina General',true
           );
 
