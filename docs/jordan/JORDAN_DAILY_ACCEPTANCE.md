@@ -53,7 +53,7 @@ El Día 1 se abre cuando los hallazgos están auditados, documentados, asignados
 | Día | Trabajo | Criterio de salida | Responsable DRI |
 |---|---|---|---|
 | 2–3 | Unificar elegibilidad, disponibilidad y aceptación; heartbeat vigente O FCM registrado válido; conservar autorización clínica/país/licencia/tier/ocupación | Tests independientes de elegibilidad, push, aceptación y asignación | `@ecucondorSA` |
-| 4 | Aplicar el mismo preflight server-side a QR y acceso directo antes de crear solicitud/pago | Prueba API: capacidad cero no crea solicitud ni checkout en ambos caminos | `@ecucondorSA` |
+| 4 | Registrar un QR opaco, único y revocable por acrílico; resolverlo en servidor; vincular solicitud, pago y consulta al mismo QR; mantener acceso directo sin atribución; aplicar el mismo preflight server-side antes de crear solicitud/pago en ambos caminos | Dos acrílicos de una farmacia producen atribuciones separadas; QR desconocido/revocado se rechaza; acceso directo funciona; capacidad cero no crea solicitud ni checkout | `@ecucondorSA` |
 | 5–7 | Estados PSP, pagos tardíos/duplicados, reembolso AR/BR, idempotencia y conciliación | Evidencia de proveedor y ledger por IDs de operación | `@ecucondorSA`; depende de cuentas TEST MLA/MLB |
 | 8 | Rate limit distribuido, controles anti-abuso y recuperación segura Web/Android | Tests positivos, negativos, concurrencia, expiración, revocación y abuso | `@ecucondorSA` |
 | 9–10 | E2E clínico AR y BR, videollamada y documento final firmado/verificable | Referencia de proveedor, artefacto final y resultado de verificación | `@ecucondorSA`; depende de FCM, SFU, Farmalink/CUIR y Memed/ICP-Brasil |
