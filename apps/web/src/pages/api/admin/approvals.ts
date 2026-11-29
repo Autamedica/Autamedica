@@ -17,10 +17,11 @@ export const GET: APIRoute = async ({ request, locals }) => {
   return jsonOk(data ?? [])
 }
 async function executeApprovedAction(db: any, payload: Record<string, unknown>, locals: any, resolutionAction?: string, actorId?: string, reviewNotes?: string): Promise<void> {
-  if (payload.action_type === 'expired_paid_dispatch') {
+  if (['expired_paid_dispatch', 'cancelled_paid_dispatch'].includes(String(payload.action_type))) {
     const requestId = typeof payload.dispatch_request_id === 'string' ? payload.dispatch_request_id : ''
     const paymentId = typeof payload.payment_id === 'string' ? payload.payment_id : ''
-    if (!requestId || !paymentId || !['reopen', 'refund'].includes(resolutionAction ?? '')) throw new Error('expired_dispatch_resolution_required')
+    if (!requestId || !paymentId || !['reopen', 'refund'].includes(resolutionAction ?? '')) throw new Error('dispatch_resolution_required')
+    if (payload.action_type === 'cancelled_paid_dispatch' && resolutionAction !== 'refund') throw new Error('cancelled_dispatch_refund_only')
     const { data: payment, error: paymentError } = await db.from('pharmacy_dispatch_payments')
       .select('id, status, provider_payment_id, amount_minor').eq('id', paymentId).eq('dispatch_request_id', requestId).maybeSingle()
     if (paymentError) throw paymentError
