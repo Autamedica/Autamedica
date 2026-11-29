@@ -1,0 +1,86 @@
+name: Android emulator E2E (video + logcat)
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_level:
+        description: "Emulator API level"
+        default: "34"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  emulator-e2e:
+    name: Instrumented tests on emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: "17"
+
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -y && sudo apt-get install -y ffmpeg
+
+      - name: Create local.properties with placeholder credentials
+        run: |
+          cd apps/android
+          echo "SUPABASE_URL=https://placeholder.supabase.co" >> local.properties
+          echo "SUPABASE_ANON_KEY=placeholder-key" >> local.properties
+          echo "SIGNALING_URL=wss://placeholder.autamedica.com/signaling" >> local.properties
+          echo "GOOGLE_WEB_CLIENT_ID=placeholder-client-id" >> local.properties
+
+      - name: Setup google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 - <<'PY'
+          import os, json
+          val = os.environ.get('GOOGLE_SERVICES_JSON', '')
+          path = 'apps/android/app/google-services.json'
+          if val.strip():
+              open(path, 'w').write(val)
+          elif not os.path.exists(path):
+              json.dump({'project_info': {'project_number': '653971537811', 'project_id': 'autamedica-e54fa', 'storage_bucket': 'autamedica-e54fa.firebasestorage.app'},
+                         'client': [{'client_info': {'mobilesdk_app_id': '1:653971537811:android:dummy', 'android_client_info': {'package_name': 'com.autamedica.android'}}, 'oauth_client': [], 'api_key': [{'current_key': 'dummy'}], 'services': {}}],
+                         'configuration_version': '1'}, open(path, 'w'), indent=2)
+          PY
+
+      - name: Run instrumented tests with screen recording and logcat
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api_level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: OUT=$GITHUB_WORKSPACE/e2e-artifacts bash scripts/android-e2e/ci-emulator-run.sh
+
+      - name: Upload evidence (video, logcats, perf, reports)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-emulator-e2e
+          path: |
+            e2e-artifacts/
+            apps/android/app/build/reports/androidTests/
+            apps/android/app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+          retention-days: 14
