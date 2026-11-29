@@ -14,8 +14,25 @@
 - Estados observados: `pending_payment`, `searching`, `matched`, `in_call`, `completed`, `cancelled`, `expired`.
 - Jurisdicción en `care_country`; AR y BR deben seguir separadas.
 - Partner Jordan se resuelve por `commercial_referral_partners.code='JORDAN'` y `active=true`; no se representa como farmacia ficticia.
-- `referral_source_code` identifica origen físico; la identidad del socio debe ser resuelta en servidor mediante partner/farmacia/kiosk real y activo.
-- No aceptar que un texto de origen enviado por el cliente autorice por sí solo una atribución comercial.
+- `qr-attribution.ts` interpreta `qr_source` como texto y valida solo su formato; no lo resuelve contra un registro de códigos emitidos.
+- `request.ts` normaliza y persiste ese texto en `referral_source_code`, pero no comprueba que identifique un acrílico registrado.
+- `pharmacyId` se valida contra una farmacia activa, pero identifica el establecimiento, no una pieza publicitaria individual.
+- Existe la ruta `/farmacia/[pharmacyId]/express`; no se encontró un registro que asocie cada acrílico a un identificador independiente y revocable.
+- La tabla heredada `pharmacy_kiosks` incluye `device_fingerprint`, pero no es necesaria para QR; no se debe incorporar al nuevo flujo.
+
+### QR por acrílico — brecha y diseño requerido
+
+**Brecha confirmada:** hoy `qr_source` es una etiqueta de texto no registrada. Puede diferenciar fuentes si el cliente envía valores distintos, pero no demuestra que el código haya sido emitido para una farmacia/acrílico concreto ni permite revocarlo desde un registro central.
+
+**Modelo requerido para Día 4:**
+1. Registro administrable de QR con token opaco aleatorio, farmacia propietaria, etiqueta física (p. ej. "mostrador 1"), estado activo/revocado y fechas de emisión/revocación.
+2. Resolución pública del token exclusivamente en servidor; token desconocido o revocado no crea solicitud ni checkout.
+3. Persistencia del ID del QR resuelto en la solicitud, junto con la farmacia. No confiar en `pharmacyId` ni `qr_source` enviados libremente como prueba de atribución.
+4. Conteo de escaneos por código y seguimiento de solicitud, pago PSP confirmado y consulta completada para calcular conversión por acrílico.
+5. Acceso directo permitido sin QR y sin atribución. No exigir cuenta, dispositivo registrado, fingerprint ni kiosco físico.
+
+Los escaneos deben producir métricas agregadas; no almacenar huella del dispositivo, fingerprint, identificadores persistentes ni datos clínicos para analítica comercial. El código debe poder desactivarse y reemplazarse sin desactivar la farmacia.
+
 
 ### Preflight de disponibilidad
 
@@ -99,7 +116,7 @@ Una oferta es individual y caduca en 30 segundos; el expirador permite avanzar a
 - No se observó rate limiter explícito por IP/dispositivo en el endpoint Web.
 - No hay OTP por regla congelada; DNI/CPF+teléfono no se consideran identidad certificada.
 
-**Trabajo asignado:** Día 8. Incorporar rate limit distribuido/IP/huella sin registrar PII o secretos, métricas agregadas, límites de abuso, concurrencia segura, expiración y revocación. Probar respuestas y tiempos sin hacer enumerable el endpoint.
+**Trabajo asignado:** Día 8. Incorporar rate limit distribuido por IP, cuenta/sesión y solicitud, sin fingerprint ni identificadores persistentes de dispositivo; métricas agregadas, límites de abuso, concurrencia segura, expiración y revocación. Probar respuestas y tiempos sin hacer enumerable el endpoint.
 
 ### RPC, SECURITY DEFINER, ACL y RLS
 
