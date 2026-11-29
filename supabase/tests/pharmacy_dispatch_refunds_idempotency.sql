@@ -29,6 +29,33 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.pharmacy_dispatch_refunds'::regclass
+      AND conname='pharmacy_dispatch_refunds_brazil_only_ck'
+  ) THEN
+    RAISE EXCEPTION 'D6 refund table must be BRL-only';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.pharmacy_dispatch_refunds'::regclass
+      AND tgname='trg_enforce_br_pharmacy_dispatch_refund' AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'D6 BR payment and pre-assignment insert guard is missing';
+  END IF;
+
+  IF position('v_request.care_country is distinct from ''br''' IN
+       lower(pg_get_functiondef('public.enforce_br_pharmacy_dispatch_refund()'::regprocedure)))=0
+     OR position('v_payment.provider_payment_id' IN
+       lower(pg_get_functiondef('public.enforce_br_pharmacy_dispatch_refund()'::regprocedure)))=0
+     OR position('v_request.assigned_doctor_id' IN
+       lower(pg_get_functiondef('public.enforce_br_pharmacy_dispatch_refund()'::regprocedure)))=0
+     OR position('v_request.call_id' IN
+       lower(pg_get_functiondef('public.enforce_br_pharmacy_dispatch_refund()'::regprocedure)))=0 THEN
+    RAISE EXCEPTION 'D6 DB guard must bind refund to verified BR payment and pre-assignment request';
+  END IF;
+
+  IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
     WHERE schemaname='public' AND tablename='pharmacy_dispatch_refunds'
       AND indexdef ILIKE '%UNIQUE%dispatch_payment_id%'
