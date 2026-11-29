@@ -12,7 +12,7 @@ BEGIN
   END IF;
   IF app_private.normalize_pharmacy_dispatch_document('BR','529.982.247-25') <> '52998224725'
      OR app_private.normalize_pharmacy_dispatch_document('BR','1234567890') IS NOT NULL
-     OR app_private.normalize_pharmacy_dispatch_document('AR','20-12345678-9') <> '2012345678'
+     OR app_private.normalize_pharmacy_dispatch_document('AR','12.345.678') <> '12345678'
      OR app_private.normalize_pharmacy_dispatch_document('AR','12345678901') IS NOT NULL THEN
     RAISE EXCEPTION 'Country-specific CPF/DNI normalization contract failed';
   END IF;
