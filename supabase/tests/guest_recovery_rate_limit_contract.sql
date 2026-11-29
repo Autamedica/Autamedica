@@ -68,11 +68,7 @@ BEGIN
 
   IF EXISTS (
     SELECT 1 FROM app_private.guest_recovery_rate_limits
-    WHERE scope_hash !~ '^[0-9a-f]{64}END;
-$test$;
-
-ROLLBACK;
-
+    WHERE scope_hash !~ '^[0-9a-f]{64}$'
   ) THEN
     RAISE EXCEPTION 'Unexpected raw recovery identifier persisted';
   END IF;
