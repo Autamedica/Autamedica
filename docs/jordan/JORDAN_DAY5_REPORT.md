@@ -53,3 +53,18 @@ No se declara DONE ni GO comercial hasta que Migration Replay, CI, pruebas de co
 - Un `doctor_earnings.status='paid'` legado se muestra como estado operativo; no computa como liquidación verificada si no existe asiento conciliado.
 - Los reembolsos y reversos se originan en el Día 6; el Día 7 solo comprueba su correspondencia con PSP, movimiento bancario, cobro original y comisión/honorario revertidos.
 - No se inicia ninguna transferencia ni reembolso desde la conciliación.
+
+
+## Implementación añadida — Día 7 (2026-11-29)
+
+Se incorporó el motor base de conciliación en la misma rama:
+
+- Migración `20261129120000_jordan_day7_reconciliation_engine.sql`: manifiestos de extractos con SHA-256, movimientos externos y asignaciones append-only.
+- API admin `/api/admin/finance/jordan-reconciliation`: crear lote, importar movimientos normalizados, asignar a cobros/comisiones/honorarios/devoluciones y consultar estados.
+- Vista `jordan_reconciliation_status`: calcula `pending`, `observed`, `reconciled` o `settled`; settled requiere transferencia bancaria de salida totalmente distribuida y obligaciones cubiertas.
+- Contrato SQL `supabase/tests/jordan_day7_reconciliation_contract.sql`: RLS, ACL, RPCs no accesibles a anon/authenticated, triggers append-only y aislamiento de país/rail.
+- Proveedor identificado por código: Mercado Pago MLA/ARS para AR (broker de empresa) y Mercado Pago MLB/BRL para BR (API directa). Cuentas bancarias y formatos reales todavía no confirmados.
+
+El motor no ejecuta pagos ni refunds y no cambia flags legacy a paid. No se importaron extractos reales; el cierre financiero operativo sigue BLOCKED hasta disponer de fuentes originales. Refunds parciales dependen del registro local del Día 6.
+
+La primera ejecución CI/Migration Replay detectó errores previos del PR (variable de kiosco inexistente, mock sin RPC y parser de regex con ancla dollar). Se corrigieron en la rama; los resultados de la nueva ejecución están pendientes.
