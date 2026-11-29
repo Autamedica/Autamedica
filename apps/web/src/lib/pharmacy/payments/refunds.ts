@@ -221,6 +221,10 @@ export async function refundPharmacyDispatchPayment(
 
   const providerPayment = await getVerifiedPayment(dispatch, local, env)
   validateProviderPayment(providerPayment, local, dispatch)
+  const initialReconciliation = await reconcilePharmacyProviderPayment(admin, providerPayment)
+  if (!initialReconciliation.handled) {
+    throw new Error(initialReconciliation.reason ?? 'pharmacy_refund_reconciliation_failed')
+  }
   if (!['approved', 'refunded', 'charged_back'].includes(providerPayment.status)) {
     throw new Error('pharmacy_refund_provider_payment_not_approved')
   }
