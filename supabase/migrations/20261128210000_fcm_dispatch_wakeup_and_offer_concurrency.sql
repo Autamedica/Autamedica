@@ -365,13 +365,15 @@ DO $matcher_lock$
 DECLARE
   v_definition text;
   v_marker text := 'LIMIT 1;';
-  v_insert_marker text := '  INSERT INTO public.dispatch_offers (';
+  -- pg_get_functiondef may wrap the column list onto the next line; match
+  -- the stable INSERT statement prefix rather than whitespace formatting.
+  v_insert_marker text := 'INSERT INTO public.dispatch_offers';
   v_replacement text :=
-    '  UPDATE public.dispatch_offers' || E'\n' ||
+    'UPDATE public.dispatch_offers' || E'\n' ||
     '  SET status=''expired''' || E'\n' ||
     '  WHERE doctor_id=v_doctor_id AND status=''pending''' || E'\n' ||
     '    AND expires_at<=pg_catalog.now();' || E'\n\n' ||
-    '  INSERT INTO public.dispatch_offers (';
+    '  INSERT INTO public.dispatch_offers';
   v_limit_count integer;
   v_insert_count integer;
 BEGIN
