@@ -1,90 +1,98 @@
-# Día 7 — Comisiones y liquidaciones: especificación de conciliación
+# Día 7 — Comisiones y liquidaciones: motor de conciliación
 
-**Estado:** ALCANCE DE NEGOCIO CONFIRMADO / ESPECIFICACIÓN OPERATIVA INCOMPLETA / NO IMPLEMENTAR AÚN.
+**Estado:** MOTOR BASE IMPLEMENTADO EN RAMA / VALIDACIÓN E2E FINANCIERA PENDIENTE.  
+**Migración:** `20261129120000_jordan_day7_reconciliation_engine.sql`  
+**API:** `/api/admin/finance/jordan-reconciliation`  
+**Contrato SQL:** `supabase/tests/jordan_day7_reconciliation_contract.sql`
 
-## 1. Objetivo
+## 1. Objetivo y límite
 
-Cerrar la conciliación financiera de AutaMedica. El Día 7 no vuelve a implementar checkout, aprobación de pagos, reembolsos ni contracargos: recibe los movimientos y registros de los Días 5 y 6 y demuestra que coinciden con las fuentes externas y con los fondos efectivamente movidos.
+Día 7 recibe movimientos originados en los Días 5 y 6 y permite vincular evidencia externa con cobros, comisiones, honorarios y reversiones. No vuelve a implementar checkout, aprobación de pagos ni la ejecución de refunds/chargebacks.
 
-## 2. Alcance separado
+El motor no envía transferencias ni reembolsos. No modifica el historial original. Una referencia manual o un campo local `paid` nunca crea estado `settled`.
 
-1. Cobros confirmados al paciente: comparar cada cobro local con el movimiento/settlement informado por el proveedor de pagos.
-2. Comisiones de socio o farmacia: confirmar elegibilidad, unicidad, importe, reversos y transferencia efectiva al beneficiario.
-3. Honorarios médicos: verificar que el paciente fue cobrado, la prestación quedó completada y el importe fue efectivamente transferido al médico.
-4. Devoluciones y reversiones: comprobar la devolución en proveedor/banco y su correspondencia con el cobro original, la comisión y el honorario que corresponda revertir.
-5. Fondos: separar importes pendientes, en tránsito, observados y efectivamente liquidados. Un registro local \`paid\` o una referencia escrita manualmente no bastan.
+## 2. Fuentes identificadas por país
 
-## 3. Fuentes de evidencia por país
+| País | Cobro PSP identificado en el código | Cuenta/sitio | Moneda | Evidencia bancaria |
+|---|---|---|---|---|
+| Brasil | Mercado Pago, API directa y lectura de cuenta `users/me` | MLB / `country_id=BR` | BRL | Extracto de la cuenta bancaria receptora/pagadora: entidad y cuenta todavía no identificadas |
+| Argentina | Mercado Pago mediante broker de empresa `/api/ops/mercadopago/argentina-broker`; el portal no recibe el token MLA | MLA | ARS | Extracto de la cuenta bancaria receptora/pagadora: entidad y cuenta todavía no identificadas |
 
-| País | Evidencia externa requerida | Estado de definición |
-|---|---|---|
-| Brasil | API/reporte de Mercado Pago cuenta Mercado Livre Brasil (MLB), movimientos de liquidación/fees/refunds y extracto bancario de la cuenta receptora/pagadora | proveedor identificado para cobros; formatos y cuentas bancarias pendientes |
-| Argentina | API/reporte del proveedor de cobro realmente usado por el circuito AR y extracto bancario de la cuenta receptora/pagadora | identificar formalmente proveedor, cuenta, formatos y referencias; no asumir que Farmalink/CUIR es la fuente del dinero |
+La separación AR/BR es obligatoria: MLA/ARS no puede conciliar con MLB/BRL. Farmalink/CUIR y Memed/ICP-Brasil siguen siendo circuitos de receta/dispensación/firma; no se los trata como proveedores de fondos.
 
-Farmalink/CUIR y Memed/ICP-Brasil son circuitos de receta/dispensación/firma; no se deben tratar como fuentes de liquidación financiera salvo que exista evidencia contractual y técnica específica de movimientos de fondos.
+**Evidencia confirmada:** el checkout AR utiliza el broker de Mercado Pago y consulta pagos por `dispatchId`; BR utiliza el token MLB y valida cuenta/sitio.  
+**Dato pendiente:** nombres de las cuentas bancarias, titulares, formatos reales de extractos, campos externos, frecuencia de liquidación y credenciales de lectura. No se inventan.
 
-## 4. Claves de correlación — propuesta sujeta a validación
+## 3. Implementación incorporada
 
-No hay todavía un identificador externo universal confirmado para ambos países. La conciliación debe usar una cadena de claves, no depender de un campo manual aislado:
+La migración crea tres registros append-only, con RLS habilitado y acceso de escritura/lectura reservado a `service_role`:
 
-- **Cobro paciente:** país + proveedor/cuenta + ID de pago del proveedor; enlace interno a \`dispatch_payment_id\` / \`appointment_payment_id\` y \`dispatch_request_id\` / \`appointment_id\`.
-- **Comisión:** \`commission_id\` + operación/pago original; enlace a \`dispatch_payment_id\`, \`dispatch_request_id\`, \`referral_partner_id\` y movimiento de salida externo.
-- **Honorario médico:** \`doctor_earning_id\` + prestación completada; enlace a pago original, \`dispatch_request_id\` o \`appointment_id\`, \`doctor_id\` y movimiento de salida.
-- **Devolución/contracargo:** ID externo de refund/chargeback + ID de pago original; enlace a la reversión local y a los asientos compensatorios.
+1. `jordan_reconciliation_batches`: manifiesto de extracto, país, rail, cuenta, período, actor y SHA-256 del archivo fuente.
+2. `jordan_reconciliation_movements`: movimientos externos inmutables, IDs del proveedor, importe, moneda, dirección, fecha y evidencia.
+3. `jordan_reconciliation_allocations`: vínculo inmutable entre movimiento externo y entidad local (cobro, comisión, honorario o devolución).
 
-La clave técnica exacta por proveedor, cuenta, lote y país debe cerrarse cuando se conozcan los formatos reales de extractos.
+La API de administración admite:
+- `create_batch`: registrar el manifiesto y huella SHA-256 del extracto.
+- `ingest_movements`: importar hasta 500 movimientos normalizados por solicitud, de forma idempotente.
+- `allocate`: asignar un movimiento a una entidad local luego de validar país, moneda, identidad y elegibilidad.
+- `GET`: consultar la vista de estado derivado.
 
-## 5. Estados separados
+Los RPC validan rol administrativo, las tablas son append-only y no tienen permisos para `anon` ni `authenticated`. El endpoint no recibe credenciales del proveedor ni dispara transferencias.
 
-La implementación debe mantener estado de correspondencia y estado de fondos sin confundirlos:
+## 4. Reglas de correlación implementadas
 
-| Estado | Significado |
+- **Cobro paciente:** país + sitio/cuenta + ID externo de pago; debe coincidir con el ID del pago local, moneda e importe. Rechaza placeholders manuales y pagos sin estado aprobado.
+- **Comisión:** requiere comisión local elegible, socio Jordan, país/moneda coincidentes y movimiento bancario de salida.
+- **Honorario médico:** requiere prestación completada, médico asignado, pago real del paciente aprobado y movimiento bancario de salida. En BR exige además verificación PSP y vendedor MLB.
+- **Devolución:** requiere pago local en estado `refunded`, ID de pago original coincidente y movimiento PSP de salida tipo refund/chargeback.
+- **Parciales y lotes:** las asignaciones se registran por importe y entidad; una transferencia agrupada solo se considera liquidada cuando todas sus asignaciones cubren exactamente el movimiento externo y cada obligación local está cubierta por completo.
+
+Los movimientos repetidos son idempotentes por lote + ID externo. Reutilizar un ID externo con otro importe, moneda o tipo se rechaza.
+
+## 5. Estados derivados
+
+La vista `jordan_reconciliation_status` calcula el estado sin actualizar ni borrar el origen:
+
+| Estado | Regla |
 |---|---|
-| \`pending\` | movimiento local o externo aún sin contraparte identificada |
-| \`reconciled\` | movimiento local y externo emparejados por identidad, importe y moneda, sin diferencia pendiente |
-| \`observed\` | diferencia, referencia duplicada, parcial, retraso fuera de ventana o movimiento sin correspondencia |
-| \`settled\` | movimiento de fondos confirmado con evidencia verificable del proveedor/banco |
+| `pending` | la asignación válida todavía no cubre el importe local total |
+| `observed` | identidad, elegibilidad, país, moneda o movimiento no coinciden |
+| `reconciled` | movimiento PSP y registro local coinciden, pero no prueba por sí mismo transferencia bancaria |
+| `settled` | movimiento de extracto bancario de salida, completamente distribuido entre obligaciones elegibles y sin diferencia |
 
-\`reconciled\` no equivale necesariamente a \`settled\`: un cobro puede estar confirmado por PSP y todavía estar en tránsito a la cuenta bancaria. La transferencia a socio/médico solo se marca liquidada cuando el débito del pagador y/o crédito del beneficiario está acreditado por extracto o evidencia bancaria verificable.
+Una referencia de transferencia declarada por un administrador permanece pendiente. Un movimiento bancario parcial no liquida la obligación completa. Un lote no se liquida hasta que la suma asignada sea exactamente igual al importe externo.
 
-## 6. Tratamiento de diferencias
+## 6. Límites pendientes para cierre operativo
 
-- Diferencias de importe: no compensar silenciosamente; abrir observación con importe esperado, observado y diferencia.
-- Pagos parciales: registrar cada movimiento como parcial y acumular contra el total esperado sin declarar liquidación total.
-- Demoras: mantener pendiente/en tránsito según la fuente y ventana de liquidación contractual; no inferir fecha ni SLA.
-- Movimientos huérfanos: mantener observados, sin crear comisiones/honorarios ni asociarlos por proximidad de fecha/importe solamente.
-- Duplicados: preservar todos los movimientos externos, identificar el duplicado y evitar contabilizarlo dos veces.
-- Lotes de transferencias: permitir un movimiento bancario agregado que liquide varias comisiones/honorarios, con asignación verificable de cada componente al lote y suma exacta.
-- Refunds y chargebacks: no recrearlos en Día 7; conciliar los IDs/estados ya originados en Día 6 con el cobro original y sus reversos.
-- Diferencias de fees/retenciones: separar bruto, fee del proveedor, neto recibido y retenciones, cada uno con fuente de evidencia.
+El motor y el endpoint están en la rama, pero no se puede afirmar conciliación real sin las fuentes originales. Quedan bloqueantes:
 
-## 7. Responsabilidad y autorización
+1. Obtener extractos reales MLA, MLB y bancarios de prueba, sin exponer credenciales en el portal.
+2. Confirmar titulares/cuentas bancarias de origen y destino, y sus formatos/API.
+3. Implementar o configurar parsers específicos de cada extracto y adjuntar el archivo original con su SHA-256 verificable.
+4. Ejecutar matching E2E de cobros, fees, liquidaciones PSP, comisiones y honorarios con IDs reales de sandbox.
+5. Integrar las entidades de refund/reversal emitidas por Día 6. El motor actual reconoce refund/chargeback total contra el pago original; los refunds parciales requieren el identificador e importe local que debe producir Día 6.
+6. Definir responsable de importación, resolución de observaciones, aprobación de cierre y periodicidad contable.
+7. Validar los contratos SQL y las pruebas independientes AR/BR en Supabase descartable.
 
-Pendiente de decisión: rol responsable de importar/cotejar extractos, rol que resuelve observaciones, doble aprobación para marcar liquidado, y permisos para cerrar/reabrir un periodo conciliado. Ningún usuario que solo registra una referencia manual debe poder otorgar el estado \`settled\`.
+No se habilita un botón que declare liquidado un movimiento por decisión administrativa. La evidencia de extracto es requisito.
 
-## 8. Pruebas obligatorias
+## 7. Casos de aceptación
 
-- Replay independiente AR y BR, sin mezclar monedas, cuentas, credenciales o proveedores.
-- Cobro PSP exacto, fee/net exactos y liquidación bancaria posterior.
-- Comisión elegible una vez, duplicado por reintento, reversión por refund y payout real.
-- Honorario por prestación completada y pago paciente confirmado; rechazo si solo hubo aprobación manual.
-- Referencia manual sin extracto: permanece pendiente; DB \`paid\` sin evidencia: no liquidado.
-- Pago parcial, demora, monto discrepante, duplicado y movimiento huérfano.
-- Un payout bancario en lote distribuido a varias comisiones/honorarios, con suma de control.
-- Refund/chargeback: emparejar original + refund + reversión local sin borrar entradas históricas.
+- Cobro exacto por Mercado Pago MLB y por broker MLA, cada uno en su moneda/sitio.
+- Cobro local sin contraparte externa: pendiente.
+- ID externo duplicado con payload idéntico: idempotente.
+- ID externo repetido con importe/moneda distintos: rechazado.
+- Pago manual o placeholder sin ID PSP real: no conciliable como cobro PSP.
+- Comisión elegible + transferencia bancaria exacta: liquidación derivada.
+- Honorario sin pago paciente real o sin servicio completado: observado/no conciliable.
+- Pago parcial: pendiente hasta cubrir el total.
+- Un débito bancario agrupado en varias obligaciones: settled solo cuando la suma de asignaciones cierra exactamente.
+- Refund/chargeback sin movimiento PSP externo: pendiente; no se borra ni se recrea el refund.
+- Extracto AR aplicado a operación BR o viceversa: rechazado por rail/moneda.
+- Movimiento bancario huérfano: queda sin asignación y no crea comisión ni honorario.
 
-## 9. Criterio de cierre
+## 8. Criterio de cierre
 
-Día 7 solo cierra cuando cada monto está clasificado y trazable por país, moneda y operación: conciliado, observado o pendiente con responsable; y cada importe declarado liquidado tiene evidencia externa verificable. No deben existir diferencias no explicadas ni importes pendientes contados como pagados. El cierre financiero debe producir totales de cobros brutos, fees/retenciones, netos recibidos, refunds, comisiones generadas/revertidas/reportadas/liquidadas, honorarios devengados/reportados/liquidados y fondos pendientes.
+Día 7 puede declararse técnicamente implementado cuando migración, endpoint y contratos pasen CI. Solo puede declararse **cierre financiero operativo** después de importar y conciliar extractos reales por separado en AR y BR, sin diferencias inexplicadas.
 
-## 10. Decisiones aún necesarias antes de programar
-
-1. Nombres exactos de los proveedores, productos y cuentas financieras AR/BR usados para cobros y payouts.
-2. Formatos/endpoints de extractos: CSV/XLSX/API, campos, IDs, paginación, zona horaria, moneda y ventanas de settlement.
-3. Entidades bancarias/cuentas origen y destino que pueden aparecer en extractos y quién tiene acceso autorizado.
-4. Regla de identificación y matching por proveedor, incluyendo lotes y reintentos.
-5. Política de diferencias, tolerancias, parciales, demoras, retenciones y contracargos.
-6. Roles: operador, aprobador, auditor y responsable del cierre de periodo.
-7. Periodicidad/corte contable y conservación de la evidencia original.
-
-**Regla invariable:** ni un estado local \`paid\`, ni un clic de aprobación, ni un número escrito en un campo prueban que el dinero se movió. La evidencia externa conciliada es la condición para \`settled\`.
+No se ejecutaron migraciones remotas, no se desplegó, no se tocaron switches ni secretos, y no se realizaron pagos, reembolsos ni transferencias.
