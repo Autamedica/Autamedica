@@ -106,6 +106,10 @@ Deno.test("local FCM payload validation rejects reserved keys, non-string data a
   }), false);
   assertEquals(isLocallyValidFcmMessage({
     token: "synthetic-token",
+    data: { message_type: "reserved" },
+  }), false);
+  assertEquals(isLocallyValidFcmMessage({
+    token: "synthetic-token",
     data: { payload: { nested: true } },
   }), false);
   assertEquals(isLocallyValidFcmMessage({
