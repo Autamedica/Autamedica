@@ -155,7 +155,7 @@ describe('API: /api/pharmacy/dispatch/request', () => {
 
     const response = await POST(makeContext({
       body: {
-        careCountry: 'BR', lgpdConsent: true, telemedicineConsent: true, patientCpf: '12345678909', qrSourceCode: 'SANTANA_DO_LIVRAMENTO_01',
+        careCountry: 'BR', lgpdConsent: true, telemedicineConsent: true, patientCpf: '12345678909',
         patientPhone: '+5551987654321', patientName: 'Paciente sintético',
       },
     }))
@@ -388,7 +388,7 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     expect(body.error.message).toBe('Teléfono celular inválido')
   })
 
-  it('devuelve 400 si kioskId tiene formato UUID inválido', async () => {
+  it('rechaza el flujo kiosk legado: el circuito solo admite acrílicos registrados', async () => {
     const response = await POST(
       makeContext({
         body: {
@@ -402,10 +402,10 @@ describe('API: /api/pharmacy/dispatch/request', () => {
 
     expect(response.status).toBe(400)
     const body = await response.json()
-    expect(body.error.message).toBe('ID de kiosco con formato inválido')
+    expect(body.error.message).toBe('pharmacy_kiosks_not_supported')
   })
 
-  it('devuelve 400 si el kiosco no existe en pharmacy_kiosks', async () => {
+  it('rechaza cualquier identificador de kiosco', async () => {
     supabaseMock.from.mockImplementation((table: string) => {
       if (table === 'pharmacy_kiosks') {
         return buildTableChain(null, null)
@@ -426,10 +426,10 @@ describe('API: /api/pharmacy/dispatch/request', () => {
 
     expect(response.status).toBe(400)
     const body = await response.json()
-    expect(body.error.message).toBe('Kiosco no registrado')
+    expect(body.error.message).toBe('pharmacy_kiosks_not_supported')
   })
 
-  it('devuelve 400 si el kiosco está inactivo', async () => {
+  it('no admite kioscos activos ni inactivos en este circuito', async () => {
     supabaseMock.from.mockImplementation((table: string) => {
       if (table === 'pharmacy_kiosks') {
         return buildTableChain({ id: VALID_KIOSK_ID, active: false, pharmacy_id: null }, null)
@@ -450,10 +450,10 @@ describe('API: /api/pharmacy/dispatch/request', () => {
 
     expect(response.status).toBe(400)
     const body = await response.json()
-    expect(body.error.message).toBe('El kiosco no se encuentra activo')
+    expect(body.error.message).toBe('pharmacy_kiosks_not_supported')
   })
 
-  it('devuelve 400 si el kiosco pertenece a otra farmacia', async () => {
+  it('no resuelve farmacias a través de kioscos', async () => {
     supabaseMock.from.mockImplementation((table: string) => {
       if (table === 'pharmacy_kiosks') {
         return buildTableChain(
@@ -478,7 +478,7 @@ describe('API: /api/pharmacy/dispatch/request', () => {
 
     expect(response.status).toBe(400)
     const body = await response.json()
-    expect(body.error.message).toBe('El kiosco no pertenece a la farmacia indicada')
+    expect(body.error.message).toBe('pharmacy_kiosks_not_supported')
   })
 
   it('crea exitosamente la solicitud Gen 2, genera accessToken firmado y cloudflare_room_id', async () => {
@@ -525,8 +525,10 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     expect(argentinaInsert).toHaveProperty('patient_gender_code', 'M')
     expect(argentinaInsert).not.toHaveProperty('lgpd_consent')
   })
-  it('atribuye un QR Jordan válido a la solicitud sin inventar farmacia', async () => {
+  it('atribuye el QR opaco registrado a su acrílico y farmacia resueltos en servidor', async () => {
     const partnerId = 'aaaaaaa1-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    const qrToken = 'a'.repeat(64)
+    const qrId = 'bbbbbbb1-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
     const row = {
       id: 'dispatch-jordan-demo',
       patient_id: 'patient-row-jordan',
@@ -537,6 +539,8 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     const dispatchTable = buildTableChain(row)
     const patientTable = buildTableChain({ id: 'patient-row-jordan' })
     supabaseMock.from.mockImplementation((table: string) => {
+      if (table === 'pharmacy_acrylic_qr_codes') return buildTableChain({ id: qrId, pharmacy_id: VALID_PHARMACY_ID, source_code: 'A'.repeat(32), active: true })
+      if (table === 'pharmacies') return buildTableChain({ id: VALID_PHARMACY_ID, active: true, deleted_at: null })
       if (table === 'pharmacy_dispatch_pricing_configs') return buildTableChain(pricingRow('BR'))
       if (table === 'commercial_referral_partners') return buildTableChain({ id: partnerId })
       if (table === 'pharmacy_dispatch_requests') return dispatchTable
@@ -548,16 +552,17 @@ describe('API: /api/pharmacy/dispatch/request', () => {
       body: {
         careCountry: 'BR', lgpdConsent: true, telemedicineConsent: true, patientCpf: '12345678909',
         patientPhone: '+5551999998888', patientName: 'Paciente sintético',
-        referralCode: 'JORDAN', qrSourceCode: 'SANTANA_DO_LIVRAMENTO_01',
+        referralCode: 'JORDAN', qrToken,
       },
       jordanEnabled: true,
     }))
     expect(response.status).toBe(200)
     expect(dispatchTable.insert).toHaveBeenCalledWith(expect.objectContaining({
       referral_partner_id: partnerId,
-      referral_source_code: 'SANTANA_DO_LIVRAMENTO_01',
+      referral_source_code: 'A'.repeat(32),
+      pharmacy_acrylic_qr_id: qrId,
       care_country: 'BR',
-      pharmacy_id: null,
+      pharmacy_id: VALID_PHARMACY_ID,
       patient_dni: null,
     }))
   })
@@ -773,6 +778,49 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     expect(json).not.toContain('123456789')
     const { logger } = await import('@autamedica/shared')
     expect(JSON.stringify(vi.mocked(logger.error).mock.calls)).not.toContain('PRIVATE CLINICAL DETAILS')
+  })
+
+  it('permite acceso directo sin atribuir pharmacyId enviado por el cliente', async () => {
+    const dispatchTable = buildTableChain({
+      id: 'direct-no-attribution', cloudflare_room_id: 'cf-room-direct',
+      patient_name: 'Paciente directo', status: 'pending_payment',
+    })
+    supabaseMock.from.mockImplementation((table: string) => {
+      if (table === 'pharmacy_dispatch_pricing_configs') return buildTableChain(pricingRow('AR'))
+      if (table === 'pharmacy_dispatch_requests') return dispatchTable
+      return buildTableChain(null)
+    })
+    const response = await POST(makeContext({
+      body: {
+        careCountry: 'AR', patientDni: '38123456', patientGenderCode: 'M',
+        patientPhone: '+5491122334455', patientName: 'Paciente directo',
+        pharmacyId: VALID_PHARMACY_ID,
+      },
+    }))
+    expect(response.status).toBe(200)
+    expect(dispatchTable.insert).toHaveBeenCalledWith(expect.objectContaining({
+      pharmacy_id: null, pharmacy_acrylic_qr_id: null, referral_source_code: null, kiosk_id: null,
+    }))
+    expect(supabaseMock.from).not.toHaveBeenCalledWith('pharmacy_acrylic_qr_codes')
+  })
+
+  it('rechaza un QR desconocido o revocado antes de crear la solicitud', async () => {
+    const dispatchTable = buildTableChain(null)
+    supabaseMock.from.mockImplementation((table: string) => {
+      if (table === 'pharmacy_acrylic_qr_codes') return buildTableChain(null)
+      return dispatchTable
+    })
+    const response = await POST(makeContext({
+      body: {
+        careCountry: 'AR', patientDni: '38123456', patientGenderCode: 'M',
+        patientPhone: '+5491122334455', patientName: 'Paciente QR',
+        qrToken: 'c'.repeat(64),
+      },
+    }))
+    expect(response.status).toBe(400)
+    expect((await response.json()).error.message).toBe('pharmacy_qr_unknown_or_revoked')
+    expect(dispatchTable.insert).not.toHaveBeenCalled()
+    expect(supabaseMock.from).not.toHaveBeenCalledWith('pharmacy_dispatch_requests')
   })
 
 })

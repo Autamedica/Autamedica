@@ -26,7 +26,7 @@ interface PharmacyExpressConsultationProps {
   initialCareCountry?: 'AR' | 'BR' | null
   uiLocale?: 'es' | 'pt'
   referralCode?: string | null
-  qrSourceCode?: string | null
+  qrToken?: string | null
   referralPartnerName?: string | null
   jordanPaymentsEnabled?: boolean
   pharmacyPaymentsEnabled?: boolean
@@ -90,7 +90,7 @@ export function PharmacyExpressConsultation({
   initialDni = '',
   initialCareCountry = null,
   referralCode = null,
-  qrSourceCode = null,
+  qrToken = null,
   jordanPaymentsEnabled = false,
   pharmacyPaymentsEnabled = false,
   pricingByCountry = {},
@@ -100,7 +100,7 @@ export function PharmacyExpressConsultation({
   const phoneInputId = useId()
   const reasonInputId = useId()
   const isJordanReferral = referralCode?.toUpperCase() === 'JORDAN'
-  const requiresAvailabilityPreflight = Boolean(qrSourceCode || referralCode || pharmacyId)
+  const requiresAvailabilityPreflight = true
 
   const [step, setStep] = useState<Step>('FORM')
   const [formData, setFormData] = useState({
@@ -148,7 +148,7 @@ export function PharmacyExpressConsultation({
         const saved = JSON.parse(raw) as {
           requestId?: string; guestToken?: string; recoveryToken?: string;
           country?: 'AR' | 'BR'; careCountry?: 'AR' | 'BR';
-          referralCode?: string | null; qrSourceCode?: string | null; partnerName?: string | null; paymentApproved?: boolean; savedAt?: number;
+          referralCode?: string | null; partnerName?: string | null; paymentApproved?: boolean; savedAt?: number;
         }
         const country = saved.country ?? saved.careCountry
         if (!saved.requestId || !saved.recoveryToken || (country !== 'AR' && country !== 'BR')) {
@@ -327,7 +327,7 @@ export function PharmacyExpressConsultation({
         const saved = raw ? JSON.parse(raw) as {
           requestId?: string; recoveryToken?: string; country?: 'AR' | 'BR';
           careCountry?: 'AR' | 'BR'; referralCode?: string | null;
-          partnerName?: string | null; qrSourceCode?: string | null; savedAt?: number;
+          partnerName?: string | null; savedAt?: number;
         } : null
         if (saved?.requestId !== id) return
         const secret = saved.recoveryToken || recoveryToken
@@ -343,7 +343,6 @@ export function PharmacyExpressConsultation({
           recoveryToken: secret,
           country,
           referralCode: saved?.referralCode ?? referralCode,
-          qrSourceCode: saved?.qrSourceCode ?? qrSourceCode,
           partnerName: saved?.partnerName ?? referralPartnerName,
           savedAt: Date.now(),
         }
@@ -365,7 +364,7 @@ export function PharmacyExpressConsultation({
         recoveryInProgress.current = false
       }
     }
-  }, [callRoomId, recoveryToken, formData.careCountry, referralCode, qrSourceCode, referralPartnerName, countryPaymentApproved])
+  }, [callRoomId, recoveryToken, formData.careCountry, referralCode, referralPartnerName, countryPaymentApproved])
 
   useEffect(() => {
     if (step !== 'ENDED' || !requestId) return
@@ -416,9 +415,7 @@ export function PharmacyExpressConsultation({
         recoveryToken: recovered.recoveryToken,
         country: formData.careCountry,
         careCountry: formData.careCountry,
-        referralCode,
-        qrSourceCode,
-        partnerName: referralPartnerName,
+        referralCode, partnerName: referralPartnerName,
         paymentApproved: true,
         savedAt: Date.now(),
       }
@@ -519,7 +516,7 @@ export function PharmacyExpressConsultation({
           symptomSummary: reasonSummary,
           pharmacyId: pharmacyId || undefined,
           referralCode: referralCode || undefined,
-          qrSourceCode: qrSourceCode || undefined,
+          qrToken: qrToken || undefined,
           tier: 'general',
         },
       })
@@ -533,7 +530,7 @@ export function PharmacyExpressConsultation({
       setRecoveryToken(res.recoveryToken ?? null)
       setCallRoomId(roomId)
       setWaitingStartedAt(res.request.search_started_at ? Date.parse(res.request.search_started_at) : null)
-      const activeSession = { requestId: reqId, guestToken: token, recoveryToken: res.recoveryToken ?? null, country: formData.careCountry, referralCode, qrSourceCode, partnerName: referralPartnerName, savedAt: Date.now() }
+      const activeSession = { requestId: reqId, guestToken: token, recoveryToken: res.recoveryToken ?? null, country: formData.careCountry, referralCode, partnerName: referralPartnerName, savedAt: Date.now() }
       window.sessionStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession))
       window.localStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession))
       setStep('WAITING')
@@ -820,7 +817,7 @@ export function PharmacyExpressConsultation({
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={submitting || (requiresAvailabilityPreflight && (!availabilityChecked || onDutyDoctorCount === null || onDutyDoctorCount < 1))}
+                  disabled={submitting || (requiresAvailabilityPreflight && Boolean(formData.careCountry) && (!availabilityChecked || onDutyDoctorCount === null || onDutyDoctorCount < 1))}
                   className="min-h-12 w-full py-3.5 px-4 rounded-xl font-semibold text-sm text-white bg-[#0EA5E9] hover:bg-[#0284C7] active:scale-[0.99] transition shadow-md shadow-sky-200 flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {submitting ? (

@@ -114,7 +114,7 @@ test.describe('Pharmacy intake AR/BR clinical country', () => {
       })
     })
 
-    await page.goto('/farmacia/solicitar?careCountry=BR&qr_source=SANTANA_DO_LIVRAMENTO_01')
+    await page.goto('/farmacia/solicitar?careCountry=BR&qr=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
     await waitForPharmacyHydration(page)
     await page.getByRole('textbox', { name: 'CPF' }).fill('11144477735')
     await page.getByLabel('Nome completo').fill('PACIENTE SINTETICO TEST')
@@ -126,7 +126,7 @@ test.describe('Pharmacy intake AR/BR clinical country', () => {
 
     expect(receivedBody).toMatchObject({
       careCountry: 'BR',
-      qrSourceCode: 'SANTANA_DO_LIVRAMENTO_01',
+      qrToken: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     })
   })
 
@@ -164,7 +164,9 @@ test.describe('Pharmacy intake AR/BR clinical country', () => {
     await page.getByLabel('Nombre y apellido').fill('PACIENTE SINTETICO TEST')
     await page.getByLabel('WhatsApp').fill('+5491122223333')
     await page.getByRole('button', { name: 'Dolor / malestar' }).click()
-    await page.getByRole('button', { name: 'Continuar' }).click()
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled()
+    await expect(page.getByRole('textbox', { name: 'DNI' })).toHaveCount(0)
+    await expect(page.getByRole('textbox', { name: 'CPF' })).toHaveCount(0)
     await expect(page.getByText('Buscando médico')).toHaveCount(0)
     expect(postCount).toBe(0)
   })

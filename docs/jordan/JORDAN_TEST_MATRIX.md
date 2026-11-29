@@ -63,6 +63,12 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 | JF-054 | AR/BR | Matcher | Médico AR | solicitudes AR y BR simultáneas | el médico AR nunca recibe oferta BR | SQL behavior + test paralelo local |
 | JF-055 | AR/BR | Cola | Médico | oferta rechazada o expirada | liberar la oferta y avanzar al siguiente candidato, respetando una sola oferta activa | expirador/matcher + test de cola |
 | JF-056 | AR/BR | Matcher | Médico ocupado | `current_active_request_id` no nulo o claim concurrente ya asignado | no crear una segunda oferta ni asignación | lock contract + test paralelo local |
+| JF-057 | AR/BR | Acceso directo | — | capacidad cero | bloquear antes de insertar solicitud, sin atribución | API trace + no request/payment |
+| JF-058 | AR/BR | QR registrado | — | token válido y farmacia activa | persistir QR ID y farmacia resueltos en servidor | request row + registry join |
+| JF-059 | AR/BR | QR registrado | — | token desconocido/revocado | no crear solicitud ni pago | HTTP + ausencia de filas |
+| JF-060 | AR/BR | QR registrado | — | checkout nuevo | copiar mismo QR ID desde solicitud a payment | request/payment join |
+| JF-061 | AR/BR | Acceso directo | — | cliente envía pharmacyId sin QR | permitir intake sin atribución de farmacia/QR | request row con QR/farmacia null |
+| JF-062 | AR/BR | QR de acrílico | — | QR revocado entre solicitud y pago | no reescribir atribución histórica; checkout conserva el ID original | request/payment join |
 
 ## Casos especiales obligatorios
 
