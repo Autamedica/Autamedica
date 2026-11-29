@@ -232,10 +232,10 @@ BEGIN
 
   FOR r IN
     SELECT id,dispatch_request_id,dispatch_payment_id,currency,amount_minor,
-           referral_partner_id,status
+           referral_partner_id,status,paid_at,payment_reference
     FROM public.commercial_referral_commissions
   LOOP
-    IF r.status IN ('eligible','paid') THEN
+    IF r.status IN ('eligible','paid','reversed') THEN
       PERFORM app_private.post_pharmacy_dispatch_financial_event(
         'pharmacy-partner-commission:'||r.id::text||':accrued',
         'partner_commission_accrued',r.dispatch_request_id,r.dispatch_payment_id,
@@ -248,6 +248,20 @@ BEGIN
         'pharmacy-partner-commission:'||r.id::text||':paid',
         'partner_commission_paid',r.dispatch_request_id,r.dispatch_payment_id,
         r.currency,r.amount_minor,'partner_payable','payout_clearing',
+        r.payment_reference,jsonb_build_object('backfill',true,'commission_id',r.id)
+      );
+    ELSIF r.status='reversed' AND r.paid_at IS NOT NULL THEN
+      PERFORM app_private.post_pharmacy_dispatch_financial_event(
+        'pharmacy-partner-commission:'||r.id::text||':recovery',
+        'partner_commission_recovery',r.dispatch_request_id,r.dispatch_payment_id,
+        r.currency,r.amount_minor,'partner_recovery_receivable','partner_recovery_income',
+        r.payment_reference,jsonb_build_object('backfill',true,'commission_id',r.id)
+      );
+    ELSIF r.status='reversed' THEN
+      PERFORM app_private.post_pharmacy_dispatch_financial_event(
+        'pharmacy-partner-commission:'||r.id::text||':reversed',
+        'partner_commission_reversed',r.dispatch_request_id,r.dispatch_payment_id,
+        r.currency,r.amount_minor,'partner_payable','partner_commission_expense',
         NULL,jsonb_build_object('backfill',true,'commission_id',r.id)
       );
     END IF;
