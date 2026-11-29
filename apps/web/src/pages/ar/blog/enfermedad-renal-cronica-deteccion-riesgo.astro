@@ -1,0 +1,34 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  localeOverride: 'es' as const,
+  title: 'Enfermedad renal crónica: por qué puede avanzar sin síntomas',
+  description: 'Qué factores aumentan el riesgo de daño renal, qué análisis se usan para detectarlo y por qué no hay que esperar molestias.',
+  canonical: 'https://www.autamedica.com/ar/blog/enfermedad-renal-cronica-deteccion-riesgo',
+  keywords: 'enfermedad renal crónica, síntomas riñones, creatinina, filtrado glomerular, albuminuria, diabetes hipertensión',
+  category: 'Nefrología · Prevención y detección',
+  readMinutes: 6,
+  sections: [
+    { heading: 'Por qué puede pasar inadvertida', paragraphs: [
+      'La enfermedad renal crónica es una alteración persistente de la estructura o función de los riñones. En muchas personas no produce síntomas durante etapas tempranas e incluso puede avanzar sin molestias evidentes. Por eso, esperar dolor o cambios notorios en la orina no es una forma segura de detectar el problema.',
+      'La diabetes y la hipertensión arterial son factores importantes de riesgo. También merecen atención la enfermedad cardiovascular, los antecedentes renales y la edad, entre otros factores que el equipo de salud evalúa de manera individual.'
+    ] },
+    { heading: 'Qué controles permiten detectarla', paragraphs: [
+      'La evaluación suele incluir creatinina en sangre para estimar el filtrado glomerular y un análisis de orina para buscar albúmina o proteínas. La interpretación considera los resultados, su persistencia en el tiempo y el contexto clínico; un solo valor alterado no explica por sí mismo toda la situación.',
+      'Si tenés diabetes, presión alta u otros factores de riesgo, preguntá en tu control clínico con qué frecuencia necesitás evaluar la función renal. No suspendas medicamentos ni modifiques la ingesta de líquidos sin consultar, especialmente si ya tenés una enfermedad cardíaca o renal.'
+    ] },
+    { heading: 'Cuándo consultar', paragraphs: [
+      'Hinchazón persistente, cambios importantes en la cantidad de orina, sangre en la orina, cansancio marcado o falta de aire ameritan evaluación, aunque pueden tener muchas causas distintas. La disminución muy marcada de la orina, la dificultad respiratoria o el deterioro brusco del estado general requieren atención urgente.',
+      'La prevención se apoya en controlar las enfermedades asociadas, evitar el tabaco, revisar medicamentos potencialmente dañinos para los riñones y sostener los controles indicados.'
+    ] }
+  ],
+  sources: [
+    { label: 'Ministerio de Salud — Enfermedad renal: detección y prevención', url: 'https://www.argentina.gob.ar/salud/glosario/enfermedad-renal' },
+    { label: 'Ministerio de Salud — Diabetes mellitus', url: 'https://www.argentina.gob.ar/node/28115' }
+  ],
+  relatedHref: '/ar/blog',
+  relatedLabel: 'Ver otras guías de salud'
+};
+---
+<PrescriptionArticle {...article} />
