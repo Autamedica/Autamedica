@@ -176,8 +176,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (!origin?.active || origin.deleted_at) {
         return forbidden('La farmacia del QR no está activa. Usa el acceso de una farmacia adherida')
       }
-    } else if (resolvedKioskId) {
-      return forbidden('kiosk_country_not_configured')
     }
 
     // Referral attribution is country-scoped by the tariff config and matcher.
