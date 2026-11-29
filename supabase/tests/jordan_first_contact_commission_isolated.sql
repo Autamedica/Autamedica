@@ -20,6 +20,7 @@ DECLARE
   v_payment_pair uuid := gen_random_uuid();
   v_no_provider uuid := gen_random_uuid();
   v_payment_no_provider uuid := gen_random_uuid();
+  v_sqlstate text;
 BEGIN
   SELECT id INTO STRICT v_partner FROM public.commercial_referral_partners
   WHERE code='JORDAN' AND active;
@@ -66,9 +67,13 @@ BEGIN
     SET status='approved',paid_at=now()
     WHERE id=v_payment_no_provider;
     RAISE EXCEPTION 'Approved payment without a provider payment ID must be rejected';
-  EXCEPTION WHEN check_violation THEN
-    NULL;
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE;
+    IF v_sqlstate <> '23514' THEN RAISE; END IF;
   END;
+  IF (SELECT status FROM public.pharmacy_dispatch_payments WHERE id=v_payment_no_provider) <> 'pending' THEN
+    RAISE EXCEPTION 'Payment without provider proof must remain pending';
+  END IF;
   IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=v_no_provider) THEN
     RAISE EXCEPTION 'Payment without provider proof must not accrue a referral commission';
   END IF;
