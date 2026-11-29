@@ -381,7 +381,7 @@ BEGIN
     'app_private.match_dispatch_doctors_without_switch(uuid)'::regprocedure
   ) INTO v_definition;
 
-  IF position('FOR UPDATE OF dds SKIP LOCKED' IN pg_catalog.upper(v_definition))=0 THEN
+  IF position('FOR UPDATE OF DDS SKIP LOCKED' IN pg_catalog.upper(v_definition))=0 THEN
     v_limit_count :=
       (pg_catalog.length(v_definition)-pg_catalog.length(pg_catalog.replace(v_definition,v_marker,'')))
       / pg_catalog.length(v_marker);
@@ -406,7 +406,7 @@ BEGIN
     v_definition := pg_catalog.replace(v_definition,v_insert_marker,v_replacement);
   END IF;
 
-  IF position('FOR UPDATE OF dds SKIP LOCKED' IN pg_catalog.upper(v_definition))=0 THEN
+  IF position('FOR UPDATE OF DDS SKIP LOCKED' IN pg_catalog.upper(v_definition))=0 THEN
     RAISE EXCEPTION 'Matcher candidate row is not protected by SKIP LOCKED';
   END IF;
 
