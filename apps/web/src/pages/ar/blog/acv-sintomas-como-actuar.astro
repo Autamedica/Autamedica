@@ -1,0 +1,34 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  localeOverride: 'es' as const,
+  title: 'ACV: síntomas repentinos y cómo actuar sin perder tiempo',
+  description: 'Aprendé a reconocer señales de un accidente cerebrovascular y por qué hay que activar emergencias de inmediato.',
+  canonical: 'https://www.autamedica.com/ar/blog/acv-sintomas-como-actuar',
+  keywords: 'ACV síntomas, accidente cerebrovascular señales, cara brazo habla tiempo, qué hacer ante un ACV, emergencias médicas',
+  category: 'Neurología · Emergencias',
+  readMinutes: 5,
+  sections: [
+    { heading: 'Cómo reconocer un posible ACV', paragraphs: [
+      'Un accidente cerebrovascular ocurre cuando se interrumpe el flujo de sangre a una parte del cerebro o cuando se rompe un vaso sanguíneo. Los síntomas suelen comenzar de manera repentina. Pueden incluir dificultad para mover un lado de la cara, pérdida de fuerza en un brazo o una pierna, problemas para hablar o comprender, pérdida del equilibrio o una alteración brusca de la conciencia.',
+      'Una forma práctica de recordarlo es observar cara, brazo y habla: una asimetría facial, un brazo que cae o palabras que salen confusas son señales suficientes para activar emergencias. No esperes a que aparezcan todos los síntomas.'
+    ], bullets: ['La cara se desvía o un lado no responde.', 'Un brazo o una pierna pierde fuerza de forma súbita.', 'La persona no puede hablar bien o no comprende.', 'Aparecen de golpe pérdida del equilibrio, visión o conciencia.'] },
+    { heading: 'Qué hacer en Argentina', paragraphs: [
+      'Llamá al sistema de emergencias de tu jurisdicción y explicá que sospechás un ACV. En CABA, el SAME recibe llamados al 107; en otras localidades utilizá el número local correspondiente. Anotá la hora en que comenzaron los síntomas o la última vez que la persona estaba bien.',
+      'No traslades a la persona conduciendo si podés activar una ambulancia, no le des comida, bebida ni medicación por boca y no esperes a que se le pase. Aunque los síntomas desaparezcan, puede tratarse de un episodio transitorio que también requiere evaluación urgente.'
+    ] },
+    { heading: 'Por qué no se debe esperar', paragraphs: [
+      'El Ministerio de Salud implementó el Programa Nacional para el Diagnóstico y Tratamiento del ACV para mejorar la detección, derivación y atención oportuna. El tratamiento depende del tipo de ACV y de cuánto tiempo pasó desde el inicio; por eso no se puede resolver mediante una consulta online.',
+      'Esta página no permite diagnosticar un ACV. Ante una señal repentina compatible, la conducta correcta es pedir asistencia de emergencia.'
+    ] }
+  ],
+  sources: [
+    { label: 'Ministerio de Salud — Programa Nacional para el Diagnóstico y Tratamiento del ACV', url: 'https://www.argentina.gob.ar/salud/programa-nacional-para-el-diagnostico-y-tratamiento-del-accidente-cerebrovascular-pronac-acv-0' },
+    { label: 'Gobierno de la Ciudad de Buenos Aires — SAME 107', url: 'https://buenosaires.gob.ar/salud/same' }
+  ],
+  relatedHref: '/ar/blog',
+  relatedLabel: 'Ver otras guías de salud'
+};
+---
+<PrescriptionArticle {...article} />
