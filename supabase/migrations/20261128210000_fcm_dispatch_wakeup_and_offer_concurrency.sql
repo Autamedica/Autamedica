@@ -332,10 +332,16 @@ $wake$;
 REVOKE ALL ON FUNCTION app_private.dispatch_waiting_patient_on_fcm_change()
   FROM PUBLIC, anon, authenticated;
 
+DROP TRIGGER IF EXISTS trg_dispatch_on_profile_fcm_token_insert ON public.profiles;
 DROP TRIGGER IF EXISTS trg_dispatch_on_profile_fcm_token_change ON public.profiles;
+
+CREATE TRIGGER trg_dispatch_on_profile_fcm_token_insert
+AFTER INSERT ON public.profiles
+FOR EACH ROW
+EXECUTE FUNCTION app_private.dispatch_waiting_patient_on_fcm_change();
+
 CREATE TRIGGER trg_dispatch_on_profile_fcm_token_change
-AFTER INSERT OR UPDATE OF fcm_token
-ON public.profiles
+AFTER UPDATE OF fcm_token ON public.profiles
 FOR EACH ROW
 EXECUTE FUNCTION app_private.dispatch_waiting_patient_on_fcm_change();
 
@@ -594,6 +600,22 @@ BEGIN
     RETURN jsonb_build_object('success',false,'code','DISPATCH_OFFER_COUNTRY_QUOTE_MISMATCH');
   END IF;
 
+  -- Accept the exact live offer before creating calls/invites. If anything
+  -- below fails, PostgreSQL rolls the accepted offer back with the transaction.
+  UPDATE public.dispatch_offers
+  SET status='accepted',accepted_at=pg_catalog.now()
+  WHERE id=v_offer.id AND status='pending' AND expires_at>pg_catalog.now();
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success',false,'code','OFFER_EXPIRED');
+  END IF;
+
+  UPDATE public.dispatch_offers
+  SET status='expired'
+  WHERE dispatch_request_id=p_request_id
+    AND id<>v_offer.id
+    AND status='pending';
+
   v_room_id:=COALESCE(
     v_req.cloudflare_room_id,
     'room_pharm_'||floor(extract(epoch from pg_catalog.now()))::bigint::text
@@ -631,20 +653,6 @@ BEGIN
     RETURNING id INTO v_invite_id;
   END IF;
 
-  UPDATE public.dispatch_offers
-  SET status='accepted',accepted_at=pg_catalog.now()
-  WHERE id=v_offer.id AND status='pending' AND expires_at>pg_catalog.now();
-
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('success',false,'code','OFFER_EXPIRED');
-  END IF;
-
-  UPDATE public.dispatch_offers
-  SET status='expired'
-  WHERE dispatch_request_id=p_request_id
-    AND id<>v_offer.id
-    AND status='pending';
-
   v_price_brl:=CASE WHEN v_req.currency='BRL'
     THEN v_req.price_minor::numeric/100 ELSE NULL END;
   v_assigned_at:=pg_catalog.now();
@@ -663,7 +671,7 @@ BEGIN
   WHERE id=p_request_id AND status::text='searching';
 
   IF NOT FOUND THEN
-    RETURN jsonb_build_object('success',false,'code','REQUEST_ALREADY_CLAIMED_OR_EXPIRED');
+    RAISE EXCEPTION 'dispatch_request_claim_lost_after_offer_acceptance' USING ERRCODE='40001';
   END IF;
 
   UPDATE public.doctor_duty_status
