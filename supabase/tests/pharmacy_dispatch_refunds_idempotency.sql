@@ -63,6 +63,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Paid cancellation refund review trigger function is missing';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.pharmacy_dispatch_payments'::regclass
+      AND tgname='trg_queue_late_paid_cancelled_dispatch_refund_review' AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Late provider approval after cancellation must enqueue refund review';
+  END IF;
 END;
 $refund_contract$;
 ROLLBACK;
