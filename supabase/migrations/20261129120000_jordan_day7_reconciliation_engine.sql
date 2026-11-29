@@ -384,6 +384,10 @@ BEGIN
       AND v_movement.movement_type IN ('refund','chargeback')
       AND v_movement.direction = 'out'
       AND v_payment.status = 'refunded'
+      AND v_payment.provider = 'mercadopago'
+      AND v_payment.provider_payment_id IS NOT NULL
+      AND v_payment.provider_payment_id !~ '[^0-9]'
+      AND length(v_payment.provider_payment_id) BETWEEN 1 AND 20
       AND v_payment.provider_payment_id = v_movement.external_payment_id
       AND p_allocated_amount_minor = v_expected
       AND v_movement.amount_minor = v_expected THEN
@@ -408,7 +412,28 @@ BEGIN
       AND v_movement.movement_type = 'bank_transfer'
       AND v_movement.direction = 'out'
       AND v_commission.status = 'eligible'
-      AND p_allocated_amount_minor <= v_expected THEN
+      AND p_allocated_amount_minor <= v_expected
+      AND EXISTS (
+        SELECT 1
+        FROM public.pharmacy_dispatch_payments pay
+        JOIN public.pharmacy_dispatch_pricing_configs pricing
+          ON pricing.country_code = v_request.care_country
+        WHERE pay.id = v_commission.dispatch_payment_id
+          AND pay.dispatch_request_id = v_request.id
+          AND pay.status = 'approved'
+          AND pay.paid_at IS NOT NULL
+          AND pay.provider = 'mercadopago'
+          AND pay.provider_payment_id IS NOT NULL
+          AND pay.provider_payment_id !~ '[^0-9]'
+          AND length(pay.provider_payment_id) BETWEEN 1 AND 20
+          AND pay.currency = v_currency
+          AND pay.amount_minor = pricing.consultation_price_minor
+          AND COALESCE(pay.review_required, false) IS FALSE
+          AND (
+            v_request.care_country = 'AR'
+            OR (pay.provider_verified_at IS NOT NULL AND pay.provider_seller_id IS NOT NULL)
+          )
+      ) THEN
       v_valid := true;
     ELSE
       v_observation := 'commission_payout_not_verified_or_not_eligible';
