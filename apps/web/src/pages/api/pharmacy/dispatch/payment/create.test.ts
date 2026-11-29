@@ -352,4 +352,14 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
     expect(supabaseMock.from).toHaveBeenCalledTimes(6)
   })
 
+  it('does not create a PSP payment row when country capacity falls to zero before checkout', async () => {
+    supabaseMock.rpc.mockResolvedValue({ data: 0, error: null })
+    const response = await POST(makeContext())
+    const body = await response.json()
+    expect(response.status).toBe(409)
+    expect(body.error.message).toBe('no_doctors_available_now')
+    expect(mainPaymentInsertChain?.insert).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
 })
