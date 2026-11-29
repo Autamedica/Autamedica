@@ -40,15 +40,16 @@ La Edge Function `send-push-notification` devuelve estado clasificado, no el bod
 ### 3. Trazabilidad no clínica de intentos
 
 Nueva tabla `public.dispatch_push_attempts`:
-- una fila por `offer_id`;
+- una fila por ciclo de oferta (`offer_id` + `offer_offered_at`), para que la reutilización de una fila de oferta después de expirar no mezcle intentos;
 - request, doctor, user y país;
 - estado queued/provider outcome;
 - HTTP status, código de error sanitizado y request ID de `pg_net`;
+- `dispatch_push_attempt_id` enviado como correlación interna del mensaje y usado por la Edge Function para actualizar el intento exacto;
 - timestamps de intento y finalización.
 
 RLS habilitado, sin SELECT para anon/authenticated; servicio interno solamente. No guarda FCM token, documento/CPF, teléfono, síntomas ni cuerpo del mensaje. La aceptación del proveedor es distinta de entrega y aceptación clínica.
 
-El helper de push crea el intento antes de encolar `pg_net`, evita enviar dos veces por la misma oferta y completa estados cuando responde la Edge Function. La función de PostgreSQL retorna el ID HTTP de `pg_net`; ese ID por sí solo no acredita respuesta ni entrega.
+El helper de push crea el intento antes de encolar `pg_net`, evita enviar dos veces por el mismo ciclo de oferta (`offer_id` + `offered_at`) y completa el estado por `dispatch_push_attempt_id` cuando responde la Edge Function. La función de PostgreSQL retorna el ID HTTP de `pg_net`; ese ID por sí solo no acredita respuesta ni entrega.
 
 ### 4. Exclusión mutua de ofertas
 
