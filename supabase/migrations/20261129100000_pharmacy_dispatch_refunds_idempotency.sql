@@ -89,11 +89,8 @@ BEGIN
   WHERE p.dispatch_request_id = NEW.id
     AND p.status = 'approved'
     AND p.provider = 'mercadopago'
-    AND p.provider_payment_id ~ '^[0-9]{1,20}
-  'Idempotent provider refund attempts for pharmacy dispatch payments. A local row is not proof of provider refund; approved requires provider evidence.';
-
-COMMIT;
-
+    AND p.provider_payment_id IS NOT NULL
+    AND p.provider_payment_id ~ '^[0-9]{1,20}$'
     AND p.paid_at IS NOT NULL
   ORDER BY p.paid_at DESC NULLS LAST, p.created_at DESC
   LIMIT 1;
@@ -157,11 +154,8 @@ BEGIN
   IF NEW.status <> 'approved'
      OR (TG_OP = 'UPDATE' AND OLD.status = NEW.status)
      OR NEW.provider <> 'mercadopago'
-     OR NEW.provider_payment_id !~ '^[0-9]{1,20}
-  'Idempotent provider refund attempts for pharmacy dispatch payments. A local row is not proof of provider refund; approved requires provider evidence.';
-
-COMMIT;
-
+     OR NEW.provider_payment_id IS NULL
+     OR NEW.provider_payment_id !~ '^[0-9]{1,20}$'
      OR NEW.paid_at IS NULL THEN
     RETURN NEW;
   END IF;
