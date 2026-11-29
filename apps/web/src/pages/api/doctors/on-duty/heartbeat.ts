@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro'
 import { logger } from '@autamedica/shared'
 import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth'
-import { forbidden, internalError } from '@/lib/api-helpers'
+import { forbidden, internalError, jsonOk } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { pharmacyOnDemandService } from '@/lib/pharmacy/services/pharmacy-on-demand.service'
 
