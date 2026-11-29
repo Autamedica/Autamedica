@@ -25,7 +25,7 @@ GRANT SELECT, INSERT, UPDATE ON public.pharmacy_acrylic_qr_codes TO service_role
 
 ALTER TABLE public.pharmacy_dispatch_requests
   ADD COLUMN IF NOT EXISTS pharmacy_acrylic_qr_id uuid
-  REFERENCES public.pharmacy_acrylic_qr_codes(id) ON DELETE SET NULL;
+  REFERENCES public.pharmacy_acrylic_qr_codes(id) ON DELETE RESTRICT;
 
 ALTER TABLE public.pharmacy_dispatch_payments
   ADD COLUMN IF NOT EXISTS pharmacy_acrylic_qr_id uuid
