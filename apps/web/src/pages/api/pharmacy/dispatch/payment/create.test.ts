@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST } from './create'
 
 const { supabaseMock, paymentAccessMock } = vi.hoisted(() => ({
-  supabaseMock: { from: vi.fn() },
+  supabaseMock: { from: vi.fn(), rpc: vi.fn() },
   paymentAccessMock: {
     authorize: vi.fn(),
     hasSecureSecret: vi.fn(),
