@@ -45,6 +45,9 @@ Cada caso debe agregar resultado real, SHA de código, id de run y artefacto. La
 | JF-035 | AR/BR | QR manipulado | — | `qr_source` o `pharmacyId` no respaldados por registro | no conceder atribución solo por texto/ID cliente | API test + no attributed request |
 | JF-036 | AR/BR | QR activo | — | flujo completo | scan → solicitud → pago PSP confirmado → consulta completada conserva mismo QR | joins por QR ID + ledger |
 | JF-037 | AR/BR | QR activo escaneado desde celular personal | — | no existe kiosco ni device fingerprint | permitir ingreso y atribuir por QR sin registrar dispositivo | E2E + ausencia de fingerprint |
+| JF-038 | AR/BR | QR/referral repetido | Paciente sintético | mismo país + mismo CPF/DNI normalizado + mismo teléfono normalizado | una sola elegibilidad de primera visita/comisión por clave compuesta | trigger + ledger idempotente |
+| JF-039 | AR/BR | QR/referral | Paciente sintético | mismo documento, teléfono distinto | evaluar como clave compuesta distinta; no deduplicar por documento aislado | test SQL del trigger |
+| JF-040 | AR/BR | QR/referral | Paciente sintético | mismo teléfono, documento distinto | evaluar como clave compuesta distinta; no deduplicar por teléfono aislado | test SQL del trigger |
 
 ## Casos especiales obligatorios
 
