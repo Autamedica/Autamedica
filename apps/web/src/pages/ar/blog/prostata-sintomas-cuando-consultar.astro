@@ -1,0 +1,34 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  localeOverride: 'es' as const,
+  title: 'Próstata inflamada o agrandada: síntomas y cuándo consultar',
+  description: 'Qué pueden significar los cambios al orinar, por qué no equivalen automáticamente a cáncer y cuáles son las señales que requieren evaluación.',
+  canonical: 'https://www.autamedica.com/ar/blog/prostata-sintomas-cuando-consultar',
+  keywords: 'próstata inflamada síntomas, próstata agrandada, hiperplasia prostática, prostatitis, chorro de orina débil',
+  category: 'Urología · Salud masculina',
+  readMinutes: 6,
+  sections: [
+    { heading: 'Qué quiere decir «próstata inflamada»', paragraphs: [
+      'La expresión «próstata inflamada» se usa de manera coloquial para describir molestias urinarias o pélvicas, pero no identifica una sola enfermedad. Los síntomas pueden relacionarse con hiperplasia prostática benigna, prostatitis, infección urinaria u otras causas; el cáncer de próstata también debe considerarse según la edad y los antecedentes, aunque en etapas iniciales suele no producir síntomas.',
+      'Tener dificultad para orinar no significa automáticamente tener cáncer, y la ausencia de molestias tampoco lo descarta. La evaluación profesional permite definir qué estudios tienen sentido para cada persona.'
+    ] },
+    { heading: 'Síntomas que conviene evaluar', paragraphs: [
+      'Entre las manifestaciones que justifican una consulta están la dificultad para iniciar la micción, el chorro débil o interrumpido, la necesidad de orinar más seguido —sobre todo de noche—, la urgencia urinaria, el ardor o la presencia de sangre en la orina o el semen.',
+      'Fiebre, escalofríos y dolor pélvico pueden acompañar una infección o inflamación y requieren valoración rápida. La incapacidad repentina para orinar es una urgencia.'
+    ], bullets: ['Dificultad para empezar a orinar o vaciar la vejiga.', 'Chorro débil, goteo o interrupciones.', 'Levantarse varias veces por noche para orinar.', 'Sangre en la orina o el semen, dolor persistente o fiebre.'] },
+    { heading: 'Cómo se estudia', paragraphs: [
+      'Según el caso, el equipo de salud puede revisar antecedentes, síntomas, examen físico y análisis. La decisión de medir el antígeno prostático específico (PSA) debe individualizarse y conversar beneficios y posibles daños: un valor elevado no confirma cáncer, porque también puede aumentar por causas benignas, inflamación o infección.',
+      'No te automediques con antibióticos ni uses tratamientos hormonales o suplementos para la próstata sin evaluación. Consultar a tiempo ayuda a identificar la causa y elegir la conducta adecuada.'
+    ] }
+  ],
+  sources: [
+    { label: 'Ministerio de Salud — Cáncer de próstata: síntomas, evaluación y detección', url: 'https://www.argentina.gob.ar/salud/cancer/tipos/cancer-de-prostata' },
+    { label: 'MedlinePlus — Dificultad con el flujo urinario', url: 'https://medlineplus.gov/spanish/ency/article/003143.htm' }
+  ],
+  relatedHref: '/ar/blog',
+  relatedLabel: 'Ver otras guías de salud'
+};
+---
+<PrescriptionArticle {...article} />
