@@ -240,6 +240,15 @@ export async function refundPharmacyDispatchPayment(
   if (!['approved', 'partially_refunded', 'refunded', 'charged_back'].includes(providerPayment.status)) {
     throw new Error('pharmacy_refund_provider_payment_not_approved')
   }
+  if (local.status === 'charged_back' && providerPayment.status !== 'charged_back') {
+    throw new Error('pharmacy_refund_local_chargeback_provider_state_conflict')
+  }
+  const verifiedRefundedMinor = providerPayment.status === 'refunded'
+    ? local.amount_minor
+    : Math.round((providerPayment.transaction_amount_refunded ?? 0) * 100)
+  if (local.status === 'refunded' && verifiedRefundedMinor < local.amount_minor) {
+    throw new Error('pharmacy_refund_local_provider_state_conflict')
+  }
 
   // A chargeback is a separate PSP dispute outcome, never a refund operation.
   if (providerPayment.status === 'charged_back') {
@@ -256,12 +265,7 @@ export async function refundPharmacyDispatchPayment(
     return { status: 'charged_back', idempotent: true }
   }
 
-  if (local.status === 'refunded'
-      && providerPayment.status !== 'refunded'
-      && (providerPayment.transaction_amount_refunded ?? 0) <= 0) {
-    throw new Error('pharmacy_refund_local_provider_state_conflict')
-  }
-  const alreadyRefundedMinor = Math.round((providerPayment.transaction_amount_refunded ?? 0) * 100)
+  const alreadyRefundedMinor = verifiedRefundedMinor
   const remainingMinor = Math.max(0, local.amount_minor - alreadyRefundedMinor)
   if (providerPayment.status === 'refunded' || remainingMinor === 0) {
     const reconciled = await reconcilePharmacyProviderPayment(admin, providerPayment)
