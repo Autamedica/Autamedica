@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST } from './create'
 
 const { supabaseMock, paymentAccessMock } = vi.hoisted(() => ({
-  supabaseMock: { from: vi.fn() },
+  supabaseMock: { from: vi.fn(), rpc: vi.fn() },
   paymentAccessMock: {
     authorize: vi.fn(),
     hasSecureSecret: vi.fn(),
@@ -87,6 +87,7 @@ function makeContext(): Parameters<typeof POST>[0] {
 describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    supabaseMock.rpc.mockResolvedValue({ data: 1, error: null })
     paymentAccessMock.hasSecureSecret.mockReturnValue(true)
     paymentAccessMock.authorize.mockResolvedValue({
       id: 'dispatch-1',
@@ -350,6 +351,16 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
       expect.objectContaining({ method: 'POST' }),
     )
     expect(supabaseMock.from).toHaveBeenCalledTimes(6)
+  })
+
+  it('does not create a PSP payment row when country capacity falls to zero before checkout', async () => {
+    supabaseMock.rpc.mockResolvedValue({ data: 0, error: null })
+    const response = await POST(makeContext())
+    const body = await response.json()
+    expect(response.status).toBe(409)
+    expect(body.error.message).toBe('no_doctors_available_now')
+    expect(mainPaymentInsertChain?.insert).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
   })
 
 })

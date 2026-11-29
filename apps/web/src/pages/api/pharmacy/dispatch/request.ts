@@ -30,8 +30,6 @@ const VALID_TIERS: DispatchTierCategory[] = [
   'endocrinologia',
 ]
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
 export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const body = await request.json().catch(() => null)
@@ -39,16 +37,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return badRequest('Cuerpo de solicitud inválido')
     }
 
-    const { patientDni, patientCpf, patientGenderCode, careCountry, patientPhone, patientName, tier, kioskId, pharmacyId, symptomSummary, referralCode, qrSourceCode, lgpdConsent, telemedicineConsent } = body
+    const { patientDni, patientCpf, patientGenderCode, careCountry, patientPhone, patientName, tier, kioskId, pharmacyId, symptomSummary, referralCode, qrToken, lgpdConsent, telemedicineConsent } = body
 
-    // Choose the country explicitly. A DNI/CPF or mobile dialing prefix cannot
-    // determine clinical jurisdiction or grant access to an existing patient.
+    // A QR token is only a lookup credential. Never accept source codes,
+    // pharmacy IDs or kiosk IDs from the browser as attribution evidence.
     let referralSourceCode: string | null = null
-    if (qrSourceCode != null) {
-      if (typeof qrSourceCode !== 'string') return badRequest('qr_source_code_invalid')
-      const normalizedSource = qrSourceCode.trim().toUpperCase()
-      if (!/^[A-Z0-9_-]{3,64}$/.test(normalizedSource)) return badRequest('qr_source_code_invalid')
-      referralSourceCode = normalizedSource
+    let resolvedQrId: string | null = null
+    let resolvedPharmacyId: string | null = null
+    if (kioskId != null) return badRequest('pharmacy_kiosks_not_supported')
+    if (qrToken != null && (typeof qrToken !== 'string' || !/^[0-9a-f]{64}$/i.test(qrToken))) {
+      return badRequest('qr_token_invalid')
     }
 
     if (careCountry !== 'AR' && careCountry !== 'BR') {
@@ -101,6 +99,32 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const supabase = createAstroAdminClient(locals.runtime?.env)
 
+    if (typeof qrToken === 'string') {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(qrToken.toLowerCase()))
+      const tokenHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+      const { data: qr, error: qrError } = await (supabase as unknown as SupabaseClient)
+        .from('pharmacy_acrylic_qr_codes')
+        .select('id,pharmacy_id,source_code,active')
+        .eq('token_sha256', tokenHash)
+        .eq('active', true)
+        .maybeSingle()
+      if (qrError) return serviceUnavailable('pharmacy_qr_registry_unavailable')
+      if (!qr?.id || !qr.pharmacy_id || !qr.source_code || qr.active !== true) {
+        return badRequest('pharmacy_qr_unknown_or_revoked')
+      }
+      const { data: pharmacy, error: pharmacyError } = await supabase
+        .from('pharmacies')
+        .select('id,active,deleted_at')
+        .eq('id', qr.pharmacy_id)
+        .maybeSingle()
+      if (pharmacyError) return serviceUnavailable('pharmacy_qr_registry_unavailable')
+      if (!pharmacy?.active || pharmacy.deleted_at) return forbidden('pharmacy_qr_origin_inactive')
+      if (pharmacyId && pharmacyId !== qr.pharmacy_id) return badRequest('pharmacy_qr_origin_mismatch')
+      resolvedQrId = qr.id
+      resolvedPharmacyId = qr.pharmacy_id
+      referralSourceCode = qr.source_code
+    }
+
     // Native Android bearer must be verified by Supabase Auth, never parsed
     // without signature checks. Malformed or expired bearer cannot become a
     // new anonymous guest record by silently falling back.
@@ -128,56 +152,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return badRequest('telemedicine_consent_required')
     }
 
-    // 2. Validar pertenencia a kiosco registrado si kioskId viene provisto
-    let resolvedKioskId: string | null = null
-    let resolvedPharmacyId: string | null = null
-
-    if (kioskId) {
-      if (typeof kioskId !== 'string' || !UUID_REGEX.test(kioskId.trim())) {
-        return badRequest('ID de kiosco con formato inválido')
-      }
-      const cleanKioskId = kioskId.trim()
-      const { data: kiosk, error: kioskErr } = await supabase
-        .from('pharmacy_kiosks')
-        .select('id, pharmacy_id, active')
-        .eq('id', cleanKioskId)
-        .maybeSingle()
-
-      if (kioskErr || !kiosk) {
-        return badRequest('Kiosco no registrado')
-      }
-      if (!kiosk.active) {
-        return badRequest('El kiosco no se encuentra activo')
-      }
-
-      resolvedKioskId = kiosk.id
-      if (kiosk.pharmacy_id) {
-        resolvedPharmacyId = kiosk.pharmacy_id
-      }
-    }
-
-    // 3. Validar pharmacyId si viene provisto
-    if (pharmacyId) {
-      if (typeof pharmacyId !== 'string' || !UUID_REGEX.test(pharmacyId.trim())) {
-        return badRequest('ID de farmacia con formato inválido')
-      }
-      const cleanPharmacyId = pharmacyId.trim()
-
-      if (resolvedPharmacyId && resolvedPharmacyId !== cleanPharmacyId) {
-        return badRequest('El kiosco no pertenece a la farmacia indicada')
-      }
-
-      const { data: pharmacy, error: pharmErr } = await supabase
-        .from('pharmacies')
-        .select('id, active, deleted_at')
-        .eq('id', cleanPharmacyId)
-        .maybeSingle()
-
-      if (pharmErr || !pharmacy?.active || pharmacy.deleted_at) {
-        return badRequest('Farmacia no registrada o inválida')
-      }
-      resolvedPharmacyId = pharmacy.id
-    }
+    // A plain pharmacyId URL parameter is display-only. It cannot attribute
+    // the dispatch; only the server-resolved acrylic QR above can do so.
 
     const context = await resolvePatientContext(request, locals)
     // Authenticated patients use their persisted jurisdiction and patient link.
@@ -200,8 +176,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (!origin?.active || origin.deleted_at) {
         return forbidden('La farmacia del QR no está activa. Usa el acceso de una farmacia adherida')
       }
-    } else if (resolvedKioskId) {
-      return forbidden('kiosk_country_not_configured')
     }
 
     // Referral attribution is country-scoped by the tariff config and matcher.
@@ -240,12 +214,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .maybeSingle()
     if (pricingError || !countryPricing) return serviceUnavailable('pharmacy_dispatch_pricing_not_configured')
 
-    // QR / pharmacy-originated intake must confirm capacity before creating
-    // a payable request. Generic non-QR intake retains its existing behavior.
-    const requiresQrAvailabilityPreflight = Boolean(
-      referralSourceCode || referralPartnerId || resolvedPharmacyId || resolvedKioskId,
-    )
-    if (requiresQrAvailabilityPreflight) {
+    // Identical server-side preflight for QR and direct access, before request insertion.
+    {
       const { data: capacity, error: capacityError } = await supabase.rpc('get_country_on_duty_capacity', {
         p_care_country: careCountry,
       })
@@ -288,8 +258,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       patient_phone: sanitizedPhone,
       patient_name: sanitizedName,
       tier_requested: selectedTier,
-      kiosk_id: resolvedKioskId,
+      kiosk_id: null,
       pharmacy_id: resolvedPharmacyId,
+      pharmacy_acrylic_qr_id: resolvedQrId,
       referral_partner_id: referralPartnerId,
       referral_source_code: referralSourceCode,
       symptom_summary: sanitizedSymptoms,

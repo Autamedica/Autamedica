@@ -67,6 +67,7 @@ El Día 1 se abre cuando los hallazgos están auditados, documentados, asignados
 - Día 1 permanece **OPEN / READY FOR DAY 2**; PR #921 se integró por squash en `main` (`e748dedf...`).
 - Día 2 se integró por squash en `main` mediante PR #922 (`8be8b8c6...`). La integración no sustituye evidencia E2E de Firebase/PSP/SFU.
 - Día 3 está implementado en rama `feat/jordan-day-3-fcm-concurrency-2026-11-28`; no se declara DONE hasta que los tests añadidos, replay, CI y revisión pasen sobre el HEAD definitivo y se integre.
+- Día 4 registra QR opacos por acrílico, atribución server-side y preflight QR/directo. El preflight es una fotografía de capacidad; no reserva un médico ni garantiza que la capacidad siga disponible hasta la asignación. Mantener esta limitación como bloqueo operativo hasta resolver la reserva sin alterar el esquema payment-first.
 - El token FCM almacenado no prueba que Firebase lo considere vigente ni que el dispositivo reciba el push. `accepted_by_fcm` solo representa aceptación del proveedor, no entrega al teléfono ni aceptación humana.
 - No declarar GO comercial con el cierre documental o la aceptación de un médico; siguen pendientes pagos, SFU, documento final y conciliación por país.
 
