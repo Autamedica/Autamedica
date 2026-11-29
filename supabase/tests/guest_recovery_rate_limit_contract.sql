@@ -4,6 +4,7 @@ BEGIN;
 DO $test$
 DECLARE
   v_key text := repeat('a', 64);
+  v_cross_key text := repeat('b', 64);
   v_allowed boolean;
   v_retry integer;
   v_attempts integer;
@@ -46,9 +47,32 @@ BEGIN
     RAISE EXCEPTION 'Blocked window must remain blocked under concurrent/repeated attempts';
   END IF;
 
+  -- Simulate a bucket that was blocked in the previous fixed window.
+  -- The block must survive the next window boundary instead of resetting.
+  INSERT INTO app_private.guest_recovery_rate_limits
+    (scope_hash, window_started_at, attempts, blocked_until, expires_at)
+  VALUES (
+    v_cross_key,
+    clock_timestamp() - interval '2 seconds',
+    2,
+    clock_timestamp() + interval '30 seconds',
+    clock_timestamp() + interval '1 day'
+  );
+
+  SELECT allowed,retry_after_seconds,attempts
+    INTO v_allowed,v_retry,v_attempts
+  FROM public.consume_guest_recovery_rate_limit(v_cross_key,1,1,30);
+  IF v_allowed OR v_retry < 1 THEN
+    RAISE EXCEPTION 'An active block must survive a fixed-window rollover';
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM app_private.guest_recovery_rate_limits
-    WHERE scope_hash <> v_key OR scope_hash ~ '[^0-9a-f]'
+    WHERE scope_hash !~ '^[0-9a-f]{64}END;
+$test$;
+
+ROLLBACK;
+
   ) THEN
     RAISE EXCEPTION 'Unexpected raw recovery identifier persisted';
   END IF;
