@@ -20,7 +20,7 @@ Una transición automática de \`in_call\` a \`cancelled\` no se convierte en un
 - La operación de reembolso se persiste antes de llamar al PSP.
 - Cada intento queda en \`pharmacy_dispatch_refund_attempts\`, con número y clave idempotente propia. Un timeout o estado pendiente conserva la misma clave; solo rechazo/fallo terminal documentado habilita un nuevo intento con otra clave.
 - La aceptación HTTP del POST no marca un pago como devuelto: se exige una consulta posterior al pago. \`approved\` en la tabla de reembolso representa devolución total verificada; \`pending\` representa aceptación todavía no conciliada.
-- \`partially_refunded\`, \`refunded\` y \`charged_back\` son estados distintos. Un contracargo no llama al endpoint de refund. Si el PSP ya informó devolución parcial, el servicio conserva ese estado y no repite automáticamente el mismo importe; requiere resolución administrativa del remanente.
+- `partially_refunded`, `refunded` y `charged_back` son estados distintos. Un contracargo no llama al endpoint de refund. El estado del pago no aporta por sí solo el importe disputado: para asentarlo se requiere consultar `GET /v1/chargebacks/{case_id}`, comprobar que el pago figure asociado y registrar el campo `amount`. Hasta integrar esa consulta, el código no infiere ni contabiliza el importe del contracargo. Si el PSP ya informó devolución parcial, el servicio conserva ese estado y no repite automáticamente el mismo importe; requiere resolución administrativa del remanente.
 - AR utiliza el broker MLA firmado; BR usa la cuenta MLB. No se cruzan credenciales.
 
 ## Restricciones y límites
