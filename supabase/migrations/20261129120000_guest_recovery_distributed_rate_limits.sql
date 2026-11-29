@@ -1,14 +1,14 @@
 -- Distributed abuse controls for anonymous queue recovery.
 -- Scope identifiers are HMAC-SHA256 digests; raw IP/identity/request data is never stored.
+-- One row per scope preserves an active block across fixed-window boundaries.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS app_private.guest_recovery_rate_limits (
-  scope_hash text NOT NULL CHECK (scope_hash ~ '^[0-9a-f]{64}$'),
+  scope_hash text PRIMARY KEY CHECK (scope_hash ~ '^[0-9a-f]{64}$'),
   window_started_at timestamptz NOT NULL,
   attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
   blocked_until timestamptz,
-  expires_at timestamptz NOT NULL,
-  PRIMARY KEY (scope_hash, window_started_at)
+  expires_at timestamptz NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS guest_recovery_rate_limits_expiry_idx
@@ -50,18 +50,31 @@ BEGIN
 
   INSERT INTO app_private.guest_recovery_rate_limits AS current_limit
     (scope_hash, window_started_at, attempts, expires_at)
-  VALUES (p_scope_hash, v_window_start, 1, v_window_end + make_interval(secs => v_block_seconds + 86400))
-  ON CONFLICT (scope_hash, window_started_at)
+  VALUES (p_scope_hash, v_window_start, 1,
+    v_window_end + make_interval(secs => v_block_seconds + 86400))
+  ON CONFLICT (scope_hash)
   DO UPDATE SET
-    attempts = current_limit.attempts + 1,
-    blocked_until = CASE
-      WHEN current_limit.attempts + 1 > v_max_attempts
-        THEN GREATEST(COALESCE(current_limit.blocked_until, '-infinity'::timestamptz),
-                      v_now + make_interval(secs => v_block_seconds))
-      ELSE current_limit.blocked_until
+    window_started_at = CASE
+      WHEN current_limit.window_started_at < EXCLUDED.window_started_at
+        THEN EXCLUDED.window_started_at
+      ELSE current_limit.window_started_at
     END,
-    expires_at = GREATEST(current_limit.expires_at,
-      v_window_end + make_interval(secs => v_block_seconds + 86400))
+    attempts = CASE
+      WHEN current_limit.window_started_at < EXCLUDED.window_started_at
+        THEN 1
+      ELSE current_limit.attempts + 1
+    END,
+    blocked_until = CASE
+      WHEN current_limit.blocked_until > v_now
+        THEN current_limit.blocked_until
+      WHEN (CASE
+        WHEN current_limit.window_started_at < EXCLUDED.window_started_at THEN 1
+        ELSE current_limit.attempts + 1
+      END) > v_max_attempts
+        THEN v_now + make_interval(secs => v_block_seconds)
+      ELSE NULL
+    END,
+    expires_at = GREATEST(current_limit.expires_at, EXCLUDED.expires_at)
   RETURNING current_limit.attempts, current_limit.blocked_until
     INTO v_attempts, v_blocked_until;
 
