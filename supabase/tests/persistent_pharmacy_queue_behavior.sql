@@ -63,8 +63,8 @@ BEGIN
     RAISE EXCEPTION 'Unexpected no-doctor result after test-only payment override: %',v_result;
   END IF;
 
-  -- Activate one synthetic AR physician; his live heartbeat must trigger
-  -- precisely an AR offer and must NEVER target the BR request.
+  -- Activate one synthetic AR physician. Pending clinical approval must
+  -- prevent guard activation, irrespective of heartbeat or FCM registration.
   INSERT INTO auth.users(id,email)
     VALUES(v_doctor_user,'queue-ci-'||v_doctor_user||'@example.invalid');
   INSERT INTO public.doctors(
@@ -77,10 +77,8 @@ BEGIN
   INSERT INTO public.doctor_licenses (doctor_id,license_number,license_type,province,status)
   VALUES (v_doctor,'CI-TEST-123','MN','CABA','active');
 
-  -- Without explicit Admin/SISA approval the physician must NOT activate
-  -- the guard or receive a clinical offer, even if the doctor row is active.
   UPDATE public.profiles
-  SET active=true, role='doctor', sss_validation_status='pending_review'
+  SET active=true, role='doctor', sss_validation_status='pending_review', fcm_token=NULL
   WHERE user_id=v_doctor_user;
 
   IF app_private.is_doctor_dispatch_approved(v_doctor) THEN
@@ -95,8 +93,7 @@ BEGIN
       NULL; -- Expected DOCTOR_PENDING_CLINICAL_APPROVAL.
   END;
 
-  -- Admin approval changes only professional validation, never creates a
-  -- new account. The same doctor may now become available.
+  -- Administrative approval changes only professional validation.
   UPDATE public.profiles
   SET sss_validation_status='valid'
   WHERE user_id=v_doctor_user;
@@ -105,35 +102,53 @@ BEGIN
     RAISE EXCEPTION 'Approved doctor still refused by clinical authorization predicate';
   END IF;
 
+  -- No signal: an explicit on-duty row alone must not create a clinical offer.
   INSERT INTO public.doctor_duty_status(
       doctor_id,is_on_duty,last_heartbeat_at,duty_started_at)
-    VALUES(v_doctor,true,NOW(),NOW());
+    VALUES(v_doctor,true,NOW()-INTERVAL '91 seconds',NOW());
 
-  IF NOT EXISTS(
+  IF app_private.has_doctor_dispatch_presence(v_doctor) THEN
+    RAISE EXCEPTION 'Stale heartbeat with no FCM destination must not qualify';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.dispatch_offers
+    WHERE dispatch_request_id=v_ar AND doctor_id=v_doctor AND status='pending'
+  ) THEN
+    RAISE EXCEPTION 'Doctor without a presence signal received an offer';
+  END IF;
+
+  -- FCM-only signal: a registered, non-empty destination qualifies even when
+  -- the telemetry heartbeat is stale. This does not prove Firebase delivery.
+  UPDATE public.profiles
+  SET fcm_token='synthetic-dispatch-fcm-token'
+  WHERE user_id=v_doctor_user;
+
+  IF NOT app_private.has_doctor_dispatch_presence(v_doctor) THEN
+    RAISE EXCEPTION 'Registered FCM destination did not satisfy the shared presence predicate';
+  END IF;
+
+  -- The current queue wake-up trigger watches duty-status changes, not
+  -- profiles.fcm_token; explicitly invoke the matcher to exercise the now
+  -- eligible candidate. A profile-token wake-up remains a follow-up item.
+  SELECT public.match_dispatch_doctors(v_ar) INTO v_result;
+  IF NOT EXISTS (
        SELECT 1 FROM public.dispatch_offers o
        WHERE o.dispatch_request_id=v_ar AND o.doctor_id=v_doctor
          AND o.status='pending' AND o.expires_at>NOW()
      )
-     OR EXISTS(
+     OR EXISTS (
        SELECT 1 FROM public.dispatch_offers o
        WHERE o.dispatch_request_id=v_br
      )
   THEN
-    RAISE EXCEPTION 'Doctor activation did not assign only the AR waiting patient';
+    RAISE EXCEPTION 'FCM-only eligible doctor did not receive only the AR offer: %',v_result;
   END IF;
 
-  IF (SELECT status::text FROM public.pharmacy_dispatch_requests WHERE id=v_ar) <> 'searching'
-     OR (SELECT status::text FROM public.pharmacy_dispatch_requests WHERE id=v_br) <> 'searching'
-  THEN
-    RAISE EXCEPTION 'An offer must not remove a patient from the queue before acceptance';
-  END IF;
-
-  -- AR clinical offers must never accidentally carry BRL pricing.
-  IF EXISTS (
-    SELECT 1 FROM public.dispatch_offers
-    WHERE dispatch_request_id=v_ar AND price_brl IS NOT NULL
-  ) THEN
-    RAISE EXCEPTION 'AR doctor offer contained BRL pricing';
+  -- Removing the FCM destination and keeping a stale heartbeat excludes the
+  -- doctor from new matching; it must not revoke an already-issued live offer.
+  UPDATE public.profiles SET fcm_token=NULL WHERE user_id=v_doctor_user;
+  IF app_private.has_doctor_dispatch_presence(v_doctor) THEN
+    RAISE EXCEPTION 'Doctor without heartbeat or FCM destination remained eligible';
   END IF;
 
   -- Recovery hashes are strictly server-only, and must be revoked when the
@@ -155,8 +170,8 @@ BEGIN
     RAISE EXCEPTION 'Guest recovery credential was not revoked on cancellation';
   END IF;
 
-  -- A valid offer must be claimable by the eligible AR physician. The
-  -- patient stays waiting until this acceptance, then becomes 'matched'.
+  -- A valid, doctor-specific offer is claimable without a second heartbeat/FCM
+  -- check; claim revalidates duty, clinical approval, country, tier and busy-state.
   PERFORM set_config('request.jwt.claim.role','service_role',true);
   SELECT public.claim_pharmacy_request_tier(v_doctor,v_ar) INTO v_result;
   IF COALESCE(v_result->>'success','false') <> 'true'

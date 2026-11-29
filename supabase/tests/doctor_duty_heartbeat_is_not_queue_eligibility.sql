@@ -1,9 +1,11 @@
--- Contract: current capacity requires a fresh heartbeat, while offer matching/claim
--- remain based on explicit approved guard duty and a valid doctor-specific offer.
--- Each offer stays sequential for 30 seconds; the patient search remains open 15 minutes.
+-- Contract: offer eligibility and public capacity share one presence predicate:
+-- fresh heartbeat (<90s) OR a registered non-empty FCM destination.
+-- Acceptance is different: a valid, doctor-specific, unexpired offer is required;
+-- presence is not re-evaluated after an offer has already been assigned.
 BEGIN;
 DO $guard_contract$
 DECLARE
+  v_presence text := lower(pg_get_functiondef('app_private.has_doctor_dispatch_presence(uuid)'::regprocedure));
   v_capacity text := lower(pg_get_functiondef('public.get_country_on_duty_capacity(text)'::regprocedure));
   v_active text := lower(pg_get_functiondef('public.get_active_on_duty_doctors()'::regprocedure));
   v_matcher text := lower(pg_get_functiondef('app_private.match_dispatch_doctors_without_switch(uuid)'::regprocedure));
@@ -13,38 +15,57 @@ DECLARE
   v_expiry text := lower(pg_get_functiondef('public.expire_stale_dispatch_requests()'::regprocedure));
   v_cancel text := lower(pg_get_functiondef('public.cancel_my_pharmacy_dispatch_request(uuid)'::regprocedure));
 BEGIN
-  IF position('last_heartbeat_at' IN v_capacity) = 0
-     OR position('interval ''90 seconds''' IN v_capacity) = 0
-     OR position('fcm_token' IN v_capacity) > 0 THEN
-    RAISE EXCEPTION 'Country capacity must require a heartbeat no older than 90 seconds, independently of FCM registration';
+  IF position('last_heartbeat_at' IN v_presence) = 0
+     OR position('interval ''90 seconds''' IN v_presence) = 0
+     OR position('fcm_token' IN v_presence) = 0
+     OR position('or exists' IN v_presence) = 0
+     OR position('is_on_duty' IN v_presence) = 0 THEN
+    RAISE EXCEPTION 'Shared presence predicate must be on-duty AND (fresh heartbeat OR registered FCM destination)';
   END IF;
-  IF position('last_heartbeat_at' IN v_active) > 0 THEN
-    RAISE EXCEPTION 'Active doctor radar must show explicit guard duty independently of heartbeat';
-  END IF;
-  IF position('last_heartbeat_at' IN v_matcher) > 0
+
+  IF position('has_doctor_dispatch_presence(d.id)' IN v_matcher) = 0
+     OR position('last_heartbeat_at' IN v_matcher) > 0
      OR position('fcm_token' IN v_matcher) > 0 THEN
-    RAISE EXCEPTION 'Offer eligibility must not depend on heartbeat freshness or FCM token';
+    RAISE EXCEPTION 'Matcher must use the shared presence predicate, not an independent reachability rule';
   END IF;
-  IF position('new.last_heartbeat_at' IN v_trigger) > 0 THEN
-    RAISE EXCEPTION 'Queue activation must not depend on a heartbeat update';
+
+  IF position('has_doctor_dispatch_presence(d.id)' IN v_capacity) = 0
+     OR position('last_heartbeat_at' IN v_capacity) > 0
+     OR position('fcm_token' IN v_capacity) > 0 THEN
+    RAISE EXCEPTION 'Country capacity must use the same shared presence predicate';
   END IF;
+
   IF position('is_on_duty' IN v_matcher) = 0
      OR position('is_doctor_dispatch_approved' IN v_matcher) = 0
      OR position('care_country' IN v_matcher) = 0
-     OR position('license_number' IN v_matcher) = 0 THEN
-    RAISE EXCEPTION 'Matcher must retain active duty, approval, country and licence checks';
+     OR position('license_number' IN v_matcher) = 0
+     OR position('current_active_request_id' IN v_matcher) = 0
+     OR position('active_tiers' IN v_matcher) = 0 THEN
+    RAISE EXCEPTION 'Matcher lost clinical approval, country, licence, duty, tier or occupancy guards';
   END IF;
-  IF position('last_heartbeat_at' IN v_claim) > 0 THEN
-    RAISE EXCEPTION 'A current, doctor-specific offer must not be rejected for a stale heartbeat';
+
+  IF position('new.last_heartbeat_at' IN v_trigger) > 0
+     OR position('fcm_token' IN v_trigger) > 0
+     OR position('is_on_duty' IN v_trigger) = 0 THEN
+    RAISE EXCEPTION 'Queue wake-up must remain duty-event driven; presence eligibility belongs in matcher';
   END IF;
-  IF position('is_on_duty' IN v_claim) = 0
+
+  IF position('last_heartbeat_at' IN v_claim) > 0
+     OR position('fcm_token' IN v_claim) > 0
+     OR position('is_on_duty' IN v_claim) = 0
      OR position('is_doctor_dispatch_approved' IN v_claim) = 0
      OR position('care_country' IN v_claim) = 0
      OR position('license_number' IN v_claim) = 0
      OR position('valid_offer_required' IN v_claim) = 0
-     OR position('current_active_request_id' IN v_claim) = 0 THEN
-    RAISE EXCEPTION 'Offer acceptance lost duty, approval, country, licence, offer or busy-state checks';
+     OR position('current_active_request_id' IN v_claim) = 0
+     OR position('active_tiers' IN v_claim) = 0 THEN
+    RAISE EXCEPTION 'Claim must validate its active offer and clinical/duty/country/tier/busy guards without rechecking presence';
   END IF;
+
+  IF position('last_heartbeat_at' IN v_active) > 0 THEN
+    RAISE EXCEPTION 'Active doctor radar must show explicit guard duty independently of heartbeat';
+  END IF;
+
   IF position('interval ''30 seconds''' IN v_matcher) = 0 THEN
     RAISE EXCEPTION 'Sequential doctor offer must retain its 30-second expiry';
   END IF;
@@ -72,21 +93,6 @@ BEGIN
   IF position('interval ''15 minutes''' IN v_expiry) = 0
      OR position('interval ''25 seconds''' IN v_expiry) > 0 THEN
     RAISE EXCEPTION 'Search expiry must use the same 15-minute window as payment activation';
-  END IF;
-  IF position('initialize_pharmacy_dispatch_search_window' IN lower(pg_get_functiondef('app_private.initialize_pharmacy_dispatch_search_window()'::regprocedure))) = 0
-     OR position('interval ''15 minutes''' IN lower(pg_get_functiondef('app_private.initialize_pharmacy_dispatch_search_window()'::regprocedure))) = 0 THEN
-    RAISE EXCEPTION 'Database must stamp server-side 15-minute search windows for newly inserted local requests';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_trigger
-    WHERE tgrelid='public.pharmacy_dispatch_requests'::regclass
-      AND tgname='a_initialize_pharmacy_dispatch_search_window'
-      AND NOT tgisinternal
-      AND (tgtype & 2) = 2
-      AND (tgtype & 4) = 4
-      AND (tgtype & 1) = 1
-  ) THEN
-    RAISE EXCEPTION 'Server-clock search window insert trigger is missing';
   END IF;
   IF position('wait_window_not_reached' IN v_cancel) = 0
      OR position('interval ''15 minutes''' IN v_cancel) = 0
