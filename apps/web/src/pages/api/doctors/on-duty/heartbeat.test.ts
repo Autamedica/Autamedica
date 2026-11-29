@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   admin: vi.fn(),
   resolveDoctor: vi.fn(),
+  dutyRead: vi.fn(),
 }))
 
 vi.mock('@autamedica/shared', () => ({
@@ -39,7 +40,14 @@ function makeContext(): Parameters<typeof POST>[0] {
 describe('POST /api/doctors/on-duty/heartbeat', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.admin.mockReturnValue({})
+    mocks.admin.mockReturnValue({
+      from: vi.fn(() => ({
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({ maybeSingle: mocks.dutyRead })),
+        })),
+      })),
+    })
+    mocks.dutyRead.mockResolvedValue({ data: { is_on_duty: true }, error: null })
     mocks.resolveDoctor.mockResolvedValue({ id: 'doctor-row-id' })
   })
 
@@ -56,6 +64,18 @@ describe('POST /api/doctors/on-duty/heartbeat', () => {
       data: { timestamp: '2026-11-29T10:00:00.000Z', refreshed: true },
     })
     expect(mocks.rpc).toHaveBeenCalledWith('doctor_heartbeat', { p_doctor_id: 'doctor-row-id' })
+  })
+
+  it('does not call the heartbeat RPC for a doctor whose canonical guard is off', async () => {
+    mocks.dutyRead.mockResolvedValue({ data: { is_on_duty: false }, error: null })
+
+    const response = await POST(makeContext())
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      success: true,
+      data: { refreshed: false },
+    })
+    expect(mocks.rpc).not.toHaveBeenCalled()
   })
 
   it('treats a physician who is not on duty as a safe no-op, not a refreshed heartbeat', async () => {
