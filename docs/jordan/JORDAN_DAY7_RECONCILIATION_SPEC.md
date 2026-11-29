@@ -30,6 +30,7 @@ La migración crea tres registros append-only, con RLS habilitado y acceso de es
 1. `jordan_reconciliation_batches`: manifiesto de extracto, país, rail, cuenta, período, actor y SHA-256 del archivo fuente.
 2. `jordan_reconciliation_movements`: movimientos externos inmutables, IDs del proveedor, importe, moneda, dirección, fecha y evidencia.
 3. `jordan_reconciliation_allocations`: vínculo inmutable entre movimiento externo y entidad local (cobro, comisión, honorario o devolución).
+4. `jordan_reconciliation_source_verifications`: atestaciones inmutables de autenticidad de fuente; solo el RPC server-side `verify_jordan_reconciliation_batch_source` puede registrarlas, exige `platform_admin` y método coherente con el tipo de extracto.
 
 La API de administración admite:
 - `create_batch`: registrar el manifiesto y huella SHA-256 del extracto.
@@ -37,7 +38,7 @@ La API de administración admite:
 - `allocate`: asignar un movimiento a una entidad local luego de validar país, moneda, identidad y elegibilidad.
 - `GET`: consultar la vista de estado derivado.
 
-Los RPC validan rol administrativo, las tablas son append-only y no tienen permisos para `anon` ni `authenticated`. El endpoint no recibe credenciales del proveedor ni dispara transferencias.
+Los RPC de ingesta validan rol administrativo; el RPC de verificación de fuente exige `platform_admin` y no está expuesto por el endpoint público de administración. Las tablas y atestaciones son append-only y no tienen permisos para `anon` ni `authenticated`. El endpoint no recibe credenciales del proveedor ni dispara transferencias.
 
 ## 4. Reglas de correlación implementadas
 
@@ -66,9 +67,9 @@ Una referencia de transferencia declarada por un administrador permanece pendien
 
 El motor y el endpoint están en la rama, pero no se puede afirmar conciliación real sin las fuentes originales. Quedan bloqueantes:
 
-1. Obtener extractos reales MLA, MLB y bancarios de prueba, sin exponer credenciales en el portal.
+1. Obtener extractos reales MLA, MLB y bancarios de prueba, sin exponer credenciales en el portal, y conectar un adaptador confiable que pueda autenticar la fuente y llamar al RPC de verificación.
 2. Confirmar titulares/cuentas bancarias de origen y destino, y sus formatos/API.
-3. Implementar o configurar parsers específicos de cada extracto y adjuntar el archivo original con su SHA-256 verificable.
+3. Implementar o configurar parsers específicos de cada extracto y conservar el archivo original en almacenamiento privado con su SHA-256 verificable; hoy el manifiesto guarda el hash y referencia, pero no almacena el archivo binario.
 4. Ejecutar matching E2E de cobros, fees, liquidaciones PSP, comisiones y honorarios con IDs reales de sandbox.
 5. Integrar las entidades de refund/reversal emitidas por Día 6. El motor actual reconoce refund/chargeback total contra el pago original; los refunds parciales requieren el identificador e importe local que debe producir Día 6.
 6. Definir responsable de importación, resolución de observaciones, aprobación de cierre y periodicidad contable.
