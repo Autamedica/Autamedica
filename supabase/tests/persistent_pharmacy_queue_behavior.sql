@@ -40,6 +40,12 @@ BEGIN
       'AR','ci-queue-ar-next-'||gen_random_uuid()::text,'searching')
   RETURNING id INTO v_ar_next;
 
+  -- now() is transaction-stable; separate fixture ages so oldest-request
+  -- assertions do not depend on random UUID tie-breaking.
+  UPDATE public.pharmacy_dispatch_requests SET created_at=now()-interval '3 minutes' WHERE id=v_ar;
+  UPDATE public.pharmacy_dispatch_requests SET created_at=now()-interval '2 minutes' WHERE id=v_br;
+  UPDATE public.pharmacy_dispatch_requests SET created_at=now()-interval '1 minute' WHERE id=v_ar_next;
+
   IF (SELECT status::text FROM public.pharmacy_dispatch_requests WHERE id=v_ar) <> 'searching'
      OR (SELECT status::text FROM public.pharmacy_dispatch_requests WHERE id=v_br) <> 'searching'
      OR EXISTS (SELECT 1 FROM public.pharmacy_dispatch_requests
