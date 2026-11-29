@@ -92,6 +92,15 @@ async function getVerifiedPayment(
   if (request.care_country !== 'BR') throw new Error('pharmacy_refund_country_unsupported')
   const token = getAccessToken(env)
   if (!token) throw new Error('mercadopago_access_not_configured')
+  const accountResponse = await fetch('https://api.mercadopago.com/users/me', {
+    headers: { Authorization: 'Bearer ' + token },
+    signal: AbortSignal.timeout(10000),
+  })
+  if (!accountResponse.ok) throw new Error('brazil_mercadopago_account_lookup_unavailable')
+  const account = await accountResponse.json() as { country_id?: string; site_id?: string }
+  if (account.country_id !== 'BR' || account.site_id !== 'MLB') {
+    throw new Error('brazil_mercadopago_token_wrong_account')
+  }
   const response = await fetch(
     'https://api.mercadopago.com/v1/payments/' + encodeURIComponent(local.provider_payment_id ?? ''),
     { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(12000) },
@@ -209,6 +218,9 @@ export async function refundPharmacyDispatchPayment(
 
   const providerPayment = await getVerifiedPayment(dispatch, local, env)
   validateProviderPayment(providerPayment, local, dispatch)
+  if (!['approved', 'refunded', 'charged_back'].includes(providerPayment.status)) {
+    throw new Error('pharmacy_refund_provider_payment_not_approved')
+  }
   const alreadyRefundedMinor = Math.round((providerPayment.transaction_amount_refunded ?? 0) * 100)
   const remainingMinor = Math.max(0, local.amount_minor - alreadyRefundedMinor)
   if (providerPayment.status === 'refunded' || providerPayment.status === 'charged_back'
