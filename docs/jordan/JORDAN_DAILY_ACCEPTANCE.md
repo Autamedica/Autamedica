@@ -94,6 +94,6 @@ Conciliar por separado cobros confirmados al paciente, comisiones de socio/farma
 
 **Dependencias:** Día 5 aporta libro/eventos/comisiones/honorarios; Día 6 aporta refunds/reversos/chargebacks/idempotencia; Día 7 cruza esos registros con los extractos y los movimientos reales.
 
-**Faltantes de especificación antes de implementar:** proveedores y formatos de extractos AR/BR; claves de correlación externa por país; tratamiento de diferencias, pagos parciales, demoras y movimientos huérfanos; estados formales; responsables y autorizadores; pruebas independientes por país.
+**Motor implementado en rama:** manifiestos SHA-256, movimientos externos append-only, asignaciones locales y vista derivada `pending/observed/reconciled/settled`, con API admin y contratos de seguridad. **Pendiente para cierre operativo:** extractos reales MLA/MLB y bancarios, cuentas origen/destino, parsers específicos, datos de refund parcial emitidos por Día 6, responsables y pruebas independientes AR/BR.
 
-**Cierre:** cada cobro debe coincidir con PSP; comisión y honorario con elegibilidad y pago real; refunds/chargebacks con movimiento original y reversos; fondos pendientes separados de liquidados. Argentina y Brasil se procesan en circuitos independientes. El GO comercial permanece NO-GO hasta acreditar conciliación de ambos países.
+**Cierre:** el motor técnico permite registrar y asignar evidencia; el cierre financiero operativo exige importar extractos reales y conciliar cada país por separado. Refunds/chargebacks parciales siguen dependiendo de las entidades e importes del Día 6. El GO comercial permanece NO-GO hasta acreditar conciliación AR y BR.
