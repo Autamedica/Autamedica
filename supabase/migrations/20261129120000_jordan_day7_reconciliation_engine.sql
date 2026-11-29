@@ -82,6 +82,23 @@ CREATE TABLE IF NOT EXISTS public.jordan_reconciliation_allocations (
 CREATE INDEX IF NOT EXISTS idx_jordan_reconciliation_allocations_entity
   ON public.jordan_reconciliation_allocations(local_entity_type, local_entity_id);
 
+CREATE TABLE IF NOT EXISTS public.jordan_reconciliation_source_verifications (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  batch_id uuid NOT NULL REFERENCES public.jordan_reconciliation_batches(id) ON DELETE RESTRICT,
+  verification_method text NOT NULL CHECK (verification_method IN (
+    'provider_api_readback','signed_provider_statement',
+    'bank_api_readback','signed_bank_statement'
+  )),
+  verification_reference text NOT NULL CHECK (length(btrim(verification_reference)) BETWEEN 4 AND 300),
+  verified_by uuid NOT NULL REFERENCES public.profiles(user_id) ON DELETE RESTRICT,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (batch_id, verification_method, verification_reference)
+);
+ALTER TABLE public.jordan_reconciliation_source_verifications ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.jordan_reconciliation_source_verifications FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT ON TABLE public.jordan_reconciliation_source_verifications TO service_role;
+
+
 ALTER TABLE public.jordan_reconciliation_batches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.jordan_reconciliation_movements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.jordan_reconciliation_allocations ENABLE ROW LEVEL SECURITY;
@@ -232,6 +249,53 @@ BEGIN
     RETURN jsonb_build_object('success', true, 'idempotent', true, 'movement_id', v_existing.id);
   END IF;
   RETURN jsonb_build_object('success', true, 'idempotent', false, 'movement_id', v_id);
+END;
+$function$;
+
+
+CREATE OR REPLACE FUNCTION public.verify_jordan_reconciliation_batch_source(
+  p_batch_id uuid,
+  p_verification_method text,
+  p_verification_reference text,
+  p_verified_by uuid
+) RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public','pg_temp'
+AS $function$
+DECLARE v_batch public.jordan_reconciliation_batches%ROWTYPE; v_id uuid;
+BEGIN
+  IF p_verified_by IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE user_id = p_verified_by AND active IS TRUE AND role = 'platform_admin'
+  ) THEN
+    RAISE EXCEPTION 'active_platform_admin_required_for_source_verification' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_batch FROM public.jordan_reconciliation_batches WHERE id = p_batch_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'reconciliation_batch_not_found' USING ERRCODE = '22023'; END IF;
+  IF (v_batch.source_kind = 'provider_statement'
+      AND p_verification_method NOT IN ('provider_api_readback','signed_provider_statement'))
+     OR (v_batch.source_kind = 'bank_statement'
+      AND p_verification_method NOT IN ('bank_api_readback','signed_bank_statement')) THEN
+    RAISE EXCEPTION 'verification_method_does_not_match_source_kind' USING ERRCODE = '22023';
+  END IF;
+  IF p_verification_reference IS NULL OR length(btrim(p_verification_reference)) NOT BETWEEN 4 AND 300 THEN
+    RAISE EXCEPTION 'source_verification_reference_required' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.jordan_reconciliation_source_verifications (
+    batch_id, verification_method, verification_reference, verified_by
+  ) VALUES (
+    p_batch_id, p_verification_method, btrim(p_verification_reference), p_verified_by
+  )
+  ON CONFLICT (batch_id, verification_method, verification_reference) DO NOTHING
+  RETURNING id INTO v_id;
+  IF v_id IS NULL THEN
+    SELECT id INTO v_id FROM public.jordan_reconciliation_source_verifications
+    WHERE batch_id = p_batch_id AND verification_method = p_verification_method
+      AND verification_reference = btrim(p_verification_reference);
+    RETURN jsonb_build_object('success', true, 'idempotent', true, 'verification_id', v_id);
+  END IF;
+  RETURN jsonb_build_object('success', true, 'idempotent', false, 'verification_id', v_id);
 END;
 $function$;
 
@@ -456,18 +520,25 @@ SELECT
     WHEN mt.allocated_amount_minor > m.amount_minor THEN 'observed'
     WHEN e.allocated_amount_minor IS DISTINCT FROM e.expected_amount_minor THEN 'pending'
     WHEN e.all_allocations_verified IS NOT TRUE THEN 'observed'
+    WHEN source_verification.id IS NULL THEN 'pending'
     WHEN b.source_kind = 'bank_statement'
+      AND source_verification.verification_method IN ('bank_api_readback','signed_bank_statement')
       AND m.direction = 'out'
       AND m.movement_type = 'bank_transfer'
       AND mt.allocated_amount_minor = m.amount_minor
       AND mt.all_allocations_verified IS TRUE THEN 'settled'
-    ELSE 'reconciled'
+    WHEN b.source_kind = 'provider_statement'
+      AND source_verification.verification_method IN ('provider_api_readback','signed_provider_statement')
+      THEN 'reconciled'
+    ELSE 'pending'
   END AS reconciliation_status,
   b.source_kind,
   b.provider_code,
   b.provider_site,
   b.account_reference,
   b.source_sha256,
+  (source_verification.id IS NOT NULL) AS source_verified,
+  source_verification.verification_method,
   m.external_movement_id,
   m.external_payment_id,
   m.external_reference,
@@ -480,10 +551,22 @@ FROM public.jordan_reconciliation_allocations a
 JOIN public.jordan_reconciliation_movements m ON m.id = a.movement_id
 JOIN public.jordan_reconciliation_batches b ON b.id = m.batch_id
 JOIN entity_totals e ON e.local_entity_type = a.local_entity_type AND e.local_entity_id = a.local_entity_id
-JOIN movement_totals mt ON mt.movement_id = a.movement_id;
+JOIN movement_totals mt ON mt.movement_id = a.movement_id
+LEFT JOIN LATERAL (
+  SELECT sv.id, sv.verification_method
+  FROM public.jordan_reconciliation_source_verifications sv
+  WHERE sv.batch_id = b.id
+  ORDER BY sv.created_at DESC
+  LIMIT 1
+) source_verification ON true;
 
 REVOKE ALL ON public.jordan_reconciliation_status FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.jordan_reconciliation_status TO service_role;
+
+REVOKE ALL ON FUNCTION public.verify_jordan_reconciliation_batch_source(uuid,text,text,uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_jordan_reconciliation_batch_source(uuid,text,text,uuid)
+  TO service_role;
 
 REVOKE ALL ON FUNCTION public.create_jordan_reconciliation_batch(
   text,text,text,text,text,text,text,uuid,text,timestamptz,timestamptz,text,jsonb
@@ -510,6 +593,8 @@ COMMENT ON TABLE public.jordan_reconciliation_movements IS
   'Immutable external provider/bank movements; no local status or manually typed transfer reference is settlement evidence.';
 COMMENT ON TABLE public.jordan_reconciliation_allocations IS
   'Immutable links between external movements and local Jordan payments, commissions, doctor fees or refunds. Partial and grouped transfers remain traceable.';
+COMMENT ON TABLE public.jordan_reconciliation_source_verifications IS
+  'Privileged source-authentication attestations. Admin CSV ingestion alone is not trusted evidence; a platform-admin-controlled provider/bank adapter must verify the source before reconciliation or settlement.';
 COMMENT ON VIEW public.jordan_reconciliation_status IS
   'Derived statuses: pending, observed, reconciled or settled. Settled requires a bank-statement outgoing transfer whose complete amount is allocated to eligible local liabilities.';
 
