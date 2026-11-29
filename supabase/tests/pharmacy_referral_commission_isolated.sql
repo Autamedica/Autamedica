@@ -18,6 +18,7 @@ DECLARE
   dispatch_ar uuid := '00000000-0000-4000-8000-00000000b105';
   dispatch_ar_repeat uuid := '00000000-0000-4000-8000-00000000b106';
   dispatch_ar_direct uuid := '00000000-0000-4000-8000-00000000b107';
+  dispatch_manual uuid := '00000000-0000-4000-8000-00000000b108';
   payment_first uuid := '00000000-0000-4000-8000-00000000b201';
   payment_phone_repeat uuid := '00000000-0000-4000-8000-00000000b202';
   payment_cpf_repeat uuid := '00000000-0000-4000-8000-00000000b203';
@@ -25,6 +26,7 @@ DECLARE
   payment_ar uuid := '00000000-0000-4000-8000-00000000b205';
   payment_ar_repeat uuid := '00000000-0000-4000-8000-00000000b206';
   payment_ar_direct uuid := '00000000-0000-4000-8000-00000000b207';
+  payment_manual uuid := '00000000-0000-4000-8000-00000000b208';
   err text;
 BEGIN
   SELECT id INTO STRICT partner FROM public.commercial_referral_partners
@@ -46,11 +48,15 @@ BEGIN
     (dispatch_cpf_repeat, '+55 (11) 2222-2222','123.456.789-09','SYNTHETIC ONLY','general',
      'cf-room-referral-test-cpf-repeat','searching','BR',partner),
     (dispatch_direct, '+55 (11) 3333-3333','32165498700','SYNTHETIC ONLY','general',
-     'cf-room-referral-test-direct','searching','BR',NULL);
+     'cf-room-referral-test-direct','searching','BR',NULL),
+    (dispatch_manual, '+55 (11) 4444-4444','98765432100','SYNTHETIC AUDITED MANUAL','general',
+     'cf-room-referral-test-manual','searching','BR',partner);
 
   INSERT INTO public.pharmacy_dispatch_payments
     (id,dispatch_request_id,amount_minor,currency,status)
-  VALUES (payment_first,dispatch_first,7900,'BRL','initializing');
+  VALUES
+    (payment_first,dispatch_first,7900,'BRL','initializing'),
+    (payment_manual,dispatch_manual,7900,'BRL','initializing');
 
   IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_first)
   THEN RAISE EXCEPTION 'unpaid pharmacy request created commission'; END IF;
@@ -92,7 +98,8 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_direct)
   THEN RAISE EXCEPTION 'unattributed consultation was credited to Jordan'; END IF;
 
-  -- A fully audited manual override may replace a previous provider payment ID.
+  -- An audited manual override is set while payment is initializing;
+  -- replacing the PSP identity after approval remains forbidden.
   UPDATE public.pharmacy_dispatch_payments SET
     provider_payment_id='MANUAL_OVERRIDE_00000000-0000-4000-8000-00000000a001',
     metadata=jsonb_build_object(
@@ -101,12 +108,18 @@ BEGIN
       'manual_override_reason','Synthetic payment approval fallback',
       'manual_override_evidence_reference','CI-MANUAL-OVERRIDE-01'
     )
-  WHERE id=payment_first;
+  WHERE id=payment_manual;
+  UPDATE public.pharmacy_dispatch_payments SET status='approved',paid_at=now()
+  WHERE id=payment_manual;
   IF NOT EXISTS (
     SELECT 1 FROM public.pharmacy_dispatch_payments
-    WHERE id=payment_first AND provider_payment_id LIKE 'MANUAL_OVERRIDE_%'
+    WHERE id=payment_manual AND provider_payment_id LIKE 'MANUAL_OVERRIDE_%'
       AND metadata->>'manual_override_by' IS NOT NULL
-  ) THEN RAISE EXCEPTION 'audited MANUAL_OVERRIDE payment identity was rejected'; END IF;
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.commercial_referral_commissions
+    WHERE dispatch_request_id=dispatch_manual AND amount_minor=1000
+      AND currency='BRL' AND status='eligible'
+  ) THEN RAISE EXCEPTION 'audited MANUAL_OVERRIDE was not accepted before approval'; END IF;
 
   -- A repeated webhook cannot duplicate the first commission.
   UPDATE public.pharmacy_dispatch_payments SET status='approved' WHERE id=payment_first;
