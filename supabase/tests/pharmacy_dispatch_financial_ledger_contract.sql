@@ -10,8 +10,11 @@ BEGIN
      OR app_private.normalize_pharmacy_dispatch_phone('AR','+54 11 5555-9999') <> '1155559999' THEN
     RAISE EXCEPTION 'Country-aware phone normalization contract failed';
   END IF;
-  IF app_private.normalize_pharmacy_dispatch_document('20-12345678-9') <> '20123456789' THEN
-    RAISE EXCEPTION 'Document normalization contract failed';
+  IF app_private.normalize_pharmacy_dispatch_document('BR','529.982.247-25') <> '52998224725'
+     OR app_private.normalize_pharmacy_dispatch_document('BR','1234567890') IS NOT NULL
+     OR app_private.normalize_pharmacy_dispatch_document('AR','20-12345678-9') <> '2012345678'
+     OR app_private.normalize_pharmacy_dispatch_document('AR','12345678901') IS NOT NULL THEN
+    RAISE EXCEPTION 'Country-specific CPF/DNI normalization contract failed';
   END IF;
 
   IF position('v_phone is null or v_document is null' IN v_commission)=0
