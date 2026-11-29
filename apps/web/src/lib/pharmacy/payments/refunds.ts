@@ -181,7 +181,7 @@ export async function refundPharmacyDispatchPayment(
 
   const { data: request, error: requestError } = await admin
     .from('pharmacy_dispatch_requests')
-    .select('id,care_country,status')
+    .select('id,care_country,status,assigned_doctor_id,call_id,call_started_at')
     .eq('id', input.requestId)
     .maybeSingle()
   if (requestError) throw requestError
