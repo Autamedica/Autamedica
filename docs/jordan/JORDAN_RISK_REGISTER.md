@@ -45,3 +45,39 @@
 ## Decisión
 
 **DÍA 1 = OPEN / READY FOR DAY 2.** La línea base, la QA alternativa de CI, el inventario, la matriz, los riesgos y el DRI están documentados. Los riesgos JR-001 a JR-021 no se borran: se mantienen asignados a días y condiciones de salida. **Día 1 no se declara DONE y el lanzamiento comercial sigue NO-GO** hasta cumplir E2E y conciliación de AR y BR.
+
+---
+
+## Actualización de estado — 2026-11-29
+
+La tabla anterior conserva la evidencia histórica del corte 2026-11-28. Esta actualización no borra riesgos: distingue correcciones implementadas en PR/ramas, controles integrados en `main` y pruebas externas que siguen pendientes.
+
+| Riesgo | Estado actualizado | Evidencia / límite que permanece |
+|---|---|---|
+| JR-001 — switches productivos encendidos | **ABIERTO / CRÍTICO** | La lectura de solo lectura confirma los cuatro switches globales en `true`. No se cambiaron. Configuración habilitada no equivale a GO comercial. |
+| JR-002 — staging divergente | **ABIERTO** | La alternativa confiable para replay es CI local descartable; no se autoriza E2E de proveedor sobre staging divergente. |
+| JR-003 — matcher/capacidad | **CÓDIGO INTEGRADO / PRODUCCIÓN PENDIENTE** | D2 está integrado en main. La migración `20261128170000` no aparecía aplicada en producción en el último control; helper productivo ausente y capacidad AR/BR = 0. |
+| JR-004 — preflight directo | **INTEGRADO EN MAIN** | PR #934 está integrado en `main` con CI completo, Lighthouse, E2E crítico y Migration Replay PASS. El preflight se ejecuta antes de solicitud/checkout tanto en QR como en acceso directo. Sigue siendo fotografía de capacidad, no reserva. |
+| JR-007 — rate limit de recuperación | **IMPLEMENTADO EN RAMA D8 / REPLAY PENDIENTE DE HEAD ACTUAL** | PR #937 agrega limitación distribuida por IP, identidad, solicitud y token; digests HMAC, no PII en la tabla. La identidad incluye país + documento + teléfono. PR Validation/Governance PASS; el replay anterior pertenece a un HEAD/base ya reemplazado por la cadena corregida. Pendiente nuevo replay, CI y validar frontera Cloudflare/IP y abuso real. |
+| JR-008 / JR-009 — reembolsos AR/BR | **IMPLEMENTADOS EN RAMA D6 / REPLAY PENDIENTE DE HEAD ACTUAL** | PR #936 agrega refund en broker AR/MLA y refund BR/MLB directo, con idempotencia y readback del pago proveedor. La validación del HEAD anterior estuvo contaminada por la migración D5 defectuosa y debe repetirse sobre la cadena corregida. No se ejecutaron refunds TEST/real ni se acredita readback externo. |
+| JR-013 — primera adquisición compuesta | **IMPLEMENTADO EN RAMA D5 / REPLAY PASS** | PR #935 introduce país + CPF/DNI + teléfono normalizados como clave. Se retiró un bloque SQL duplicado de la migración y se corrigió el test negativo para verificar SQLSTATE 23514 y que el pago permanezca `pending`; Migration Replay PASS sobre el HEAD actual. No es KYC ni verificación certificada de identidad. Aún no integrado/desplegado en producción. |
+| JR-017 — reversión contable | **PARCIAL / GATE FINANCIERO** | D5/D6 agregan ledger y conciliación con PSP antes de cerrar reembolso; refund/chargeback se separan. No tratar un estado local aislado como comprobante de dinero devuelto ni liquidado. La validación bancaria sigue asignada a D7. |
+| JR-019 — QR por acrílico | **INTEGRADO EN MAIN** | PR #934 registra QR opaco, individual y revocable; atribución resuelta server-side. E2E crítico y Migration Replay PASS; preflight no reserva capacidad. |
+| JR-020 — FCM real | **CÓDIGO D3 INTEGRADO / PRUEBA EXTERNA PENDIENTE** | PR #924 está integrado. Deno/SQL/concurrencia local y CI PASS. No hay evidencia de recepción real en dispositivo Firebase QA; `accepted_by_fcm` no significa entrega. |
+| JR-021 — concurrencia | **PRUEBAS LOCALES PASS / E2E PRODUCTIVO PENDIENTE** | D3 incorpora exclusión única y prueba con dos sesiones PostgreSQL independientes en base local descartable. No se extrapola a disponibilidad clínica/productiva sin despliegue y E2E. |
+| JR-022 — conciliación de fuente y beneficiario | **IMPLEMENTADO EN RAMA D7; CIERRE BLOQUEADO** | PR #938 exige atestación por cada lote que financia una obligación y coincidencia del beneficiario médico con Pix/CBU/alias registrado. La comisión Jordan queda `observed` porque `commercial_referral_partners` no contiene destino de pago verificable. Sin extractos reales AR/BR no hay liquidación operativa. |
+| JR-023 — E2E clínico integral | **ABIERTO / CRÍTICO** | No hay evidencia conjunta de pago PSP TEST, FCM recibido, claim, SFU, documento final Farmalink/CUIR AR o Memed/ICP-Brasil BR y conciliación. GO comercial sigue NO-GO. |
+
+### Estado de absorción de PR
+
+- #924 Día 3: integrado en `main`.
+- #918 Simulador de Operaciones Clínicas: integrado en `main`; es infraestructura de pruebas, no prueba E2E productiva.
+- #934 Día 4: integrado en `main`.
+- #935 D5, #936 D6, #938 D7 y #937 D8: reconstruidos en secuencia lineal. D5 ya pasa Migration Replay; D6–D8 deben revalidar tras el arreglo de D5 antes de integrarse en orden.
+- #939 SEO AR/BR: ajuste editorial/regulatorio en curso; no demuestra integración de receta ni firma en producción.
+- #940 Investor Workspace: reconstruido sin migraciones duplicadas; independiente del plan Jordan y pendiente de CI completo.
+- Los PR originales duplicados o incompatibles (#926, #927, #928, #929 y #931) fueron cerrados al reemplazarlos por ramas limpias. #930 y #808 quedaron cerrados con bloqueos técnicos documentados. #810 fue reconstruido como #940 sin arrastrar su PR padre #809 ni migraciones duplicadas.
+
+### Decisión vigente
+
+**Lanzamiento comercial = NO-GO.** No se deben cambiar switches para simular una habilitación. No aplicar migraciones remotas, emitir cobros/refunds ni crear liquidaciones hasta tener autorización y evidencia E2E/financiera por país. No modificar Farmalink/CUIR, Memed/ICP-Brasil, firmas ni Android/versionCode durante esta absorción.

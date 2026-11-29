@@ -401,6 +401,7 @@ export function PharmacyExpressConsultation({
       }>('/api/pharmacy/dispatch/recover-queue', {
         method: 'POST',
         body: {
+          careCountry: formData.careCountry,
           document: recoveryDocument.replace(/\D/g, ''),
           phone: recoveryPhone.replace(/\D/g, ''),
         },
@@ -821,7 +822,7 @@ export function PharmacyExpressConsultation({
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={submitting || (requiresAvailabilityPreflight && Boolean(formData.careCountry) && (!availabilityChecked || onDutyDoctorCount === null || onDutyDoctorCount < 1))}
+                  disabled={submitting || (requiresAvailabilityPreflight && (!availabilityChecked || onDutyDoctorCount === null || onDutyDoctorCount < 1))}
                   className="min-h-12 w-full py-3.5 px-4 rounded-xl font-semibold text-sm text-white bg-[#0EA5E9] hover:bg-[#0284C7] active:scale-[0.99] transition shadow-md shadow-sky-200 flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {submitting ? (

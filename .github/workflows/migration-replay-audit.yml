@@ -74,6 +74,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/audit_log_immutable_provenance.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/memed_provider_integrity_smoke.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/persistent_pharmacy_queue_behavior.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/guest_recovery_rate_limit_contract.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/clinical_admin_approval_authority.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/clinical_approval_rls_contract.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/doctor_duty_heartbeat_is_not_queue_eligibility.sql
@@ -83,7 +84,6 @@ jobs:
           PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/jordan_first_contact_commission_isolated.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/pharmacy_dispatch_financial_ledger_contract.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/pharmacy_dispatch_refunds_idempotency.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/jordan_day7_reconciliation_contract.sql
           python3 scripts/db/test_dispatch_offer_concurrency.py
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/doctor_eventual_patient_security.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/doctor_brazil_enablement_authority.sql

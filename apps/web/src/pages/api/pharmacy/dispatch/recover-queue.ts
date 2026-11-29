@@ -5,6 +5,7 @@ import { internalError, jsonOk, notFound, serviceUnavailable } from '@/lib/api-h
 import { resolveGuestSecret } from '@/lib/runtime-env'
 import { signGuestToken } from '@/lib/calls/lib/guest-token'
 import { createGuestQueueRecoveryToken, hashGuestQueueRecoveryToken } from '@/lib/pharmacy/guest-queue-recovery'
+import { consumeGuestRecoveryRateLimit, guestRecoveryClientIp } from '@/lib/pharmacy/guest-recovery-rate-limit'
 import { logger } from '@autamedica/shared'
 
 const NOT_FOUND = 'No encontramos una consulta paga activa con esos datos'
@@ -17,21 +18,52 @@ export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const body = await request.json().catch(() => null)
     if (!body || typeof body !== 'object' || Array.isArray(body)) return notFound(NOT_FOUND)
+    const careCountry = body.careCountry
     const document = digits(body.document)
     const phone = digits(body.phone)
-    if (document.length < 5 || document.length > 14 || phone.length < 6 || phone.length > 15) return notFound(NOT_FOUND)
+    if ((careCountry !== 'AR' && careCountry !== 'BR')
+      || document.length < 5 || document.length > 14 || phone.length < 6 || phone.length > 15) {
+      return notFound(NOT_FOUND)
+    }
 
     const secret = resolveGuestSecret(locals.runtime?.env)
     if (!secret) return serviceUnavailable('guest_token_not_configured')
 
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
+    const notFoundResponse = () => notFound(request.headers.get('accept-language')?.toLowerCase().startsWith('pt') ? NOT_FOUND_PT : NOT_FOUND)
+
+    // Distributed controls: edge IP + exact document/phone pair. Only HMAC
+    // digests leave this worker; raw PII/IP never enters the limiter table.
+    let ipLimit
+    let identityLimit
+    try {
+      ipLimit = await consumeGuestRecoveryRateLimit(
+        admin, secret, 'ip', guestRecoveryClientIp(request), 12, 600, 900,
+      )
+      if (!ipLimit.allowed) {
+        return new Response(JSON.stringify({ error: 'too_many_requests' }), {
+          status: 429,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store',
+            'Retry-After': String(ipLimit.retryAfterSeconds) },
+        })
+      }
+      identityLimit = await consumeGuestRecoveryRateLimit(
+        admin, secret, 'identity', `${careCountry}:${document}:${phone}`, 5, 1800, 1800,
+      )
+      if (!identityLimit.allowed) return notFoundResponse()
+    } catch {
+      logger.error('[api/pharmacy/dispatch/recover-queue] rate_limit_unavailable')
+      return serviceUnavailable('queue_recovery_unavailable')
+    }
+
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
     const { data: candidates, error: requestError } = await admin
       .from('pharmacy_dispatch_requests')
-      .select('id,status,created_at,patient_dni,patient_cpf,patient_phone,patient_name,cloudflare_room_id')
+      .select('id,status,created_at,care_country,patient_dni,patient_cpf,patient_phone,patient_name,cloudflare_room_id')
       .gte('created_at', since)
+      .eq('care_country', careCountry)
+      .eq(careCountry === 'BR' ? 'patient_cpf' : 'patient_dni', document)
       .order('created_at', { ascending: false })
-      .or('patient_dni.eq.' + document + ',patient_cpf.eq.' + document)
 
     if (requestError) {
       logger.error('[api/pharmacy/dispatch/recover-queue] request_lookup_failed', { code: requestError.code ?? 'INTERNAL' })
@@ -40,11 +72,24 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const match = (candidates ?? []).find((row) =>
       ACTIVE_STATUSES.includes(String(row.status))
-      && (digits(row.patient_dni) === document || digits(row.patient_cpf) === document)
+      && row.care_country === careCountry
+      && digits(careCountry === 'BR' ? row.patient_cpf : row.patient_dni) === document
       && digits(row.patient_phone) === phone
       && Date.now() - new Date(row.created_at).getTime() <= 24 * 60 * 60 * 1000,
     )
-    if (!match) return notFound(request.headers.get('accept-language')?.toLowerCase().startsWith('pt') ? NOT_FOUND_PT : NOT_FOUND)
+    if (!match) return notFoundResponse()
+
+    // A separate request-scoped ceiling prevents repeated token rotation for
+    // one dispatch even when the caller distributes attempts across IPs.
+    try {
+      const requestLimit = await consumeGuestRecoveryRateLimit(
+        admin, secret, 'request', String(match.id), 5, 1800, 1800,
+      )
+      if (!requestLimit.allowed) return notFoundResponse()
+    } catch {
+      logger.error('[api/pharmacy/dispatch/recover-queue] request_rate_limit_unavailable')
+      return serviceUnavailable('queue_recovery_unavailable')
+    }
 
     const { data: payment, error: paymentError } = await admin
       .from('pharmacy_dispatch_payments')
@@ -55,11 +100,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
       logger.error('[api/pharmacy/dispatch/recover-queue] payment_lookup_failed', { code: paymentError.code ?? 'INTERNAL' })
       return internalError('queue_recovery_unavailable')
     }
-    if (payment?.status !== 'approved') return notFound(request.headers.get('accept-language')?.toLowerCase().startsWith('pt') ? NOT_FOUND_PT : NOT_FOUND)
+    if (payment?.status !== 'approved') return notFoundResponse()
 
     const { data: session, error: sessionReadError } = await admin
       .from('pharmacy_guest_dispatch_sessions')
-      .select('request_id')
+      .select('request_id,token_sha256')
       .eq('request_id', match.id)
       .maybeSingle()
     if (sessionReadError) {
@@ -79,23 +124,39 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     let sessionWriteError: { code?: string } | null = null
+    let sessionPersisted = false
     if (session) {
-      const { error } = await admin.from('pharmacy_guest_dispatch_sessions').update(sessionValues).eq('request_id', match.id)
+      // Compare-and-swap: never invalidate a token that another concurrent
+      // recovery has already issued after our session read.
+      if (typeof session.token_sha256 !== 'string') return notFoundResponse()
+      const { data: updated, error } = await admin
+        .from('pharmacy_guest_dispatch_sessions')
+        .update(sessionValues)
+        .eq('request_id', match.id)
+        .eq('token_sha256', session.token_sha256)
+        .select('request_id')
+        .maybeSingle()
       sessionWriteError = error
+      sessionPersisted = Boolean(updated?.request_id)
     } else {
-      const { error } = await admin.from('pharmacy_guest_dispatch_sessions').insert({ request_id: match.id, ...sessionValues })
+      // A uniqueness race means another recovery created the session first.
+      // Do not overwrite its token; the caller can retry with a fresh read.
+      const { data: inserted, error } = await admin
+        .from('pharmacy_guest_dispatch_sessions')
+        .insert({ request_id: match.id, ...sessionValues })
+        .select('request_id')
+        .maybeSingle()
       sessionWriteError = error
-      // A concurrent recovery may insert the unique row after our read.
-      if (sessionWriteError?.code === '23505') {
-        const { error: retryError } = await admin.from('pharmacy_guest_dispatch_sessions').update(sessionValues).eq('request_id', match.id)
-        sessionWriteError = retryError
-      }
+      sessionPersisted = Boolean(inserted?.request_id)
     }
+
+    if (sessionWriteError?.code === '23505') return notFoundResponse()
 
     if (sessionWriteError) {
       logger.error('[api/pharmacy/dispatch/recover-queue] session_persist_failed', { code: sessionWriteError.code ?? 'INTERNAL' })
       return internalError('queue_recovery_unavailable')
     }
+    if (!sessionPersisted) return notFoundResponse()
 
     const guestToken = await signGuestToken({
       callId: match.id,
