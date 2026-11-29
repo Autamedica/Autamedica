@@ -72,6 +72,13 @@ function context(document = '123.456.789-09', phone = '+55 51 99999-8888', careC
 describe('POST /api/pharmacy/dispatch/recover-queue', () => {
   beforeEach(() => vi.clearAllMocks())
 
+  it('fails closed when the distributed limiter is unavailable', async () => {
+    supabaseMock.rpc.mockRejectedValueOnce(new Error('database unavailable'))
+    const response = await POST(context())
+    expect(response.status).toBe(503)
+    expect(supabaseMock.from).not.toHaveBeenCalled()
+  })
+
   it('returns a generic 429 when the distributed IP bucket is exhausted', async () => {
     supabaseMock.rpc.mockResolvedValueOnce({
       data: [{ allowed: false, retry_after_seconds: 240, attempts: 13 }], error: null,
