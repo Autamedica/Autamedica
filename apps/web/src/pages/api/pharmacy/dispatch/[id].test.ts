@@ -33,7 +33,7 @@ vi.mock('@/lib/runtime-env', () => ({
 const REQUEST_RECORD = {
   id: 'req-1',
   requested_by_user_id: 'patient-user-1',
-  assigned_doctor_id: 'doc-row-1',
+  assigned_doctor_id: null,
   status: 'searching',
   search_started_at: '2026-11-17T00:00:00.000Z',
   created_at: '2026-11-17T00:00:00.000Z',
@@ -43,6 +43,11 @@ const REQUEST_RECORD = {
   patient_dni: '12345678',
   patient_phone: '+5491122334455',
   patient_name: 'Carlos Test',
+}
+
+const ASSIGNED_REQUEST_RECORD = {
+  ...REQUEST_RECORD,
+  assigned_doctor_id: 'doc-row-1',
 }
 
 const DOCTOR_ROW = {
@@ -403,7 +408,7 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
   it('devuelve 200 si el usuario autenticado es el médico asignado', async () => {
     supabaseMock.from.mockImplementation((table: string) => {
       if (table === 'pharmacy_dispatch_requests') {
-        return buildTableChain(REQUEST_RECORD, null)
+        return buildTableChain(ASSIGNED_REQUEST_RECORD, null)
       }
       if (table === 'doctors') {
         return buildTableChain(DOCTOR_ROW, null)
@@ -471,7 +476,7 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
   it('rechaza a un médico argentino pendiente de aprobación aunque su cuenta figure activa', async () => {
     supabaseMock.rpc.mockResolvedValue({ data: false, error: null })
     supabaseMock.from.mockImplementation((table: string) => {
-      if (table === 'pharmacy_dispatch_requests') return buildTableChain(REQUEST_RECORD)
+      if (table === 'pharmacy_dispatch_requests') return buildTableChain(ASSIGNED_REQUEST_RECORD)
       if (table === 'doctors') return buildTableChain(DOCTOR_ROW)
       return buildTableChain(null)
     })
@@ -518,7 +523,7 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
   it('niega lectura de solicitud AR al médico BR asignado incluso con guardia activa', async () => {
     const brDoctor = { ...DOCTOR_ROW, license_type: 'CRM', care_country: 'BR', uf_brazil: 'RS' }
     supabaseMock.from.mockImplementation((table: string) => {
-      if (table === 'pharmacy_dispatch_requests') return buildTableChain(REQUEST_RECORD)
+      if (table === 'pharmacy_dispatch_requests') return buildTableChain(ASSIGNED_REQUEST_RECORD)
       if (table === 'doctors') return buildTableChain(brDoctor)
       if (table === 'doctor_duty_status') return buildTableChain({ is_on_duty: true })
       return buildTableChain(null)
@@ -545,7 +550,7 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
   it('niega lectura al médico sin matrícula/country verificables', async () => {
     const unverifiedDoctor = { ...DOCTOR_ROW, license_type: 'unknown', care_country: null }
     supabaseMock.from.mockImplementation((table: string) => {
-      if (table === 'pharmacy_dispatch_requests') return buildTableChain(REQUEST_RECORD)
+      if (table === 'pharmacy_dispatch_requests') return buildTableChain(ASSIGNED_REQUEST_RECORD)
       if (table === 'doctors') return buildTableChain(unverifiedDoctor)
       return buildTableChain(null)
     })
@@ -557,6 +562,7 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
     const completedReq = {
       ...REQUEST_RECORD,
       status: 'completed',
+      assigned_doctor_id: 'doc-row-1',
       care_country: 'BR',
       call_started_at: '2026-11-17T00:05:00.000Z',
     }
@@ -605,6 +611,7 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
     const completedArReq = {
       ...REQUEST_RECORD,
       status: 'completed',
+      assigned_doctor_id: 'doc-row-1',
       care_country: 'AR',
       call_started_at: '2026-11-17T00:05:00.000Z',
     }
@@ -674,6 +681,7 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
     const completedArReq = {
       ...REQUEST_RECORD,
       status: 'completed',
+      assigned_doctor_id: 'doc-row-1',
       care_country: 'AR',
       call_started_at: '2026-11-17T00:05:00.000Z',
     }
