@@ -58,12 +58,12 @@ function setup(
   return { requests, payments, sessionRead, sessionUpdate, sessionInsert }
 }
 
-function context(document = '123.456.789-09', phone = '+55 51 99999-8888', careCountry: 'AR' | 'BR' | undefined = 'BR') {
+function context(document = '123.456.789-09', phone = '+55 51 99999-8888', careCountry: string | null = 'BR') {
   return {
     request: new Request('https://example.invalid/api/pharmacy/dispatch/recover-queue', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...(careCountry ? { careCountry } : {}), document, phone }),
+      body: JSON.stringify({ ...(careCountry === null ? {} : { careCountry }), document, phone }),
     }),
     locals: { runtime: { env: { GUEST_TOKEN_SECRET: SECRET } } },
   } as unknown as Parameters<typeof POST>[0]
@@ -117,8 +117,10 @@ describe('POST /api/pharmacy/dispatch/recover-queue', () => {
   })
 
   it('rejects recovery when the selected care country is missing or invalid', async () => {
-    const missingCountry = await POST(context('12345678909', '+55 51 99999-8888', undefined))
+    const missingCountry = await POST(context('12345678909', '+55 51 99999-8888', null))
     expect(missingCountry.status).toBe(404)
+    const invalidCountry = await POST(context('12345678909', '+55 51 99999-8888', 'XX'))
+    expect(invalidCountry.status).toBe(404)
     expect(supabaseMock.from).not.toHaveBeenCalled()
   })
 
@@ -180,7 +182,7 @@ describe('POST /api/pharmacy/dispatch/recover-queue', () => {
   })
 
   it('does not overwrite the winning token when a concurrent session insert wins the unique key', async () => {
-    const { sessionRead, sessionUpdate } = setup(
+    const { sessionUpdate } = setup(
       [row()], { status: 'approved' }, null, { request_id: REQUEST_ID }, null, { code: '23505' },
     )
     const response = await POST(context())
