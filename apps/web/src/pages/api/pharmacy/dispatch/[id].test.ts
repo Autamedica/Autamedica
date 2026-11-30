@@ -318,7 +318,7 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
   it('devuelve 200 y datos de la consulta con guest token válido por query param (?token=)', async () => {
     supabaseMock.from.mockImplementation((table: string) => {
       if (table === 'pharmacy_dispatch_requests') {
-        return buildTableChain(REQUEST_RECORD, null)
+        return buildTableChain(ASSIGNED_REQUEST_RECORD, null)
       }
       if (table === 'doctors') {
         return buildTableChain(DOCTOR_ROW, null)
