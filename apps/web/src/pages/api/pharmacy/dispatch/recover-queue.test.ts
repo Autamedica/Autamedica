@@ -8,7 +8,7 @@ vi.mock('@autamedica/shared', () => {
   return { logger }
 })
 
-const { supabaseMock } = vi.hoisted(() => ({ supabaseMock: { from: vi.fn(), rpc: vi.fn(async () => ({ data: [{ allowed: true, retry_after_seconds: 1, attempts: 1 }], error: null })) } }))
+const { supabaseMock } = vi.hoisted(() => ({ supabaseMock: { from: vi.fn(), rpc: vi.fn(async (_functionName: string, _args?: Record<string, unknown>) => ({ data: [{ allowed: true, retry_after_seconds: 1, attempts: 1 }], error: null })) } }))
 vi.mock('@/lib/supabase', () => ({ createAstroAdminClient: vi.fn(() => supabaseMock) }))
 vi.mock('@/lib/runtime-env', () => ({ resolveGuestSecret: vi.fn(() => 'recover-queue-test-secret-long-enough') }))
 vi.mock('@/lib/pharmacy/guest-queue-recovery', () => ({
