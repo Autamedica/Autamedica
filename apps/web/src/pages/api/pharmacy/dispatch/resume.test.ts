@@ -10,7 +10,7 @@ vi.mock('@autamedica/shared', () => {
 })
 
 const { supabaseMock } = vi.hoisted(() => ({
-  supabaseMock: { from: vi.fn(), auth: { getUser: vi.fn() } },
+  supabaseMock: { from: vi.fn(), rpc: vi.fn(async () => ({ data: [{ allowed: true, retry_after_seconds: 1, attempts: 1 }], error: null })), auth: { getUser: vi.fn() } },
 }))
 
 vi.mock('@/lib/supabase', () => ({
@@ -59,6 +59,16 @@ function context(recoveryToken: string, authorization?: string): Parameters<type
 
 describe('anonymous pharmacy queue recovery', () => {
   beforeEach(() => vi.clearAllMocks())
+
+  it('rejects a resume request when its distributed request bucket is exhausted', async () => {
+    supabaseMock.rpc
+      .mockResolvedValueOnce({ data: [{ allowed: true, retry_after_seconds: 1, attempts: 1 }], error: null })
+      .mockResolvedValueOnce({ data: [{ allowed: false, retry_after_seconds: 600, attempts: 31 }], error: null })
+      .mockResolvedValueOnce({ data: [{ allowed: true, retry_after_seconds: 1, attempts: 1 }], error: null })
+    const response = await POST(context(RECOVERY_TOKEN))
+    expect(response.status).toBe(401)
+    expect(supabaseMock.from).not.toHaveBeenCalled()
+  })
 
   it('renews a room-bound clinical JWT only for the valid recovery token', async () => {
     const digest = await hashGuestQueueRecoveryToken(RECOVERY_TOKEN)
@@ -124,6 +134,30 @@ describe('anonymous pharmacy queue recovery', () => {
       expires_at: expiresAt,
       revoked_at: null,
     })
+  })
+
+  it.each(['expired', 'pending_payment'])('rejects revoked credentials for %s requests', async (status) => {
+    const digest = await hashGuestQueueRecoveryToken(RECOVERY_TOKEN)
+    supabaseMock.from.mockImplementation((table: string) => {
+      if (table === 'pharmacy_guest_dispatch_sessions') return chain({
+        request_id: REQUEST_ID,
+        token_sha256: digest,
+        expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        revoked_at: new Date(Date.now() - 60_000).toISOString(),
+      })
+      if (table === 'pharmacy_dispatch_requests') return chain({
+        id: REQUEST_ID,
+        cloudflare_room_id: 'cf-room-revoked',
+        care_country: 'BR',
+        patient_name: 'Synthetic Revoked Guest',
+        status,
+        created_at: '2026-11-05T00:00:00Z',
+      })
+      return chain(null)
+    })
+
+    const response = await POST(context(RECOVERY_TOKEN))
+    expect(response.status).toBe(401)
   })
 
   it('requires both owner bearer and device secret to restore an authenticated BR queue', async () => {
