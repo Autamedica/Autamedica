@@ -331,7 +331,7 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
     const { data: requestRecord, error: lookupError } = await admin
       .from('pharmacy_dispatch_requests')
-      .select('id, patient_id, requested_by_user_id, care_country, cloudflare_room_id, status, search_started_at, created_at')
+      .select('id, patient_id, requested_by_user_id, care_country, cloudflare_room_id, status, search_started_at, created_at, assigned_doctor_id, call_id, call_started_at')
       .eq('id', id)
       .maybeSingle()
     if (lookupError) return internalError()
@@ -380,6 +380,9 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
     if (!['searching', 'expired'].includes(String(requestRecord.status)) || !cancellationWindowOpen) {
       return conflict('cancellation_available_after_15_minutes')
     }
+    if (requestRecord.assigned_doctor_id || requestRecord.call_id || requestRecord.call_started_at) {
+      return conflict('request_already_assigned_or_called')
+    }
 
     const { data: activeOffer, error: offerError } = await admin
       .from('dispatch_offers')
@@ -400,6 +403,9 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
         .eq('requested_by_user_id', context.userId)
         .eq('care_country', context.careCountry)
         .in('status', ['searching', 'expired'])
+        .is('assigned_doctor_id', null)
+        .is('call_id', null)
+        .is('call_started_at', null)
         .select('id')
         .maybeSingle()
       if (error) return internalError()
@@ -414,6 +420,9 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
       .is('requested_by_user_id', null)
       .eq('care_country', requestRecord.care_country)
       .in('status', ['searching', 'expired'])
+      .is('assigned_doctor_id', null)
+      .is('call_id', null)
+      .is('call_started_at', null)
       .select('id')
       .maybeSingle()
     if (error) return internalError()
