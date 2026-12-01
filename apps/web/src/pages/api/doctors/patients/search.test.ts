@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   queriedTables: [] as string[],
   doctor: {
-    id: DOCTOR_ID,
+    id: '22222222-2222-4222-8222-222222222222',
     active: true,
     license_type: 'CRM',
     care_country: 'BR',
