@@ -6,6 +6,13 @@ import com.autamedica.android.domain.model.DownloadedPrescriptionPdf
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionPatientItem
 
+/** A bounded page of patients the authenticated doctor is clinically allowed to access. */
+data class EligiblePatientsPage(
+    val patients: List<PrescriptionPatientItem>,
+    val nextCursor: String?,
+    val hasMore: Boolean,
+)
+
 /**
  * Domain repository contract for accessing and issuing digital prescriptions (Decreto 63 / SISA REFEPS).
  */
@@ -40,6 +47,34 @@ interface PrescriptionRepository {
      * Retrieves patients eligible to receive prescriptions from this doctor (active care team / appointments).
      */
     suspend fun getEligiblePatients(): Result<List<PrescriptionPatientItem>>
+
+    /**
+     * Searches patients on the server and returns a bounded keyset-paginated page.
+     * Production implementations must derive doctor identity from the authenticated session.
+     */
+    suspend fun searchEligiblePatients(
+        query: String = "",
+        cursor: String? = null,
+        limit: Int = 25,
+        patientId: String? = null,
+    ): Result<EligiblePatientsPage> = getEligiblePatients().map { allPatients ->
+        val normalizedQuery = query.trim()
+        val filtered = allPatients.filter { patient ->
+            (patientId.isNullOrBlank() || patient.patientId == patientId) &&
+                (normalizedQuery.isBlank() ||
+                    patient.fullName.contains(normalizedQuery, ignoreCase = true) ||
+                    patient.dni?.contains(normalizedQuery, ignoreCase = true) == true)
+        }
+        val offset = cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val safeLimit = limit.coerceIn(1, 50)
+        val page = filtered.drop(offset).take(safeLimit)
+        val nextOffset = offset + page.size
+        EligiblePatientsPage(
+            patients = page,
+            nextCursor = nextOffset.toString().takeIf { nextOffset < filtered.size },
+            hasMore = nextOffset < filtered.size,
+        )
+    }
 
     /**
      * Registers or looks up an external/eventual patient by 3 core inputs (DNI/CPF, sex, and WhatsApp/Email),
