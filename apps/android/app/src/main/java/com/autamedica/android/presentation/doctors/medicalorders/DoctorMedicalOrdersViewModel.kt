@@ -205,7 +205,10 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                 return@launch
             }
             _uiState.update { state ->
-                val preselected = page.patients.firstOrNull().takeIf { !preselectedPatientId.isNullOrBlank() }
+                val preselected = page.patients.firstOrNull {
+                    !preselectedPatientId.isNullOrBlank() &&
+                        (it.patientId == preselectedPatientId || it.dni == preselectedPatientId)
+                }
                 state.copy(
                     isLoadingPatients = false,
                     eligiblePatients = page.patients,
