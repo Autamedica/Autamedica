@@ -72,8 +72,6 @@ fun CreateCertificateScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     val diagnosisFocusRequester = remember { FocusRequester() }
-
-    var patientSearchQuery by remember { mutableStateOf("") }
     var expandedPatientDropdown by remember { mutableStateOf(false) }
     val jurisdictionState = resolveClinicalJurisdictionState(
         eligibility = uiState.doctorEligibility,
@@ -281,8 +279,11 @@ fun CreateCertificateScreen(
                 selectedPatient = uiState.selectedPatient,
                 eligiblePatients = uiState.eligiblePatients,
                 isLoadingPatients = uiState.isLoadingPatients,
-                searchQuery = patientSearchQuery,
-                onSearchQueryChange = { patientSearchQuery = it },
+                hasMorePatients = uiState.hasMorePatients,
+                isLoadingMorePatients = uiState.isLoadingMorePatients,
+                onLoadMorePatients = viewModel::loadMoreEligiblePatients,
+                searchQuery = uiState.patientSearchQuery,
+                onSearchQueryChange = viewModel::onPatientSearchQueryChange,
                 expanded = expandedPatientDropdown,
                 onExpandedChange = { expandedPatientDropdown = it },
                 onSelectPatient = {
