@@ -401,6 +401,7 @@ export function PharmacyExpressConsultation({
       }>('/api/pharmacy/dispatch/recover-queue', {
         method: 'POST',
         body: {
+          careCountry: formData.careCountry,
           document: recoveryDocument.replace(/\D/g, ''),
           phone: recoveryPhone.replace(/\D/g, ''),
         },
