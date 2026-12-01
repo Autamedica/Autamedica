@@ -59,7 +59,7 @@ DECLARE
   v_doctor_id uuid;
   v_country text;
   v_query text := public.normalize_patient_search_text(trim(coalesce(p_query, '')));
-  v_digits text := regexp_replace(coalesce(p_query, ''), '\\D', '', 'g');
+  v_digits text := regexp_replace(coalesce(p_query, ''), '[^0-9]', '', 'g');
 BEGIN
   IF (SELECT auth.uid()) IS NULL OR NOT public.is_clinically_approved_doctor() THEN
     RAISE EXCEPTION 'doctor_patient_search_forbidden' USING ERRCODE = '42501';
