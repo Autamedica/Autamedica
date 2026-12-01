@@ -556,8 +556,8 @@ class PrescriptionRepositoryImpl @Inject constructor(
         val safePageSize = pageSize.coerceIn(1, 50)
         val params = buildJsonObject {
             put("p_query", query.trim())
-            put("p_cursor_name", cursorName?.let(::JsonPrimitive) ?: JsonNull)
-            put("p_cursor_id", cursorId?.let(::JsonPrimitive) ?: JsonNull)
+            put("p_cursor_name", cursorName?.let { JsonPrimitive(it) } ?: JsonNull)
+            put("p_cursor_id", cursorId?.let { JsonPrimitive(it) } ?: JsonNull)
             put("p_page_size", safePageSize + 1)
             put("p_patient_id", patientId?.let(::JsonPrimitive) ?: JsonNull)
         }
