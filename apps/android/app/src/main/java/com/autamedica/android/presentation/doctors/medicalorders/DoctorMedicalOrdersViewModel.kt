@@ -132,6 +132,7 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
     private var eligiblePatientSearchJob: Job? = null
 
     fun onPatientSearchQueryChange(query: String) {
+        eligiblePatientSearchJob?.cancel()
         _uiState.update {
             it.copy(
                 patientSearchQuery = query,
@@ -143,7 +144,6 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                 isLoadingMorePatients = false,
             )
         }
-        eligiblePatientSearchJob?.cancel()
         eligiblePatientSearchJob = viewModelScope.launch {
             delay(300)
             val page = prescriptionRepository.searchEligiblePatients(query = query).getOrElse {
