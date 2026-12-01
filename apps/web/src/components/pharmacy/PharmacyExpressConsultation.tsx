@@ -401,6 +401,7 @@ export function PharmacyExpressConsultation({
       }>('/api/pharmacy/dispatch/recover-queue', {
         method: 'POST',
         body: {
+          careCountry: formData.careCountry,
           document: recoveryDocument.replace(/\D/g, ''),
           phone: recoveryPhone.replace(/\D/g, ''),
         },
@@ -544,6 +545,10 @@ export function PharmacyExpressConsultation({
         setOnDutyDoctorCount(null)
         setAvailabilityChecked(true)
         setFormError(copy.availabilityUnavailable)
+      } else if (message.includes('pharmacy_qr_registry_unavailable')) {
+        setFormError(isPortuguese
+          ? 'Este QR ainda não está habilitado para atendimento. Solicite à farmácia a atualização do QR.'
+          : 'Este QR todavía no está habilitado para atención. Solicitá a la farmacia que actualice el QR.')
       } else {
         setFormError(isPortuguese ? 'Não foi possível iniciar a consulta. Tente novamente.' : 'No pudimos iniciar la consulta. Volvé a intentar.')
       }

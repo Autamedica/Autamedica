@@ -260,7 +260,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       tier_requested: selectedTier,
       kiosk_id: null,
       pharmacy_id: resolvedPharmacyId,
-      pharmacy_acrylic_qr_id: resolvedQrId,
+      // Direct intake stays compatible before the optional QR-registry migration.
+      // QR intake reaches this insert only after server-side registry resolution.
+      ...(resolvedQrId ? { pharmacy_acrylic_qr_id: resolvedQrId } : {}),
       referral_partner_id: referralPartnerId,
       referral_source_code: referralSourceCode,
       symptom_summary: sanitizedSymptoms,

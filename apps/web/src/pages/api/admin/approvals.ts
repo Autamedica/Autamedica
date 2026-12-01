@@ -3,6 +3,7 @@ import { withAuthRole, isAuthed } from '@/lib/api-auth'
 import { badRequest, internalError, jsonOk } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { getRuntimeEnvValue } from '@/lib/runtime-env'
+import { refundPharmacyDispatchPayment } from '@/lib/pharmacy/payments/refunds'
 export const prerender = false
 export const GET: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, ['admin', 'platform_admin'], locals)
@@ -13,13 +14,34 @@ export const GET: APIRoute = async ({ request, locals }) => {
   if (status === 'pending') query = query.eq('status', 'PENDING_HUMAN_APPROVAL')
   const { data, error } = await query
   if (error) return internalError('approval_inbox_unavailable')
-  return jsonOk(data ?? [])
+  const approvals = (data ?? []) as Array<{ payload?: Record<string, unknown> }>
+  const requestIds = [...new Set(approvals
+    .map((approval) => approval.payload?.dispatch_request_id)
+    .filter((value): value is string => typeof value === 'string'))]
+  if (requestIds.length > 0) {
+    const { data: dispatches, error: dispatchError } = await db
+      .from('pharmacy_dispatch_requests')
+      .select('id, care_country')
+      .in('id', requestIds)
+    if (dispatchError) return internalError('approval_dispatch_country_unavailable')
+    const countryByRequest = new Map<string, string | null>(
+      (dispatches ?? []).map((dispatch: { id: string; care_country: string | null }) => [dispatch.id, dispatch.care_country]),
+    )
+    for (const approval of approvals) {
+      const requestId = approval.payload?.dispatch_request_id
+      if (typeof requestId === 'string') {
+        approval.payload = { ...(approval.payload ?? {}), care_country: countryByRequest.get(requestId) ?? null }
+      }
+    }
+  }
+  return jsonOk(approvals)
 }
-async function executeApprovedAction(db: any, payload: Record<string, unknown>, locals: any, resolutionAction?: string): Promise<void> {
-  if (payload.action_type === 'expired_paid_dispatch') {
+async function executeApprovedAction(db: any, payload: Record<string, unknown>, locals: any, resolutionAction?: string, actorId?: string, reviewNotes?: string): Promise<void> {
+  if (['expired_paid_dispatch', 'cancelled_paid_dispatch'].includes(String(payload.action_type))) {
     const requestId = typeof payload.dispatch_request_id === 'string' ? payload.dispatch_request_id : ''
     const paymentId = typeof payload.payment_id === 'string' ? payload.payment_id : ''
-    if (!requestId || !paymentId || !['reopen', 'refund'].includes(resolutionAction ?? '')) throw new Error('expired_dispatch_resolution_required')
+    if (!requestId || !paymentId || !['reopen', 'refund'].includes(resolutionAction ?? '')) throw new Error('dispatch_resolution_required')
+    if (payload.action_type === 'cancelled_paid_dispatch' && resolutionAction !== 'refund') throw new Error('cancelled_dispatch_refund_only')
     const { data: payment, error: paymentError } = await db.from('pharmacy_dispatch_payments')
       .select('id, status, provider_payment_id, amount_minor').eq('id', paymentId).eq('dispatch_request_id', requestId).maybeSingle()
     if (paymentError) throw paymentError
@@ -38,21 +60,13 @@ async function executeApprovedAction(db: any, payload: Record<string, unknown>, 
       }
       return
     }
-    if (payment.status === 'refunded') return
-    if (payment.status !== 'approved') throw new Error('expired_dispatch_payment_not_approved')
-    if (!payment.provider_payment_id) throw new Error('expired_dispatch_mp_payment_id_missing')
-    const token = (locals.runtime?.env?.MERCADOPAGO_ACCESS_TOKEN as string | undefined) ?? getRuntimeEnvValue('MERCADOPAGO_ACCESS_TOKEN')
-    if (!token) throw new Error('mercadopago_access_not_configured')
-    const response = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(String(payment.provider_payment_id))}/refunds`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'X-Idempotency-Key': `autamedica-expired-dispatch-refund-${requestId}` },
-      body: JSON.stringify({ amount: Number(payment.amount_minor) / 100 }),
+    if (!actorId) throw new Error('expired_dispatch_refund_actor_required')
+    await refundPharmacyDispatchPayment(db, locals.runtime?.env, {
+      requestId,
+      paymentId,
+      actorId,
+      reason: (reviewNotes ?? '').trim() || 'Reembolso aprobado por administración',
     })
-    if (!response.ok) throw new Error(`mercadopago_refund_failed_${response.status}`)
-    const { error: refundUpdateError } = await db.from('pharmacy_dispatch_payments')
-      .update({ status: 'refunded', updated_at: new Date().toISOString() })
-      .eq('id', paymentId).eq('status', 'approved')
-    if (refundUpdateError) throw refundUpdateError
     return
   }
   if (!payload.action) return
@@ -109,7 +123,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!decision) return badRequest('approval_already_reviewed_or_not_found')
   const payload = decision.payload && typeof decision.payload === 'object' ? decision.payload as Record<string, unknown> : {}
   try {
-    if (body.decision === 'APPROVED') await executeApprovedAction(db, payload, locals, body.resolution_action)
+    if (body.decision === 'APPROVED') await executeApprovedAction(db, payload, locals, body.resolution_action, auth.user.id, notes)
     else if (payload.action === 'growth_agent_job' && typeof payload.jobId === 'string') {
       const { error } = await db.schema('growth_os').from('agent_jobs').update({ status: 'cancelled' }).eq('id', payload.jobId).eq('status', 'blocked')
       if (error) throw error
@@ -123,7 +137,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
         if (updateError) throw updateError
       }
     }
-  } catch (error) { return internalError(error instanceof Error ? error.message : 'approval_action_execution_failed') }
+  } catch (error) {
+    if (error instanceof Error
+      && error.message === 'pharmacy_refund_argentina_requires_separate_authorization') {
+      return badRequest(error.message)
+    }
+    return internalError(error instanceof Error ? error.message : 'approval_action_execution_failed')
+  }
   const now = new Date().toISOString()
   const { data, error } = await db.from('admin_approval_decisions').update({
     status: body.decision, reviewed_by: auth.user.id, reviewed_at: now, review_notes: notes.slice(0, 2000), updated_at: now,

@@ -8,7 +8,7 @@ vi.mock('@autamedica/shared', () => {
   return { logger }
 })
 
-const { supabaseMock } = vi.hoisted(() => ({ supabaseMock: { from: vi.fn() } }))
+const { supabaseMock } = vi.hoisted(() => ({ supabaseMock: { from: vi.fn(), rpc: vi.fn(async (_functionName: string, _args?: Record<string, unknown>) => ({ data: [{ allowed: true, retry_after_seconds: 1, attempts: 1 }], error: null })) } }))
 vi.mock('@/lib/supabase', () => ({ createAstroAdminClient: vi.fn(() => supabaseMock) }))
 vi.mock('@/lib/runtime-env', () => ({ resolveGuestSecret: vi.fn(() => 'recover-queue-test-secret-long-enough') }))
 vi.mock('@/lib/pharmacy/guest-queue-recovery', () => ({
@@ -32,12 +32,19 @@ function chain(data: unknown, error: unknown = null) {
   return query
 }
 
-function setup(candidate: unknown, payment: unknown = { status: 'approved' }, session: unknown = { request_id: REQUEST_ID }) {
+function setup(
+  candidate: unknown,
+  payment: unknown = { status: 'approved' },
+  session: unknown = { request_id: REQUEST_ID, token_sha256: 'c'.repeat(64) },
+  sessionUpdateResult: unknown = { request_id: REQUEST_ID },
+  sessionInsertResult: unknown = { request_id: REQUEST_ID },
+  sessionInsertError: unknown = null,
+) {
   const requests = chain(candidate)
   const payments = chain(payment)
   const sessionRead = chain(session)
-  const sessionUpdate = chain(null)
-  const sessionInsert = chain(null)
+  const sessionUpdate = chain(sessionUpdateResult)
+  const sessionInsert = chain(sessionInsertResult, sessionInsertError)
   supabaseMock.from.mockImplementation((table: string) => {
     if (table === 'pharmacy_dispatch_requests') return requests
     if (table === 'pharmacy_dispatch_payments') return payments
@@ -51,10 +58,12 @@ function setup(candidate: unknown, payment: unknown = { status: 'approved' }, se
   return { requests, payments, sessionRead, sessionUpdate, sessionInsert }
 }
 
-function context(document = '123.456.789-09', phone = '+55 51 99999-8888') {
+function context(document = '123.456.789-09', phone = '+55 51 99999-8888', careCountry: string | null = 'BR') {
   return {
     request: new Request('https://example.invalid/api/pharmacy/dispatch/recover-queue', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ document, phone }),
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...(careCountry === null ? {} : { careCountry }), document, phone }),
     }),
     locals: { runtime: { env: { GUEST_TOKEN_SECRET: SECRET } } },
   } as unknown as Parameters<typeof POST>[0]
@@ -63,7 +72,59 @@ function context(document = '123.456.789-09', phone = '+55 51 99999-8888') {
 describe('POST /api/pharmacy/dispatch/recover-queue', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('recovers an exact CPF + WhatsApp match in an active paid queue', async () => {
+  it('fails closed when the distributed limiter is unavailable', async () => {
+    supabaseMock.rpc.mockRejectedValueOnce(new Error('database unavailable'))
+    const response = await POST(context())
+    expect(response.status).toBe(503)
+    expect(supabaseMock.from).not.toHaveBeenCalled()
+  })
+
+  it('returns a generic 429 when the distributed IP bucket is exhausted', async () => {
+    supabaseMock.rpc.mockResolvedValueOnce({
+      data: [{ allowed: false, retry_after_seconds: 240, attempts: 13 }], error: null,
+    })
+    const response = await POST(context())
+    expect(response.status).toBe(429)
+    expect(response.headers.get('retry-after')).toBe('240')
+    expect(supabaseMock.from).not.toHaveBeenCalled()
+  })
+
+  it('keeps identity throttling indistinguishable from a missing patient', async () => {
+    supabaseMock.rpc
+      .mockResolvedValueOnce({ data: [{ allowed: true, retry_after_seconds: 1, attempts: 1 }], error: null })
+      .mockResolvedValueOnce({ data: [{ allowed: false, retry_after_seconds: 600, attempts: 6 }], error: null })
+    const response = await POST(context())
+    expect(response.status).toBe(404)
+    expect(supabaseMock.from).not.toHaveBeenCalled()
+  })
+
+  it('keeps identical document and phone identifiers isolated between AR and BR rate-limit buckets', async () => {
+    supabaseMock.rpc.mockResolvedValue({
+      data: [{ allowed: true, retry_after_seconds: 1, attempts: 1 }], error: null,
+    })
+    setup([])
+    await POST(context('12345678909', '+55 51 99999-8888', 'BR'))
+    const brIdentityHash = supabaseMock.rpc.mock.calls[1]?.[1]?.p_scope_hash
+
+    supabaseMock.rpc.mockClear()
+    setup([])
+    await POST(context('12345678909', '+55 51 99999-8888', 'AR'))
+    const arIdentityHash = supabaseMock.rpc.mock.calls[1]?.[1]?.p_scope_hash
+
+    expect(brIdentityHash).toMatch(/^[0-9a-f]{64}$/)
+    expect(arIdentityHash).toMatch(/^[0-9a-f]{64}$/)
+    expect(arIdentityHash).not.toBe(brIdentityHash)
+  })
+
+  it('rejects recovery when the selected care country is missing or invalid', async () => {
+    const missingCountry = await POST(context('12345678909', '+55 51 99999-8888', null))
+    expect(missingCountry.status).toBe(404)
+    const invalidCountry = await POST(context('12345678909', '+55 51 99999-8888', 'XX'))
+    expect(invalidCountry.status).toBe(404)
+    expect(supabaseMock.from).not.toHaveBeenCalled()
+  })
+
+  it('recovers an exact CPF + WhatsApp match in an active paid BR queue', async () => {
     setup([row()])
     const response = await POST(context())
     expect(response.status).toBe(200)
@@ -74,6 +135,33 @@ describe('POST /api/pharmacy/dispatch/recover-queue', () => {
     const token = await verifyGuestToken(payload.data.guestToken, SECRET)
     expect(token?.callId).toBe(REQUEST_ID)
     expect(token?.roomId).toBe('guest-room-test')
+  })
+
+  it('recovers an exact DNI + phone match only inside Argentina', async () => {
+    const arRequest = row({
+      care_country: 'AR',
+      patient_dni: '38123456',
+      patient_cpf: null,
+      patient_phone: '+54 9 11 2233-4455',
+    })
+    const { requests } = setup([arRequest])
+    const response = await POST(context('38123456', '+54 9 11 2233-4455', 'AR'))
+    expect(response.status).toBe(200)
+    expect(requests.eq).toHaveBeenCalledWith('care_country', 'AR')
+    expect(requests.eq).toHaveBeenCalledWith('patient_dni', '38123456')
+  })
+
+  it('does not recover a Brazilian CPF from an Argentine DNI field', async () => {
+    const foreign = row({
+      care_country: 'AR',
+      patient_dni: '12345678909',
+      patient_cpf: null,
+    })
+    const { requests } = setup([foreign])
+    const response = await POST(context('12345678909', '+55 51 99999-8888', 'BR'))
+    expect(response.status).toBe(404)
+    expect(requests.eq).toHaveBeenCalledWith('care_country', 'BR')
+    expect(requests.eq).toHaveBeenCalledWith('patient_cpf', '12345678909')
   })
 
   it('creates a missing guest session for valid CPF + WhatsApp and approved searching dispatch', async () => {
@@ -91,6 +179,23 @@ describe('POST /api/pharmacy/dispatch/recover-queue', () => {
     expect(sessionRead.insert).toHaveBeenCalledWith(expect.objectContaining({
       request_id: REQUEST_ID, token_sha256: 'b'.repeat(64), expires_at: expect.any(String), revoked_at: null,
     }))
+  })
+
+  it('does not overwrite the winning token when a concurrent session insert wins the unique key', async () => {
+    const { sessionUpdate } = setup(
+      [row()], { status: 'approved' }, null, { request_id: REQUEST_ID }, null, { code: '23505' },
+    )
+    const response = await POST(context())
+    expect(response.status).toBe(404)
+    expect(sessionUpdate.update).not.toHaveBeenCalled()
+  })
+
+  it('does not return a token when another recovery wins the compare-and-swap update', async () => {
+    setup([row()], { status: 'approved' }, {
+      request_id: REQUEST_ID, token_sha256: 'c'.repeat(64),
+    }, null)
+    const response = await POST(context())
+    expect(response.status).toBe(404)
   })
 
   it('recovers pending_payment only when its payment row is approved', async () => {
