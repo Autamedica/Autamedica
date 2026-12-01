@@ -133,6 +133,7 @@ class NotificationRepositoryImpl @Inject constructor(
                 _unreadCount.value = 0
                 Timber.d("[Notifications] FCM token and channels cleared")
                 remoteFailure?.let { throw it }
+                Unit
             }.onFailure {
                 SecureLog.error("[Notifications] Failed to clear FCM token", it)
             }
