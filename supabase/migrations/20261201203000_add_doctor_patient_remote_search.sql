@@ -1,0 +1,138 @@
+-- Remote, bounded patient search for the authenticated clinician.
+-- The function derives the doctor from auth.uid(); callers cannot supply a doctor_id.
+CREATE OR REPLACE FUNCTION public.normalize_patient_search_text(p_value text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path TO ''
+AS $function$
+  SELECT translate(
+    lower(coalesce(p_value, '')),
+    'áàäâãåéèëêíìïîóòöôõúùüûñç',
+    'aaaaaaeeeeiiiiooooouuuunc'
+  );
+$function$;
+
+CREATE INDEX IF NOT EXISTS idx_profiles_patient_name_trgm
+  ON public.profiles USING gin (
+    public.normalize_patient_search_text(coalesce(first_name, '') || ' ' || coalesce(last_name, '')) gin_trgm_ops
+  );
+
+CREATE INDEX IF NOT EXISTS idx_patients_official_name_trgm
+  ON public.patients USING gin (
+    public.normalize_patient_search_text(official_full_name) gin_trgm_ops
+  );
+
+CREATE INDEX IF NOT EXISTS idx_patient_private_identities_doctor_document
+  ON public.patient_private_identities (doctor_id, document_number, patient_id);
+
+CREATE OR REPLACE FUNCTION public.search_doctor_eligible_patients(
+  p_query text DEFAULT '',
+  p_cursor_name text DEFAULT NULL,
+  p_cursor_id uuid DEFAULT NULL,
+  p_page_size integer DEFAULT 20,
+  p_patient_id uuid DEFAULT NULL
+)
+RETURNS TABLE (
+  patient_id uuid,
+  full_name text,
+  dni text,
+  birth_date date,
+  avatar_url text,
+  contact text,
+  coverage_name text
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_doctor_id uuid;
+  v_country text;
+  v_query text := public.normalize_patient_search_text(trim(coalesce(p_query, '')));
+  v_digits text := regexp_replace(coalesce(p_query, ''), '\\D', '', 'g');
+BEGIN
+  IF (SELECT auth.uid()) IS NULL OR NOT public.is_clinically_approved_doctor() THEN
+    RAISE EXCEPTION 'doctor_patient_search_forbidden' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT d.id, d.care_country
+    INTO v_doctor_id, v_country
+  FROM public.doctors d
+  WHERE d.user_id = (SELECT auth.uid())
+    AND d.active IS TRUE
+  LIMIT 1;
+
+  IF v_doctor_id IS NULL THEN
+    RAISE EXCEPTION 'doctor_profile_required' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  WITH eligible AS (
+    SELECT
+      p.id AS patient_id,
+      coalesce(
+        nullif(trim(concat_ws(' ', pr.first_name, pr.last_name)), ''),
+        nullif(trim(p.official_full_name), ''),
+        nullif(trim(ppi.full_name), ''),
+        'Paciente #' || left(p.id::text, 6)
+      ) AS full_name,
+      CASE WHEN v_country = 'BR'
+        THEN coalesce(nullif(p.cpf, ''), nullif(p.dni, ''), nullif(ppi.document_number, ''))
+        ELSE coalesce(nullif(p.dni, ''), nullif(ppi.document_number, ''))
+      END AS dni,
+      p.birth_date,
+      pr.avatar_url,
+      coalesce(nullif(pr.phone, ''), nullif(pr.email, ''), nullif(ppi.phone, ''), nullif(ppi.email, '')) AS contact,
+      p.puco_coverage_name AS coverage_name,
+      public.normalize_patient_search_text(coalesce(
+        nullif(trim(concat_ws(' ', pr.first_name, pr.last_name)), ''),
+        nullif(trim(p.official_full_name), ''),
+        nullif(trim(ppi.full_name), ''),
+        ''
+      )) AS normalized_name
+    FROM public.patients p
+    LEFT JOIN public.profiles pr ON pr.user_id = p.user_id
+    LEFT JOIN LATERAL (
+      SELECT x.full_name, x.document_number, x.phone, x.email
+      FROM public.patient_private_identities x
+      WHERE x.doctor_id = v_doctor_id AND x.patient_id = p.id
+      ORDER BY x.updated_at DESC NULLS LAST
+      LIMIT 1
+    ) ppi ON true
+    WHERE p.active IS TRUE
+      AND (v_country IS NULL OR p.care_country IS NULL OR p.care_country = v_country)
+      AND public.doctor_has_patient_access_by_id(p.id)
+      AND (p_patient_id IS NULL OR p.id = p_patient_id)
+      AND (
+        v_query = ''
+        OR public.normalize_patient_search_text(coalesce(pr.first_name, '') || ' ' || coalesce(pr.last_name, ''))
+             LIKE '%' || v_query || '%'
+        OR public.normalize_patient_search_text(p.official_full_name) LIKE '%' || v_query || '%'
+        OR public.normalize_patient_search_text(ppi.full_name) LIKE '%' || v_query || '%'
+        OR (
+          v_digits <> ''
+          AND (
+            coalesce(p.dni, '') LIKE v_digits || '%'
+            OR coalesce(p.cpf, '') LIKE v_digits || '%'
+            OR coalesce(ppi.document_number, '') LIKE v_digits || '%'
+          )
+        )
+      )
+  )
+  SELECT e.patient_id, e.full_name, e.dni, e.birth_date, e.avatar_url, e.contact, e.coverage_name
+  FROM eligible e
+  WHERE p_patient_id IS NOT NULL
+     OR p_cursor_name IS NULL
+     OR (e.normalized_name, e.patient_id) >
+        (public.normalize_patient_search_text(p_cursor_name), p_cursor_id)
+  ORDER BY e.normalized_name, e.patient_id
+  LIMIT greatest(1, least(coalesce(p_page_size, 20), 50));
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.search_doctor_eligible_patients(text, text, uuid, integer, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.search_doctor_eligible_patients(text, text, uuid, integer, uuid) FROM anon;
+GRANT EXECUTE ON FUNCTION public.search_doctor_eligible_patients(text, text, uuid, integer, uuid) TO authenticated;
