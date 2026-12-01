@@ -63,6 +63,7 @@ describe('ScheduleDoctorAppointmentUseCase', () => {
       doctorId: 'doc-1',
       patientId: 'pat-1',
       startTime: futureStart,
+      actorUserId: null,
     })
     expect(result.id).toBe('apt-1')
   })
