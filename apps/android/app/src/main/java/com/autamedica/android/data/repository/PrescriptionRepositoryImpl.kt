@@ -14,6 +14,7 @@ import com.autamedica.android.logging.SecureLog
 import com.autamedica.android.BuildConfig
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -585,6 +586,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
             hasMore = hasMore,
         )
     }.onFailure {
+        if (it is CancellationException) throw it
         SecureLog.error("[Patients] Failed searching eligible patients", it)
     }
 
