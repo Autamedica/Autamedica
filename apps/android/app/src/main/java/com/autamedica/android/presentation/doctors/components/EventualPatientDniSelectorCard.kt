@@ -92,6 +92,9 @@ fun EventualPatientDniSelectorCard(
     selectedPatient: PrescriptionPatientItem?,
     eligiblePatients: List<PrescriptionPatientItem>,
     isLoadingPatients: Boolean,
+    hasMorePatients: Boolean,
+    isLoadingMorePatients: Boolean,
+    onLoadMorePatients: () -> Unit,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     expanded: Boolean,
@@ -553,10 +556,8 @@ fun EventualPatientDniSelectorCard(
                             ),
                         )
 
-                        val filteredList = eligiblePatients.filter {
-                            val q = searchQuery.trim()
-                            q.isEmpty() || it.fullName.contains(q, ignoreCase = true) || (it.dni?.contains(q) == true)
-                        }
+                        // Results are already filtered and authorized by the server.
+                        val filteredList = eligiblePatients
 
                         if (filteredList.isEmpty()) {
                             Column(
@@ -597,7 +598,7 @@ fun EventualPatientDniSelectorCard(
                         } else {
                             val selectedStateText = stringResource(R.string.doctor_dni_selected_state)
                             val notSelectedStateText = stringResource(R.string.doctor_dni_not_selected_state)
-                            filteredList.take(8).forEach { patient ->
+                            filteredList.forEach { patient ->
                                 val isPatientSelected = selectedPatient?.patientId == patient.patientId
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
@@ -658,6 +659,23 @@ fun EventualPatientDniSelectorCard(
                                         if (isPatientSelected) {
                                             Icon(Icons.Default.Check, contentDescription = null, tint = PrimaryDark, modifier = Modifier.size(18.dp))
                                         }
+                                    }
+                                }
+                            }
+                            if (hasMorePatients) {
+                                OutlinedButton(
+                                    onClick = onLoadMorePatients,
+                                    enabled = !isLoadingMorePatients,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                ) {
+                                    if (isLoadingMorePatients) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                        )
+                                    } else {
+                                        Text("Cargar más pacientes")
                                     }
                                 }
                             }
