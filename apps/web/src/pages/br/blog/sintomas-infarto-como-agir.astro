@@ -1,0 +1,55 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Sintomas de infarto: sinais de alerta e o que fazer",
+  "description": "Conheça os principais sinais de infarto, quando chamar o SAMU 192 e por que a suspeita exige atendimento de emergência imediato.",
+  "canonical": "https://www.autamedica.com/br/blog/sintomas-infarto-como-agir",
+  "keywords": "sintomas de infarto, sinais de infarto, dor no peito, infarto o que fazer, SAMU 192",
+  "category": "Cardiologia · Sinais de emergência",
+  "readMinutes": 6,
+  "sections": [
+    {
+      "heading": "Quais sintomas podem indicar um infarto?",
+      "paragraphs": [
+        "O infarto agudo do miocárdio ocorre quando o fluxo de sangue para uma parte do músculo cardíaco é interrompido. O sinal mais conhecido é dor ou desconforto no peito, descrito como pressão, aperto ou peso. A dor pode se espalhar para costas, mandíbula, rosto, ombros ou braços.",
+        "Também podem aparecer suor frio, palidez, falta de ar, náuseas ou sensação de desmaio. Em pessoas idosas e em quem tem diabetes, o quadro pode ser menos típico: falta de ar ou mal-estar súbito podem predominar, sem a dor torácica clássica."
+      ],
+      "bullets": [
+        "Pressão, aperto ou dor persistente no peito.",
+        "Dor que se irradia para braço, costas, pescoço ou mandíbula.",
+        "Falta de ar, suor frio, palidez ou sensação de desmaio.",
+        "Mal-estar súbito, especialmente em idosos ou pessoas com diabetes."
+      ]
+    },
+    {
+      "heading": "O que fazer diante de uma suspeita?",
+      "paragraphs": [
+        "Trate a suspeita como uma emergência. Ligue para o SAMU pelo 192 ou acione o serviço de emergência local. Não espere os sintomas desaparecerem, não dirija até o hospital e não tente resolver o quadro por mensagem ou consulta online.",
+        "Enquanto a ajuda chega, siga as orientações do atendente do serviço de emergência. Informe o início dos sintomas, as doenças conhecidas e os medicamentos em uso, se essas informações estiverem disponíveis."
+      ]
+    },
+    {
+      "heading": "Fatores de risco e prevenção",
+      "paragraphs": [
+        "Tabagismo, sedentarismo, pressão alta, colesterol elevado e diabetes estão entre os fatores associados ao risco cardiovascular. A prevenção envolve acompanhamento clínico, controle dos fatores de risco, alimentação adequada, atividade física compatível com a condição de saúde e não fumar.",
+        "Este conteúdo ajuda a reconhecer sinais de alerta, mas não permite confirmar nem excluir um infarto. Na presença de sintomas compatíveis, a prioridade é o atendimento de emergência."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ministério da Saúde — Infarto",
+      "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/i/infarto"
+    },
+    {
+      "label": "Ministério da Saúde — Linha de cuidado: suspeita de infarto",
+      "url": "https://linhasdecuidado.saude.gov.br/portal/infarto-agudo-do-miocardio/unidade-de-atencao-primaria/suspeita-iam/"
+    }
+  ],
+  "relatedHref": "/br/blog",
+  "relatedLabel": "Ver outras guias de saúde"
+};
+---
+<PrescriptionArticle {...article} />

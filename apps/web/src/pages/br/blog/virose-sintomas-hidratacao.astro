@@ -1,0 +1,53 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Virose: o que esse termo significa e quando procurar atendimento",
+  "description": "Entenda por que virose é um termo amplo, quais sinais merecem atenção e como reconhecer possíveis sinais de desidratação.",
+  "canonical": "https://www.autamedica.com/br/blog/virose-sintomas-hidratacao",
+  "keywords": "virose sintomas, virose o que fazer, sintomas de virose, hidratação, diarreia aguda",
+  "category": "Infectologia · Orientação ao paciente",
+  "readMinutes": 6,
+  "sections": [
+    {
+      "heading": "O que as pessoas chamam de virose?",
+      "paragraphs": [
+        "“Virose” é uma expressão popular usada para descrever quadros que podem ser causados por diferentes vírus. Não é um diagnóstico único: infecções respiratórias e gastrointestinais, por exemplo, têm manifestações e cuidados diferentes.",
+        "Febre, mal-estar, dor no corpo, tosse, coriza, náuseas, vômitos ou diarreia podem aparecer em algumas infecções. A combinação de sintomas não identifica sozinha qual vírus está envolvido e não exclui outras causas."
+      ]
+    },
+    {
+      "heading": "Cuidados gerais e hidratação",
+      "paragraphs": [
+        "Quando o quadro é leve, a hidratação e o repouso podem fazer parte dos cuidados, mas a conduta depende da idade, das doenças prévias e dos sintomas. Em quadros com diarreia, o Ministério da Saúde orienta atenção à reposição de líquidos e, conforme avaliação, à solução de sais de reidratação oral.",
+        "Não use antibióticos por conta própria: eles não tratam infecções virais e só são indicados em situações específicas após avaliação clínica. Evite também misturar medicamentos ou repetir doses sem conferir a orientação profissional."
+      ]
+    },
+    {
+      "heading": "Sinais de alerta",
+      "paragraphs": [
+        "Procure serviço de saúde se houver piora, febre persistente, vômitos repetidos, dificuldade para beber líquidos, muita sede, redução importante da urina, sangue nas fezes ou dor intensa. Crianças pequenas, idosos, gestantes e pessoas imunocomprometidas podem precisar de avaliação mais precoce.",
+        "Dificuldade para respirar, confusão, desmaio ou sinais de desidratação grave exigem atendimento urgente. Se houver sintomas respiratórios, siga as recomendações oficiais de prevenção de transmissão."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ministério da Saúde — Doenças diarreicas agudas",
+      "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dda/"
+    },
+    {
+      "label": "Ministério da Saúde — Gripe (Influenza)",
+      "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/g/gripe-influenza"
+    },
+    {
+      "label": "Ministério da Saúde — Manejo clínico das doenças diarreicas",
+      "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dda/educacao-e-mobilizacao-em-saude/manejo-clinico-das-doencas-diarreicas-agudas.pdf/view"
+    }
+  ],
+  "relatedHref": "/br/blog",
+  "relatedLabel": "Ver outras guias de saúde"
+};
+---
+<PrescriptionArticle {...article} />

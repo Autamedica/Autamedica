@@ -1,0 +1,45 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Caxumba: sintomas, transmissão e prevenção pela vacina",
+  "description": "Saiba como a caxumba costuma se manifestar, como ocorre a transmissão e qual é o papel da vacinação oferecida pelo SUS.",
+  "canonical": "https://www.autamedica.com/br/blog/caxumba-sintomas-vacina-prevencao",
+  "keywords": "caxumba sintomas, papeira, vacina tríplice viral, caxumba transmissão, prevenção caxumba",
+  "category": "Infectologia · Vacinação",
+  "readMinutes": 6,
+  "sections": [
+    {
+      "heading": "Como reconhecer a caxumba?",
+      "paragraphs": [
+        "A caxumba é uma infecção viral contagiosa que afeta com frequência as glândulas salivares próximas aos ouvidos, chamadas parótidas. O sinal mais característico é o aumento de volume nessa região, que pode vir acompanhado de febre e dor ao mastigar ou engolir.",
+        "A doença pode ocorrer em crianças, adolescentes e adultos. Embora muitos casos evoluam bem, podem surgir complicações, por isso a avaliação profissional é importante diante de suspeita."
+      ]
+    },
+    {
+      "heading": "Como ocorre a transmissão?",
+      "paragraphs": [
+        "O vírus pode se espalhar por gotículas e secreções respiratórias, especialmente em contato próximo. Durante o período de transmissibilidade, siga a orientação do serviço de saúde, evite compartilhar objetos pessoais e mantenha cuidados de higiene.",
+        "O diagnóstico não deve ser feito apenas por fotografias ou pela presença de inchaço: outras condições também podem aumentar as glândulas salivares."
+      ]
+    },
+    {
+      "heading": "Vacinação e cuidados",
+      "paragraphs": [
+        "A vacinação é a principal forma de prevenção. O SUS oferece gratuitamente a vacina tríplice viral, que protege contra sarampo, caxumba e rubéola. Confira sua caderneta e a indicação atualizada em uma Unidade Básica de Saúde.",
+        "Não existe um medicamento que elimine diretamente o vírus da caxumba. A assistência é orientada pelos sintomas e pela avaliação do caso. Dor de cabeça intensa, rigidez na nuca, vômitos persistentes, dor abdominal forte ou piora importante exigem atendimento imediato."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ministério da Saúde — Campanha 2026 da tríplice viral (inclui proteção contra caxumba)",
+      "url": "https://www.gov.br/saude/pt-br/campanhas-da-saude/2026/triplice-viral"
+    }
+  ],
+  "relatedHref": "/br/blog",
+  "relatedLabel": "Ver outras guias de saúde"
+};
+---
+<PrescriptionArticle {...article} />

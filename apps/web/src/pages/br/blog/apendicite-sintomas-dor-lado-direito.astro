@@ -1,0 +1,55 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Apendicite: dor abdominal e sinais que exigem urgência",
+  "description": "Conheça os sintomas que podem ocorrer na apendicite, por que a dor progressiva precisa de avaliação rápida e o que evitar.",
+  "canonical": "https://www.autamedica.com/br/blog/apendicite-sintomas-dor-lado-direito",
+  "keywords": "apendicite sintomas, dor lado direito da barriga, dor abdominal, apendicite aguda",
+  "category": "Gastroenterologia · Sinais de urgência",
+  "readMinutes": 6,
+  "sections": [
+    {
+      "heading": "Quais sintomas podem indicar apendicite?",
+      "paragraphs": [
+        "A apendicite é a inflamação do apêndice. Um sinal frequente é dor abdominal que pode começar perto do umbigo ou na parte alta do abdômen e se localizar na região inferior direita, tornando-se progressivamente mais intensa.",
+        "Náuseas, vômitos, perda de apetite, febre, prisão de ventre ou diarreia também podem ocorrer. Nem todas as pessoas apresentam o mesmo padrão, e outras doenças podem causar dor no mesmo local."
+      ],
+      "bullets": [
+        "Dor que piora e se concentra no lado inferior direito do abdômen.",
+        "Náuseas, vômitos ou perda de apetite.",
+        "Febre ou piora do estado geral.",
+        "Dor que aumenta ao caminhar, tossir ou movimentar o corpo."
+      ]
+    },
+    {
+      "heading": "Por que a avaliação não deve ser adiada?",
+      "paragraphs": [
+        "A suspeita de apendicite exige avaliação presencial urgente. Sem tratamento adequado, a inflamação pode evoluir para complicações graves. Não espere vários dias para ver se a dor passa e não substitua a avaliação de emergência por uma consulta online.",
+        "O diagnóstico pode exigir exame físico, exames laboratoriais e imagem. A equipe define a conduta conforme o quadro clínico e os resultados."
+      ]
+    },
+    {
+      "heading": "O que evitar enquanto busca atendimento?",
+      "paragraphs": [
+        "Não tome laxantes, não use antibióticos que sobraram de outro tratamento e não tente mascarar uma dor intensa com medicamentos sem orientação. Siga as instruções do serviço de emergência sobre alimentação, líquidos e transporte.",
+        "Dor abdominal intensa, progressiva, acompanhada de febre ou vômitos, merece atenção mesmo quando não corresponde ao padrão clássico."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Biblioteca Virtual em Saúde do Ministério da Saúde — Apendicite",
+      "url": "https://bvsms.saude.gov.br/apendicite/"
+    },
+    {
+      "label": "Ministério da Saúde — Linha de cuidado: avaliação de dor abdominal",
+      "url": "https://linhasdecuidado.saude.gov.br/portal/dor-toracica/unidade-de-atencao-primaria/planejamento-assistencial/"
+    }
+  ],
+  "relatedHref": "/br/blog",
+  "relatedLabel": "Ver outras guias de saúde"
+};
+---
+<PrescriptionArticle {...article} />

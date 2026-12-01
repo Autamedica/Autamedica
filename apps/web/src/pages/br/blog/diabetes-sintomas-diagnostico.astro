@@ -1,0 +1,51 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Diabetes: sintomas, diagnóstico e quando procurar atendimento",
+  "description": "Entenda os sinais mais comuns do diabetes, como é feito o diagnóstico e por que o acompanhamento regular ajuda a prevenir complicações.",
+  "canonical": "https://www.autamedica.com/br/blog/diabetes-sintomas-diagnostico",
+  "keywords": "diabetes sintomas, sintomas de diabetes, diabetes tipo 2, diagnóstico diabetes, glicemia",
+  "category": "Endocrinologia · Educação em saúde",
+  "readMinutes": 7,
+  "sections": [
+    {
+      "heading": "Quais são os sintomas mais comuns?",
+      "paragraphs": [
+        "Os sinais clássicos do diabetes incluem sede excessiva, fome frequente e vontade de urinar muitas vezes ao dia. Também podem ocorrer perda de peso sem explicação, fraqueza, cansaço, visão embaçada, formigamento nas mãos ou nos pés, infecções frequentes e feridas que demoram a cicatrizar.",
+        "O diabetes tipo 2 pode evoluir durante um período sem sintomas claros. A ausência de sinais não descarta a doença, sobretudo quando existem fatores de risco como excesso de peso, pressão alta, histórico familiar ou alterações anteriores da glicemia."
+      ],
+      "bullets": [
+        "Sede e fome acima do habitual.",
+        "Aumento da frequência urinária.",
+        "Cansaço, visão embaçada ou perda de peso sem intenção.",
+        "Infecções recorrentes ou feridas de cicatrização lenta."
+      ]
+    },
+    {
+      "heading": "Como o diabetes é diagnosticado?",
+      "paragraphs": [
+        "O diagnóstico depende de avaliação profissional e exames laboratoriais, como glicemia e hemoglobina glicada, interpretados conforme os critérios clínicos vigentes. Um sintoma isolado ou uma medição feita sem orientação não é suficiente para definir o diagnóstico.",
+        "O profissional considera também o histórico de saúde, os medicamentos, a idade, a gestação quando aplicável e outros fatores que podem alterar a interpretação dos resultados."
+      ]
+    },
+    {
+      "heading": "Acompanhamento e sinais que exigem atenção",
+      "paragraphs": [
+        "O cuidado pode envolver alimentação, atividade física, monitoramento da glicose, medicamentos e avaliação periódica de olhos, rins, coração, circulação e sensibilidade dos pés. O plano é individualizado: não comece, suspenda ou altere medicamentos por conta própria.",
+        "Procure atendimento urgente diante de vômitos persistentes, dor abdominal importante, respiração difícil ou profunda, confusão, sonolência acentuada ou sinais de desidratação, especialmente em pessoas com diabetes conhecido."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ministério da Saúde — Diabetes mellitus",
+      "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/diabetes/"
+    }
+  ],
+  "relatedHref": "/br/blog",
+  "relatedLabel": "Ver outras guias de saúde"
+};
+---
+<PrescriptionArticle {...article} />

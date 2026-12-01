@@ -1,0 +1,49 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Labirintite e tontura: diferenças, sintomas e sinais de alerta",
+  "description": "Saiba o que é labirintite, por que nem toda tontura tem essa causa e quando vertigem exige avaliação médica.",
+  "canonical": "https://www.autamedica.com/br/blog/labirintite-tontura-sinais-alerta",
+  "keywords": "labirintite sintomas, tontura, vertigem, zumbido, labirintite tratamento",
+  "category": "Otorrinolaringologia · Equilíbrio",
+  "readMinutes": 6,
+  "sections": [
+    {
+      "heading": "Labirintite é o mesmo que tontura?",
+      "paragraphs": [
+        "Não. Labirintite é uma condição relacionada à inflamação do labirinto, estrutura do ouvido interno ligada à audição e ao equilíbrio. Tontura é um sintoma que pode ter muitas causas, e nem todo episódio de vertigem significa labirintite.",
+        "A sensação de que o ambiente gira, desequilíbrio, náuseas, vômitos, suor excessivo, zumbido ou alteração da audição podem aparecer em doenças vestibulares. Outras condições clínicas e alguns medicamentos também podem provocar tontura."
+      ]
+    },
+    {
+      "heading": "Como deve ser feita a avaliação?",
+      "paragraphs": [
+        "A investigação considera quando a tontura começou, quanto dura, o que a desencadeia, se existe perda auditiva e quais outros sintomas aparecem. O profissional pode examinar o ouvido, a audição, o equilíbrio, a pressão arterial e o sistema neurológico.",
+        "O tratamento depende da causa identificada. Não use medicamentos para labirintite de outra pessoa nem repita receitas antigas: alguns remédios podem causar sonolência e aumentar o risco de quedas."
+      ]
+    },
+    {
+      "heading": "Quando a tontura é uma urgência?",
+      "paragraphs": [
+        "Procure emergência se a tontura começar de forma súbita e vier acompanhada de fraqueza ou dormência de um lado do corpo, dificuldade para falar, alteração súbita da visão, perda de coordenação, desmaio, dor de cabeça muito intensa ou incapacidade nova de caminhar.",
+        "Durante uma crise, evite dirigir, subir em escadas ou operar máquinas. Se os episódios forem recorrentes, persistentes ou vierem acompanhados de alteração auditiva, procure avaliação profissional."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Biblioteca Virtual em Saúde do Ministério da Saúde — Labirintite",
+      "url": "https://bvsms.saude.gov.br/labirintite/"
+    },
+    {
+      "label": "Ministério da Saúde — Cadernos de Atenção Básica: tonturas e vertigens",
+      "url": "https://bvsms.saude.gov.br/bvs/publicacoes/cadernos_atencao_basica_28.pdf"
+    }
+  ],
+  "relatedHref": "/br/blog",
+  "relatedLabel": "Ver outras guias de saúde"
+};
+---
+<PrescriptionArticle {...article} />

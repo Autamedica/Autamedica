@@ -1,0 +1,34 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  localeOverride: 'es' as const,
+  title: 'Gripe A: síntomas, diferencias con un resfrío y cuándo consultar',
+  description: 'Qué síntomas puede causar la influenza, quiénes tienen más riesgo de complicaciones y qué señales requieren atención médica.',
+  canonical: 'https://www.autamedica.com/ar/blog/gripe-a-sintomas-cuando-consultar',
+  keywords: 'gripe A síntomas, influenza Argentina, síntomas influenza, gripe o resfrío, cuándo consultar gripe',
+  category: 'Infectología · Salud respiratoria',
+  readMinutes: 6,
+  sections: [
+    { heading: 'Qué síntomas puede provocar la gripe A', paragraphs: [
+      'La gripe A es una infección respiratoria causada por virus influenza A. Puede comenzar de forma brusca con fiebre, tos, dolor de garganta, congestión nasal, dolor de cabeza, dolores musculares y decaimiento. No todas las personas presentan fiebre y la intensidad puede variar.',
+      'Los síntomas se superponen con los de otras infecciones respiratorias. No es posible confirmar influenza A solo por cómo se siente una persona: la evaluación clínica y, cuando corresponde, las pruebas diagnósticas permiten orientar el diagnóstico.'
+    ], bullets: ['Fiebre o sensación febril, escalofríos y dolor muscular.', 'Tos, congestión nasal y dolor de garganta.', 'Dolor de cabeza, cansancio marcado y malestar general.'] },
+    { heading: 'Quiénes necesitan especial atención', paragraphs: [
+      'Las personas embarazadas, los niños pequeños, los mayores de 65 años y quienes tienen enfermedades crónicas o defensas bajas pueden tener mayor riesgo de complicaciones. En estos grupos conviene consultar tempranamente ante síntomas compatibles.',
+      'El Boletín Epidemiológico Nacional de la semana 45, publicado el 24 de noviembre de 2026, describió una tendencia descendente de influenza en Argentina. Ese dato corresponde al período analizado y no elimina la posibilidad de casos individuales ni reemplaza la vigilancia posterior.'
+    ] },
+    { heading: 'Cuándo buscar atención', paragraphs: [
+      'La dificultad para respirar, el dolor o la presión persistente en el pecho, la confusión, el desmayo, la coloración azulada o una deshidratación importante requieren atención urgente. En niñas y niños también preocupan la respiración rápida o trabajosa, la somnolencia inusual y la imposibilidad de beber.',
+      'No uses antibióticos por cuenta propia: no actúan contra los virus. Tampoco combines medicamentos ni cambies tratamientos crónicos sin indicación profesional. Ante una urgencia, llamá al servicio de emergencias de tu localidad.'
+    ] }
+  ],
+  sources: [
+    { label: 'Ministerio de Salud — Vacuna antigripal e información sobre influenza', url: 'https://www.argentina.gob.ar/salud/vacunas/antigripal' },
+    { label: 'Ministerio de Salud — Boletín Epidemiológico Nacional, semana 45 (24/11/2026)', url: 'https://www.argentina.gob.ar/noticias/actualizacion-del-boletin-epidemiologico-nacional-de-la-semana-ndeg-45' }
+  ],
+  relatedHref: '/ar/blog',
+  relatedLabel: 'Ver otras guías de salud'
+};
+---
+<PrescriptionArticle {...article} />

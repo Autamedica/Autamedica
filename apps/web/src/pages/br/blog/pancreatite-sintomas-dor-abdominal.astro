@@ -1,0 +1,55 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Pancreatite: dor abdominal intensa exige avaliação urgente",
+  "description": "Saiba quais sinais podem acompanhar a pancreatite aguda, quando procurar emergência e por que sintomas não substituem exames.",
+  "canonical": "https://www.autamedica.com/br/blog/pancreatite-sintomas-dor-abdominal",
+  "keywords": "pancreatite sintomas, pancreatite aguda, dor abdominal intensa, dor que irradia para as costas",
+  "category": "Gastroenterologia · Sinais de alerta",
+  "readMinutes": 6,
+  "sections": [
+    {
+      "heading": "Como a pancreatite pode se manifestar?",
+      "paragraphs": [
+        "A pancreatite é uma inflamação do pâncreas. Na forma aguda, pode provocar dor intensa e persistente na parte superior do abdômen, às vezes em faixa e com irradiação para as costas. Náuseas e vômitos também podem ocorrer.",
+        "Álcool, alterações importantes de triglicerídeos, cálculos biliares e determinados medicamentos estão entre as causas ou fatores associados. A dor abdominal, por si só, não confirma pancreatite: outras condições podem produzir sintomas semelhantes."
+      ],
+      "bullets": [
+        "Dor forte e persistente na parte superior do abdômen.",
+        "Dor que pode se espalhar para as costas.",
+        "Náuseas e vômitos associados à dor.",
+        "Piora do estado geral ou incapacidade de manter líquidos."
+      ]
+    },
+    {
+      "heading": "Quando procurar atendimento?",
+      "paragraphs": [
+        "Dor abdominal intensa e persistente, especialmente com vômitos ou irradiação para as costas, exige avaliação imediata em serviço de emergência. Não espere uma consulta de rotina nem tente confirmar o diagnóstico por teleconsulta.",
+        "A Anvisa publicou alerta sobre casos de pancreatite aguda associados ao uso indevido de agonistas de GLP-1. Quem utiliza medicamentos dessa classe e apresenta dor abdominal intensa e persistente deve procurar atendimento médico imediato e informar qual medicamento usa. Não altere o tratamento sem orientação profissional."
+      ]
+    },
+    {
+      "heading": "Como é feita a avaliação?",
+      "paragraphs": [
+        "A investigação pode combinar história clínica, exame físico, exames de sangue — incluindo enzimas pancreáticas — e exames de imagem, conforme a avaliação da equipe. A necessidade de internação e o tratamento dependem da gravidade e da causa.",
+        "Não use sobras de medicamentos, antibióticos ou receitas de outra pessoa para tentar tratar dor abdominal."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Anvisa — Alerta sobre pancreatite aguda e uso indevido de canetas emagrecedoras (2026)",
+      "url": "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2026/anvisa-emite-alerta-para-risco-de-pancreatite-aguda-associada-ao-uso-indevido-de-canetas-emagrecedoras"
+    },
+    {
+      "label": "Ministério da Saúde — Linha de cuidado: avaliação de dor e pancreatite",
+      "url": "https://linhasdecuidado.saude.gov.br/portal/dor-toracica/unidade-de-atencao-primaria/planejamento-assistencial/"
+    }
+  ],
+  "relatedHref": "/br/blog",
+  "relatedLabel": "Ver outras guias de saúde"
+};
+---
+<PrescriptionArticle {...article} />

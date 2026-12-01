@@ -1,0 +1,49 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Covid-19: sintomas, sinais de gravidade e prevenção",
+  "description": "Entenda os sintomas da Covid-19, quais sinais indicam gravidade e quando procurar atendimento de saúde.",
+  "canonical": "https://www.autamedica.com/br/blog/covid-sintomas-gravidade-prevencao",
+  "keywords": "covid sintomas, sintomas covid 19, sinais de gravidade covid, prevenção covid, falta de ar covid",
+  "category": "Infectologia · Saúde respiratória",
+  "readMinutes": 7,
+  "sections": [
+    {
+      "heading": "Quais sintomas podem aparecer?",
+      "paragraphs": [
+        "A Covid-19 pode variar de infecção sem sintomas a quadros graves. Entre os sintomas descritos pelo Ministério da Saúde estão tosse, dor de garganta, coriza, febre, mal-estar, dor de cabeça, dores musculares, náuseas, vômitos e diarreia. Alterações de olfato ou paladar também podem ocorrer.",
+        "Os sintomas se sobrepõem aos de outras infecções respiratórias. A avaliação e a indicação de testes dependem do contexto, do tempo de sintomas e dos fatores de risco."
+      ]
+    },
+    {
+      "heading": "Quais sinais indicam gravidade?",
+      "paragraphs": [
+        "Falta de ar, desconforto respiratório, pressão persistente no tórax, saturação de oxigênio igual ou inferior a 94% em ar ambiente e coloração azulada dos lábios ou do rosto são sinais de gravidade descritos pelo Ministério da Saúde.",
+        "Diante de dificuldade para respirar, dor ou pressão persistente no peito, confusão, desmaio ou coloração azulada, procure atendimento de emergência. Não espere uma consulta de rotina."
+      ]
+    },
+    {
+      "heading": "Como reduzir a transmissão?",
+      "paragraphs": [
+        "Se estiver com sintomas compatíveis, evite contato próximo com outras pessoas, especialmente idosos e pessoas com doenças crônicas. Mantenha ambientes ventilados, higienize as mãos e siga as orientações sanitárias e clínicas aplicáveis.",
+        "Pessoas com risco aumentado de complicações devem procurar orientação profissional com rapidez para avaliar a necessidade de testes, acompanhamento e tratamento. Não use antibióticos ou antivirais sem indicação."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ministério da Saúde — Covid-19: sintomas e sinais clínicos",
+      "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/c/covid-19"
+    },
+    {
+      "label": "Ministério da Saúde — O que fazer se estiver doente",
+      "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/c/covid-19/perguntas-frequentes/faq/covid-19/o-que-fazer-se-eu"
+    }
+  ],
+  "relatedHref": "/br/blog",
+  "relatedLabel": "Ver outras guias de saúde"
+};
+---
+<PrescriptionArticle {...article} />

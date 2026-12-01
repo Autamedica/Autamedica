@@ -1,0 +1,53 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  "localeOverride": "pt" as const,
+  "title": "Lúpus: sintomas, diagnóstico e acompanhamento",
+  "description": "Conheça manifestações possíveis do lúpus, por que os sintomas variam entre pessoas e como funciona a investigação e o acompanhamento.",
+  "canonical": "https://www.autamedica.com/br/blog/lupus-sintomas-diagnostico",
+  "keywords": "lúpus sintomas, lúpus eritematoso sistêmico, diagnóstico lúpus, doença autoimune",
+  "category": "Reumatologia · Doenças autoimunes",
+  "readMinutes": 7,
+  "sections": [
+    {
+      "heading": "Quais sintomas podem ocorrer no lúpus?",
+      "paragraphs": [
+        "O lúpus é uma doença autoimune que pode afetar diferentes órgãos e sistemas. Os sintomas variam bastante e podem surgir em crises. Entre as manifestações descritas estão cansaço, febre, dor ou inchaço nas articulações, lesões de pele que pioram com o sol e vermelhidão no rosto em formato semelhante a uma borboleta.",
+        "Também podem ocorrer feridas na boca, queda de cabelo, dor no peito ao respirar profundamente, falta de ar e manifestações neurológicas ou renais. Nenhum desses sinais, isoladamente, confirma lúpus."
+      ]
+    },
+    {
+      "heading": "Como é feito o diagnóstico?",
+      "paragraphs": [
+        "Não existe um único exame capaz de confirmar todos os casos. A avaliação reúne histórico clínico, exame físico e exames de sangue e urina, escolhidos conforme os sintomas e os órgãos possivelmente envolvidos.",
+        "Como o lúpus pode se parecer com outras doenças, a investigação deve ser conduzida por profissional habilitado. Levar uma lista de sintomas, sua duração e os medicamentos em uso ajuda a consulta."
+      ]
+    },
+    {
+      "heading": "Tratamento e acompanhamento",
+      "paragraphs": [
+        "O tratamento é individualizado e busca controlar a atividade da doença, reduzir crises e proteger os órgãos. Pode incluir medicamentos específicos e medidas de proteção solar, além de monitoramento periódico. Não suspenda corticoides ou imunossupressores sem orientação.",
+        "Falta de ar, dor no peito, convulsão, confusão súbita ou piora importante do estado geral justificam avaliação urgente. O acompanhamento regular é importante mesmo quando os sintomas diminuem."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "label": "Ministério da Saúde — Lúpus: sintomas",
+      "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/l/lupus/sintomas"
+    },
+    {
+      "label": "Ministério da Saúde — Lúpus: diagnóstico e tratamento",
+      "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/l/lupus/lupus/"
+    },
+    {
+      "label": "Ministério da Saúde — Protocolo Clínico e Diretrizes Terapêuticas do Lúpus",
+      "url": "https://www.gov.br/saude/pt-br/assuntos/pcdt/l/lupus-eritematoso-sistemico/view"
+    }
+  ],
+  "relatedHref": "/br/blog",
+  "relatedLabel": "Ver outras guias de saúde"
+};
+---
+<PrescriptionArticle {...article} />

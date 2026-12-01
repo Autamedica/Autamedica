@@ -1,0 +1,134 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Navbar from '../../../components/Navbar.astro';
+import Footer from '../../../components/Footer.astro';
+
+const articles = [
+  {
+    "slug": "sintomas-infarto-como-agir",
+    "title": "Sintomas de infarto: sinais de alerta e o que fazer",
+    "description": "Conheça os principais sinais de infarto, quando chamar o SAMU 192 e por que a suspeita exige atendimento de emergência imediato.",
+    "category": "Cardiologia · Sinais de emergência"
+  },
+  {
+    "slug": "diabetes-sintomas-diagnostico",
+    "title": "Diabetes: sintomas, diagnóstico e quando procurar atendimento",
+    "description": "Entenda os sinais mais comuns do diabetes, como é feito o diagnóstico e por que o acompanhamento regular ajuda a prevenir complicações.",
+    "category": "Endocrinologia · Educação em saúde"
+  },
+  {
+    "slug": "pancreatite-sintomas-dor-abdominal",
+    "title": "Pancreatite: dor abdominal intensa exige avaliação urgente",
+    "description": "Saiba quais sinais podem acompanhar a pancreatite aguda, quando procurar emergência e por que sintomas não substituem exames.",
+    "category": "Gastroenterologia · Sinais de alerta"
+  },
+  {
+    "slug": "conjuntivite-sintomas-cuidados",
+    "title": "Conjuntivite: sintomas, transmissão e cuidados seguros",
+    "description": "Veja como a conjuntivite costuma aparecer, quais cuidados reduzem a transmissão e quando alterações nos olhos precisam de avaliação rápida.",
+    "category": "Oftalmologia · Saúde ocular"
+  },
+  {
+    "slug": "lupus-sintomas-diagnostico",
+    "title": "Lúpus: sintomas, diagnóstico e acompanhamento",
+    "description": "Conheça manifestações possíveis do lúpus, por que os sintomas variam entre pessoas e como funciona a investigação e o acompanhamento.",
+    "category": "Reumatologia · Doenças autoimunes"
+  },
+  {
+    "slug": "virose-sintomas-hidratacao",
+    "title": "Virose: o que esse termo significa e quando procurar atendimento",
+    "description": "Entenda por que virose é um termo amplo, quais sinais merecem atenção e como reconhecer possíveis sinais de desidratação.",
+    "category": "Infectologia · Orientação ao paciente"
+  },
+  {
+    "slug": "labirintite-tontura-sinais-alerta",
+    "title": "Labirintite e tontura: diferenças, sintomas e sinais de alerta",
+    "description": "Saiba o que é labirintite, por que nem toda tontura tem essa causa e quando vertigem exige avaliação médica.",
+    "category": "Otorrinolaringologia · Equilíbrio"
+  },
+  {
+    "slug": "apendicite-sintomas-dor-lado-direito",
+    "title": "Apendicite: dor abdominal e sinais que exigem urgência",
+    "description": "Conheça os sintomas que podem ocorrer na apendicite, por que a dor progressiva precisa de avaliação rápida e o que evitar.",
+    "category": "Gastroenterologia · Sinais de urgência"
+  },
+  {
+    "slug": "covid-sintomas-gravidade-prevencao",
+    "title": "Covid-19: sintomas, sinais de gravidade e prevenção",
+    "description": "Entenda os sintomas da Covid-19, quais sinais indicam gravidade e quando procurar atendimento de saúde.",
+    "category": "Infectologia · Saúde respiratória"
+  },
+  {
+    "slug": "caxumba-sintomas-vacina-prevencao",
+    "title": "Caxumba: sintomas, transmissão e prevenção pela vacina",
+    "description": "Saiba como a caxumba costuma se manifestar, como ocorre a transmissão e qual é o papel da vacinação oferecida pelo SUS.",
+    "category": "Infectologia · Vacinação"
+  }
+];
+const canonical = 'https://www.autamedica.com/br/blog';
+const collectionData = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  '@id': `${canonical}#collection`,
+  name: 'Guias de saúde AutaMedica',
+  description: 'Conteúdos informativos sobre sintomas, doenças, prevenção e sinais de alerta para leitores no Brasil.',
+  url: canonical,
+  inLanguage: 'pt-BR',
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: articles.map((article, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      url: `${canonical}/${article.slug}`,
+      name: article.title,
+    })),
+  },
+};
+---
+<Layout
+  localeOverride="pt"
+  title="Guias de saúde: sintomas, doenças e prevenção no Brasil"
+  description="Artigos informativos sobre sintomas, doenças, prevenção e sinais de alerta, com referências do Ministério da Saúde e de órgãos oficiais."
+  canonical={canonical}
+  seoKeywords="sintomas, doenças, saúde, prevenção, sinais de alerta, Ministério da Saúde, Brasil"
+  hreflangAlternates={[{ lang: 'pt-BR', href: canonical }, { lang: 'x-default', href: canonical }]}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(collectionData)} />
+  <Navbar localeOverride="pt" />
+  <main class="health-blog">
+    <header class="seo-hero">
+      <div class="seo-container">
+        <span class="seo-badge">Saúde e informação</span>
+        <h1>Guias de saúde para entender sintomas e sinais de alerta</h1>
+        <p class="seo-subtitle">Conteúdo educativo em português do Brasil, baseado em referências públicas e fontes oficiais. Informação não substitui avaliação individual de um profissional de saúde.</p>
+      </div>
+    </header>
+    <section class="seo-section">
+      <div class="seo-container">
+        <div class="seo-grid-3">
+          {articles.map((article) => (
+            <a class="seo-card health-article-card" href={`/br/blog/${article.slug}`}>
+              <span class="health-category">{article.category}</span>
+              <h2>{article.title}</h2>
+              <p>{article.description}</p>
+              <span class="health-read">Ler artigo →</span>
+            </a>
+          ))}
+        </div>
+        <aside class="health-editorial-note">
+          <strong>Importante:</strong> em sinais de emergência — como suspeita de infarto, dor abdominal intensa e progressiva, falta de ar importante ou alteração súbita da consciência — procure um serviço de emergência. Não aguarde resposta online.
+        </aside>
+      </div>
+    </section>
+  </main>
+  <Footer localeOverride="pt" />
+</Layout>
+<style>
+  @import '../../../styles/seo-landing.css';
+  .health-article-card { display: flex; flex-direction: column; min-height: 100%; text-decoration: none; }
+  .health-category { display: inline-block; color: var(--au-accent); font-size: var(--text-xs); font-weight: var(--font-semibold); margin-bottom: var(--space-3); }
+  .health-article-card h2 { text-align: left; font-size: var(--text-xl); line-height: 1.35; margin: 0 0 var(--space-3); }
+  .health-article-card p { color: var(--au-text-secondary); line-height: 1.65; }
+  .health-read { color: var(--au-accent); font-weight: var(--font-semibold); margin-top: auto; padding-top: var(--space-4); }
+  .health-editorial-note { margin-top: var(--space-8); padding: var(--space-4); border-left: 3px solid var(--au-accent); background: var(--au-surface); line-height: 1.7; }
+</style>

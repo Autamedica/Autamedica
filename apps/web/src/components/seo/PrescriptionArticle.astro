@@ -28,7 +28,7 @@ const articleData = {
   headline: props.title, description: props.description,
   mainEntityOfPage: { '@type': 'WebPage', '@id': props.canonical },
   datePublished: date, dateModified: date, inLanguage: lang,
-  author: { '@type': 'Organization', '@id': `${baseUrl}/#organization`, name: 'Equipo editorial AutaMedica' },
+  author: { '@type': 'Organization', '@id': `${baseUrl}/#organization`, name: isPt ? 'Equipe editorial AutaMedica' : 'Equipo editorial AutaMedica' },
   publisher: { '@type': 'Organization', '@id': `${baseUrl}/#organization`,
     name: 'AutaMedica', logo: { '@type': 'ImageObject', url: `${baseUrl}/images/brand/logo_bioceramic.jpg` } },
 };
@@ -41,7 +41,7 @@ const articleData = {
   <main class="prescription-article">
     <header class="seo-hero">
       <div class="seo-container">
-        <a class="prescription-back" href="/blog">{isPt ? '← Voltar ao blog' : '← Volver al blog'}</a>
+        <a class="prescription-back" href={isPt ? '/br/blog' : '/ar/blog'}>{isPt ? '← Voltar ao blog' : '← Volver al blog'}</a>
         <span class="seo-badge">{props.category}</span>
         <h1>{props.title}</h1>
         <p class="seo-subtitle">{props.description}</p>

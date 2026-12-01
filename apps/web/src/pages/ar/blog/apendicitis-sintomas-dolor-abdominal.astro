@@ -1,0 +1,34 @@
+---
+import PrescriptionArticle from '../../../components/seo/PrescriptionArticle.astro';
+
+const article = {
+  localeOverride: 'es' as const,
+  title: 'Apendicitis: dolor abdominal y señales que requieren una guardia',
+  description: 'Qué características puede tener el dolor de apendicitis, por qué no todos los casos son iguales y cuándo acudir a una guardia.',
+  canonical: 'https://www.autamedica.com/ar/blog/apendicitis-sintomas-dolor-abdominal',
+  keywords: 'apendicitis síntomas, dolor lado derecho abdomen, dolor abdominal apendicitis, cuándo ir a guardia',
+  category: 'Gastroenterología · Urgencias',
+  readMinutes: 5,
+  sections: [
+    { heading: 'Cómo suele empezar el dolor', paragraphs: [
+      'La apendicitis es la inflamación del apéndice y constituye una urgencia médica. El dolor puede comenzar cerca del ombligo y desplazarse hacia la parte inferior derecha del abdomen; a menudo aumenta con las horas y puede empeorar al caminar, toser o moverse.',
+      'También pueden aparecer náuseas, vómitos, pérdida del apetito, fiebre, distensión abdominal, diarrea o estreñimiento. No todas las personas presentan el cuadro clásico y la ubicación o intensidad del dolor puede variar.'
+    ], bullets: ['Dolor abdominal que aumenta o se localiza hacia el lado inferior derecho.', 'Náuseas, vómitos o pérdida del apetito.', 'Fiebre o sensibilidad abdominal al moverse.'] },
+    { heading: 'Cuándo ir a una guardia', paragraphs: [
+      'Si el dolor es intenso, progresivo o se acompaña de fiebre y vómitos, acudí a una guardia sin demora. Una apendicitis no tratada puede perforarse y provocar una infección dentro del abdomen.',
+      'No esperes a que aparezcan todos los síntomas ni intentes confirmar el diagnóstico presionando repetidamente el abdomen. La evaluación puede requerir examen físico, análisis e imágenes, según el caso.'
+    ] },
+    { heading: 'Qué evitar mientras buscás atención', paragraphs: [
+      'No uses laxantes, enemas ni antibióticos por tu cuenta para intentar resolver el dolor. Tampoco postergues la consulta para ver si mejora con remedios caseros. Seguí las indicaciones del equipo de salud sobre comida, bebida y medicación mientras se estudia el cuadro.',
+      'Este contenido no permite descartar apendicitis ni otras causas urgentes de dolor abdominal. Ante dolor fuerte o que empeora, priorizá la atención presencial.'
+    ] }
+  ],
+  sources: [
+    { label: 'MedlinePlus — Apendicitis: síntomas y urgencia médica', url: 'https://medlineplus.gov/spanish/appendicitis.html' },
+    { label: 'MedlinePlus — Pruebas para detectar apendicitis', url: 'https://medlineplus.gov/spanish/pruebas-de-laboratorio/pruebas-de-apendicitis/' }
+  ],
+  relatedHref: '/ar/blog',
+  relatedLabel: 'Ver otras guías de salud'
+};
+---
+<PrescriptionArticle {...article} />
