@@ -62,6 +62,7 @@ interface PrescriptionRepository {
         val filtered = allPatients.filter { patient ->
             (patientId.isNullOrBlank() || patient.patientId == patientId) &&
                 (normalizedQuery.isBlank() ||
+                    patient.patientId.contains(normalizedQuery, ignoreCase = true) ||
                     patient.fullName.contains(normalizedQuery, ignoreCase = true) ||
                     patient.dni?.contains(normalizedQuery, ignoreCase = true) == true)
         }
