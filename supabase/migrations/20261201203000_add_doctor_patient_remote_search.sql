@@ -148,7 +148,7 @@ BEGIN
         THEN coalesce(nullif(p.cpf, ''), nullif(p.dni, ''), nullif(ppi.document_number, ''))
         ELSE coalesce(nullif(p.dni, ''), nullif(ppi.document_number, ''))
       END AS dni,
-      p.birth_date,
+      coalesce(p.birth_date, ppi.birth_date) AS birth_date,
       pr.avatar_url,
       coalesce(nullif(pr.phone, ''), nullif(pr.email, ''), nullif(ppi.phone, ''), nullif(ppi.email, '')) AS contact,
       p.puco_coverage_name AS coverage_name,
@@ -162,7 +162,7 @@ BEGIN
     JOIN public.patients p ON p.id = ei.patient_id
     LEFT JOIN public.profiles pr ON pr.user_id = p.user_id
     LEFT JOIN LATERAL (
-      SELECT x.full_name, x.document_number, x.phone, x.email
+      SELECT x.full_name, x.document_number, x.birth_date, x.phone, x.email
       FROM public.patient_private_identities x
       WHERE x.doctor_id = v_doctor_id AND x.patient_id = p.id
       ORDER BY x.updated_at DESC NULLS LAST
