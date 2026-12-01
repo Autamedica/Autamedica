@@ -1,5 +1,5 @@
 import { withEdgeSentry } from "../_shared/sentry.ts";
-import { trustedPushAuthorization } from "../_shared/push-authorization.ts";
+import { isAuthorizedPushRequest } from "./authorization.ts";
 import { createClient } from "@supabase/supabase-js";
 import { corsHeaders } from "../_shared/cors.ts";
 import {
@@ -210,9 +210,11 @@ Deno.serve(withEdgeSentry("send-push-notification", async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-  if (!trustedPushAuthorization(req.headers.get("Authorization"), {
+  if (!isAuthorizedPushRequest(req.headers.get("Authorization"), {
     cronSecret: Deno.env.get("CRON_SECRET"),
     serviceRoleKey: Deno.env.get(serviceRoleEnvName),
+    dispatchSecret: Deno.env.get("PUSH_DISPATCH_SECRET"),
+    anonKey: Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("ANON_KEY"),
   })) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
