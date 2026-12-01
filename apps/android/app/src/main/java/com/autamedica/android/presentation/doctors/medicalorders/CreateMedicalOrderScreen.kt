@@ -74,7 +74,6 @@ fun CreateMedicalOrderScreen(
     val diagnosisFocusRequester = remember { FocusRequester() }
 
     var expandedPatientDropdown by remember { mutableStateOf(false) }
-    var patientSearchQuery by remember { mutableStateOf("") }
 
     LaunchedEffect(patientId) {
         viewModel.initCreateOrder(patientId)
@@ -219,8 +218,11 @@ fun CreateMedicalOrderScreen(
                 selectedPatient = uiState.selectedPatient,
                 eligiblePatients = uiState.eligiblePatients,
                 isLoadingPatients = uiState.isLoadingPatients,
-                searchQuery = patientSearchQuery,
-                onSearchQueryChange = { patientSearchQuery = it },
+                hasMorePatients = uiState.hasMorePatients,
+                isLoadingMorePatients = uiState.isLoadingMorePatients,
+                onLoadMorePatients = viewModel::loadMoreEligiblePatients,
+                searchQuery = uiState.patientSearchQuery,
+                onSearchQueryChange = viewModel::onPatientSearchQueryChange,
                 expanded = expandedPatientDropdown,
                 onExpandedChange = { expandedPatientDropdown = it },
                 onSelectPatient = {
