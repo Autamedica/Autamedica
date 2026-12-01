@@ -417,10 +417,13 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         check(request.countryCode.isBlank() || resolvedCountry == request.countryCode) {
             "El país del certificado no coincide con la matrícula médica"
         }
-        val eligiblePatients = prescriptionRepository.getEligiblePatients().getOrElse {
+        val eligiblePatient = prescriptionRepository.searchEligiblePatients(
+            patientId = request.patientId,
+            pageSize = 1,
+        ).getOrElse {
             throw IllegalStateException("No se pudo verificar la relación médico-paciente", it)
         }
-        check(eligiblePatients.any { it.patientId == request.patientId }) {
+        check(eligiblePatient.patients.any { it.patientId == request.patientId }) {
             "El médico no tiene acceso clínico verificado al paciente"
         }
         val patientCountry = supabaseClient.postgrest.from("patients")
