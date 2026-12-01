@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import javax.inject.Inject
 
 data class PrescriptionItemFormState(
@@ -54,6 +56,11 @@ data class DoctorPrescriptionsUiState(
     val patientId: String = "",
     val selectedPatient: PrescriptionPatientItem? = null,
     val eligiblePatients: List<PrescriptionPatientItem> = emptyList(),
+    val patientSearchQuery: String = "",
+    val patientNextCursorName: String? = null,
+    val patientNextCursorId: String? = null,
+    val hasMoreEligiblePatients: Boolean = false,
+    val isLoadingMorePatients: Boolean = false,
     val isLoadingPatients: Boolean = false,
     val isRegisteringDni: Boolean = false,
     val dniLookupError: String? = null,
@@ -95,6 +102,97 @@ class DoctorPrescriptionsViewModel private constructor(
 
     private val _uiState = MutableStateFlow(DoctorPrescriptionsUiState())
     val uiState: StateFlow<DoctorPrescriptionsUiState> = _uiState.asStateFlow()
+
+    private var eligiblePatientSearchJob: Job? = null
+
+    fun onPatientSearchQueryChange(query: String) {
+        _uiState.update {
+            it.copy(
+                patientSearchQuery = query,
+                eligiblePatients = emptyList(),
+                patientNextCursorName = null,
+                patientNextCursorId = null,
+                hasMoreEligiblePatients = false,
+                isLoadingPatients = true,
+                isLoadingMorePatients = false,
+            )
+        }
+        eligiblePatientSearchJob?.cancel()
+        eligiblePatientSearchJob = viewModelScope.launch {
+            delay(300)
+            val page = prescriptionRepository.searchEligiblePatients(query = query).getOrElse {
+                _uiState.update { state -> state.copy(isLoadingPatients = false) }
+                return@launch
+            }
+            _uiState.update { state ->
+                state.copy(
+                    isLoadingPatients = false,
+                    eligiblePatients = page.patients,
+                    patientNextCursorName = page.nextCursorName,
+                    patientNextCursorId = page.nextCursorId,
+                    hasMoreEligiblePatients = page.hasMore,
+                )
+            }
+        }
+    }
+
+    fun loadMoreEligiblePatients() {
+        val current = _uiState.value
+        if (!current.hasMoreEligiblePatients || current.isLoadingMorePatients ||
+            current.patientNextCursorName.isNullOrBlank() || current.patientNextCursorId.isNullOrBlank()
+        ) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingMorePatients = true) }
+            val page = prescriptionRepository.searchEligiblePatients(
+                query = current.patientSearchQuery,
+                cursorName = current.patientNextCursorName,
+                cursorId = current.patientNextCursorId,
+            ).getOrElse {
+                _uiState.update { it.copy(isLoadingMorePatients = false) }
+                return@launch
+            }
+            _uiState.update { state ->
+                state.copy(
+                    isLoadingMorePatients = false,
+                    eligiblePatients = (state.eligiblePatients + page.patients).distinctBy { it.patientId },
+                    patientNextCursorName = page.nextCursorName,
+                    patientNextCursorId = page.nextCursorId,
+                    hasMoreEligiblePatients = page.hasMore,
+                )
+            }
+        }
+    }
+
+    fun loadEligiblePatients(preselectedPatientId: String? = null) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingPatients = true) }
+            val uuid = preselectedPatientId?.takeIf {
+                runCatching { java.util.UUID.fromString(it) }.isSuccess
+            }
+            val query = if (uuid == null) preselectedPatientId.orEmpty() else ""
+            val page = prescriptionRepository.searchEligiblePatients(
+                query = query,
+                patientId = uuid,
+            ).getOrElse {
+                _uiState.update { state -> state.copy(isLoadingPatients = false) }
+                return@launch
+            }
+            _uiState.update { state ->
+                val preselected = page.patients.firstOrNull()
+                state.copy(
+                    isLoadingPatients = false,
+                    eligiblePatients = page.patients,
+                    selectedPatient = state.selectedPatient ?: preselected,
+                    patientId = preselected?.patientId ?: state.patientId.ifBlank { preselectedPatientId.orEmpty() },
+                    patientSearchQuery = query,
+                    patientNextCursorName = page.nextCursorName,
+                    patientNextCursorId = page.nextCursorId,
+                    hasMoreEligiblePatients = page.hasMore,
+                )
+            }
+        }
+    }
+
 
     init {
         loadPrescriptions()
@@ -261,25 +359,7 @@ class DoctorPrescriptionsViewModel private constructor(
                 )
             }
 
-            prescriptionRepository.getEligiblePatients()
-                .onSuccess { patients ->
-                    val matchedPatient = if (preselectedPatientId.isNotBlank()) {
-                        patients.firstOrNull { it.patientId == preselectedPatientId }
-                            ?: patients.firstOrNull { it.dni == preselectedPatientId }
-                    } else null
-
-                    _uiState.update {
-                        it.copy(
-                            patientId = matchedPatient?.patientId ?: preselectedPatientId,
-                            eligiblePatients = patients,
-                            selectedPatient = matchedPatient,
-                            isLoadingPatients = false,
-                        )
-                    }
-                }
-                .onFailure {
-                    _uiState.update { it.copy(isLoadingPatients = false) }
-                }
+            loadEligiblePatients(preselectedPatientId)
 
             if (renewFromPrescriptionId.isNotBlank()) {
                 prescriptionRepository.getPrescriptionById(renewFromPrescriptionId)
