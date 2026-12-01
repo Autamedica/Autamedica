@@ -137,7 +137,7 @@ class DoctorCertificatesViewModel private constructor(
         if (!current.hasMoreEligiblePatients || current.isLoadingMorePatients ||
             current.patientNextCursorName.isNullOrBlank() || current.patientNextCursorId.isNullOrBlank()
         ) return
-        viewModelScope.launch {
+        eligiblePatientSearchJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoadingMorePatients = true) }
             val page = prescriptionRepository.searchEligiblePatients(
                 query = current.patientSearchQuery,
