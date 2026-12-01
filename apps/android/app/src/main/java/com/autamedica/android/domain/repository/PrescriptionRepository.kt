@@ -3,6 +3,7 @@ package com.autamedica.android.domain.repository
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DoctorEligibility
 import com.autamedica.android.domain.model.DownloadedPrescriptionPdf
+import com.autamedica.android.domain.model.EligiblePatientPage
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionPatientItem
 
