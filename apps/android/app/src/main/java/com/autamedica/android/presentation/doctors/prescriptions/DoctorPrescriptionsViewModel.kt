@@ -179,12 +179,12 @@ class DoctorPrescriptionsViewModel private constructor(
                 return@launch
             }
             _uiState.update { state ->
-                val preselected = page.patients.firstOrNull()
+                val preselected = page.patients.firstOrNull().takeIf { !preselectedPatientId.isNullOrBlank() }
                 state.copy(
                     isLoadingPatients = false,
                     eligiblePatients = page.patients,
-                    selectedPatient = state.selectedPatient ?: preselected,
-                    patientId = preselected?.patientId ?: state.patientId.ifBlank { preselectedPatientId.orEmpty() },
+                    selectedPatient = preselected,
+                    patientId = preselected?.patientId ?: preselectedPatientId.orEmpty(),
                     patientSearchQuery = query,
                     patientNextCursorName = page.nextCursorName,
                     patientNextCursorId = page.nextCursorId,
