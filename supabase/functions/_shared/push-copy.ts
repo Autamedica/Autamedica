@@ -59,7 +59,7 @@ export function buildSafePushData(
     typeof value === "string" &&
     value.length > 0 &&
     value.length <= 256 &&
-    !/[\\r\\n]/.test(value)
+    !/[\r\n]/.test(value)
   );
 
   return {
