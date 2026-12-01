@@ -289,42 +289,40 @@ Deno.serve(withEdgeSentry('create-call', async (req) => {
       }
     }
 
-    // Resolve doctor display name for notification copy
-    const { data: doctorProfile } = await supabaseAdmin
-      .from('profiles')
-      .select('first_name, last_name')
-      .eq('user_id', user.id)
-      .maybeSingle()
+    // Persist one canonical call event. The database trigger is the only FCM
+    // sender; the unique notification key also absorbs the web domain-event replay.
+    if (patientUserId && !reused) {
+      const { error: notificationError } = await supabaseAdmin
+        .from('portal_notifications')
+        .upsert({
+          user_id: patientUserId,
+          audience: 'patient',
+          category: 'appointment',
+          type: 'event_call_started',
+          title: 'Consulta entrante',
+          body: 'Tu médico inició una videollamada.',
+          action_url: '/patients/videoconsulta',
+          action_label: 'Atender llamada',
+          priority: 'urgent',
+          dedupe_key: `event:call.started:${targetCall.id}`,
+          context_data: {
+            event_type: 'CALL_STARTED',
+            entity_id: targetCall.id,
+            call_id: targetCall.id,
+            room_id: targetCall.room_id,
+            appointment_id: appointmentId || '',
+            actor_user_id: user.id,
+          },
+        }, { onConflict: 'user_id,dedupe_key', ignoreDuplicates: true });
 
-    const doctorDisplayName = doctorProfile && (doctorProfile.first_name || doctorProfile.last_name)
-      ? `Dr. ${doctorProfile.first_name || ''} ${doctorProfile.last_name || ''}`.trim()
-      : 'Tu médico'
-
-    // Send FCM push notification so patient's device rings immediately
-    if (patientUserId) {
-      try {
-        await supabaseAdmin.functions.invoke('send-push-notification', {
-          body: {
-            userId: patientUserId,
-            title: 'Videoconsulta iniciada',
-            body: `${doctorDisplayName} te está llamando a la consulta`,
-            data: {
-              type: 'CALL_STARTED',
-              call_id: targetCall.id,
-              room_id: targetCall.room_id,
-              doctor_id: doctorRecord.id,
-              doctor_name: doctorDisplayName,
-              appointment_id: appointmentId || '',
-            }
-          }
-        })
-        console.info('[create-call] Dispatched CALL_STARTED push notification to patient:', patientUserId)
-      } catch (pushErr) {
-        console.warn('[create-call] Push notification dispatch non-blocking error:', pushErr)
+      if (notificationError) {
+        console.warn('[create-call] Call notification persistence failed:', {
+          code: notificationError.code,
+        });
       }
     }
 
-    console.info('Call ready:', { callId: targetCall.id, roomId: targetCall.room_id, reused })
+        console.info('Call ready:', { callId: targetCall.id, roomId: targetCall.room_id, reused })
 
     return new Response(
       JSON.stringify({

@@ -8,6 +8,7 @@ object NotificationRouteResolver {
     const val EXTRA_ROOM_ID = "room_id"
     const val EXTRA_CHAT_ROOM_ID = "chat_room_id"
     const val EXTRA_PRESCRIPTION_ID = "prescription_id"
+    const val EXTRA_ENTITY_ID = "entity_id"
     const val EXTRA_NOTIFICATION_TYPE = "notification_type"
     const val EXTRA_EVENT = "event"
     const val EXTRA_DEEP_LINK = "deep_link"
@@ -22,16 +23,26 @@ object NotificationRouteResolver {
         roomId: String? = null,
         chatRoomId: String? = null,
         prescriptionId: String? = null,
+        entityId: String? = null,
         deepLink: String? = null,
         notificationType: String? = null,
     ): Route? {
         val normalizedAppointmentId = appointmentId.normalizedOrNull()
         val normalizedRoomId = roomId.normalizedOrNull()
         val normalizedPrescriptionId = prescriptionId.normalizedOrNull()
+        val normalizedEntityId = entityId.normalizedOrNull()
+
+        // Event type is the routing contract; destinations load protected details
+        // from authenticated repositories after the user session is restored.
+        val normalizedType = notificationType?.trim()?.lowercase()
+        when (normalizedType) {
+            "event_appointment_scheduled", "event_appointment_payment_confirmed" -> return Route.DoctorAgenda
+            "event_appointment_cancelled", "appointment_reminder" -> return Route.Main
+            "event_consultation_report_generated" -> return Route.ClinicalDocuments
+        }
 
         // A dispatch push is an invitation to REVIEW an offer, never a
         // permission to enter the video room. Claim authorization happens later.
-        val normalizedType = notificationType?.trim()?.lowercase()
         if (normalizedType == "pharmacy_dispatch_incoming" ||
             normalizedType == "pharmacy_dispatch"
         ) {
@@ -39,11 +50,13 @@ object NotificationRouteResolver {
         }
 
         if (isCallNotification(notificationType)) {
-            // Direct calls created without an appointment carry room_id without appointment_id.
+            // FCM carries only an opaque entity ID; the authenticated repository
+            // resolves its room after the session has been restored.
+            val callEntityId = normalizedAppointmentId ?: normalizedEntityId
             val hasRoomOnly = normalizedRoomId != null
-            if (normalizedAppointmentId != null || hasRoomOnly) {
+            if (callEntityId != null || hasRoomOnly) {
                 return Route.VideoCall(
-                    appointmentId = normalizedAppointmentId ?: "",
+                    appointmentId = callEntityId ?: "",
                     roomId = normalizedRoomId ?: "",
                     isIncomingCall = isIncomingCallNotificationType(notificationType),
                 )
@@ -51,6 +64,7 @@ object NotificationRouteResolver {
         }
 
         val normalizedChatId = chatRoomId.normalizedOrNull()
+            ?: normalizedEntityId.takeIf { notificationType?.trim()?.equals("MESSAGE_NEW", ignoreCase = true) == true }
         if (normalizedChatId != null) {
             return Route.ChatConversation(normalizedChatId)
         }
@@ -93,6 +107,7 @@ object NotificationRouteResolver {
             roomId = intent.getStringExtra(EXTRA_ROOM_ID),
             chatRoomId = intent.getStringExtra(EXTRA_CHAT_ROOM_ID),
             prescriptionId = intent.getStringExtra(EXTRA_PRESCRIPTION_ID),
+            entityId = intent.getStringExtra(EXTRA_ENTITY_ID),
             deepLink = intent.getStringExtra(EXTRA_DEEP_LINK) ?: intent.dataString,
             notificationType = intent.getStringExtra(EXTRA_NOTIFICATION_TYPE) ?: intent.getStringExtra(EXTRA_EVENT),
         )
@@ -113,6 +128,7 @@ object NotificationRouteResolver {
         val normalized = notificationType?.trim()?.lowercase() ?: return false
         return normalized == "prescription" ||
             normalized == "prescription_ready" ||
+            normalized == "event_prescription_ready" ||
             normalized == "prescription_issued" ||
             normalized == "prescription_created" ||
             normalized == "receta" ||
@@ -123,6 +139,8 @@ object NotificationRouteResolver {
         val normalized = notificationType?.trim()?.lowercase() ?: return false
         return normalized == "certificate" ||
             normalized == "certificate_ready" ||
+            normalized == "event_certificate_ready" ||
+            normalized == "event_certificate_issued" ||
             normalized == "certificate_issued" ||
             normalized == "medical_certificate" ||
             normalized == "certificado" ||
@@ -142,6 +160,7 @@ object NotificationRouteResolver {
     fun isCallNotification(notificationType: String?): Boolean {
         val normalized = notificationType?.trim()?.lowercase() ?: return false
         return normalized == "call_started" ||
+            normalized == "event_call_started" ||
             normalized == "patient_connected" ||
             normalized == "incoming_call" ||
             normalized == "call_incoming" ||
@@ -157,6 +176,7 @@ object NotificationRouteResolver {
     fun isIncomingCallNotificationType(notificationType: String?): Boolean {
         val normalized = notificationType?.trim()?.lowercase() ?: return false
         return normalized == "call_started" ||
+            normalized == "event_call_started" ||
             normalized == "incoming_call" ||
             normalized == "call_incoming" ||
             normalized == "autamedica_calls" ||

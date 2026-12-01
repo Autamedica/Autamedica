@@ -22,7 +22,11 @@ interface TransitionAppointmentDeps {
 export class TransitionAppointmentUseCase {
   constructor(private readonly deps: TransitionAppointmentDeps) {}
 
-  async execute(appointmentId: string, nextStatus: AppointmentStatus): Promise<AppointmentView> {
+  async execute(
+    appointmentId: string,
+    nextStatus: AppointmentStatus,
+    actor: { userId?: string | null; role?: 'doctor' | 'patient' | 'system' } = { userId: null, role: 'system' },
+  ): Promise<AppointmentView> {
     try {
       const appointment = await this.deps.appointmentRepo.findById(appointmentId);
       
@@ -40,7 +44,7 @@ export class TransitionAppointmentUseCase {
       const updated = await this.deps.appointmentRepo.update(appointmentId, { status: nextStatus });
 
       // Emit domain events based on the new status to decouple side-effects
-      await this.publishDomainEvents(updated, nextStatus as InternalStatus);
+      await this.publishDomainEvents(updated, nextStatus as InternalStatus, actor);
 
       logger.info(`[TransitionAppointmentUseCase] Successfully transitioned appointment ${appointmentId} to ${nextStatus}`);
       return updated;
@@ -50,19 +54,25 @@ export class TransitionAppointmentUseCase {
     }
   }
 
-  private async publishDomainEvents(appointment: AppointmentView, nextStatus: InternalStatus): Promise<void> {
+  private async publishDomainEvents(
+    appointment: AppointmentView,
+    nextStatus: InternalStatus,
+    actor: { userId?: string | null; role?: 'doctor' | 'patient' | 'system' },
+  ): Promise<void> {
     try {
       if (nextStatus === 'completed') {
         await domainEvents.emit('appointment.completed', {
           appointmentId: appointment.id,
           doctorId: appointment.doctorId,
           patientId: appointment.patientId || '',
+          actorUserId: actor.userId ?? null,
         });
       } else if (nextStatus === 'cancelled') {
         await domainEvents.emit('appointment.cancelled', {
           appointmentId: appointment.id,
-          cancelledBy: 'doctor',
-          reason: 'Cancelled by doctor via transition',
+          cancelledBy: actor.role ?? 'system',
+          actorUserId: actor.userId ?? null,
+          reason: 'Appointment cancelled via authenticated transition',
         });
       }
     } catch (err) {

@@ -160,6 +160,54 @@ class NotificationRouteResolverTest {
     }
 
     @Test
+    fun `canonical event types resolve to authenticated feature destinations`() {
+        assertThat(
+            NotificationRouteResolver.resolve(
+                notificationType = "event_call_started",
+                entityId = "call-or-appointment-1",
+            )
+        ).isEqualTo(Route.VideoCall("call-or-appointment-1", "", true))
+        assertThat(NotificationRouteResolver.resolve(notificationType = "event_appointment_scheduled"))
+            .isEqualTo(Route.DoctorAgenda)
+        assertThat(NotificationRouteResolver.resolve(notificationType = "event_appointment_cancelled"))
+            .isEqualTo(Route.Main)
+        assertThat(NotificationRouteResolver.resolve(notificationType = "appointment_reminder"))
+            .isEqualTo(Route.Main)
+        assertThat(NotificationRouteResolver.resolve(notificationType = "event_consultation_report_generated"))
+            .isEqualTo(Route.ClinicalDocuments)
+    }
+
+    @Test
+    fun `opaque message entity id resolves to chat room after authentication`() {
+        assertThat(
+            NotificationRouteResolver.resolve(
+                entityId = "chat-room-1",
+                notificationType = "MESSAGE_NEW",
+            )
+        ).isEqualTo(Route.ChatConversation("chat-room-1"))
+    }
+
+    @Test
+    fun `opaque prescription entity id resolves to patient prescriptions`() {
+        assertThat(
+            NotificationRouteResolver.resolve(
+                entityId = "prescription-1",
+                notificationType = "PRESCRIPTION_READY",
+            )
+        ).isEqualTo(Route.Prescriptions)
+    }
+
+    @Test
+    fun `opaque certificate entity id resolves to patient certificates`() {
+        assertThat(
+            NotificationRouteResolver.resolve(
+                entityId = "certificate-1",
+                notificationType = "CERTIFICATE_READY",
+            )
+        ).isEqualTo(Route.PatientCertificates)
+    }
+
+    @Test
     fun `incoming call notification type resolves to VideoCall route with direct join`() {
         val route = NotificationRouteResolver.resolve(
             appointmentId = "call-appointment-001",
@@ -211,16 +259,12 @@ class NotificationRouteResolverTest {
     }
 
     @Test
-    fun `call notification without appointment and room id resolves to null`() {
+    fun `call notification with only entity id resolves after authenticated room lookup`() {
         val route = NotificationRouteResolver.resolve(
-            appointmentId = "   ",
-            roomId = null,
-            chatRoomId = null,
-            deepLink = null,
+            entityId = "call-001",
             notificationType = "CALL_STARTED",
         )
-
-        assertThat(route).isNull()
+        assertThat(route).isEqualTo(Route.VideoCall("call-001", "", true))
     }
 
     @Test

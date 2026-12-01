@@ -195,6 +195,7 @@ export async function startTeleconsultationUseCase(
         roomId: call.room_id,
         doctorId,
         patientId: input.patientId || null,
+        actorUserId: input.doctorUserId,
       })
     } catch (err) {
       logger.warn('[startTeleconsultation] call.started emit failed', {

@@ -59,6 +59,10 @@ interface PharmacyDispatchRepository {
     /** Gen 2 incoming offers waiting for on-duty doctors. */
     fun observeIncomingOffers(): StateFlow<List<PharmacyDispatchRequest>> = observeSearchingRequests()
 
+    /** Server-authoritative lookup restricted to this physician's currently valid pending offers. */
+    suspend fun getMyPendingOffer(offerId: String): Result<PharmacyDispatchRequest?> =
+        Result.failure(UnsupportedOperationException("Authenticated pending offer lookup unavailable"))
+
     /** Live incoming offers property stream. */
     val incomingOffers: StateFlow<List<PharmacyDispatchRequest>>
         get() = observeSearchingRequests()

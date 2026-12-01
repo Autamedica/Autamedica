@@ -152,12 +152,14 @@ object NotificationHelper {
             else -> builder.setCategory(NotificationCompat.CATEGORY_EVENT)
         }
 
-        val notificationId = (payload.appointmentId ?: payload.chatRoomId ?: payload.type.name)
-            .hashCode()
+        val notificationId = notificationIdentity(payload).hashCode()
 
         timber.log.Timber.d("[Notifications] Showing system notification id=$notificationId channel=${payload.type.channelId} title=${payload.title}")
         manager.notify(notificationId, builder.build())
     }
+
+    private fun notificationIdentity(payload: PushPayload): String =
+        "${payload.rawType ?: payload.type.name}:${payload.entityId ?: payload.appointmentId ?: payload.chatRoomId ?: payload.type.name}"
 
     private fun buildContentIntent(context: Context, payload: PushPayload): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
@@ -172,6 +174,9 @@ object NotificationHelper {
             payload.prescriptionId?.let {
                 putExtra(NotificationRouteResolver.EXTRA_PRESCRIPTION_ID, it)
             }
+            payload.entityId?.let {
+                putExtra(NotificationRouteResolver.EXTRA_ENTITY_ID, it)
+            }
             payload.deepLink?.let {
                 putExtra(NotificationRouteResolver.EXTRA_DEEP_LINK, it)
             }
@@ -181,7 +186,7 @@ object NotificationHelper {
         }
         return PendingIntent.getActivity(
             context,
-            payload.hashCode(),
+            notificationIdentity(payload).hashCode(),
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

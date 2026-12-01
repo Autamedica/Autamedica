@@ -113,12 +113,15 @@ class NotificationRepositoryImpl @Inject constructor(
         fcmRegistrationMutex.withLock {
             runCatching {
                 val userId = supabaseClient.currentAuthenticatedUserIdOrNull()
+                var remoteFailure: Throwable? = null
                 if (userId != null) {
-                    supabaseClient.postgrest
-                        .from("profiles")
-                        .update(FcmTokenDto(fcmToken = null, platform = null)) {
-                            filter { eq("user_id", userId) }
-                        }
+                    runCatching {
+                        supabaseClient.postgrest
+                            .from("profiles")
+                            .update(FcmTokenDto(fcmToken = null, platform = null)) {
+                                filter { eq("user_id", userId) }
+                            }
+                    }.onFailure { remoteFailure = it }
                 }
                 securePreferences.remove(KEY_FCM_TOKEN)
                 securePreferences.remove(KEY_PENDING_FCM_TOKEN)
@@ -129,6 +132,7 @@ class NotificationRepositoryImpl @Inject constructor(
                 _notifications.value = emptyList()
                 _unreadCount.value = 0
                 Timber.d("[Notifications] FCM token and channels cleared")
+                remoteFailure?.let { throw it }
             }.onFailure {
                 SecureLog.error("[Notifications] Failed to clear FCM token", it)
             }
@@ -268,20 +272,12 @@ class NotificationRepositoryImpl @Inject constructor(
 
                             // Replayed INSERT events (or a concurrent inbox refresh)
                             // must never increase the badge or display a second toast.
-                            val isNew = _notifications.value.none { it.id == id }
                             _notifications.update { current ->
                                 addPortalNotificationIfNew(current, newNotification)
                             }
                             _unreadCount.value = _notifications.value.count { !it.isRead }
-
-                            if (isNew) {
-                                showLocalNotification(
-                                    title = title,
-                                    body = body,
-                                    category = category,
-                                    deepLink = actionUrl,
-                                )
-                            }
+                            // Realtime updates only the in-app inbox and badge. FCM is the
+                            // sole owner of Android system notifications; never duplicate here.
                         }
                         is PostgresAction.Update -> {
                             getNotifications()

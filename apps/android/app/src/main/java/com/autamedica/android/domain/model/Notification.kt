@@ -18,4 +18,6 @@ data class PushPayload(
     val doctorName: String? = null,
     val doctorAvatarUrl: String? = null,
     val offerId: String? = null,
+    val notificationId: String? = null,
+    val entityId: String? = null,
 )

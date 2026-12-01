@@ -20,6 +20,20 @@ enum class NotificationType(val channelId: String) {
         fun fromString(value: String?): NotificationType {
             val normalized = value?.trim()?.lowercase()?.replace('.', '_') ?: return GENERAL
             return when (normalized) {
+                "event_call_started" -> CALL_STARTED
+                "event_appointment_cancelled",
+                "appointment_cancelled" -> APPOINTMENT_CANCELLED
+                "event_appointment_scheduled",
+                "event_appointment_payment_confirmed",
+                "appointment_new" -> APPOINTMENT_NEW
+                "appointment_reminder" -> APPOINTMENT_REMINDER
+                "new_message",
+                "message_new" -> MESSAGE_NEW
+                "prescription_issued",
+                "prescription_ready" -> PRESCRIPTION_READY
+                "certificate_issued",
+                "certificate_ready",
+                "event_consultation_report_generated" -> GENERAL
                 "appointment_followup_48h",
                 "event_appointment_followup_48h",
                 "followup",

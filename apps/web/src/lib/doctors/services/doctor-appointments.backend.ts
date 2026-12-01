@@ -37,7 +37,7 @@ export const doctorAppointmentsBackendService = {
       eventBus: domainEvents,
     })
 
-    return useCase.execute({ doctorId: context.doctorId }, payload)
+    return useCase.execute({ doctorId: context.doctorId, actorUserId: context.userId }, payload)
   },
 
   async updateForDoctor(

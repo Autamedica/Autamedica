@@ -388,6 +388,12 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
     override fun observeIncomingOffers(): kotlinx.coroutines.flow.StateFlow<List<PharmacyDispatchRequest>> =
         observeSearchingRequests()
 
+    override suspend fun getMyPendingOffer(offerId: String): Result<PharmacyDispatchRequest?> = runCatching {
+        require(offerId.isNotBlank()) { "Offer ID required" }
+        loadSearchingRequests()
+        _searchingRequests.value.firstOrNull { it.offerId == offerId }
+    }
+
     override val incomingOffers: kotlinx.coroutines.flow.StateFlow<List<PharmacyDispatchRequest>>
         get() = observeSearchingRequests()
 

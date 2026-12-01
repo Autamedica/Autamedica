@@ -343,10 +343,17 @@ object IncomingCallNotificationManager {
      * dismisses the alert or the 30-second offer window expires.
      * Lock-screen text is generic and never exposes patient clinical data.
      */
-    fun showDispatchIncoming(context: Context, payload: PushPayload) {
-        // The offer is time-critical, but the lock-screen surface is deliberately generic.
-        // Patient identity, documents, symptoms and room identifiers stay inside the radar.
-        acquireDispatchWakeLock(context)
+    fun showDispatchIncoming(
+        context: Context,
+        payload: PushPayload,
+        remainingMs: Long = CALL_TIMEOUT_MS,
+    ) {
+        val alertDurationMs = remainingMs.coerceAtMost(CALL_TIMEOUT_MS)
+        if (alertDurationMs <= 0L || payload.offerId.isNullOrBlank()) return
+
+        // The caller revalidated this offer through the authenticated server RPC.
+        // Lock-screen copy stays generic; clinical details remain behind auth.
+        acquireDispatchWakeLock(context, alertDurationMs)
         createDispatchChannel(context)
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val notificationId = NOTIFICATION_ID_DISPATCH
@@ -354,8 +361,6 @@ object IncomingCallNotificationManager {
         val body = context.getString(R.string.notification_dispatch_offer_text)
         val ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
 
-        // The system may launch the full-screen intent automatically to wake the lock screen.
-        // That presentation is not a clinician interaction and must not silence the 30s alarm.
         val fullScreenIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -364,7 +369,7 @@ object IncomingCallNotificationManager {
             putExtra(NotificationRouteResolver.EXTRA_DEEP_LINK, "autamedica://ondemand")
             putExtra(EXTRA_IS_DISPATCH_OFFER, true)
             putExtra(EXTRA_NOTIFICATION_ID, notificationId)
-            putExtra(EXTRA_APPOINTMENT_ID, payload.appointmentId)
+            putExtra(NotificationRouteResolver.EXTRA_ENTITY_ID, payload.entityId)
         }
         val fullScreenPendingIntent = PendingIntent.getActivity(
             context,
@@ -373,8 +378,6 @@ object IncomingCallNotificationManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        // This second PendingIntent is used only when the clinician taps the notification
-        // or its "Ver / Aceptar" action. MainActivity can now safely stop the alert.
         val openRadarIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -384,7 +387,7 @@ object IncomingCallNotificationManager {
             putExtra(EXTRA_IS_DISPATCH_OFFER, true)
             putExtra(EXTRA_DISPATCH_USER_ACTION, true)
             putExtra(EXTRA_NOTIFICATION_ID, notificationId)
-            putExtra(EXTRA_APPOINTMENT_ID, payload.appointmentId)
+            putExtra(NotificationRouteResolver.EXTRA_ENTITY_ID, payload.entityId)
         }
         val openRadar = PendingIntent.getActivity(
             context,
@@ -430,7 +433,7 @@ object IncomingCallNotificationManager {
             .setContentIntent(openRadar)
             .setFullScreenIntent(fullScreenPendingIntent, true)
             .setDeleteIntent(declineOffer)
-            .setTimeoutAfter(CALL_TIMEOUT_MS)
+            .setTimeoutAfter(alertDurationMs)
             .addAction(
                 R.drawable.ic_notification,
                 context.getString(R.string.notification_dispatch_accept),
@@ -444,23 +447,21 @@ object IncomingCallNotificationManager {
             .build()
             .apply { flags = flags or Notification.FLAG_INSISTENT }
 
-        Timber.i("[IncomingCall] Posting full-screen pharmacy dispatch alert id=$notificationId")
+        Timber.i("[IncomingCall] Posting verified dispatch alert; remaining_ms=$alertDurationMs")
         manager.notify(notificationId, notification)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
             !manager.canUseFullScreenIntent()
         ) {
-            // Android 14+ can revoke this permission at device level. Keep the max-priority
-            // ringing + heads-up notification active; never silently downgrade the offer.
             Timber.w("[IncomingCall] Full-screen intent permission is disabled by the device")
         }
 
-        startDispatchAlertRinging(context)
+        startDispatchAlertRinging(context, alertDurationMs)
     }
 
-    /** Starts an independent 30-second alarm without changing ordinary call audio state. */
+    /** Rings only for the server-confirmed remaining offer lifetime. */
     @Synchronized
-    private fun startDispatchAlertRinging(context: Context) {
+    private fun startDispatchAlertRinging(context: Context, timeoutMs: Long) {
         try {
             val ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
             val audioAttributes = AudioAttributes.Builder()
@@ -500,8 +501,8 @@ object IncomingCallNotificationManager {
 
             dispatchTimeoutJob?.cancel()
             dispatchTimeoutJob = scope.launch {
-                delay(CALL_TIMEOUT_MS)
-                Timber.d("[IncomingCall] Pharmacy dispatch alert expired after ${CALL_TIMEOUT_MS}ms")
+                delay(timeoutMs)
+                Timber.d("[IncomingCall] Pharmacy dispatch alert expired after ${timeoutMs}ms")
                 dismissDispatchAlert(context)
             }
         } catch (e: Exception) {
@@ -510,7 +511,7 @@ object IncomingCallNotificationManager {
     }
 
     @Synchronized
-    private fun acquireDispatchWakeLock(context: Context) {
+    private fun acquireDispatchWakeLock(context: Context, timeoutMs: Long) {
         try {
             if (activeDispatchWakeLock?.isHeld != true) {
                 val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -522,7 +523,7 @@ object IncomingCallNotificationManager {
                         PowerManager.ON_AFTER_RELEASE,
                     "autamedica:dispatch_offer_wake",
                 )
-                wakeLock.acquire(CALL_TIMEOUT_MS)
+                wakeLock.acquire(timeoutMs)
                 activeDispatchWakeLock = wakeLock
                 Timber.i("[IncomingCall] Acquired pharmacy dispatch screen WakeLock")
             }

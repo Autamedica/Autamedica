@@ -73,7 +73,7 @@ BEGIN
         'chat',
         'new_message',
         'Nuevo mensaje de ' || COALESCE(sender_name, 'Chat'),
-        LEFT(NEW.raw_text, 100), -- Mostrar adelanto del mensaje
+        'Tenés un nuevo mensaje en AutaMedica.', -- Never copy chat content into a notification
         CASE 
             WHEN target_audience = 'doctor' THEN '/doctors/consultations?patient=' || chat_session.patient_id
             ELSE '/patients/dashboard' -- O la ruta del chat de paciente
