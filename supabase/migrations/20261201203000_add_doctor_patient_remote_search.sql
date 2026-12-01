@@ -29,6 +29,13 @@ CREATE INDEX IF NOT EXISTS idx_patients_official_name_trgm
 CREATE INDEX IF NOT EXISTS idx_patient_private_identities_doctor_document
   ON public.patient_private_identities (doctor_id, document_number, patient_id);
 
+CREATE INDEX IF NOT EXISTS idx_patient_private_identities_doctor_patient_updated
+  ON public.patient_private_identities (doctor_id, patient_id, updated_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_dispatch_requests_assigned_doctor_status_patient
+  ON public.pharmacy_dispatch_requests (assigned_doctor_id, status, patient_id)
+  WHERE assigned_doctor_id IS NOT NULL;
+
 CREATE INDEX IF NOT EXISTS idx_patient_private_identities_name_trgm
   ON public.patient_private_identities USING gin (
     public.normalize_patient_search_text(full_name) gin_trgm_ops
@@ -85,7 +92,41 @@ BEGIN
   END IF;
 
   RETURN QUERY
-  WITH eligible AS (
+  WITH eligible_ids AS (
+    SELECT dp.patient_id
+    FROM public.doctor_patient dp
+    WHERE dp.doctor_id = v_doctor_id
+
+    UNION
+
+    SELECT pct.patient_id
+    FROM public.patient_care_team pct
+    WHERE pct.doctor_id = v_doctor_id
+      AND pct.active IS TRUE
+
+    UNION
+
+    SELECT a.patient_id
+    FROM public.appointments a
+    WHERE a.doctor_id = v_doctor_id
+      AND a.patient_id IS NOT NULL
+      AND a.deleted_at IS NULL
+
+    UNION
+
+    SELECT r.patient_id
+    FROM public.pharmacy_dispatch_requests r
+    WHERE r.assigned_doctor_id = v_doctor_id
+      AND r.patient_id IS NOT NULL
+      AND r.status IN ('matched', 'in_call', 'transferring', 'transferred', 'completed')
+
+    UNION
+
+    SELECT ppi.patient_id
+    FROM public.patient_private_identities ppi
+    WHERE ppi.doctor_id = v_doctor_id
+  ),
+  eligible AS (
     SELECT
       p.id AS patient_id,
       coalesce(
@@ -108,7 +149,8 @@ BEGIN
         nullif(trim(ppi.full_name), ''),
         ''
       )) AS normalized_name
-    FROM public.patients p
+    FROM eligible_ids ei
+    JOIN public.patients p ON p.id = ei.patient_id
     LEFT JOIN public.profiles pr ON pr.user_id = p.user_id
     LEFT JOIN LATERAL (
       SELECT x.full_name, x.document_number, x.phone, x.email
