@@ -559,7 +559,17 @@ fun EventualPatientDniSelectorCard(
                         // Results are already filtered and authorized by the server.
                         val filteredList = eligiblePatients
 
-                        if (filteredList.isEmpty()) {
+                        if (filteredList.isEmpty() && isLoadingPatients) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            }
+                        } else if (filteredList.isEmpty()) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
