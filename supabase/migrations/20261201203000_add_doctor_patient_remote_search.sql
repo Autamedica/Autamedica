@@ -1,3 +1,5 @@
+BEGIN;
+
 -- Remote, bounded patient search for the authenticated clinician.
 -- The function derives the doctor from auth.uid(); callers cannot supply a doctor_id.
 CREATE OR REPLACE FUNCTION public.normalize_patient_search_text(p_value text)
@@ -26,6 +28,11 @@ CREATE INDEX IF NOT EXISTS idx_patients_official_name_trgm
 
 CREATE INDEX IF NOT EXISTS idx_patient_private_identities_doctor_document
   ON public.patient_private_identities (doctor_id, document_number, patient_id);
+
+CREATE INDEX IF NOT EXISTS idx_patient_private_identities_name_trgm
+  ON public.patient_private_identities USING gin (
+    public.normalize_patient_search_text(full_name) gin_trgm_ops
+  );
 
 CREATE OR REPLACE FUNCTION public.search_doctor_eligible_patients(
   p_query text DEFAULT '',
@@ -103,7 +110,7 @@ BEGIN
       LIMIT 1
     ) ppi ON true
     WHERE p.active IS TRUE
-      AND (v_country IS NULL OR p.care_country IS NULL OR p.care_country = v_country)
+      AND (v_country IS NULL OR p.care_country = v_country)
       AND public.doctor_has_patient_access_by_id(p.id)
       AND (p_patient_id IS NULL OR p.id = p_patient_id)
       AND (
@@ -136,3 +143,4 @@ $function$;
 REVOKE ALL ON FUNCTION public.search_doctor_eligible_patients(text, text, uuid, integer, uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.search_doctor_eligible_patients(text, text, uuid, integer, uuid) FROM anon;
 GRANT EXECUTE ON FUNCTION public.search_doctor_eligible_patients(text, text, uuid, integer, uuid) TO authenticated;
+\nCOMMIT;\n
