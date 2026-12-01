@@ -50,7 +50,16 @@ STABLE
 SECURITY INVOKER
 SET search_path = ''
 AS $function$
-  WITH doctor_context AS (
+  WITH search_term AS (
+    SELECT replace(
+      replace(
+        replace(lower(trim(coalesce(p_query, ''))), chr(92), chr(92) || chr(92)),
+        '%', chr(92) || '%'
+      ),
+      '_', chr(92) || '_'
+    ) AS value
+  ),
+  doctor_context AS (
     SELECT
       d.id AS doctor_id,
       CASE
@@ -85,6 +94,7 @@ AS $function$
     p.puco_coverage_name AS coverage_name,
     p.care_country
   FROM doctor_context dc
+  CROSS JOIN search_term st
   JOIN public.patients p
     ON p.active IS TRUE
    AND p.care_country = dc.doctor_country
@@ -99,11 +109,11 @@ AS $function$
       OR (
         char_length(trim(p_query)) >= 3
         AND (
-          lower(concat_ws(' ', pr.first_name, pr.last_name)) LIKE '%' || lower(trim(p_query)) || '%'
-          OR lower(coalesce(p.official_full_name, '')) LIKE '%' || lower(trim(p_query)) || '%'
-          OR lower(coalesce(p.dni, '')) LIKE '%' || lower(trim(p_query)) || '%'
-          OR lower(coalesce(p.cpf, '')) LIKE '%' || lower(trim(p_query)) || '%'
-          OR lower(coalesce(pr.cpf, '')) LIKE '%' || lower(trim(p_query)) || '%'
+          lower(concat_ws(' ', pr.first_name, pr.last_name)) LIKE '%' || st.value || '%' ESCAPE chr(92)
+          OR lower(coalesce(p.official_full_name, '')) LIKE '%' || st.value || '%' ESCAPE chr(92)
+          OR lower(coalesce(p.dni, '')) LIKE '%' || st.value || '%' ESCAPE chr(92)
+          OR lower(coalesce(p.cpf, '')) LIKE '%' || st.value || '%' ESCAPE chr(92)
+          OR lower(coalesce(pr.cpf, '')) LIKE '%' || st.value || '%' ESCAPE chr(92)
           OR p.id = ANY(coalesce(p_private_patient_ids, ARRAY[]::uuid[]))
         )
       )
