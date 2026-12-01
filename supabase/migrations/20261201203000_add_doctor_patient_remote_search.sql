@@ -65,7 +65,15 @@ BEGIN
     RAISE EXCEPTION 'doctor_patient_search_forbidden' USING ERRCODE = '42501';
   END IF;
 
-  SELECT d.id, d.care_country
+  SELECT d.id,
+         CASE
+           WHEN upper(trim(d.license_type)) = 'CRM'
+             AND (d.care_country IS NULL OR upper(trim(d.care_country)) = 'BR')
+             AND nullif(trim(d.uf_brazil), '') IS NOT NULL THEN 'BR'
+           WHEN upper(trim(d.license_type)) IN ('MN', 'MP')
+             AND (d.care_country IS NULL OR upper(trim(d.care_country)) = 'AR') THEN 'AR'
+           ELSE NULL
+         END
     INTO v_doctor_id, v_country
   FROM public.doctors d
   WHERE d.user_id = (SELECT auth.uid())
