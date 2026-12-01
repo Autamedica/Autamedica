@@ -576,6 +576,13 @@ fun EventualPatientDniSelectorCard(
                                     .padding(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
+                                if (searchQuery.length in 1..2) {
+                                    Text(
+                                        text = stringResource(R.string.doctor_patient_search_min_chars),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = AuTextSecondary,
+                                    )
+                                }
                                 Text(
                                     text = stringResource(R.string.doctor_create_order_patient_empty),
                                     style = MaterialTheme.typography.bodySmall,
