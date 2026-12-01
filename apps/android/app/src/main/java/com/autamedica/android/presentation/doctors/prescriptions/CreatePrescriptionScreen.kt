@@ -75,8 +75,6 @@ fun CreatePrescriptionScreen(
     val coroutineScope = rememberCoroutineScope()
     val diagnosisFocusRequester = remember { FocusRequester() }
 
-    var patientSearchQuery by remember { mutableStateOf("") }
-    var expandedPatientDropdown by remember { mutableStateOf(false) }
     val jurisdictionState = resolveClinicalJurisdictionState(
         eligibility = uiState.doctorEligibility,
         isLoadingEligibility = uiState.isLoadingEligibility,
@@ -99,43 +97,46 @@ fun CreatePrescriptionScreen(
         modifier = modifier,
         containerColor = AuBackground,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.doctor_create_rx_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
-                        )
-                        val headerJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
-                            countryCode = uiState.doctorEligibility?.countryCode,
-                            doctorLicense = uiState.doctorEligibility?.doctorLicense,
-                        )
-                        Text(
-                            text = stringResource(
-                                com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
-                                    .prescriptionCreateSubtitleRes(headerJurisdiction)
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextSecondary,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.minimumInteractiveComponentSize(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.doctor_create_rx_action_back),
-                            tint = AuTextPrimary,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AuSurface),
-            )
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.doctor_create_rx_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = AuTextPrimary,
+                            )
+                            val headerJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
+                                countryCode = uiState.doctorEligibility?.countryCode,
+                                doctorLicense = uiState.doctorEligibility?.doctorLicense,
+                            )
+                            Text(
+                                text = stringResource(
+                                    com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                        .prescriptionCreateSubtitleRes(headerJurisdiction)
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AuTextSecondary,
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.doctor_create_rx_action_back),
+                                tint = AuTextPrimary,
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = AuSurface),
+                )
+                HorizontalDivider(color = AuBorder)
+            }
         },
         bottomBar = {
             Surface(
@@ -146,6 +147,8 @@ fun CreatePrescriptionScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -165,7 +168,7 @@ fun CreatePrescriptionScreen(
                                 when (action) {
                                     ClinicalErrorAction.ACTIVATE_CERTIFICATE -> onOpenCertificateSetup()
                                     ClinicalErrorAction.REVIEW_PATIENT -> {
-                                        expandedPatientDropdown = true
+                                        viewModel.onPatientSelectorExpandedChange(true)
                                         coroutineScope.launch { scrollState.animateScrollTo(0) }
                                     }
                                     ClinicalErrorAction.RETRY -> {
@@ -189,7 +192,7 @@ fun CreatePrescriptionScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
-                                    .heightIn(min = 48.dp),
+                                    .heightIn(min = 52.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = PrimaryDark,
@@ -218,7 +221,7 @@ fun CreatePrescriptionScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
-                                    .heightIn(min = 48.dp),
+                                    .heightIn(min = 52.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = PrimaryDark,
@@ -248,7 +251,7 @@ fun CreatePrescriptionScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
-                                    .heightIn(min = 48.dp),
+                                    .heightIn(min = 52.dp),
                                 shape = RoundedCornerShape(12.dp),
                             ) {
                                 Text(stringResource(R.string.doctor_eligibility_verifying_title), fontWeight = FontWeight.SemiBold)
@@ -260,7 +263,7 @@ fun CreatePrescriptionScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
-                                    .heightIn(min = 48.dp),
+                                    .heightIn(min = 52.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = PrimaryDark,
@@ -275,13 +278,14 @@ fun CreatePrescriptionScreen(
             }
         }
     ) { paddingValues ->
+        val resolvedDniError = uiState.dniLookupErrorResId?.let { stringResource(it) } ?: uiState.dniLookupError
         Column(
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // 1. SISA / REFEPS / CFM Regulatory Verification Status Banner (fail-closed)
             DoctorRegulatoryBanner(
@@ -290,25 +294,25 @@ fun CreatePrescriptionScreen(
                 onRetryEligibility = { viewModel.loadEligibility() },
             )
 
-            // 2. Patient Selector Card (Existing patients + 3-field DNI/CPF/WhatsApp eventual lookup)
+            // 2. Patient Selector Card (Remote cursor-paginated search + DNI/CPF eventual lookup)
             EventualPatientDniSelectorCard(
                 selectedPatient = uiState.selectedPatient,
-                eligiblePatients = uiState.eligiblePatients,
+                selectorState = uiState.patientSelector,
                 isLoadingPatients = uiState.isLoadingPatients,
-                searchQuery = patientSearchQuery,
-                onSearchQueryChange = { patientSearchQuery = it },
-                expanded = expandedPatientDropdown,
-                onExpandedChange = { expandedPatientDropdown = it },
-                onSelectPatient = {
-                    viewModel.onSelectPatient(it)
-                    expandedPatientDropdown = false
-                },
+                searchQuery = uiState.patientSelector.searchQuery,
+                onSearchQueryChange = viewModel::onPatientSelectorQueryChange,
+                expanded = uiState.patientSelector.isSheetOpen,
+                onExpandedChange = viewModel::onPatientSelectorExpandedChange,
+                onSelectPatient = viewModel::onSelectPatient,
                 isRegisteringDni = uiState.isRegisteringDni,
-                dniLookupError = uiState.dniLookupError,
+                dniLookupError = resolvedDniError,
                 needsManualName = uiState.needsManualName,
                 onLookupByDni = { dni, gender, contact, manualName ->
                     viewModel.registerEventualPatientByDni(dni, gender, contact, manualName)
                 },
+                onLoadMore = viewModel::onLoadMoreEligiblePatients,
+                onRetrySearch = viewModel::onRetryEligiblePatients,
+                isBrazil = isBrazil,
             )
 
             if (isBrazil) {
@@ -430,7 +434,7 @@ fun CreatePrescriptionScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 
@@ -758,152 +762,6 @@ private fun PrescriptionErrorBanner(
                         maxLines = 1,
                         softWrap = false,
                     )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PatientSelectorSection(
-    selectedPatient: PrescriptionPatientItem?,
-    eligiblePatients: List<PrescriptionPatientItem>,
-    isLoadingPatients: Boolean,
-    patientSearchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onSelectPatient: (PrescriptionPatientItem) -> Unit,
-) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuBorder),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.doctor_create_rx_patient_section_title),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = AuTextSecondary
-            )
-
-            if (selectedPatient != null) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = AuSurfaceHover,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = PortalPatients.copy(alpha = 0.15f),
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Outlined.Person, contentDescription = null, tint = PortalPatients, modifier = Modifier.size(20.dp))
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = selectedPatient.fullName,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = AuTextPrimary
-                            )
-                            selectedPatient.dni?.let { dni ->
-                                Text(
-                                    text = stringResource(R.string.doctor_create_rx_patient_dni_prefix, dni),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = AuTextTertiary
-                                )
-                            }
-                        }
-                        TextButton(onClick = { onExpandedChange(true) }) {
-                            Text(stringResource(R.string.doctor_create_rx_patient_change), color = PortalDoctors)
-                        }
-                    }
-                }
-            } else {
-                ExposedDropdownMenuBox(
-                    expanded = expanded,
-                    onExpandedChange = onExpandedChange,
-                ) {
-                    OutlinedTextField(
-                        value = patientSearchQuery,
-                        onValueChange = {
-                            onSearchQueryChange(it)
-                            onExpandedChange(true)
-                        },
-                        label = { Text(stringResource(R.string.doctor_create_rx_patient_search_label)) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .menuAnchor(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = AuSurface,
-                            unfocusedContainerColor = AuSurface,
-                            focusedBorderColor = PortalDoctors,
-                            unfocusedBorderColor = AuBorder,
-                        )
-                    )
-
-                    val filteredPatients = remember(eligiblePatients, patientSearchQuery) {
-                        if (patientSearchQuery.isBlank()) eligiblePatients
-                        else {
-                            val q = patientSearchQuery.lowercase()
-                            eligiblePatients.filter {
-                                it.fullName.lowercase().contains(q) ||
-                                (it.dni?.lowercase()?.contains(q) == true)
-                            }
-                        }
-                    }
-
-                    ExposedDropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { onExpandedChange(false) },
-                        modifier = Modifier.background(AuSurface)
-                    ) {
-                        if (isLoadingPatients) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.doctor_create_rx_patient_loading), color = AuTextTertiary) },
-                                onClick = {}
-                            )
-                        } else if (filteredPatients.isEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.doctor_create_rx_patient_empty), color = AuTextTertiary) },
-                                onClick = {}
-                            )
-                        } else {
-                            filteredPatients.forEach { pat ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Column {
-                                            Text(pat.fullName, fontWeight = FontWeight.SemiBold, color = AuTextPrimary)
-                                            pat.dni?.let {
-                                                Text(
-                                                    stringResource(R.string.doctor_create_rx_patient_dni_prefix, it),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = AuTextTertiary
-                                                )
-                                            }
-                                        }
-                                    },
-                                    onClick = { onSelectPatient(pat) }
-                                )
-                            }
-                        }
-                    }
                 }
             }
         }

@@ -277,8 +277,12 @@ private class FakePrescriptionRepository(
     override suspend fun cancelPrescription(prescriptionId: String, reason: String): Result<Unit> =
         Result.success(Unit)
 
-    override suspend fun getEligiblePatients(): Result<List<PrescriptionPatientItem>> =
-        Result.success(emptyList())
+    override suspend fun searchEligiblePatients(
+        query: String,
+        cursor: String?,
+        limit: Int,
+    ): Result<com.autamedica.android.domain.model.PatientSearchPage> =
+        Result.success(com.autamedica.android.domain.model.PatientSearchPage(emptyList()))
 
     override suspend fun getDoctorEligibility(): Result<com.autamedica.android.domain.model.DoctorEligibility> =
         Result.success(com.autamedica.android.domain.model.DoctorEligibility(true, "MN 12345", "valid"))
@@ -305,9 +309,6 @@ private class FakeMedicalCertificateRepository(
 
     override suspend fun createCertificate(request: CreateCertificateRequest): Result<MedicalCertificate> =
         Result.success(items.first())
-
-    override suspend fun getEligiblePatients(): Result<List<PrescriptionPatientItem>> =
-        Result.success(emptyList())
 }
 
 private class FakeMedicalOrderRepository(

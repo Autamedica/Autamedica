@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.CreateMedicalOrderRequest
+import com.autamedica.android.domain.model.DoctorEligibility
 import com.autamedica.android.domain.model.MedicalOrder
 import com.autamedica.android.domain.model.PracticeItem
 import com.autamedica.android.domain.model.PrescriptionPatientItem
@@ -14,6 +15,8 @@ import com.autamedica.android.domain.repository.PrescriptionRepository
 import com.autamedica.android.presentation.common.UiErrorMapper
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
 import com.autamedica.android.presentation.doctors.common.OrderErrorMapper
+import com.autamedica.android.presentation.doctors.common.PatientSelectorController
+import com.autamedica.android.presentation.doctors.common.PatientSelectorUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,12 +45,15 @@ data class DoctorMedicalOrdersUiState(
     val cardioCount: Int = 0,
     val otherCount: Int = 0,
 
-    // Patient selection & eligible list
+    // Patient selection & remote selector state
     val selectedPatient: PrescriptionPatientItem? = null,
-    val eligiblePatients: List<PrescriptionPatientItem> = emptyList(),
     val isLoadingPatients: Boolean = false,
+    val patientSelector: PatientSelectorUiState = PatientSelectorUiState(),
+    val doctorEligibility: DoctorEligibility? = null,
+    val isLoadingEligibility: Boolean = false,
     val isRegisteringDni: Boolean = false,
     val dniLookupError: String? = null,
+    @StringRes val dniLookupErrorResId: Int? = null,
     val needsManualName: Boolean = false,
 
     // Form fields for creation
@@ -78,9 +84,34 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(DoctorMedicalOrdersUiState())
     val uiState: StateFlow<DoctorMedicalOrdersUiState> = _uiState.asStateFlow()
 
+    private val selectorController = PatientSelectorController(
+        scope = viewModelScope,
+        repository = prescriptionRepository,
+    ) { selectorState ->
+        _uiState.update { current ->
+            current.copy(
+                patientSelector = selectorState,
+                isLoadingPatients = selectorState.isBusy,
+            )
+        }
+    }
+
     init {
         loadOrders()
-        loadEligiblePatients()
+        loadEligibility()
+    }
+
+    fun loadEligibility() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingEligibility = true) }
+            prescriptionRepository.getDoctorEligibility()
+                .onSuccess { eligibility ->
+                    _uiState.update { it.copy(doctorEligibility = eligibility, isLoadingEligibility = false) }
+                }
+                .onFailure {
+                    _uiState.update { it.copy(isLoadingEligibility = false) }
+                }
+        }
     }
 
     fun loadOrders() {
@@ -123,22 +154,23 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
     }
 
     fun loadEligiblePatients() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingPatients = true) }
-            prescriptionRepository.getEligiblePatients()
-                .onSuccess { list ->
-                    _uiState.update { current ->
-                        current.copy(
-                            isLoadingPatients = false,
-                            eligiblePatients = list,
-                            selectedPatient = current.selectedPatient ?: list.firstOrNull { it.patientId == current.patientId },
-                        )
-                    }
-                }
-                .onFailure {
-                    _uiState.update { it.copy(isLoadingPatients = false) }
-                }
-        }
+        selectorController.openSelector()
+    }
+
+    fun onPatientSelectorExpandedChange(expanded: Boolean) {
+        selectorController.setExpanded(expanded)
+    }
+
+    fun onPatientSelectorQueryChange(query: String) {
+        selectorController.onSearchQueryChanged(query)
+    }
+
+    fun onLoadMoreEligiblePatients() {
+        selectorController.loadNextPage()
+    }
+
+    fun onRetryEligiblePatients() {
+        selectorController.retry()
     }
 
     fun setFilter(filter: OrderFilter) {
@@ -156,6 +188,7 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
     }
 
     fun selectPatient(patient: PrescriptionPatientItem?) {
+        selectorController.closeSelector()
         _uiState.update {
             it.copy(
                 selectedPatient = patient,
@@ -163,7 +196,9 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                 errorMessage = null,
                 errorMessageResId = null,
                 errorMessageArgs = emptyList(),
+                errorAction = ClinicalErrorAction.NONE,
                 dniLookupError = null,
+                dniLookupErrorResId = null,
                 needsManualName = false,
             )
         }
@@ -176,25 +211,26 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
         manualName: String? = null,
     ) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isRegisteringDni = true, dniLookupError = null) }
+            _uiState.update { it.copy(isRegisteringDni = true, dniLookupError = null, dniLookupErrorResId = null) }
             prescriptionRepository.registerOrLookupEventualPatient(
                 documentNumber = dni,
                 gender = gender,
                 contact = contact,
                 fullNameFallback = manualName,
             ).onSuccess { patient ->
+                selectorController.prependRegisteredPatient(patient)
                 _uiState.update { current ->
-                    val updatedList = listOf(patient) + current.eligiblePatients.filterNot { it.patientId == patient.patientId }
                     current.copy(
                         isRegisteringDni = false,
                         selectedPatient = patient,
                         patientId = patient.patientId,
-                        eligiblePatients = updatedList,
                         dniLookupError = null,
+                        dniLookupErrorResId = null,
                         needsManualName = false,
                         errorMessage = null,
                         errorMessageResId = null,
                         errorMessageArgs = emptyList(),
+                        errorAction = ClinicalErrorAction.NONE,
                     )
                 }
             }.onFailure { err ->
@@ -203,10 +239,11 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                     it.copy(
                         isRegisteringDni = false,
                         needsManualName = isNeedName || it.needsManualName,
+                        dniLookupErrorResId = if (isNeedName) R.string.doctor_dni_need_manual_name else null,
                         dniLookupError = if (isNeedName) {
-                            "Ingresá Nombre y Apellido para completar el alta rápida por DNI"
+                            null
                         } else {
-                            err.message ?: "No se pudo vincular por DNI"
+                            UiErrorMapper.map(err, "No se pudo vincular el paciente")
                         },
                     )
                 }
@@ -215,13 +252,13 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
     }
 
     fun initCreateOrder(patientId: String = "") {
+        selectorController.resetForNewForm()
+        val hasPreselected = patientId.isNotBlank()
         _uiState.update { current ->
-            val preselected = if (patientId.isNotBlank()) {
-                current.eligiblePatients.firstOrNull { it.patientId == patientId }
-            } else null
             current.copy(
                 patientId = patientId,
-                selectedPatient = preselected,
+                selectedPatient = null,
+                isLoadingPatients = hasPreselected,
                 studyType = StudyType.LABORATORY,
                 practices = listOf(""),
                 diagnosis = "",
@@ -230,12 +267,27 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                 errorMessage = null,
                 errorMessageResId = null,
                 errorMessageArgs = emptyList(),
+                errorAction = ClinicalErrorAction.NONE,
                 userMessage = null,
                 userMessageResId = null,
             )
         }
-        if (_uiState.value.eligiblePatients.isEmpty()) {
-            loadEligiblePatients()
+        if (hasPreselected) {
+            selectorController.resolvePreselectedPatient(
+                patientId = patientId,
+                onResolved = { matched ->
+                    _uiState.update {
+                        it.copy(
+                            patientId = matched?.patientId ?: patientId,
+                            selectedPatient = matched,
+                            isLoadingPatients = false,
+                        )
+                    }
+                },
+                onError = {
+                    _uiState.update { it.copy(isLoadingPatients = false) }
+                },
+            )
         }
     }
 
@@ -244,11 +296,26 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
         val currentSelected = _uiState.value.selectedPatient
         if (currentSelected?.patientId == id) return
 
-        val found = _uiState.value.eligiblePatients.firstOrNull { it.patientId == id }
+        val found = _uiState.value.patientSelector.items.firstOrNull { it.patientId == id }
         if (found != null) {
             selectPatient(found)
         } else {
-            _uiState.update { it.copy(patientId = id) }
+            _uiState.update { it.copy(patientId = id, isLoadingPatients = true) }
+            selectorController.resolvePreselectedPatient(
+                patientId = id,
+                onResolved = { matched ->
+                    _uiState.update {
+                        it.copy(
+                            patientId = matched?.patientId ?: id,
+                            selectedPatient = matched,
+                            isLoadingPatients = false,
+                        )
+                    }
+                },
+                onError = {
+                    _uiState.update { it.copy(isLoadingPatients = false) }
+                },
+            )
         }
     }
 
@@ -308,6 +375,7 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                     errorMessage = "Seleccione un paciente elegible",
                     errorMessageResId = R.string.doctor_orders_val_patient_required,
                     errorMessageArgs = emptyList(),
+                    errorAction = ClinicalErrorAction.REVIEW_PATIENT,
                 )
             }
             return

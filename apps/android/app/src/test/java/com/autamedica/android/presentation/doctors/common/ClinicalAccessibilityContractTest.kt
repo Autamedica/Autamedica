@@ -220,6 +220,39 @@ class ClinicalAccessibilityContractTest {
         assertTrue(inCallSheet.contains("LiveRegionMode.Polite"))
         assertTrue(inCallSheet.contains("certDiagnosisFocusRequester"))
         assertTrue(certCreate.contains("LiveRegionMode.Assertive"))
+
+        // Scalable ModalBottomSheet patient selector wired across all 3 document creation flows (no nested scroll or hardcoded strings)
+        val rxCreate = File(androidMainDir, "presentation/doctors/prescriptions/CreatePrescriptionScreen.kt").readText()
+        val rxVm = File(androidMainDir, "presentation/doctors/prescriptions/DoctorPrescriptionsViewModel.kt").readText()
+        val certVm = File(androidMainDir, "presentation/doctors/certificates/DoctorCertificatesViewModel.kt").readText()
+        val orderVm = File(androidMainDir, "presentation/doctors/medicalorders/DoctorMedicalOrdersViewModel.kt").readText()
+
+        val rxRepo = File(androidMainDir, "domain/repository/PrescriptionRepository.kt").readText()
+        val certRepo = File(androidMainDir, "domain/repository/MedicalCertificateRepository.kt").readText()
+        val rxRepoImpl = File(androidMainDir, "data/repository/PrescriptionRepositoryImpl.kt").readText()
+        val certRepoImpl = File(androidMainDir, "data/repository/MedicalCertificateRepositoryImpl.kt").readText()
+
+        assertFalse(rxRepo.contains("getEligiblePatients"))
+        assertFalse(certRepo.contains("getEligiblePatients"))
+        assertFalse(rxRepoImpl.contains("getEligiblePatients"))
+        assertFalse(certRepoImpl.contains("getEligiblePatients"))
+        assertFalse(patientSelector.contains("eligiblePatients"))
+
+        assertTrue(patientSelector.contains("ModalBottomSheet("))
+        assertTrue(patientSelector.contains("LazyColumn("))
+        assertFalse(patientSelector.contains("verticalScroll("))
+        listOf(rxCreate, certCreate, orderCreate).forEach { screenSrc ->
+            assertTrue(screenSrc.contains("selectorState = uiState.patientSelector"))
+            assertTrue(screenSrc.contains("navigationBarsPadding()"))
+            assertFalse(screenSrc.contains("eligiblePatients"))
+            assertFalse(screenSrc.contains("ExposedDropdownMenuBox("))
+            assertFalse(screenSrc.contains("PortalPatientsAction"))
+        }
+        listOf(rxVm, certVm, orderVm).forEach { vmSrc ->
+            assertFalse(vmSrc.contains("eligiblePatients"))
+            assertFalse(vmSrc.contains("getEligiblePatients"))
+            assertFalse(vmSrc.contains("Ingresá Nombre y Apellido"))
+        }
     }
 
     private fun extractBalancedParentheses(source: String, openParenIndex: Int): String {

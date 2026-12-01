@@ -51,8 +51,8 @@
     <string name="doctor_quick_action_issue_cta">Emitir</string>
 
     <string name="doctor_dni_selector_title">Destinatario del documento</string>
-    <string name="doctor_dni_selector_subtitle">Seleccioná un paciente o emití por DNI + WhatsApp/Correo</string>
-    <string name="doctor_dni_quick_add_btn">Emitir por DNI</string>
+    <string name="doctor_dni_selector_subtitle">Paciente vinculado o emisión rápida por DNI</string>
+    <string name="doctor_dni_quick_add_btn">Emitir por DNI sin turno</string>
     <string name="doctor_dni_delivery_badge">Envío: %1$s</string>
     <string name="doctor_dni_panel_title">Alta instantánea por DNI</string>
     <string name="doctor_dni_panel_subtitle">Obtiene nombre, foto y cobertura del padrón y envía por WhatsApp/Correo</string>
@@ -65,6 +65,26 @@
     <string name="doctor_dni_field_manual_name">Nombre y Apellido completos</string>
     <string name="doctor_dni_searching_btn">Consultando padrón…</string>
     <string name="doctor_dni_submit_btn">Buscar por DNI y vincular</string>
+    <string name="doctor_dni_trigger_title">Seleccionar paciente</string>
+    <string name="doctor_dni_trigger_subtitle">Buscar por nombre, DNI, teléfono o correo</string>
+    <string name="doctor_dni_sheet_title">Seleccionar destinatario</string>
+    <string name="doctor_dni_sheet_subtitle">Búsqueda remota en pacientes autorizados</string>
+    <string name="doctor_dni_search_placeholder">Nombre, DNI, teléfono o correo…</string>
+    <string name="doctor_dni_search_clear_cd">Limpiar búsqueda</string>
+    <string name="doctor_dni_searching_inline">Buscando pacientes…</string>
+    <string name="doctor_dni_loading_initial">Cargando pacientes autorizados…</string>
+    <string name="doctor_dni_loading_more">Cargando más pacientes…</string>
+    <string name="doctor_dni_load_more_error">No se pudieron cargar más resultados</string>
+    <string name="doctor_dni_empty_no_query_title">Sin pacientes vinculados aún</string>
+    <string name="doctor_dni_empty_no_query_body">Vinculá rápidamente al paciente por DNI para iniciar la emisión.</string>
+    <string name="doctor_dni_empty_query_title">No se encontraron pacientes</string>
+    <string name="doctor_dni_empty_query_body">Sin resultados autorizados para «%1$s». Revisá los datos o vinculá por DNI.</string>
+    <string name="doctor_dni_offline_title">Sin conexión a internet</string>
+    <string name="doctor_dni_offline_body">Verificá tu red y volvé a intentar para consultar pacientes.</string>
+    <string name="doctor_dni_error_title">No pudimos consultar los pacientes</string>
+    <string name="doctor_dni_error_body">Ocurrió una falla temporal en la búsqueda segura. Intentá nuevamente.</string>
+    <string name="doctor_dni_retry_btn">Reintentar</string>
+    <string name="doctor_dni_tap_to_select">Tocar para seleccionar</string>
     <string name="doctor_dni_share_direct_btn">Enviar a %1$s (WhatsApp / Correo)</string>
     <string name="doctor_dni_share_generic_btn">Enviar por WhatsApp / Correo</string>
     <string name="doctor_dni_share_message_fmt">Hola %1$s, te comparto tu %2$s emitido en AutaMedica (Código: %3$s). Podés verificarlo y descargarlo en: %4$s</string>
@@ -84,6 +104,8 @@
     <string name="doctor_dni_document_prefix">DNI: %1$s</string>
     <string name="doctor_dni_selected_state">Seleccionado</string>
     <string name="doctor_dni_not_selected_state">No seleccionado</string>
+    <string name="doctor_dni_need_manual_name">Ingresá nombre y apellido completos para finalizar la vinculación.</string>
+    <string name="doctor_dni_sheet_scale_hint">Mostrando primeros resultados · Escribí nombre o DNI para filtrar al instante</string>
 
     <string name="in_call_memed_rx_title">Emisión digital de receta (Brasil)</string>
     <string name="in_call_memed_rx_description">Emití recetas digitales de Brasil con firma cualificada ICP-Brasil sin salir de la videollamada.</string>

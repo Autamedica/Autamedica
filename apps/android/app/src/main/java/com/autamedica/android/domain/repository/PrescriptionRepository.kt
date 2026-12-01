@@ -1,8 +1,11 @@
 package com.autamedica.android.domain.repository
 
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
+import com.autamedica.android.domain.model.DEFAULT_PATIENT_SELECTOR_PAGE_SIZE
 import com.autamedica.android.domain.model.DoctorEligibility
 import com.autamedica.android.domain.model.DownloadedPrescriptionPdf
+import com.autamedica.android.domain.model.PatientSearchNormalizer
+import com.autamedica.android.domain.model.PatientSearchPage
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionPatientItem
 
@@ -37,9 +40,31 @@ interface PrescriptionRepository {
     suspend fun cancelPrescription(prescriptionId: String, reason: String): Result<Unit>
 
     /**
-     * Retrieves patients eligible to receive prescriptions from this doctor (active care team / appointments).
+     * Executes a backend-filtered, cursor-paginated search over authorized patients for this doctor
+     * without loading the full patient database in memory or issuing COUNT(*) scans.
      */
-    suspend fun getEligiblePatients(): Result<List<PrescriptionPatientItem>>
+    suspend fun searchEligiblePatients(
+        query: String = "",
+        cursor: String? = null,
+        limit: Int = DEFAULT_PATIENT_SELECTOR_PAGE_SIZE,
+    ): Result<PatientSearchPage>
+
+    /**
+     * Resolves a single authorized patient by patient UUID (or exact document digits) in O(1)
+     * without downloading the full eligible patients list.
+     */
+    suspend fun getEligiblePatientById(patientId: String): Result<PrescriptionPatientItem?> {
+        val trimmed = patientId.trim()
+        if (trimmed.isEmpty()) return Result.success(null)
+        val targetDigits = PatientSearchNormalizer.normalizeDigits(trimmed)
+        return searchEligiblePatients(query = trimmed, cursor = null, limit = 5).map { page ->
+            page.items.firstOrNull { it.patientId.equals(trimmed, ignoreCase = true) }
+                ?: page.items.firstOrNull {
+                    targetDigits.isNotEmpty() &&
+                        PatientSearchNormalizer.normalizeDigits(it.dni) == targetDigits
+                }
+        }
+    }
 
     /**
      * Registers or looks up an external/eventual patient by 3 core inputs (DNI/CPF, sex, and WhatsApp/Email),

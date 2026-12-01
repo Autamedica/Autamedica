@@ -2,9 +2,16 @@ package com.autamedica.android.data.repository
 
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
+import com.autamedica.android.domain.model.DEFAULT_PATIENT_SELECTOR_PAGE_SIZE
 import com.autamedica.android.domain.model.DownloadedPrescriptionPdf
 import com.autamedica.android.domain.model.DoctorEligibility
 import com.autamedica.android.domain.model.InCallDocumentPolicy
+import com.autamedica.android.domain.model.MAX_PATIENT_SELECTOR_PAGE_SIZE
+import com.autamedica.android.domain.model.PatientSearchCursor
+import com.autamedica.android.domain.model.PatientSearchNormalizer
+import com.autamedica.android.domain.model.PatientSearchPage
+import com.autamedica.android.domain.model.PatientSelectorErrorKind
+import com.autamedica.android.domain.model.PatientSelectorException
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionItem
 import com.autamedica.android.domain.model.PrescriptionPatientItem
@@ -13,13 +20,22 @@ import com.autamedica.android.logging.SecureLog
 import com.autamedica.android.BuildConfig
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
@@ -544,135 +560,302 @@ class PrescriptionRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getEligiblePatients(): Result<List<PrescriptionPatientItem>> = runCatching {
-        val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
-            ?: throw IllegalStateException("No authenticated user ID found")
-        val doctorRecord = supabaseClient.postgrest
-            .from("doctors")
-            .select(Columns.list("id", "license_number", "license_type", "uf_brazil", "care_country", "active")) {
-                filter { eq("user_id", userId) }
-            }
-            .decodeSingleOrNull<DoctorRecordDto>()
-            ?: throw IllegalStateException("No doctor profile found for user $userId")
-        val doctorId = doctorRecord.id
-        val doctorCountry = InCallDocumentPolicy.doctorCountry(
-            doctorRecord.licenseType,
-            doctorRecord.careCountry,
-            doctorRecord.ufBrazil,
-        )
+    override suspend fun searchEligiblePatients(
+        query: String,
+        cursor: String?,
+        limit: Int,
+    ): Result<PatientSearchPage> {
+        return try {
+            val page = executeBackendPatientSearch(
+                query = query,
+                cursor = cursor,
+                limit = limit,
+                targetPatientId = null,
+            )
+            Result.success(page)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (err: Throwable) {
+            val classified = wrapSelectorException(err)
+            SecureLog.warn("[Prescriptions] Eligible patient search failed (kind=${classified.kind})")
+            Result.failure(classified)
+        }
+    }
 
-        // 1. From doctor_patient table
-        val linkedPatientIds = runCatching {
-            supabaseClient.postgrest
-                .from("doctor_patient")
-                .select(Columns.list("patient_id")) {
-                    filter { eq("doctor_id", doctorId) }
-                }
-                .decodeList<DoctorPatientLinkDto>()
-                .map { it.patientId }
-        }.getOrElse { emptyList() }
-
-        // 2. From recent appointments
-        val appointmentPatientIds = runCatching {
-            supabaseClient.postgrest
-                .from("appointments")
-                .select(Columns.list("patient_id")) {
-                    filter { eq("doctor_id", doctorId) }
-                    limit(50)
-                }
-                .decodeList<AppointmentPatientLinkDto>()
-                .mapNotNull { it.patientId }
-        }.getOrElse { emptyList() }
-
-        // 3. From patient_care_team
-        val careTeamPatientIds = runCatching {
-            supabaseClient.postgrest
-                .from("patient_care_team")
-                .select(Columns.list("patient_id")) {
-                    filter { eq("doctor_id", doctorId) }
-                    limit(50)
-                }
-                .decodeList<CareTeamPatientLinkDto>()
-                .map { it.patientId }
-        }.getOrElse { emptyList() }
-
-        // 4. Only server-linked pharmacy patients, never guesses by DNI/CPF.
-        val dispatchPatientIds = runCatching {
-            supabaseClient.postgrest.from("pharmacy_dispatch_requests")
-                .select(Columns.list("patient_id")) {
-                    filter {
-                        eq("assigned_doctor_id", doctorId)
-                        isIn("status", listOf("matched", "in_call", "transferring", "transferred", "completed"))
+    override suspend fun getEligiblePatientById(patientId: String): Result<PrescriptionPatientItem?> {
+        val trimmed = patientId.trim()
+        if (trimmed.isEmpty()) return Result.success(null)
+        return try {
+            val matched = if (UUID_REGEX.matches(trimmed)) {
+                executeBackendPatientSearch(
+                    query = "",
+                    cursor = null,
+                    limit = 1,
+                    targetPatientId = trimmed,
+                ).items.firstOrNull { it.patientId.equals(trimmed, ignoreCase = true) }
+            } else {
+                val digits = PatientSearchNormalizer.normalizeDigits(trimmed)
+                if (digits.isEmpty()) {
+                    null
+                } else {
+                    executeBackendPatientSearch(
+                        query = digits,
+                        cursor = null,
+                        limit = 5,
+                        targetPatientId = null,
+                    ).items.firstOrNull {
+                        PatientSearchNormalizer.normalizeDigits(it.dni) == digits
                     }
-                    limit(30)
-                }.decodeList<DispatchPatientLinkDto>().mapNotNull { it.patientId }
-        }.getOrDefault(emptyList())
+                }
+            }
+            Result.success(matched)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (err: Throwable) {
+            val classified = wrapSelectorException(err)
+            SecureLog.warn("[Prescriptions] Single eligible patient lookup failed (kind=${classified.kind})")
+            Result.failure(classified)
+        }
+    }
 
-        val allPatientIds = (linkedPatientIds + appointmentPatientIds + careTeamPatientIds + dispatchPatientIds).distinct()
+    private suspend fun executeBackendPatientSearch(
+        query: String,
+        cursor: String?,
+        limit: Int,
+        targetPatientId: String?,
+    ): PatientSearchPage {
+        val safeLimit = limit.coerceIn(1, MAX_PATIENT_SELECTOR_PAGE_SIZE)
+        val decodedCursor = PatientSearchCursor.decode(cursor)
 
-        // Never expose arbitrary patients when there are no care relationships.
-        if (allPatientIds.isEmpty()) return@runCatching emptyList()
-        val patients = supabaseClient.postgrest
-            .from("patients")
-            .select(Columns.list("id", "user_id", "dni", "cpf", "birth_date", "care_country")) {
-                filter { isIn("id", allPatientIds) }
-            }.decodeList<PatientRecordDto>()
+        try {
+            val rpcParams = buildJsonObject {
+                query.trim().takeIf { it.isNotEmpty() }?.let { put("p_query", it) }
+                put("p_limit", safeLimit)
+                decodedCursor?.let {
+                    put("p_cursor_sort", it.sortKey)
+                    put("p_cursor_patient_id", it.patientId)
+                }
+                targetPatientId?.takeIf { it.isNotBlank() }?.let { put("p_patient_id", it) }
+            }
 
-        val countryFilteredPatients = if (doctorCountry != null) {
-            patients.filter { pat -> pat.careCountry.equals(doctorCountry, ignoreCase = true) }
-        } else {
-            patients
+            val rows = supabaseClient.postgrest
+                .rpc("search_doctor_eligible_patients", rpcParams)
+                .decodeList<SelectorPatientRpcRowDto>()
+
+            val hasMore = rows.size > safeLimit
+            val pageRows = if (hasMore) rows.take(safeLimit) else rows
+            val lastRow = pageRows.lastOrNull()
+            val nextCursor = if (hasMore && lastRow != null) {
+                val sortKey = lastRow.sortKey?.takeIf { it.isNotEmpty() }
+                    ?: PatientSearchNormalizer.normalizeText(lastRow.fullName)
+                PatientSearchCursor(
+                    sortKey = sortKey,
+                    patientId = lastRow.patientId,
+                ).encode()
+            } else {
+                null
+            }
+
+            val items = pageRows.map { row ->
+                PrescriptionPatientItem(
+                    patientId = row.patientId,
+                    fullName = row.fullName?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: "Paciente #${row.patientId.take(6)}",
+                    dni = row.dni?.trim()?.takeIf { it.isNotEmpty() },
+                    birthDate = row.birthDate?.trim()?.takeIf { it.isNotEmpty() },
+                    avatarUrl = row.avatarUrl?.trim()?.takeIf { it.isNotEmpty() },
+                    contact = row.contact?.trim()?.takeIf { it.isNotEmpty() },
+                    coverageName = row.coverageName?.trim()?.takeIf { it.isNotEmpty() },
+                )
+            }
+            return PatientSearchPage(
+                items = items,
+                nextCursor = nextCursor,
+                hasMore = hasMore,
+            )
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (rpcErr: Throwable) {
+            if (!isMissingPatientSearchRpc(rpcErr)) {
+                throw rpcErr
+            }
+            return fetchSelectorPageViaWebApi(
+                query = query,
+                cursor = cursor,
+                limit = safeLimit,
+                targetPatientId = targetPatientId,
+            )
+        }
+    }
+
+    private fun isMissingPatientSearchRpc(error: Throwable): Boolean {
+        val msg = error.message?.lowercase().orEmpty()
+        return msg.contains("pgrst202") ||
+            msg.contains("42883") ||
+            msg.contains("search_doctor_eligible_patients")
+    }
+
+    private suspend fun fetchSelectorPageViaWebApi(
+        query: String,
+        cursor: String?,
+        limit: Int,
+        targetPatientId: String?,
+    ): PatientSearchPage = withContext(Dispatchers.IO) {
+        val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
+            ?: throw PatientSelectorException(
+                kind = PatientSelectorErrorKind.UNAUTHORIZED,
+                message = "Sesión autenticada requerida",
+            )
+        val baseUrl = (BuildConfig.WEB_API_URL.trimEnd('/') + "/api/doctors/patients")
+            .toHttpUrlOrNull()
+            ?: throw PatientSelectorException(
+                kind = PatientSelectorErrorKind.SERVER,
+                message = "Configuración de servicio inválida",
+            )
+        val urlBuilder = baseUrl.newBuilder()
+            .addQueryParameter("mode", "selector")
+            .addQueryParameter("limit", limit.toString())
+        query.trim().takeIf { it.isNotEmpty() }?.let { urlBuilder.addQueryParameter("q", it) }
+        cursor?.trim()?.takeIf { it.isNotEmpty() }?.let { urlBuilder.addQueryParameter("cursor", it) }
+        targetPatientId?.trim()?.takeIf { it.isNotEmpty() }?.let { urlBuilder.addQueryParameter("patientId", it) }
+
+        val req = Request.Builder()
+            .url(urlBuilder.build())
+            .header("Authorization", "Bearer $accessToken")
+            .header("Accept", "application/json")
+            .get()
+            .build()
+
+        val (statusCode, rawBody) = executeCancellableHttpCall(req)
+        if (statusCode == 401 || statusCode == 403) {
+            throw PatientSelectorException(
+                kind = PatientSelectorErrorKind.UNAUTHORIZED,
+                message = "Sin autorización clínica para consultar pacientes",
+            )
+        }
+        if (statusCode !in 200..299) {
+            throw PatientSelectorException(
+                kind = PatientSelectorErrorKind.SERVER,
+                message = "No se pudo consultar el directorio de pacientes (HTTP $statusCode)",
+            )
         }
 
-        if (countryFilteredPatients.isEmpty()) return@runCatching emptyList()
-
-        val userIds = countryFilteredPatients.mapNotNull { it.userId }.distinct()
-        val profiles = if (userIds.isNotEmpty()) {
-            try {
-                supabaseClient.postgrest
-                    .from("profiles")
-                    .select(Columns.list("user_id", "first_name", "last_name", "avatar_url", "phone", "email")) {
-                        filter { isIn("user_id", userIds) }
-                    }
-                    .decodeList<DoctorProfileDto>()
-                    .associateBy { it.userId }
-            } catch (e: Exception) {
-                emptyMap()
-            }
-        } else emptyMap()
-
-        val eventualByPatientId = fetchEventualPatientsMap()
-
-        countryFilteredPatients.map { pat ->
-            val prof = pat.userId?.let { profiles[it] }
-            val ev = eventualByPatientId[pat.id]
-            val fullName = if (prof != null) {
-                listOfNotNull(prof.firstName?.trim(), prof.lastName?.trim())
-                    .filter { it.isNotEmpty() }
-                    .joinToString(" ")
-            } else {
-                ev?.fullName.orEmpty()
-            }
-            val contact = prof?.phone?.takeIf { it.isNotBlank() }
-                ?: prof?.email?.takeIf { it.isNotBlank() }
-                ?: ev?.contact
-            val documentNumber = if (doctorCountry == "BR") {
-                pat.cpf?.takeIf { it.isNotBlank() } ?: pat.dni?.takeIf { it.isNotBlank() } ?: ev?.dni
-            } else {
-                pat.dni?.takeIf { it.isNotBlank() } ?: ev?.dni
-            }
-            PrescriptionPatientItem(
-                patientId = pat.id,
-                fullName = fullName.ifBlank { "Paciente #${pat.id.take(6)}" },
-                dni = documentNumber,
-                birthDate = pat.birthDate?.takeIf { it.isNotBlank() } ?: ev?.birthDate,
-                avatarUrl = prof?.avatarUrl?.takeIf { it.isNotBlank() } ?: ev?.avatarUrl,
-                contact = contact,
-                coverageName = ev?.coverageName,
+        val root = runCatching { Json.parseToJsonElement(rawBody).jsonObject }.getOrNull()
+            ?: throw PatientSelectorException(
+                kind = PatientSelectorErrorKind.SERVER,
+                message = "Respuesta inválida del servicio de pacientes",
             )
-        }.sortedBy { it.fullName }
-    }.onFailure {
-        SecureLog.error("[Prescriptions] Failed fetching eligible patients", it)
+
+        when (val dataEl = root["data"]) {
+            is JsonObject -> {
+                val itemsArr = dataEl["items"] as? JsonArray ?: JsonArray(emptyList())
+                val items = itemsArr.mapNotNull { el ->
+                    val obj = el as? JsonObject ?: return@mapNotNull null
+                    val pid = obj["patientId"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                        ?: return@mapNotNull null
+                    val name = obj["fullName"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                        ?: "Paciente #${pid.take(6)}"
+                    PrescriptionPatientItem(
+                        patientId = pid,
+                        fullName = name,
+                        dni = obj["dni"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+                        birthDate = obj["birthDate"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+                        avatarUrl = obj["avatarUrl"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+                        contact = obj["contact"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+                        coverageName = obj["coverageName"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+                    )
+                }
+                val nextCursor = dataEl["nextCursor"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                val hasMore = dataEl["hasMore"]?.jsonPrimitive?.contentOrNull == "true" && nextCursor != null
+                PatientSearchPage(items = items, nextCursor = nextCursor, hasMore = hasMore)
+            }
+            is JsonArray -> {
+                // Rolling-deployment compatibility if Web API returns legacy array shape.
+                val mapped = dataEl.mapNotNull { el ->
+                    val obj = el as? JsonObject ?: return@mapNotNull null
+                    val pid = obj["id"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                        ?: return@mapNotNull null
+                    val profileObj = obj["profile"] as? JsonObject
+                    val first = profileObj?.get("firstName")?.jsonPrimitive?.contentOrNull
+                        ?: profileObj?.get("first_name")?.jsonPrimitive?.contentOrNull
+                    val last = profileObj?.get("lastName")?.jsonPrimitive?.contentOrNull
+                        ?: profileObj?.get("last_name")?.jsonPrimitive?.contentOrNull
+                    val fullName = listOfNotNull(first?.trim(), last?.trim())
+                        .filter { it.isNotEmpty() }
+                        .joinToString(" ")
+                        .ifBlank { "Paciente #${pid.take(6)}" }
+                    val contact = profileObj?.get("phone")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                        ?: profileObj?.get("email")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    PrescriptionPatientItem(
+                        patientId = pid,
+                        fullName = fullName,
+                        dni = obj["dni"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                            ?: obj["cpf"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+                        birthDate = obj["birthDate"]?.jsonPrimitive?.contentOrNull
+                            ?: obj["birth_date"]?.jsonPrimitive?.contentOrNull,
+                        avatarUrl = profileObj?.get("avatarUrl")?.jsonPrimitive?.contentOrNull
+                            ?: profileObj?.get("avatar_url")?.jsonPrimitive?.contentOrNull,
+                        contact = contact,
+                    )
+                }.filter { targetPatientId == null || it.patientId.equals(targetPatientId, ignoreCase = true) }
+                PatientSearchNormalizer.paginateInMemory(
+                    source = mapped,
+                    query = query,
+                    cursor = cursor,
+                    limit = limit,
+                )
+            }
+            else -> PatientSearchPage(items = emptyList(), nextCursor = null, hasMore = false)
+        }
+    }
+
+    private suspend fun executeCancellableHttpCall(request: Request): Pair<Int, String> =
+        suspendCancellableCoroutine { cont ->
+            val call = eventualHttpClient.newCall(request)
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (cont.isCancelled) return
+                    cont.resumeWithException(e)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    response.use { resp ->
+                        val bodyText = runCatching { resp.body?.string().orEmpty() }.getOrDefault("")
+                        if (!cont.isCancelled) {
+                            cont.resume(resp.code to bodyText)
+                        }
+                    }
+                }
+            })
+        }
+
+    private fun wrapSelectorException(error: Throwable): PatientSelectorException {
+        if (error is PatientSelectorException) return error
+        var cur: Throwable? = error
+        while (cur != null) {
+            if (cur is IOException) {
+                return PatientSelectorException(
+                    kind = PatientSelectorErrorKind.OFFLINE,
+                    message = "Sin conexión a internet para consultar pacientes",
+                    cause = error,
+                )
+            }
+            val msg = cur.message?.lowercase().orEmpty()
+            if (msg.contains("401") || msg.contains("403") || msg.contains("forbidden") || msg.contains("unauthorized")) {
+                return PatientSelectorException(
+                    kind = PatientSelectorErrorKind.UNAUTHORIZED,
+                    message = "Sin autorización clínica para consultar pacientes",
+                    cause = error,
+                )
+            }
+            cur = cur.cause
+        }
+        return PatientSelectorException(
+            kind = PatientSelectorErrorKind.SERVER,
+            message = "No se pudo consultar el directorio de pacientes",
+            cause = error,
+        )
     }
 
     private val eventualHttpClient: OkHttpClient by lazy {
@@ -680,39 +863,6 @@ class PrescriptionRepositoryImpl @Inject constructor(
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .build()
-    }
-
-    private suspend fun fetchEventualPatientsMap(): Map<String, PrescriptionPatientItem> = withContext(Dispatchers.IO) {
-        runCatching {
-            val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken ?: return@withContext emptyMap()
-            val url = BuildConfig.WEB_API_URL.trimEnd('/') + "/api/doctors/patients/eventual"
-            val req = Request.Builder()
-                .url(url)
-                .header("Authorization", "Bearer $accessToken")
-                .header("Accept", "application/json")
-                .get()
-                .build()
-            eventualHttpClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@use emptyMap()
-                val raw = resp.body?.string().orEmpty()
-                val root = Json.parseToJsonElement(raw).jsonObject
-                val arr = root["data"] as? JsonArray ?: return@use emptyMap()
-                arr.mapNotNull { el ->
-                    val obj = el as? JsonObject ?: return@mapNotNull null
-                    val pid = obj["patientId"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                    val name = obj["fullName"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                    PrescriptionPatientItem(
-                        patientId = pid,
-                        fullName = name,
-                        dni = obj["dni"]?.jsonPrimitive?.contentOrNull,
-                        birthDate = obj["birthDate"]?.jsonPrimitive?.contentOrNull,
-                        contact = obj["contact"]?.jsonPrimitive?.contentOrNull,
-                        coverageName = obj["coverageName"]?.jsonPrimitive?.contentOrNull,
-                        avatarUrl = obj["avatarUrl"]?.jsonPrimitive?.contentOrNull,
-                    )
-                }.associateBy { it.patientId }
-            }
-        }.getOrDefault(emptyMap())
     }
 
     override suspend fun registerOrLookupEventualPatient(
@@ -1302,8 +1452,15 @@ class PrescriptionRepositoryImpl @Inject constructor(
     )
 
     @Serializable
-    private data class DispatchPatientLinkDto(
-        @SerialName("patient_id") val patientId: String? = null,
+    private data class SelectorPatientRpcRowDto(
+        @SerialName("patient_id") val patientId: String,
+        @SerialName("full_name") val fullName: String? = null,
+        val dni: String? = null,
+        @SerialName("birth_date") val birthDate: String? = null,
+        @SerialName("avatar_url") val avatarUrl: String? = null,
+        val contact: String? = null,
+        @SerialName("coverage_name") val coverageName: String? = null,
+        @SerialName("sort_key") val sortKey: String? = null,
     )
 
     @Serializable
@@ -1315,4 +1472,11 @@ class PrescriptionRepositoryImpl @Inject constructor(
         @SerialName("birth_date") val birthDate: String? = null,
         @SerialName("care_country") val careCountry: String? = null,
     )
+
+    companion object {
+        private val UUID_REGEX = Regex(
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            RegexOption.IGNORE_CASE,
+        )
+    }
 }

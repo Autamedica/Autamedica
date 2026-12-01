@@ -73,8 +73,6 @@ fun CreateCertificateScreen(
     val scrollState = rememberScrollState()
     val diagnosisFocusRequester = remember { FocusRequester() }
 
-    var patientSearchQuery by remember { mutableStateOf("") }
-    var expandedPatientDropdown by remember { mutableStateOf(false) }
     val jurisdictionState = resolveClinicalJurisdictionState(
         eligibility = uiState.doctorEligibility,
         isLoadingEligibility = uiState.isLoadingEligibility,
@@ -97,40 +95,43 @@ fun CreateCertificateScreen(
         modifier = modifier,
         containerColor = AuBackground,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(
-                                if (isBrazil) R.string.cert_create_title_br else R.string.cert_create_title_ar
-                            ),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
-                        )
-                        Text(
-                            text = stringResource(
-                                if (isBrazil) R.string.cert_create_legal_br else R.string.cert_create_legal_ar
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextSecondary,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.minimumInteractiveComponentSize(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.clinical_ops_back),
-                            tint = AuTextPrimary,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AuSurface),
-            )
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = stringResource(
+                                    if (isBrazil) R.string.cert_create_title_br else R.string.cert_create_title_ar
+                                ),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = AuTextPrimary,
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (isBrazil) R.string.cert_create_legal_br else R.string.cert_create_legal_ar
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AuTextSecondary,
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.clinical_ops_back),
+                                tint = AuTextPrimary,
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = AuSurface),
+                )
+                HorizontalDivider(color = AuBorder)
+            }
         },
         bottomBar = {
             Surface(
@@ -141,7 +142,9 @@ fun CreateCertificateScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val errorMessage = uiState.createErrorRes?.let { resId ->
@@ -181,7 +184,7 @@ fun CreateCertificateScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
-                                    .heightIn(min = 50.dp),
+                                    .heightIn(min = 52.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryDark, contentColor = Color.White),
                                 enabled = !uiState.isOpeningMemed,
@@ -207,7 +210,7 @@ fun CreateCertificateScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
-                                    .heightIn(min = 50.dp),
+                                    .heightIn(min = 52.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryDark, contentColor = Color.White),
                                 enabled = !uiState.isSubmitting,
@@ -237,7 +240,7 @@ fun CreateCertificateScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
-                                    .heightIn(min = 50.dp),
+                                    .heightIn(min = 52.dp),
                                 shape = RoundedCornerShape(12.dp),
                             ) {
                                 Text(stringResource(R.string.doctor_eligibility_verifying_title), fontWeight = FontWeight.SemiBold)
@@ -249,7 +252,7 @@ fun CreateCertificateScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
-                                    .heightIn(min = 50.dp),
+                                    .heightIn(min = 52.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryDark, contentColor = Color.White),
                             ) {
@@ -261,13 +264,14 @@ fun CreateCertificateScreen(
             }
         }
     ) { paddingValues ->
+        val resolvedDniError = uiState.dniLookupErrorResId?.let { stringResource(it) } ?: uiState.dniLookupError
         Column(
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // 1. Regulatory Verification Status Banner (fail-closed)
             DoctorRegulatoryBanner(
@@ -276,25 +280,25 @@ fun CreateCertificateScreen(
                 onRetryEligibility = { viewModel.loadEligibility() },
             )
 
-            // 2. Patient Selector Card (Existing patients + 3-field DNI/CPF/WhatsApp eventual lookup)
+            // 2. Patient Selector Card (Remote cursor-paginated search + DNI/CPF eventual lookup)
             EventualPatientDniSelectorCard(
                 selectedPatient = uiState.selectedPatient,
-                eligiblePatients = uiState.eligiblePatients,
+                selectorState = uiState.patientSelector,
                 isLoadingPatients = uiState.isLoadingPatients,
-                searchQuery = patientSearchQuery,
-                onSearchQueryChange = { patientSearchQuery = it },
-                expanded = expandedPatientDropdown,
-                onExpandedChange = { expandedPatientDropdown = it },
-                onSelectPatient = {
-                    viewModel.onSelectPatient(it)
-                    expandedPatientDropdown = false
-                },
+                searchQuery = uiState.patientSelector.searchQuery,
+                onSearchQueryChange = viewModel::onPatientSelectorQueryChange,
+                expanded = uiState.patientSelector.isSheetOpen,
+                onExpandedChange = viewModel::onPatientSelectorExpandedChange,
+                onSelectPatient = viewModel::onSelectPatient,
                 isRegisteringDni = uiState.isRegisteringDni,
-                dniLookupError = uiState.dniLookupError,
+                dniLookupError = resolvedDniError,
                 needsManualName = uiState.needsManualName,
                 onLookupByDni = { dni, gender, contact, manualName ->
                     viewModel.registerEventualPatientByDni(dni, gender, contact, manualName)
                 },
+                onLoadMore = viewModel::onLoadMoreEligiblePatients,
+                onRetrySearch = viewModel::onRetryEligiblePatients,
+                isBrazil = isBrazil,
             )
 
             if (isBrazil) {
@@ -407,7 +411,7 @@ fun CreateCertificateScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 
@@ -762,23 +766,34 @@ private fun CertificateTypeSelectorSection(
                         onClick = { onSelectType(type) },
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
+                            .heightIn(min = 48.dp)
                             .semantics {
                                 // Expose clear radio-button semantics without breaking Material3 FilterChip state
                             },
                         label = {
                             Text(
                                 getCertificateTypeDisplayName(type),
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             )
                         },
                         leadingIcon = if (isSelected) {
                             { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                         } else null,
                         colors = FilterChipDefaults.filterChipColors(
+                            containerColor = AuBackground,
+                            labelColor = AuTextPrimary,
                             selectedContainerColor = PrimaryDark,
                             selectedLabelColor = Color.White,
                             selectedLeadingIconColor = Color.White,
-                        )
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = AuInputBorder,
+                            selectedBorderColor = PrimaryDark,
+                            borderWidth = 1.dp,
+                            selectedBorderWidth = 1.5.dp,
+                        ),
                     )
                 }
             }
@@ -828,32 +843,38 @@ private fun DaysOfRestSection(
                 FilterChip(
                     selected = restPeriodUnit == "days",
                     onClick = { onRestPeriodUnitChange("days") },
-                    modifier = Modifier.minimumInteractiveComponentSize(),
+                    modifier = Modifier.minimumInteractiveComponentSize().heightIn(min = 48.dp),
                     label = { Text(stringResource(R.string.cert_rest_unit_days)) },
                     colors = FilterChipDefaults.filterChipColors(
+                        containerColor = AuBackground,
+                        labelColor = AuTextPrimary,
                         selectedContainerColor = PrimaryDark,
                         selectedLabelColor = Color.White,
-                    )
+                    ),
                 )
                 FilterChip(
                     selected = restPeriodUnit == "hours",
                     onClick = { onRestPeriodUnitChange("hours") },
-                    modifier = Modifier.minimumInteractiveComponentSize(),
+                    modifier = Modifier.minimumInteractiveComponentSize().heightIn(min = 48.dp),
                     label = { Text(stringResource(R.string.cert_rest_unit_hours)) },
                     colors = FilterChipDefaults.filterChipColors(
+                        containerColor = AuBackground,
+                        labelColor = AuTextPrimary,
                         selectedContainerColor = PrimaryDark,
                         selectedLabelColor = Color.White,
-                    )
+                    ),
                 )
                 FilterChip(
                     selected = restPeriodUnit == "none",
                     onClick = { onRestPeriodUnitChange("none") },
-                    modifier = Modifier.minimumInteractiveComponentSize(),
+                    modifier = Modifier.minimumInteractiveComponentSize().heightIn(min = 48.dp),
                     label = { Text(stringResource(R.string.cert_rest_unit_none)) },
                     colors = FilterChipDefaults.filterChipColors(
+                        containerColor = AuBackground,
+                        labelColor = AuTextPrimary,
                         selectedContainerColor = PrimaryDark,
                         selectedLabelColor = Color.White,
-                    )
+                    ),
                 )
             }
 
