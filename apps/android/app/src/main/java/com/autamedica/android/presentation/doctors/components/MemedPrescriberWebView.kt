@@ -61,7 +61,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.autamedica.android.R
-import com.autamedica.android.presentation.theme.PrimaryDark
 import kotlinx.coroutines.launch
 
 private const val MEMED_JS_BRIDGE_NAME = "AutamedicaMemedBridge"
