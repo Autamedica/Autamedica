@@ -16,6 +16,8 @@ import com.autamedica.android.presentation.common.UiErrorMapper
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
 import com.autamedica.android.presentation.doctors.common.PrescriptionErrorMapper
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,6 +56,10 @@ data class DoctorPrescriptionsUiState(
     val patientId: String = "",
     val selectedPatient: PrescriptionPatientItem? = null,
     val eligiblePatients: List<PrescriptionPatientItem> = emptyList(),
+    val patientSearchQuery: String = "",
+    val nextPatientCursor: String? = null,
+    val hasMorePatients: Boolean = false,
+    val isLoadingMorePatients: Boolean = false,
     val isLoadingPatients: Boolean = false,
     val isRegisteringDni: Boolean = false,
     val dniLookupError: String? = null,
@@ -95,6 +101,8 @@ class DoctorPrescriptionsViewModel private constructor(
 
     private val _uiState = MutableStateFlow(DoctorPrescriptionsUiState())
     val uiState: StateFlow<DoctorPrescriptionsUiState> = _uiState.asStateFlow()
+    private var patientSearchJob: Job? = null
+    private var patientPageJob: Job? = null
 
     init {
         loadPrescriptions()
@@ -261,25 +269,21 @@ class DoctorPrescriptionsViewModel private constructor(
                 )
             }
 
-            prescriptionRepository.getEligiblePatients()
-                .onSuccess { patients ->
-                    val matchedPatient = if (preselectedPatientId.isNotBlank()) {
-                        patients.firstOrNull { it.patientId == preselectedPatientId }
-                            ?: patients.firstOrNull { it.dni == preselectedPatientId }
-                    } else null
-
-                    _uiState.update {
-                        it.copy(
-                            patientId = matchedPatient?.patientId ?: preselectedPatientId,
-                            eligiblePatients = patients,
-                            selectedPatient = matchedPatient,
-                            isLoadingPatients = false,
-                        )
-                    }
-                }
-                .onFailure {
-                    _uiState.update { it.copy(isLoadingPatients = false) }
-                }
+            val preselectedUuid = preselectedPatientId.takeIf {
+                runCatching { java.util.UUID.fromString(it) }.isSuccess
+            }
+            val initialPatientQuery = if (preselectedPatientId.isNotBlank() && preselectedUuid == null) {
+                preselectedPatientId
+            } else {
+                ""
+            }
+            _uiState.update { it.copy(patientSearchQuery = initialPatientQuery) }
+            fetchEligiblePatientPage(
+                query = initialPatientQuery,
+                cursor = null,
+                append = false,
+                patientId = preselectedUuid,
+            )
 
             if (renewFromPrescriptionId.isNotBlank()) {
                 prescriptionRepository.getPrescriptionById(renewFromPrescriptionId)
@@ -309,6 +313,85 @@ class DoctorPrescriptionsViewModel private constructor(
             }
 
             loadEligibility()
+        }
+    }
+
+    fun onPatientSearchQueryChange(query: String) {
+        patientSearchJob?.cancel()
+        patientPageJob?.cancel()
+        _uiState.update {
+            it.copy(
+                patientSearchQuery = query,
+                eligiblePatients = emptyList(),
+                nextPatientCursor = null,
+                hasMorePatients = false,
+                isLoadingPatients = true,
+                isLoadingMorePatients = false,
+            )
+        }
+        patientSearchJob = viewModelScope.launch {
+            delay(300)
+            fetchEligiblePatientPage(query = query, cursor = null, append = false)
+        }
+    }
+
+    fun loadEligiblePatients() {
+        val query = _uiState.value.patientSearchQuery
+        patientSearchJob?.cancel()
+        patientPageJob?.cancel()
+        _uiState.update { it.copy(isLoadingPatients = true, isLoadingMorePatients = false) }
+        patientSearchJob = viewModelScope.launch {
+            fetchEligiblePatientPage(query = query, cursor = null, append = false)
+        }
+    }
+
+    fun loadMoreEligiblePatients() {
+        val state = _uiState.value
+        val cursor = state.nextPatientCursor ?: return
+        if (!state.hasMorePatients || state.isLoadingPatients || state.isLoadingMorePatients) return
+        patientPageJob?.cancel()
+        _uiState.update { it.copy(isLoadingMorePatients = true) }
+        patientPageJob = viewModelScope.launch {
+            fetchEligiblePatientPage(query = state.patientSearchQuery, cursor = cursor, append = true)
+        }
+    }
+
+    private suspend fun fetchEligiblePatientPage(
+        query: String,
+        cursor: String?,
+        append: Boolean,
+        patientId: String? = null,
+    ) {
+        prescriptionRepository.searchEligiblePatients(
+            query = query,
+            cursor = cursor,
+            limit = 25,
+            patientId = patientId,
+        ).onSuccess { page ->
+            _uiState.update { current ->
+                if (current.patientSearchQuery != query) return@update current
+                if (append && current.nextPatientCursor != cursor) return@update current
+                val merged = if (append) {
+                    (current.eligiblePatients + page.patients).distinctBy { it.patientId }
+                } else {
+                    page.patients
+                }
+                val selected = current.selectedPatient
+                    ?: merged.firstOrNull { it.patientId == current.patientId }
+                current.copy(
+                    eligiblePatients = merged,
+                    selectedPatient = selected,
+                    isLoadingPatients = false,
+                    isLoadingMorePatients = false,
+                    nextPatientCursor = page.nextCursor,
+                    hasMorePatients = page.hasMore,
+                )
+            }
+        }.onFailure {
+            _uiState.update { current ->
+                if (current.patientSearchQuery != query) current
+                else current.copy(isLoadingPatients = false, isLoadingMorePatients = false)
+            }
         }
     }
 
