@@ -283,4 +283,5 @@
     <string name="clinical_err_action_activate_certificate">Activar certificado</string>
     <string name="clinical_err_action_review_patient">Revisar paciente</string>
     <string name="clinical_err_action_retry">Reintentar</string>
+    <string name="doctor_patient_search_min_chars">Ingresá al menos 3 caracteres para buscar.</string>
 </resources>
