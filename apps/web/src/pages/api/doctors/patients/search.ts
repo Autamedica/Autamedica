@@ -58,7 +58,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
   if (!isAuthed(auth)) return auth;
 
   const url = new URL(request.url);
-  const query = (url.searchParams.get('q') ?? '').trim().replace(/\\s+/g, ' ');
+  const query = (url.searchParams.get('q') ?? '').trim().replace(/\s+/g, ' ');
   const cursor = url.searchParams.get('cursor');
   const patientId = url.searchParams.get('patientId');
   const rawPageSize = url.searchParams.get('pageSize');
