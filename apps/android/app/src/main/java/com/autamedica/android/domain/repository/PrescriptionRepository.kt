@@ -39,6 +39,14 @@ interface PrescriptionRepository {
     /**
      * Retrieves patients eligible to receive prescriptions from this doctor (active care team / appointments).
      */
+    suspend fun searchEligiblePatients(
+        query: String = "",
+        cursorName: String? = null,
+        cursorId: String? = null,
+        pageSize: Int = 20,
+        patientId: String? = null,
+    ): Result<EligiblePatientPage>
+
     suspend fun getEligiblePatients(): Result<List<PrescriptionPatientItem>>
 
     /**
