@@ -45,7 +45,34 @@ interface PrescriptionRepository {
         cursorId: String? = null,
         pageSize: Int = 20,
         patientId: String? = null,
-    ): Result<EligiblePatientPage>
+    ): Result<EligiblePatientPage> = getEligiblePatients().map { all ->
+        val normalized = query.trim()
+        val matches = all.asSequence()
+            .filter { patientId == null || it.patientId == patientId }
+            .filter {
+                normalized.isBlank() ||
+                    it.fullName.contains(normalized, ignoreCase = true) ||
+                    (it.dni?.contains(normalized, ignoreCase = true) == true)
+            }
+            .sortedBy { it.fullName.lowercase() }
+            .toList()
+        val afterCursor = if (cursorName != null && cursorId != null) {
+            matches.filter {
+                val name = it.fullName.lowercase()
+                name > cursorName.lowercase() ||
+                    (name == cursorName.lowercase() && it.patientId > cursorId)
+            }
+        } else matches
+        val size = pageSize.coerceIn(1, 50)
+        val page = afterCursor.take(size)
+        val last = page.lastOrNull()
+        EligiblePatientPage(
+            patients = page,
+            nextCursorName = last?.fullName,
+            nextCursorId = last?.patientId,
+            hasMore = afterCursor.size > size,
+        )
+    }
 
     suspend fun getEligiblePatients(): Result<List<PrescriptionPatientItem>>
 
