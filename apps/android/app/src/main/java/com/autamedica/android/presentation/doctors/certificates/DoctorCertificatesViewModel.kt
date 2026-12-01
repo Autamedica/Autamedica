@@ -160,7 +160,8 @@ class DoctorCertificatesViewModel private constructor(
     }
 
     fun loadEligiblePatients(preselectedPatientId: String? = null) {
-        viewModelScope.launch {
+        eligiblePatientSearchJob?.cancel()
+        eligiblePatientSearchJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoadingPatients = true) }
             val uuid = preselectedPatientId?.takeIf {
                 runCatching { java.util.UUID.fromString(it) }.isSuccess
