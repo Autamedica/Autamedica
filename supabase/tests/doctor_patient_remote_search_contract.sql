@@ -30,8 +30,16 @@ BEGIN
     SELECT 1 FROM pg_indexes
     WHERE schemaname = 'public'
       AND indexname = 'idx_patient_private_identities_name_trgm'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'idx_dispatch_requests_assigned_doctor_status_patient'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'idx_appointments_doctor_patient_active'
   ) THEN
-    RAISE EXCEPTION 'patient search trigram indexes are missing';
+    RAISE EXCEPTION 'patient search indexes are missing';
   END IF;
 
   IF public.normalize_patient_search_text('Árbol João Núñez') <> 'arbol joao nunez' THEN
