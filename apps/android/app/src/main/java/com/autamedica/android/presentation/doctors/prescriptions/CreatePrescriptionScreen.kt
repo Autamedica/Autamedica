@@ -295,8 +295,14 @@ fun CreatePrescriptionScreen(
                 selectedPatient = uiState.selectedPatient,
                 eligiblePatients = uiState.eligiblePatients,
                 isLoadingPatients = uiState.isLoadingPatients,
+                hasMorePatients = uiState.hasMoreEligiblePatients,
+                isLoadingMorePatients = uiState.isLoadingMorePatients,
+                onLoadMorePatients = { viewModel.loadMoreEligiblePatients() },
                 searchQuery = patientSearchQuery,
-                onSearchQueryChange = { patientSearchQuery = it },
+                onSearchQueryChange = {
+                    patientSearchQuery = it
+                    viewModel.onPatientSearchQueryChange(it)
+                },
                 expanded = expandedPatientDropdown,
                 onExpandedChange = { expandedPatientDropdown = it },
                 onSelectPatient = {
