@@ -36,6 +36,10 @@ CREATE INDEX IF NOT EXISTS idx_dispatch_requests_assigned_doctor_status_patient
   ON public.pharmacy_dispatch_requests (assigned_doctor_id, status, patient_id)
   WHERE assigned_doctor_id IS NOT NULL;
 
+CREATE INDEX IF NOT EXISTS idx_appointments_doctor_patient_active
+  ON public.appointments (doctor_id, patient_id)
+  WHERE patient_id IS NOT NULL AND deleted_at IS NULL;
+
 CREATE INDEX IF NOT EXISTS idx_patient_private_identities_name_trgm
   ON public.patient_private_identities USING gin (
     public.normalize_patient_search_text(full_name) gin_trgm_ops
@@ -96,6 +100,7 @@ BEGIN
     SELECT dp.patient_id
     FROM public.doctor_patient dp
     WHERE dp.doctor_id = v_doctor_id
+      AND (p_patient_id IS NULL OR dp.patient_id = p_patient_id)
 
     UNION
 
@@ -103,6 +108,7 @@ BEGIN
     FROM public.patient_care_team pct
     WHERE pct.doctor_id = v_doctor_id
       AND pct.active IS TRUE
+      AND (p_patient_id IS NULL OR pct.patient_id = p_patient_id)
 
     UNION
 
@@ -110,6 +116,7 @@ BEGIN
     FROM public.appointments a
     WHERE a.doctor_id = v_doctor_id
       AND a.patient_id IS NOT NULL
+      AND (p_patient_id IS NULL OR a.patient_id = p_patient_id)
       AND a.deleted_at IS NULL
 
     UNION
@@ -118,6 +125,7 @@ BEGIN
     FROM public.pharmacy_dispatch_requests r
     WHERE r.assigned_doctor_id = v_doctor_id
       AND r.patient_id IS NOT NULL
+      AND (p_patient_id IS NULL OR r.patient_id = p_patient_id)
       AND r.status IN ('matched', 'in_call', 'transferring', 'transferred', 'completed')
 
     UNION
@@ -125,6 +133,7 @@ BEGIN
     SELECT ppi.patient_id
     FROM public.patient_private_identities ppi
     WHERE ppi.doctor_id = v_doctor_id
+      AND (p_patient_id IS NULL OR ppi.patient_id = p_patient_id)
   ),
   eligible AS (
     SELECT
@@ -193,4 +202,5 @@ $function$;
 REVOKE ALL ON FUNCTION public.search_doctor_eligible_patients(text, text, uuid, integer, uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.search_doctor_eligible_patients(text, text, uuid, integer, uuid) FROM anon;
 GRANT EXECUTE ON FUNCTION public.search_doctor_eligible_patients(text, text, uuid, integer, uuid) TO authenticated;
-\nCOMMIT;\n
+
+COMMIT;
