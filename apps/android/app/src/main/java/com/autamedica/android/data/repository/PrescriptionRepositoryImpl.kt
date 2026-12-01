@@ -4,6 +4,7 @@ import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DownloadedPrescriptionPdf
 import com.autamedica.android.domain.model.DoctorEligibility
+import com.autamedica.android.domain.model.EligiblePatientPage
 import com.autamedica.android.domain.model.InCallDocumentPolicy
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionItem
@@ -28,6 +29,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
@@ -542,6 +544,48 @@ class PrescriptionRepositoryImpl @Inject constructor(
         }.onFailure {
             SecureLog.error("[Prescriptions] Failed cancelling prescription $prescriptionId", it)
         }
+    }
+
+    override suspend fun searchEligiblePatients(
+        query: String,
+        cursorName: String?,
+        cursorId: String?,
+        pageSize: Int,
+        patientId: String?,
+    ): Result<EligiblePatientPage> = runCatching {
+        val safePageSize = pageSize.coerceIn(1, 50)
+        val params = buildJsonObject {
+            put("p_query", query.trim())
+            put("p_cursor_name", cursorName?.let(::JsonPrimitive) ?: JsonNull)
+            put("p_cursor_id", cursorId?.let(::JsonPrimitive) ?: JsonNull)
+            put("p_page_size", safePageSize + 1)
+            put("p_patient_id", patientId?.let(::JsonPrimitive) ?: JsonNull)
+        }
+        val rows = supabaseClient.postgrest
+            .rpc("search_doctor_eligible_patients", params)
+            .decodeList<EligiblePatientSearchRowDto>()
+        val hasMore = rows.size > safePageSize
+        val pageRows = rows.take(safePageSize)
+        val patients = pageRows.map { row ->
+            PrescriptionPatientItem(
+                patientId = row.patientId,
+                fullName = row.fullName,
+                dni = row.dni,
+                birthDate = row.birthDate,
+                avatarUrl = row.avatarUrl,
+                contact = row.contact,
+                coverageName = row.coverageName,
+            )
+        }
+        val last = pageRows.lastOrNull()
+        EligiblePatientPage(
+            patients = patients,
+            nextCursorName = last?.fullName,
+            nextCursorId = last?.patientId,
+            hasMore = hasMore,
+        )
+    }.onFailure {
+        SecureLog.error("[Patients] Failed searching eligible patients", it)
     }
 
     override suspend fun getEligiblePatients(): Result<List<PrescriptionPatientItem>> = runCatching {
@@ -1316,3 +1360,15 @@ class PrescriptionRepositoryImpl @Inject constructor(
         @SerialName("care_country") val careCountry: String? = null,
     )
 }
+
+@Serializable
+private data class EligiblePatientSearchRowDto(
+    @SerialName("patient_id") val patientId: String,
+    @SerialName("full_name") val fullName: String,
+    @SerialName("dni") val dni: String? = null,
+    @SerialName("birth_date") val birthDate: String? = null,
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    @SerialName("contact") val contact: String? = null,
+    @SerialName("coverage_name") val coverageName: String? = null,
+)
+
