@@ -18,6 +18,7 @@ interface ScheduleDoctorAppointmentDeps {
 
 interface ScheduleDoctorAppointmentContext {
   doctorId: string
+  actorUserId?: string
 }
 
 export class ScheduleDoctorAppointmentUseCase {
@@ -83,6 +84,7 @@ export class ScheduleDoctorAppointmentUseCase {
       doctorId: context.doctorId,
       patientId: patientId || null,
       startTime: created.start_time,
+      actorUserId: context.actorUserId ?? null,
     })
 
     return created

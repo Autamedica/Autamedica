@@ -93,6 +93,7 @@ describe('startTeleconsultationUseCase — call.started emit', () => {
       roomId: 'room-1',
       doctorId: 'doctor-1',
       patientId: 'patient-1',
+      actorUserId: 'user-doctor-1',
     })
   })
 
@@ -264,6 +265,7 @@ describe('startTeleconsultationUseCase — call.started emit', () => {
       roomId: 'room-guest-1',
       doctorId: 'doctor-1',
       patientId: null,
+      actorUserId: 'user-doctor-1',
     })
   })
 

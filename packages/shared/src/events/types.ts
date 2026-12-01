@@ -16,15 +16,18 @@ export type DomainEvents = {
     doctorId: string
     patientId: string
     startTime: string
+    actorUserId?: string | null
   }
   'appointment.completed': {
     appointmentId: string
     doctorId: string
     patientId: string
+    actorUserId?: string | null
   }
   'appointment.cancelled': {
     appointmentId: string
-    cancelledBy: 'doctor' | 'patient'
+    cancelledBy: 'doctor' | 'patient' | 'system'
+    actorUserId?: string | null
     reason?: string
   }
   'appointment.followup_48h': {
@@ -53,6 +56,7 @@ export type DomainEvents = {
   'anamnesis.completed': {
     anamnesisId: string
     patientId: string
+    actorUserId?: string | null
   }
 
   // Teleconsulta
@@ -61,6 +65,7 @@ export type DomainEvents = {
     roomId: string
     doctorId: string
     patientId: string
+    actorUserId?: string | null
   }
   'call.ended': {
     callId: string
@@ -81,6 +86,7 @@ export type DomainEvents = {
     doctorId: string
     patientId: string
     reportUrl?: string
+    actorUserId?: string | null
   }
 
   // Seguridad Clínica

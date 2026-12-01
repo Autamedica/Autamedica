@@ -13,13 +13,14 @@ export const appointmentBackendService = {
     appointmentId: string,
     nextStatus: AppointmentStatus,
     runtimeEnv?: Record<string, unknown> | null,
+    actor: { userId?: string | null; role?: 'doctor' | 'patient' | 'system' } = { userId: null, role: 'system' },
   ): Promise<AppointmentView> {
     try {
       const admin = createAstroAdminClient(runtimeEnv);
       const useCase = new TransitionAppointmentUseCase({
         appointmentRepo: createAppointmentReadAdapter(admin),
       });
-      return await useCase.execute(appointmentId, nextStatus);
+      return await useCase.execute(appointmentId, nextStatus, actor);
     } catch (error) {
       logger.error('[appointmentBackendService] transitionStatus failed', { appointmentId, nextStatus, error });
       throw error;

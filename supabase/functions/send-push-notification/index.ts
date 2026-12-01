@@ -1,5 +1,6 @@
 import { withEdgeSentry } from "../_shared/sentry.ts";
 import { isAuthorizedPushRequest } from "./authorization.ts";
+import { buildSafePushData, resolveSafePushCopy } from "../_shared/push-copy.ts";
 import { createClient } from "@supabase/supabase-js";
 import { corsHeaders } from "../_shared/cors.ts";
 import {
@@ -251,15 +252,14 @@ Deno.serve(withEdgeSentry("send-push-notification", async (req) => {
       });
     }
 
+    const safeCopy = resolveSafePushCopy(data);
     const isCallNotification = (
-      data?.type === "CALL_STARTED" ||
-      data?.type === "PATIENT_CONNECTED" ||
-      data?.type === "INCOMING_CALL"
+      safeCopy.type === "CALL_STARTED" ||
+      safeCopy.type === "PATIENT_CONNECTED" ||
+      safeCopy.type === "INCOMING_CALL"
     );
-    const isDispatchNotification = (
-      data?.type === "pharmacy_dispatch_incoming" ||
-      data?.notification_type === "pharmacy_dispatch_incoming"
-    );
+    const isDispatchNotification = safeCopy.type === "pharmacy_dispatch_incoming";
+    const isLevelOneNotification = isCallNotification || isDispatchNotification || safeCopy.priority === "high";
 
     const offerId = data?.offer_id;
     const requestId = data?.request_id;
@@ -318,6 +318,39 @@ Deno.serve(withEdgeSentry("send-push-notification", async (req) => {
       });
     }
 
+    // The server is the sole authority for patient opt-out. Doctor recipients,
+    // including calls and dispatch offers, do not consult patient preferences.
+    if (data?.recipient_audience === "patient") {
+      const { data: preferences, error: preferencesError } = await supabaseAdmin
+        .from("patient_notification_preferences")
+        .select("push_enabled")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (preferencesError) {
+        console.error("[FCM] patient_push_preference_lookup_failed");
+        return new Response(JSON.stringify({
+          success: false,
+          status: "transient_error",
+          error: "PUSH_PREFERENCE_LOOKUP_FAILED",
+        }), {
+          status: 503,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (preferences?.push_enabled === false) {
+        return new Response(JSON.stringify({
+          success: true,
+          status: "suppressed_by_preference",
+          type: safeCopy.type,
+        }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     const usedToken = typeof profile?.fcm_token === "string" ? profile.fcm_token : "";
     if (!usedToken.trim()) {
       const outcome = noFcmTokenOutcome();
@@ -353,23 +386,20 @@ Deno.serve(withEdgeSentry("send-push-notification", async (req) => {
       });
     }
 
+    const safeData = buildSafePushData(data, safeCopy);
     const message: Record<string, unknown> = {
       token: usedToken,
-      data: {
-        type: data?.type ?? "GENERAL",
-        title: title ?? "AutaMedica",
-        body: body ?? "",
-        ...data,
-      },
+      data: safeData,
       android: {
-        priority: (isCallNotification || isDispatchNotification) ? "high" : "normal",
+        priority: isLevelOneNotification ? "high" : "normal",
+        ...(safeCopy.ttl ? { ttl: safeCopy.ttl } : {}),
       },
     };
 
-    // Call and dispatch notifications stay data-only. Android builds the
-    // dedicated notification and its 30-second countdown from the data payload.
-    if (!isCallNotification && !isDispatchNotification) {
-      message.notification = { title: title ?? "AutaMedica", body: body ?? "" };
+    // Level 1 uses data-only so onMessageReceived can build the expiring
+    // incoming-call/dispatch surface while backgrounded or under Doze.
+    if (!safeCopy.dataOnly) {
+      message.notification = { title: safeCopy.title, body: safeCopy.body };
     }
 
     const payloadIsValid = isLocallyValidFcmMessage(message);
@@ -382,7 +412,7 @@ Deno.serve(withEdgeSentry("send-push-notification", async (req) => {
       };
       await recordOutcome(outcome);
       console.error("[FCM] local_payload_validation_failed", {
-        type: data?.type ?? "GENERAL",
+        type: safeCopy.type,
       });
       return new Response(JSON.stringify({
         success: false,
@@ -438,13 +468,13 @@ Deno.serve(withEdgeSentry("send-push-notification", async (req) => {
 
     if (outcome.status === "accepted_by_fcm") {
       console.info("[FCM] accepted_by_provider", {
-        type: data?.type ?? "GENERAL",
+        type: safeCopy.type,
         status: result.status,
       });
       return new Response(JSON.stringify({
         success: true,
         status: outcome.status,
-        type: data?.type ?? "GENERAL",
+        type: safeCopy.type,
       }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -279,7 +279,7 @@ class VideoCallViewModel @Inject constructor(
         callRequestedByPatient = isIncomingCall
         if (roomId.isNotBlank()) explicitRoomId = roomId
 
-        val effectiveRoomId = explicitRoomId.takeIf { it.isNotBlank() }
+        val requestedRoomIdentifier = explicitRoomId.takeIf { it.isNotBlank() }
             ?: incomingRoomId.takeIf { it.isNotBlank() }
             ?: appointmentId
 
@@ -301,6 +301,15 @@ class VideoCallViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 val currentUser = authRepository.getCurrentUser()
+                var effectiveRoomId = requestedRoomIdentifier
+                if (
+                    roomId.isBlank() &&
+                    incomingRoomId.isBlank() &&
+                    appointmentId.isNotBlank() &&
+                    (isIncomingCall || currentUser?.role == UserRole.DOCTOR)
+                ) {
+                    effectiveRoomId = telemedicineRepository.getSession(appointmentId).getOrThrow().roomId
+                }
                 val isPharmacyRoom = effectiveRoomId.startsWith("cf-room") || effectiveRoomId.startsWith("room_pharmacy")
                 val guestToken = if (currentUser == null && isPharmacyRoom) {
                     pharmacyDispatchRepository.getGuestAccessTokenForRoom(effectiveRoomId)

@@ -40,6 +40,17 @@ class PushPayloadTest {
     }
 
     @Test
+    fun `fromString maps canonical notification event types`() {
+        assertThat(NotificationType.fromString("event_call_started")).isEqualTo(NotificationType.CALL_STARTED)
+        assertThat(NotificationType.fromString("event_appointment_cancelled")).isEqualTo(NotificationType.APPOINTMENT_CANCELLED)
+        assertThat(NotificationType.fromString("event_appointment_scheduled")).isEqualTo(NotificationType.APPOINTMENT_NEW)
+        assertThat(NotificationType.fromString("event_appointment_payment_confirmed")).isEqualTo(NotificationType.APPOINTMENT_NEW)
+        assertThat(NotificationType.fromString("appointment_reminder")).isEqualTo(NotificationType.APPOINTMENT_REMINDER)
+        assertThat(NotificationType.fromString("new_message")).isEqualTo(NotificationType.MESSAGE_NEW)
+        assertThat(NotificationType.fromString("prescription_ready")).isEqualTo(NotificationType.PRESCRIPTION_READY)
+    }
+
+    @Test
     fun `fromString falls back to GENERAL for null empty or unknown types`() {
         assertThat(NotificationType.fromString(null)).isEqualTo(NotificationType.GENERAL)
         assertThat(NotificationType.fromString("")).isEqualTo(NotificationType.GENERAL)
@@ -59,6 +70,7 @@ class PushPayloadTest {
             senderId = "doc-001",
             deepLink = "autamedica://call/appt-123",
             rawType = "call_incoming",
+            notificationId = "notification-321",
         )
 
         assertThat(payload.type).isEqualTo(NotificationType.INCOMING_CALL)
@@ -70,5 +82,6 @@ class PushPayloadTest {
         assertThat(payload.senderId).isEqualTo("doc-001")
         assertThat(payload.deepLink).isEqualTo("autamedica://call/appt-123")
         assertThat(payload.rawType).isEqualTo("call_incoming")
+        assertThat(payload.notificationId).isEqualTo("notification-321")
     }
 }

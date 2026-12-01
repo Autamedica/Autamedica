@@ -1,0 +1,71 @@
+export type SafePushCopy = {
+  type: string;
+  eventType: string;
+  title: string;
+  body: string;
+  priority: "normal" | "high";
+  ttl?: string;
+  dataOnly: boolean;
+};
+
+export function resolveSafePushCopy(data?: Record<string, string>): SafePushCopy {
+  const eventType = (data?.event_type || data?.type || data?.notification_type || "GENERAL").trim();
+  const normalized = eventType.toLowerCase();
+  const copy: Record<string, Omit<SafePushCopy, "eventType">> = {
+    call_started: { type: "CALL_STARTED", title: "Consulta entrante", body: "Tu médico inició la videollamada.", priority: "high", ttl: "45s", dataOnly: true },
+    event_call_started: { type: "CALL_STARTED", title: "Consulta entrante", body: "Tu médico inició la videollamada.", priority: "high", ttl: "45s", dataOnly: true },
+    incoming_call: { type: "INCOMING_CALL", title: "Consulta entrante", body: "Tenés una llamada médica entrante.", priority: "high", ttl: "45s", dataOnly: true },
+    patient_connected: { type: "PATIENT_CONNECTED", title: "Paciente conectado", body: "El paciente se conectó a la consulta.", priority: "high", ttl: "45s", dataOnly: true },
+    pharmacy_dispatch_incoming: { type: "pharmacy_dispatch_incoming", title: "Nueva oferta de guardia", body: "Tenés una oferta de atención disponible. Respondé dentro de 30 segundos.", priority: "high", ttl: "30s", dataOnly: true },
+    event_appointment_cancelled: { type: "APPOINTMENT_CANCELLED", title: "Turno cancelado", body: "Un turno fue cancelado. Consultá los detalles en AutaMedica.", priority: "normal", dataOnly: false },
+    appointment_cancelled: { type: "APPOINTMENT_CANCELLED", title: "Turno cancelado", body: "Un turno fue cancelado. Consultá los detalles en AutaMedica.", priority: "normal", dataOnly: false },
+    event_appointment_scheduled: { type: "APPOINTMENT_NEW", title: "Nuevo turno", body: "Tenés una actualización de agenda en AutaMedica.", priority: "normal", dataOnly: false },
+    event_appointment_payment_confirmed: { type: "APPOINTMENT_NEW", title: "Consulta confirmada", body: "El pago de una consulta fue confirmado.", priority: "normal", dataOnly: false },
+    appointment_new: { type: "APPOINTMENT_NEW", title: "Nuevo turno", body: "Tenés una actualización de agenda en AutaMedica.", priority: "normal", dataOnly: false },
+    appointment_reminder: { type: "APPOINTMENT_REMINDER", title: "Recordatorio de consulta", body: "Tenés una consulta próxima. Revisá el horario en AutaMedica.", priority: "normal", dataOnly: false },
+    message_new: { type: "MESSAGE_NEW", title: "Nuevo mensaje", body: "Tenés un nuevo mensaje en AutaMedica.", priority: "normal", dataOnly: false },
+    new_message: { type: "MESSAGE_NEW", title: "Nuevo mensaje", body: "Tenés un nuevo mensaje en AutaMedica.", priority: "normal", dataOnly: false },
+    prescription_ready: { type: "PRESCRIPTION_READY", title: "Receta disponible", body: "Tu receta firmada está disponible en AutaMedica.", priority: "normal", dataOnly: false },
+    prescription_issued: { type: "PRESCRIPTION_READY", title: "Receta disponible", body: "Tu receta firmada está disponible en AutaMedica.", priority: "normal", dataOnly: false },
+    certificate_ready: { type: "GENERAL", title: "Certificado disponible", body: "Tu certificado firmado está disponible en AutaMedica.", priority: "normal", dataOnly: false },
+    certificate_issued: { type: "GENERAL", title: "Certificado disponible", body: "Tu certificado firmado está disponible en AutaMedica.", priority: "normal", dataOnly: false },
+    event_consultation_report_generated: { type: "GENERAL", title: "Nuevo informe", body: "Tenés un informe disponible en AutaMedica.", priority: "normal", dataOnly: false },
+    clinical_alert_critical: { type: "GENERAL", title: "Alerta clínica", body: "Hay una alerta clínica que requiere revisión.", priority: "high", ttl: "60s", dataOnly: true },
+  };
+  const selected = copy[normalized] ?? {
+    type: "GENERAL",
+    title: "AutaMedica",
+    body: "Tenés una actualización disponible.",
+    priority: "normal" as const,
+    dataOnly: false,
+  };
+  return { ...selected, eventType };
+}
+
+export function buildSafePushData(
+  data: Record<string, string> | undefined,
+  copy: SafePushCopy,
+): Record<string, string> {
+  const entityId = [
+    data?.entity_id,
+    data?.offer_id,
+    data?.appointment_id,
+    data?.call_id,
+    data?.chat_room_id,
+    data?.prescription_id,
+    data?.certificate_id,
+    data?.consultation_id,
+  ].find((value) =>
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 256 &&
+    !/[\r\n]/.test(value)
+  );
+
+  return {
+    event_type: copy.eventType,
+    title: copy.title,
+    body: copy.body,
+    ...(entityId ? { entity_id: entityId } : {}),
+  };
+}

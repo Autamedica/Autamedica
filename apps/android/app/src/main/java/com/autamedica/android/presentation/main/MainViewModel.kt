@@ -74,6 +74,11 @@ class MainViewModel @Inject constructor(
             notificationRepository.clearFcmToken()
             appointmentRepository.clearCachedAppointmentsForCurrentUser()
             authRepository.logout()
+            runCatching {
+                FirebaseMessaging.getInstance().deleteToken().await()
+            }.onFailure {
+                Timber.w(it, "[Auth] Firebase installation token invalidation failed after logout")
+            }
         }
     }
 }

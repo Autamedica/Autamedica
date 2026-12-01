@@ -37,7 +37,12 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
       return badRequest(`invalid_status: must be one of ${VALID_STATUSES.join(', ')}`);
     }
 
-    const updatedAppointment = await appointmentBackendService.transitionStatus(id, status as AppointmentStatus);
+    const updatedAppointment = await appointmentBackendService.transitionStatus(
+      id,
+      status as AppointmentStatus,
+      locals.runtime?.env,
+      { userId: context.userId, role: 'doctor' },
+    );
     return jsonOk(updatedAppointment);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';

@@ -1,7 +1,6 @@
 import type { Database } from '@autamedica/types';
 import { domainEvents, logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
-import { resolvePublicSupabaseEnv, resolveServiceRoleKey } from '@/lib/runtime-env';
 import { followupScheduleService } from '@/lib/calls/services/followup-schedule.service';
 
 type TriggerAudience = 'doctor' | 'patient';
@@ -20,6 +19,7 @@ type NotificationInput = {
   priority?: 'low' | 'normal' | 'high' | 'urgent';
   contextData?: Record<string, unknown>;
   createdAt?: string;
+  actorUserId?: string | null;
 };
 
 type GlobalTriggerState = typeof globalThis & {
@@ -33,24 +33,8 @@ function getAdminClient() {
 }
 
 async function insertPortalNotification(input: NotificationInput): Promise<void> {
+  if (input.actorUserId && input.actorUserId === input.userId) return;
   const admin = getAdminClient();
-  const { data: existing, error: existingError } = await admin
-    .from('portal_notifications')
-    .select('id')
-    .eq('user_id', input.userId)
-    .eq('audience', input.audience)
-    .eq('dedupe_key', input.dedupeKey)
-    .maybeSingle();
-
-  if (existingError) {
-    logger.error('[notificationTriggers] dedupe lookup failed', existingError);
-    throw existingError;
-  }
-
-  if (existing) {
-    return;
-  }
-
   const row: Database['public']['Tables']['portal_notifications']['Insert'] = {
     user_id: input.userId,
     audience: input.audience,
@@ -62,13 +46,16 @@ async function insertPortalNotification(input: NotificationInput): Promise<void>
     action_label: input.actionLabel ?? null,
     priority: input.priority ?? 'normal',
     dedupe_key: input.dedupeKey,
-    context_data:
-      (input.contextData ?? {}) as Database['public']['Tables']['portal_notifications']['Insert']['context_data'],
+    context_data: {
+      ...(input.contextData ?? {}),
+      ...(input.actorUserId ? { actor_user_id: input.actorUserId } : {}),
+    } as Database['public']['Tables']['portal_notifications']['Insert']['context_data'],
     created_at: input.createdAt ?? new Date().toISOString(),
   };
 
-  const { error } = await admin.from('portal_notifications').insert(row);
-
+  const { error } = await admin
+    .from('portal_notifications')
+    .upsert(row, { onConflict: 'user_id,dedupe_key', ignoreDuplicates: true });
   if (error) {
     logger.error('[notificationTriggers] insert failed', error);
     throw error;
@@ -215,7 +202,7 @@ function registerNotificationTriggers() {
   globalTriggerState.__autamedicaNotificationTriggersInitialized__ = true;
   logger.info('[notificationTriggers] Registering domain event listeners');
 
-  domainEvents.on('appointment.scheduled', async ({ appointmentId, doctorId, patientId, startTime }) => {
+  domainEvents.on('appointment.scheduled', async ({ appointmentId, doctorId, patientId, startTime, actorUserId }) => {
     const [doctorUserId, patientName] = await Promise.all([
       resolveDoctorUser(doctorId),
       resolvePatientDisplayName(patientId),
@@ -237,11 +224,12 @@ function registerNotificationTriggers() {
       priority: 'high',
       dedupeKey: `event:appointment.scheduled:${appointmentId}`,
       contextData: { appointmentId, doctorId, patientId, startTime },
+      actorUserId: actorUserId ?? null,
       createdAt: startTime,
     });
   });
 
-  domainEvents.on('appointment.cancelled', async ({ appointmentId, cancelledBy, reason }) => {
+  domainEvents.on('appointment.cancelled', async ({ appointmentId, cancelledBy, reason, actorUserId }) => {
     const admin = getAdminClient();
     const { data: appointment, error } = await admin
       .from('appointments')
@@ -276,7 +264,7 @@ function registerNotificationTriggers() {
 
     const notifications: Promise<void>[] = [];
 
-    if (doctorUserId) {
+    if (doctorUserId && cancelledBy !== 'doctor') {
       const doctorBody = cancelledBy === 'patient'
         ? `${patientName} cancelo la cita de ${slot}.${motive}`
         : `Se cancelo la cita con ${patientName} de ${slot}.${motive}`;
@@ -294,11 +282,12 @@ function registerNotificationTriggers() {
           priority: 'high',
           dedupeKey: `event:appointment.cancelled:${appointmentId}:doctor`,
           contextData: baseContext,
+          actorUserId: actorUserId ?? null,
         }),
       );
     }
 
-    if (patientUserId) {
+    if (patientUserId && cancelledBy !== 'patient') {
       const patientBody = cancelledBy === 'doctor'
         ? `Tu medico cancelo la cita de ${slot}.${motive}`
         : `Tu cita de ${slot} fue cancelada.${motive}`;
@@ -323,7 +312,7 @@ function registerNotificationTriggers() {
     await Promise.all(notifications);
   });
 
-  domainEvents.on('appointment.completed', async ({ appointmentId, doctorId, patientId }) => {
+  domainEvents.on('appointment.completed', async ({ appointmentId, doctorId, patientId, actorUserId }) => {
     const patientUserId = await resolvePatientUser(patientId);
     if (!patientUserId) {
       return;
@@ -341,14 +330,17 @@ function registerNotificationTriggers() {
       priority: 'normal',
       dedupeKey: `event:appointment.completed:${appointmentId}`,
       contextData: { appointmentId, doctorId, patientId },
+      actorUserId: actorUserId ?? null,
     });
   });
 
-  domainEvents.on('anamnesis.completed', async ({ anamnesisId, patientId }) => {
-    const [doctorUserIds, patientName] = await Promise.all([
+  domainEvents.on('anamnesis.completed', async ({ anamnesisId, patientId, actorUserId }) => {
+    const [doctorUserIds, patientName, patientUserId] = await Promise.all([
       resolveActiveDoctorUsersForPatient(patientId),
       resolvePatientDisplayName(patientId),
+      resolvePatientUser(patientId),
     ]);
+    const eventActorUserId = actorUserId ?? patientUserId;
 
     await Promise.all(
       doctorUserIds.map((doctorUserId) =>
@@ -364,13 +356,17 @@ function registerNotificationTriggers() {
           priority: 'normal',
           dedupeKey: `event:anamnesis.completed:${anamnesisId}:${doctorUserId}`,
           contextData: { anamnesisId, patientId },
+          actorUserId: eventActorUserId,
         }),
       ),
     );
   });
 
-  domainEvents.on('consultation.report_generated', async ({ consultationId, doctorId, patientId, reportUrl }) => {
-    const patientUserId = await resolvePatientUser(patientId);
+  domainEvents.on('consultation.report_generated', async ({ consultationId, doctorId, patientId, reportUrl, actorUserId }) => {
+    const [patientUserId, doctorUserId] = await Promise.all([
+      resolvePatientUser(patientId),
+      resolveDoctorUser(doctorId),
+    ]);
     if (!patientUserId) {
       return;
     }
@@ -387,99 +383,55 @@ function registerNotificationTriggers() {
       priority: 'normal',
       dedupeKey: `event:consultation.report_generated:${consultationId}`,
       contextData: { consultationId, doctorId, patientId, reportUrl: reportUrl ?? null },
+      actorUserId: actorUserId ?? doctorUserId,
     });
   });
 
   domainEvents.on(
     'call.started',
-    async ({ callId, roomId, doctorId, patientId }: { callId: string; roomId: string; doctorId: string; patientId: string | null }) => {
-      logger.info('[notificationTriggers] Received call.started domain event', { callId, roomId, doctorId, patientId });
+    async ({ callId, roomId, doctorId, patientId, actorUserId }) => {
       try {
         const patientUserId = await resolvePatientUser(patientId);
-        if (!patientUserId) {
-          logger.warn('[notificationTriggers] call.started: no patient user to notify', { callId, patientId });
-          return;
-        }
-
-        const [doctorUser, appointment] = await Promise.all([
-          getAdminClient().from('doctors').select('user_id').eq('id', doctorId).maybeSingle(),
-          getAdminClient().from('calls').select('appointment_id').eq('id', callId).maybeSingle(),
-        ]);
-
-        let doctorDisplay = 'su medico';
-        let doctorAvatarUrl: string | undefined;
-        if (doctorUser.data?.user_id) {
-          const { data: profile } = await getAdminClient()
-            .from('profiles')
-            .select('first_name, last_name, avatar_url')
-            .eq('user_id', doctorUser.data.user_id)
-            .maybeSingle();
-          const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim();
-          if (fullName) {
-            doctorDisplay = `Dr. ${fullName}`;
-          }
-          doctorAvatarUrl = profile?.avatar_url ?? undefined;
-          if (doctorAvatarUrl?.includes('supabase.co/storage/v1/object/public')) {
-            // Transform original large PNG (~1.9MB) to an ultra-lightweight ~15KB WebP thumbnail
-            doctorAvatarUrl = `${doctorAvatarUrl}?width=192&height=192&resize=cover&quality=80`;
-          }
-        }
-
-        const { publicSupabaseUrl } = resolvePublicSupabaseEnv();
-        const serviceRoleKey = resolveServiceRoleKey();
-
-        if (!publicSupabaseUrl || !serviceRoleKey) {
-          logger.warn('[notificationTriggers] call.started: missing SUPABASE_URL/SERVICE_ROLE_KEY, skipping push', { callId });
-          return;
-        }
-
-        const pushRes = await fetch(`${publicSupabaseUrl}/functions/v1/send-push-notification`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${serviceRoleKey}`,
-          },
-          body: JSON.stringify({
-            userId: patientUserId,
-title: `${doctorDisplay} te está llamando`,
-            body: 'Videollamada para tu consulta',
-            data: {
-              type: 'CALL_STARTED',
-              call_id: callId,
-              room_id: roomId,
-              appointment_id: appointment.data?.appointment_id ?? '',
-              doctor_id: doctorId,
-              doctor_name: doctorDisplay,
-              doctor_avatar_url: doctorAvatarUrl ?? '',
-            },
-          }),
-        });
-
-        if (!pushRes.ok) {
-          const errBody = await pushRes.text().catch(() => '');
-          logger.error('[notificationTriggers] call.started push failed', { callId, status: pushRes.status, body: errBody });
-        }
+        if (!patientUserId) return;
+        const resolvedActorUserId = actorUserId ?? await resolveDoctorUser(doctorId);
+        const { data: call } = await getAdminClient()
+          .from('calls')
+          .select('appointment_id')
+          .eq('id', callId)
+          .maybeSingle();
 
         await insertPortalNotification({
           userId: patientUserId,
+          actorUserId: resolvedActorUserId,
           audience: 'patient',
           category: 'appointment',
           type: 'event_call_started',
-title: `${doctorDisplay} te está llamando`,
-          body: 'Videollamada para tu consulta',
+          title: 'Consulta entrante',
+          body: 'Tu médico inició una videollamada.',
           actionUrl: '/patients/videoconsulta',
           actionLabel: 'Atender llamada',
           priority: 'urgent',
           dedupeKey: `event:call.started:${callId}`,
-          contextData: { callId, roomId, doctorId, patientId },
+          contextData: {
+            event_type: 'CALL_STARTED',
+            entity_id: callId,
+            callId,
+            roomId,
+            appointmentId: call?.appointment_id ?? null,
+            doctorId,
+            patientId,
+          },
         });
       } catch (err) {
-        logger.error('[notificationTriggers] call.started handler failed', { callId, error: err instanceof Error ? err.message : err });
+        logger.error('[notificationTriggers] call.started handler failed', {
+          callId,
+          error: err instanceof Error ? err.message : err,
+        });
       }
     },
   );
 
-  domainEvents.on('call.ended', async ({ callId, roomId, durationSeconds }) => {
+    domainEvents.on('call.ended', async ({ callId, roomId, durationSeconds }) => {
     logger.info('[notificationTriggers] Received call.ended domain event', { callId, roomId, durationSeconds });
     try {
       const admin = getAdminClient();

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro'
 import { createServerClientFromRequest } from '@autamedica/auth/server'
-import { logger } from '@autamedica/shared'
+import { domainEvents, logger } from '@autamedica/shared'
 import { checkConflict } from '@autamedica/scheduling'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 import { appointmentsUseCase } from '@/lib/patients/usecases/appointments.usecase'
@@ -79,6 +79,16 @@ export const DELETE: APIRoute = async ({ request, params, locals }) => {
     const deps = { appointmentsRepo: createAppointmentAdapter(supabase), dbClient: supabase }
     const cancelled = await appointmentsUseCase.cancel(deps, params.id, context.patientId)
     if (!cancelled) return notFound('Appointment not found')
+
+    try {
+      await domainEvents.emit('appointment.cancelled', {
+        appointmentId: cancelled.id,
+        cancelledBy: 'patient',
+        actorUserId: context.userId,
+      })
+    } catch (eventError) {
+      logger.error('[appointments/[id]/DELETE] cancellation event publish failed', eventError)
+    }
     return jsonOk(cancelled)
   } catch (err) {
     logger.error('[appointments/[id]/DELETE]', err)

@@ -86,6 +86,10 @@ function makeTableQuery(table: string) {
           return makeMaybeSingleResponse(null);
       }
     },
+    upsert(row: Record<string, unknown>) {
+      insertedRows.push({ ...row, _table: table });
+      return Promise.resolve({ error: null });
+    },
     insert(row: Record<string, unknown>) {
       insertedRows.push({ ...row, _table: table });
       return Promise.resolve({ error: null });
@@ -130,7 +134,7 @@ describe('appointment.cancelled notification trigger', () => {
     vi.clearAllMocks();
   });
 
-  it('notifica al doctor y al paciente cuando el doctor cancela', async () => {
+  it('notifica solo al paciente cuando el doctor cancela', async () => {
     await fakeBus.emit('appointment.cancelled', {
       appointmentId: 'appt-1',
       cancelledBy: 'doctor',
@@ -138,18 +142,11 @@ describe('appointment.cancelled notification trigger', () => {
     });
 
     const notifs = insertedRows.filter((row) => row._table === 'portal_notifications');
-    expect(notifs).toHaveLength(2);
+    expect(notifs).toHaveLength(1);
 
     const doctorNotif = notifs.find((row) => row.audience === 'doctor');
     const patientNotif = notifs.find((row) => row.audience === 'patient');
-
-    expect(doctorNotif).toBeDefined();
-    expect(doctorNotif?.user_id).toBe('doctor-user-1');
-    expect(doctorNotif?.type).toBe('event_appointment_cancelled');
-    expect(doctorNotif?.dedupe_key).toBe('event:appointment.cancelled:appt-1:doctor');
-    expect(String(doctorNotif?.body)).toContain('Ana Paciente');
-    expect(String(doctorNotif?.body)).toContain('Reprograma vacaciones');
-
+    expect(doctorNotif).toBeUndefined();
     expect(patientNotif).toBeDefined();
     expect(patientNotif?.user_id).toBe('patient-user-1');
     expect(patientNotif?.dedupe_key).toBe('event:appointment.cancelled:appt-1:patient');
@@ -164,9 +161,12 @@ describe('appointment.cancelled notification trigger', () => {
     });
 
     const notifs = insertedRows.filter((row) => row._table === 'portal_notifications');
-    expect(notifs).toHaveLength(2);
+    expect(notifs).toHaveLength(1);
 
     const doctorNotif = notifs.find((row) => row.audience === 'doctor');
+    const patientNotif = notifs.find((row) => row.audience === 'patient');
+    expect(doctorNotif).toBeDefined();
+    expect(patientNotif).toBeUndefined();
     expect(String(doctorNotif?.body)).toContain('Ana Paciente');
     expect(String(doctorNotif?.body)).not.toContain('Motivo:');
   });
@@ -186,37 +186,25 @@ describe('appointment.cancelled notification trigger', () => {
     expect(spy).toHaveBeenCalledWith(expect.anything(), { callId: 'call-ended-1' });
   });
 
-  it('envía push CALL_STARTED y crea la notificación portal cuando se emite call.started', async () => {
+  it('persiste un evento genérico y delega FCM al emisor SQL sin duplicar llamadas', async () => {
     insertCallsRow.appointment_id = 'appt-call-1';
     fetchCalls.length = 0;
-
     await fakeBus.emit('call.started', {
       callId: 'call-started-1',
       roomId: 'room_abc',
       doctorId: 'doc-1',
       patientId: 'pat-1',
+      actorUserId: 'doctor-user-1',
     });
-
-    expect(fetchCalls).toHaveLength(1);
-    expect(fetchCalls[0].url).toBe('https://project.supabase.co/functions/v1/send-push-notification');
-
-    const body = JSON.parse(String(fetchCalls[0].init?.body));
-    expect(body.userId).toBe('patient-user-1');
-    expect(body.data.type).toBe('CALL_STARTED');
-    expect(body.data.call_id).toBe('call-started-1');
-    expect(body.data.room_id).toBe('room_abc');
-    expect(body.data.appointment_id).toBe('appt-call-1');
-expect(body.title).toBe('Dr. Ana Paciente te está llamando');
-    expect(body.data.doctor_name).toBe('Dr. Ana Paciente');
-    expect(body.data.doctor_avatar_url).toBe('https://cdn.example.com/avatar.jpg');
-
+    expect(fetchCalls).toHaveLength(0);
     const notifs = insertedRows.filter((row) => row._table === 'portal_notifications');
     const callNotif = notifs.find((row) => row.type === 'event_call_started');
     expect(callNotif).toBeDefined();
     expect(callNotif?.user_id).toBe('patient-user-1');
-    expect(callNotif?.priority).toBe('urgent');
+    expect(callNotif?.title).toBe('Consulta entrante');
+    expect(callNotif?.body).toBe('Tu médico inició una videollamada.');
     expect(callNotif?.dedupe_key).toBe('event:call.started:call-started-1');
-
+    expect((callNotif?.context_data as Record<string, unknown>).actor_user_id).toBe('doctor-user-1');
     insertCallsRow.appointment_id = null;
   });
 });
