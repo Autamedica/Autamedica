@@ -67,7 +67,7 @@ class ClinicalVademecumRepositoryImpl @Inject constructor(
         require(request.countryCode == "AR") { "El servicio clínico solo admite el catálogo argentino." }
         require(request.patientId.isNotBlank()) { "Se requiere un paciente para validar la receta." }
         require(request.plannedRegimens.isNotEmpty()) { "La receta no contiene medicamentos para validar." }
-        val response = invoke<ValidateClinicalPrescriptionResponse>(request)
+        val response = invoke<ValidateClinicalPrescriptionRequest, ValidateClinicalPrescriptionResponse>(request)
         response.evaluation
     }
 

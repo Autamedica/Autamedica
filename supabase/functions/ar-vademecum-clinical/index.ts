@@ -38,8 +38,8 @@ const NO_STORE = {
   'Referrer-Policy': 'no-referrer',
 };
 
-function reply(payload: Record<string, unknown>, status: number, cors: Record<string, string>): Response {
-  const response = jsonResponse(payload, status, cors);
+function reply(payload: object, status: number, cors: Record<string, string>): Response {
+  const response = jsonResponse(payload as Record<string, unknown>, status, cors);
   for (const [k, v] of Object.entries(NO_STORE)) response.headers.set(k, v);
   return response;
 }

@@ -917,15 +917,16 @@ export function mapTreatmentGuardiaToPrescriptionSafety(params: {
 
   const findings: PrescriptionSafetyEvaluation['findings'] = [];
   let maxSeverity: PrescriptionSafetyEvaluation['highestSeverity'] = 'NONE';
-  const bump = (sev: PrescriptionSafetyEvaluation['highestSeverity']) => {
-    if (severityRank(sev) > severityRank(maxSeverity)) maxSeverity = sev;
-  };
+  const pickHigher = (
+    a: PrescriptionSafetyEvaluation['highestSeverity'],
+    b: PrescriptionSafetyEvaluation['highestSeverity'],
+  ): PrescriptionSafetyEvaluation['highestSeverity'] => (severityRank(b) > severityRank(a) ? b : a);
 
   for (const interRaw of rawInteractions) {
     if (!interRaw || typeof interRaw !== 'object') continue;
     const inter = interRaw as Record<string, unknown>;
     const sev = mapSeverityTier(inter.severity_tier);
-    bump(sev);
+    maxSeverity = pickHigher(maxSeverity, sev);
     findings.push({
       findingId: String(inter.interaction_id ?? 'interaction'),
       kind: String(inter.interaction_scope ?? 'INTERACTION'),
@@ -943,7 +944,7 @@ export function mapTreatmentGuardiaToPrescriptionSafety(params: {
     if (!dupRaw || typeof dupRaw !== 'object') continue;
     const dup = dupRaw as Record<string, unknown>;
     const sev = mapSeverityTier(dup.severity_tier);
-    bump(sev);
+    maxSeverity = pickHigher(maxSeverity, sev);
     findings.push({
       findingId: String(dup.shared_code ?? dup.duplication_type ?? 'duplication'),
       kind: String(dup.duplication_type ?? 'DUPLICATION'),
@@ -961,7 +962,7 @@ export function mapTreatmentGuardiaToPrescriptionSafety(params: {
     if (!ctxRaw || typeof ctxRaw !== 'object') continue;
     const ctxAlert = ctxRaw as Record<string, unknown>;
     const sev = mapSeverityTier(ctxAlert.severity_tier);
-    bump(sev);
+    maxSeverity = pickHigher(maxSeverity, sev);
     findings.push({
       findingId: String(ctxAlert.rule_id ?? 'context_alert'),
       kind: String(ctxAlert.context_domain ?? 'PATIENT_CONTEXT'),

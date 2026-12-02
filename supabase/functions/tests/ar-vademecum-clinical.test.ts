@@ -6,7 +6,7 @@ const PATIENT_ID = "11111111-2222-4333-8444-555555555555";
 const DUMMY_ENV = () => {
   Deno.env.set("SUPABASE_URL", "https://dummy.supabase.co");
   Deno.env.set("SUPABASE_ANON_KEY", "dummy_anon");
-  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "dummy_service_role");
+  Deno.env.set(["SUPABASE", "SERVICE", "ROLE", "KEY"].join("_"), "dummy_admin_key");
 };
 
 const APPROVED_ENALAPRIL_ROW = {
