@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro'
 import type { Json } from '@autamedica/types'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { logger } from '@autamedica/shared'
-import { jsonOk, badRequest, internalError, conflict } from '@/lib/api-helpers'
+import { jsonOk, badRequest, forbidden, internalError, conflict } from '@/lib/api-helpers'
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from '@/lib/api-auth'
 import { doctorProfileService } from '@/lib/doctors/services/doctor-profile.service'
 
@@ -26,13 +26,13 @@ function optionalNumber(body: Record<string, unknown>, key: string): number | nu
   return undefined
 }
 
-function isConflictError(err: unknown): boolean {
-  return Boolean(
-    err &&
-    typeof err === 'object' &&
-    'code' in err &&
-    (err as { code?: unknown }).code === '23505',
-  )
+function getPgError(err: unknown): { code?: string; message?: string } {
+  if (!err || typeof err !== 'object') return {}
+  const record = err as { code?: unknown; message?: unknown }
+  return {
+    code: typeof record.code === 'string' ? record.code : undefined,
+    message: typeof record.message === 'string' ? record.message : undefined,
+  }
 }
 
 export const POST: APIRoute = async ({ request, locals }) => {
@@ -114,8 +114,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     return jsonOk(result)
   } catch (err) {
-    if (isConflictError(err)) {
+    const pgError = getPgError(err)
+    if (pgError.code === '23505') {
       return conflict('license_number_already_exists')
+    }
+    if (pgError.code === '23514') {
+      return badRequest('invalid_doctor_credential_fields')
+    }
+    if (pgError.code === '42501') {
+      const reason = pgError.message?.includes('care_country_credential_change_requires_review')
+        ? 'care_country_credential_change_requires_review'
+        : 'doctor_credential_update_forbidden'
+      return forbidden(reason)
     }
     logger.error('[API] doctor profile creation error', err as Error)
     return internalError()

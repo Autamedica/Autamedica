@@ -75,6 +75,7 @@ describe('doctorProfileService.createOrUpdate', () => {
         user_id: 'user-br',
         license_number: '654321',
         license_type: 'CRM',
+        uf_brazil: 'SP',
         active: false,
       }),
     )
@@ -87,6 +88,57 @@ describe('doctorProfileService.createOrUpdate', () => {
       ufBrazil: 'SP',
     })
     expect(doctorProfileRepo.markArValidationPendingReview).not.toHaveBeenCalled()
+  })
+
+  it('infers CRM and uppercases uf_brazil on doctor upsert when BR careCountry omits licenseType', async () => {
+    await doctorProfileService.createOrUpdate(fakeAdmin, {
+      userId: 'user-br-inferred',
+      licenseNumber: ' 888999 ',
+      careCountry: 'BR',
+      ufBrazil: ' rj ',
+      specialty: 'Cardiologia',
+    })
+
+    expect(doctorProfileRepo.upsertDoctor).toHaveBeenCalledWith(
+      fakeAdmin,
+      expect.objectContaining({
+        user_id: 'user-br-inferred',
+        license_number: '888999',
+        license_type: 'CRM',
+        uf_brazil: 'RJ',
+        active: false,
+      }),
+    )
+    expect(vi.mocked(doctorProfileRepo.upsertDoctor).mock.calls[0]?.[1]).not.toHaveProperty('care_country')
+    expect(doctorProfileRepo.ensurePendingLicense).toHaveBeenCalledWith(fakeAdmin, {
+      doctorId: 'doc-1',
+      licenseNumber: '888999',
+      licenseType: 'CRM',
+      province: null,
+      ufBrazil: 'RJ',
+    })
+    expect(doctorProfileRepo.markArValidationPendingReview).not.toHaveBeenCalled()
+  })
+
+  it('infers MN on doctor upsert when AR careCountry omits licenseType', async () => {
+    await doctorProfileService.createOrUpdate(fakeAdmin, {
+      userId: 'user-ar-inferred',
+      licenseNumber: '444555',
+      careCountry: 'AR',
+      specialty: 'Clínica Médica',
+    })
+
+    expect(doctorProfileRepo.upsertDoctor).toHaveBeenCalledWith(
+      fakeAdmin,
+      expect.objectContaining({
+        user_id: 'user-ar-inferred',
+        license_number: '444555',
+        license_type: 'MN',
+        active: false,
+      }),
+    )
+    expect(vi.mocked(doctorProfileRepo.upsertDoctor).mock.calls[0]?.[1]).not.toHaveProperty('care_country')
+    expect(doctorProfileRepo.markArValidationPendingReview).toHaveBeenCalledWith(fakeAdmin, 'user-ar-inferred')
   })
 
   it('preserves active status for an already-active doctor updating profile without admin override', async () => {
