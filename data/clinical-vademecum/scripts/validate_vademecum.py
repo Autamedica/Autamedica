@@ -33,6 +33,7 @@ VALID_CROSS_RX = {
 
 FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-AHORRADORES-POTASIO": "cardiovascular",
+    "FAM-ANTAGONISTAS-CALCIO-NO-DHP": "cardiovascular",
     "FAM-ANTAGONISTAS-VITAMINA-K": "hematology",
     "FAM-ANTIAGREGANTES-GPIIB-IIIA": "hematology",
     "FAM-ANTIAGREGANTES-P2Y12": "hematology",
@@ -66,6 +67,7 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-INHIBIDORES-TROMBINA-PARENTERALES": "hematology",
     "FAM-INMUNOSUPRESORES-CNI-MTOR": "immunology",
     "FAM-ISRS": "neurology_psychiatry",
+    "FAM-NITRATOS-ORGANICOS": "cardiovascular",
     "FAM-NSAID": "analgesia_inflammation",
     "FAM-NSAID-ACETICOS": "analgesia_inflammation",
     "FAM-NSAID-FENAMATOS": "analgesia_inflammation",
@@ -152,6 +154,7 @@ CONTEXT_PREDICATE_MAP: dict[str, dict] = {
     "established_cv_disease": {"metric": "boolean_flag", "op": "any_match", "cie10": ["I20", "I21", "I25", "I50", "I63"], "flags": ["cardiovascular_disease"]},
     "post_cabg_perioperative": {"metric": "boolean_flag", "op": "any_match", "cie10": ["Z95.1"], "flags": ["recent_cabg", "post_cabg"]},
     "cardiovascular_disease_or_hf": {"metric": "boolean_flag", "op": "any_match", "cie10": ["I10", "I20", "I21", "I25", "I50"], "flags": ["heart_failure", "cardiovascular_disease"]},
+    "hfref_non_dhp_ccb_avoid": {"metric": "boolean_flag", "op": "any_match", "cie10": ["I50"], "flags": ["heart_failure", "hfref"]},
     "mechanical_valves_or_antiphospholipid_syndrome": {"metric": "boolean_flag", "op": "any_match", "cie10": ["Z95.2", "D68.6"], "flags": ["mechanical_heart_valve", "antiphospholipid_syndrome"]},
     "mechanical_valves_or_aps_triple_pos": {"metric": "boolean_flag", "op": "any_match", "cie10": ["Z95.2", "D68.6"], "flags": ["mechanical_heart_valve", "antiphospholipid_syndrome"]},
     "prior_intracranial_hemorrhage": {"metric": "boolean_flag", "op": "any_match", "cie10": ["I60", "I61", "I62"], "flags": ["prior_ich", "active_bleeding"]},
@@ -420,7 +423,13 @@ def validate_and_export() -> int:
         "page_coverage_pct": round((completed_pages / total_indexed_pages) * 100, 2) if total_indexed_pages else 0.0,
         "wave_1_completed": sum(1 for u in wave_1_units if u["status"] == "completed_validated"),
         "wave_1_total": len(wave_1_units),
-        "validated_monograph_drugs": sum(1 for d in ingredients if d["monograph_status"] == "validated_monograph"),
+        "validated_monograph_drugs": sum(
+            1 for d in ingredients
+            if d["monograph_status"] == "validated_monograph" and d["validation_status"] == "validated"
+        ),
+        "extracted_pending_review_drugs": sum(
+            1 for d in ingredients if d["validation_status"] == "extracted_pending_review"
+        ),
         "cross_ref_stub_drugs": sum(1 for d in ingredients if d["monograph_status"] == "stub_from_cross_reference"),
         "families_count": len(families),
         "interactions_count": len(interactions),
@@ -440,7 +449,7 @@ def validate_and_export() -> int:
         f"- **Unidades completadas y validadas:** `{cov['completed_units']} / {len(units)}` (`{cov['unit_coverage_pct']}%`)",
         f"- **Cobertura real por páginas:** `{cov['completed_pages']} / {cov['indexed_chapter_pages']}` págs (`{cov['page_coverage_pct']}%`)",
         f"- **Oleada 1 (Guardia Crítica):** `{cov['wave_1_completed']} / {cov['wave_1_total']}` capítulos",
-        f"- **Principios activos:** `{cov['validated_monograph_drugs']}` completos + `{cov['cross_ref_stub_drugs']}` stubs de referencia cruzada",
+        f"- **Principios activos:** `{cov['validated_monograph_drugs']}` completos + `{cov['extracted_pending_review_drugs']}` extraídos pendientes de revisión + `{cov['cross_ref_stub_drugs']}` stubs de referencia cruzada",
         f"- **Registros clínicos activos:** `{cov['families_count']}` familias · `{cov['interactions_count']}` interacciones · `{cov['patient_context_rules_count']}` reglas de contexto paciente · `{cov['adverse_reactions_count']}` RAM · `{cov['therapeutic_alternatives_count']}` alternativas justificadas",
         "",
         "## Estado por Oleada y Capítulo",
@@ -670,7 +679,8 @@ def validate_and_export() -> int:
     SEED_SQL.write_text("\n".join(sql_lines), encoding="utf-8")
     print(
         f"VALIDATION PASSED: {cov['completed_units']}/{len(units)} units "
-        f"({cov['page_coverage_pct']}% pages), {cov['validated_monograph_drugs']} drugs (+{cov['cross_ref_stub_drugs']} stubs), "
+        f"({cov['page_coverage_pct']}% pages), {cov['validated_monograph_drugs']} drugs "
+        f"(+{cov['extracted_pending_review_drugs']} pending review, +{cov['cross_ref_stub_drugs']} stubs), "
         f"{cov['interactions_count']} interactions, {cov['patient_context_rules_count']} context rules, "
         f"{cov['adverse_reactions_count']} ADRs, {cov['therapeutic_alternatives_count']} alternatives. "
         "Seed exported with publication_status='pending_clinical_approval'."

@@ -51,13 +51,17 @@ import com.autamedica.android.R
 import com.autamedica.android.domain.model.COMMON_CIE10_DIAGNOSES
 import com.autamedica.android.domain.model.COMMON_MEDICATIONS
 import com.autamedica.android.domain.model.Cie10Item
+import com.autamedica.android.domain.model.ClinicalDrugSheet
 import com.autamedica.android.domain.model.ClinicalJurisdictionResolution
+import com.autamedica.android.domain.model.ClinicalSheetStatus
+import com.autamedica.android.domain.model.EvaluateClinicalCandidateResponse
 import com.autamedica.android.domain.model.GuardiaDecisionTier
 import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionPatientItem
 import com.autamedica.android.domain.model.RegimenDrugInput
 import com.autamedica.android.domain.model.RegimenEvaluationResult
+import com.autamedica.android.domain.model.VademecumCatalogItem
 import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.model.resolveClinicalJurisdictionState
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
@@ -76,8 +80,10 @@ fun CreatePrescriptionScreen(
     renewFromPrescriptionId: String = "",
     onOpenCertificateSetup: () -> Unit = {},
     viewModel: DoctorPrescriptionsViewModel = hiltViewModel(),
+    clinicalVademecumViewModel: ClinicalVademecumViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val clinicalVademecumState by clinicalVademecumViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
@@ -89,9 +95,25 @@ fun CreatePrescriptionScreen(
     )
     val isBrazil = jurisdictionState == ClinicalJurisdictionResolution.BR
     val isArgentina = jurisdictionState == ClinicalJurisdictionResolution.AR
+    val effectivePatientId = uiState.selectedPatient?.patientId
+        ?: uiState.patientId.takeIf { it.isNotBlank() }
 
     LaunchedEffect(patientId, renewFromPrescriptionId) {
         viewModel.initCreatePrescription(patientId, renewFromPrescriptionId)
+    }
+
+    LaunchedEffect(
+        effectivePatientId,
+        uiState.allComedications,
+        uiState.patientSafetyContext,
+        uiState.items.map { it.vademecumDrugId to it.medicationName },
+    ) {
+        clinicalVademecumViewModel.onRegimenContextUpdated(
+            patientId = effectivePatientId,
+            prescriptionMedicationIds = uiState.items.mapNotNull { it.vademecumDrugId },
+            manualComedications = uiState.allComedications,
+            patientContext = uiState.patientSafetyContext,
+        )
     }
 
     LaunchedEffect(uiState.isDiagnosisValidationError) {
@@ -369,7 +391,29 @@ fun CreatePrescriptionScreen(
                     onApplyAlternative = null,
                 )
             } else if (isArgentina) {
-                // 3. Medications Multi-Item Section
+                // Single Argentina clinical search + fail-closed gate (APPROVED_FOR_PUBLICATION + full regimen + evaluationGeneration)
+                ClinicalVademecumSection(
+                    state = clinicalVademecumState,
+                    onQueryChanged = clinicalVademecumViewModel::onQueryChanged,
+                    onSearch = clinicalVademecumViewModel::search,
+                    onSelectItem = { item ->
+                        clinicalVademecumViewModel.selectItem(item, effectivePatientId)
+                    },
+                    onLoadMore = clinicalVademecumViewModel::loadMore,
+                    onAddSelected = { item ->
+                        viewModel.onApplyApprovedClinicalMedication(
+                            item = item,
+                            sheetStatus = clinicalVademecumState.sheetStatus,
+                            clinicalSheet = clinicalVademecumState.clinicalSheet,
+                            isEvaluating = clinicalVademecumState.isEvaluating,
+                            evaluation = clinicalVademecumState.evaluation,
+                            evaluationMessage = clinicalVademecumState.evaluationMessage,
+                            expectedPatientId = effectivePatientId,
+                        )
+                    },
+                )
+
+                // 3. Medications Multi-Item Section (posology & dosing for the clinically verified item)
                 Text(
                     text = stringResource(R.string.doctor_create_rx_items_section_title),
                     style = MaterialTheme.typography.titleSmall,
@@ -382,8 +426,13 @@ fun CreatePrescriptionScreen(
                         itemNumber = index + 1,
                         canDelete = uiState.items.size > 1,
                         itemState = itemState,
-                        vademecumSuggestions = uiState.ingredientSuggestionsByIndex[index].orEmpty(),
-                        onSelectVademecumIngredient = { viewModel.onSelectVademecumIngredient(index, it) },
+                        useSingleExternalVademecumSearch = true,
+                        onClearMedication = {
+                            viewModel.onClearMedicationSelection(index)
+                            clinicalVademecumViewModel.clearSelection()
+                        },
+                        vademecumSuggestions = emptyList(),
+                        onSelectVademecumIngredient = {},
                         onMedicationNameChange = { viewModel.onMedicationNameChanged(index, it) },
                         onGenericNameChange = { viewModel.onGenericNameChanged(index, it) },
                         onDosageChange = { viewModel.onDosageChanged(index, it) },
@@ -424,7 +473,7 @@ fun CreatePrescriptionScreen(
                     )
                 }
 
-                // 4. Full-Treatment Clinical Safety Review (active prescriptions + anamnesis + candidate)
+                // 4. Full-Treatment Clinical Safety Review (active prescriptions + anamnesis + computable context)
                 FullTreatmentSafetySection(
                     uiState = uiState,
                     onComedicationQueryChange = viewModel::onManualComedicationQueryChanged,
@@ -432,11 +481,9 @@ fun CreatePrescriptionScreen(
                     onRemoveManualComedication = viewModel::onRemoveManualComedication,
                     onUpdateSafetyContext = viewModel::onUpdatePatientSafetyContext,
                     onOverrideReasonChange = viewModel::onSafetyOverrideReasonChanged,
-                    onApplyAlternative = { altDrugId, altInnEs ->
-                        viewModel.onSelectVademecumIngredient(
-                            0,
-                            VademecumIngredientSuggestion(id = altDrugId, innEs = altInnEs),
-                        )
+                    onApplyAlternative = { _, altInnEs ->
+                        // Alternatives must pass through the same approved-sheet & full-regimen gate.
+                        clinicalVademecumViewModel.searchAndFocus(altInnEs)
                     },
                 )
 
@@ -810,6 +857,8 @@ private fun MedicationItemFormCard(
     itemNumber: Int,
     canDelete: Boolean,
     itemState: PrescriptionItemFormState,
+    useSingleExternalVademecumSearch: Boolean = false,
+    onClearMedication: () -> Unit = {},
     vademecumSuggestions: List<VademecumIngredientSuggestion> = emptyList(),
     onSelectVademecumIngredient: (VademecumIngredientSuggestion) -> Unit = {},
     onMedicationNameChange: (String) -> Unit,
@@ -872,83 +921,122 @@ private fun MedicationItemFormCard(
 
             HorizontalDivider(color = AuInputBorder.copy(alpha = 0.25f))
 
-            // 1. Medication Name with autocomplete suggestions
-            Column {
-                OutlinedTextField(
-                    value = itemState.medicationName,
-                    onValueChange = {
-                        onMedicationNameChange(it)
-                        medicationSuggestionsExpanded = it.isNotBlank() && it.length >= 2
-                    },
-                    label = { Text(stringResource(R.string.doctor_create_rx_med_name_label)) },
-                    placeholder = { Text(stringResource(R.string.doctor_create_rx_med_name_placeholder)) },
-                    modifier = Modifier.fillMaxWidth(),
+            // 1. Medication Name (single upstream Vademecum search in AR; inline fallback when disabled)
+            if (useSingleExternalVademecumSearch) {
+                Surface(
                     shape = RoundedCornerShape(12.dp),
-                    colors = fieldColors,
-                )
-
-                if (medicationSuggestionsExpanded) {
-                    val suggestions = remember(itemState.medicationName) {
-                        val q = itemState.medicationName.lowercase()
-                        COMMON_MEDICATIONS.filter { it.lowercase().contains(q) }.take(4)
+                    color = AuSurfaceHover,
+                    border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = itemState.medicationName.ifBlank { "Sin medicamento seleccionado" },
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (itemState.medicationName.isNotBlank()) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (itemState.medicationName.isNotBlank()) AuTextPrimary else AuTextSecondary,
+                            )
+                            Text(
+                                text = if (itemState.medicationName.isNotBlank()) {
+                                    itemState.genericName.takeIf { it.isNotBlank() && !it.equals(itemState.medicationName, ignoreCase = true) }
+                                        ?: "Validado en Vademécum clínico"
+                                } else {
+                                    "Buscá y validá el medicamento en el panel Vademécum clínico arriba."
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AuTextSecondary,
+                            )
+                        }
+                        if (itemState.medicationName.isNotBlank()) {
+                            TextButton(onClick = onClearMedication) {
+                                Text("Cambiar", color = PrimaryDark)
+                            }
+                        }
                     }
-                    if (vademecumSuggestions.isNotEmpty() || suggestions.isNotEmpty()) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = AuSurfaceHover,
-                            border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.4f)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp)
-                        ) {
-                            Column {
-                                vademecumSuggestions.take(5).forEach { vSuggestion ->
-                                    TextButton(
-                                        onClick = {
-                                            onSelectVademecumIngredient(vSuggestion)
-                                            medicationSuggestionsExpanded = false
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .minimumInteractiveComponentSize(),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                                    ) {
-                                        Column(modifier = Modifier.fillMaxWidth()) {
-                                            Text(
-                                                text = "${vSuggestion.innEs}${if (vSuggestion.dcbPt != null && !vSuggestion.dcbPt.equals(vSuggestion.innEs, true)) " · ${vSuggestion.dcbPt}" else ""}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = PrimaryDark,
-                                            )
-                                            if (vSuggestion.category.isNotBlank()) {
+                }
+            } else {
+                Column {
+                    OutlinedTextField(
+                        value = itemState.medicationName,
+                        onValueChange = {
+                            onMedicationNameChange(it)
+                            medicationSuggestionsExpanded = it.isNotBlank() && it.length >= 2
+                        },
+                        label = { Text(stringResource(R.string.doctor_create_rx_med_name_label)) },
+                        placeholder = { Text(stringResource(R.string.doctor_create_rx_med_name_placeholder)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = fieldColors,
+                    )
+
+                    if (medicationSuggestionsExpanded) {
+                        val suggestions = remember(itemState.medicationName) {
+                            val q = itemState.medicationName.lowercase()
+                            COMMON_MEDICATIONS.filter { it.lowercase().contains(q) }.take(4)
+                        }
+                        if (vademecumSuggestions.isNotEmpty() || suggestions.isNotEmpty()) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = AuSurfaceHover,
+                                border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.4f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp)
+                            ) {
+                                Column {
+                                    vademecumSuggestions.take(5).forEach { vSuggestion ->
+                                        TextButton(
+                                            onClick = {
+                                                onSelectVademecumIngredient(vSuggestion)
+                                                medicationSuggestionsExpanded = false
+                                            },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .minimumInteractiveComponentSize(),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                        ) {
+                                            Column(modifier = Modifier.fillMaxWidth()) {
                                                 Text(
-                                                    text = vSuggestion.category,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = AuTextSecondary,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
+                                                    text = "${vSuggestion.innEs}${if (vSuggestion.dcbPt != null && !vSuggestion.dcbPt.equals(vSuggestion.innEs, true)) " · ${vSuggestion.dcbPt}" else ""}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = PrimaryDark,
                                                 )
+                                                if (vSuggestion.category.isNotBlank()) {
+                                                    Text(
+                                                        text = vSuggestion.category,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = AuTextSecondary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
                                             }
                                         }
                                     }
-                                }
-                                suggestions.forEach { suggestion ->
-                                    TextButton(
-                                        onClick = {
-                                            onMedicationNameChange(suggestion)
-                                            medicationSuggestionsExpanded = false
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .minimumInteractiveComponentSize(),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                                    ) {
-                                        Text(
-                                            text = suggestion,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = AuTextPrimary,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
+                                    suggestions.forEach { suggestion ->
+                                        TextButton(
+                                            onClick = {
+                                                onMedicationNameChange(suggestion)
+                                                medicationSuggestionsExpanded = false
+                                            },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .minimumInteractiveComponentSize(),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                        ) {
+                                            Text(
+                                                text = suggestion,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = AuTextPrimary,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
                                     }
                                 }
                             }

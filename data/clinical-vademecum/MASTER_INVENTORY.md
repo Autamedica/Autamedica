@@ -1,11 +1,11 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-02T16:43:33.082906+00:00`
+- **Última validación:** `2026-12-02T19:38:45.169455+00:00`
 - **Unidades completadas y validadas:** `4 / 78` (`5.13%`)
 - **Cobertura real por páginas:** `145 / 2982` págs (`4.86%`)
 - **Oleada 1 (Guardia Crítica):** `3 / 25` capítulos
-- **Principios activos:** `90` completos + `89` stubs de referencia cruzada
-- **Registros clínicos activos:** `44` familias · `199` interacciones · `74` reglas de contexto paciente · `37` RAM · `31` alternativas justificadas
+- **Principios activos:** `90` completos + `4` extraídos pendientes de revisión + `89` stubs de referencia cruzada
+- **Registros clínicos activos:** `46` familias · `207` interacciones · `77` reglas de contexto paciente · `40` RAM · `31` alternativas justificadas
 
 ## Estado por Oleada y Capítulo
 
@@ -20,12 +20,12 @@
 | `CH-22` | `wave_1_guardia_critical` | 779–807 (29p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 22: Hipnóticos y sedantes |
 | `CH-23` | `wave_1_guardia_critical` | 808–863 (56p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 23: Analgésicos opioides |
 | `CH-25` | `wave_1_guardia_critical` | 905–933 (29p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 25: Anestésicos locales |
-| `CH-29` | `wave_1_guardia_critical` | 1028–1081 (54p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 29: Fármacos que afectan la función excretora renal |
+| `CH-29` | `wave_1_guardia_critical` | 1028–1081 (54p) | `pending` | 1 | 4 | 1 | 1 | 0 | CAPÍTULO 29: Fármacos que afectan la función excretora renal |
 | `CH-30` | `wave_1_guardia_critical` | 1082–1123 (42p) | `completed_validated` | 21 | 27 | 10 | 7 | 6 | CAPÍTULO 30: Renina y angiotensina |
-| `CH-31` | `wave_1_guardia_critical` | 1124–1158 (35p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 31: Tratamiento de la cardiopatía isquémica |
-| `CH-32` | `wave_1_guardia_critical` | 1159–1198 (40p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 32: Tratamiento de la hipertensión |
-| `CH-33` | `wave_1_guardia_critical` | 1199–1239 (41p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 33: Tratamiento de la insuficiencia cardiaca |
-| `CH-34` | `wave_1_guardia_critical` | 1240–1288 (49p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 34: Fármacos antiarrítmicos |
+| `CH-31` | `wave_1_guardia_critical` | 1124–1158 (35p) | `pending` | 2 | 2 | 2 | 1 | 0 | CAPÍTULO 31: Tratamiento de la cardiopatía isquémica |
+| `CH-32` | `wave_1_guardia_critical` | 1159–1198 (40p) | `pending` | 0 | 1 | 0 | 0 | 0 | CAPÍTULO 32: Tratamiento de la hipertensión |
+| `CH-33` | `wave_1_guardia_critical` | 1199–1239 (41p) | `pending` | 1 | 0 | 0 | 1 | 0 | CAPÍTULO 33: Tratamiento de la insuficiencia cardiaca |
+| `CH-34` | `wave_1_guardia_critical` | 1240–1288 (49p) | `pending` | 0 | 1 | 0 | 0 | 0 | CAPÍTULO 34: Fármacos antiarrítmicos |
 | `CH-36` | `wave_1_guardia_critical` | 1316–1354 (39p) | `completed_validated` | 36 | 52 | 20 | 10 | 12 | CAPÍTULO 36: Coagulación sanguínea y fármacos anticoagulantes, fibrinolíticos y antiagregantes plaquetarios |
 | `CH-42` | `wave_1_guardia_critical` | 1537–1593 (57p) | `completed_validated` | 33 | 74 | 42 | 20 | 13 | CAPÍTULO 42: Farmacoterapia de la inflamación, fiebre, dolor y gota |
 | `CH-43` | `wave_1_guardia_critical` | 1594–1629 (36p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 43: Histamina, bradicinina y sus antagonistas |

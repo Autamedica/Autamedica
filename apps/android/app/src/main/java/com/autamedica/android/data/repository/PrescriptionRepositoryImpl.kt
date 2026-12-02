@@ -1765,7 +1765,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
             )
         }
         return RegimenEvaluationResult(
-            publishedOnly = (obj["published_only"] as? JsonPrimitive)?.booleanOrNull ?: true,
+            publishedOnly = (obj["published_only"] as? JsonPrimitive)?.booleanOrNull ?: false,
             pendingApprovalCount = obj.intVal("pending_approval_count") ?: 0,
             overallDecision = GuardiaDecisionTier.fromRpc(obj.str("overall_decision")),
             requiresOverrideReason = (obj["requires_override_reason"] as? JsonPrimitive)?.booleanOrNull ?: false,

@@ -149,6 +149,38 @@ data class ClinicalSheetResponse(
 )
 
 @Serializable
+data class ClinicalPatientContextPayload(
+    val ageYears: Int? = null,
+    val weightKg: Double? = null,
+    val egfrMlMin: Double? = null,
+    val crclMlMin: Double? = null,
+    val hepaticChildPugh: String? = null,
+    val isPregnant: Boolean = false,
+    val gestationalWeeks: Int? = null,
+    val isLactating: Boolean = false,
+    val allergyClasses: List<String> = emptyList(),
+    val cie10Codes: List<String> = emptyList(),
+    val clinicalFlags: List<String> = emptyList(),
+    val conditionKeys: List<String> = emptyList(),
+)
+
+@Serializable
+data class ClinicalComedicationPayload(
+    val drugId: String? = null,
+    val rawName: String,
+    val dosage: String? = null,
+    val source: String = "manual_comedication",
+)
+
+@Serializable
+data class ClinicalGuardiaSummaryPayload(
+    val overallDecision: String = "",
+    val publishedOnly: Boolean = false,
+    val pendingApprovalCount: Int = 0,
+    val requiresOverrideReason: Boolean = false,
+)
+
+@Serializable
 data class EvaluateClinicalCandidateRequest(
     val action: String = "evaluate_candidate",
     val countryCode: String = "AR",
@@ -156,6 +188,8 @@ data class EvaluateClinicalCandidateRequest(
     val candidateMedicationId: String,
     val prescriptionMedicationIds: List<String> = emptyList(),
     val includePatientActiveMedicationHistory: Boolean,
+    val manualComedications: List<ClinicalComedicationPayload> = emptyList(),
+    val patientContext: ClinicalPatientContextPayload? = null,
 )
 
 @Serializable
@@ -171,6 +205,7 @@ data class EvaluateClinicalCandidateResponse(
     val sourceCoverageComplete: Boolean = false,
     val evaluatedMedicationIds: List<String> = emptyList(),
     val evidenceTrace: ClinicalEvidenceTrace? = null,
+    val guardiaSummary: ClinicalGuardiaSummaryPayload? = null,
 )
 
 @Serializable

@@ -2,8 +2,14 @@ package com.autamedica.android.presentation.doctors.prescriptions
 
 import com.autamedica.android.domain.model.ActiveBaselinePrescription
 import com.autamedica.android.domain.model.ActiveBaselinePrescriptionItem
+import com.autamedica.android.domain.model.ClinicalDrugSheet
+import com.autamedica.android.domain.model.ClinicalEvaluationScope
+import com.autamedica.android.domain.model.ClinicalEvidenceTrace
+import com.autamedica.android.domain.model.ClinicalInteractionStatus
+import com.autamedica.android.domain.model.ClinicalSheetStatus
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DoctorEligibility
+import com.autamedica.android.domain.model.EvaluateClinicalCandidateResponse
 import com.autamedica.android.domain.model.GuardiaDecisionTier
 import com.autamedica.android.domain.model.GuardiaInteractionAlert
 import com.autamedica.android.domain.model.PatientActiveTreatmentContext
@@ -12,6 +18,7 @@ import com.autamedica.android.domain.model.PrescriptionItem
 import com.autamedica.android.domain.model.PrescriptionPatientItem
 import com.autamedica.android.domain.model.RegimenEvaluationRequest
 import com.autamedica.android.domain.model.RegimenEvaluationResult
+import com.autamedica.android.domain.model.VademecumCatalogItem
 import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.repository.PrescriptionRepository
 import com.google.common.truth.Truth.assertThat
@@ -403,6 +410,91 @@ class DoctorPrescriptionsViewModelTest {
         assertThat(fakeRepository.loggedEvaluations).hasSize(1)
         assertThat(fakeRepository.loggedEvaluations.first().second)
             .isEqualTo("Control estricto de creatinina en 48h, ciclo corto 48h")
+    }
+
+    @Test
+    fun applyApprovedClinicalMedicationRequiresGateAndBumpsEvaluationGeneration() = runTest {
+        val pat = samplePatients.first()
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+        val genBefore = viewModel.uiState.value.evaluationGeneration
+
+        val approvedSheet = ClinicalDrugSheet(
+            populationScope = "ADULT",
+            evidenceTrace = ClinicalEvidenceTrace(
+                sourceId = "CH-29",
+                sourceVersion = "Goodman 14e",
+                reviewedAt = "2026-12-01T00:00:00Z",
+                scope = "ADULT",
+                validationStatus = "APPROVED_FOR_PUBLICATION",
+            ),
+        )
+        val item = VademecumCatalogItem(
+            medicationId = "DRG-ENALAPRIL",
+            displayName = "Enalapril",
+            activeIngredients = listOf("Enalapril"),
+            clinicalSheetStatus = ClinicalSheetStatus.AVAILABLE,
+            clinicalSheet = approvedSheet,
+        )
+        val validEval = EvaluateClinicalCandidateResponse(
+            evaluationStatus = ClinicalInteractionStatus.NO_KNOWN_INTERACTION_IN_SOURCE,
+            evaluatedPatientId = pat.patientId,
+            evaluatedCandidateMedicationId = "DRG-ENALAPRIL",
+            evaluationScope = ClinicalEvaluationScope.FULL_PATIENT_REGIMEN,
+            patientMedicationListReconciled = true,
+            sourceCoverageComplete = true,
+            evaluatedMedicationIds = listOf("DRG-ENALAPRIL"),
+            evidenceTrace = ClinicalEvidenceTrace(
+                sourceId = "guardia_vademecum",
+                sourceVersion = "goodman_14e",
+                reviewedAt = "2026-12-01T00:00:00Z",
+                scope = "FULL_PATIENT_REGIMEN",
+                validationStatus = "APPROVED_FOR_PUBLICATION",
+            ),
+        )
+
+        // Mismatched patient -> fail-closed
+        val rejectedWrongPatient = viewModel.onApplyApprovedClinicalMedication(
+            item = item,
+            sheetStatus = ClinicalSheetStatus.AVAILABLE,
+            clinicalSheet = approvedSheet,
+            isEvaluating = false,
+            evaluation = validEval,
+            evaluationMessage = null,
+            expectedPatientId = "other-patient",
+        )
+        assertThat(rejectedWrongPatient).isFalse()
+        assertThat(viewModel.uiState.value.items.first().medicationName).isEmpty()
+
+        // Pending publication sheet -> fail-closed
+        val rejectedPending = viewModel.onApplyApprovedClinicalMedication(
+            item = item,
+            sheetStatus = ClinicalSheetStatus.AVAILABLE,
+            clinicalSheet = approvedSheet.copy(
+                evidenceTrace = approvedSheet.evidenceTrace?.copy(validationStatus = "PENDING_CLINICAL_APPROVAL"),
+            ),
+            isEvaluating = false,
+            evaluation = validEval,
+            evaluationMessage = null,
+            expectedPatientId = pat.patientId,
+        )
+        assertThat(rejectedPending).isFalse()
+        assertThat(viewModel.uiState.value.items.first().medicationName).isEmpty()
+
+        // Valid published sheet + full regimen matching patient -> applied & bumps generation
+        val applied = viewModel.onApplyApprovedClinicalMedication(
+            item = item,
+            sheetStatus = ClinicalSheetStatus.AVAILABLE,
+            clinicalSheet = approvedSheet,
+            isEvaluating = false,
+            evaluation = validEval,
+            evaluationMessage = null,
+            expectedPatientId = pat.patientId,
+        )
+        assertThat(applied).isTrue()
+        assertThat(viewModel.uiState.value.items.first().medicationName).isEqualTo("Enalapril")
+        assertThat(viewModel.uiState.value.items.first().vademecumDrugId).isEqualTo("DRG-ENALAPRIL")
+        assertThat(viewModel.uiState.value.evaluationGeneration).isGreaterThan(genBefore)
     }
 }
 

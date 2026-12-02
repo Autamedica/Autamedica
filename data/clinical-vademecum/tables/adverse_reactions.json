@@ -806,5 +806,69 @@
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1584.",
     "validation_status": "validated"
+  },
+  {
+    "id": "ADR-WIN-001",
+    "source_chapter_id": "CH-29",
+    "source_pages": "pp. PDF 1053 (evidencias: GG14-CH29-PDF1053-E015)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-EPLERENONA",
+    "family_id": null,
+    "organ_system": "Metabólico / Cardiovascular",
+    "reaction_name_es": "Hiperpotasemia por antagonista mineralocorticoide",
+    "guardia_alert_tier": "serious_monitor",
+    "clinical_presentation": "Elevación de potasio sérico con riesgo arritmogénico.",
+    "mechanism": "Bloqueo del receptor mineralocorticoide en túbulo colector con retención de potasio.",
+    "predisposing_factors": [
+      "ERC",
+      "Uso concomitante de IECA/ARA2 o inhibidores CYP3A4"
+    ],
+    "action_now": "Controlar K+ sérico antes de iniciar y periódicamente; suspender si hiperpotasemia significativa.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 p. 1053 (GG14-CH29-PDF1053-E015) [EXTRACTED_REVIEW_REQUIRED].",
+    "validation_status": "extracted_pending_review"
+  },
+  {
+    "id": "ADR-WIN-002",
+    "source_chapter_id": "CH-33",
+    "source_pages": "pp. PDF 1214 (evidencias: GG14-CH33-PDF1214-E032)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CARVEDILOL",
+    "family_id": null,
+    "organ_system": "Cardiovascular",
+    "reaction_name_es": "Hipotensión, retención de líquidos y mareos con titulación rápida",
+    "guardia_alert_tier": "serious_monitor",
+    "clinical_presentation": "Hipotensión sintomática, mareo o empeoramiento congestivo inicial; vigilar enfermedad arterial periférica y Raynaud.",
+    "mechanism": "Bloqueo beta + bloqueo alfa-1 adrenérgico durante fase de inicio o ascenso rápido de dosis.",
+    "predisposing_factors": [
+      "Titulación rápida en HFrEF",
+      "Arteriopatía periférica / Raynaud"
+    ],
+    "action_now": "Iniciar a dosis bajas con titulación gradual y vigilar peso, presión arterial y signos congestivos.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 33 p. 1214 (GG14-CH33-PDF1214-E032) [EXTRACTED_REVIEW_REQUIRED].",
+    "validation_status": "extracted_pending_review"
+  },
+  {
+    "id": "ADR-WIN-003",
+    "source_chapter_id": "CH-31",
+    "source_pages": "pp. PDF 1134 (evidencias: GG14-CH31-PDF1134-E084)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-NITROGLICERINA",
+    "family_id": null,
+    "organ_system": "Cardiovascular / Neurológico",
+    "reaction_name_es": "Hipotensión postural, síncope y cefalea por nitratos",
+    "guardia_alert_tier": "serious_monitor",
+    "clinical_presentation": "Cefalea pulsátil frecuente, mareo ortostático, hipotensión postural y posible síncope.",
+    "mechanism": "Venodilatación y vasodilatación arterial mediadas por NO-cGMP.",
+    "predisposing_factors": [
+      "Bipedestación rápida",
+      "Depleción de volumen",
+      "Uso previo de inhibidores PDE5"
+    ],
+    "action_now": "Indicar administración sentado/en reposo y descartar uso reciente de inhibidores PDE5.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1134 (GG14-CH31-PDF1134-E084) [EXTRACTED_REVIEW_REQUIRED].",
+    "validation_status": "extracted_pending_review"
   }
 ]

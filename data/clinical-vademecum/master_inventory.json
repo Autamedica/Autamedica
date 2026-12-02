@@ -19,11 +19,12 @@
     "wave_1_completed": 3,
     "wave_1_total": 25,
     "validated_monograph_drugs": 90,
+    "extracted_pending_review_drugs": 4,
     "cross_ref_stub_drugs": 89,
-    "families_count": 44,
-    "interactions_count": 199,
-    "patient_context_rules_count": 74,
-    "adverse_reactions_count": 37,
+    "families_count": 46,
+    "interactions_count": 207,
+    "patient_context_rules_count": 77,
+    "adverse_reactions_count": 40,
     "therapeutic_alternatives_count": 31
   },
   "generated_at": "2026-12-02T15:38:21.378679+00:00",
@@ -637,10 +638,10 @@
         "diuréticos_electrolitos_triple_whammy"
       ],
       "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "drugs_extracted": 1,
+      "interactions_count": 4,
+      "context_rules_count": 1,
+      "adverse_rx_count": 1,
       "alternatives_count": 0,
       "validation_notes": null,
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 29: Fármacos que afectan la función excretora renal, pp. PDF 1028–1081."
@@ -681,10 +682,10 @@
         "cardiopatía_isquémica_nitratos_antianginosos"
       ],
       "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "drugs_extracted": 2,
+      "interactions_count": 2,
+      "context_rules_count": 2,
+      "adverse_rx_count": 1,
       "alternatives_count": 0,
       "validation_notes": null,
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 31: Tratamiento de la cardiopatía isquémica, pp. PDF 1124–1158."
@@ -704,7 +705,7 @@
       ],
       "status": "pending",
       "drugs_extracted": 0,
-      "interactions_count": 0,
+      "interactions_count": 1,
       "context_rules_count": 0,
       "adverse_rx_count": 0,
       "alternatives_count": 0,
@@ -725,10 +726,10 @@
         "insuficiencia_cardiaca"
       ],
       "status": "pending",
-      "drugs_extracted": 0,
+      "drugs_extracted": 1,
       "interactions_count": 0,
       "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "adverse_rx_count": 1,
       "alternatives_count": 0,
       "validation_notes": null,
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 33: Tratamiento de la insuficiencia cardiaca, pp. PDF 1199–1239."
@@ -748,7 +749,7 @@
       ],
       "status": "pending",
       "drugs_extracted": 0,
-      "interactions_count": 0,
+      "interactions_count": 1,
       "context_rules_count": 0,
       "adverse_rx_count": 0,
       "alternatives_count": 0,
@@ -1692,5 +1693,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-02T16:43:33.082906+00:00"
+  "validated_at": "2026-12-02T19:38:45.169455+00:00"
 }

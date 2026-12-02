@@ -6,8 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.autamedica.android.R
 import com.autamedica.android.data.repository.MemedMobileBridgeRepository
 import com.autamedica.android.data.repository.MemedMobileLaunchSession
+import com.autamedica.android.domain.model.ClinicalDrugSheet
+import com.autamedica.android.domain.model.ClinicalSheetStatus
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DoctorEligibility
+import com.autamedica.android.domain.model.EvaluateClinicalCandidateResponse
 import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.PatientActiveTreatmentContext
 import com.autamedica.android.domain.model.Prescription
@@ -16,7 +19,9 @@ import com.autamedica.android.domain.model.PrescriptionPatientItem
 import com.autamedica.android.domain.model.RegimenDrugInput
 import com.autamedica.android.domain.model.RegimenEvaluationRequest
 import com.autamedica.android.domain.model.RegimenEvaluationResult
+import com.autamedica.android.domain.model.VademecumCatalogItem
 import com.autamedica.android.domain.model.VademecumIngredientSuggestion
+import com.autamedica.android.domain.model.canAddClinicalMedication
 import com.autamedica.android.domain.repository.PrescriptionRepository
 import com.autamedica.android.presentation.common.UiErrorMapper
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
@@ -101,6 +106,7 @@ data class DoctorPrescriptionsUiState(
     val isEvaluatingRegimen: Boolean = false,
     val regimenEvaluationError: String? = null,
     val safetyOverrideReason: String = "",
+    val evaluationGeneration: Long = 0L,
 ) {
     val allComedications: List<RegimenDrugInput>
         get() = baselineComedications + manualComedications
@@ -319,6 +325,7 @@ class DoctorPrescriptionsViewModel private constructor(
                     isEvaluatingRegimen = false,
                     regimenEvaluationError = null,
                     safetyOverrideReason = "",
+                    evaluationGeneration = it.evaluationGeneration + 1,
                 )
             }
 
@@ -394,10 +401,17 @@ class DoctorPrescriptionsViewModel private constructor(
 
     fun onSelectPatient(patient: PrescriptionPatientItem) {
         selectorController.closeSelector()
+        regimenEvalJob?.cancel()
         _uiState.update {
             it.copy(
                 patientId = patient.patientId,
                 selectedPatient = patient,
+                patientTreatmentContext = null,
+                baselineComedications = emptyList(),
+                regimenEvaluation = null,
+                isEvaluatingRegimen = false,
+                regimenEvaluationError = null,
+                evaluationGeneration = it.evaluationGeneration + 1,
                 createError = null,
                 createErrorResId = null,
                 createErrorArgs = emptyList(),
@@ -425,11 +439,18 @@ class DoctorPrescriptionsViewModel private constructor(
                 fullNameFallback = manualName,
             ).onSuccess { patient ->
                 selectorController.prependRegisteredPatient(patient)
+                regimenEvalJob?.cancel()
                 _uiState.update { current ->
                     current.copy(
                         isRegisteringDni = false,
                         selectedPatient = patient,
                         patientId = patient.patientId,
+                        patientTreatmentContext = null,
+                        baselineComedications = emptyList(),
+                        regimenEvaluation = null,
+                        isEvaluatingRegimen = false,
+                        regimenEvaluationError = null,
+                        evaluationGeneration = current.evaluationGeneration + 1,
                         dniLookupError = null,
                         dniLookupErrorResId = null,
                         needsManualName = false,
@@ -461,7 +482,11 @@ class DoctorPrescriptionsViewModel private constructor(
     fun onAddMedicationItem() {
         _uiState.update { current ->
             if (current.items.size < 3) {
-                current.copy(items = current.items + PrescriptionItemFormState())
+                current.copy(
+                    items = current.items + PrescriptionItemFormState(),
+                    regimenEvaluation = null,
+                    evaluationGeneration = current.evaluationGeneration + 1,
+                )
             } else current
         }
         triggerFullTreatmentEvaluation()
@@ -475,6 +500,8 @@ class DoctorPrescriptionsViewModel private constructor(
                 current.copy(
                     items = updated,
                     ingredientSuggestionsByIndex = current.ingredientSuggestionsByIndex - index,
+                    regimenEvaluation = null,
+                    evaluationGeneration = current.evaluationGeneration + 1,
                 )
             } else current
         }
@@ -483,6 +510,9 @@ class DoctorPrescriptionsViewModel private constructor(
 
     fun onMedicationNameChanged(index: Int, name: String) {
         updateItemAt(index) { it.copy(medicationName = name, vademecumDrugId = null) }
+        _uiState.update {
+            it.copy(regimenEvaluation = null, evaluationGeneration = it.evaluationGeneration + 1)
+        }
         searchVademecumForItem(index, name)
         triggerFullTreatmentEvaluation()
     }
@@ -496,13 +526,100 @@ class DoctorPrescriptionsViewModel private constructor(
             )
         }
         _uiState.update { current ->
-            current.copy(ingredientSuggestionsByIndex = current.ingredientSuggestionsByIndex - index)
+            current.copy(
+                ingredientSuggestionsByIndex = current.ingredientSuggestionsByIndex - index,
+                regimenEvaluation = null,
+                evaluationGeneration = current.evaluationGeneration + 1,
+            )
+        }
+        triggerFullTreatmentEvaluation()
+    }
+
+    /**
+     * Fail-closed incorporation from the clinical vademecum gate: never mutates the prescription
+     * unless the sheet is APPROVED_FOR_PUBLICATION and the full patient regimen is reconciled
+     * for the active patient and candidate.
+     */
+    fun onApplyApprovedClinicalMedication(
+        item: VademecumCatalogItem,
+        sheetStatus: ClinicalSheetStatus,
+        clinicalSheet: ClinicalDrugSheet?,
+        isEvaluating: Boolean,
+        evaluation: EvaluateClinicalCandidateResponse?,
+        evaluationMessage: String?,
+        expectedPatientId: String?,
+        index: Int = 0,
+    ): Boolean {
+        val currentState = _uiState.value
+        val activePatientId = currentState.selectedPatient?.patientId?.takeIf { it.isNotBlank() }
+            ?: currentState.patientId.takeIf { it.isNotBlank() }
+        if (activePatientId.isNullOrBlank() || activePatientId != expectedPatientId) {
+            return false
+        }
+        val gateAllowed = canAddClinicalMedication(
+            sheetStatus = sheetStatus,
+            clinicalSheet = clinicalSheet,
+            isEvaluating = isEvaluating,
+            evaluation = evaluation,
+            evaluationMessage = evaluationMessage,
+            expectedPatientId = activePatientId,
+            expectedMedicationId = item.medicationId,
+        )
+        if (!gateAllowed) {
+            return false
+        }
+
+        val resolvedGeneric = item.activeIngredients
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString(" + ")
+            .ifBlank { item.displayName }
+
+        updateItemAt(index) {
+            it.copy(
+                medicationName = item.displayName,
+                genericName = resolvedGeneric,
+                vademecumDrugId = item.medicationId,
+            )
+        }
+        _uiState.update { current ->
+            current.copy(
+                ingredientSuggestionsByIndex = current.ingredientSuggestionsByIndex - index,
+                regimenEvaluation = null,
+                evaluationGeneration = current.evaluationGeneration + 1,
+                createError = null,
+                createErrorResId = null,
+                createErrorArgs = emptyList(),
+                createErrorAction = ClinicalErrorAction.NONE,
+            )
+        }
+        triggerFullTreatmentEvaluation()
+        return true
+    }
+
+    fun onClearMedicationSelection(index: Int = 0) {
+        updateItemAt(index) {
+            it.copy(
+                medicationName = "",
+                genericName = "",
+                vademecumDrugId = null,
+            )
+        }
+        _uiState.update { current ->
+            current.copy(
+                ingredientSuggestionsByIndex = current.ingredientSuggestionsByIndex - index,
+                regimenEvaluation = null,
+                evaluationGeneration = current.evaluationGeneration + 1,
+            )
         }
         triggerFullTreatmentEvaluation()
     }
 
     fun onGenericNameChanged(index: Int, genericName: String) {
         updateItemAt(index) { it.copy(genericName = genericName, vademecumDrugId = null) }
+        _uiState.update {
+            it.copy(regimenEvaluation = null, evaluationGeneration = it.evaluationGeneration + 1)
+        }
         triggerFullTreatmentEvaluation()
     }
 
@@ -555,6 +672,8 @@ class DoctorPrescriptionsViewModel private constructor(
                     ),
                     manualComedicationInput = "",
                     comedicationSuggestions = emptyList(),
+                    regimenEvaluation = null,
+                    evaluationGeneration = current.evaluationGeneration + 1,
                 )
             }
         }
@@ -566,7 +685,11 @@ class DoctorPrescriptionsViewModel private constructor(
             if (index in current.manualComedications.indices) {
                 val updated = current.manualComedications.toMutableList()
                 updated.removeAt(index)
-                current.copy(manualComedications = updated)
+                current.copy(
+                    manualComedications = updated,
+                    regimenEvaluation = null,
+                    evaluationGeneration = current.evaluationGeneration + 1,
+                )
             } else current
         }
         triggerFullTreatmentEvaluation()
@@ -574,7 +697,11 @@ class DoctorPrescriptionsViewModel private constructor(
 
     fun onUpdatePatientSafetyContext(transform: (GuardiaPatientContextInput) -> GuardiaPatientContextInput) {
         _uiState.update { current ->
-            current.copy(patientSafetyContext = transform(current.patientSafetyContext))
+            current.copy(
+                patientSafetyContext = transform(current.patientSafetyContext),
+                regimenEvaluation = null,
+                evaluationGeneration = current.evaluationGeneration + 1,
+            )
         }
         triggerFullTreatmentEvaluation()
     }
@@ -601,6 +728,8 @@ class DoctorPrescriptionsViewModel private constructor(
                 diagnosis = diagnosis,
                 diagnosisCode = code,
                 patientSafetyContext = it.patientSafetyContext.copy(cie10Codes = updatedCodes),
+                regimenEvaluation = if (updatedCodes != it.patientSafetyContext.cie10Codes) null else it.regimenEvaluation,
+                evaluationGeneration = if (updatedCodes != it.patientSafetyContext.cie10Codes) it.evaluationGeneration + 1 else it.evaluationGeneration,
                 createError = null,
                 createErrorResId = null,
                 createErrorArgs = emptyList(),
@@ -956,32 +1085,53 @@ class DoctorPrescriptionsViewModel private constructor(
 
     private fun loadPatientTreatmentContext(patientId: String) {
         if (patientId.isBlank()) return
+        val generationAtStart = _uiState.value.evaluationGeneration
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingTreatmentContext = true) }
+            _uiState.update { current ->
+                val currentPatientId = current.patientId.ifBlank { current.selectedPatient?.patientId.orEmpty() }
+                if (current.evaluationGeneration != generationAtStart || currentPatientId != patientId) current
+                else current.copy(isLoadingTreatmentContext = true)
+            }
             prescriptionRepository.getPatientActiveTreatmentContext(patientId)
                 .onSuccess { ctx ->
                     val baseline = ctx.extractBaselineComedications()
                     val currentDiag = _uiState.value.diagnosisCode
                     val derivedSafetyCtx = ctx.deriveInitialPatientContext(currentDiag)
+                    var updated = false
                     _uiState.update { current ->
-                        current.copy(
-                            isLoadingTreatmentContext = false,
-                            patientTreatmentContext = ctx,
-                            baselineComedications = baseline,
-                            patientSafetyContext = derivedSafetyCtx.copy(
-                                egfrMlMin = current.patientSafetyContext.egfrMlMin ?: derivedSafetyCtx.egfrMlMin,
-                                hepaticChildPugh = current.patientSafetyContext.hepaticChildPugh ?: derivedSafetyCtx.hepaticChildPugh,
-                                isPregnant = current.patientSafetyContext.isPregnant || derivedSafetyCtx.isPregnant,
-                                gestationalWeeks = current.patientSafetyContext.gestationalWeeks ?: derivedSafetyCtx.gestationalWeeks,
-                                isLactating = current.patientSafetyContext.isLactating || derivedSafetyCtx.isLactating,
-                            ),
-                        )
+                        val currentPatientId = current.patientId.ifBlank { current.selectedPatient?.patientId.orEmpty() }
+                        if (current.evaluationGeneration != generationAtStart || currentPatientId != patientId) {
+                            current
+                        } else {
+                            updated = true
+                            current.copy(
+                                isLoadingTreatmentContext = false,
+                                patientTreatmentContext = ctx,
+                                baselineComedications = baseline,
+                                patientSafetyContext = derivedSafetyCtx.copy(
+                                    egfrMlMin = current.patientSafetyContext.egfrMlMin ?: derivedSafetyCtx.egfrMlMin,
+                                    hepaticChildPugh = current.patientSafetyContext.hepaticChildPugh ?: derivedSafetyCtx.hepaticChildPugh,
+                                    isPregnant = current.patientSafetyContext.isPregnant || derivedSafetyCtx.isPregnant,
+                                    gestationalWeeks = current.patientSafetyContext.gestationalWeeks ?: derivedSafetyCtx.gestationalWeeks,
+                                    isLactating = current.patientSafetyContext.isLactating || derivedSafetyCtx.isLactating,
+                                ),
+                            )
+                        }
                     }
-                    triggerFullTreatmentEvaluation()
+                    if (updated) triggerFullTreatmentEvaluation()
                 }
                 .onFailure {
-                    _uiState.update { it.copy(isLoadingTreatmentContext = false) }
-                    triggerFullTreatmentEvaluation()
+                    var updated = false
+                    _uiState.update { current ->
+                        val currentPatientId = current.patientId.ifBlank { current.selectedPatient?.patientId.orEmpty() }
+                        if (current.evaluationGeneration != generationAtStart || currentPatientId != patientId) {
+                            current
+                        } else {
+                            updated = true
+                            current.copy(isLoadingTreatmentContext = false)
+                        }
+                    }
+                    if (updated) triggerFullTreatmentEvaluation()
                 }
         }
     }
@@ -1004,39 +1154,59 @@ class DoctorPrescriptionsViewModel private constructor(
     }
 
     fun triggerFullTreatmentEvaluation() {
-        val req = buildRegimenEvaluationRequest(_uiState.value) ?: run {
+        val snapshot = _uiState.value
+        val req = buildRegimenEvaluationRequest(snapshot) ?: run {
             regimenEvalJob?.cancel()
             _uiState.update { it.copy(regimenEvaluation = null, isEvaluatingRegimen = false, regimenEvaluationError = null) }
             return
         }
+        val expectedGeneration = snapshot.evaluationGeneration
         regimenEvalJob?.cancel()
         regimenEvalJob = viewModelScope.launch {
-            evaluateRegimenNow(req)
+            evaluateRegimenNow(req, expectedGeneration)
         }
     }
 
-    private suspend fun evaluateRegimenNow(request: RegimenEvaluationRequest?): RegimenEvaluationResult? {
+    private suspend fun evaluateRegimenNow(
+        request: RegimenEvaluationRequest?,
+        expectedGeneration: Long = _uiState.value.evaluationGeneration,
+    ): RegimenEvaluationResult? {
         if (request == null) return null
-        _uiState.update { it.copy(isEvaluatingRegimen = true, regimenEvaluationError = null) }
+        _uiState.update { current ->
+            if (current.evaluationGeneration != expectedGeneration) current
+            else current.copy(isEvaluatingRegimen = true, regimenEvaluationError = null)
+        }
         return prescriptionRepository.evaluateTreatmentGuardia(request)
             .fold(
                 onSuccess = { result ->
-                    _uiState.update {
-                        it.copy(
-                            isEvaluatingRegimen = false,
-                            regimenEvaluation = result,
-                            regimenEvaluationError = null,
-                        )
+                    var applied = false
+                    _uiState.update { current ->
+                        val currentPatientId = current.patientId.ifBlank { current.selectedPatient?.patientId.orEmpty() }
+                        if (current.evaluationGeneration != expectedGeneration || currentPatientId != request.patientId) {
+                            current
+                        } else {
+                            applied = true
+                            current.copy(
+                                isEvaluatingRegimen = false,
+                                regimenEvaluation = result,
+                                regimenEvaluationError = null,
+                            )
+                        }
                     }
-                    result
+                    if (applied) result else null
                 },
                 onFailure = { err ->
-                    _uiState.update {
-                        it.copy(
-                            isEvaluatingRegimen = false,
-                            regimenEvaluation = null,
-                            regimenEvaluationError = err.message ?: "No se pudo consultar el motor clínico Vademécum",
-                        )
+                    _uiState.update { current ->
+                        val currentPatientId = current.patientId.ifBlank { current.selectedPatient?.patientId.orEmpty() }
+                        if (current.evaluationGeneration != expectedGeneration || currentPatientId != request.patientId) {
+                            current
+                        } else {
+                            current.copy(
+                                isEvaluatingRegimen = false,
+                                regimenEvaluation = null,
+                                regimenEvaluationError = err.message ?: "No se pudo consultar el motor clínico Vademécum",
+                            )
+                        }
                     }
                     null
                 },

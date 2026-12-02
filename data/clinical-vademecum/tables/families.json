@@ -16,6 +16,24 @@
     "validation_status": "cross_ref_stub"
   },
   {
+    "id": "FAM-ANTAGONISTAS-CALCIO-NO-DHP",
+    "name_es": "Antagonistas de canales de calcio no dihidropiridínicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-31",
+    "source_pages": "pp. PDF 1136, 1142, 1143 (evidencias: GG14-CH31-PDF1136-E056, GG14-CH31-PDF1142-E060, GG14-CH31-PDF1143-E062)",
+    "category": "Cardiovascular - Calcioantagonistas benzotiazepínicos / fenilalquilaminas",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Bloqueo de canales de calcio tipo L con depresión nodal SA/AV y efecto inotrópico negativo diferenciado respecto de dihidropiridinas (GG14-CH31-PDF1136-E056).",
+    "class_guardia_alerts": [
+      "Evitar en disfunción ventricular, trastorno de conducción SA/AV o PAS < 90 mmHg (especialmente IV)",
+      "Restringidos en HFrEF; precaución estrecha o evitar combinación con betabloqueantes por bradicardia/bloqueo AV"
+    ],
+    "cross_reactivity_notes": "Sin reactividad cruzada alérgica inmune con dihidropiridinas; difieren en tropismo nodal y perfil inotrópico negativo.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31–32 (piloto Windows EXTRACTED_REVIEW_REQUIRED).",
+    "validation_status": "extracted_pending_review"
+  },
+  {
     "id": "FAM-ANTAGONISTAS-VITAMINA-K",
     "name_es": "Antagonistas de la vitamina K (cumarínicos)",
     "parent_family_id": null,
@@ -580,6 +598,24 @@
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1556 (cruce hacia CH-18).",
     "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-NITRATOS-ORGANICOS",
+    "name_es": "Nitratos orgánicos vasodilatadores",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-31",
+    "source_pages": "pp. PDF 1130, 1134, 1135 (evidencias: GG14-CH31-PDF1130-E082, GG14-CH31-PDF1134-E084, GG14-CH31-PDF1135-E085)",
+    "category": "Cardiovascular - Antianginosos donantes de óxido nítrico",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Vasodilatación mediada por óxido nítrico y aumento de GMPc en músculo liso vascular.",
+    "class_guardia_alerts": [
+      "Contraindicados con inhibidores de PDE5 por hipotensión extrema potencialmente fatal",
+      "Hipotensión postural, síncope y cefalea frecuente; verificar intervalo libre según formulación/producto"
+    ],
+    "cross_reactivity_notes": "Contraindicación farmacodinámica absoluta de clase con inhibidores PDE5.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31 (piloto Windows EXTRACTED_REVIEW_REQUIRED).",
+    "validation_status": "extracted_pending_review"
   },
   {
     "id": "FAM-NSAID",

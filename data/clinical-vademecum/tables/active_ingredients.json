@@ -1059,6 +1059,37 @@
     "validation_status": "cross_ref_stub"
   },
   {
+    "id": "DRG-CARVEDILOL",
+    "inn_es": "Carvedilol",
+    "inn_en": "Carvedilol",
+    "dcb_pt": "Carvedilol",
+    "synonyms": [
+      "Carvedilol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueador no selectivo beta con bloqueo alfa-1",
+    "primary_chapter_id": "CH-33",
+    "source_pages": "pp. PDF 1213, 1214 (evidencias: GG14-CH33-PDF1213-E030, GG14-CH33-PDF1214-E032)",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Insuficiencia cardíaca con fracción de eyección reducida (HFrEF)"
+    ],
+    "mechanism_of_action": "Betabloqueador no selectivo beta con bloqueo adrenérgico alfa-1 vasodilatador (piloto Cap. 33; pendiente de revisión clínica).",
+    "pk_oral_bioavailability": null,
+    "pk_half_life": null,
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Metabolismo hepático; pendiente de extracción completa de detalles PK en Cap. 14/33.",
+    "elimination_route": "Pendiente de revisión clínica específica de eliminación en fuente.",
+    "guardia_adult_dosing": "HFrEF (adultos, titulación individual supervisada): inicio 3,125 mg dos veces al día; objetivo 25 mg dos veces al día (GG14-CH33-PDF1213-E030).",
+    "renal_adjustment_summary": "Vigilar retención de líquidos, hipotensión y tolerancia hemodinámica durante la titulación (GG14-CH33-PDF1214-E032).",
+    "hepatic_adjustment_summary": "Pendiente de revisión clínica de ajuste hepático en fuente.",
+    "pregnancy_lactation_summary": "Pendiente de revisión clínica específica en embarazo y lactancia.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 33, pp. PDF 1213, 1214 (evidencias: GG14-CH33-PDF1213-E030, GG14-CH33-PDF1214-E032) [Windows pilot: EXTRACTED_REVIEW_REQUIRED].",
+    "validation_status": "extracted_pending_review"
+  },
+  {
     "id": "DRG-CELECOXIB",
     "inn_es": "Celecoxib",
     "inn_en": "Celecoxib",
@@ -1723,6 +1754,39 @@
     "validation_status": "cross_ref_stub"
   },
   {
+    "id": "DRG-DILTIAZEM",
+    "inn_es": "Diltiazem",
+    "inn_en": "Diltiazem",
+    "dcb_pt": "Diltiazem",
+    "synonyms": [
+      "Diltiazem"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-CALCIO-NO-DHP",
+    "category": "Antagonista de canales de calcio benzotiazepínico",
+    "primary_chapter_id": "CH-31",
+    "source_pages": "pp. PDF 1136, 1142, 1143, 1194, 1272 (evidencias: GG14-CH31-PDF1136-E056, GG14-CH31-PDF1142-E060, GG14-CH31-PDF1143-E061, GG14-CH31-PDF1143-E062, GG14-CH32-PDF1194-E064, GG14-CH34-PDF1272-E069)",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Angina",
+      "Hipertensión",
+      "Control de frecuencia en fibrilación auricular/taquiarritmias seleccionadas"
+    ],
+    "mechanism_of_action": "Antagonista de canales de calcio benzotiazepínico; deprime conducción SA/AV y reduce poscarga/frecuencia cardíaca; inhibidor de P-gp (GG14-CH31-PDF1136-E056, CH34-PDF1272-E069).",
+    "pk_oral_bioavailability": null,
+    "pk_half_life": null,
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Inhibidor de P-glicoproteína; metabolismo hepático (pendiente de revisión PK detallada).",
+    "elimination_route": "Pendiente de revisión específica de eliminación en Cap. 31–32.",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "Pendiente de revisión clínica específica de ajuste renal; vigilar hipotensión y bloqueo nodal.",
+    "hepatic_adjustment_summary": "Pendiente de revisión clínica específica de ajuste hepático.",
+    "pregnancy_lactation_summary": "Pendiente de revisión clínica específica en embarazo y lactancia.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31–34, pp. PDF 1136, 1142, 1143, 1194, 1272 (evidencias: GG14-CH31-PDF1136-E056, GG14-CH31-PDF1142-E060, GG14-CH31-PDF1143-E061, GG14-CH31-PDF1143-E062, GG14-CH32-PDF1194-E064, GG14-CH34-PDF1272-E069) [Windows pilot: EXTRACTED_REVIEW_REQUIRED].",
+    "validation_status": "extracted_pending_review"
+  },
+  {
     "id": "DRG-DIPIRIDAMOL",
     "inn_es": "Dipiridamol",
     "inn_en": "Dipyridamole",
@@ -2021,6 +2085,40 @@
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1323-1328, 1348.",
     "validation_status": "validated"
+  },
+  {
+    "id": "DRG-EPLERENONA",
+    "inn_es": "Eplerenona",
+    "inn_en": "Eplerenone",
+    "dcb_pt": "Eplerenona",
+    "synonyms": [
+      "Eplerenona",
+      "Eplerenone"
+    ],
+    "family_id": "FAM-AHORRADORES-POTASIO",
+    "category": "Antagonista esteroideo selectivo del receptor mineralocorticoide",
+    "primary_chapter_id": "CH-29",
+    "source_pages": "pp. PDF 1050, 1052, 1053 (evidencias: GG14-CH29-PDF1050-E012, GG14-CH29-PDF1052-E014, GG14-CH29-PDF1053-E015, GG14-CH29-PDF1053-E016, GG14-CH29-PDF1053-E017)",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Hipertensión",
+      "Edema asociado a insuficiencia cardíaca",
+      "Posinfarto agudo de miocardio (según fuente)"
+    ],
+    "mechanism_of_action": "Antagonista esteroideo selectivo del receptor mineralocorticoide (MR), con menor afinidad por receptores de progesterona/andrógenos que espironolactona (GG14-CH29-PDF1050-E012, E013).",
+    "pk_oral_bioavailability": null,
+    "pk_half_life": null,
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Metabolismo principalmente por CYP3A4 (GG14-CH29-PDF1052-E014).",
+    "elimination_route": "Metabolismo hepático CYP3A4; requiere control de función renal y potasio sérico (GG14-CH29-PDF1052-E014, E016).",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "La fuente describe umbrales de depuración de creatinina y contraindicación en hiperpotasemia o riesgo elevado; revisar umbrales regulatorios AR antes de aprobar (GG14-CH29-PDF1053-E015, E016).",
+    "hepatic_adjustment_summary": "Metabolismo principal por CYP3A4; pendiente de revisión clínica específica de ajuste hepático.",
+    "pregnancy_lactation_summary": "Pendiente de revisión clínica específica en embarazo y lactancia; no extrapolar sin aprobación médica.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29, pp. PDF 1050, 1052, 1053 (evidencias: GG14-CH29-PDF1050-E012, GG14-CH29-PDF1052-E014, GG14-CH29-PDF1053-E015, GG14-CH29-PDF1053-E016, GG14-CH29-PDF1053-E017) [Windows pilot: EXTRACTED_REVIEW_REQUIRED].",
+    "validation_status": "extracted_pending_review"
   },
   {
     "id": "DRG-EPROSARTAN",
@@ -3942,6 +4040,40 @@
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2980 (cruce hacia CH-32).",
     "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "DRG-NITROGLICERINA",
+    "inn_es": "Nitroglicerina",
+    "inn_en": "Nitroglycerin",
+    "dcb_pt": "Nitroglicerina",
+    "synonyms": [
+      "Nitroglicerina",
+      "Trinitrato de glicerilo",
+      "Nitroglycerin"
+    ],
+    "family_id": "FAM-NITRATOS-ORGANICOS",
+    "category": "Nitrato orgánico vasodilatador",
+    "primary_chapter_id": "CH-31",
+    "source_pages": "pp. PDF 1130, 1134, 1135 (evidencias: GG14-CH31-PDF1130-E082, GG14-CH31-PDF1134-E084, GG14-CH31-PDF1135-E083, GG14-CH31-PDF1135-E085)",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Alivio rápido de angina",
+      "Otras indicaciones hemodinámicas requieren contexto específico"
+    ],
+    "mechanism_of_action": "Nitrato orgánico donante de óxido nítrico (NO) con activación de guanilato ciclasa soluble y relajación vascular dependiente de GMPc (GG14-CH31-PDF1135-E085).",
+    "pk_oral_bioavailability": null,
+    "pk_half_life": null,
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Desnitración vascular/hepática (pendiente de revisión PK detallada en Cap. 31).",
+    "elimination_route": "Pendiente de revisión clínica específica de eliminación.",
+    "guardia_adult_dosing": "Alivio rápido de angina (formulación sublingual; confirmar producto/prospecto AR y no extrapolar entre vías): comprimido sublingual 0,3–0,6 mg PRN (inicio 1–2 min con 0,3 mg) o aerosol lingual 0,4 mg PRN (GG14-CH31-PDF1130-E082, E083).",
+    "renal_adjustment_summary": "Pendiente de revisión clínica específica; vigilar hipotensión postural y síncope.",
+    "hepatic_adjustment_summary": "Pendiente de revisión clínica específica en fuente.",
+    "pregnancy_lactation_summary": "Pendiente de revisión clínica específica en embarazo y lactancia.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31, pp. PDF 1130, 1134, 1135 (evidencias: GG14-CH31-PDF1130-E082, GG14-CH31-PDF1134-E084, GG14-CH31-PDF1135-E083, GG14-CH31-PDF1135-E085) [Windows pilot: EXTRACTED_REVIEW_REQUIRED].",
+    "validation_status": "extracted_pending_review"
   },
   {
     "id": "DRG-OLMESARTAN",
