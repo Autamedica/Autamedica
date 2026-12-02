@@ -139,7 +139,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
   } catch (error) {
     if (error instanceof Error
-      && error.message === 'pharmacy_refund_argentina_requires_separate_authorization') {
+      && error.message === 'pharmacy_refund_country_unsupported') {
       return badRequest(error.message)
     }
     return internalError(error instanceof Error ? error.message : 'approval_action_execution_failed')

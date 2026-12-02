@@ -110,6 +110,38 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return jsonOk(data)
     }
 
+    if (body.action === 'register_partner_payout_destination') {
+      const platformAuth = await withAuthRole(request, ['admin', 'platform_admin'], locals)
+      if (!isAuthed(platformAuth)) return platformAuth
+      const destination = body.destination
+      if (!isRecord(destination)
+        || typeof destination.partner_code !== 'string'
+        || !['AR', 'BR'].includes(String(destination.care_country))
+        || !['ARS', 'BRL'].includes(String(destination.currency))
+        || !['pix', 'cbu', 'alias', 'bank_transfer'].includes(String(destination.payout_rail))
+        || typeof destination.destination_reference !== 'string'
+        || typeof destination.account_holder_name !== 'string'
+        || typeof destination.tax_id !== 'string'
+        || !['bank_microdeposit', 'signed_payout_mandate', 'provider_account_readback'].includes(String(destination.verification_method))
+        || typeof destination.verification_reference !== 'string'
+      ) return badRequest('invalid_partner_payout_destination')
+
+      const { data, error } = await admin.rpc('upsert_commercial_partner_payout_destination', {
+        p_partner_code: destination.partner_code,
+        p_care_country: destination.care_country,
+        p_currency: destination.currency,
+        p_payout_rail: destination.payout_rail,
+        p_destination_reference: destination.destination_reference,
+        p_account_holder_name: destination.account_holder_name,
+        p_tax_id: destination.tax_id,
+        p_verification_method: destination.verification_method,
+        p_verification_reference: destination.verification_reference,
+        p_actor_id: platformAuth.user.id,
+      })
+      if (error) throw error
+      return jsonOk(data)
+    }
+
     return badRequest('unsupported_reconciliation_action')
   } catch (error) {
     logger.error('[admin/finance/jordan-reconciliation] failed', {

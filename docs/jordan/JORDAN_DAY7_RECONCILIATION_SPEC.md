@@ -100,3 +100,12 @@ No se habilita un botón que declare liquidado un movimiento por decisión admin
 Día 7 no está listo para cierre operativo mientras falte el destino privado verificable de Jordan y los extractos reales. El estado `settled` requiere además atestación de cada lote fuente y coincidencia del destino del beneficiario. La migración, endpoint y contratos deben volver a pasar CI después de estos controles fail-closed. Solo puede declararse **cierre financiero operativo** después de conciliar extractos reales por separado en AR y BR, sin diferencias inexplicadas.
 
 No se ejecutaron migraciones remotas, no se desplegó, no se tocaron switches ni secretos, y no se realizaron pagos, reembolsos ni transferencias.
+
+---
+
+## Actualización 2026-12-02 — Registro privado y verificable de destinos de pago del partner
+
+- La migración `20261202031500_jordan_ar_refunds_and_partner_payout_destinations.sql` crea la tabla privada `public.commercial_referral_partner_payout_destinations` (RLS habilitado, acceso exclusivo `service_role`) y el RPC `public.upsert_commercial_partner_payout_destination(...)` (restringido a `platform_admin` activo y auditado en `audit_logs` sin exponer credenciales brutas).
+- `public.allocate_jordan_reconciliation_movement(...)` conserva el fallo cerrado `partner_payout_destination_not_configured` cuando no existe un destino activo y verificado para `(partner, care_country, currency)`. Cuando existe destino verificado, exige coincidencia normalizada exacta con `evidence.beneficiary_reference` (`pix`/`alias` o `cbu`/`bank_transfer`); si no coincide, marca `partner_beneficiary_reference_mismatch`.
+- El endpoint `/api/admin/finance/jordan-reconciliation` incorpora la acción `register_partner_payout_destination` (solo `platform_admin`).
+- **Pendiente externo:** dar de alta y verificar el destino real de Jordan y conciliar extractos reales AR y BR sin diferencias inexplicadas.

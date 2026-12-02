@@ -7,6 +7,7 @@ import { captureSentryException } from '@/lib/observability/sentry'
 const API = 'https://api.mercadopago.com'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const PAYMENT_ID = /^\d{1,20}$/
+const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{16,96}$/
 
 interface MercadoPagoPayment {
   id: number | string
@@ -69,7 +70,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return unauthorized('mercadopago_broker_signature_invalid')
   }
 
-  let body: { action?: string; dispatchId?: string; amountMinor?: number; paymentId?: string }
+  let body: {
+    action?: string
+    dispatchId?: string
+    amountMinor?: number
+    paymentId?: string
+    idempotencyKey?: string
+  }
   try {
     body = JSON.parse(rawBody) as typeof body
   } catch {
@@ -170,6 +177,61 @@ export const POST: APIRoute = async ({ request, locals }) => {
         .filter((payment) => payment !== null)
       const selected = matches.find((payment) => payment !== null && !['rejected', 'cancelled'].includes(payment.status)) ?? matches[0]
       return selected ? jsonOk({ found: true, payment: selected }) : jsonOk({ found: false })
+    }
+
+    if (body.action === 'refund_payment') {
+      failureStage = 'refund_payment'
+      const paymentId = typeof body.paymentId === 'string' ? body.paymentId : ''
+      const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : ''
+      const amountMinor = Number(body.amountMinor)
+      if (!PAYMENT_ID.test(paymentId)) return badRequest('invalid_provider_payment_id')
+      if (!IDEMPOTENCY_KEY.test(idempotencyKey)) return badRequest('invalid_refund_idempotency_key')
+      if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+        return badRequest('invalid_argentina_refund_amount')
+      }
+
+      // Verify ownership, ARS currency, and dispatch correlation directly with MLA before refunding.
+      const lookupResponse = await providerFetch('/v1/payments/' + encodeURIComponent(paymentId), token)
+      if (!lookupResponse.ok) {
+        return serviceUnavailable('argentina_mercadopago_payment_lookup_unavailable')
+      }
+      const verified = safePayment(await lookupResponse.json() as MercadoPagoPayment, dispatchId)
+      if (!verified) return badRequest('argentina_mercadopago_payment_mismatch')
+      const totalMinor = Math.round(verified.transaction_amount * 100)
+      if (amountMinor > totalMinor) return badRequest('argentina_mercadopago_refund_exceeds_payment')
+
+      const refundResponse = await providerFetch(
+        '/v1/payments/' + encodeURIComponent(paymentId) + '/refunds',
+        token,
+        {
+          method: 'POST',
+          headers: { 'X-Idempotency-Key': idempotencyKey },
+          body: JSON.stringify({ amount: amountMinor / 100 }),
+        },
+      )
+      const refundPayload = await refundResponse.json().catch(() => ({})) as {
+        id?: string | number
+        status?: string
+        status_detail?: string | null
+        amount?: number
+      }
+      if (!refundResponse.ok) {
+        const error = new Error('argentina_mercadopago_refund_failed_' + refundResponse.status)
+        captureSentryException(error, {
+          surface: 'mercadopago_argentina_broker',
+          layer: 'server',
+          owner: 'argentina_broker',
+          runtimeEnv: locals.runtime?.env,
+          tags: { country: 'AR', failure_stage: failureStage, provider_http_status: refundResponse.status },
+        })
+        return serviceUnavailable('argentina_mercadopago_refund_failed_' + refundResponse.status)
+      }
+      return jsonOk({
+        id: refundPayload.id == null ? null : String(refundPayload.id),
+        status: typeof refundPayload.status === 'string' ? refundPayload.status : null,
+        status_detail: typeof refundPayload.status_detail === 'string' ? refundPayload.status_detail : null,
+        amount: typeof refundPayload.amount === 'number' ? refundPayload.amount : null,
+      })
     }
 
     return badRequest('unsupported_argentina_broker_action')

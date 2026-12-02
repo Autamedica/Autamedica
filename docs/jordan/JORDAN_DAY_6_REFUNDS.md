@@ -39,4 +39,13 @@ Una transición automática de \`in_call\` a \`cancelled\` no se convierte en un
 - Migration Replay añade \`pharmacy_dispatch_refunds_idempotency.sql\` después de los contratos de D3, D4 y D5.
 - No existe evidencia de ejecución del replay/CI sobre el HEAD final todavía.
 
-**Estado:** código BR preparado en rama; pendiente de replay local, CI, revisión humana y lectura real de proveedor TEST MLB. AR/MLA no está implementado por esta PR. No habilita GO comercial.
+**Estado histórico (PR #942):** código BR preparado en rama; AR/MLA estaba fuera de alcance de aquella PR.
+
+---
+
+## Actualización 2026-12-02 — Extensión binacional AR (MLA/ARS)
+
+- La migración `20261202031500_jordan_ar_refunds_and_partner_payout_destinations.sql` reemplaza la restricción BR-only por paridad estricta país/moneda (`BR/BRL` y `AR/ARS`) en `pharmacy_dispatch_refunds`, en `enforce_br_pharmacy_dispatch_refund()` y en los triggers de cola administrativa (`queue_cancelled_paid_dispatch_refund_review`, `queue_late_paid_cancelled_dispatch_refund_review`).
+- `apps/web/src/pages/api/ops/mercadopago/argentina-broker.ts` incorpora la acción autenticada por HMAC `refund_payment` con readback previo obligatorio contra MLA (`/v1/payments/{id}` + verificación `ARS`, `pharm:{dispatchId}`, `metadata.payment_type`, `metadata.dispatch_id`) y `X-Idempotency-Key`. El portal de pacientes y Admin siguen sin recibir el token MLA.
+- `apps/web/src/lib/pharmacy/payments/refunds.ts` enruta `AR` a través del broker firmado (`get_payment` → `refund_payment` → `get_payment` readback) y mantiene `BR` en MLB directo, conservando la elegibilidad estricta pre-asignación y la separación de `partially_refunded`, `refunded` y `charged_back`.
+- **Pendiente externo:** pruebas reales con cuentas TEST MLA y MLB y readback de proveedor. No habilita GO comercial por sí solo.
