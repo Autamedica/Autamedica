@@ -372,8 +372,12 @@ private class FakeDoctorPrescriptionRepository(
         return Result.success(Unit)
     }
 
-    override suspend fun getEligiblePatients(): Result<List<PrescriptionPatientItem>> =
-        Result.success(patients)
+    override suspend fun searchEligiblePatients(
+        query: String,
+        cursor: String?,
+        limit: Int,
+    ): Result<com.autamedica.android.domain.model.PatientSearchPage> =
+        Result.success(com.autamedica.android.domain.model.PatientSearchNormalizer.paginateInMemory(patients, query, cursor, limit))
 
     override suspend fun downloadPatientPrescriptionPdf(prescriptionId: String): Result<com.autamedica.android.domain.model.DownloadedPrescriptionPdf> =
         Result.failure(UnsupportedOperationException("PDF download is not exercised by this test"))

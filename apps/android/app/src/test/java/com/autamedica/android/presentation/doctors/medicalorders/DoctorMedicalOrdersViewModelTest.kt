@@ -236,8 +236,12 @@ private class FakePrescriptionRepository(
     private val patients: List<PrescriptionPatientItem>,
 ) : PrescriptionRepository {
 
-    override suspend fun getEligiblePatients(): Result<List<PrescriptionPatientItem>> {
-        return Result.success(patients)
+    override suspend fun searchEligiblePatients(
+        query: String,
+        cursor: String?,
+        limit: Int,
+    ): Result<com.autamedica.android.domain.model.PatientSearchPage> {
+        return Result.success(com.autamedica.android.domain.model.PatientSearchNormalizer.paginateInMemory(patients, query, cursor, limit))
     }
 
     override suspend fun getDoctorEligibility(): Result<DoctorEligibility> {

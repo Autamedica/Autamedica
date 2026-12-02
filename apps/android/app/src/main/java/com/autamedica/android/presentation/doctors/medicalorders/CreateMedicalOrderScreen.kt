@@ -72,9 +72,12 @@ fun CreateMedicalOrderScreen(
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
     val diagnosisFocusRequester = remember { FocusRequester() }
-
-    var expandedPatientDropdown by remember { mutableStateOf(false) }
-    var patientSearchQuery by remember { mutableStateOf("") }
+    val orderJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
+        countryCode = uiState.doctorEligibility?.countryCode,
+        doctorLicense = uiState.doctorEligibility?.doctorLicense,
+    )
+    val isBrazil = uiState.doctorEligibility?.countryCode.equals("BR", ignoreCase = true) ||
+        orderJurisdiction == com.autamedica.android.domain.model.RegulatoryJurisdiction.BR
 
     LaunchedEffect(patientId) {
         viewModel.initCreateOrder(patientId)
@@ -91,36 +94,39 @@ fun CreateMedicalOrderScreen(
         modifier = modifier,
         containerColor = AuBackground,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.doctor_create_order_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
-                        )
-                        Text(
-                            text = stringResource(R.string.doctor_create_order_subtitle),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextSecondary,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.minimumInteractiveComponentSize(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.doctor_create_order_action_back),
-                            tint = AuTextPrimary,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AuSurface),
-            )
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.doctor_create_order_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = AuTextPrimary,
+                            )
+                            Text(
+                                text = stringResource(R.string.doctor_create_order_subtitle),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AuTextSecondary,
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.doctor_create_order_action_back),
+                                tint = AuTextPrimary,
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = AuSurface),
+                )
+                HorizontalDivider(color = AuBorder)
+            }
         },
         bottomBar = {
             Surface(
@@ -131,6 +137,8 @@ fun CreateMedicalOrderScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -150,7 +158,7 @@ fun CreateMedicalOrderScreen(
                                 when (action) {
                                     ClinicalErrorAction.ACTIVATE_CERTIFICATE -> onOpenCertificateSetup()
                                     ClinicalErrorAction.REVIEW_PATIENT -> {
-                                        expandedPatientDropdown = true
+                                        viewModel.onPatientSelectorExpandedChange(true)
                                         coroutineScope.launch { scrollState.animateScrollTo(0) }
                                     }
                                     ClinicalErrorAction.RETRY -> {
@@ -183,9 +191,9 @@ fun CreateMedicalOrderScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
-                            .heightIn(min = 48.dp),
+                            .heightIn(min = 52.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PortalPatientsAction, contentColor = Color.White),
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryDark, contentColor = Color.White),
                         enabled = !uiState.isSubmitting,
                     ) {
                         if (uiState.isSubmitting) {
@@ -206,33 +214,38 @@ fun CreateMedicalOrderScreen(
             }
         }
     ) { paddingValues ->
+        val resolvedDniError = uiState.dniLookupErrorResId?.let { stringResource(it) } ?: uiState.dniLookupError
         Column(
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // 1. Selector de Paciente Elegible + Emisión rápida por DNI / Sexo / WhatsApp
+            uiState.doctorEligibility?.let { eligibility ->
+                DoctorOrderCredentialBanner(eligibility = eligibility)
+            }
+
+            // 1. Selector de Paciente Elegible (Búsqueda remota paginada + Emisión rápida por DNI/CPF)
             EventualPatientDniSelectorCard(
                 selectedPatient = uiState.selectedPatient,
-                eligiblePatients = uiState.eligiblePatients,
+                selectorState = uiState.patientSelector,
                 isLoadingPatients = uiState.isLoadingPatients,
-                searchQuery = patientSearchQuery,
-                onSearchQueryChange = { patientSearchQuery = it },
-                expanded = expandedPatientDropdown,
-                onExpandedChange = { expandedPatientDropdown = it },
-                onSelectPatient = {
-                    viewModel.selectPatient(it)
-                    expandedPatientDropdown = false
-                },
+                searchQuery = uiState.patientSelector.searchQuery,
+                onSearchQueryChange = viewModel::onPatientSelectorQueryChange,
+                expanded = uiState.patientSelector.isSheetOpen,
+                onExpandedChange = viewModel::onPatientSelectorExpandedChange,
+                onSelectPatient = viewModel::selectPatient,
                 isRegisteringDni = uiState.isRegisteringDni,
-                dniLookupError = uiState.dniLookupError,
+                dniLookupError = resolvedDniError,
                 needsManualName = uiState.needsManualName,
                 onLookupByDni = { dni, gender, contact, manualName ->
                     viewModel.registerEventualPatientByDni(dni, gender, contact, manualName)
                 },
+                onLoadMore = viewModel::onLoadMoreEligiblePatients,
+                onRetrySearch = viewModel::onRetryEligiblePatients,
+                isBrazil = isBrazil,
             )
 
             // 2. Selector de Tipo de Estudio
@@ -270,156 +283,54 @@ fun CreateMedicalOrderScreen(
 }
 
 @Composable
-private fun PatientSelectorCard(
-    selectedPatient: PrescriptionPatientItem?,
-    eligiblePatients: List<PrescriptionPatientItem>,
-    isLoadingPatients: Boolean,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onSelectPatient: (PrescriptionPatientItem) -> Unit,
+private fun DoctorOrderCredentialBanner(
+    eligibility: com.autamedica.android.domain.model.DoctorEligibility,
 ) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = AuSurface),
-        border = BorderStroke(1.dp, AuBorder),
+    val isEligible = eligibility.isEligible
+    val license = eligibility.doctorLicense ?: stringResource(R.string.doctor_create_rx_regulatory_registered)
+    val jurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
+        countryCode = eligibility.countryCode,
+        doctorLicense = eligibility.doctorLicense,
+    )
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (isEligible) SuccessContainer else PrimaryContainer,
+        border = BorderStroke(
+            1.dp,
+            if (isEligible) AuSuccessText.copy(alpha = 0.35f) else PrimaryDark.copy(alpha = 0.35f),
+        ),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(Icons.Outlined.Person, contentDescription = null, tint = PortalDoctors)
+            Icon(
+                imageVector = if (isEligible) Icons.Outlined.CheckCircle else Icons.Outlined.HealthAndSafety,
+                contentDescription = null,
+                tint = if (isEligible) AuSuccessText else PrimaryDark,
+                modifier = Modifier.size(20.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.doctor_create_order_patient_title),
-                    style = MaterialTheme.typography.titleSmall,
+                    text = if (isEligible) {
+                        stringResource(
+                            com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                .prescriptionEligibleTitleRes(jurisdiction)
+                        )
+                    } else {
+                        stringResource(R.string.cert_reg_active_title)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    color = if (isEligible) AuSuccessText else PrimaryDark,
                 )
-            }
-
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = AuBackground,
-                border = BorderStroke(1.dp, if (selectedPatient != null) PortalDoctors else AuBorder),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onExpandedChange(!expanded) },
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    if (selectedPatient != null) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = selectedPatient.fullName,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = AuTextPrimary,
-                            )
-                            val noDni = stringResource(R.string.doctor_create_order_patient_no_dni)
-                            Text(
-                                text = stringResource(
-                                    R.string.doctor_create_order_patient_id_format,
-                                    selectedPatient.dni ?: noDni,
-                                    selectedPatient.patientId.take(8)
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AuTextTertiary,
-                            )
-                        }
-                        Icon(Icons.Default.Check, contentDescription = null, tint = PortalDoctors)
-                    } else {
-                        Text(
-                            text = if (isLoadingPatients) {
-                                stringResource(R.string.doctor_create_order_patient_loading)
-                            } else {
-                                stringResource(R.string.doctor_create_order_patient_unselected)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = AuTextTertiary,
-                        )
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = AuTextTertiary)
-                    }
-                }
-            }
-
-            if (expanded) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(AuBackground, RoundedCornerShape(12.dp))
-                        .padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = onSearchQueryChange,
-                        placeholder = { Text(stringResource(R.string.doctor_create_order_patient_search_placeholder)) },
-                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = AuTextTertiary) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(8.dp),
-                    )
-
-                    val filteredList = eligiblePatients.filter {
-                        val q = searchQuery.trim()
-                        q.isEmpty() || it.fullName.contains(q, ignoreCase = true) || (it.dni?.contains(q) == true)
-                    }
-
-                    if (filteredList.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.doctor_create_order_patient_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextTertiary,
-                            modifier = Modifier.padding(8.dp),
-                        )
-                    } else {
-                        filteredList.take(5).forEach { patient ->
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (selectedPatient?.patientId == patient.patientId) PortalDoctorsSoft else Color.Transparent,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onSelectPatient(patient) },
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Column {
-                                        Text(
-                                            text = patient.fullName,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            color = AuTextPrimary,
-                                        )
-                                        val sdText = stringResource(R.string.doctor_create_order_patient_no_dni_short)
-                                        Text(
-                                            text = stringResource(
-                                                R.string.doctor_create_order_patient_dni_short,
-                                                patient.dni ?: sdText
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = AuTextTertiary,
-                                        )
-                                    }
-                                    if (selectedPatient?.patientId == patient.patientId) {
-                                        Icon(Icons.Default.Check, contentDescription = null, tint = PortalDoctors, modifier = Modifier.size(18.dp))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.doctor_create_rx_regulatory_license_info, license),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AuTextSecondary,
+                )
             }
         }
     }
@@ -433,7 +344,7 @@ private fun StudyTypeSelectorCard(
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = AuSurface),
-        border = BorderStroke(1.dp, AuBorder),
+        border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.35f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -456,12 +367,13 @@ private fun StudyTypeSelectorCard(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StudyType.entries.forEach { type ->
                     val isSelected = selectedStudyType == type
-                    val (icon, color) = when (type) {
-                        StudyType.LABORATORY -> Icons.Outlined.Science to PrimaryDark
-                        StudyType.IMAGING -> Icons.Outlined.Visibility to PrimaryDark
-                        StudyType.CARDIOLOGY -> Icons.Outlined.Favorite to SecondaryDark
-                        StudyType.OTHER -> Icons.Outlined.Description to PrimaryDark
+                    val icon = when (type) {
+                        StudyType.LABORATORY -> Icons.Outlined.Science
+                        StudyType.IMAGING -> Icons.Outlined.Visibility
+                        StudyType.CARDIOLOGY -> Icons.Outlined.Favorite
+                        StudyType.OTHER -> Icons.Outlined.Description
                     }
+                    val color = PrimaryDark
                     val typeName = when (type) {
                         StudyType.LABORATORY -> stringResource(R.string.doctor_create_order_type_lab_name)
                         StudyType.IMAGING -> stringResource(R.string.doctor_create_order_type_imaging_name)
@@ -479,6 +391,7 @@ private fun StudyTypeSelectorCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
+                            .heightIn(min = 64.dp)
                             .selectable(
                                 selected = isSelected,
                                 role = Role.RadioButton,
@@ -602,7 +515,9 @@ private fun DynamicPracticesCard(
                                     }
                                 }
                             },
-                            modifier = Modifier.minimumInteractiveComponentSize(),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .heightIn(min = 48.dp),
                             leadingIcon = {
                                 Icon(
                                     imageVector = if (isSelected) Icons.Default.Check else Icons.Default.Add,

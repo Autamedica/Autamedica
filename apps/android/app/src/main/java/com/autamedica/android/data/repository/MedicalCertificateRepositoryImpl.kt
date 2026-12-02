@@ -417,10 +417,10 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         check(request.countryCode.isBlank() || resolvedCountry == request.countryCode) {
             "El país del certificado no coincide con la matrícula médica"
         }
-        val eligiblePatients = prescriptionRepository.getEligiblePatients().getOrElse {
+        val verifiedPatient = prescriptionRepository.getEligiblePatientById(request.patientId).getOrElse {
             throw IllegalStateException("No se pudo verificar la relación médico-paciente", it)
         }
-        check(eligiblePatients.any { it.patientId == request.patientId }) {
+        check(verifiedPatient != null && verifiedPatient.patientId == request.patientId) {
             "El médico no tiene acceso clínico verificado al paciente"
         }
         val patientCountry = supabaseClient.postgrest.from("patients")
@@ -516,10 +516,6 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         )
     }.onFailure {
         SecureLog.error("[Certificates] Failed creating medical certificate", it)
-    }
-
-    override suspend fun getEligiblePatients(): Result<List<PrescriptionPatientItem>> {
-        return prescriptionRepository.getEligiblePatients()
     }
 
     private suspend fun resolvePatientId(): String {

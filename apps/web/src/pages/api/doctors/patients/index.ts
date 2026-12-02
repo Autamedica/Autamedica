@@ -10,6 +10,7 @@
 import type { APIRoute } from 'astro'
 import type { UUID } from '@autamedica/types'
 import { patientBackendService } from '@/lib/doctors/services/patient.backend'
+import { searchDoctorSelectorPatients } from '@/lib/doctors/services/patient-selector-search'
 import { patientsRepo } from '@/lib/doctors/lib/repos/patients'
 import { logger } from '@autamedica/shared'
 import { withAuth, isAuthed, type AuthedRequest } from '@/lib/api-auth'
@@ -42,6 +43,28 @@ export const GET: APIRoute = async ({ request, locals }) => {
   try {
     const runtimeEnv = locals.runtime?.env
     const url = new URL(request.url)
+    const mode = url.searchParams.get('mode')?.trim()
+
+    if (mode === 'selector') {
+      if (role !== 'doctor') {
+        return forbidden('doctor_only_selector')
+      }
+      const rawLimit = Number(url.searchParams.get('limit') ?? '20')
+      const page = await searchDoctorSelectorPatients({
+        userSupabase: auth.supabase,
+        doctorUserId: auth.user.id,
+        query: url.searchParams.get('q'),
+        cursor: url.searchParams.get('cursor'),
+        limit: Number.isFinite(rawLimit) ? rawLimit : 20,
+        patientId: url.searchParams.get('patientId'),
+        runtimeEnv: runtimeEnv as Record<string, unknown> | undefined,
+      })
+      const response = jsonOk(page)
+      response.headers.set('Cache-Control', 'no-store, private')
+      response.headers.set('Pragma', 'no-cache')
+      return response
+    }
+
     const patientId = url.searchParams.get('id')
     const companyId = url.searchParams.get('companyId')?.trim()
 
@@ -69,8 +92,8 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
     const data = await patientBackendService.getActivePatients(runtimeEnv)
     return jsonOk(data)
-  } catch (err) {
-    logger.error('[api/doctors/patients] GET error:', err)
+  } catch {
+    logger.error('[api/doctors/patients] GET error: request_failed')
     return internalError()
   }
 }

@@ -14,6 +14,8 @@ import com.autamedica.android.domain.model.PrescriptionPatientItem
 import com.autamedica.android.domain.repository.PrescriptionRepository
 import com.autamedica.android.presentation.common.UiErrorMapper
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
+import com.autamedica.android.presentation.doctors.common.PatientSelectorController
+import com.autamedica.android.presentation.doctors.common.PatientSelectorUiState
 import com.autamedica.android.presentation.doctors.common.PrescriptionErrorMapper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,10 +55,11 @@ data class DoctorPrescriptionsUiState(
     // Creation
     val patientId: String = "",
     val selectedPatient: PrescriptionPatientItem? = null,
-    val eligiblePatients: List<PrescriptionPatientItem> = emptyList(),
     val isLoadingPatients: Boolean = false,
+    val patientSelector: PatientSelectorUiState = PatientSelectorUiState(),
     val isRegisteringDni: Boolean = false,
     val dniLookupError: String? = null,
+    @StringRes val dniLookupErrorResId: Int? = null,
     val needsManualName: Boolean = false,
     val doctorEligibility: DoctorEligibility? = null,
     val isLoadingEligibility: Boolean = false,
@@ -95,6 +98,18 @@ class DoctorPrescriptionsViewModel private constructor(
 
     private val _uiState = MutableStateFlow(DoctorPrescriptionsUiState())
     val uiState: StateFlow<DoctorPrescriptionsUiState> = _uiState.asStateFlow()
+
+    private val selectorController = PatientSelectorController(
+        scope = viewModelScope,
+        repository = prescriptionRepository,
+    ) { selectorState ->
+        _uiState.update { current ->
+            current.copy(
+                patientSelector = selectorState,
+                isLoadingPatients = selectorState.isBusy,
+            )
+        }
+    }
 
     init {
         loadPrescriptions()
@@ -246,13 +261,19 @@ class DoctorPrescriptionsViewModel private constructor(
         preselectedPatientId: String = "",
         renewFromPrescriptionId: String = "",
     ) {
+        selectorController.resetForNewForm()
+        val hasPreselected = preselectedPatientId.isNotBlank()
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     patientId = preselectedPatientId,
-                    isLoadingPatients = true,
+                    selectedPatient = null,
+                    isLoadingPatients = hasPreselected,
                     isLoadingEligibility = if (it.doctorEligibility == null) true else it.isLoadingEligibility,
                     createError = null,
+                    createErrorResId = null,
+                    createErrorArgs = emptyList(),
+                    createErrorAction = ClinicalErrorAction.NONE,
                     createdPrescription = null,
                     items = listOf(PrescriptionItemFormState()),
                     diagnosis = "",
@@ -261,25 +282,23 @@ class DoctorPrescriptionsViewModel private constructor(
                 )
             }
 
-            prescriptionRepository.getEligiblePatients()
-                .onSuccess { patients ->
-                    val matchedPatient = if (preselectedPatientId.isNotBlank()) {
-                        patients.firstOrNull { it.patientId == preselectedPatientId }
-                            ?: patients.firstOrNull { it.dni == preselectedPatientId }
-                    } else null
-
-                    _uiState.update {
-                        it.copy(
-                            patientId = matchedPatient?.patientId ?: preselectedPatientId,
-                            eligiblePatients = patients,
-                            selectedPatient = matchedPatient,
-                            isLoadingPatients = false,
-                        )
-                    }
-                }
-                .onFailure {
-                    _uiState.update { it.copy(isLoadingPatients = false) }
-                }
+            if (hasPreselected) {
+                selectorController.resolvePreselectedPatient(
+                    patientId = preselectedPatientId,
+                    onResolved = { matchedPatient ->
+                        _uiState.update {
+                            it.copy(
+                                patientId = matchedPatient?.patientId ?: preselectedPatientId,
+                                selectedPatient = matchedPatient,
+                                isLoadingPatients = false,
+                            )
+                        }
+                    },
+                    onError = {
+                        _uiState.update { it.copy(isLoadingPatients = false) }
+                    },
+                )
+            }
 
             if (renewFromPrescriptionId.isNotBlank()) {
                 prescriptionRepository.getPrescriptionById(renewFromPrescriptionId)
@@ -312,13 +331,34 @@ class DoctorPrescriptionsViewModel private constructor(
         }
     }
 
+    fun onPatientSelectorExpandedChange(expanded: Boolean) {
+        selectorController.setExpanded(expanded)
+    }
+
+    fun onPatientSelectorQueryChange(query: String) {
+        selectorController.onSearchQueryChanged(query)
+    }
+
+    fun onLoadMoreEligiblePatients() {
+        selectorController.loadNextPage()
+    }
+
+    fun onRetryEligiblePatients() {
+        selectorController.retry()
+    }
+
     fun onSelectPatient(patient: PrescriptionPatientItem) {
+        selectorController.closeSelector()
         _uiState.update {
             it.copy(
                 patientId = patient.patientId,
                 selectedPatient = patient,
                 createError = null,
+                createErrorResId = null,
+                createErrorArgs = emptyList(),
+                createErrorAction = ClinicalErrorAction.NONE,
                 dniLookupError = null,
+                dniLookupErrorResId = null,
                 needsManualName = false,
             )
         }
@@ -331,23 +371,26 @@ class DoctorPrescriptionsViewModel private constructor(
         manualName: String? = null,
     ) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isRegisteringDni = true, dniLookupError = null) }
+            _uiState.update { it.copy(isRegisteringDni = true, dniLookupError = null, dniLookupErrorResId = null) }
             prescriptionRepository.registerOrLookupEventualPatient(
                 documentNumber = dni,
                 gender = gender,
                 contact = contact,
                 fullNameFallback = manualName,
             ).onSuccess { patient ->
+                selectorController.prependRegisteredPatient(patient)
                 _uiState.update { current ->
-                    val updatedList = listOf(patient) + current.eligiblePatients.filterNot { it.patientId == patient.patientId }
                     current.copy(
                         isRegisteringDni = false,
                         selectedPatient = patient,
                         patientId = patient.patientId,
-                        eligiblePatients = updatedList,
                         dniLookupError = null,
+                        dniLookupErrorResId = null,
                         needsManualName = false,
                         createError = null,
+                        createErrorResId = null,
+                        createErrorArgs = emptyList(),
+                        createErrorAction = ClinicalErrorAction.NONE,
                     )
                 }
             }.onFailure { err ->
@@ -356,10 +399,11 @@ class DoctorPrescriptionsViewModel private constructor(
                     it.copy(
                         isRegisteringDni = false,
                         needsManualName = isNeedName || it.needsManualName,
+                        dniLookupErrorResId = if (isNeedName) R.string.doctor_dni_need_manual_name else null,
                         dniLookupError = if (isNeedName) {
-                            "Ingresá Nombre y Apellido para completar el alta rápida por DNI"
+                            null
                         } else {
-                            err.message ?: "No se pudo vincular por DNI"
+                            UiErrorMapper.map(err, "No se pudo vincular el paciente")
                         },
                     )
                 }
@@ -438,6 +482,7 @@ class DoctorPrescriptionsViewModel private constructor(
                     createError = "Debe seleccionar un paciente",
                     createErrorResId = R.string.doctor_rx_val_patient_required,
                     createErrorArgs = emptyList(),
+                    createErrorAction = ClinicalErrorAction.REVIEW_PATIENT,
                 )
             }
             return

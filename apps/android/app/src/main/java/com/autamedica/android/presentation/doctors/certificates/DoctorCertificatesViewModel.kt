@@ -14,6 +14,9 @@ import com.autamedica.android.domain.repository.MedicalCertificateRepository
 import com.autamedica.android.domain.repository.PrescriptionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import com.autamedica.android.presentation.common.UiErrorMapper
+import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
+import com.autamedica.android.presentation.doctors.common.PatientSelectorController
+import com.autamedica.android.presentation.doctors.common.PatientSelectorUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,10 +40,11 @@ data class DoctorCertificatesUiState(
     // Formulario de emisión
     val patientId: String = "",
     val selectedPatient: PrescriptionPatientItem? = null,
-    val eligiblePatients: List<PrescriptionPatientItem> = emptyList(),
     val isLoadingPatients: Boolean = false,
+    val patientSelector: PatientSelectorUiState = PatientSelectorUiState(),
     val isRegisteringDni: Boolean = false,
     val dniLookupError: String? = null,
+    val dniLookupErrorResId: Int? = null,
     val needsManualName: Boolean = false,
     val doctorEligibility: DoctorEligibility? = null,
     val isLoadingEligibility: Boolean = false,
@@ -63,6 +67,7 @@ data class DoctorCertificatesUiState(
     val createError: String? = null,
     val createErrorRes: Int? = null,
     val createErrorArg: String? = null,
+    val createErrorAction: ClinicalErrorAction = ClinicalErrorAction.NONE,
     val isDiagnosisValidationError: Boolean = false,
     val userMessage: String? = null,
     val userMessageRes: Int? = null,
@@ -91,6 +96,18 @@ class DoctorCertificatesViewModel private constructor(
 
     private val _uiState = MutableStateFlow(DoctorCertificatesUiState())
     val uiState: StateFlow<DoctorCertificatesUiState> = _uiState.asStateFlow()
+
+    private val selectorController = PatientSelectorController(
+        scope = viewModelScope,
+        repository = prescriptionRepository,
+    ) { selectorState ->
+        _uiState.update { current ->
+            current.copy(
+                patientSelector = selectorState,
+                isLoadingPatients = selectorState.isBusy,
+            )
+        }
+    }
 
     init {
         loadCertificates()
@@ -159,6 +176,8 @@ class DoctorCertificatesViewModel private constructor(
     }
 
     fun initCreateCertificate(patientId: String = "") {
+        selectorController.resetForNewForm()
+        val hasPreselected = patientId.isNotBlank()
         viewModelScope.launch {
             var eligibility = _uiState.value.doctorEligibility
             if (eligibility == null) {
@@ -198,40 +217,58 @@ class DoctorCertificatesViewModel private constructor(
                     createError = null,
                     createErrorRes = null,
                     createErrorArg = null,
+                    createErrorAction = ClinicalErrorAction.NONE,
                     isDiagnosisValidationError = false,
                     createdCertificate = null,
-                    isLoadingPatients = true,
+                    isLoadingPatients = hasPreselected,
                 )
             }
 
-            certificateRepository.getEligiblePatients()
-                .onSuccess { patients ->
-                    val preselected = if (patientId.isNotBlank()) {
-                        patients.firstOrNull { it.patientId == patientId }
-                    } else null
-
-                    _uiState.update {
-                        it.copy(
-                            isLoadingPatients = false,
-                            eligiblePatients = patients,
-                            selectedPatient = preselected,
-                        )
-                    }
-                }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoadingPatients = false,
-                            createError = null,
-                            createErrorRes = R.string.cert_error_load_patients,
-                            createErrorArg = UiErrorMapper.map(error, "No se pudieron cargar los pacientes"),
-                        )
-                    }
-                }
+            if (hasPreselected) {
+                selectorController.resolvePreselectedPatient(
+                    patientId = patientId,
+                    onResolved = { preselected ->
+                        _uiState.update {
+                            it.copy(
+                                isLoadingPatients = false,
+                                patientId = preselected?.patientId ?: patientId,
+                                selectedPatient = preselected,
+                            )
+                        }
+                    },
+                    onError = { error ->
+                        _uiState.update {
+                            it.copy(
+                                isLoadingPatients = false,
+                                createError = null,
+                                createErrorRes = R.string.cert_error_load_patients,
+                                createErrorArg = UiErrorMapper.map(error, "No se pudieron cargar los pacientes"),
+                            )
+                        }
+                    },
+                )
+            }
         }
     }
 
+    fun onPatientSelectorExpandedChange(expanded: Boolean) {
+        selectorController.setExpanded(expanded)
+    }
+
+    fun onPatientSelectorQueryChange(query: String) {
+        selectorController.onSearchQueryChanged(query)
+    }
+
+    fun onLoadMoreEligiblePatients() {
+        selectorController.loadNextPage()
+    }
+
+    fun onRetryEligiblePatients() {
+        selectorController.retry()
+    }
+
     fun onSelectPatient(patient: PrescriptionPatientItem) {
+        selectorController.closeSelector()
         _uiState.update {
             it.copy(
                 selectedPatient = patient,
@@ -239,7 +276,9 @@ class DoctorCertificatesViewModel private constructor(
                 createError = null,
                 createErrorRes = null,
                 createErrorArg = null,
+                createErrorAction = ClinicalErrorAction.NONE,
                 dniLookupError = null,
+                dniLookupErrorResId = null,
                 needsManualName = false,
             )
         }
@@ -252,24 +291,25 @@ class DoctorCertificatesViewModel private constructor(
         manualName: String? = null,
     ) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isRegisteringDni = true, dniLookupError = null) }
+            _uiState.update { it.copy(isRegisteringDni = true, dniLookupError = null, dniLookupErrorResId = null) }
             prescriptionRepository.registerOrLookupEventualPatient(
                 documentNumber = dni,
                 gender = gender,
                 contact = contact,
                 fullNameFallback = manualName,
             ).onSuccess { patient ->
+                selectorController.prependRegisteredPatient(patient)
                 _uiState.update { current ->
-                    val updatedList = listOf(patient) + current.eligiblePatients.filterNot { it.patientId == patient.patientId }
                     current.copy(
                         isRegisteringDni = false,
                         selectedPatient = patient,
                         patientId = patient.patientId,
-                        eligiblePatients = updatedList,
                         dniLookupError = null,
+                        dniLookupErrorResId = null,
                         needsManualName = false,
                         createError = null,
                         createErrorRes = null,
+                        createErrorAction = ClinicalErrorAction.NONE,
                     )
                 }
             }.onFailure { err ->
@@ -278,10 +318,11 @@ class DoctorCertificatesViewModel private constructor(
                     it.copy(
                         isRegisteringDni = false,
                         needsManualName = isNeedName || it.needsManualName,
+                        dniLookupErrorResId = if (isNeedName) R.string.doctor_dni_need_manual_name else null,
                         dniLookupError = if (isNeedName) {
-                            "Ingresá Nombre y Apellido para completar el alta rápida por DNI"
+                            null
                         } else {
-                            err.message ?: "No se pudo vincular por DNI"
+                            UiErrorMapper.map(err, "No se pudo vincular el paciente")
                         },
                     )
                 }
@@ -429,6 +470,7 @@ class DoctorCertificatesViewModel private constructor(
                     createError = "Seleccione un paciente de la lista",
                     createErrorRes = R.string.cert_error_select_patient,
                     createErrorArg = null,
+                    createErrorAction = ClinicalErrorAction.REVIEW_PATIENT,
                     isDiagnosisValidationError = false,
                 )
             }
@@ -546,6 +588,7 @@ class DoctorCertificatesViewModel private constructor(
                     createError = "Seleccione un paciente antes de abrir el emisor digital",
                     createErrorRes = R.string.cert_create_memed_select_patient,
                     createErrorArg = null,
+                    createErrorAction = ClinicalErrorAction.REVIEW_PATIENT,
                 )
             }
             return
