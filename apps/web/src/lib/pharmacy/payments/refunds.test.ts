@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { resetRuntimeEnvCache } from '@/lib/runtime-env'
 import {
   assertPharmacyDispatchRefundCountrySupported,
   isPharmacyDispatchRefundEligible,
   refundPharmacyDispatchPayment,
 } from './refunds'
+
+const TEST_BROKER_SECRET = 'fedcba9876543210'.repeat(4)
 
 const cancelledUnassigned = {
   status: 'cancelled',
@@ -15,6 +18,7 @@ const cancelledUnassigned = {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  resetRuntimeEnvCache()
 })
 
 describe('pharmacy dispatch refund country governance', () => {
@@ -221,7 +225,7 @@ describe('Argentina MLA broker refund orchestration', () => {
 
     const result = await refundPharmacyDispatchPayment(
       makeMockAdmin('ARS'),
-      { MERCADOPAGO_BROKER_SECRET: 'test-broker-secret-value-at-least-32-chars' },
+      { GUEST_TOKEN_SECRET: TEST_BROKER_SECRET },
       {
         requestId: dispatchId,
         paymentId,
@@ -244,7 +248,7 @@ describe('Argentina MLA broker refund orchestration', () => {
 
     await expect(refundPharmacyDispatchPayment(
       makeMockAdmin('BRL'),
-      { MERCADOPAGO_BROKER_SECRET: 'test-broker-secret-value-at-least-32-chars' },
+      { GUEST_TOKEN_SECRET: TEST_BROKER_SECRET },
       {
         requestId: dispatchId,
         paymentId,
