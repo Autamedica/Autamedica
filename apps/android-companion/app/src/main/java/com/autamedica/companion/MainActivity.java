@@ -1,0 +1,328 @@
+package com.autamedica.companion;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.text.InputType;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.security.SecureRandom;
+
+public final class MainActivity extends Activity {
+    private static final String TOKEN_KEY = "control_token";
+    private final android.os.Handler handler = new android.os.Handler();
+    private TextView statusView;
+    private Button resumeHitlButton;
+
+    private final Runnable refreshStatus = new Runnable() {
+        @Override public void run() {
+            if (statusView != null) {
+                boolean serverUp = CompanionBridgeHost.isServerRunning();
+                boolean fgsUp = CompanionRuntimeService.isRunning();
+                boolean a11yUp = AccessibilityControlService.isConnected();
+                boolean notifUp = CompanionNotificationListener.isConnected();
+                ExecutionStateMachine.RunContext ctx = ExecutionStateMachine.shared().getContext();
+
+                StringBuilder sb = new StringBuilder();
+                sb.append("Versión: ").append(BuildConfig.VERSION_NAME).append("\n");
+                sb.append("Control Bridge: ").append(serverUp ? "ACTIVO (127.0.0.1:" + BuildConfig.CONTROL_PORT + ")" : "iniciando...").append("\n");
+                sb.append("Chromium CDP: 127.0.0.1:").append(BuildConfig.CDP_PORT).append("\n");
+                sb.append("Segundo plano (FGS): ").append(fgsUp ? "ACTIVO" : "detenido").append("\n");
+                sb.append("Accesibilidad: ").append(a11yUp ? "ACTIVA" : "pendiente de autorización").append("\n");
+                sb.append("Notificaciones: ").append(notifUp ? "CONECTADAS" : "pendiente").append("\n");
+                sb.append("Estado HITL: ").append(ctx.state.name());
+                if (ctx.state == ExecutionStateMachine.State.AWAITING_USER && !ctx.pauseReason.isEmpty()) {
+                    sb.append(" — ").append(ctx.pauseReason);
+                }
+                statusView.setText(sb.toString());
+
+                if (resumeHitlButton != null) {
+                    resumeHitlButton.setVisibility(
+                        ctx.state == ExecutionStateMachine.State.AWAITING_USER ? View.VISIBLE : View.GONE
+                    );
+                }
+            }
+            handler.postDelayed(this, 1500);
+        }
+    };
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        String token = getOrCreateToken();
+        // Start local HTTP/CDP bridge immediately (even before Accessibility is enabled)
+        CompanionBridgeHost.ensureStarted(this);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(22), dp(26), dp(22), dp(28));
+
+        TextView title = new TextView(this);
+        title.setText("Autamedica Companion");
+        title.setTextSize(24);
+        title.setTextColor(0xFF10243A);
+        root.addView(title, matchWrap());
+
+        TextView intro = new TextView(this);
+        intro.setText("Control autónomo desacoplado en FGS, accesibilidad Android completa (multi-ventana, gestos, Compose), Chromium WebView/CDP y HITL pasivo.");
+        intro.setTextSize(15);
+        intro.setPadding(0, dp(10), 0, dp(14));
+        root.addView(intro, matchWrap());
+
+        statusView = new TextView(this);
+        statusView.setTextSize(14);
+        statusView.setPadding(dp(12), dp(12), dp(12), dp(12));
+        statusView.setBackgroundColor(0xFFEAF4EC);
+        root.addView(statusView, matchWrap());
+
+        resumeHitlButton = new Button(this);
+        resumeHitlButton.setText("Ya completé verificación — Reanudar flujo HITL");
+        resumeHitlButton.setVisibility(View.GONE);
+        resumeHitlButton.setOnClickListener(v -> {
+            try {
+                ExecutionStateMachine sm = ExecutionStateMachine.shared();
+                if (sm.getContext().state == ExecutionStateMachine.State.AWAITING_USER) {
+                    sm.beginResume(System.currentTimeMillis());
+                    CompanionRuntimeService.clearUserActionNotification(this);
+                }
+            } catch (Exception ignored) {}
+            handler.post(refreshStatus);
+        });
+        root.addView(resumeHitlButton, matchWrap());
+
+        Button enable = new Button(this);
+        enable.setText("1. Activar control de accesibilidad");
+        enable.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        root.addView(enable, matchWrap());
+
+        Button notifAccess = new Button(this);
+        notifAccess.setText("2. Activar acceso a notificaciones");
+        notifAccess.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            } catch (Exception ignored) {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+            }
+        });
+        root.addView(notifAccess, matchWrap());
+
+        Button runBackground = new Button(this);
+        runBackground.setText("3. Mantener bridge + navegador activos (FGS)");
+        runBackground.setOnClickListener(v -> {
+            startBackgroundRuntime();
+            Intent browser = new Intent(this, BrowserActivity.class);
+            browser.putExtra("url", SecureVault.get(this, "browser.lastUrl", "https://www.google.com"));
+            startActivity(browser);
+        });
+        root.addView(runBackground, matchWrap());
+
+        Button stopBackground = new Button(this);
+        stopBackground.setText("Detener sesión en segundo plano");
+        stopBackground.setOnClickListener(v -> stopBackgroundRuntime());
+        root.addView(stopBackground, matchWrap());
+
+        Button battery = new Button(this);
+        battery.setText("Configurar batería sin restricciones");
+        battery.setOnClickListener(v -> {
+            android.os.PowerManager power = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (Build.VERSION.SDK_INT >= 23 && power != null && !power.isIgnoringBatteryOptimizations(getPackageName())) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + getPackageName())));
+                    return;
+                } catch (Exception ignored) {}
+            }
+            try {
+                startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (Exception ignored) {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+            }
+        });
+        root.addView(battery, matchWrap());
+
+        Button autostart = new Button(this);
+        autostart.setText("Inicio automático MIUI / Ajustes de la app");
+        autostart.setOnClickListener(v -> {
+            try {
+                Intent miui = new Intent();
+                miui.setComponent(new ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                ));
+                startActivity(miui);
+            } catch (Exception ignored) {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+            }
+        });
+        root.addView(autostart, matchWrap());
+
+        TextView tokenTitle = new TextView(this);
+        tokenTitle.setText("Token privado de emparejamiento");
+        tokenTitle.setTextSize(15);
+        tokenTitle.setPadding(0, dp(18), 0, dp(8));
+        root.addView(tokenTitle, matchWrap());
+
+        TextView tokenView = new TextView(this);
+        tokenView.setText(token);
+        tokenView.setTextIsSelectable(true);
+        tokenView.setTextSize(12);
+        tokenView.setPadding(dp(12), dp(12), dp(12), dp(12));
+        tokenView.setBackgroundColor(0xFFEAF0F6);
+        root.addView(tokenView, matchWrap());
+
+        Button copy = new Button(this);
+        copy.setText("Copiar token MCP/CDP");
+        copy.setOnClickListener(v -> {
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("Autamedica Companion token", tokenView.getText()));
+                copy.setText("Token copiado");
+            }
+        });
+        root.addView(copy, matchWrap());
+
+        Button rotate = new Button(this);
+        rotate.setText("Rotar token y revocar conexiones anteriores");
+        rotate.setOnClickListener(v -> {
+            String replacement = createToken();
+            try {
+                SecureVault.put(this, TOKEN_KEY, replacement);
+                tokenView.setText(replacement);
+                copy.setText("Copiar token MCP/CDP");
+            } catch (Exception error) {
+                tokenView.setText("No se pudo guardar el token seguro: " + error.getClass().getSimpleName());
+            }
+        });
+        root.addView(rotate, matchWrap());
+
+        TextView vaultTitle = new TextView(this);
+        vaultTitle.setText("Bóveda cifrada de claves");
+        vaultTitle.setTextSize(17);
+        vaultTitle.setPadding(0, dp(24), 0, dp(8));
+        root.addView(vaultTitle, matchWrap());
+
+        EditText keyName = new EditText(this);
+        keyName.setSingleLine(true);
+        keyName.setHint("Nombre de clave (ej. OPENAI_API_KEY)");
+        keyName.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        root.addView(keyName, matchWrap());
+
+        EditText keyValue = new EditText(this);
+        keyValue.setSingleLine(true);
+        keyValue.setHint("Valor secreto");
+        keyValue.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        root.addView(keyValue, matchWrap());
+
+        Button saveSecret = new Button(this);
+        saveSecret.setText("Guardar clave cifrada");
+        saveSecret.setOnClickListener(v -> {
+            String name = keyName.getText().toString().trim();
+            String value = keyValue.getText().toString();
+            try {
+                SecureVault.put(this, name, value);
+                keyValue.setText("");
+                keyName.setText("");
+                saveSecret.setText("Clave guardada en Android Keystore");
+            } catch (Exception error) {
+                saveSecret.setText("Error: " + error.getClass().getSimpleName());
+            }
+        });
+        root.addView(saveSecret, matchWrap());
+
+        Button showSecrets = new Button(this);
+        showSecrets.setText("Ver nombres de claves guardadas");
+        showSecrets.setOnClickListener(v -> {
+            java.util.Set<String> names = SecureVault.names(this);
+            names.remove(TOKEN_KEY);
+            showSecrets.setText(names.isEmpty() ? "No hay claves guardadas" : String.join(", ", names));
+        });
+        root.addView(showSecrets, matchWrap());
+
+        TextView instructions = new TextView(this);
+        instructions.setText("\nEl servidor local vive en el Foreground Service para sobrevivir suspensiones de Accesibilidad en MIUI. Las claves se cifran con Android Keystore (AES-256-GCM) y los CAPTCHAs/2FA siempre pausan para intervención manual.");
+        instructions.setTextSize(13);
+        instructions.setPadding(0, dp(16), 0, 0);
+        root.addView(instructions, matchWrap());
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(root);
+        setContentView(scroll);
+        requestNotificationPermission();
+        handler.post(refreshStatus);
+    }
+
+    private void startBackgroundRuntime() {
+        CompanionRuntimeService.start(this);
+    }
+
+    private void stopBackgroundRuntime() {
+        CompanionRuntimeService.stop(this);
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 18770);
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        handler.removeCallbacks(refreshStatus);
+        handler.post(refreshStatus);
+    }
+
+    @Override protected void onPause() {
+        handler.removeCallbacks(refreshStatus);
+        super.onPause();
+    }
+
+    private String getOrCreateToken() {
+        String token = SecureVault.get(this, TOKEN_KEY, null);
+        if (token == null || token.length() < 64) {
+            String previous = getSharedPreferences("companion_private", MODE_PRIVATE).getString(TOKEN_KEY, null);
+            token = previous != null && previous.length() >= 64 ? previous : createToken();
+            try {
+                SecureVault.put(this, TOKEN_KEY, token);
+                getSharedPreferences("companion_private", MODE_PRIVATE).edit().remove(TOKEN_KEY).apply();
+            } catch (Exception error) {
+                throw new IllegalStateException("Android Keystore could not initialize the secure companion token", error);
+            }
+        }
+        return token;
+    }
+
+    private String createToken() {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder out = new StringBuilder(64);
+        for (byte b : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", b));
+        return out.toString();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+}
