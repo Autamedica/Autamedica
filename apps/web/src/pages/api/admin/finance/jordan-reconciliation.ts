@@ -111,7 +111,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     if (body.action === 'register_partner_payout_destination') {
-      const platformAuth = await withAuthRole(request, ['platform_admin'], locals)
+      const platformAuth = await withAuthRole(request, ['admin', 'platform_admin'], locals)
       if (!isAuthed(platformAuth)) return platformAuth
       const destination = body.destination
       if (!isRecord(destination)

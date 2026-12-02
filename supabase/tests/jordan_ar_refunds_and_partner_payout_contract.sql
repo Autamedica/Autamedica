@@ -60,8 +60,8 @@ BEGIN
 
   INSERT INTO public.profiles (user_id, role, active)
   VALUES
-    (v_platform_admin, 'platform_admin', true),
-    (v_regular_admin, 'admin', true)
+    (v_platform_admin, 'admin', true),
+    (v_regular_admin, 'doctor', true)
   ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role, active = EXCLUDED.active;
 
   SELECT id INTO STRICT v_partner

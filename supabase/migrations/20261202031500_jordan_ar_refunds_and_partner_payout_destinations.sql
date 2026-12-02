@@ -282,7 +282,7 @@ DECLARE
 BEGIN
   IF p_actor_id IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.profiles
-    WHERE user_id = p_actor_id AND active IS TRUE AND role = 'platform_admin'
+    WHERE user_id = p_actor_id AND active IS TRUE AND role IN ('admin', 'platform_admin')
   ) THEN
     RAISE EXCEPTION 'active_platform_admin_required_for_partner_payout_destination'
       USING ERRCODE = '42501';
@@ -382,8 +382,60 @@ GRANT EXECUTE ON FUNCTION public.upsert_commercial_partner_payout_destination(
 ) TO service_role;
 
 -- ---------------------------------------------------------------------------
--- 3. Wire verified partner payout destinations into Day 7 reconciliation
+-- 3. Align source verification admin check with chk_profiles_role ('admin' / 'platform_admin')
+--    and wire verified partner payout destinations into Day 7 reconciliation
 -- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.verify_jordan_reconciliation_batch_source(
+  p_batch_id uuid,
+  p_verification_method text,
+  p_verification_reference text,
+  p_verified_by uuid
+) RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public','pg_temp'
+AS $function$
+DECLARE v_batch public.jordan_reconciliation_batches%ROWTYPE; v_id uuid;
+BEGIN
+  IF p_verified_by IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE user_id = p_verified_by AND active IS TRUE AND role IN ('admin', 'platform_admin')
+  ) THEN
+    RAISE EXCEPTION 'active_platform_admin_required_for_source_verification' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_batch FROM public.jordan_reconciliation_batches WHERE id = p_batch_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'reconciliation_batch_not_found' USING ERRCODE = '22023'; END IF;
+  IF (v_batch.source_kind = 'provider_statement'
+      AND p_verification_method NOT IN ('provider_api_readback','signed_provider_statement'))
+     OR (v_batch.source_kind = 'bank_statement'
+      AND p_verification_method NOT IN ('bank_api_readback','signed_bank_statement')) THEN
+    RAISE EXCEPTION 'verification_method_does_not_match_source_kind' USING ERRCODE = '22023';
+  END IF;
+  IF p_verification_reference IS NULL OR length(btrim(p_verification_reference)) NOT BETWEEN 4 AND 300 THEN
+    RAISE EXCEPTION 'source_verification_reference_required' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.jordan_reconciliation_source_verifications (
+    batch_id, verification_method, verification_reference, verified_by
+  ) VALUES (
+    p_batch_id, p_verification_method, btrim(p_verification_reference), p_verified_by
+  )
+  ON CONFLICT (batch_id, verification_method, verification_reference) DO NOTHING
+  RETURNING id INTO v_id;
+  IF v_id IS NULL THEN
+    SELECT id INTO v_id FROM public.jordan_reconciliation_source_verifications
+    WHERE batch_id = p_batch_id AND verification_method = p_verification_method
+      AND verification_reference = btrim(p_verification_reference);
+    RETURN jsonb_build_object('success', true, 'idempotent', true, 'verification_id', v_id);
+  END IF;
+  RETURN jsonb_build_object('success', true, 'idempotent', false, 'verification_id', v_id);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.verify_jordan_reconciliation_batch_source(uuid,text,text,uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_jordan_reconciliation_batch_source(uuid,text,text,uuid)
+  TO service_role;
+
 CREATE OR REPLACE FUNCTION public.allocate_jordan_reconciliation_movement(
   p_movement_id uuid,
   p_local_entity_type text,
