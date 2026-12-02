@@ -1,0 +1,10 @@
+{
+  "name": "autamedica-android-mcp",
+  "private": true,
+  "type": "module",
+  "version": "0.3.0",
+  "description": "Codex MCP bridge for native Android, Playwright Core and the authenticated WebView CDP endpoint",
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}
