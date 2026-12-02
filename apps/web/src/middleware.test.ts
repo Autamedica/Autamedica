@@ -423,3 +423,15 @@ describe('Memed mobile session-exchange exemption in middleware.ts', () => {
     expect(isPublicPath('/doctors/prescriptions/memed-mobile')).toBe(false);
   });
 });
+
+describe('Signed Argentina Mercado Pago broker bot-filter exemption in middleware.ts', () => {
+  it('exempts POST /api/ops/mercadopago/argentina-broker and /api/ops/mercadopago/verified-argentina-payment from User-Agent bot blocking', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const source = fs.readFileSync(path.resolve(__dirname, 'middleware.ts'), 'utf8');
+
+    expect(source).toContain('pathname === "/api/ops/mercadopago/argentina-broker"');
+    expect(source).toContain('pathname === "/api/ops/mercadopago/verified-argentina-payment"');
+    expect(source).toContain('if (!isSignedArgentinaBrokerRequest && isBlockedBot(userAgent))');
+  });
+});

@@ -3,8 +3,11 @@ import { getRuntimeEnvValue, primeRuntimeEnv } from '@/lib/runtime-env'
 import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
 import { badRequest, internalError, jsonOk, unauthorized } from '@/lib/api-helpers'
 
+export const prerender = false
+
 const API = 'https://api.mercadopago.com'
 const PATIENT_RECONCILIATION_URL = 'https://paciente.autamedica.com/api/ops/mercadopago/verified-argentina-payment'
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 function constantTimeEqual(left: string, right: string): boolean {
   if (left.length !== right.length) return false
@@ -89,27 +92,78 @@ export const POST: APIRoute = async ({ request, locals }) => {
       date_approved?: string
       metadata?: Record<string, unknown>
     }
-    const dispatchId = typeof payment.metadata?.dispatch_id === 'string' ? payment.metadata.dispatch_id : ''
-    const referenceMatch = /^pharm:([0-9a-f-]{36})$/i.exec(payment.external_reference ?? '')
     if (
-      payment.metadata?.payment_type !== 'pharmacy_consultation' ||
-      payment.currency_id !== 'ARS' ||
-      !dispatchId ||
-      referenceMatch?.[1] !== dispatchId
+      String(payment.id ?? '') !== paymentId ||
+      payment.currency_id !== 'ARS'
     ) {
       return jsonOk({ received: true, ignored: true })
     }
 
-    const safePayment = {
-      id: String(payment.id),
-      status: payment.status ?? 'pending',
-      status_detail: payment.status_detail ?? null,
-      transaction_amount: payment.transaction_amount ?? 0,
-      transaction_amount_refunded: payment.transaction_amount_refunded ?? 0,
-      currency_id: 'ARS',
-      external_reference: payment.external_reference,
-      date_approved: payment.date_approved ?? null,
-      metadata: { payment_type: 'pharmacy_consultation', dispatch_id: dispatchId },
+    const isWalletTopup =
+      payment.metadata?.type === 'wallet_topup' ||
+      payment.metadata?.payment_type === 'wallet_topup'
+
+    let safePayment: Record<string, unknown> | null = null
+    if (isWalletTopup) {
+      const patientId = typeof payment.metadata?.patient_id === 'string'
+        ? payment.metadata.patient_id.trim()
+        : ''
+      const walletReferenceMatch = /^wallet_topup:([0-9a-f-]{36})$/i.exec(payment.external_reference ?? '')
+      const amountCents = typeof payment.transaction_amount === 'number' && Number.isFinite(payment.transaction_amount)
+        ? Math.round(payment.transaction_amount * 100)
+        : 0
+      const metadataAmountCents = Number(payment.metadata?.amount_cents)
+      if (
+        !UUID.test(patientId) ||
+        walletReferenceMatch?.[1]?.toLowerCase() !== patientId.toLowerCase() ||
+        !Number.isSafeInteger(amountCents) ||
+        amountCents <= 0 ||
+        !Number.isSafeInteger(metadataAmountCents) ||
+        metadataAmountCents !== amountCents
+      ) {
+        return jsonOk({ received: true, ignored: true })
+      }
+
+      safePayment = {
+        id: String(payment.id),
+        status: payment.status ?? 'pending',
+        status_detail: payment.status_detail ?? null,
+        transaction_amount: payment.transaction_amount ?? 0,
+        transaction_amount_refunded: payment.transaction_amount_refunded ?? 0,
+        currency_id: 'ARS',
+        external_reference: 'wallet_topup:' + patientId,
+        date_approved: payment.date_approved ?? null,
+        metadata: {
+          type: 'wallet_topup',
+          payment_type: 'wallet_topup',
+          patient_id: patientId,
+          amount_cents: amountCents,
+          currency: 'ARS',
+          country_code: 'AR',
+        },
+      }
+    } else {
+      const dispatchId = typeof payment.metadata?.dispatch_id === 'string' ? payment.metadata.dispatch_id : ''
+      const referenceMatch = /^pharm:([0-9a-f-]{36})$/i.exec(payment.external_reference ?? '')
+      if (
+        payment.metadata?.payment_type !== 'pharmacy_consultation' ||
+        !dispatchId ||
+        referenceMatch?.[1] !== dispatchId
+      ) {
+        return jsonOk({ received: true, ignored: true })
+      }
+
+      safePayment = {
+        id: String(payment.id),
+        status: payment.status ?? 'pending',
+        status_detail: payment.status_detail ?? null,
+        transaction_amount: payment.transaction_amount ?? 0,
+        transaction_amount_refunded: payment.transaction_amount_refunded ?? 0,
+        currency_id: 'ARS',
+        external_reference: payment.external_reference,
+        date_approved: payment.date_approved ?? null,
+        metadata: { payment_type: 'pharmacy_consultation', dispatch_id: dispatchId },
+      }
     }
     const forwardBody = JSON.stringify({ payment: safePayment })
     const pathname = '/api/ops/mercadopago/verified-argentina-payment'

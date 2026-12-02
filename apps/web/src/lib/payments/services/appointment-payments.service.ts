@@ -12,7 +12,19 @@ import {
   calculatePlatformFeeAmount,
 } from '@/lib/payments/constants'
 import { centsToMajorUnit, majorUnitToCents } from '@/lib/payments/money'
-import { getMercadoPagoMarketToken, type BillingCurrency } from '@/lib/payments/billing-currency'
+import {
+  ARGENTINA_MERCADOPAGO_BROKER_BASE_URL,
+  ARGENTINA_MERCADOPAGO_BROKER_PATH,
+  getBrazilWebMercadoPagoToken,
+  normalizeWalletTopupReturnOrigin,
+  resolveWalletTopupBoundary,
+  type BillingCurrency,
+} from '@/lib/payments/billing-currency'
+import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
+import {
+  reconcileWalletTopupPayment,
+  type VerifiedWalletTopupProviderPayment,
+} from '@/lib/payments/wallet-topup-reconciliation'
 import { careEpisodesService } from '@/lib/clinical-safety/services/care-episodes.service'
 import { getOperationalPaymentSwitches } from '@/lib/payments/operational-switches'
 
@@ -86,22 +98,34 @@ function getMercadoPagoToken(): string {
   return token
 }
 
-function getWebhookSecret(): string {
-  return getRuntimeEnvValue('MERCADOPAGO_WEBHOOK_SECRET') ?? import.meta.env?.MERCADOPAGO_WEBHOOK_SECRET ?? ''
+function readRuntimeString(
+  name: string,
+  runtimeEnv?: Record<string, unknown>,
+): string | undefined {
+  const fromRuntime = runtimeEnv?.[name]
+  if (typeof fromRuntime === 'string' && fromRuntime.trim()) {
+    return fromRuntime
+  }
+  return getRuntimeEnvValue(name)
+    ?? (import.meta.env as Record<string, string | undefined> | undefined)?.[name]
 }
 
-function getAppUrl(): string {
-  const appUrl = getRuntimeEnvValue('PUBLIC_APP_URL') ?? import.meta.env?.PUBLIC_APP_URL
+function getWebhookSecret(runtimeEnv?: Record<string, unknown>): string {
+  return readRuntimeString('MERCADOPAGO_WEBHOOK_SECRET', runtimeEnv) ?? ''
+}
+
+function getAppUrl(runtimeEnv?: Record<string, unknown>): string {
+  const appUrl = readRuntimeString('PUBLIC_APP_URL', runtimeEnv)
   if (!appUrl) throw new Error('payment_app_url_missing')
   return appUrl.replace(/\/+$/, '')
 }
 
-function assertWebhookRuntimeConfigured(): void {
-  if (!getWebhookSecret()) {
+function assertWebhookRuntimeConfigured(runtimeEnv?: Record<string, unknown>): void {
+  if (!getWebhookSecret(runtimeEnv)) {
     throw new Error('payment_webhook_secret_missing')
   }
 
-  getAppUrl()
+  getAppUrl(runtimeEnv)
 }
 
 async function mpFetch<T>(
@@ -626,40 +650,27 @@ export const appointmentPaymentsService = {
       }
     }
 
-    const isWalletTopup = payment.metadata?.type === 'wallet_topup'
+    const isWalletTopup =
+      payment.metadata?.type === 'wallet_topup' ||
+      payment.metadata?.payment_type === 'wallet_topup'
     if (isWalletTopup) {
-      const patientId = payment.metadata?.patient_id
-      const amountCents = majorUnitToCents(payment.transaction_amount)
-      const status = resolveAppointmentPaymentStatus(payment)
-
-      if (status === 'approved' && patientId && amountCents > 0) {
-        const reason = `Carga de Saldo vía Mercado Pago (Pago ID: ${payment.id})`
-        const idempotencyKey = `wallet_topup:${payment.id}`
-
-        const { error } = await supabase.rpc('grant_patient_wallet_credit' as never, {
-          p_patient_id: patientId,
-          p_amount_cents: amountCents,
-          p_reason: reason,
-          p_idempotency_key: idempotencyKey,
-        } as never)
-
-        if (error) {
-          logger.error('[appointment-payments] Webhook wallet topup failed to grant credit', {
-            paymentId: payment.id,
-            patientId,
-            amountCents,
-            error,
-          })
-          throw error
-        }
-
-        logger.info('[appointment-payments] Webhook wallet topup credited successfully', {
-          paymentId: payment.id,
-          patientId,
-          amountCents,
-        })
+      // Web/Patients webhook owns Brazil (MLB / BRL) exclusively.
+      // Argentine (MLA / ARS) wallet topups arrive via empresa.autamedica.com/api/ops/mercadopago/argentina-webhook.
+      const reconciliation = await reconcileWalletTopupPayment(
+        supabase as unknown as SupabaseClient,
+        payment,
+        {
+          expectedCurrency: 'BRL',
+          requireExternalReference: false,
+          requireMetadataAmount: false,
+          allowLegacyPixReference: true,
+        },
+      )
+      return {
+        handled: reconciliation.handled,
+        ignored: !reconciliation.handled,
+        reason: reconciliation.reason,
       }
-      return { handled: true }
     }
 
     const isSubscription =
@@ -903,56 +914,108 @@ export const appointmentPaymentsService = {
     patientEmail: string,
     currency: BillingCurrency,
     runtimeEnv?: Record<string, unknown>,
+    options?: { returnBaseUrl?: string },
   ): Promise<{
     preferenceId: string
     checkoutUrl: string
   }> {
-    assertWebhookRuntimeConfigured()
+    const boundary = resolveWalletTopupBoundary(currency)
 
-    const token = getMercadoPagoMarketToken(
-      currency,
-      (name) =>
-        (runtimeEnv?.[name] as string | undefined)
-        ?? getRuntimeEnvValue(name)
-        ?? (import.meta.env as Record<string, string | undefined> | undefined)?.[name],
-    )
-    if (!token) {
-      throw new Error(currency === 'BRL' ? 'mercadopago_br_token_missing' : 'mercadopago_ar_token_missing')
+    // Argentina (ARS / MLA) is owned exclusively by autamedica-companies (empresa.autamedica.com).
+    // Never read MERCADOPAGO_ACCESS_TOKEN or MERCADOPAGO_ACCESS_TOKEN_AR in the Web/Patient runtime.
+    if (boundary === 'argentina_company_broker_mla') {
+      const brokerBody = JSON.stringify({
+        action: 'create_wallet_topup_preference',
+        patientId,
+        amountMinor: amountCents,
+        payerEmail: patientEmail,
+        returnBaseUrl: normalizeWalletTopupReturnOrigin(options?.returnBaseUrl),
+      })
+      const brokerHeaders = await createMercadoPagoBrokerHeaders(
+        'POST',
+        ARGENTINA_MERCADOPAGO_BROKER_PATH,
+        brokerBody,
+        runtimeEnv,
+      )
+      const brokerResponse = await fetch(
+        `${ARGENTINA_MERCADOPAGO_BROKER_BASE_URL}${ARGENTINA_MERCADOPAGO_BROKER_PATH}`,
+        {
+          method: 'POST',
+          headers: brokerHeaders,
+          body: brokerBody,
+          signal: AbortSignal.timeout(18000),
+        },
+      )
+      if (!brokerResponse.ok) {
+        logger.error('[appointment-payments] Argentina wallet topup broker unavailable', {
+          status: brokerResponse.status,
+          patientId,
+        })
+        throw new Error('argentina_wallet_topup_broker_unavailable')
+      }
+
+      const brokerResult = await brokerResponse.json() as {
+        success?: boolean
+        data?: { id?: string; init_point?: string; currency?: string }
+      }
+      const preferenceId = brokerResult.data?.id ?? ''
+      const checkoutUrl = brokerResult.data?.init_point ?? ''
+      if (
+        brokerResult.success !== true ||
+        brokerResult.data?.currency !== 'ARS' ||
+        !preferenceId ||
+        !checkoutUrl.startsWith('https://')
+      ) {
+        throw new Error('argentina_wallet_topup_broker_response_invalid')
+      }
+
+      return { preferenceId, checkoutUrl }
     }
 
-    const appUrl = getAppUrl()
+    // Brazil (BRL / MLB) uses exclusively the MLB credential owned by autamedica-web / autamedica-patients.
+    assertWebhookRuntimeConfigured(runtimeEnv)
+
+    const token = getBrazilWebMercadoPagoToken((name) => readRuntimeString(name, runtimeEnv))
+    if (!token) {
+      throw new Error('mercadopago_br_token_missing')
+    }
+
+    const appUrl = getAppUrl(runtimeEnv)
+    const returnOrigin = options?.returnBaseUrl
+      ? normalizeWalletTopupReturnOrigin(options.returnBaseUrl)
+      : appUrl
     const amount = centsToMajorUnit(amountCents)
-    const isBrazil = currency === 'BRL'
     const mpResponse = await mpFetch<MercadoPagoPreferenceResponse>(
       '/checkout/preferences',
       {
         method: 'POST',
         body: JSON.stringify({
           items: [{
-            title: isBrazil ? 'AutaMedica - Adicionar Saldo' : 'AutaMedica - Carga de Saldo',
-            description: isBrazil
-              ? 'Crédito virtual na carteira para consultas médicas na AutaMedica'
-              : 'Carga de credito virtual en billetera para consultas medicas en AutaMedica',
+            title: 'AutaMedica - Adicionar Saldo',
+            description: 'Crédito virtual na carteira para consultas médicas na AutaMedica',
             quantity: 1,
             unit_price: amount,
-            currency_id: currency,
+            currency_id: 'BRL',
           }],
           payer: {
             email: patientEmail,
           },
+          external_reference: `wallet_topup:${patientId}`,
           back_urls: {
-            success: `${appUrl}/patients/appointments?payment=success&type=wallet_topup`,
-            failure: `${appUrl}/patients/appointments?payment=failure&type=wallet_topup`,
-            pending: `${appUrl}/patients/appointments?payment=pending&type=wallet_topup`,
+            success: `${returnOrigin}/patients/appointments?payment=success&type=wallet_topup`,
+            failure: `${returnOrigin}/patients/appointments?payment=failure&type=wallet_topup`,
+            pending: `${returnOrigin}/patients/appointments?payment=pending&type=wallet_topup`,
           },
           auto_return: 'approved',
           statement_descriptor: MERCADOPAGO_STATEMENT_DESCRIPTOR,
           notification_url: `${appUrl}/api/payments/mercadopago/webhook`,
           metadata: {
             type: 'wallet_topup',
+            payment_type: 'wallet_topup',
             patient_id: patientId,
             amount_cents: amountCents,
-            currency,
+            currency: 'BRL',
+            country_code: 'BR',
           },
         }),
       },
@@ -962,6 +1025,58 @@ export const appointmentPaymentsService = {
     return {
       preferenceId: mpResponse.id,
       checkoutUrl: mpResponse.init_point,
+    }
+  },
+
+  async lookupArgentinaWalletTopupPayment(
+    input: {
+      patientId: string
+      paymentId?: string
+    },
+    runtimeEnv?: Record<string, unknown>,
+  ): Promise<{
+    found: boolean
+    payment?: VerifiedWalletTopupProviderPayment
+    payments?: VerifiedWalletTopupProviderPayment[]
+  }> {
+    const brokerBody = JSON.stringify({
+      action: input.paymentId ? 'get_wallet_topup_payment' : 'search_wallet_topup_payment',
+      patientId: input.patientId,
+      ...(input.paymentId ? { paymentId: input.paymentId } : {}),
+    })
+    const brokerHeaders = await createMercadoPagoBrokerHeaders(
+      'POST',
+      ARGENTINA_MERCADOPAGO_BROKER_PATH,
+      brokerBody,
+      runtimeEnv,
+    )
+    const brokerResponse = await fetch(
+      `${ARGENTINA_MERCADOPAGO_BROKER_BASE_URL}${ARGENTINA_MERCADOPAGO_BROKER_PATH}`,
+      {
+        method: 'POST',
+        headers: brokerHeaders,
+        body: brokerBody,
+        signal: AbortSignal.timeout(12000),
+      },
+    )
+    if (!brokerResponse.ok) {
+      throw new Error('argentina_wallet_topup_broker_unavailable')
+    }
+    const brokerResult = await brokerResponse.json() as {
+      success?: boolean
+      data?: {
+        found?: boolean
+        payment?: VerifiedWalletTopupProviderPayment
+        payments?: VerifiedWalletTopupProviderPayment[]
+      }
+    }
+    if (brokerResult.success !== true || typeof brokerResult.data?.found !== 'boolean') {
+      throw new Error('argentina_wallet_topup_broker_response_invalid')
+    }
+    return {
+      found: brokerResult.data.found,
+      ...(brokerResult.data.payment ? { payment: brokerResult.data.payment } : {}),
+      ...(brokerResult.data.payments ? { payments: brokerResult.data.payments } : {}),
     }
   },
 

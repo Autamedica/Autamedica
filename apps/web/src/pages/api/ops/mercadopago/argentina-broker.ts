@@ -1,13 +1,30 @@
 import type { APIRoute } from 'astro'
 import { getRuntimeEnvValue } from '@/lib/runtime-env'
 import { verifyMercadoPagoBrokerRequest } from '@/lib/payments/mercadopago-broker-signature'
+import { normalizeWalletTopupReturnOrigin } from '@/lib/payments/billing-currency'
 import { badRequest, internalError, jsonOk, serviceUnavailable, unauthorized } from '@/lib/api-helpers'
 import { captureSentryException } from '@/lib/observability/sentry'
+
+export const prerender = false
 
 const API = 'https://api.mercadopago.com'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const PAYMENT_ID = /^\d{1,20}$/
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{16,96}$/
+const SIMPLE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+const PHARMACY_ACTIONS = new Set([
+  'create_preference',
+  'get_payment',
+  'search_payment',
+  'refund_payment',
+])
+
+const WALLET_TOPUP_ACTIONS = new Set([
+  'create_wallet_topup_preference',
+  'get_wallet_topup_payment',
+  'search_wallet_topup_payment',
+])
 
 interface MercadoPagoPayment {
   id: number | string
@@ -43,6 +60,46 @@ function safePayment(payment: MercadoPagoPayment, dispatchId: string) {
   }
 }
 
+function safeWalletTopupPayment(payment: MercadoPagoPayment, patientId: string) {
+  const isWalletTopup =
+    payment.metadata?.type === 'wallet_topup' ||
+    payment.metadata?.payment_type === 'wallet_topup'
+  const amountCents = Number.isFinite(payment.transaction_amount)
+    ? Math.round(payment.transaction_amount * 100)
+    : 0
+  const metadataAmountCents = Number(payment.metadata?.amount_cents)
+  if (
+    !PAYMENT_ID.test(String(payment.id)) ||
+    payment.currency_id !== 'ARS' ||
+    payment.external_reference !== 'wallet_topup:' + patientId ||
+    !isWalletTopup ||
+    payment.metadata?.patient_id !== patientId ||
+    !Number.isSafeInteger(amountCents) ||
+    amountCents <= 0 ||
+    !Number.isSafeInteger(metadataAmountCents) ||
+    metadataAmountCents !== amountCents
+  ) return null
+
+  return {
+    id: String(payment.id),
+    status: payment.status,
+    status_detail: payment.status_detail ?? null,
+    transaction_amount: payment.transaction_amount,
+    transaction_amount_refunded: payment.transaction_amount_refunded ?? 0,
+    currency_id: 'ARS',
+    external_reference: 'wallet_topup:' + patientId,
+    date_approved: payment.date_approved ?? null,
+    metadata: {
+      type: 'wallet_topup',
+      payment_type: 'wallet_topup',
+      patient_id: patientId,
+      amount_cents: amountCents,
+      currency: 'ARS',
+      country_code: 'AR',
+    },
+  }
+}
+
 async function providerFetch(path: string, token: string, init?: RequestInit): Promise<Response> {
   return fetch(API + path, {
     ...init,
@@ -73,6 +130,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
   let body: {
     action?: string
     dispatchId?: string
+    patientId?: string
+    payerEmail?: string
+    returnBaseUrl?: string
     amountMinor?: number
     paymentId?: string
     idempotencyKey?: string
@@ -83,8 +143,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return badRequest('invalid_json')
   }
 
+  const action = typeof body.action === 'string' ? body.action : ''
+  const isPharmacyAction = PHARMACY_ACTIONS.has(action)
+  const isWalletTopupAction = WALLET_TOPUP_ACTIONS.has(action)
+  if (!isPharmacyAction && !isWalletTopupAction) {
+    return badRequest('unsupported_argentina_broker_action')
+  }
+
   const dispatchId = typeof body.dispatchId === 'string' ? body.dispatchId : ''
-  if (!UUID.test(dispatchId)) return badRequest('invalid_dispatch_id')
+  const patientId = typeof body.patientId === 'string' ? body.patientId : ''
+  if (isPharmacyAction && !UUID.test(dispatchId)) return badRequest('invalid_dispatch_id')
+  if (isWalletTopupAction && !UUID.test(patientId)) return badRequest('invalid_patient_id')
 
   const token = (locals.runtime?.env?.MERCADOPAGO_ACCESS_TOKEN as string | undefined)
     ?? getRuntimeEnvValue('MERCADOPAGO_ACCESS_TOKEN')
@@ -110,7 +179,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       captureSentryException(error, { surface: 'mercadopago_argentina_broker', layer: 'server', owner: 'argentina_broker', runtimeEnv: locals.runtime?.env, tags: { country: 'AR', failure_stage: 'validate_account_country', account_country: account.country_id ?? 'unknown', account_site: account.site_id ?? 'unknown' } })
       return serviceUnavailable('argentina_mercadopago_token_wrong_account')
     }
-    if (body.action === 'create_preference') {
+    if (action === 'create_preference') {
       failureStage = 'create_preference';
       const amountMinor = Number(body.amountMinor)
       if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
@@ -152,7 +221,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return jsonOk({ id: preference.id, init_point: preference.init_point, currency: 'ARS' })
     }
 
-    if (body.action === 'get_payment') {
+    if (action === 'get_payment') {
       const paymentId = typeof body.paymentId === 'string' ? body.paymentId : ''
       if (!PAYMENT_ID.test(paymentId)) return badRequest('invalid_provider_payment_id')
       const response = await providerFetch('/v1/payments/' + encodeURIComponent(paymentId), token)
@@ -162,7 +231,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return payment ? jsonOk({ found: true, payment }) : jsonOk({ found: false })
     }
 
-    if (body.action === 'search_payment') {
+    if (action === 'search_payment') {
       const query = new URLSearchParams({
         external_reference: 'pharm:' + dispatchId,
         sort: 'date_created',
@@ -179,7 +248,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return selected ? jsonOk({ found: true, payment: selected }) : jsonOk({ found: false })
     }
 
-    if (body.action === 'refund_payment') {
+    if (action === 'refund_payment') {
       failureStage = 'refund_payment'
       const paymentId = typeof body.paymentId === 'string' ? body.paymentId : ''
       const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : ''
@@ -232,6 +301,99 @@ export const POST: APIRoute = async ({ request, locals }) => {
         status_detail: typeof refundPayload.status_detail === 'string' ? refundPayload.status_detail : null,
         amount: typeof refundPayload.amount === 'number' ? refundPayload.amount : null,
       })
+    }
+
+    if (action === 'create_wallet_topup_preference') {
+      failureStage = 'create_wallet_topup_preference'
+      const amountMinor = Number(body.amountMinor)
+      const payerEmail = typeof body.payerEmail === 'string' ? body.payerEmail.trim() : ''
+      if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+        return badRequest('invalid_argentina_payment_amount')
+      }
+      if (!SIMPLE_EMAIL.test(payerEmail)) {
+        return badRequest('invalid_payer_email')
+      }
+
+      const returnOrigin = normalizeWalletTopupReturnOrigin(body.returnBaseUrl)
+      const response = await providerFetch('/checkout/preferences', token, {
+        method: 'POST',
+        body: JSON.stringify({
+          items: [{
+            title: 'AutaMedica - Carga de Saldo',
+            description: 'Carga de credito virtual en billetera para consultas medicas en AutaMedica',
+            quantity: 1,
+            unit_price: amountMinor / 100,
+            currency_id: 'ARS',
+          }],
+          payer: {
+            email: payerEmail,
+          },
+          external_reference: 'wallet_topup:' + patientId,
+          statement_descriptor: 'AUTAMEDICA',
+          notification_url: 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook',
+          back_urls: {
+            success: `${returnOrigin}/patients/appointments?payment=success&type=wallet_topup`,
+            failure: `${returnOrigin}/patients/appointments?payment=failure&type=wallet_topup`,
+            pending: `${returnOrigin}/patients/appointments?payment=pending&type=wallet_topup`,
+          },
+          auto_return: 'approved',
+          metadata: {
+            type: 'wallet_topup',
+            payment_type: 'wallet_topup',
+            patient_id: patientId,
+            amount_cents: amountMinor,
+            currency: 'ARS',
+            country_code: 'AR',
+          },
+        }),
+      })
+      if (!response.ok) {
+        const error = new Error('argentina_mercadopago_checkout_unavailable')
+        captureSentryException(error, {
+          surface: 'mercadopago_argentina_broker',
+          layer: 'server',
+          owner: 'argentina_broker',
+          runtimeEnv: locals.runtime?.env,
+          tags: { country: 'AR', failure_stage: failureStage, provider_http_status: response.status },
+        })
+        return serviceUnavailable('argentina_mercadopago_checkout_unavailable')
+      }
+      const preference = await response.json() as { id?: string; init_point?: string }
+      if (!preference.id || !preference.init_point?.startsWith('https://')) {
+        return serviceUnavailable('argentina_mercadopago_preference_invalid')
+      }
+      return jsonOk({ id: preference.id, init_point: preference.init_point, currency: 'ARS' })
+    }
+
+    if (action === 'get_wallet_topup_payment') {
+      failureStage = 'get_wallet_topup_payment'
+      const paymentId = typeof body.paymentId === 'string' ? body.paymentId : ''
+      if (!PAYMENT_ID.test(paymentId)) return badRequest('invalid_provider_payment_id')
+      const response = await providerFetch('/v1/payments/' + encodeURIComponent(paymentId), token)
+      if (response.status === 404) return jsonOk({ found: false })
+      if (!response.ok) return serviceUnavailable('argentina_mercadopago_payment_lookup_unavailable')
+      const payment = safeWalletTopupPayment(await response.json() as MercadoPagoPayment, patientId)
+      return payment ? jsonOk({ found: true, payment }) : jsonOk({ found: false })
+    }
+
+    if (action === 'search_wallet_topup_payment') {
+      failureStage = 'search_wallet_topup_payment'
+      const query = new URLSearchParams({
+        external_reference: 'wallet_topup:' + patientId,
+        sort: 'date_created',
+        criteria: 'desc',
+        limit: '10',
+      })
+      const response = await providerFetch('/v1/payments/search?' + query.toString(), token)
+      if (!response.ok) return serviceUnavailable('argentina_mercadopago_search_unavailable')
+      const result = await response.json() as { results?: MercadoPagoPayment[] }
+      const matches = (result.results ?? [])
+        .map((payment) => safeWalletTopupPayment(payment, patientId))
+        .filter((payment): payment is NonNullable<ReturnType<typeof safeWalletTopupPayment>> => payment !== null)
+      const selected = matches.find((payment) => !['rejected', 'cancelled'].includes(payment.status)) ?? matches[0]
+      return selected
+        ? jsonOk({ found: true, payment: selected, payments: matches })
+        : jsonOk({ found: false, payments: [] })
     }
 
     return badRequest('unsupported_argentina_broker_action')
