@@ -31,9 +31,9 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conrelid='public.pharmacy_dispatch_refunds'::regclass
-      AND conname='pharmacy_dispatch_refunds_brazil_only_ck'
+      AND conname='pharmacy_dispatch_refunds_supported_currency_ck'
   ) THEN
-    RAISE EXCEPTION 'D6 refund table must be BRL-only';
+    RAISE EXCEPTION 'D6 refund table must restrict currency to supported AR/BR rails (ARS/BRL)';
   END IF;
 
   IF NOT EXISTS (
@@ -41,10 +41,12 @@ BEGIN
     WHERE tgrelid='public.pharmacy_dispatch_refunds'::regclass
       AND tgname='trg_enforce_br_pharmacy_dispatch_refund' AND NOT tgisinternal
   ) THEN
-    RAISE EXCEPTION 'D6 BR payment and pre-assignment insert guard is missing';
+    RAISE EXCEPTION 'D6 payment and pre-assignment insert guard is missing';
   END IF;
 
-  IF position('v_request.care_country is distinct from ''br''' IN
+  IF position('v_request.care_country = ''br''' IN
+       lower(pg_get_functiondef('public.enforce_br_pharmacy_dispatch_refund()'::regprocedure)))=0
+     OR position('v_request.care_country = ''ar''' IN
        lower(pg_get_functiondef('public.enforce_br_pharmacy_dispatch_refund()'::regprocedure)))=0
      OR position('v_payment.provider_payment_id' IN
        lower(pg_get_functiondef('public.enforce_br_pharmacy_dispatch_refund()'::regprocedure)))=0
@@ -52,7 +54,7 @@ BEGIN
        lower(pg_get_functiondef('public.enforce_br_pharmacy_dispatch_refund()'::regprocedure)))=0
      OR position('v_request.call_id' IN
        lower(pg_get_functiondef('public.enforce_br_pharmacy_dispatch_refund()'::regprocedure)))=0 THEN
-    RAISE EXCEPTION 'D6 DB guard must bind refund to verified BR payment and pre-assignment request';
+    RAISE EXCEPTION 'D6 DB guard must bind refund to verified AR/BR country-currency payment and pre-assignment request';
   END IF;
 
   IF NOT EXISTS (
@@ -87,9 +89,9 @@ BEGIN
     RAISE EXCEPTION 'Paid cancellation must enqueue the administrative refund review';
   END IF;
 
-  IF position('new.care_country is distinct from ''br''' IN v_cancel_guard)=0
-     OR position('r.care_country = ''br''' IN v_late_guard)=0 THEN
-    RAISE EXCEPTION 'D6 refund approval triggers must enqueue only BR/MLB requests';
+  IF position('new.care_country not in (''br'', ''ar'')' IN v_cancel_guard)=0
+     OR position('r.care_country in (''br'', ''ar'')' IN v_late_guard)=0 THEN
+    RAISE EXCEPTION 'D6 refund approval triggers must enqueue supported BR/MLB and AR/MLA requests only';
   END IF;
 
   IF position('old.status' IN v_cancel_guard)=0

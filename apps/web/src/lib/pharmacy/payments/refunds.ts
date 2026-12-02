@@ -1,9 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getRuntimeEnvValue } from '@/lib/runtime-env'
+import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
 import {
   reconcilePharmacyProviderPayment,
   type VerifiedPharmacyProviderPayment,
 } from '@/lib/pharmacy/payments/referral-finance'
+
+const ARGENTINA_BROKER_BASE_URL = 'https://empresa.autamedica.com'
+const ARGENTINA_BROKER_PATH = '/api/ops/mercadopago/argentina-broker'
 
 type RefundEnvironment = Record<string, unknown> | undefined
 
@@ -48,9 +52,10 @@ function isProviderPayment(value: unknown): value is VerifiedPharmacyProviderPay
     && typeof p.external_reference === 'string'
 }
 
-export function assertPharmacyDispatchRefundCountrySupported(careCountry: string): asserts careCountry is 'BR' {
-  if (careCountry === 'AR') throw new Error('pharmacy_refund_argentina_requires_separate_authorization')
-  if (careCountry !== 'BR') throw new Error('pharmacy_refund_country_unsupported')
+export function assertPharmacyDispatchRefundCountrySupported(careCountry: string): asserts careCountry is 'BR' | 'AR' {
+  if (careCountry !== 'BR' && careCountry !== 'AR') {
+    throw new Error('pharmacy_refund_country_unsupported')
+  }
 }
 
 export function isPharmacyDispatchRefundEligible(request: {
@@ -65,15 +70,21 @@ export function isPharmacyDispatchRefundEligible(request: {
     && request.call_started_at === null
 }
 
+function expectedCurrencyForCountry(careCountry: string): 'BRL' | 'ARS' {
+  if (careCountry === 'BR') return 'BRL'
+  if (careCountry === 'AR') return 'ARS'
+  throw new Error('pharmacy_refund_country_unsupported')
+}
+
 function validateProviderPayment(
   payment: VerifiedPharmacyProviderPayment,
   local: RefundPaymentRow,
   request: RefundRequestRow,
 ): void {
+  const expectedCurrency = expectedCurrencyForCountry(request.care_country)
   if (String(payment.id) !== local.provider_payment_id
       || payment.currency_id !== local.currency
-      || request.care_country !== 'BR'
-      || payment.currency_id !== 'BRL'
+      || payment.currency_id !== expectedCurrency
       || Math.round(payment.transaction_amount * 100) !== local.amount_minor
       || payment.external_reference !== 'pharm:' + request.id
       || payment.metadata?.payment_type !== 'pharmacy_consultation'
@@ -84,9 +95,40 @@ function validateProviderPayment(
 
 async function getVerifiedPayment(
   local: RefundPaymentRow,
+  dispatch: RefundRequestRow,
   env: RefundEnvironment,
 ): Promise<VerifiedPharmacyProviderPayment> {
-  if (local.currency !== 'BRL') throw new Error('pharmacy_refund_currency_unsupported')
+  const expectedCurrency = expectedCurrencyForCountry(dispatch.care_country)
+  if (local.currency !== expectedCurrency) throw new Error('pharmacy_refund_currency_unsupported')
+
+  if (dispatch.care_country === 'AR') {
+    const brokerBody = JSON.stringify({
+      action: 'get_payment',
+      dispatchId: dispatch.id,
+      paymentId: local.provider_payment_id,
+    })
+    const brokerHeaders = await createMercadoPagoBrokerHeaders(
+      'POST', ARGENTINA_BROKER_PATH, brokerBody, env,
+    )
+    const brokerResponse = await fetch(ARGENTINA_BROKER_BASE_URL + ARGENTINA_BROKER_PATH, {
+      method: 'POST',
+      headers: brokerHeaders,
+      body: brokerBody,
+      signal: AbortSignal.timeout(12000),
+    })
+    if (!brokerResponse.ok) throw new Error('argentina_mercadopago_payment_lookup_unavailable')
+    const payload = await brokerResponse.json().catch(() => null) as {
+      data?: { found?: boolean; payment?: unknown }
+      found?: boolean
+      payment?: unknown
+    } | null
+    const body = payload?.data ?? payload
+    if (!body?.found || !isProviderPayment(body.payment)) {
+      throw new Error('pharmacy_refund_provider_payment_invalid')
+    }
+    return body.payment
+  }
+
   const token = getAccessToken(env)
   if (!token) throw new Error('mercadopago_access_not_configured')
   const accountResponse = await fetch('https://api.mercadopago.com/users/me', {
@@ -110,11 +152,40 @@ async function getVerifiedPayment(
 
 async function requestProviderRefund(
   local: RefundPaymentRow,
+  dispatch: RefundRequestRow,
   amountMinor: number,
   idempotencyKey: string,
   env: RefundEnvironment,
 ): Promise<ProviderRefundResult> {
-  if (local.currency !== 'BRL') throw new Error('pharmacy_refund_currency_unsupported')
+  const expectedCurrency = expectedCurrencyForCountry(dispatch.care_country)
+  if (local.currency !== expectedCurrency) throw new Error('pharmacy_refund_currency_unsupported')
+
+  if (dispatch.care_country === 'AR') {
+    const brokerBody = JSON.stringify({
+      action: 'refund_payment',
+      dispatchId: dispatch.id,
+      paymentId: local.provider_payment_id,
+      amountMinor,
+      idempotencyKey,
+    })
+    const brokerHeaders = await createMercadoPagoBrokerHeaders(
+      'POST', ARGENTINA_BROKER_PATH, brokerBody, env,
+    )
+    const brokerResponse = await fetch(ARGENTINA_BROKER_BASE_URL + ARGENTINA_BROKER_PATH, {
+      method: 'POST',
+      headers: brokerHeaders,
+      body: brokerBody,
+      signal: AbortSignal.timeout(20000),
+    })
+    const payload = await brokerResponse.json().catch(() => ({})) as {
+      data?: ProviderRefundResult
+    } & ProviderRefundResult
+    if (!brokerResponse.ok) {
+      throw new Error('argentina_mercadopago_refund_failed_' + brokerResponse.status)
+    }
+    return payload.data ?? payload
+  }
+
   const token = getAccessToken(env)
   if (!token) throw new Error('mercadopago_access_not_configured')
   const response = await fetch(
@@ -189,7 +260,7 @@ export async function refundPharmacyDispatchPayment(
     .maybeSingle()
   if (existingError) throw existingError
 
-  const providerPayment = await getVerifiedPayment(local, env)
+  const providerPayment = await getVerifiedPayment(local, dispatch, env)
   validateProviderPayment(providerPayment, local, dispatch)
   const initialReconciliation = await reconcilePharmacyProviderPayment(admin, providerPayment)
   if (!initialReconciliation.handled) {
@@ -325,7 +396,7 @@ export async function refundPharmacyDispatchPayment(
   }
 
   const providerResult = await requestProviderRefund(
-    local, operation.amount_minor, attempt.idempotency_key, env,
+    local, dispatch, operation.amount_minor, attempt.idempotency_key, env,
   )
   const providerRefundId = providerResult.id == null ? null : String(providerResult.id)
   const providerStatus = String(providerResult.status ?? '').toLowerCase()
@@ -368,7 +439,7 @@ export async function refundPharmacyDispatchPayment(
 
   // A successful refund POST is only an accepted operation. The local payment
   // and parent refund become fully refunded only after PSP readback proves it.
-  const verifiedAfterRefund = await getVerifiedPayment(local, env)
+  const verifiedAfterRefund = await getVerifiedPayment(local, dispatch, env)
   validateProviderPayment(verifiedAfterRefund, local, dispatch)
   if (verifiedAfterRefund.status === 'charged_back') {
     const reconciliation = await reconcilePharmacyProviderPayment(admin, verifiedAfterRefund)

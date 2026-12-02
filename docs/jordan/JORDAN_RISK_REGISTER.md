@@ -81,3 +81,16 @@ La tabla anterior conserva la evidencia histórica del corte 2026-11-28. Esta ac
 ### Decisión vigente
 
 **Lanzamiento comercial = NO-GO.** No se deben cambiar switches para simular una habilitación. No aplicar migraciones remotas, emitir cobros/refunds ni crear liquidaciones hasta tener autorización y evidencia E2E/financiera por país. No modificar Farmalink/CUIR, Memed/ICP-Brasil, firmas ni Android/versionCode durante esta absorción.
+
+---
+
+## Actualización de estado — 2026-12-02
+
+- **Migraciones D2–D8 + PR #946 aplicadas selectivamente en Supabase Producción:** `20261119170000` (`46799152391`), `20261128170000` (`46799157779`), `20261128180000` (`46799162364`), `20261128210000` (`46799260450`), `20261129090000` (ya presente en prod), `20261129090500` (`46799417845`), `20261129100000` (`46799522682`), `20261129120000` (`46799618994`), `20261129130000` (`46799167590`) y `20261201090000` (`46799423120`). Edge Functions desplegadas desde `main`: `send-push-notification` (`46799528455`) y `create-call` (`46799623529`).
+- **JR-003 (presencia/heartbeat):** Cerrado en código y en DB producción (`#922`, `#944`, `20261119170000`, `20261128170000`).
+- **JR-004 / JR-019 (QR por acrílico y preflight):** Cerrado en código y en DB producción (`#934`, `#944`, `20261128180000`).
+- **JR-007 (rate limit recuperación anónima):** Cerrado en código y en DB producción (`#937`, `20261129130000`). Pendiente validar IP en borde Cloudflare.
+- **JR-008 / JR-009 (reembolsos AR y BR):** Se corrige el registro histórico (PR #936 fue cerrado y #942 solo implementó BR). Esta actualización extiende soporte idempotente a **AR/MLA** mediante `argentina-broker.ts` (`refund_payment`) y la migración `20261202031500`. Siguen pendientes las pruebas reales en cuentas TEST MLA y MLB.
+- **JR-020 (FCM real + secreto runtime):** PR #945 y #946 integrados y Edge Function desplegada; **permanece abierto el bloqueo operativo** de alinear `PUSH_DISPATCH_SECRET` con `autamedica_push_dispatch_secret` en Vault y verificar recepción real en Android QA.
+- **JR-022 (destino de pago Jordan):** Cerrado a nivel de esquema/RPC/API mediante `commercial_referral_partner_payout_destinations` (`20261202031500`); falta alta verificada de datos reales del socio y extractos reales AR/BR.
+- **JR-001, JR-002, JR-012, JR-023:** Permanecen **ABIERTOS** (`NO-GO` comercial vigente). Runbook de contingencias y cierre formal publicado en `docs/jordan/JORDAN_DAY12_CONTINGENCY_AND_CLOSURE.md`.

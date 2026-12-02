@@ -85,3 +85,11 @@ No se ejecutaron migraciones remotas, pagos, reembolsos, transferencias ni prueb
 **Día 11:** NO-GO. **Día 12:** contingencia y cierre, pendiente.
 
 **GO comercial = NO-GO** hasta superar los gates clínicos y financieros AR/BR.
+
+---
+
+## Actualización consolidada — 2026-12-02
+
+- **Días 1–8 (código + DB/Edge producción):** Todos los PRs D1–D8 (`#921`, `#922`, `#924`, `#934`, `#935`, `#942`, `#938`, `#937`) y follow-ups (`#944`, `#945`, `#946`) están integrados en `main` y desplegados selectivamente en Supabase Producción (runs `46799152391`–`46799623529`). La extensión binacional agrega reembolsos AR/MLA (`argentina-broker.ts` `refund_payment`) y destinos verificados de pago de partners (`commercial_referral_partner_payout_destinations`) mediante `20261202031500`.
+- **Día 12:** Runbook de contingencias, rollback y matriz de cierre publicados en `docs/jordan/JORDAN_DAY12_CONTINGENCY_AND_CLOSURE.md`.
+- **Gate comercial (Día 11):** Continúa en **`NO-GO`** hasta alinear `PUSH_DISPATCH_SECRET` con Vault, registrar el destino real de Jordan, completar E2E reales AR/BR (Web + Android físico `v1.2.47`) y conciliar extractos reales por país.
