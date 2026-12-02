@@ -46,10 +46,10 @@ describe('doctorProfileService.createOrUpdate', () => {
         user_id: 'user-ar',
         license_number: '123456',
         license_type: 'MN',
-        care_country: 'AR',
         active: false,
       }),
     )
+    expect(vi.mocked(doctorProfileRepo.upsertDoctor).mock.calls[0]?.[1]).not.toHaveProperty('care_country')
     expect(doctorProfileRepo.ensurePendingLicense).toHaveBeenCalledWith(fakeAdmin, {
       doctorId: 'doc-1',
       licenseNumber: '123456',
@@ -75,10 +75,10 @@ describe('doctorProfileService.createOrUpdate', () => {
         user_id: 'user-br',
         license_number: '654321',
         license_type: 'CRM',
-        care_country: 'BR',
         active: false,
       }),
     )
+    expect(vi.mocked(doctorProfileRepo.upsertDoctor).mock.calls[0]?.[1]).not.toHaveProperty('care_country')
     expect(doctorProfileRepo.ensurePendingLicense).toHaveBeenCalledWith(fakeAdmin, {
       doctorId: 'doc-1',
       licenseNumber: '654321',
