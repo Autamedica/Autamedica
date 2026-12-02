@@ -131,7 +131,6 @@ export const doctorProfileService = {
       active: isActive,
     }
 
-    setIfDefined(doctorData, 'care_country', resolvedCareCountry)
     setIfDefined(doctorData, 'subspecialty', input.subspecialty)
     setIfDefined(doctorData, 'years_experience', input.yearsExperience)
     setIfDefined(doctorData, 'education', input.education)
