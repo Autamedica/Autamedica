@@ -89,9 +89,9 @@ class ProfileRepositoryImpl @Inject constructor(
             }
             .decodeList<PatientCareCountryDto>()
             .firstOrNull()
-            ?: throw IllegalStateException("care_country_or_patient_profile_required")
+            ?: throw IllegalStateException("patient_profile_missing")
         val activePatientId = activePatient.id
-            ?: throw IllegalStateException("care_country_or_patient_profile_required")
+            ?: throw IllegalStateException("patient_profile_missing")
 
         val existingCountry = activePatient.careCountry
         if (existingCountry != null) {
@@ -282,6 +282,7 @@ private data class PatientCareCountryDto(
 @Serializable
 private data class PatientProfileDto(
     val dni: String? = null,
+    val cpf: String? = null,
     @SerialName("birth_date") val birthDate: String? = null,
     val gender: String? = null,
     @SerialName("blood_type") val bloodType: String? = null,
@@ -295,6 +296,7 @@ private data class PatientProfileDto(
 ) {
     fun toDomain() = PatientProfileSnapshot(
         dni = dni,
+        cpf = cpf,
         birthDate = birthDate,
         gender = gender,
         bloodType = bloodType,

@@ -718,4 +718,75 @@ class PharmacyDispatchRepositoryImplTest {
         assertThat(sentBody).doesNotContain("accessToken")
     }
 
+    @Test
+    fun `authenticated dispatch distinguishes missing patient profile from unset care_country and country mismatch`() = runTest {
+        val patientUserId = "66666666-6666-4666-8666-666666666666"
+        val email = "paciente.ar@example.invalid"
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody(
+                    """{"id":"$patientUserId","aud":"authenticated","role":"authenticated","email":"$email","email_confirmed_at":"2026-01-01T00:00:00Z","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z","app_metadata":{"provider":"email","providers":["email"]},"user_metadata":{},"identities":[]}""",
+                ),
+        )
+        supabaseClient.auth.importAuthToken(
+            accessToken = syntheticAuthenticatedJwt(patientUserId),
+            retrieveUser = true,
+            autoRefresh = false,
+        )
+        mockWebServer.takeRequest(2, TimeUnit.SECONDS)
+        fakeAuthRepository.currentUser = User(id = patientUserId, email = email, role = UserRole.PATIENT)
+
+        // 1) No active patient row -> patient_profile_missing
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody("""[]"""),
+        )
+        val missingProfile = repository.createPatientDispatchRequest(
+            patientDni = "35123456",
+            patientPhone = "+5491155551234",
+            patientName = "Reina Test",
+            tierRequested = "general",
+            symptomSummary = "Renovación de receta",
+            patientCpf = null,
+            careCountry = "AR",
+        )
+        assertThat(missingProfile.exceptionOrNull()?.message).isEqualTo("patient_profile_missing")
+
+        // 2) Active patient row with care_country=null -> care_country_required
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody("""[{"care_country":null}]"""),
+        )
+        val missingCountry = repository.createPatientDispatchRequest(
+            patientDni = "35123456",
+            patientPhone = "+5491155551234",
+            patientName = "Reina Test",
+            tierRequested = "general",
+            symptomSummary = "Renovación de receta",
+            patientCpf = null,
+            careCountry = "AR",
+        )
+        assertThat(missingCountry.exceptionOrNull()?.message).isEqualTo("care_country_required")
+
+        // 3) Active patient row with BR requesting AR -> care_country_dispatch_mismatch
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody("""[{"care_country":"BR"}]"""),
+        )
+        val countryMismatch = repository.createPatientDispatchRequest(
+            patientDni = "35123456",
+            patientPhone = "+5491155551234",
+            patientName = "Reina Test",
+            tierRequested = "general",
+            symptomSummary = "Renovación de receta",
+            patientCpf = null,
+            careCountry = "AR",
+        )
+        assertThat(countryMismatch.exceptionOrNull()?.message).isEqualTo("care_country_dispatch_mismatch")
+    }
+
 }

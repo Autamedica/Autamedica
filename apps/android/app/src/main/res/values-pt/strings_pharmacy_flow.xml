@@ -87,4 +87,6 @@
     <string name="pharmacy_flow_new_consultation">Nova consulta</string>
     <string name="pharmacy_flow_error_no_doctors">Nenhum médico disponível no momento. Tente novamente em alguns minutos.</string>
     <string name="pharmacy_flow_error_patient_role">Entre com uma conta de paciente para solicitar uma consulta.</string>
+    <string name="pharmacy_flow_error_country_required">Selecione e confirme seu país de atendimento (Argentina ou Brasil) para continuar.</string>
+    <string name="pharmacy_flow_error_server_permission">O serviço de plantão encontrou um erro interno de permissões. Seus dados estão corretos; tente novamente em alguns minutos ou contate o suporte.</string>
 </resources>

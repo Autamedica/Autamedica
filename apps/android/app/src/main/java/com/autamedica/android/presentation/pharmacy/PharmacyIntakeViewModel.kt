@@ -226,7 +226,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                             isPersistingCareCountry = false,
                             careCountryPersisted = false,
                             pendingSubmitAfterCountryPersistence = false,
-                            error = "pharmacy_flow_error_country_persist",
+                            error = classifyCareCountryPersistenceFailure(error),
                         )
                     }
                 }
@@ -252,12 +252,22 @@ class PharmacyIntakeViewModel @Inject constructor(
                     }
                     val phone = profile?.phone?.takeIf { it.isNotBlank() }
                         ?: currentUser.phone.orEmpty()
-                    val dni = snapshot?.dni.orEmpty()
-                    val persistedCareCountry = profileRepository.getCareCountry().getOrThrow()
+                    val careCountryResult = profileRepository.getCareCountry()
+                    val persistedCareCountry = careCountryResult
+                        .onFailure {
+                            SecureLog.warn("[PharmacyIntakeVM] Active patient care_country query failed; falling back to snapshot")
+                        }
+                        .getOrNull()
                         ?.takeIf { it == "AR" || it == "BR" }
+                        ?: snapshot?.careCountry?.takeIf { it == "AR" || it == "BR" }
                     val resolvedCareCountry = persistedCareCountry
                         ?: careCountryParam.takeIf(String::isNotBlank)
                         ?: if (referralCodeParam == "JORDAN") "BR" else null
+                    val initialDocument = if (resolvedCareCountry == "BR") {
+                        snapshot?.cpf?.takeIf { it.isNotBlank() } ?: snapshot?.dni.orEmpty()
+                    } else {
+                        snapshot?.dni.orEmpty()
+                    }
 
                     _uiState.update { state ->
                         val currentName = state.patientName
@@ -270,7 +280,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                             isAuthenticated = true,
                             patientName = resolvedPatientName,
                             patientPhone = if (state.patientPhone.isBlank()) phone else state.patientPhone,
-                            patientDni = if (state.patientDni.isBlank()) dni else state.patientDni,
+                            patientDni = if (state.patientDni.isBlank()) initialDocument else state.patientDni,
                             // A patient's saved clinical jurisdiction wins over the QR market.
                             // The QR market is the guest fallback; Jordan's legacy QR defaults to BR.
                             careCountry = persistedCareCountry ?: resolvedCareCountry ?: state.careCountry,
@@ -427,6 +437,7 @@ class PharmacyIntakeViewModel @Inject constructor(
             return
         }
         if (state.isAuthenticated && state.careCountry in setOf("AR", "BR") && !state.careCountryPersisted) {
+            _uiState.update { it.copy(pendingSubmitAfterCountryPersistence = true) }
             persistSelectedCareCountry(requireNotNull(state.careCountry))
             return
         }
@@ -833,9 +844,36 @@ class PharmacyIntakeViewModel @Inject constructor(
     }
 }
 
+internal fun classifyCareCountryPersistenceFailure(error: Throwable): String {
+    val message = error.message.orEmpty().lowercase(java.util.Locale.ROOT)
+    return when {
+        "patient_profile_missing" in message ||
+            "care_country_or_patient_profile_required" in message ->
+            "pharmacy_flow_error_patient_profile"
+        "care_country_dispatch_mismatch" in message ||
+            "care_country_already_selected" in message ->
+            "pharmacy_flow_error_country_mismatch"
+        "invalid_mobile_session" in message ||
+            "http 401" in message ||
+            "jwt expired" in message ->
+            "pharmacy_flow_error_session"
+        "pharmacy_dispatch_pricing_configs" in message ||
+            "permission denied for table" in message ||
+            "permission denied for relation" in message ->
+            "pharmacy_flow_error_server_permission"
+        else -> "pharmacy_flow_error_country_persist"
+    }
+}
+
 /**
  * Only public, allowlisted failure categories reach the UI. Never show
  * PostgREST exception details: they can include patient documents or symptoms.
+ *
+ * Explicitly separates:
+ * - Identity / session authentication failures
+ * - Missing patient profile vs missing care_country vs country mismatch
+ * - Internal SQL table/trigger permission defects (e.g. SQLSTATE 42501 on pricing table)
+ * - Row-level authorization denials
  */
 internal fun classifyIntakeCreationFailure(error: Throwable): String {
     val message = error.message.orEmpty().lowercase(java.util.Locale.ROOT)
@@ -848,16 +886,25 @@ internal fun classifyIntakeCreationFailure(error: Throwable): String {
             "pharmacy_flow_error_no_doctors"
         "dispatch_patient_role_required" in message ->
             "pharmacy_flow_error_patient_role"
-        "care_country_or_patient_profile_required" in message ->
+        "patient_profile_missing" in message ||
+            "care_country_or_patient_profile_required" in message ->
             "Necesitás completar tu perfil de paciente para solicitar una consulta."
+        "care_country_required" in message ||
+            "pharmacy_dispatch_country_required" in message ->
+            "pharmacy_flow_error_country_required"
         "care_country_dispatch_mismatch" in message ||
             "care_country_required_or_mismatched" in message ||
-            "patient_inactive_or_country_mismatch" in message ->
+            "patient_inactive_or_country_mismatch" in message ||
+            "care_country_already_selected" in message ->
             "El país de la consulta no coincide con tu perfil de paciente."
         "invalid_mobile_session" in message || "dispatch_request_identity_denied" in message ||
             "mobile_session_conflicts_with_cookie_session" in message ||
             "http 401" in message || "jwt expired" in message ->
             "No pudimos validar tu sesión. Iniciá sesión nuevamente."
+        "pharmacy_dispatch_pricing_configs" in message ||
+            "permission denied for table" in message ||
+            "permission denied for relation" in message ->
+            "pharmacy_flow_error_server_permission"
         "pharmacy_express_payments_disabled" in message ||
             "global_pix_mp_payments_disabled" in message ||
             "jordan_checkout_not_ready" in message ||

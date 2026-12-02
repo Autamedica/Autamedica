@@ -50,6 +50,7 @@ private class FakeProfileRepository(
     var user: User? = null,
     var snapshot: PatientProfileSnapshot? = null,
     var careCountry: String? = null,
+    var getCareCountryResult: Result<String?>? = null,
     var persistCountryResult: Result<String>? = null,
     var operationLog: MutableList<String>? = null,
 ) : ProfileRepository {
@@ -58,7 +59,8 @@ private class FakeProfileRepository(
         user?.let { Result.success(it) } ?: Result.failure(Exception("No profile"))
     override suspend fun getPatientProfileSnapshot(): Result<PatientProfileSnapshot?> =
         Result.success(snapshot)
-    override suspend fun getCareCountry(): Result<String?> = Result.success(careCountry)
+    override suspend fun getCareCountry(): Result<String?> =
+        getCareCountryResult ?: Result.success(careCountry)
     override suspend fun persistCareCountry(country: String): Result<String> {
         persistedCountries += country
         operationLog?.add("persist:$country")
@@ -1287,5 +1289,125 @@ class PharmacyIntakeViewModelTest {
         )
         assertThat(state.requiresDispatchPayment).isTrue()
         assertThat(state.requiresBrazilianPayment).isTrue()
+    }
+
+    @Test
+    fun `intake classifier separates SQL table permission 42501 from identity, profile, and country errors`() {
+        assertThat(
+            classifyIntakeCreationFailure(
+                IllegalStateException("42501 permission denied for table pharmacy_dispatch_pricing_configs"),
+            ),
+        ).isEqualTo("pharmacy_flow_error_server_permission")
+        assertThat(
+            classifyIntakeCreationFailure(IllegalStateException("care_country_required")),
+        ).isEqualTo("pharmacy_flow_error_country_required")
+        assertThat(
+            classifyIntakeCreationFailure(IllegalStateException("patient_profile_missing")),
+        ).contains("perfil de paciente")
+        assertThat(
+            classifyCareCountryPersistenceFailure(IllegalStateException("patient_profile_missing")),
+        ).isEqualTo("pharmacy_flow_error_patient_profile")
+        assertThat(
+            classifyCareCountryPersistenceFailure(IllegalStateException("care_country_already_selected")),
+        ).isEqualTo("pharmacy_flow_error_country_mismatch")
+        assertThat(
+            classifyCareCountryPersistenceFailure(IllegalStateException("invalid_mobile_session")),
+        ).isEqualTo("pharmacy_flow_error_session")
+        assertThat(
+            classifyCareCountryPersistenceFailure(
+                IllegalStateException("permission denied for table pharmacy_dispatch_pricing_configs"),
+            ),
+        ).isEqualTo("pharmacy_flow_error_server_permission")
+    }
+
+    @Test
+    fun `retrying submitRequest after failed country persist automatically submits once country confirms`() = runTest(testDispatcher) {
+        val user = User(
+            id = "patient-retry-country",
+            email = "retry@autamedica.test",
+            firstName = "Reina",
+            lastName = "Mosquera",
+            phone = "+5491122334455",
+            role = UserRole.PATIENT,
+        )
+        authRepo.user = user
+        profileRepo.user = user
+        profileRepo.snapshot = PatientProfileSnapshot(dni = "28999888")
+        profileRepo.persistCountryResult = Result.failure(IllegalStateException("timeout"))
+        pharmacyRepo.createResult = Result.success(
+            PharmacyDispatchRequest(
+                id = "req-retry-ok",
+                patientDni = "28999888",
+                patientPhone = "+5491122334455",
+                patientName = "Reina Mosquera",
+                tierRequested = "general",
+                status = "searching",
+                cloudflareRoomId = "cf-room-retry-ok",
+                createdAt = "2026-12-02T23:00:00Z",
+                careCountry = "AR",
+            ),
+        )
+
+        val vm = PharmacyIntakeViewModel(
+            savedStateHandle = SavedStateHandle(),
+            authRepository = authRepo,
+            profileRepository = profileRepo,
+            pharmacyDispatchRepository = pharmacyRepo,
+        )
+        activeViewModels += vm
+        advanceUntilIdle()
+
+        vm.onPatientNameChanged("Reina Mosquera")
+        vm.onPatientDniChanged("28999888")
+        vm.onPatientPhoneChanged("+5491122334455")
+        vm.onReasonTextChanged("Renovación de Receta")
+        vm.onCountrySelected("AR")
+        testScheduler.runCurrent()
+
+        assertThat(vm.uiState.value.careCountryPersisted).isFalse()
+        assertThat(pharmacyRepo.createCount).isEqualTo(0)
+
+        profileRepo.persistCountryResult = Result.success("AR")
+        vm.submitRequest()
+        testScheduler.runCurrent()
+
+        assertThat(vm.uiState.value.careCountryPersisted).isTrue()
+        assertThat(pharmacyRepo.createCount).isEqualTo(1)
+        assertThat(vm.uiState.value.activeRequestId).isEqualTo("req-retry-ok")
+        vm.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `transient getCareCountry failure preserves authenticated state and prefills Brazilian CPF from snapshot`() = runTest(testDispatcher) {
+        val brUser = User(
+            id = "patient-br-fallback",
+            email = "maria.br@autamedica.test",
+            firstName = "Maria",
+            lastName = "Silva",
+            phone = "+5511999998888",
+            role = UserRole.PATIENT,
+        )
+        authRepo.user = brUser
+        profileRepo.user = brUser
+        profileRepo.snapshot = PatientProfileSnapshot(
+            cpf = "52998224725",
+            careCountry = "BR",
+        )
+        profileRepo.getCareCountryResult = Result.failure(IllegalStateException("network timeout"))
+
+        val vm = PharmacyIntakeViewModel(
+            savedStateHandle = SavedStateHandle(),
+            authRepository = authRepo,
+            profileRepository = profileRepo,
+            pharmacyDispatchRepository = pharmacyRepo,
+        )
+        activeViewModels += vm
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.isAuthenticated).isTrue()
+        assertThat(vm.uiState.value.careCountry).isEqualTo("BR")
+        assertThat(vm.uiState.value.careCountryPersisted).isTrue()
+        assertThat(vm.uiState.value.patientDni).isEqualTo("52998224725")
+        vm.viewModelScope.cancel()
     }
 }
