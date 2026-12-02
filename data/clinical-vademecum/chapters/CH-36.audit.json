@@ -1,0 +1,37 @@
+{
+  "chapter_id": "CH-36",
+  "completed_at": "2026-12-02T16:14:21.681529+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 36 (pp. 1316-1354, Jeffrey I. Weitz): 36 principios activos con monografía completa (actualizando warfarina, dabigatrán y clopidogrel desde stubs a monografías validadas), 12 familias de anticoagulantes/fibrinolíticos/antídotos/antiagregantes, 52 interacciones clínicas y PK (sin duplicar pares de Cap. 42 ni Apéndice II), 20 reglas de contexto paciente (TIH, CrCl, embarazo, Cuadro 36-3, prótesis mecánicas/SAF, ABC apixabán), 10 RAM críticas y 12 alternativas terapéuticas justificadas.",
+  "merge_stats": {
+    "families.json": {
+      "added": 12,
+      "updated": 0,
+      "total_in_table": 40
+    },
+    "active_ingredients.json": {
+      "added": 46,
+      "updated": 3,
+      "total_in_table": 153
+    },
+    "interactions.json": {
+      "added": 52,
+      "updated": 0,
+      "total_in_table": 172
+    },
+    "patient_context_rules.json": {
+      "added": 20,
+      "updated": 0,
+      "total_in_table": 64
+    },
+    "adverse_reactions.json": {
+      "added": 10,
+      "updated": 0,
+      "total_in_table": 30
+    },
+    "therapeutic_alternatives.json": {
+      "added": 12,
+      "updated": 0,
+      "total_in_table": 25
+    }
+  }
+}

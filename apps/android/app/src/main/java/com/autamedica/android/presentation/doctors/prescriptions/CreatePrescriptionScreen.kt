@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Warning
@@ -38,6 +40,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -49,8 +52,13 @@ import com.autamedica.android.domain.model.COMMON_CIE10_DIAGNOSES
 import com.autamedica.android.domain.model.COMMON_MEDICATIONS
 import com.autamedica.android.domain.model.Cie10Item
 import com.autamedica.android.domain.model.ClinicalJurisdictionResolution
+import com.autamedica.android.domain.model.GuardiaDecisionTier
+import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionPatientItem
+import com.autamedica.android.domain.model.RegimenDrugInput
+import com.autamedica.android.domain.model.RegimenEvaluationResult
+import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.model.resolveClinicalJurisdictionState
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
 import com.autamedica.android.presentation.doctors.components.EventualPatientDniSelectorCard
@@ -350,6 +358,16 @@ fun CreatePrescriptionScreen(
                         )
                     }
                 }
+
+                FullTreatmentSafetySection(
+                    uiState = uiState,
+                    onComedicationQueryChange = viewModel::onManualComedicationQueryChanged,
+                    onAddComedication = viewModel::onAddManualComedication,
+                    onRemoveManualComedication = viewModel::onRemoveManualComedication,
+                    onUpdateSafetyContext = viewModel::onUpdatePatientSafetyContext,
+                    onOverrideReasonChange = viewModel::onSafetyOverrideReasonChanged,
+                    onApplyAlternative = null,
+                )
             } else if (isArgentina) {
                 // 3. Medications Multi-Item Section
                 Text(
@@ -364,6 +382,8 @@ fun CreatePrescriptionScreen(
                         itemNumber = index + 1,
                         canDelete = uiState.items.size > 1,
                         itemState = itemState,
+                        vademecumSuggestions = uiState.ingredientSuggestionsByIndex[index].orEmpty(),
+                        onSelectVademecumIngredient = { viewModel.onSelectVademecumIngredient(index, it) },
                         onMedicationNameChange = { viewModel.onMedicationNameChanged(index, it) },
                         onGenericNameChange = { viewModel.onGenericNameChanged(index, it) },
                         onDosageChange = { viewModel.onDosageChanged(index, it) },
@@ -404,7 +424,23 @@ fun CreatePrescriptionScreen(
                     )
                 }
 
-                // 4. Clinical Diagnosis Section (CIE-10)
+                // 4. Full-Treatment Clinical Safety Review (active prescriptions + anamnesis + candidate)
+                FullTreatmentSafetySection(
+                    uiState = uiState,
+                    onComedicationQueryChange = viewModel::onManualComedicationQueryChanged,
+                    onAddComedication = viewModel::onAddManualComedication,
+                    onRemoveManualComedication = viewModel::onRemoveManualComedication,
+                    onUpdateSafetyContext = viewModel::onUpdatePatientSafetyContext,
+                    onOverrideReasonChange = viewModel::onSafetyOverrideReasonChanged,
+                    onApplyAlternative = { altDrugId, altInnEs ->
+                        viewModel.onSelectVademecumIngredient(
+                            0,
+                            VademecumIngredientSuggestion(id = altDrugId, innEs = altInnEs),
+                        )
+                    },
+                )
+
+                // 5. Clinical Diagnosis Section (CIE-10)
                 DiagnosisSelectorSection(
                     currentDiagnosis = uiState.diagnosis,
                     isError = uiState.isDiagnosisValidationError,
@@ -412,7 +448,7 @@ fun CreatePrescriptionScreen(
                     onDiagnosisChange = { diag, code -> viewModel.onDiagnosisChanged(diag, code) }
                 )
 
-                // 5. Notes / Observations
+                // 6. Notes / Observations
                 OutlinedTextField(
                     value = uiState.notes,
                     onValueChange = viewModel::onNotesChanged,
@@ -774,6 +810,8 @@ private fun MedicationItemFormCard(
     itemNumber: Int,
     canDelete: Boolean,
     itemState: PrescriptionItemFormState,
+    vademecumSuggestions: List<VademecumIngredientSuggestion> = emptyList(),
+    onSelectVademecumIngredient: (VademecumIngredientSuggestion) -> Unit = {},
     onMedicationNameChange: (String) -> Unit,
     onGenericNameChange: (String) -> Unit,
     onDosageChange: (String) -> Unit,
@@ -854,7 +892,7 @@ private fun MedicationItemFormCard(
                         val q = itemState.medicationName.lowercase()
                         COMMON_MEDICATIONS.filter { it.lowercase().contains(q) }.take(4)
                     }
-                    if (suggestions.isNotEmpty()) {
+                    if (vademecumSuggestions.isNotEmpty() || suggestions.isNotEmpty()) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = AuSurfaceHover,
@@ -864,6 +902,36 @@ private fun MedicationItemFormCard(
                                 .padding(top = 4.dp)
                         ) {
                             Column {
+                                vademecumSuggestions.take(5).forEach { vSuggestion ->
+                                    TextButton(
+                                        onClick = {
+                                            onSelectVademecumIngredient(vSuggestion)
+                                            medicationSuggestionsExpanded = false
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .minimumInteractiveComponentSize(),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                    ) {
+                                        Column(modifier = Modifier.fillMaxWidth()) {
+                                            Text(
+                                                text = "${vSuggestion.innEs}${if (vSuggestion.dcbPt != null && !vSuggestion.dcbPt.equals(vSuggestion.innEs, true)) " · ${vSuggestion.dcbPt}" else ""}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = PrimaryDark,
+                                            )
+                                            if (vSuggestion.category.isNotBlank()) {
+                                                Text(
+                                                    text = vSuggestion.category,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = AuTextSecondary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                                 suggestions.forEach { suggestion ->
                                     TextButton(
                                         onClick = {
@@ -1149,6 +1217,337 @@ private fun SelectablePresetChip(
             selectedBorderWidth = 1.5.dp,
         ),
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FullTreatmentSafetySection(
+    uiState: DoctorPrescriptionsUiState,
+    onComedicationQueryChange: (String) -> Unit,
+    onAddComedication: (String, String?) -> Unit,
+    onRemoveManualComedication: (Int) -> Unit,
+    onUpdateSafetyContext: ((GuardiaPatientContextInput) -> GuardiaPatientContextInput) -> Unit,
+    onOverrideReasonChange: (String) -> Unit,
+    onApplyAlternative: ((drugId: String, innEs: String) -> Unit)?,
+) {
+    var egfrText by remember(uiState.patientSafetyContext.egfrMlMin) {
+        mutableStateOf(uiState.patientSafetyContext.egfrMlMin?.toInt()?.toString().orEmpty())
+    }
+
+    val eval = uiState.regimenEvaluation
+    val containerColor = when (eval?.overallDecision) {
+        GuardiaDecisionTier.CONTRAINDICATED, GuardiaDecisionTier.MAJOR_ACTION_REQUIRED -> ErrorContainer.copy(alpha = 0.7f)
+        GuardiaDecisionTier.MODERATE_MONITOR -> AuSurfaceHover
+        else -> AuSurface
+    }
+    val borderColor = when (eval?.overallDecision) {
+        GuardiaDecisionTier.CONTRAINDICATED, GuardiaDecisionTier.MAJOR_ACTION_REQUIRED -> AuDangerText.copy(alpha = 0.55f)
+        GuardiaDecisionTier.CLEAR -> AuSuccessText.copy(alpha = 0.45f)
+        else -> AuInputBorder.copy(alpha = 0.4f)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = if (eval?.overallDecision?.isBlockingOrRequiresOverride == true) {
+                        Icons.Default.Warning
+                    } else {
+                        Icons.Outlined.HealthAndSafety
+                    },
+                    contentDescription = null,
+                    tint = if (eval?.overallDecision?.isBlockingOrRequiresOverride == true) AuDangerText else PrimaryDark,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = stringResource(R.string.doctor_create_rx_safety_panel_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = AuTextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                if (uiState.isEvaluatingRegimen || uiState.isLoadingTreatmentContext) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = PrimaryDark)
+                }
+            }
+
+            // 1. Concomitant active medications (from previous prescriptions + anamnesis + manual additions)
+            Text(
+                text = stringResource(R.string.doctor_create_rx_safety_comed_label),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = AuTextSecondary,
+            )
+
+            if (uiState.allComedications.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    uiState.baselineComedications.forEach { med ->
+                        InputChip(
+                            selected = true,
+                            onClick = {},
+                            label = {
+                                Text(
+                                    text = "${med.rawName}${med.dosage?.let { " $it" }.orEmpty()}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                        )
+                    }
+                    uiState.manualComedications.forEachIndexed { idx, med ->
+                        InputChip(
+                            selected = true,
+                            onClick = { onRemoveManualComedication(idx) },
+                            trailingIcon = {
+                                Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(14.dp))
+                            },
+                            label = {
+                                Text(
+                                    text = med.rawName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = uiState.manualComedicationInput,
+                    onValueChange = onComedicationQueryChange,
+                    placeholder = { Text(stringResource(R.string.doctor_create_rx_safety_comed_placeholder)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp),
+                )
+                FilledTonalButton(
+                    onClick = { onAddComedication(uiState.manualComedicationInput, null) },
+                    enabled = uiState.manualComedicationInput.trim().length >= 2,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Text(stringResource(R.string.doctor_create_rx_safety_add_comed))
+                }
+            }
+
+            if (uiState.comedicationSuggestions.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    uiState.comedicationSuggestions.take(4).forEach { sug ->
+                        TextButton(
+                            onClick = { onAddComedication(sug.innEs, sug.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = "+ ${sug.innEs} (${sug.category})",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PrimaryDark,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 2. Computable patient safety context chips & eGFR
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                SelectablePresetChip(
+                    text = stringResource(R.string.doctor_create_rx_safety_pregnant),
+                    selected = uiState.patientSafetyContext.isPregnant,
+                    onClick = {
+                        onUpdateSafetyContext { it.copy(isPregnant = !it.isPregnant) }
+                    },
+                )
+                SelectablePresetChip(
+                    text = stringResource(R.string.doctor_create_rx_safety_lactating),
+                    selected = uiState.patientSafetyContext.isLactating,
+                    onClick = {
+                        onUpdateSafetyContext { it.copy(isLactating = !it.isLactating) }
+                    },
+                )
+                SelectablePresetChip(
+                    text = stringResource(R.string.doctor_create_rx_safety_hepatic_label),
+                    selected = !uiState.patientSafetyContext.hepaticChildPugh.isNullOrBlank(),
+                    onClick = {
+                        onUpdateSafetyContext {
+                            val next = if (it.hepaticChildPugh.isNullOrBlank()) "severe" else null
+                            it.copy(hepaticChildPugh = next)
+                        }
+                    },
+                )
+            }
+
+            OutlinedTextField(
+                value = egfrText,
+                onValueChange = { raw ->
+                    val filtered = raw.filter { ch -> ch.isDigit() }
+                    egfrText = filtered
+                    val parsed = filtered.toDoubleOrNull()
+                    onUpdateSafetyContext { it.copy(egfrMlMin = parsed, crclMlMin = parsed) }
+                },
+                label = { Text(stringResource(R.string.doctor_create_rx_safety_egfr_label)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+            )
+
+            // 3. Full-Treatment Evaluation Result Rendering
+            if (uiState.regimenEvaluationError != null) {
+                Text(
+                    text = "Evaluación Vademécum no disponible offline: ${uiState.regimenEvaluationError}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AuTextSecondary,
+                )
+            } else if (eval != null) {
+                when (eval.overallDecision) {
+                    GuardiaDecisionTier.PENDING_CLINICAL_APPROVAL -> {
+                        Text(
+                            text = "Contenido clínico aún en revisión/aprobación (${eval.pendingApprovalCount} pendientes); no se marca como seguro hasta ser publicado.",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AuTextSecondary,
+                        )
+                    }
+                    GuardiaDecisionTier.INCOMPLETE_COVERAGE -> {
+                        val missing = eval.unresolvedItems.joinToString(", ") { it.rawName }
+                        Text(
+                            text = "Cobertura incompleta para: $missing. Validá manualmente antes de emitir.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AuTextSecondary,
+                        )
+                    }
+                    GuardiaDecisionTier.CLEAR -> {
+                        if (eval.resolvedCount > 0) {
+                            Text(
+                                text = "Tratamiento completo verificado (${eval.resolvedCount} fármacos evaluados): sin interacciones ni alertas críticas detectadas.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AuSuccessText,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                    else -> Unit
+                }
+
+                eval.interactions.forEach { inter ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = AuSurface,
+                        border = BorderStroke(
+                            1.dp,
+                            if (inter.severityTier in setOf("contraindicated", "major_action_required")) AuDangerText else PrimaryDark,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = "[${inter.severityTier.uppercase()}] ${inter.leftInnEs} + ${inter.rightInnEs} (${inter.scope})",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (inter.severityTier in setOf("contraindicated", "major_action_required")) AuDangerText else AuTextPrimary,
+                            )
+                            Text(text = inter.clinicalConsequence, style = MaterialTheme.typography.bodySmall, color = AuTextPrimary)
+                            Text(text = "Conducta: ${inter.actionNow}", style = MaterialTheme.typography.labelSmall, color = AuTextSecondary)
+                        }
+                    }
+                }
+
+                eval.duplicationAlerts.forEach { dup ->
+                    Text(
+                        text = "• [${dup.sharedLabel}] ${dup.clinicalMessage}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AuDangerText,
+                    )
+                }
+
+                eval.patientContextAlerts.forEach { ctx ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = AuSurface,
+                        border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.6f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = "[${ctx.severityTier.uppercase()}] ${ctx.targetInnEs} · ${ctx.conditionLabelEs}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = AuDangerText,
+                            )
+                            Text(text = ctx.clinicalConsequence, style = MaterialTheme.typography.bodySmall, color = AuTextPrimary)
+                            Text(text = "Ajuste: ${ctx.doseAdjustmentRule} · Acción: ${ctx.actionNow}", style = MaterialTheme.typography.labelSmall, color = AuTextSecondary)
+                        }
+                    }
+                }
+
+                eval.guardiaRedFlagAdrs.take(3).forEach { adr ->
+                    Text(
+                        text = "⚠ Vigilar RAM (${adr.targetInnEs}): ${adr.reactionNameEs} — ${adr.actionNow}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AuTextSecondary,
+                    )
+                }
+
+                if (eval.justifiedAlternatives.isNotEmpty() && onApplyAlternative != null) {
+                    Text(
+                        text = "Alternativas terapéuticas justificadas:",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryDark,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        eval.justifiedAlternatives.take(4).forEach { alt ->
+                            AssistChip(
+                                onClick = { onApplyAlternative(alt.alternativeDrugId, alt.alternativeInnEs) },
+                                label = { Text("Usar ${alt.alternativeInnEs}") },
+                            )
+                        }
+                    }
+                }
+
+                if (eval.overallDecision.isBlockingOrRequiresOverride) {
+                    OutlinedTextField(
+                        value = uiState.safetyOverrideReason,
+                        onValueChange = onOverrideReasonChange,
+                        label = { Text(stringResource(R.string.doctor_create_rx_safety_override_label)) },
+                        placeholder = { Text(stringResource(R.string.doctor_create_rx_safety_override_placeholder)) },
+                        isError = uiState.safetyOverrideReason.isBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        shape = RoundedCornerShape(10.dp),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Preview(name = "Rx 360dp 1.5x Normal", widthDp = 360, fontScale = 1.5f, showBackground = true)

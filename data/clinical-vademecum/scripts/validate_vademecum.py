@@ -1,0 +1,682 @@
+#!/usr/bin/env python3
+"""
+Strict validator, coverage auditor, and deterministic SQL seed exporter
+for AutaMedica's Guardia Clinical Vademécum (Goodman & Gilman 14e).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path("/root/Autamedica-src/.vademecum-worktree")
+DATA_DIR = ROOT / "data" / "clinical-vademecum"
+TABLES_DIR = DATA_DIR / "tables"
+SEED_SQL = ROOT / "supabase" / "seed_clinical_vademecum.sql"
+INVENTORY_JSON = DATA_DIR / "master_inventory.json"
+INVENTORY_MD = DATA_DIR / "MASTER_INVENTORY.md"
+
+VALID_EVIDENCE = {"clinical", "pharmacological", "theoretical"}
+VALID_SEVERITY_INT = {"contraindicated", "major_action_required", "moderate_monitor", "minor"}
+VALID_SEVERITY_CTX = {"contraindicated", "major_action_required", "moderate_monitor", "precaution"}
+VALID_INT_TYPE = {"pharmacodynamic", "pharmacokinetic", "mixed"}
+VALID_ADR_TIER = {"red_flag_stop_immediately", "serious_monitor", "common_manageable"}
+VALID_CROSS_RX = {
+    "no_cross_reactivity_documented_with_evidence",
+    "partial_or_possible_cross_reactivity",
+    "cross_reactivity_not_ruled_out_in_source",
+    "not_applicable_non_allergic",
+}
+
+FAMILY_DOMAIN_MAP: dict[str, str] = {
+    "FAM-AHORRADORES-POTASIO": "cardiovascular",
+    "FAM-ANTAGONISTAS-VITAMINA-K": "hematology",
+    "FAM-ANTIAGREGANTES-GPIIB-IIIA": "hematology",
+    "FAM-ANTIAGREGANTES-P2Y12": "hematology",
+    "FAM-ANTIAGREGANTES-PAR1": "hematology",
+    "FAM-ANTIAGREGANTES-PDE": "hematology",
+    "FAM-ANTICONVULSIVOS-INDUCTORES": "pk_classifier",
+    "FAM-ANTIDEPRESIVOS-ISRS-IRSN": "neurology_psychiatry",
+    "FAM-ANTIDOTOS-ANTICOAGULANTES": "hematology",
+    "FAM-ANTIFIBRINOLITICOS": "hematology",
+    "FAM-ANTIGOTOSOS-XO": "analgesia_inflammation",
+    "FAM-ANTIRRETROVIRALES-IP": "infectious_disease",
+    "FAM-ARA2": "cardiovascular",
+    "FAM-ARNI": "cardiovascular",
+    "FAM-AZOLES": "infectious_disease",
+    "FAM-BETABLOQUEANTES": "cardiovascular",
+    "FAM-BETALACTAMICOS": "infectious_disease",
+    "FAM-CORTICOESTEROIDES": "endocrine_metabolic",
+    "FAM-COXIB": "analgesia_inflammation",
+    "FAM-DIURETICOS-ASA-TIAZIDA": "cardiovascular",
+    "FAM-DOAC-ANTI-IIA": "hematology",
+    "FAM-DOAC-ANTI-XA": "hematology",
+    "FAM-ESTATINAS": "cardiovascular",
+    "FAM-FIBRINOLITICOS": "hematology",
+    "FAM-HEPARINAS-PENTASACARIDOS": "hematology",
+    "FAM-IECA": "cardiovascular",
+    "FAM-INDUCTORES-FUERTES-CYP": "pk_classifier",
+    "FAM-INHIBIDORES-CYP3A4": "pk_classifier",
+    "FAM-INHIBIDORES-DPP4": "endocrine_metabolic",
+    "FAM-INHIBIDORES-PGP": "pk_classifier",
+    "FAM-INHIBIDORES-RENINA": "cardiovascular",
+    "FAM-INHIBIDORES-TROMBINA-PARENTERALES": "hematology",
+    "FAM-INMUNOSUPRESORES-CNI-MTOR": "immunology",
+    "FAM-ISRS": "neurology_psychiatry",
+    "FAM-NSAID": "analgesia_inflammation",
+    "FAM-NSAID-ACETICOS": "analgesia_inflammation",
+    "FAM-NSAID-FENAMATOS": "analgesia_inflammation",
+    "FAM-NSAID-OXICAMS": "analgesia_inflammation",
+    "FAM-NSAID-PROPIONICOS": "analgesia_inflammation",
+    "FAM-PARAAMINOFENOL": "analgesia_inflammation",
+    "FAM-SALICILATOS": "analgesia_inflammation",
+    "FAM-SULFONILUREAS": "endocrine_metabolic",
+    "FAM-URICASAS": "analgesia_inflammation",
+    "FAM-URICOSURICOS": "analgesia_inflammation",
+}
+
+# Declarative mapping from Goodman & Gilman condition_keys to structured computable SQL predicates
+CONTEXT_PREDICATE_MAP: dict[str, dict] = {
+    "third_trimester_gt_32w": {
+        "metric": "gestational_weeks", "op": ">", "min": 32.0,
+        "cie10": ["O09", "Z34"], "flags": ["third_trimester_pregnancy"],
+    },
+    "pregnancy_fetopathy_contraindicated": {"metric": "boolean_flag", "op": "equals", "flags": ["pregnancy"]},
+    "pregnancy_contraindicated": {"metric": "boolean_flag", "op": "equals", "flags": ["pregnancy"]},
+    "pregnancy_avoid": {"metric": "boolean_flag", "op": "equals", "flags": ["pregnancy"]},
+    "pregnancy_and_lactation_avoid": {"metric": "boolean_flag", "op": "equals", "flags": ["pregnancy", "lactation"]},
+    "pregnancy_teratogenic_fetal_bleed": {"metric": "boolean_flag", "op": "equals", "flags": ["pregnancy"]},
+    "lactation_contraindicated": {"metric": "boolean_flag", "op": "equals", "flags": ["lactation"]},
+    "viral_fever_under_20y": {
+        "metric": "age_years", "op": "<", "min": 20.0,
+        "flags": ["viral_fever", "influenza", "varicella", "reye_risk"],
+    },
+    "under_14_years_avoid": {"metric": "age_years", "op": "<", "min": 14.0, "flags": ["pediatric"]},
+    "children_avoid": {"metric": "age_years", "op": "<", "min": 18.0, "flags": ["pediatric"]},
+    "children_only_malignancy_or_lesch_nyhan": {"metric": "age_years", "op": "<", "min": 18.0, "flags": ["pediatric"]},
+    "neonates_dosing_interval": {"metric": "age_years", "op": "<", "min": 0.1, "flags": ["neonate"]},
+    "neonatal_pda_oliguria": {"metric": "age_years", "op": "<", "min": 0.1, "flags": ["neonate", "oliguria"]},
+    "elderly_ge_65y_double_exposure": {"metric": "age_years", "op": ">=", "min": 65.0, "flags": ["elderly"]},
+    "high_cns_gi_toxicity_elderly": {"metric": "age_years", "op": ">=", "min": 65.0, "flags": ["elderly"]},
+    "stroke_tia_history_or_age_gt_75": {
+        "metric": "age_years", "op": ">", "min": 75.0,
+        "cie10": ["I63", "I64", "G45"], "flags": ["prior_stroke", "prior_tia", "age_gt_75"],
+    },
+    "apixaban_2_of_3_criteria_dose_reduction": {
+        "metric": "age_years", "op": ">=", "min": 80.0,
+        "flags": ["weight_le_60kg", "creatinine_ge_1_5", "elderly_ge_80y"],
+    },
+    "crcl_lt_30_accumulation": {"metric": "crcl_ml_min", "op": "<", "min": 30.0, "cie10": ["N18.4", "N18.5"]},
+    "crcl_lt_30_contraindicated": {"metric": "crcl_ml_min", "op": "<", "min": 30.0, "cie10": ["N18.4", "N18.5"]},
+    "crcl_15_30_adjust_lt_15_contra": {"metric": "crcl_ml_min", "op": "<", "min": 30.0, "cie10": ["N18.4", "N18.5"]},
+    "crcl_15_50_adjust_food_required": {"metric": "crcl_ml_min", "op": "<", "min": 50.0, "cie10": ["N18.3", "N18.4", "N18.5"]},
+    "edoxaban_crcl_15_50_and_gt_95": {"metric": "crcl_ml_min", "op": "<", "min": 50.0, "flags": ["crcl_gt_95", "nvaf"]},
+    "crcl_le_60_halve_infusion": {"metric": "crcl_ml_min", "op": "<=", "min": 60.0, "cie10": ["N18.3", "N18.4", "N18.5"]},
+    "crcl_lt_60_or_diabetic_nephropathy": {
+        "metric": "crcl_ml_min", "op": "<", "min": 60.0,
+        "cie10": ["E10.2", "E11.2", "N18"], "flags": ["diabetic_nephropathy"],
+    },
+    "clcr_lt_45_contraindicated_no_monotherapy": {"metric": "crcl_ml_min", "op": "<", "min": 45.0, "cie10": ["N18.3", "N18.4", "N18.5"]},
+    "clcr_lt_50_ineffective": {"metric": "crcl_ml_min", "op": "<", "min": 50.0, "cie10": ["N18", "N20"]},
+    "ckd_oxipurinol_accumulation_start_dose": {"metric": "egfr_ml_min", "op": "<", "min": 40.0, "cie10": ["N18"]},
+    "advanced_renal_impairment_or_risk": {"metric": "egfr_ml_min", "op": "<", "min": 30.0, "cie10": ["N17", "N18.4", "N18.5"], "flags": ["hypovolemia", "ckd"]},
+    "renal_impairment_contraindicated": {"metric": "egfr_ml_min", "op": "<", "min": 30.0, "cie10": ["N18"]},
+    "renal_impairment_and_dialysis_dosing": {"metric": "egfr_ml_min", "op": "<", "min": 30.0, "cie10": ["N18.5", "Z99.2"], "flags": ["dialysis"]},
+    "ckd_and_hematuria_clot_risk": {"metric": "boolean_flag", "op": "any_match", "cie10": ["N18", "R31"], "flags": ["gross_hematuria", "ckd"]},
+    "ckd_hypovolemia_triple_whammy": {"metric": "boolean_flag", "op": "any_match", "cie10": ["N17", "N18", "E86"], "flags": ["ckd", "hypovolemia"]},
+    "bilateral_renal_artery_stenosis_or_hypovolemia": {"metric": "boolean_flag", "op": "any_match", "cie10": ["I70.1"], "flags": ["renal_artery_stenosis", "hypovolemia"]},
+    "renal_artery_stenosis_or_severe_ckd": {"metric": "egfr_ml_min", "op": "<", "min": 30.0, "cie10": ["I70.1", "N18.4", "N18.5"], "flags": ["renal_artery_stenosis"]},
+    "severe_chronic_liver_disease": {"metric": "hepatic_child_pugh", "op": "any_match", "cie10": ["K72", "K74"], "flags": ["hepatic_impairment", "cirrhosis"]},
+    "chronic_ethanol_or_hepatic_disease": {"metric": "hepatic_child_pugh", "op": "any_match", "cie10": ["K70", "K72", "K74"], "flags": ["chronic_ethanol", "hepatic_impairment"]},
+    "mild_to_moderate_hepatic_impairment": {"metric": "hepatic_child_pugh", "op": "any_match", "cie10": ["K74", "K76"], "flags": ["hepatic_impairment"]},
+    "hepatic_impairment_dose_reduction": {"metric": "hepatic_child_pugh", "op": "any_match", "cie10": ["K72", "K74"], "flags": ["hepatic_impairment"]},
+    "hepatic_impairment_accumulation": {"metric": "hepatic_child_pugh", "op": "any_match", "cie10": ["K72", "K74"], "flags": ["hepatic_impairment"]},
+    "hepatic_impairment_and_cyp3a4": {"metric": "hepatic_child_pugh", "op": "any_match", "cie10": ["K72", "K74"], "flags": ["hepatic_impairment"]},
+    "hepatic_or_biliary_impairment": {"metric": "hepatic_child_pugh", "op": "any_match", "cie10": ["K72", "K74", "K83"], "flags": ["hepatic_impairment", "biliary_obstruction"]},
+    "fulminant_hepatitis_risk": {"metric": "hepatic_child_pugh", "op": "any_match", "cie10": ["K72"], "flags": ["hepatic_impairment"]},
+    "hepatotoxicity_transaminase_monitoring": {"metric": "hepatic_child_pugh", "op": "any_match", "cie10": ["K71", "R74.0"], "flags": ["hepatic_impairment"]},
+    "lft_elevation_monitoring": {"metric": "hepatic_child_pugh", "op": "any_match", "cie10": ["K71", "R74.0"], "flags": ["hepatic_impairment"]},
+    "nerd_erea_asthma_urticaria": {"metric": "allergy_class", "op": "any_match", "allergy": ["nsaid", "salicylate", "aspirin", "nerd", "erea", "aine"], "cie10": ["J45"], "flags": ["nsaid_hypersensitivity", "asthma_nasal_polyps"]},
+    "salicylate_or_nsaid_hypersensitivity": {"metric": "allergy_class", "op": "any_match", "allergy": ["nsaid", "salicylate", "aspirin", "paracetamol", "aine"], "flags": ["nsaid_hypersensitivity"]},
+    "sulfonamide_allergy": {"metric": "allergy_class", "op": "any_match", "allergy": ["sulfonamide", "sulfa", "sulfonamida"], "flags": ["sulfonamide_allergy"]},
+    "hla_b5801_sjs_ten_ahs": {"metric": "allergy_class", "op": "any_match", "allergy": ["allopurinol", "alopurinol"], "flags": ["hla_b5801"]},
+    "acei_angioedema_history": {"metric": "allergy_class", "op": "any_match", "allergy": ["acei", "ieca", "enalapril", "lisinopril", "angioedema"], "cie10": ["T78.3"], "flags": ["prior_angioedema"]},
+    "prior_acei_or_arb_angioedema": {"metric": "allergy_class", "op": "any_match", "allergy": ["acei", "ieca", "arb", "ara2", "angioedema"], "cie10": ["T78.3"], "flags": ["prior_angioedema"]},
+    "heparin_induced_thrombocytopenia_hit": {"metric": "allergy_class", "op": "any_match", "allergy": ["heparin", "heparina", "hit", "tih"], "cie10": ["D69.5"], "flags": ["hit_history"]},
+    "gi_ulcer_bleeding_history": {"metric": "boolean_flag", "op": "any_match", "cie10": ["K25", "K26", "K27", "K92.2"], "flags": ["gi_ulcer_history", "gi_bleeding"]},
+    "gi_cancer_bleeding_risk": {"metric": "boolean_flag", "op": "any_match", "cie10": ["C15", "C16", "C18", "K92.2"], "flags": ["gi_cancer", "active_bleeding"]},
+    "coronary_artery_disease_hypertension": {"metric": "boolean_flag", "op": "any_match", "cie10": ["I10", "I20", "I21", "I25"], "flags": ["cardiovascular_disease", "hypertension"]},
+    "established_cv_disease": {"metric": "boolean_flag", "op": "any_match", "cie10": ["I20", "I21", "I25", "I50", "I63"], "flags": ["cardiovascular_disease"]},
+    "post_cabg_perioperative": {"metric": "boolean_flag", "op": "any_match", "cie10": ["Z95.1"], "flags": ["recent_cabg", "post_cabg"]},
+    "cardiovascular_disease_or_hf": {"metric": "boolean_flag", "op": "any_match", "cie10": ["I10", "I20", "I21", "I25", "I50"], "flags": ["heart_failure", "cardiovascular_disease"]},
+    "mechanical_valves_or_antiphospholipid_syndrome": {"metric": "boolean_flag", "op": "any_match", "cie10": ["Z95.2", "D68.6"], "flags": ["mechanical_heart_valve", "antiphospholipid_syndrome"]},
+    "mechanical_valves_or_aps_triple_pos": {"metric": "boolean_flag", "op": "any_match", "cie10": ["Z95.2", "D68.6"], "flags": ["mechanical_heart_valve", "antiphospholipid_syndrome"]},
+    "prior_intracranial_hemorrhage": {"metric": "boolean_flag", "op": "any_match", "cie10": ["I60", "I61", "I62"], "flags": ["prior_ich", "active_bleeding"]},
+    "prior_ich_stroke_or_tia": {"metric": "boolean_flag", "op": "any_match", "cie10": ["I60", "I61", "I62", "I63", "I64", "G45"], "flags": ["prior_ich", "prior_stroke", "prior_tia"]},
+    "cuadro_36_3_absolute_contraindications": {"metric": "boolean_flag", "op": "any_match", "cie10": ["I60", "I61", "I62", "I71.0"], "flags": ["active_bleeding", "prior_ich", "recent_major_surgery"]},
+    "preoperative_bleeding_risk": {"metric": "boolean_flag", "op": "any_match", "flags": ["upcoming_surgery", "preoperative"]},
+    "g6pd_deficiency": {"metric": "boolean_flag", "op": "any_match", "cie10": ["D55.0"], "flags": ["g6pd_deficiency"]},
+    "g6pd_deficiency_and_infusion_anaphylaxis": {"metric": "boolean_flag", "op": "any_match", "cie10": ["D55.0"], "flags": ["g6pd_deficiency"]},
+    "g6pd_deficiency_methemoglobinemia": {"metric": "boolean_flag", "op": "any_match", "cie10": ["D55.0"], "flags": ["g6pd_deficiency"]},
+}
+
+
+def load_json(path: Path, default):
+    if not path.exists():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def sql_str(val) -> str:
+    if val is None:
+        return "NULL"
+    s = str(val).replace("'", "''")
+    return f"'{s}'"
+
+
+def sql_num(val) -> str:
+    if val is None:
+        return "NULL"
+    return str(val)
+
+
+def sql_text_array(arr: list[str] | None) -> str:
+    if not arr:
+        return "'{}'::text[]"
+    escaped = ", ".join(sql_str(x) for x in arr)
+    return f"ARRAY[{escaped}]::text[]"
+
+
+def sql_jsonb(obj) -> str:
+    dumped = json.dumps(obj if obj is not None else [], ensure_ascii=False).replace("'", "''")
+    return f"'{dumped}'::jsonb"
+
+
+def compute_content_hash(payload: dict) -> str:
+    serialized = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(serialized.encode("utf-8")).hexdigest()[:16]
+
+
+def sql_pub_guard(tbl: str) -> str:
+    return (
+        f"publication_status = CASE "
+        f"WHEN public.{tbl}.content_hash IS DISTINCT FROM EXCLUDED.content_hash "
+        f"AND public.{tbl}.publication_status = 'approved_published' THEN 'pending_clinical_approval' "
+        f"ELSE public.{tbl}.publication_status END, "
+        f"approved_by = CASE "
+        f"WHEN public.{tbl}.content_hash IS DISTINCT FROM EXCLUDED.content_hash "
+        f"AND public.{tbl}.publication_status = 'approved_published' THEN NULL "
+        f"ELSE public.{tbl}.approved_by END, "
+        f"approved_at = CASE "
+        f"WHEN public.{tbl}.content_hash IS DISTINCT FROM EXCLUDED.content_hash "
+        f"AND public.{tbl}.publication_status = 'approved_published' THEN NULL "
+        f"ELSE public.{tbl}.approved_at END, "
+        f"content_hash = EXCLUDED.content_hash"
+    )
+
+
+def derive_context_predicate(cr: dict) -> dict:
+    spec = CONTEXT_PREDICATE_MAP.get(cr["condition_key"], {})
+    metric = cr.get("rule_metric") or spec.get("metric") or "manual_key"
+    op = cr.get("rule_operator") or spec.get("op") or "manual_key"
+    min_val = cr.get("rule_min_value") if cr.get("rule_min_value") is not None else spec.get("min")
+    max_val = cr.get("rule_max_value") if cr.get("rule_max_value") is not None else spec.get("max")
+    flags = list(cr.get("match_clinical_flags") or spec.get("flags") or [])
+    allergy = list(cr.get("match_allergy_classes") or spec.get("allergy") or [])
+    cie10 = list(cr.get("cie10_codes") or spec.get("cie10") or [])
+    snomed = list(cr.get("snomed_concept_ids") or [])
+    return {
+        "rule_metric": metric,
+        "rule_operator": op,
+        "rule_min_value": min_val,
+        "rule_max_value": max_val,
+        "match_clinical_flags": flags,
+        "match_allergy_classes": allergy,
+        "cie10_codes": cie10,
+        "snomed_concept_ids": snomed,
+    }
+
+
+def check_unique_ids(rows: list[dict], label: str, errors: list[str]) -> set[str]:
+    counts = Counter(r.get("id") for r in rows)
+    for k, v in counts.items():
+        if not k:
+            errors.append(f"[{label}] Empty id detected")
+        elif v > 1:
+            errors.append(f"[{label}] Duplicate id detected: {k} ({v}x)")
+    return set(counts.keys())
+
+
+def validate_and_export() -> int:
+    errors: list[str] = []
+    inventory = load_json(INVENTORY_JSON, {})
+    units = inventory.get("units", [])
+    unit_ids = check_unique_ids(units, "chapters", errors)
+
+    families = load_json(TABLES_DIR / "families.json", [])
+    ingredients = load_json(TABLES_DIR / "active_ingredients.json", [])
+    interactions = load_json(TABLES_DIR / "interactions.json", [])
+    context_rules = load_json(TABLES_DIR / "patient_context_rules.json", [])
+    adrs = load_json(TABLES_DIR / "adverse_reactions.json", [])
+    alternatives = load_json(TABLES_DIR / "therapeutic_alternatives.json", [])
+
+    family_ids = check_unique_ids(families, "families", errors)
+    ingredient_ids = check_unique_ids(ingredients, "active_ingredients", errors)
+    _ = check_unique_ids(interactions, "interactions", errors)
+    _ = check_unique_ids(context_rules, "patient_context_rules", errors)
+    _ = check_unique_ids(adrs, "adverse_reactions", errors)
+    _ = check_unique_ids(alternatives, "therapeutic_alternatives", errors)
+
+    inn_counts = Counter(r["inn_es"].strip().lower() for r in ingredients)
+    for k, v in inn_counts.items():
+        if v > 1:
+            errors.append(f"[active_ingredients] Duplicate inn_es: {k} ({v}x)")
+
+    for f in families:
+        if f["source_chapter_id"] not in unit_ids:
+            errors.append(f"[families:{f['id']}] Invalid source_chapter_id {f['source_chapter_id']}")
+        if f.get("parent_family_id") and f["parent_family_id"] not in family_ids:
+            errors.append(f"[families:{f['id']}] Invalid parent_family_id {f['parent_family_id']}")
+        if f["evidence_level"] not in VALID_EVIDENCE:
+            errors.append(f"[families:{f['id']}] Invalid evidence_level {f['evidence_level']}")
+        if not f.get("source_pages") or not f.get("bibliographic_ref"):
+            errors.append(f"[families:{f['id']}] Missing source_pages or bibliographic_ref")
+
+    for d in ingredients:
+        if d["primary_chapter_id"] not in unit_ids:
+            errors.append(f"[ingredients:{d['id']}] Invalid primary_chapter_id {d['primary_chapter_id']}")
+        if d.get("family_id") and d["family_id"] not in family_ids:
+            errors.append(f"[ingredients:{d['id']}] Invalid family_id {d['family_id']}")
+        if d["evidence_level"] not in VALID_EVIDENCE:
+            errors.append(f"[ingredients:{d['id']}] Invalid evidence_level {d['evidence_level']}")
+        if not d.get("source_pages") or not d.get("bibliographic_ref"):
+            errors.append(f"[ingredients:{d['id']}] Missing source_pages or bibliographic_ref")
+
+    seen_pairs: set[tuple[str, str, str]] = set()
+    for it in interactions:
+        if it["source_chapter_id"] not in unit_ids:
+            errors.append(f"[interactions:{it['id']}] Invalid source_chapter_id")
+        if it["drug_a_id"] not in ingredient_ids:
+            errors.append(f"[interactions:{it['id']}] Missing drug_a_id {it['drug_a_id']}")
+        if it["target_type"] == "drug":
+            if it.get("target_drug_id") not in ingredient_ids or it.get("target_family_id") is not None:
+                errors.append(f"[interactions:{it['id']}] Invalid drug target")
+            if it["drug_a_id"] == it.get("target_drug_id"):
+                errors.append(f"[interactions:{it['id']}] Self-interaction drug_a_id == target_drug_id")
+            t_key = it["target_drug_id"]
+            pair = tuple(sorted([it["drug_a_id"], t_key])) + (it["interaction_type"],)
+        elif it["target_type"] == "family":
+            if it.get("target_family_id") not in family_ids or it.get("target_drug_id") is not None:
+                errors.append(f"[interactions:{it['id']}] Invalid family target")
+            t_key = it["target_family_id"]
+            pair = (it["drug_a_id"], t_key, it["interaction_type"])
+        else:
+            errors.append(f"[interactions:{it['id']}] Invalid target_type {it['target_type']}")
+            pair = ("", "", "")
+        if pair in seen_pairs:
+            errors.append(f"[interactions:{it['id']}] Duplicate semantic interaction pair {pair}")
+        seen_pairs.add(pair)
+
+        if it["severity_tier"] not in VALID_SEVERITY_INT:
+            errors.append(f"[interactions:{it['id']}] Invalid severity_tier {it['severity_tier']}")
+        if it["interaction_type"] not in VALID_INT_TYPE:
+            errors.append(f"[interactions:{it['id']}] Invalid interaction_type {it['interaction_type']}")
+        if it["evidence_level"] not in VALID_EVIDENCE:
+            errors.append(f"[interactions:{it['id']}] Invalid evidence_level {it['evidence_level']}")
+        for req in ("clinical_consequence", "action_now", "monitoring_required", "mechanism", "source_pages", "bibliographic_ref"):
+            if not str(it.get(req, "")).strip():
+                errors.append(f"[interactions:{it['id']}] Empty required field {req}")
+
+    seen_ctx: set[tuple[str, str, str]] = set()
+    for cr in context_rules:
+        if cr["source_chapter_id"] not in unit_ids:
+            errors.append(f"[context:{cr['id']}] Invalid source_chapter_id")
+        if cr["applies_to_type"] == "drug":
+            if cr.get("drug_id") not in ingredient_ids or cr.get("family_id") is not None:
+                errors.append(f"[context:{cr['id']}] Invalid drug target")
+            tgt = cr["drug_id"]
+        else:
+            if cr.get("family_id") not in family_ids or cr.get("drug_id") is not None:
+                errors.append(f"[context:{cr['id']}] Invalid family target")
+            tgt = cr["family_id"]
+        ck = (tgt, cr["context_domain"], cr["condition_key"])
+        if ck in seen_ctx:
+            errors.append(f"[context:{cr['id']}] Duplicate context rule {ck}")
+        seen_ctx.add(ck)
+
+        if cr["severity_tier"] not in VALID_SEVERITY_CTX:
+            errors.append(f"[context:{cr['id']}] Invalid severity_tier")
+        if cr["evidence_level"] not in VALID_EVIDENCE:
+            errors.append(f"[context:{cr['id']}] Invalid evidence_level")
+        if cr["context_domain"] == "allergy_cross_reactivity" and not str(cr.get("cross_reactivity_evidence", "")).strip():
+            errors.append(f"[context:{cr['id']}] Missing cross_reactivity_evidence for allergy rule")
+        if not str(cr.get("threshold_spec", "")).strip():
+            errors.append(f"[context:{cr['id']}] Missing threshold_spec (use explicit 'threshold_not_specified_in_source' if absent)")
+
+    for adr in adrs:
+        if adr["source_chapter_id"] not in unit_ids:
+            errors.append(f"[adr:{adr['id']}] Invalid source_chapter_id")
+        if adr["applies_to_type"] == "drug" and adr.get("drug_id") not in ingredient_ids:
+            errors.append(f"[adr:{adr['id']}] Invalid drug_id")
+        if adr["applies_to_type"] == "family" and adr.get("family_id") not in family_ids:
+            errors.append(f"[adr:{adr['id']}] Invalid family_id")
+        if adr["guardia_alert_tier"] not in VALID_ADR_TIER:
+            errors.append(f"[adr:{adr['id']}] Invalid guardia_alert_tier")
+        if adr["evidence_level"] not in VALID_EVIDENCE:
+            errors.append(f"[adr:{adr['id']}] Invalid evidence_level")
+
+    seen_alt: set[tuple[str, str, str]] = set()
+    for alt in alternatives:
+        if alt["source_chapter_id"] not in unit_ids:
+            errors.append(f"[alt:{alt['id']}] Invalid source_chapter_id")
+        if alt["problematic_drug_id"] not in ingredient_ids or alt["alternative_drug_id"] not in ingredient_ids:
+            errors.append(f"[alt:{alt['id']}] Invalid drug FK")
+        if alt["problematic_drug_id"] == alt["alternative_drug_id"]:
+            errors.append(f"[alt:{alt['id']}] problematic_drug_id equals alternative_drug_id")
+        ak = (alt["problematic_drug_id"], alt["blocking_scenario_key"], alt["alternative_drug_id"])
+        if ak in seen_alt:
+            errors.append(f"[alt:{alt['id']}] Duplicate alternative mapping {ak}")
+        seen_alt.add(ak)
+        if alt["cross_reactivity_status"] not in VALID_CROSS_RX:
+            errors.append(f"[alt:{alt['id']}] Invalid cross_reactivity_status")
+        if alt["evidence_level"] not in VALID_EVIDENCE:
+            errors.append(f"[alt:{alt['id']}] Invalid evidence_level")
+        for req in ("clinical_justification", "metabolic_or_safety_advantage", "residual_risks_and_limits", "source_pages", "bibliographic_ref"):
+            if not str(alt.get(req, "")).strip():
+                errors.append(f"[alt:{alt['id']}] Missing required field {req}")
+
+    if errors:
+        print(f"VALIDATION FAILED ({len(errors)} errors):")
+        for e in errors:
+            print("  -", e)
+        return 1
+
+    # Recompute exact chapter counts & real coverage (excluding cross-ref stubs)
+    for u in units:
+        uid = u["id"]
+        u["drugs_extracted"] = sum(
+            1 for d in ingredients
+            if d["primary_chapter_id"] == uid and d["monograph_status"] == "validated_monograph"
+        )
+        u["interactions_count"] = sum(1 for it in interactions if it["source_chapter_id"] == uid)
+        u["context_rules_count"] = sum(1 for cr in context_rules if cr["source_chapter_id"] == uid)
+        u["adverse_rx_count"] = sum(1 for adr in adrs if adr["source_chapter_id"] == uid)
+        u["alternatives_count"] = sum(1 for alt in alternatives if alt["source_chapter_id"] == uid)
+
+    completed_units = [u for u in units if u["status"] == "completed_validated"]
+    total_indexed_pages = sum(u["page_count"] for u in units)
+    completed_pages = sum(u["page_count"] for u in completed_units)
+    wave_1_units = [u for u in units if u["guardia_wave"] == "wave_1_guardia_critical"]
+
+    inventory["coverage"] = {
+        "completed_units": len(completed_units),
+        "pending_units": len(units) - len(completed_units),
+        "completed_pages": completed_pages,
+        "indexed_chapter_pages": total_indexed_pages,
+        "unit_coverage_pct": round((len(completed_units) / len(units)) * 100, 2) if units else 0.0,
+        "page_coverage_pct": round((completed_pages / total_indexed_pages) * 100, 2) if total_indexed_pages else 0.0,
+        "wave_1_completed": sum(1 for u in wave_1_units if u["status"] == "completed_validated"),
+        "wave_1_total": len(wave_1_units),
+        "validated_monograph_drugs": sum(1 for d in ingredients if d["monograph_status"] == "validated_monograph"),
+        "cross_ref_stub_drugs": sum(1 for d in ingredients if d["monograph_status"] == "stub_from_cross_reference"),
+        "families_count": len(families),
+        "interactions_count": len(interactions),
+        "patient_context_rules_count": len(context_rules),
+        "adverse_reactions_count": len(adrs),
+        "therapeutic_alternatives_count": len(alternatives),
+    }
+    inventory["validated_at"] = datetime.now(timezone.utc).isoformat()
+    INVENTORY_JSON.write_text(json.dumps(inventory, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    # Write human-readable MASTER_INVENTORY.md
+    cov = inventory["coverage"]
+    md_lines = [
+        "# Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)",
+        "",
+        f"- **Última validación:** `{inventory['validated_at']}`",
+        f"- **Unidades completadas y validadas:** `{cov['completed_units']} / {len(units)}` (`{cov['unit_coverage_pct']}%`)",
+        f"- **Cobertura real por páginas:** `{cov['completed_pages']} / {cov['indexed_chapter_pages']}` págs (`{cov['page_coverage_pct']}%`)",
+        f"- **Oleada 1 (Guardia Crítica):** `{cov['wave_1_completed']} / {cov['wave_1_total']}` capítulos",
+        f"- **Principios activos:** `{cov['validated_monograph_drugs']}` completos + `{cov['cross_ref_stub_drugs']}` stubs de referencia cruzada",
+        f"- **Registros clínicos activos:** `{cov['families_count']}` familias · `{cov['interactions_count']}` interacciones · `{cov['patient_context_rules_count']}` reglas de contexto paciente · `{cov['adverse_reactions_count']}` RAM · `{cov['therapeutic_alternatives_count']}` alternativas justificadas",
+        "",
+        "## Estado por Oleada y Capítulo",
+        "",
+        "| ID | Oleada | Págs PDF | Estado | Fármacos | Interacc. | Contexto | RAM | Alt. | Título |",
+        "|---|---|---:|---|---:|---:|---:|---:|---:|---|",
+    ]
+    for u in sorted(units, key=lambda x: (x["guardia_wave"], x["pdf_page_start"])):
+        md_lines.append(
+            f"| `{u['id']}` | `{u['guardia_wave']}` | {u['pdf_page_start']}–{u['pdf_page_end']} ({u['page_count']}p) | "
+            f"`{u['status']}` | {u['drugs_extracted']} | {u['interactions_count']} | {u['context_rules_count']} | "
+            f"{u['adverse_rx_count']} | {u['alternatives_count']} | {u['title']} |"
+        )
+    INVENTORY_MD.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+
+    # Topological sort for families so parent_family_id always inserts before children
+    fam_by_id = {f["id"]: f for f in families}
+    ordered_families: list[dict] = []
+    visited_fams: set[str] = set()
+
+    def _visit_fam(fid: str) -> None:
+        if fid in visited_fams:
+            return
+        row = fam_by_id[fid]
+        parent = row.get("parent_family_id")
+        if parent and parent in fam_by_id:
+            _visit_fam(parent)
+        visited_fams.add(fid)
+        ordered_families.append(row)
+
+    for f in families:
+        _visit_fam(f["id"])
+
+    # Export deterministic idempotent SQL seed (ALL clinical content defaults to pending_clinical_approval!)
+    sql_lines = [
+        "-- Auto-generated by data/clinical-vademecum/scripts/validate_vademecum.py",
+        "-- Validated against Goodman & Gilman 14e PDF.",
+        "-- GOVERNANCE GUARD: Every row is seeded with publication_status = 'pending_clinical_approval'.",
+        "-- Nothing is exposed as publishable clinical content until explicitly approved via",
+        "-- public.approve_vademecum_publication(chapter_id, 'approved_published', ...).",
+        "BEGIN;",
+        "",
+    ]
+
+    for u in units:
+        ch_hash = compute_content_hash({
+            "id": u["id"], "status": u["status"], "drugs": u["drugs_extracted"],
+            "int": u["interactions_count"], "ctx": u["context_rules_count"],
+            "adr": u["adverse_rx_count"], "alt": u["alternatives_count"],
+        })
+        sql_lines.append(
+            "INSERT INTO public.vademecum_chapters "
+            "(id, chapter_number, is_appendix, title, pdf_page_start, pdf_page_end, guardia_wave, guardia_domains, status, "
+            "drugs_extracted, interactions_count, context_rules_count, adverse_rx_count, alternatives_count, validation_notes, bibliographic_ref, "
+            "publication_status, content_hash) VALUES ("
+            f"{sql_str(u['id'])}, {u['chapter_number'] if u['chapter_number'] is not None else 'NULL'}, "
+            f"{'true' if u['is_appendix'] else 'false'}, {sql_str(u['title'])}, {u['pdf_page_start']}, {u['pdf_page_end']}, "
+            f"{sql_str(u['guardia_wave'])}, {sql_text_array(u['guardia_domains'])}, {sql_str(u['status'])}, "
+            f"{u['drugs_extracted']}, {u['interactions_count']}, {u['context_rules_count']}, {u['adverse_rx_count']}, {u['alternatives_count']}, "
+            f"{sql_str(u.get('validation_notes'))}, {sql_str(u['bibliographic_ref'])}, "
+            f"'pending_clinical_approval', {sql_str(ch_hash)}) "
+            "ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, drugs_extracted = EXCLUDED.drugs_extracted, "
+            "interactions_count = EXCLUDED.interactions_count, context_rules_count = EXCLUDED.context_rules_count, "
+            "adverse_rx_count = EXCLUDED.adverse_rx_count, alternatives_count = EXCLUDED.alternatives_count, "
+            f"validation_notes = EXCLUDED.validation_notes, {sql_pub_guard('vademecum_chapters')}, updated_at = now();"
+        )
+
+    for f in ordered_families:
+        domain = f.get("clinical_domain") or FAMILY_DOMAIN_MAP.get(f["id"], "general")
+        fam_hash = compute_content_hash({
+            "name_es": f["name_es"], "parent": f.get("parent_family_id"), "domain": domain,
+            "moa": f["mechanism_of_action"], "alerts": f["class_guardia_alerts"],
+            "cross": f["cross_reactivity_notes"], "val": f["validation_status"],
+        })
+        sql_lines.append(
+            "INSERT INTO public.vademecum_drug_families "
+            "(id, name_es, parent_family_id, source_chapter_id, source_pages, category, clinical_domain, mechanism_of_action, "
+            "class_guardia_alerts, cross_reactivity_notes, evidence_level, bibliographic_ref, validation_status, publication_status, content_hash) VALUES ("
+            f"{sql_str(f['id'])}, {sql_str(f['name_es'])}, {sql_str(f.get('parent_family_id'))}, "
+            f"{sql_str(f['source_chapter_id'])}, {sql_str(f['source_pages'])}, {sql_str(f['category'])}, {sql_str(domain)}, "
+            f"{sql_str(f['mechanism_of_action'])}, {sql_text_array(f['class_guardia_alerts'])}, "
+            f"{sql_str(f['cross_reactivity_notes'])}, {sql_str(f['evidence_level'])}, "
+            f"{sql_str(f['bibliographic_ref'])}, {sql_str(f['validation_status'])}, 'pending_clinical_approval', {sql_str(fam_hash)}) "
+            "ON CONFLICT (id) DO UPDATE SET name_es = EXCLUDED.name_es, parent_family_id = EXCLUDED.parent_family_id, "
+            "clinical_domain = EXCLUDED.clinical_domain, mechanism_of_action = EXCLUDED.mechanism_of_action, "
+            "class_guardia_alerts = EXCLUDED.class_guardia_alerts, cross_reactivity_notes = EXCLUDED.cross_reactivity_notes, "
+            f"validation_status = EXCLUDED.validation_status, {sql_pub_guard('vademecum_drug_families')}, updated_at = now();"
+        )
+
+    for d in ingredients:
+        ing_hash = compute_content_hash({
+            "inn_es": d["inn_es"], "dcb_pt": d.get("dcb_pt"), "family": d.get("family_id"),
+            "status": d["monograph_status"], "moa": d["mechanism_of_action"],
+            "dosing": d.get("guardia_adult_dosing"), "renal": d["renal_adjustment_summary"],
+            "hep": d["hepatic_adjustment_summary"], "preg": d["pregnancy_lactation_summary"],
+            "val": d["validation_status"],
+        })
+        sql_lines.append(
+            "INSERT INTO public.vademecum_active_ingredients "
+            "(id, inn_es, inn_en, dcb_pt, synonyms, family_id, category, primary_chapter_id, source_pages, "
+            "monograph_status, guardia_priority, guardia_clinical_indications, mechanism_of_action, "
+            "atc_code, snomed_concept_id, pk_oral_bioavailability, pk_half_life, pk_protein_binding, metabolism_pathway, elimination_route, "
+            "guardia_adult_dosing, renal_adjustment_summary, hepatic_adjustment_summary, pregnancy_lactation_summary, "
+            "evidence_level, bibliographic_ref, validation_status, publication_status, content_hash) VALUES ("
+            f"{sql_str(d['id'])}, {sql_str(d['inn_es'])}, {sql_str(d['inn_en'])}, {sql_str(d.get('dcb_pt'))}, "
+            f"{sql_text_array(d.get('synonyms'))}, {sql_str(d.get('family_id'))}, {sql_str(d['category'])}, "
+            f"{sql_str(d['primary_chapter_id'])}, {sql_str(d['source_pages'])}, {sql_str(d['monograph_status'])}, "
+            f"{sql_str(d['guardia_priority'])}, {sql_text_array(d.get('guardia_clinical_indications'))}, "
+            f"{sql_str(d['mechanism_of_action'])}, {sql_str(d.get('atc_code'))}, {sql_str(d.get('snomed_concept_id'))}, "
+            f"{sql_str(d.get('pk_oral_bioavailability'))}, {sql_str(d.get('pk_half_life'))}, "
+            f"{sql_str(d.get('pk_protein_binding'))}, {sql_str(d['metabolism_pathway'])}, {sql_str(d['elimination_route'])}, "
+            f"{sql_str(d.get('guardia_adult_dosing'))}, {sql_str(d['renal_adjustment_summary'])}, "
+            f"{sql_str(d['hepatic_adjustment_summary'])}, {sql_str(d['pregnancy_lactation_summary'])}, "
+            f"{sql_str(d['evidence_level'])}, {sql_str(d['bibliographic_ref'])}, {sql_str(d['validation_status'])}, "
+            f"'pending_clinical_approval', {sql_str(ing_hash)}) "
+            "ON CONFLICT (id) DO UPDATE SET dcb_pt = EXCLUDED.dcb_pt, synonyms = EXCLUDED.synonyms, "
+            "monograph_status = EXCLUDED.monograph_status, family_id = EXCLUDED.family_id, "
+            "atc_code = EXCLUDED.atc_code, snomed_concept_id = EXCLUDED.snomed_concept_id, "
+            "mechanism_of_action = EXCLUDED.mechanism_of_action, pk_oral_bioavailability = EXCLUDED.pk_oral_bioavailability, "
+            "pk_half_life = EXCLUDED.pk_half_life, pk_protein_binding = EXCLUDED.pk_protein_binding, "
+            "metabolism_pathway = EXCLUDED.metabolism_pathway, elimination_route = EXCLUDED.elimination_route, "
+            "guardia_adult_dosing = EXCLUDED.guardia_adult_dosing, renal_adjustment_summary = EXCLUDED.renal_adjustment_summary, "
+            "hepatic_adjustment_summary = EXCLUDED.hepatic_adjustment_summary, pregnancy_lactation_summary = EXCLUDED.pregnancy_lactation_summary, "
+            f"validation_status = EXCLUDED.validation_status, {sql_pub_guard('vademecum_active_ingredients')}, updated_at = now();"
+        )
+
+    for it in interactions:
+        int_hash = compute_content_hash({
+            "sev": it["severity_tier"], "cons": it["clinical_consequence"],
+            "act": it["action_now"], "mon": it["monitoring_required"],
+            "mech": it["mechanism"], "alt": it.get("justified_alternatives", []),
+            "val": it["validation_status"],
+        })
+        sql_lines.append(
+            "INSERT INTO public.vademecum_drug_interactions "
+            "(id, source_chapter_id, source_pages, source_section, drug_a_id, target_type, target_drug_id, target_family_id, "
+            "interaction_type, severity_tier, clinical_consequence, onset_window, action_now, monitoring_required, "
+            "patient_risk_modifiers, mechanism, aucr_or_magnitude, evidence_level, justified_alternatives, bibliographic_ref, "
+            "validation_status, publication_status, content_hash) VALUES ("
+            f"{sql_str(it['id'])}, {sql_str(it['source_chapter_id'])}, {sql_str(it['source_pages'])}, {sql_str(it['source_section'])}, "
+            f"{sql_str(it['drug_a_id'])}, {sql_str(it['target_type'])}, {sql_str(it.get('target_drug_id'))}, {sql_str(it.get('target_family_id'))}, "
+            f"{sql_str(it['interaction_type'])}, {sql_str(it['severity_tier'])}, {sql_str(it['clinical_consequence'])}, "
+            f"{sql_str(it['onset_window'])}, {sql_str(it['action_now'])}, {sql_str(it['monitoring_required'])}, "
+            f"{sql_text_array(it.get('patient_risk_modifiers'))}, {sql_str(it['mechanism'])}, {sql_str(it.get('aucr_or_magnitude'))}, "
+            f"{sql_str(it['evidence_level'])}, {sql_jsonb(it.get('justified_alternatives', []))}, "
+            f"{sql_str(it['bibliographic_ref'])}, {sql_str(it['validation_status'])}, 'pending_clinical_approval', {sql_str(int_hash)}) "
+            "ON CONFLICT (id) DO UPDATE SET severity_tier = EXCLUDED.severity_tier, clinical_consequence = EXCLUDED.clinical_consequence, "
+            "action_now = EXCLUDED.action_now, monitoring_required = EXCLUDED.monitoring_required, mechanism = EXCLUDED.mechanism, "
+            "justified_alternatives = EXCLUDED.justified_alternatives, validation_status = EXCLUDED.validation_status, "
+            f"{sql_pub_guard('vademecum_drug_interactions')}, updated_at = now();"
+        )
+
+    for cr in context_rules:
+        pred = derive_context_predicate(cr)
+        cr_hash = compute_content_hash({
+            "sev": cr["severity_tier"], "thresh": cr["threshold_spec"],
+            "dose": cr["dose_adjustment_rule"], "act": cr["action_now"],
+            "pred": pred, "val": cr["validation_status"],
+        })
+        sql_lines.append(
+            "INSERT INTO public.vademecum_patient_context_rules "
+            "(id, source_chapter_id, source_pages, source_section, applies_to_type, drug_id, family_id, context_domain, "
+            "condition_key, condition_label_es, threshold_spec, rule_metric, rule_operator, rule_min_value, rule_max_value, "
+            "match_clinical_flags, match_allergy_classes, cie10_codes, snomed_concept_ids, "
+            "severity_tier, clinical_consequence, mechanism, dose_adjustment_rule, action_now, monitoring_required, "
+            "cross_reactivity_evidence, justified_alternatives, evidence_level, bibliographic_ref, validation_status, publication_status, content_hash) VALUES ("
+            f"{sql_str(cr['id'])}, {sql_str(cr['source_chapter_id'])}, {sql_str(cr['source_pages'])}, {sql_str(cr['source_section'])}, "
+            f"{sql_str(cr['applies_to_type'])}, {sql_str(cr.get('drug_id'))}, {sql_str(cr.get('family_id'))}, {sql_str(cr['context_domain'])}, "
+            f"{sql_str(cr['condition_key'])}, {sql_str(cr['condition_label_es'])}, {sql_str(cr['threshold_spec'])}, "
+            f"{sql_str(pred['rule_metric'])}, {sql_str(pred['rule_operator'])}, {sql_num(pred['rule_min_value'])}, {sql_num(pred['rule_max_value'])}, "
+            f"{sql_text_array(pred['match_clinical_flags'])}, {sql_text_array(pred['match_allergy_classes'])}, "
+            f"{sql_text_array(pred['cie10_codes'])}, {sql_text_array(pred['snomed_concept_ids'])}, "
+            f"{sql_str(cr['severity_tier'])}, {sql_str(cr['clinical_consequence'])}, {sql_str(cr['mechanism'])}, "
+            f"{sql_str(cr['dose_adjustment_rule'])}, {sql_str(cr['action_now'])}, {sql_str(cr['monitoring_required'])}, "
+            f"{sql_str(cr.get('cross_reactivity_evidence'))}, {sql_jsonb(cr.get('justified_alternatives', []))}, "
+            f"{sql_str(cr['evidence_level'])}, {sql_str(cr['bibliographic_ref'])}, {sql_str(cr['validation_status'])}, "
+            f"'pending_clinical_approval', {sql_str(cr_hash)}) "
+            "ON CONFLICT (id) DO UPDATE SET rule_metric = EXCLUDED.rule_metric, rule_operator = EXCLUDED.rule_operator, "
+            "rule_min_value = EXCLUDED.rule_min_value, rule_max_value = EXCLUDED.rule_max_value, "
+            "match_clinical_flags = EXCLUDED.match_clinical_flags, match_allergy_classes = EXCLUDED.match_allergy_classes, "
+            "cie10_codes = EXCLUDED.cie10_codes, snomed_concept_ids = EXCLUDED.snomed_concept_ids, "
+            "severity_tier = EXCLUDED.severity_tier, threshold_spec = EXCLUDED.threshold_spec, "
+            "dose_adjustment_rule = EXCLUDED.dose_adjustment_rule, action_now = EXCLUDED.action_now, "
+            f"validation_status = EXCLUDED.validation_status, {sql_pub_guard('vademecum_patient_context_rules')}, updated_at = now();"
+        )
+
+    for adr in adrs:
+        adr_hash = compute_content_hash({
+            "tier": adr["guardia_alert_tier"], "act": adr["action_now"], "val": adr["validation_status"],
+        })
+        sql_lines.append(
+            "INSERT INTO public.vademecum_adverse_reactions "
+            "(id, source_chapter_id, source_pages, applies_to_type, drug_id, family_id, organ_system, reaction_name_es, "
+            "guardia_alert_tier, clinical_presentation, mechanism, predisposing_factors, action_now, evidence_level, "
+            "bibliographic_ref, validation_status, publication_status, content_hash) VALUES ("
+            f"{sql_str(adr['id'])}, {sql_str(adr['source_chapter_id'])}, {sql_str(adr['source_pages'])}, {sql_str(adr['applies_to_type'])}, "
+            f"{sql_str(adr.get('drug_id'))}, {sql_str(adr.get('family_id'))}, {sql_str(adr['organ_system'])}, {sql_str(adr['reaction_name_es'])}, "
+            f"{sql_str(adr['guardia_alert_tier'])}, {sql_str(adr['clinical_presentation'])}, {sql_str(adr['mechanism'])}, "
+            f"{sql_text_array(adr.get('predisposing_factors'))}, {sql_str(adr['action_now'])}, {sql_str(adr['evidence_level'])}, "
+            f"{sql_str(adr['bibliographic_ref'])}, {sql_str(adr['validation_status'])}, 'pending_clinical_approval', {sql_str(adr_hash)}) "
+            "ON CONFLICT (id) DO UPDATE SET guardia_alert_tier = EXCLUDED.guardia_alert_tier, action_now = EXCLUDED.action_now, "
+            f"validation_status = EXCLUDED.validation_status, {sql_pub_guard('vademecum_adverse_reactions')}, updated_at = now();"
+        )
+
+    for alt in alternatives:
+        alt_hash = compute_content_hash({
+            "just": alt["clinical_justification"], "adv": alt["metabolic_or_safety_advantage"],
+            "cross": alt["cross_reactivity_status"], "val": alt["validation_status"],
+        })
+        sql_lines.append(
+            "INSERT INTO public.vademecum_therapeutic_alternatives "
+            "(id, source_chapter_id, source_pages, problematic_drug_id, blocking_scenario_key, blocking_scenario_es, "
+            "alternative_drug_id, clinical_justification, metabolic_or_safety_advantage, cross_reactivity_status, "
+            "residual_risks_and_limits, evidence_level, bibliographic_ref, validation_status, publication_status, content_hash) VALUES ("
+            f"{sql_str(alt['id'])}, {sql_str(alt['source_chapter_id'])}, {sql_str(alt['source_pages'])}, "
+            f"{sql_str(alt['problematic_drug_id'])}, {sql_str(alt['blocking_scenario_key'])}, {sql_str(alt['blocking_scenario_es'])}, "
+            f"{sql_str(alt['alternative_drug_id'])}, {sql_str(alt['clinical_justification'])}, {sql_str(alt['metabolic_or_safety_advantage'])}, "
+            f"{sql_str(alt['cross_reactivity_status'])}, {sql_str(alt['residual_risks_and_limits'])}, "
+            f"{sql_str(alt['evidence_level'])}, {sql_str(alt['bibliographic_ref'])}, {sql_str(alt['validation_status'])}, "
+            f"'pending_clinical_approval', {sql_str(alt_hash)}) "
+            "ON CONFLICT (id) DO UPDATE SET clinical_justification = EXCLUDED.clinical_justification, "
+            "metabolic_or_safety_advantage = EXCLUDED.metabolic_or_safety_advantage, cross_reactivity_status = EXCLUDED.cross_reactivity_status, "
+            f"validation_status = EXCLUDED.validation_status, {sql_pub_guard('vademecum_therapeutic_alternatives')}, updated_at = now();"
+        )
+
+    sql_lines.extend(["", "COMMIT;", ""])
+    SEED_SQL.write_text("\n".join(sql_lines), encoding="utf-8")
+    print(
+        f"VALIDATION PASSED: {cov['completed_units']}/{len(units)} units "
+        f"({cov['page_coverage_pct']}% pages), {cov['validated_monograph_drugs']} drugs (+{cov['cross_ref_stub_drugs']} stubs), "
+        f"{cov['interactions_count']} interactions, {cov['patient_context_rules_count']} context rules, "
+        f"{cov['adverse_reactions_count']} ADRs, {cov['therapeutic_alternatives_count']} alternatives. "
+        "Seed exported with publication_status='pending_clinical_approval'."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(validate_and_export())

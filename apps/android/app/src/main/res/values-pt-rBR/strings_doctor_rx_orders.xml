@@ -283,4 +283,17 @@
     <string name="clinical_err_action_activate_certificate">Ativar certificado</string>
     <string name="clinical_err_action_review_patient">Revisar paciente</string>
     <string name="clinical_err_action_retry">Tentar novamente</string>
+
+    <!-- Clinical Vademecum Guardia Full-Treatment Safety -->
+    <string name="doctor_rx_val_safety_override_required">O tratamento completo apresenta alertas graves ou contraindicações. Revise as interações ou informe uma justificativa clínica antes de emitir.</string>
+    <string name="doctor_create_rx_safety_panel_title">Segurança do tratamento completo</string>
+    <string name="doctor_create_rx_safety_comed_label">Medicações ativas e concomitantes</string>
+    <string name="doctor_create_rx_safety_comed_placeholder">Adicionar medicamento em uso (ex. Enalapril, Furosemida)...</string>
+    <string name="doctor_create_rx_safety_add_comed">Adicionar</string>
+    <string name="doctor_create_rx_safety_pregnant">Gestação</string>
+    <string name="doctor_create_rx_safety_lactating">Lactação</string>
+    <string name="doctor_create_rx_safety_egfr_label">TFG / ClCr (mL/min)</string>
+    <string name="doctor_create_rx_safety_hepatic_label">Insuf. Hepática</string>
+    <string name="doctor_create_rx_safety_override_label">Justificativa clínica obrigatória *</string>
+    <string name="doctor_create_rx_safety_override_placeholder">Documente a conduta clínica ou escolha uma alternativa justificada...</string>
 </resources>

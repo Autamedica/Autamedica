@@ -103,6 +103,7 @@ data class PrescriptionItem(
     val frequency: String,
     val duration: String,
     val instructions: String = "",
+    val vademecumDrugId: String? = null,
 )
 
 /**
