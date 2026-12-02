@@ -395,7 +395,9 @@ async function callTool(name, args) {
       try {
         const dev = await (await request("/v1/device")).json();
         dpi = Number(dev.densityDpi || 420);
-      } catch {}
+      } catch {
+        dpi = 420;
+      }
       return [{ type: "text", text: JSON.stringify(auditCompactInline(compact, dpi)) }];
     }
     case "android_ui_gate_check": {
