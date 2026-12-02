@@ -1498,17 +1498,23 @@ final class LocalControlServer {
         }
     }
 
+    private Context activityLaunchContext() {
+        AccessibilityControlService a11y = AccessibilityControlService.getInstance();
+        return a11y != null ? a11y : appContext;
+    }
+
     private boolean openApp(String packageName, int displayId) throws Exception {
         return onMain(() -> {
+            Context launchCtx = activityLaunchContext();
             Intent intent = appContext.getPackageManager().getLaunchIntentForPackage(packageName);
             if (intent == null) return false;
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (displayId > 0 && Build.VERSION.SDK_INT >= 26) {
                 ActivityOptions opts = ActivityOptions.makeBasic();
                 opts.setLaunchDisplayId(displayId);
-                appContext.startActivity(intent, opts.toBundle());
+                launchCtx.startActivity(intent, opts.toBundle());
             } else {
-                appContext.startActivity(intent);
+                launchCtx.startActivity(intent);
             }
             return true;
         });
@@ -1521,7 +1527,7 @@ final class LocalControlServer {
             if (!"https".equals(scheme) && !"http".equals(scheme) && !"whatsapp".equals(scheme)) return false;
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            appContext.startActivity(intent);
+            activityLaunchContext().startActivity(intent);
             return true;
         });
     }
@@ -1531,7 +1537,7 @@ final class LocalControlServer {
             Intent intent = new Intent(appContext, BrowserActivity.class);
             intent.putExtra("url", url);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            appContext.startActivity(intent);
+            activityLaunchContext().startActivity(intent);
             return true;
         });
         if (!requested) return false;
@@ -1548,7 +1554,7 @@ final class LocalControlServer {
             return onMain(() -> {
                 Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                appContext.startActivity(intent);
+                activityLaunchContext().startActivity(intent);
                 return true;
             });
         } catch (Exception ignored) {
