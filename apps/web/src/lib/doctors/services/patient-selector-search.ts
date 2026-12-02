@@ -60,11 +60,12 @@ export function encodePatientCursor(sortKey: string, patientId: string): string 
 }
 
 export function decodePatientCursor(cursor: string | null | undefined): DecodedPatientCursor | null {
-  if (!cursor || !cursor.trim()) return null
+  const trimmedCursor = cursor?.trim()
+  if (!trimmedCursor) return null
   try {
     const raw = typeof Buffer !== 'undefined'
-      ? Buffer.from(cursor.trim(), 'base64url').toString('utf-8')
-      : decodeURIComponent(atob(cursor.trim()))
+      ? Buffer.from(trimmedCursor, 'base64url').toString('utf-8')
+      : decodeURIComponent(atob(trimmedCursor))
     const parsed = JSON.parse(raw) as { s?: unknown; id?: unknown }
     if (
       typeof parsed.s === 'string' &&

@@ -109,7 +109,7 @@ class PatientSelectorScaleAndControllerTest {
             }
         }
 
-        val controller = PatientSelectorController(scope = backgroundScope, repository = repo)
+        val controller = PatientSelectorController(scope = this, repository = repo)
 
         // Rapid keystrokes within < 300ms window: only "mar" should fire at 300ms
         controller.onSearchQueryChanged("m")
@@ -167,7 +167,7 @@ class PatientSelectorScaleAndControllerTest {
             }
         }
 
-        val controller = PatientSelectorController(scope = backgroundScope, repository = repo)
+        val controller = PatientSelectorController(scope = this, repository = repo)
 
         // Opening selector loads strictly first page of 20 items
         controller.openSelector()
@@ -328,7 +328,7 @@ class PatientSelectorScaleAndControllerTest {
             }
         }
 
-        val controller = PatientSelectorController(scope = backgroundScope, repository = millionScaleBackendRepo)
+        val controller = PatientSelectorController(scope = this, repository = millionScaleBackendRepo)
 
         // 1. Open selector -> fetches strictly 20 records
         controller.openSelector()
@@ -361,7 +361,7 @@ class PatientSelectorScaleAndControllerTest {
                 ),
             )
         }
-        val deniedController = PatientSelectorController(scope = backgroundScope, repository = deniedRepo)
+        val deniedController = PatientSelectorController(scope = this, repository = deniedRepo)
         deniedController.openSelector()
         advanceUntilIdle()
         assertThat(deniedController.state.value.errorKind).isEqualTo(PatientSelectorErrorKind.UNAUTHORIZED)
