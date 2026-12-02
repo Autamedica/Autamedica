@@ -447,12 +447,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   // ── BOT DETECTION ──────────────────────────────────────────────────────────
   const userAgent = context.request.headers.get("user-agent");
-  // The Argentina Mercado Pago broker is a server-to-server endpoint.
-  // Its handler authenticates every request with a timestamped HMAC signature,
-  // so it must not be rejected by browser-oriented User-Agent bot detection.
-  // Keep IP abuse tracking and API rate limiting active for this route.
+  // The Argentina Mercado Pago broker and its verified-payment reconciliation
+  // callback are server-to-server endpoints authenticated with timestamped HMAC
+  // signatures, so they must not be rejected by browser-oriented User-Agent bot
+  // detection. Keep IP abuse tracking and API rate limiting active on both routes.
   const isSignedArgentinaBrokerRequest =
-    pathname === "/api/ops/mercadopago/argentina-broker" &&
+    (pathname === "/api/ops/mercadopago/argentina-broker" ||
+      pathname === "/api/ops/mercadopago/verified-argentina-payment") &&
     context.request.method === "POST";
   if (!isSignedArgentinaBrokerRequest && isBlockedBot(userAgent)) {
     const response = new Response("Forbidden", { status: 403 });

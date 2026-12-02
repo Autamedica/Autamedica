@@ -89,6 +89,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       profile.email,
       resolved.currency,
       locals.runtime?.env as Record<string, unknown> | undefined,
+      { returnBaseUrl: new URL(request.url).origin },
     )
 
     return jsonOk({
@@ -99,8 +100,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     })
   } catch (error) {
     const code = error instanceof Error ? error.message : ''
-    if (code === 'mercadopago_br_token_missing' || code === 'mercadopago_ar_token_missing') {
-      logger.error('[patients/wallet/topup] Market credential missing', { code })
+    if (
+      code === 'mercadopago_br_token_missing' ||
+      code === 'argentina_wallet_topup_broker_unavailable' ||
+      code === 'argentina_wallet_topup_broker_response_invalid' ||
+      code === 'mercadopago_broker_signing_secret_missing' ||
+      code === 'payment_webhook_secret_missing' ||
+      code === 'payment_app_url_missing'
+    ) {
+      logger.error('[patients/wallet/topup] Market payment rail unavailable', { code })
       return new Response(
         JSON.stringify({ success: false, error: code }),
         { status: 503, headers: { 'Content-Type': 'application/json' } },

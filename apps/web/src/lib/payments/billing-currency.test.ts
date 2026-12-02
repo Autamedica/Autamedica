@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
-import { getMercadoPagoMarketToken, resolveBillingCurrency } from './billing-currency'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  getBrazilWebMercadoPagoToken,
+  getMercadoPagoMarketToken,
+  normalizeWalletTopupReturnOrigin,
+  resolveBillingCurrency,
+  resolveWalletTopupBoundary,
+} from './billing-currency'
 
 describe('resolveBillingCurrency', () => {
   it('resolves BRL from CPF or BR care_country', () => {
@@ -65,28 +71,54 @@ describe('resolveBillingCurrency', () => {
   })
 })
 
-describe('getMercadoPagoMarketToken', () => {
-  it('selects MERCADOPAGO_ACCESS_TOKEN_BR for BRL and never falls back to generic AR token', () => {
-    const brEnv = {
-      MERCADOPAGO_ACCESS_TOKEN: 'ar-legacy-token',
-      MERCADOPAGO_ACCESS_TOKEN_BR: 'br-token',
-    } as Record<string, string>
-    expect(getMercadoPagoMarketToken('BRL', (name) => brEnv[name])).toBe('br-token')
+describe('resolveWalletTopupBoundary', () => {
+  it('routes BRL to Web MLB and ARS to the Companies MLA broker', () => {
+    expect(resolveWalletTopupBoundary('BRL')).toBe('brazil_web_mlb')
+    expect(resolveWalletTopupBoundary('ARS')).toBe('argentina_company_broker_mla')
+  })
+})
 
-    const missingBrEnv = {
-      MERCADOPAGO_ACCESS_TOKEN: 'ar-legacy-token',
+describe('normalizeWalletTopupReturnOrigin', () => {
+  it('allows only AutaMedica patient/web origins and falls back to paciente.autamedica.com', () => {
+    expect(normalizeWalletTopupReturnOrigin('https://paciente.autamedica.com/api/patients/wallet/topup')).toBe(
+      'https://paciente.autamedica.com',
+    )
+    expect(normalizeWalletTopupReturnOrigin('https://www.autamedica.com')).toBe(
+      'https://www.autamedica.com',
+    )
+    expect(normalizeWalletTopupReturnOrigin('https://evil.example.com')).toBe(
+      'https://paciente.autamedica.com',
+    )
+    expect(normalizeWalletTopupReturnOrigin(undefined)).toBe('https://paciente.autamedica.com')
+  })
+})
+
+describe('getBrazilWebMercadoPagoToken & getMercadoPagoMarketToken', () => {
+  it('uses MERCADOPAGO_ACCESS_TOKEN (MLB) in Web/Patients for BRL without requiring _BR suffix', () => {
+    const prodWebEnv = {
+      MERCADOPAGO_ACCESS_TOKEN: 'mlb-prod-token',
     } as Record<string, string>
-    expect(getMercadoPagoMarketToken('BRL', (name) => missingBrEnv[name])).toBeNull()
+
+    expect(getBrazilWebMercadoPagoToken((name) => prodWebEnv[name])).toBe('mlb-prod-token')
+    expect(getMercadoPagoMarketToken('BRL', (name) => prodWebEnv[name])).toBe('mlb-prod-token')
+
+    const explicitBrEnv = {
+      MERCADOPAGO_ACCESS_TOKEN: 'mlb-prod-token',
+      MERCADOPAGO_ACCESS_TOKEN_BR: 'mlb-explicit-br-token',
+    } as Record<string, string>
+    expect(getMercadoPagoMarketToken('BRL', (name) => explicitBrEnv[name])).toBe('mlb-explicit-br-token')
   })
 
-  it('uses MERCADOPAGO_ACCESS_TOKEN_AR with legacy fallback only for ARS', () => {
-    const arLegacy = { MERCADOPAGO_ACCESS_TOKEN: 'ar-legacy' } as Record<string, string>
-    expect(getMercadoPagoMarketToken('ARS', (name) => arLegacy[name])).toBe('ar-legacy')
+  it('never reads any Argentine credential from Web/Patients environment for ARS', () => {
+    const readSecret = vi.fn((name: string) => {
+      const env: Record<string, string> = {
+        MERCADOPAGO_ACCESS_TOKEN: 'mlb-prod-token',
+        MERCADOPAGO_ACCESS_TOKEN_AR: 'should-never-exist-on-web',
+      }
+      return env[name]
+    })
 
-    const arExplicit = {
-      MERCADOPAGO_ACCESS_TOKEN: 'ar-legacy',
-      MERCADOPAGO_ACCESS_TOKEN_AR: 'ar-market',
-    } as Record<string, string>
-    expect(getMercadoPagoMarketToken('ARS', (name) => arExplicit[name])).toBe('ar-market')
+    expect(getMercadoPagoMarketToken('ARS', readSecret)).toBeNull()
+    expect(readSecret).not.toHaveBeenCalled()
   })
 })

@@ -81,6 +81,7 @@ Usa el template estándar:
 - [ADR-0001: Telemedicina Web + Mobile con arquitectura canonica de llamada](./ADR-0001-telemedicine-web-mobile-canonical-call-architecture.md)
 - [ADR-0002: Hexagonal Layered Architecture](./ADR-0002-hexagonal-layered-architecture.md)
 - [ADR-0003: Cloudflare Calls SFU como plano de medios canonico (web + Android)](./ADR-0003-cloudflare-calls-sfu-canonical-media-plane.md)
+- [ADR-0004: Frontera de entornos Cloudflare para Mercado Pago (AR/MLA en Empresas vs BR/MLB en Web/Pacientes)](./ADR-0004-mercadopago-mla-mlb-environment-boundary.md)
 
 ---
 
