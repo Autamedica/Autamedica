@@ -68,8 +68,10 @@ fun CreatePrescriptionScreen(
     renewFromPrescriptionId: String = "",
     onOpenCertificateSetup: () -> Unit = {},
     viewModel: DoctorPrescriptionsViewModel = hiltViewModel(),
+    clinicalVademecumViewModel: ClinicalVademecumViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val clinicalVademecumState by clinicalVademecumViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
@@ -86,6 +88,12 @@ fun CreatePrescriptionScreen(
 
     LaunchedEffect(patientId, renewFromPrescriptionId) {
         viewModel.initCreatePrescription(patientId, renewFromPrescriptionId)
+    }
+
+    LaunchedEffect(uiState.selectedPatient?.patientId, uiState.patientId) {
+        val effectivePatientId = uiState.selectedPatient?.patientId
+            ?: uiState.patientId.takeIf { it.isNotBlank() }
+        clinicalVademecumViewModel.onPatientChanged(effectivePatientId)
     }
 
     LaunchedEffect(uiState.isDiagnosisValidationError) {
@@ -347,6 +355,25 @@ fun CreatePrescriptionScreen(
                     }
                 }
             } else if (isArgentina) {
+                // Argentina clinical vademecum: the clinical service is independent from
+                // the existing issuance flow and remains fail-visible until its backend is deployed.
+                ClinicalVademecumSection(
+                    state = clinicalVademecumState,
+                    onQueryChanged = clinicalVademecumViewModel::onQueryChanged,
+                    onSearch = clinicalVademecumViewModel::search,
+                    onSelectItem = { item ->
+                        val effectivePatientId = uiState.selectedPatient?.patientId
+                            ?: uiState.patientId.takeIf { it.isNotBlank() }
+                        clinicalVademecumViewModel.selectItem(item, effectivePatientId)
+                    },
+                    onLoadMore = clinicalVademecumViewModel::loadMore,
+                    onAddSelected = { item ->
+                        // Current Argentina issuer contract keeps a single item. Do not bypass it.
+                        viewModel.onMedicationNameChanged(0, item.displayName)
+                        viewModel.onGenericNameChanged(0, item.activeIngredients.joinToString(" + "))
+                    },
+                )
+
                 // 3. Medications Multi-Item Section
                 Text(
                     text = stringResource(R.string.doctor_create_rx_items_section_title),
@@ -360,6 +387,8 @@ fun CreatePrescriptionScreen(
                         itemNumber = index + 1,
                         canDelete = uiState.items.size > 1,
                         itemState = itemState,
+                        showMedicationNameField = clinicalVademecumState.selectedItem == null
+                            || clinicalVademecumState.sheetStatus != com.autamedica.android.domain.model.ClinicalSheetStatus.AVAILABLE,
                         onMedicationNameChange = { viewModel.onMedicationNameChanged(index, it) },
                         onGenericNameChange = { viewModel.onGenericNameChanged(index, it) },
                         onDosageChange = { viewModel.onDosageChanged(index, it) },
@@ -916,6 +945,7 @@ private fun MedicationItemFormCard(
     itemNumber: Int,
     canDelete: Boolean,
     itemState: PrescriptionItemFormState,
+    showMedicationNameField: Boolean = true,
     onMedicationNameChange: (String) -> Unit,
     onGenericNameChange: (String) -> Unit,
     onDosageChange: (String) -> Unit,
@@ -976,8 +1006,9 @@ private fun MedicationItemFormCard(
 
             HorizontalDivider(color = AuInputBorder.copy(alpha = 0.25f))
 
-            // 1. Medication Name with autocomplete suggestions
-            Column {
+            if (showMedicationNameField) {
+                // 1. Medication Name with autocomplete suggestions
+                Column {
                 OutlinedTextField(
                     value = itemState.medicationName,
                     onValueChange = {
@@ -1028,6 +1059,7 @@ private fun MedicationItemFormCard(
                             }
                         }
                     }
+                }
                 }
             }
 

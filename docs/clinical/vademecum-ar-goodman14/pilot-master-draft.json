@@ -1,0 +1,2183 @@
+{
+  "dataset_id": "autamedica_ar_clinical_cardiovascular_goodman14_pilot",
+  "schema_version": "0.1.0-draft",
+  "status": "LOCAL_DRAFT_NOT_CLINICALLY_VALIDATED",
+  "jurisdiction": "AR",
+  "source_id": "goodman_gilman_14e_es",
+  "chapters_covered": [29, 30, 31, 32, 33, 34, 35, 36, 37],
+  "counts": {
+    "ingredients": 22,
+    "interactions": 25,
+    "evidence": 85,
+    "clinically_reviewed": 0
+  },
+  "data_governance": {
+    "absence_semantics": "NOT_EVALUATED is not evidence of safety or absence of interaction.",
+    "dose_semantics": "All dose information is source-scoped and not automatically prescriptive.",
+    "jurisdiction_semantics": "No ANMAT approval, local leaflet, local availability or commercial status is inferred from Goodman.",
+    "identity_semantics": "No equivalence inferred across salt, strength, form, route or release profile."
+  },
+  "ingredients": [
+    {
+      "id": "furosemide",
+      "name": "Furosemida",
+      "class": "Diurético de asa; inhibidor de Na-K-2Cl",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Edema asociado a insuficiencia cardíaca",
+        "Edema pulmonar agudo"
+      ],
+      "warnings": [
+        "Hipovolemia/hipotensión y deterioro renal por diuresis excesiva",
+        "Hipopotasemia/hipomagnesemia con riesgo arrítmico",
+        "Ototoxicidad, en especial con infusión IV rápida",
+        "Hiperuricemia/gota"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "administration_constraints": [
+        "Ritmo de infusión IV no superior a 4 mg/min para reducir ototoxicidad, según la fuente."
+      ],
+      "evidence": [
+        "GG14-CH29-PDF1043-E001",
+        "GG14-CH29-PDF1043-E002",
+        "GG14-CH29-PDF1044-E003",
+        "GG14-CH29-PDF1045-E004",
+        "GG14-CH29-PDF1045-E005",
+        "GG14-CH29-PDF1045-E006"
+      ]
+    },
+    {
+      "id": "hydrochlorothiazide",
+      "name": "Hidroclorotiazida",
+      "class": "Diurético tiazídico",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": ["Hipertensión arterial"],
+      "warnings": [
+        "Hiponatremia grave",
+        "Hipopotasemia",
+        "Hipercalcemia",
+        "Fotosensibilidad; asociación epidemiológica descrita con ciertos cánceres cutáneos"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED",
+        "reason": "El dato de 25 mg/día corresponde a estudios en adultos mayores; no es máximo universal."
+      },
+      "evidence": [
+        "GG14-CH29-PDF1046-E007",
+        "GG14-CH29-PDF1046-E008",
+        "GG14-CH29-PDF1047-E009",
+        "GG14-CH32-PDF1173-E010",
+        "GG14-CH32-PDF1174-E011"
+      ]
+    },
+    {
+      "id": "spironolactone",
+      "name": "Espironolactona",
+      "class": "Antagonista esteroideo del receptor mineralocorticoide",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Hipertensión",
+        "Edema asociado a insuficiencia cardíaca",
+        "Hiperaldosteronismo primario"
+      ],
+      "warnings": [
+        "Hiperpotasemia; evitar en hiperpotasemia o riesgo alto",
+        "Ginecomastia, impotencia e irregularidades menstruales",
+        "Metabolitos activos de duración prolongada"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH29-PDF1050-E012",
+        "GG14-CH29-PDF1052-E013",
+        "GG14-CH29-PDF1052-E014",
+        "GG14-CH29-PDF1053-E015",
+        "GG14-CH29-PDF1053-E018"
+      ]
+    },
+    {
+      "id": "eplerenone",
+      "name": "Eplerenona",
+      "class": "Antagonista esteroideo selectivo del receptor mineralocorticoide",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Hipertensión",
+        "Edema asociado a insuficiencia cardíaca",
+        "Posinfarto agudo de miocardio (según fuente)"
+      ],
+      "warnings": [
+        "Hiperpotasemia",
+        "Criterio renal de contraindicación descrito por fuente",
+        "Interacción con inhibidores potentes CYP3A4"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH29-PDF1050-E012",
+        "GG14-CH29-PDF1052-E014",
+        "GG14-CH29-PDF1053-E015",
+        "GG14-CH29-PDF1053-E016",
+        "GG14-CH29-PDF1053-E017"
+      ]
+    },
+    {
+      "id": "enalapril",
+      "name": "Enalapril",
+      "class": "Inhibidor de enzima convertidora de angiotensina (IECA)",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Hipertensión",
+        "Insuficiencia cardíaca",
+        "Infarto agudo de miocardio",
+        "Nefropatía diabética (evidencia de clase)"
+      ],
+      "warnings": [
+        "Contraindicado en embarazo según fuente",
+        "Angioedema potencialmente letal",
+        "Hiperpotasemia",
+        "Precaución en estenosis bilateral de arterias renales y alteración renal"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "HFrEF",
+        "starting": "2,5 mg dos veces al día",
+        "target": "20 mg dos veces al día",
+        "population": "Adultos HFrEF, según tabla; no es pauta universal."
+      },
+      "evidence": [
+        "GG14-CH30-PDF1105-E019",
+        "GG14-CH30-PDF1106-E020",
+        "GG14-CH30-PDF1106-E021",
+        "GG14-CH30-PDF1117-E023",
+        "GG14-CH32-PDF1169-E024",
+        "GG14-CH32-PDF1169-E025",
+        "GG14-CH33-PDF1210-E026",
+        "GG14-CH33-PDF1210-E028"
+      ]
+    },
+    {
+      "id": "lisinopril",
+      "name": "Lisinopril",
+      "class": "Inhibidor de enzima convertidora de angiotensina (IECA)",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Hipertensión",
+        "Insuficiencia cardíaca",
+        "Infarto agudo de miocardio",
+        "Nefropatía diabética (evidencia de clase)"
+      ],
+      "warnings": [
+        "Contraindicado en embarazo según fuente",
+        "Angioedema potencialmente letal",
+        "Hiperpotasemia",
+        "Precaución en estenosis bilateral de arterias renales y alteración renal"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "HFrEF",
+        "starting": "2,5–5 mg una vez al día",
+        "target": "20–35 mg una vez al día",
+        "population": "Adultos HFrEF, según tabla; no es pauta universal."
+      },
+      "evidence": [
+        "GG14-CH30-PDF1105-E019",
+        "GG14-CH30-PDF1106-E022",
+        "GG14-CH30-PDF1117-E023",
+        "GG14-CH32-PDF1169-E024",
+        "GG14-CH32-PDF1169-E025",
+        "GG14-CH33-PDF1210-E027",
+        "GG14-CH33-PDF1210-E028"
+      ]
+    },
+    {
+      "id": "metoprolol_succinate_er",
+      "name": "Metoprolol succinato de liberación prolongada",
+      "class": "Betabloqueador beta-1 selectivo",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "formulation": "SUCCINATE_EXTENDED_RELEASE_ONLY",
+      "indications": [
+        "Insuficiencia cardíaca con fracción de eyección reducida (HFrEF)"
+      ],
+      "warnings": [
+        "No extrapolar dosis a tartrato o liberación inmediata",
+        "Metabolismo dependiente de CYP2D6",
+        "Hipotensión, retención de líquidos y mareos con titulación rápida"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "HFrEF",
+        "starting": "12,5 mg una vez al día",
+        "target": "200 mg una vez al día",
+        "population": "Adultos HFrEF; formulación succinato de liberación prolongada."
+      },
+      "evidence": [
+        "GG14-CH33-PDF1213-E029",
+        "GG14-CH33-PDF1213-E031",
+        "GG14-CH33-PDF1214-E032"
+      ]
+    },
+    {
+      "id": "carvedilol",
+      "name": "Carvedilol",
+      "class": "Betabloqueador no selectivo beta con bloqueo alfa-1",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Insuficiencia cardíaca con fracción de eyección reducida (HFrEF)"
+      ],
+      "warnings": [
+        "Hipotensión, retención de líquidos y mareos con titulación rápida",
+        "Vigilar enfermedad arterial periférica y fenómeno de Raynaud"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "HFrEF",
+        "starting": "3,125 mg dos veces al día",
+        "target": "25 mg dos veces al día",
+        "population": "Adultos HFrEF; requiere titulación individual."
+      },
+      "evidence": ["GG14-CH33-PDF1213-E030", "GG14-CH33-PDF1214-E032"]
+    },
+    {
+      "id": "amiodarone",
+      "name": "Amiodarona",
+      "class": "Antiarrítmico con acciones en múltiples canales iónicos",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Tratamiento de arritmias; indicación específica por confirmar"
+      ],
+      "warnings": [
+        "Fibrosis pulmonar crónica potencialmente letal",
+        "Riesgo relacionado con dosis acumulada y condiciones pulmonares",
+        "Puede elevar exposición a digoxina por inhibición P-gp",
+        "Puede aumentar efecto hemorrágico de warfarina por inhibición CYP2C9"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH34-PDF1270-E033",
+        "GG14-CH34-PDF1270-E034",
+        "GG14-CH34-PDF1272-E035",
+        "GG14-CH36-PDF1332-E039"
+      ]
+    },
+    {
+      "id": "warfarin",
+      "name": "Warfarina",
+      "class": "Anticoagulante antagonista de vitamina K",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Prevención/tratamiento de eventos tromboembólicos; indicación por precisar"
+      ],
+      "warnings": [
+        "Hemorragia",
+        "Efecto antitrombótico completo retardado 4–5 días",
+        "INR obligatorio para individualización",
+        "Variabilidad por CYP2C9 y VKORC1",
+        "Contraindicada en embarazo según fuente"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_NOT_FOR_AUTOPRESCRIBING",
+        "requires": [
+          "Indicación",
+          "INR objetivo y actual",
+          "Edad",
+          "Riesgo hemorrágico",
+          "Función hepática",
+          "Interacciones",
+          "Embarazo"
+        ]
+      },
+      "evidence": [
+        "GG14-CH36-PDF1330-E036",
+        "GG14-CH36-PDF1331-E037",
+        "GG14-CH36-PDF1332-E038",
+        "GG14-CH36-PDF1332-E039",
+        "GG14-CH36-PDF1333-E040"
+      ]
+    },
+    {
+      "id": "clopidogrel",
+      "name": "Clopidogrel",
+      "class": "Antiagregante P2Y12; profármaco",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Prevención aterotrombótica; indicación/protocolo por confirmar"
+      ],
+      "warnings": [
+        "Hemorragia, sobre todo junto a aspirina o anticoagulantes",
+        "Inhibidores CYP2C19 pueden reducir activación y eficacia",
+        "AINE e ISRS pueden aumentar riesgo hemorrágico",
+        "Precaución con warfarina"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH36-PDF1341-E041",
+        "GG14-CH36-PDF1341-E042",
+        "GG14-CH36-PDF1341-E043"
+      ]
+    },
+    {
+      "id": "atorvastatin",
+      "name": "Atorvastatina",
+      "class": "Estatina; inhibidor competitivo de HMG-CoA reductasa",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Dislipidemia; indicación y riesgo cardiovascular deben precisarse"
+      ],
+      "warnings": [
+        "Contraindicada en embarazo según fuente",
+        "Uso desaconsejado durante lactancia por datos limitados",
+        "Contraindicada en enfermedad hepática activa",
+        "Gemfibrozilo e inhibidores CYP3A4 pueden aumentar exposición y miopatía"
+      ],
+      "posology": {
+        "status": "SOURCE_INTENSITY_CLASSIFICATION",
+        "high_intensity": "40–80 mg/día",
+        "moderate_intensity": "10–20 mg/día",
+        "caveat": "Clasificación de intensidad LDL, no pauta individual ni validación local."
+      },
+      "evidence": [
+        "GG14-CH37-PDF1370-E044",
+        "GG14-CH37-PDF1371-E045",
+        "GG14-CH37-PDF1372-E046",
+        "GG14-CH37-PDF1372-E047",
+        "GG14-CH37-PDF1373-E048",
+        "GG14-APP2-PDF2977-E049",
+        "GG14-APP2-PDF2977-E050"
+      ]
+    },
+    {
+      "id": "sacubitril_valsartan",
+      "name": "Sacubitril/valsartán",
+      "components": ["sacubitril", "valsartan"],
+      "class": "ARNI: inhibidor de neprilisina + antagonista AT1",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Insuficiencia cardíaca con fracción de eyección reducida (HFrEF), según fuente"
+      ],
+      "warnings": [
+        "No combinar con IECA ni con otro ARA",
+        "Contraindicado según fuente si hubo angioedema durante tratamiento con IECA/ARA",
+        "En pacientes diabéticos no combinar con aliskiren",
+        "El componente ARA tiene riesgo fetal y requiere contraindicación en embarazo según fuente"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED",
+        "reason": "La dosis general del texto requiere conciliación y verificación local antes de estructurarse."
+      },
+      "evidence": [
+        "GG14-CH30-PDF1113-E052",
+        "GG14-CH30-PDF1114-E053",
+        "GG14-CH30-PDF1114-E054",
+        "GG14-CH30-PDF1117-E055"
+      ]
+    },
+    {
+      "id": "amlodipine",
+      "name": "Amlodipina",
+      "class": "Antagonista de canales de calcio dihidropiridínico",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": ["Hipertensión", "Angina"],
+      "warnings": [
+        "La fuente diferencia amlodipina de verapamilo/diltiazem en HFrEF: no agravó pronóstico en los datos descritos",
+        "No extrapolar advertencias de verapamilo/diltiazem a amlodipina"
+      ],
+      "pharmacokinetics": "Absorción lenta, efecto prolongado, semivida 35–50 h según fuente.",
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH31-PDF1136-E056",
+        "GG14-CH31-PDF1141-E057",
+        "GG14-CH31-PDF1143-E062",
+        "GG14-CH32-PDF1171-E063",
+        "GG14-CH32-PDF1194-E064"
+      ]
+    },
+    {
+      "id": "verapamil",
+      "name": "Verapamilo",
+      "class": "Antagonista de canales de calcio fenilalquilamínico",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Angina",
+        "Hipertensión",
+        "Control de frecuencia en algunas taquiarritmias supraventriculares"
+      ],
+      "warnings": [
+        "Puede causar bradicardia, bloqueo AV, hipotensión y empeorar insuficiencia cardíaca en contextos vulnerables",
+        "No combinar con betabloqueador según advertencia explícita de la fuente",
+        "Evitar en disfunción ventricular, trastorno SA/AV o PAS <90 mmHg, especialmente IV",
+        "Puede causar estreñimiento"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH31-PDF1136-E056",
+        "GG14-CH31-PDF1141-E058",
+        "GG14-CH31-PDF1142-E059",
+        "GG14-CH31-PDF1142-E060",
+        "GG14-CH31-PDF1143-E061",
+        "GG14-CH31-PDF1143-E062"
+      ]
+    },
+    {
+      "id": "diltiazem",
+      "name": "Diltiazem",
+      "class": "Antagonista de canales de calcio benzotiazepínico",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Angina",
+        "Hipertensión",
+        "Control de frecuencia en fibrilación auricular/taquiarritmias seleccionadas"
+      ],
+      "warnings": [
+        "Evitar en disfunción ventricular, trastorno SA/AV o PAS <90 mmHg, especialmente IV",
+        "No combinar rutinariamente con betabloqueadores según síntesis terapéutica de la fuente",
+        "La clase se restringe en HFrEF"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH31-PDF1136-E056",
+        "GG14-CH31-PDF1142-E060",
+        "GG14-CH31-PDF1143-E061",
+        "GG14-CH31-PDF1143-E062",
+        "GG14-CH32-PDF1194-E064"
+      ]
+    },
+    {
+      "id": "digoxin",
+      "name": "Digoxina",
+      "class": "Glucósido cardíaco; inhibidor de Na/K-ATPasa",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Insuficiencia cardíaca seleccionada",
+        "Control de frecuencia en fibrilación auricular"
+      ],
+      "warnings": [
+        "Índice terapéutico estrecho",
+        "Toxicidad arrítmica, gastrointestinal, neurológica y visual",
+        "Insuficiencia renal y sobredosis son causas frecuentes de toxicidad",
+        "Hipopotasemia/hipomagnesemia aumentan riesgo digitálico"
+      ],
+      "pharmacokinetics": "Eliminación renal predominante; semivida aproximada 1,5 días según tabla; concentración 0,5–0,8 ng/mL en contexto de fuente.",
+      "posology": {
+        "status": "NOT_EVALUATED",
+        "reason": "No se extrae dosis; requiere edad, función renal, peso, indicación y niveles."
+      },
+      "evidence": [
+        "GG14-CH33-PDF1223-E065",
+        "GG14-CH33-PDF1224-E066",
+        "GG14-CH33-PDF1225-E067",
+        "GG14-CH33-PDF1234-E068",
+        "GG14-CH34-PDF1272-E069"
+      ]
+    },
+    {
+      "id": "dabigatran",
+      "name": "Dabigatrán",
+      "class": "Anticoagulante oral directo; inhibidor directo de trombina",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Prevención/tratamiento tromboembólico en indicaciones específicas; confirmar prospecto local"
+      ],
+      "warnings": [
+        "Hemorragia es el principal efecto adverso",
+        "Riesgo gastrointestinal mayor en mayores de 75 años y con deterioro renal",
+        "Exposición afectada por inhibidores/inductores P-gp",
+        "No usar para prevención de ACV en válvulas mecánicas según fuente"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED",
+        "reason": "No se incorpora dosis: faltan conciliación de indicación, función renal y prospecto local."
+      },
+      "evidence": [
+        "GG14-CH36-PDF1333-E070",
+        "GG14-CH36-PDF1334-E071",
+        "GG14-CH36-PDF1334-E072",
+        "GG14-CH36-PDF1335-E076"
+      ]
+    },
+    {
+      "id": "rivaroxaban",
+      "name": "Rivaroxabán",
+      "class": "Anticoagulante oral directo; inhibidor del factor Xa",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Prevención de ACV en fibrilación auricular",
+        "Tratamiento de tromboembolia venosa",
+        "Tromboprofilaxis posoperatoria de artroplastia (según fuente)"
+      ],
+      "warnings": [
+        "Hemorragia; hemorragia gastrointestinal más frecuente que con warfarina según fuente",
+        "Evaluar función renal al menos anualmente y más frecuente en falla renal",
+        "Sustrato P-gp y metabolismo CYP3A4",
+        "No usar para prevención ACV con válvulas mecánicas según fuente"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "Tromboprofilaxis tras artroplastia de cadera/rodilla",
+        "source_example": "10 mg cada 24 h",
+        "caveat": "Solo para la indicación posoperatoria citada; no trasladar a FA ni tratamiento de TVE."
+      },
+      "evidence": [
+        "GG14-CH36-PDF1334-E073",
+        "GG14-CH36-PDF1335-E074",
+        "GG14-CH36-PDF1335-E075",
+        "GG14-CH36-PDF1335-E076",
+        "GG14-CH36-PDF1336-E077",
+        "GG14-CH36-PDF1336-E078"
+      ]
+    },
+    {
+      "id": "apixaban",
+      "name": "Apixabán",
+      "class": "Anticoagulante oral directo; inhibidor del factor Xa",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Prevención de ACV en fibrilación auricular",
+        "Tratamiento de tromboembolia venosa",
+        "Tromboprofilaxis posoperatoria de artroplastia (según fuente)"
+      ],
+      "warnings": [
+        "Hemorragia",
+        "Evaluar función renal al menos anualmente y más frecuente en falla renal",
+        "Sustrato P-gp y metabolismo CYP3A4",
+        "No usar para prevención ACV con válvulas mecánicas según fuente"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "Tromboprofilaxis tras artroplastia de cadera/rodilla",
+        "source_example": "2,5 mg cada 12 h",
+        "caveat": "Solo para indicación posoperatoria citada; no trasladar a FA ni tratamiento de TVE."
+      },
+      "evidence": [
+        "GG14-CH36-PDF1334-E073",
+        "GG14-CH36-PDF1335-E074",
+        "GG14-CH36-PDF1335-E075",
+        "GG14-CH36-PDF1335-E076",
+        "GG14-CH36-PDF1336-E077",
+        "GG14-CH36-PDF1336-E078"
+      ]
+    },
+    {
+      "id": "aspirin",
+      "name": "Ácido acetilsalicílico",
+      "class": "Antiagregante plaquetario; inhibidor irreversible de COX-1",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Prevención antitrombótica en escenarios cardiovasculares seleccionados"
+      ],
+      "warnings": [
+        "Riesgo hemorrágico aumenta con dosis mayores",
+        "AINE pueden interferir con regímenes de AAS en dosis bajas según fuente"
+      ],
+      "posology": {
+        "status": "SOURCE_RANGE_NOT_INDIVIDUAL",
+        "range": "50–325 mg/día",
+        "common_source_context": "100 mg/día o menos para la mayoría de indicaciones; 75 mg/día inactiva COX-1 plaquetaria en el contexto descrito.",
+        "caveat": "No es recomendación individual ni validación de indicación local."
+      },
+      "evidence": [
+        "GG14-CH36-PDF1339-E079",
+        "GG14-CH36-PDF1340-E080",
+        "GG14-CH36-PDF1340-E081"
+      ]
+    },
+    {
+      "id": "nitroglycerin",
+      "name": "Nitroglicerina",
+      "class": "Nitrato orgánico vasodilatador",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Alivio rápido de angina",
+        "Otras indicaciones hemodinámicas requieren contexto específico"
+      ],
+      "warnings": [
+        "Contraindicado con inhibidores PDE5 por riesgo de hipotensión extrema",
+        "Cefalea, mareo, hipotensión postural y síncope",
+        "La separación temporal con tadalafilo puede requerir más de 24 horas"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "Alivio de angina; formulación sublingual",
+        "examples": [
+          "Comprimido sublingual 0,3–0,6 mg según necesidad",
+          "Aerosol lingual 0,4 mg según necesidad"
+        ],
+        "caveat": "Confirmar producto y prospecto argentino; no extrapolar dosis entre vías/formas."
+      },
+      "evidence": [
+        "GG14-CH31-PDF1130-E082",
+        "GG14-CH31-PDF1135-E083",
+        "GG14-CH31-PDF1134-E084",
+        "GG14-CH31-PDF1135-E085"
+      ]
+    }
+  ],
+  "interactions": [
+    {
+      "id": "INT-ACEI-MRA-HYPERKALEMIA",
+      "a": ["enalapril", "lisinopril"],
+      "b": ["spironolactone", "eplerenone"],
+      "mechanism": "Efecto combinado sobre potasio.",
+      "risk": "Hiperpotasemia.",
+      "scope": "Clase IECA + antagonista mineralocorticoide.",
+      "evidence": ["GG14-CH33-PDF1210-E028", "GG14-CH29-PDF1053-E015"]
+    },
+    {
+      "id": "INT-ACEI-POTASSIUM",
+      "a": ["enalapril", "lisinopril"],
+      "b": ["potassium_supplement"],
+      "mechanism": "Inhibición del sistema renina-angiotensina más aporte de potasio.",
+      "risk": "Hiperpotasemia.",
+      "scope": "Evidencia de clase.",
+      "evidence": ["GG14-CH33-PDF1210-E028"]
+    },
+    {
+      "id": "INT-ACEI-NSAID",
+      "a": ["enalapril", "lisinopril"],
+      "b": ["nsaid_class"],
+      "mechanism": "Interacción farmacodinámica y renal.",
+      "risk": "Menor eficacia antihipertensiva y aumento de riesgo de hiperpotasemia/alteración renal.",
+      "scope": "Evidencia de clase.",
+      "evidence": ["GG14-CH33-PDF1210-E028"]
+    },
+    {
+      "id": "INT-SPIRONOLACTONE-SALICYLATE",
+      "a": ["spironolactone"],
+      "b": ["salicylates"],
+      "mechanism": "Menor secreción tubular de canrenona.",
+      "risk": "Reducción de eficacia diurética.",
+      "scope": "Salicilatos como clase.",
+      "evidence": ["GG14-CH29-PDF1053-E018"]
+    },
+    {
+      "id": "INT-EPLERENONE-CYP3A4",
+      "a": ["eplerenone"],
+      "b": ["ketoconazole", "itraconazole", "strong_cyp3a4_inhibitor_class"],
+      "mechanism": "Inhibición CYP3A4.",
+      "risk": "Aumento de concentraciones de eplerenona.",
+      "scope": "Confirmar potencia y ficha específica.",
+      "evidence": ["GG14-CH29-PDF1053-E017"]
+    },
+    {
+      "id": "INT-AMIODARONE-DIGOXIN",
+      "a": ["amiodarone"],
+      "b": ["digoxin"],
+      "mechanism": "Inhibición P-glicoproteína y menor eliminación de digoxina.",
+      "risk": "Toxicidad digitálica.",
+      "scope": "Par específico.",
+      "evidence": ["GG14-CH34-PDF1272-E035"]
+    },
+    {
+      "id": "INT-WARFARIN-AMIODARONE",
+      "a": ["warfarin"],
+      "b": ["amiodarone"],
+      "mechanism": "Inhibición CYP2C9.",
+      "risk": "Mayor efecto anticoagulante y riesgo hemorrágico.",
+      "scope": "Par específico; magnitud no cuantificada.",
+      "evidence": ["GG14-CH36-PDF1332-E039"]
+    },
+    {
+      "id": "INT-CLOPIDOGREL-PPI",
+      "a": ["clopidogrel"],
+      "b": [
+        "omeprazole",
+        "lansoprazole",
+        "dexlansoprazole",
+        "pantoprazole",
+        "ppi_cyp2c19_inhibitor_class"
+      ],
+      "mechanism": "Inhibición CYP2C19 reduce conversión a metabolito activo.",
+      "risk": "Posible disminución de eficacia antiagregante.",
+      "scope": "Validar relevancia específica.",
+      "evidence": ["GG14-CH36-PDF1341-E041"]
+    },
+    {
+      "id": "INT-CLOPIDOGREL-BLEEDING",
+      "a": ["clopidogrel"],
+      "b": ["warfarin", "anticoagulant_class", "aspirin"],
+      "mechanism": "Efecto antihemostático aditivo.",
+      "risk": "Mayor riesgo hemorrágico.",
+      "scope": "No es prohibición absoluta universal.",
+      "evidence": ["GG14-CH36-PDF1341-E042"]
+    },
+    {
+      "id": "INT-CLOPIDOGREL-NSAID-SSRI",
+      "a": ["clopidogrel"],
+      "b": ["nsaid_class", "ssri_class"],
+      "mechanism": "Efecto hemostático concomitante.",
+      "risk": "Mayor riesgo hemorrágico.",
+      "scope": "Evidencia de clase.",
+      "evidence": ["GG14-CH36-PDF1341-E042"]
+    },
+    {
+      "id": "INT-ATORVASTATIN-GEMFIBROZIL",
+      "a": ["atorvastatin"],
+      "b": ["gemfibrozil"],
+      "mechanism": "Interferencia OATP1B1 y glucuronidación.",
+      "risk": "Mayor exposición y riesgo de miopatía.",
+      "scope": "Evidencia de clase para formas activas de estatinas.",
+      "evidence": ["GG14-CH37-PDF1372-E047"]
+    },
+    {
+      "id": "INT-ATORVASTATIN-ITRACONAZOLE",
+      "a": ["atorvastatin"],
+      "b": ["itraconazole", "strong_cyp3a4_inhibitor_class"],
+      "mechanism": "Inhibición CYP3A.",
+      "risk": "Mayor exposición y riesgo muscular.",
+      "scope": "Apéndice II muestra aumento AUC alto; selectivo.",
+      "evidence": ["GG14-CH37-PDF1372-E047", "GG14-APP2-PDF2977-E049"]
+    },
+    {
+      "id": "INT-ATORVASTATIN-RIFAMPICIN",
+      "a": ["atorvastatin"],
+      "b": ["rifampicin"],
+      "mechanism": "Interacción con OATP1B.",
+      "risk": "Cambio marcado de exposición; dirección/contexto dependen del momento de administración.",
+      "scope": "No simplificar como interacción unidireccional.",
+      "evidence": ["GG14-APP2-PDF2977-E050"]
+    },
+    {
+      "id": "INT-FUROSEMIDE-DIGOXIN",
+      "a": ["furosemide"],
+      "b": ["digoxin"],
+      "mechanism": "Hipopotasemia por diurético de asa facilita toxicidad arrítmica por glucósido cardíaco.",
+      "risk": "Mayor riesgo de arritmias digitálicas.",
+      "scope": "Interacción farmacodinámica mediada por electrolitos.",
+      "evidence": ["GG14-CH29-PDF1045-E005"]
+    },
+    {
+      "id": "INT-ARNI-ACEI-ARB",
+      "a": ["sacubitril_valsartan"],
+      "b": ["enalapril", "lisinopril", "losartan", "valsartan", "arb_class"],
+      "mechanism": "Inhibición conjunta neprilisina/ACE o duplicación de bloqueo AT1.",
+      "risk": "Aumento de riesgo de angioedema; la fuente contraindica coadministración.",
+      "scope": "No aplicar al margen del periodo de lavado/guía local no extraído aquí.",
+      "evidence": ["GG14-CH30-PDF1114-E053", "GG14-CH30-PDF1117-E055"]
+    },
+    {
+      "id": "INT-ARNI-ALISKIREN-DIABETES",
+      "a": ["sacubitril_valsartan"],
+      "b": ["aliskiren"],
+      "mechanism": "Combinación de inhibición del eje renina-angiotensina.",
+      "risk": "Contraindicación en pacientes diabéticos según fuente.",
+      "scope": "Población diabética; revisar etiqueta local.",
+      "evidence": ["GG14-CH30-PDF1114-E053"]
+    },
+    {
+      "id": "INT-VERAPAMIL-DIGOXIN",
+      "a": ["verapamil"],
+      "b": ["digoxin"],
+      "mechanism": "Inhibición P-gp y efectos farmacodinámicos sobre conducción AV.",
+      "risk": "Aumento de exposición a digoxina y agravamiento de trastornos de conducción AV.",
+      "scope": "Par específico descrito.",
+      "evidence": [
+        "GG14-CH31-PDF1141-E058",
+        "GG14-CH31-PDF1142-E060",
+        "GG14-CH34-PDF1272-E069"
+      ]
+    },
+    {
+      "id": "INT-VERAPAMIL-BETABLOCKER",
+      "a": ["verapamil"],
+      "b": ["beta_blocker_class"],
+      "mechanism": "Depresión aditiva de conducción AV y función ventricular.",
+      "risk": "Bloqueo AV o depresión ventricular grave.",
+      "scope": "La fuente declara contraindicación de la combinación en su contexto.",
+      "evidence": ["GG14-CH31-PDF1142-E059"]
+    },
+    {
+      "id": "INT-DILTIAZEM-BETABLOCKER",
+      "a": ["diltiazem"],
+      "b": ["beta_blocker_class"],
+      "mechanism": "Depresión combinada de conducción y frecuencia cardíaca.",
+      "risk": "Bradicardia/bloqueo de conducción; síntesis terapéutica aconseja evitar combinación.",
+      "scope": "Confirmar contexto clínico y producto específico.",
+      "evidence": ["GG14-CH32-PDF1194-E064"]
+    },
+    {
+      "id": "INT-DIGOXIN-PGP-INHIBITORS",
+      "a": ["digoxin"],
+      "b": ["amiodarone", "verapamil", "diltiazem"],
+      "mechanism": "Inhibición de P-glicoproteína y reducción de eliminación de digoxina.",
+      "risk": "Aumento de concentraciones y riesgo de toxicidad digitálica.",
+      "scope": "Pares documentados en Goodman; no cuantifica ajuste aquí.",
+      "evidence": ["GG14-CH31-PDF1141-E058", "GG14-CH34-PDF1272-E069"]
+    },
+    {
+      "id": "INT-DABIGATRAN-PGP",
+      "a": ["dabigatran"],
+      "b": [
+        "quinidine",
+        "ketoconazole",
+        "clarithromycin",
+        "rifampicin",
+        "p_gp_modulator_class"
+      ],
+      "mechanism": "Modulación de transporte P-gp.",
+      "risk": "Inhibidores pueden aumentar y rifampicina puede reducir exposición a dabigatrán.",
+      "scope": "Conservar dirección específica; no extrapolar a cualquier inhibidor.",
+      "evidence": ["GG14-CH36-PDF1334-E072"]
+    },
+    {
+      "id": "INT-XA-PGP-CYP3A4",
+      "a": ["rivaroxaban", "apixaban"],
+      "b": ["p_gp_inhibitor_inducer_class", "cyp3a4_inhibitor_inducer_class"],
+      "mechanism": "Sustrato P-gp; metabolismo CYP3A4 para rivaroxabán y apixabán.",
+      "risk": "Cambios de exposición anticoagulante y riesgo hemorrágico o pérdida de eficacia.",
+      "scope": "Interacción de clase; identificar potencia del modulador.",
+      "evidence": ["GG14-CH36-PDF1336-E078"]
+    },
+    {
+      "id": "INT-XA-ANTIPLATELET-NSAID",
+      "a": ["rivaroxaban", "apixaban"],
+      "b": ["aspirin", "clopidogrel", "nsaid_class"],
+      "mechanism": "Efecto antitrombótico/hemostático aditivo.",
+      "risk": "Aumento del riesgo hemorrágico.",
+      "scope": "La fuente describe aumento de riesgo con antiplaquetarios/AINE.",
+      "evidence": ["GG14-CH36-PDF1336-E077"]
+    },
+    {
+      "id": "INT-NITRATE-PDE5",
+      "a": ["nitroglycerin"],
+      "b": ["sildenafil", "tadalafil", "vardenafil", "pde5_inhibitor_class"],
+      "mechanism": "Sinergia sobre señalización NO-cGMP y vasodilatación.",
+      "risk": "Hipotensión extrema potencialmente peligrosa.",
+      "scope": "No combinar; la separación temporal puede requerir más de 24 h con tadalafilo.",
+      "evidence": ["GG14-CH31-PDF1135-E085"]
+    },
+    {
+      "id": "INT-ASPIRIN-NSAID",
+      "a": ["aspirin"],
+      "b": ["nsaid_class"],
+      "mechanism": "Algunos AINE pueden interferir con el efecto antitrombótico del ácido acetilsalicílico en dosis baja.",
+      "risk": "Posible disminución de efecto antiagregante.",
+      "scope": "Evidencia general de clase; requiere identificar el AINE y cronología.",
+      "evidence": ["GG14-CH36-PDF1340-E081"]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "GG14-CH29-PDF1043-E001",
+      "chapter": 29,
+      "pdf_page": 1043,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "Furosemida: biodisponibilidad oral aproximada 60%, semivida 1,5 h, eliminación predominantemente renal.",
+      "ingredient_refs": ["furosemide"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "pharmacokinetics",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1043-E002",
+      "chapter": 29,
+      "pdf_page": 1043,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Diuréticos de asa inhiben cotransporte Na-K-2Cl en rama ascendente gruesa y aumentan excreción de Na, K, Ca y Mg.",
+      "ingredient_refs": ["furosemide"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "mechanism_and_class_effect",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1044-E003",
+      "chapter": 29,
+      "pdf_page": 1044,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La mayor parte de furosemida se elimina renal sin cambios; enfermedad renal prolonga semivida.",
+      "ingredient_refs": ["furosemide"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "pharmacokinetics_and_renal_handling",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1045-E004",
+      "chapter": 29,
+      "pdf_page": 1045,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Diuréticos de asa reducen congestión y volumen extracelular en edema pulmonar e insuficiencia cardíaca.",
+      "ingredient_refs": ["furosemide"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "indications",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1045-E005",
+      "chapter": 29,
+      "pdf_page": 1045,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Diuresis excesiva puede causar depleción de Na/volumen, hipotensión, menor filtración glomerular e hipopotasemia con riesgo arrítmico.",
+      "ingredient_refs": ["furosemide"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "adverse_effects_and_warnings",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1045-E006",
+      "chapter": 29,
+      "pdf_page": 1045,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La fuente limita infusión IV de furosemida a 4 mg/min para reducir ototoxicidad.",
+      "ingredient_refs": ["furosemide"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "iv_administration_constraint",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1046-E007",
+      "chapter": 29,
+      "pdf_page": 1046,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "Hidroclorotiazida: biodisponibilidad oral aproximada 70%, semivida 2,5 h y eliminación renal.",
+      "ingredient_refs": ["hydrochlorothiazide"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "pharmacokinetics",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1046-E008",
+      "chapter": 29,
+      "pdf_page": 1046,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Tiazidas inhiben transporte de NaCl en túbulo contorneado distal.",
+      "ingredient_refs": ["hydrochlorothiazide"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "mechanism_and_class_effect",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1047-E009",
+      "chapter": 29,
+      "pdf_page": 1047,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Tiazidas tienen efecto antihipertensivo; clortalidona e indapamida duran más que hidroclorotiazida.",
+      "ingredient_refs": ["hydrochlorothiazide"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "indications_and_class_comparison",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH32-PDF1173-E010",
+      "chapter": 32,
+      "pdf_page": 1173,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Dosis altas HCTZ pueden elevar efectos adversos e hipopotasemia; 25 mg/día citado en estudios geriátricos no es máximo universal.",
+      "ingredient_refs": ["hydrochlorothiazide"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "dose_related_warnings",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH32-PDF1174-E011",
+      "chapter": 32,
+      "pdf_page": 1174,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "HCTZ puede asociarse con hiponatremia rápida grave, hipercalcemia, fotosensibilidad y asociación epidemiológica con ciertos cánceres cutáneos.",
+      "ingredient_refs": ["hydrochlorothiazide"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "adverse_effects_and_warnings",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1050-E012",
+      "chapter": 29,
+      "pdf_page": 1050,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Espironolactona y eplerenona son antagonistas esteroideos MR; finerenona es antagonista MR no esteroideo.",
+      "ingredient_refs": ["spironolactone", "eplerenone"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "mechanism_and_classification",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1052-E013",
+      "chapter": 29,
+      "pdf_page": 1052,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Espironolactona tiene afinidad progesterona/andrógenos y puede causar ginecomastia, impotencia e irregularidad menstrual; eplerenona menos.",
+      "ingredient_refs": ["spironolactone", "eplerenone"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "adverse_effects",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1052-E014",
+      "chapter": 29,
+      "pdf_page": 1052,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Eplerenona se metaboliza principalmente por CYP3A4; metabolitos de espironolactona prolongan efectos.",
+      "ingredient_refs": ["spironolactone", "eplerenone"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "pharmacokinetics",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1053-E015",
+      "chapter": 29,
+      "pdf_page": 1053,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Hiperpotasemia es el principal riesgo de antagonistas MR; fuente contraindica con hiperpotasemia o riesgo elevado.",
+      "ingredient_refs": ["spironolactone", "eplerenone"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "contraindications_and_warnings",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1053-E016",
+      "chapter": 29,
+      "pdf_page": 1053,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La fuente indica umbrales de depuración de creatinina para eplerenona y finerenona, en su contexto regulatorio, no universales.",
+      "ingredient_refs": ["eplerenone"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "renal_restrictions",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1053-E017",
+      "chapter": 29,
+      "pdf_page": 1053,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Inhibidores potentes CYP3A4 como ketoconazol e itraconazol elevan concentraciones de eplerenona y finerenona; evitar coadministración según fuente.",
+      "ingredient_refs": ["eplerenone"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "interactions",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH29-PDF1053-E018",
+      "chapter": 29,
+      "pdf_page": 1053,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Salicilatos reducen secreción tubular de canrenona y eficacia espironolactona; ésta puede alterar depuración de glucósidos cardíacos.",
+      "ingredient_refs": ["spironolactone"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "interactions",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH30-PDF1105-E019",
+      "chapter": 30,
+      "pdf_page": 1105,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "IECA reducen formación de angiotensina II, aumentan natriuresis y reducen degradación de bradicinina.",
+      "ingredient_refs": ["enalapril", "lisinopril"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "mechanism",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH30-PDF1106-E020",
+      "chapter": 30,
+      "pdf_page": 1106,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Enalapril es profármaco hidrolizado a enalaprilato; eliminación predominantemente renal.",
+      "ingredient_refs": ["enalapril"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "prodrug_and_metabolism",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH30-PDF1106-E021",
+      "chapter": 30,
+      "pdf_page": 1106,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "Enalapril biodisponibilidad oral aproximada 60%; semivida profármaco 1,3 h y enalaprilato 11 h.",
+      "ingredient_refs": ["enalapril"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "pharmacokinetics",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH30-PDF1106-E022",
+      "chapter": 30,
+      "pdf_page": 1106,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Lisinopril es activo sin conversión, absorción oral incompleta/variable, eliminación renal sin cambios.",
+      "ingredient_refs": ["lisinopril"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "pharmacokinetics",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH30-PDF1117-E023",
+      "chapter": 30,
+      "pdf_page": 1117,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La clase IECA se usa en HTA, IAM, insuficiencia cardíaca y nefropatía diabética; efectos adversos incluyen tos, angioedema, hipotensión e hiperpotasemia.",
+      "ingredient_refs": ["enalapril", "lisinopril"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "class_indications_and_adverse_effects",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH32-PDF1169-E024",
+      "chapter": 32,
+      "pdf_page": 1169,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "IECA contraindicado durante embarazo por riesgo fetal; angioedema es infrecuente pero potencialmente letal.",
+      "ingredient_refs": ["enalapril", "lisinopril"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "pregnancy_and_contraindications",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH32-PDF1169-E025",
+      "chapter": 32,
+      "pdf_page": 1169,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "IECA puede reducir sustancialmente filtración glomerular en estenosis bilateral renal o estenosis en riñón único.",
+      "ingredient_refs": ["enalapril", "lisinopril"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "renal_precautions",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH33-PDF1210-E026",
+      "chapter": 33,
+      "pdf_page": 1210,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "Tabla HFrEF: enalapril inicio 2,5 mg BID, objetivo 20 mg BID; no es pauta universal.",
+      "ingredient_refs": ["enalapril"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "posology_hfref",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH33-PDF1210-E027",
+      "chapter": 33,
+      "pdf_page": 1210,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "Tabla HFrEF: lisinopril inicio 2,5–5 mg QD, objetivo 20–35 mg QD; no es pauta universal.",
+      "ingredient_refs": ["lisinopril"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "posology_hfref",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH33-PDF1210-E028",
+      "chapter": 33,
+      "pdf_page": 1210,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "IECA con diuréticos ahorradores de K, suplementos K o ciclosporina elevan hiperpotasemia; AINE puede reducir eficacia y aumentar K/litio.",
+      "ingredient_refs": ["enalapril", "lisinopril"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "interactions",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH33-PDF1213-E029",
+      "chapter": 33,
+      "pdf_page": 1213,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "Tabla HFrEF: metoprolol succinato liberación prolongada inicio 12,5 mg QD, objetivo 200 mg QD; no extrapolar a tartrato/IR.",
+      "ingredient_refs": ["metoprolol_succinate_er"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "posology_hfref_and_formulation",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH33-PDF1213-E030",
+      "chapter": 33,
+      "pdf_page": 1213,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "Tabla HFrEF: carvedilol inicio 3,125 mg BID, objetivo 25 mg BID.",
+      "ingredient_refs": ["carvedilol"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "posology_hfref",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH33-PDF1213-E031",
+      "chapter": 33,
+      "pdf_page": 1213,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Metoprolol depende CYP2D6; formulación succinato prolongada usada en estudios de HF no se confunde con otras formulaciones.",
+      "ingredient_refs": ["metoprolol_succinate_er"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "formulation_and_metabolism",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH33-PDF1214-E032",
+      "chapter": 33,
+      "pdf_page": 1214,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Titulación rápida de betabloqueadores puede causar hipotensión, retención de líquido y mareos; vigilar arteriopatía periférica/Raynaud.",
+      "ingredient_refs": ["metoprolol_succinate_er", "carvedilol"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "adverse_effects_and_precautions",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH34-PDF1270-E033",
+      "chapter": 34,
+      "pdf_page": 1270,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Amiodarona modula múltiples corrientes Na/Ca/K y ejerce efectos antiadrenérgicos.",
+      "ingredient_refs": ["amiodarone"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "mechanism",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH34-PDF1270-E034",
+      "chapter": 34,
+      "pdf_page": 1270,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Fibrosis pulmonar es toxicidad grave potencialmente letal de amiodarona crónica; relacionada con dosis acumulada y factores pulmonares.",
+      "ingredient_refs": ["amiodarone"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "adverse_effects",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH34-PDF1272-E035",
+      "chapter": 34,
+      "pdf_page": 1272,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Amiodarona inhibe P-gp y puede reducir eliminación de digoxina, elevando riesgo de toxicidad digitálica.",
+      "ingredient_refs": ["amiodarone", "digoxin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "interaction",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1330-E036",
+      "chapter": 36,
+      "pdf_page": 1330,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Warfarina reduce actividad de factores dependientes vitamina K; efecto antitrombótico completo tarda 4–5 días.",
+      "ingredient_refs": ["warfarin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "mechanism_and_onset",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1331-E037",
+      "chapter": 36,
+      "pdf_page": 1331,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Variabilidad de warfarina influida por variantes CYP2C9 y VKORC1.",
+      "ingredient_refs": ["warfarin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "pharmacogenetics",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1332-E038",
+      "chapter": 36,
+      "pdf_page": 1332,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Warfarina requiere INR; luego de estabilización fuente describe controles cada 3–4 semanas; dosis variable según INR.",
+      "ingredient_refs": ["warfarin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "inr_monitoring_and_posology_context",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1332-E039",
+      "chapter": 36,
+      "pdf_page": 1332,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Amiodarona y otros inhibidores CYP2C9 pueden intensificar warfarina y aumentar hemorragia; inductores pueden reducir eficacia.",
+      "ingredient_refs": ["warfarin", "amiodarone"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "interaction",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1333-E040",
+      "chapter": 36,
+      "pdf_page": 1333,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Warfarina durante embarazo puede causar defectos congénitos, trastornos SNC o pérdida fetal.",
+      "ingredient_refs": ["warfarin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "pregnancy_and_fetal_risk",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1341-E041",
+      "chapter": 36,
+      "pdf_page": 1341,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Inhibidores CYP2C19, incluidos algunos IBP, pueden reducir activación de clopidogrel y su eficacia.",
+      "ingredient_refs": ["clopidogrel"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "interaction",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1341-E042",
+      "chapter": 36,
+      "pdf_page": 1341,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Clopidogrel eleva hemorragia junto con aspirina/anticoagulantes; AINE e ISRS pueden elevar riesgo hemorrágico.",
+      "ingredient_refs": ["clopidogrel"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "bleeding_risk_and_interactions",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1341-E043",
+      "chapter": 36,
+      "pdf_page": 1341,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Clopidogrel en dosis altas puede inhibir CYP2C9; metabolito acil-glucurónido inhibe CYP2C8.",
+      "ingredient_refs": ["clopidogrel", "warfarin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "interaction",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH37-PDF1370-E044",
+      "chapter": 37,
+      "pdf_page": 1370,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Estatinas inhiben HMG-CoA reductasa, reducen síntesis hepática de colesterol y LDL.",
+      "ingredient_refs": ["atorvastatin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "mechanism",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH37-PDF1371-E045",
+      "chapter": 37,
+      "pdf_page": 1371,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "Atorvastatina tiene semivida aproximada 20 h y puede administrarse a distintas horas.",
+      "ingredient_refs": ["atorvastatin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "pharmacokinetics",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH37-PDF1372-E046",
+      "chapter": 37,
+      "pdf_page": 1372,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Fuente contraindica estatinas en embarazo y enfermedad hepática activa; desaconseja lactancia por datos limitados.",
+      "ingredient_refs": ["atorvastatin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "contraindications_pregnancy_lactation",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH37-PDF1372-E047",
+      "chapter": 37,
+      "pdf_page": 1372,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Gemfibrozilo eleva formas activas de estatina y miopatía; inhibidores CYP3A4 pueden elevar exposición a atorvastatina.",
+      "ingredient_refs": ["atorvastatin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "interactions",
+      "evidence_scope": "CLASS_LEVEL",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH37-PDF1373-E048",
+      "chapter": 37,
+      "pdf_page": 1373,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "Atorvastatina: 40–80 mg/día alta intensidad y 10–20 mg/día moderada; clasificación no es pauta individual.",
+      "ingredient_refs": ["atorvastatin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "dose_intensity_classification",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-APP2-PDF2977-E049",
+      "chapter": "APPENDIX_II",
+      "pdf_page": 2977,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "Apéndice II incluye atorvastatina-itraconazol CYP3A con aumento AUC mayor a cinco veces en el escenario tabulado; no exhaustivo.",
+      "ingredient_refs": ["atorvastatin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "interaction_auc",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-APP2-PDF2977-E050",
+      "chapter": "APPENDIX_II",
+      "pdf_page": 2977,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "Apéndice II incluye atorvastatina-rifampicina vía OATP1B con cambio grande de exposición en el escenario descrito.",
+      "ingredient_refs": ["atorvastatin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "interaction_transporter",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-APP2-PDF2979-E051",
+      "chapter": "APPENDIX_II",
+      "pdf_page": 2979,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Apéndice II selecciona interacciones e inhibidores/inductores potentes con alteraciones grandes de exposición; ausencia de un par no prueba que no interactúe.",
+      "ingredient_refs": ["general"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "target_field": "scope_limitation_of_interaction_appendix",
+      "evidence_scope": "INGREDIENT_OR_SOURCE_TABLE",
+      "pdf_page_is_physical_1_based": true
+    },
+    {
+      "evidence_id": "GG14-CH30-PDF1113-E052",
+      "chapter": 30,
+      "pdf_page": 1113,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Sacubitril/valsartán combina antagonismo AT1 de valsartán e inhibición de neprilisina por sacubitril; el metabolito LBQ657 es activo y tiene semivida aproximada de 11 horas.",
+      "ingredient_refs": ["sacubitril_valsartan"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "mechanism_and_pharmacokinetics",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH30-PDF1114-E053",
+      "chapter": 30,
+      "pdf_page": 1114,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La fuente describe sacubitril/valsartán para HFrEF y contraindica su uso con antecedente de angioedema durante IECA/ARA, junto con IECA o con otro ARA; en diabéticos tampoco junto con aliskiren.",
+      "ingredient_refs": ["sacubitril_valsartan"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "contraindications_and_interactions",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH30-PDF1114-E054",
+      "chapter": 30,
+      "pdf_page": 1114,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Los ARA tienen potencial teratógeno y deben suspenderse durante el embarazo; pueden causar hipotensión, oliguria, azoemia o insuficiencia renal aguda cuando la función depende del sistema renina-angiotensina.",
+      "ingredient_refs": ["sacubitril_valsartan"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "pregnancy_and_renal_warnings",
+      "evidence_scope": "CLASS_LEVEL"
+    },
+    {
+      "evidence_id": "GG14-CH30-PDF1117-E055",
+      "chapter": 30,
+      "pdf_page": 1117,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La tabla de clase ubica sacubitril/valsartán en insuficiencia cardíaca y señala contraindicaciones con otros ARA o IECA; efectos y contraindicaciones se relacionan con el componente valsartán.",
+      "ingredient_refs": ["sacubitril_valsartan"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "indications_and_contraindications",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH31-PDF1136-E056",
+      "chapter": 31,
+      "pdf_page": 1136,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Amlodipina pertenece a las dihidropiridinas; verapamilo y diltiazem pertenecen a clases químicas distintas de antagonistas de canales de calcio.",
+      "ingredient_refs": ["amlodipine", "verapamil", "diltiazem"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "pharmacologic_classification",
+      "evidence_scope": "CLASS_LEVEL"
+    },
+    {
+      "evidence_id": "GG14-CH31-PDF1141-E057",
+      "chapter": 31,
+      "pdf_page": 1141,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "Amlodipina presenta absorción lenta, efecto prolongado y semivida plasmática aproximada de 35–50 horas.",
+      "ingredient_refs": ["amlodipine"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "pharmacokinetics",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH31-PDF1141-E058",
+      "chapter": 31,
+      "pdf_page": 1141,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Verapamilo inhibe CYP3A4 y P-glicoproteína; puede elevar concentraciones de atorvastatina/simvastatina y digoxina.",
+      "ingredient_refs": ["verapamil"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "interactions",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH31-PDF1142-E059",
+      "chapter": 31,
+      "pdf_page": 1142,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Verapamilo puede causar estreñimiento, bradicardia, asistolia transitoria o empeoramiento de insuficiencia cardíaca en escenarios de riesgo; no combinar con betabloqueador por riesgo de bloqueo AV/depresión ventricular.",
+      "ingredient_refs": ["verapamil"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "adverse_effects_and_contraindications",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH31-PDF1142-E060",
+      "chapter": 31,
+      "pdf_page": 1142,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Verapamilo y diltiazem no deben administrarse en disfunción ventricular, trastornos de conducción SA/AV o presión sistólica menor de 90 mmHg, especialmente por vía IV.",
+      "ingredient_refs": ["verapamil", "diltiazem"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "contraindications",
+      "evidence_scope": "CLASS_LEVEL"
+    },
+    {
+      "evidence_id": "GG14-CH31-PDF1143-E061",
+      "chapter": 31,
+      "pdf_page": 1143,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Verapamilo y diltiazem se utilizan para control de frecuencia en determinadas taquiarritmias supraventriculares; la fuente los distingue de dihidropiridinas.",
+      "ingredient_refs": ["verapamil", "diltiazem"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "indications",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH31-PDF1143-E062",
+      "chapter": 31,
+      "pdf_page": 1143,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Los antagonistas de canales de calcio se restringen en HFrEF; amlodipina y felodipina no agravaron pronóstico y pueden usarse si existe otra indicación.",
+      "ingredient_refs": ["amlodipine", "verapamil", "diltiazem"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "heart_failure_restriction_by_subclass",
+      "evidence_scope": "CLASS_LEVEL"
+    },
+    {
+      "evidence_id": "GG14-CH32-PDF1171-E063",
+      "chapter": 32,
+      "pdf_page": 1171,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Amlodipina se describe como opción antihipertensiva de acción prolongada y eficacia de 24 horas en administración diaria.",
+      "ingredient_refs": ["amlodipine"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "indications",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH32-PDF1194-E064",
+      "chapter": 32,
+      "pdf_page": 1194,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La síntesis terapéutica ubica amlodipina entre dihidropiridinas para hipertensión/angina; verapamilo y diltiazem pueden usarse para control de frecuencia en fibrilación auricular y requieren cautela con betabloqueadores.",
+      "ingredient_refs": ["amlodipine", "verapamil", "diltiazem"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "indications_and_class_cautions",
+      "evidence_scope": "CLASS_LEVEL"
+    },
+    {
+      "evidence_id": "GG14-CH33-PDF1223-E065",
+      "chapter": 33,
+      "pdf_page": 1223,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Digoxina inhibe Na/K-ATPasa cardíaca; aumenta Na intracelular, reduce extrusión de Ca y aumenta contractilidad.",
+      "ingredient_refs": ["digoxin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "mechanism",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH33-PDF1224-E066",
+      "chapter": 33,
+      "pdf_page": 1224,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La digoxina se utiliza en insuficiencia cardíaca seleccionada y para control de frecuencia en fibrilación auricular; la fuente no la presenta como primera opción general en insuficiencia cardíaca.",
+      "ingredient_refs": ["digoxin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "indications",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH33-PDF1225-E067",
+      "chapter": 33,
+      "pdf_page": 1225,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La intoxicación por glucósidos cardíacos se relaciona frecuentemente con insuficiencia renal o sobredosis y puede causar arritmias, bradicardia, bloqueo AV y síntomas gastrointestinales, neurológicos o visuales.",
+      "ingredient_refs": ["digoxin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "toxicity_and_adverse_effects",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH33-PDF1234-E068",
+      "chapter": 33,
+      "pdf_page": 1234,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "La tabla resume digoxina con eliminación dependiente del riñón, semivida aproximada de 1,5 días y concentración sérica de 0,5–0,8 ng/mL en el contexto allí indicado.",
+      "ingredient_refs": ["digoxin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "renal_pharmacokinetics_and_serum_range",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH34-PDF1272-E069",
+      "chapter": 34,
+      "pdf_page": 1272,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Amiodarona, verapamilo, diltiazem y otros inhibidores de P-glicoproteína reducen eliminación de digoxina y pueden aumentar su concentración.",
+      "ingredient_refs": ["digoxin", "amiodarone", "verapamil", "diltiazem"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "interaction",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1333-E070",
+      "chapter": 36,
+      "pdf_page": 1333,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Dabigatrán etexilato es profármaco transformado por esterasas a dabigatrán; inhibe directa, competitiva e irreversiblemente trombina libre y unida al coágulo.",
+      "ingredient_refs": ["dabigatran"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "mechanism",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1334-E071",
+      "chapter": 36,
+      "pdf_page": 1334,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La hemorragia es el principal efecto adverso de dabigatrán; el sangrado gastrointestinal es más frecuente en mayores de 75 años y el daño renal aumenta riesgo hemorrágico.",
+      "ingredient_refs": ["dabigatran"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "bleeding_risk",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1334-E072",
+      "chapter": 36,
+      "pdf_page": 1334,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Quinidina, ketoconazol y claritromicina pueden aumentar concentración de dabigatrán; rifampicina puede reducirla, por interacción con transporte P-gp.",
+      "ingredient_refs": ["dabigatran"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "interaction",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1334-E073",
+      "chapter": 36,
+      "pdf_page": 1334,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Rivaroxabán, apixabán y otros inhibidores orales del factor Xa inhiben factor Xa libre y unido al coágulo y reducen generación de trombina.",
+      "ingredient_refs": ["rivaroxaban", "apixaban"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "mechanism",
+      "evidence_scope": "CLASS_LEVEL"
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1335-E074",
+      "chapter": 36,
+      "pdf_page": 1335,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Rivaroxabán y apixabán se utilizan en prevención de accidente cerebrovascular en fibrilación auricular y tratamiento de tromboembolia venosa; se requiere evaluar función renal al menos anualmente, con mayor frecuencia en falla renal.",
+      "ingredient_refs": ["rivaroxaban", "apixaban"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "indications_and_renal_monitoring",
+      "evidence_scope": "CLASS_LEVEL"
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1335-E075",
+      "chapter": 36,
+      "pdf_page": 1335,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La fuente describe rivaroxabán 10 mg cada 24 horas y apixabán 2,5 mg cada 12 horas para tromboprofilaxis posoperatoria específica tras artroplastia de cadera o rodilla; no extrapolar a otras indicaciones.",
+      "ingredient_refs": ["rivaroxaban", "apixaban"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "posology_post_orthopedic_surgery",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1335-E076",
+      "chapter": 36,
+      "pdf_page": 1335,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Los inhibidores directos orales no deben usarse para prevenir accidente cerebrovascular en pacientes con válvulas cardíacas mecánicas, según el contexto señalado por la fuente.",
+      "ingredient_refs": ["dabigatran", "rivaroxaban", "apixaban"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "contraindication_mechanical_valves",
+      "evidence_scope": "CLASS_LEVEL"
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1336-E077",
+      "chapter": 36,
+      "pdf_page": 1336,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La hemorragia es el efecto adverso principal de inhibidores orales del factor Xa; hemorragia gastrointestinal es más frecuente con rivaroxabán que con warfarina y no aparece aumentada en igual forma con apixabán.",
+      "ingredient_refs": ["rivaroxaban", "apixaban"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "bleeding_risk_comparison",
+      "evidence_scope": "CLASS_LEVEL"
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1336-E078",
+      "chapter": 36,
+      "pdf_page": 1336,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Todos los inhibidores orales del factor Xa son sustratos de P-glicoproteína; rivaroxabán y apixabán también se metabolizan mediante CYP3A4.",
+      "ingredient_refs": ["rivaroxaban", "apixaban"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "interactions_and_metabolism",
+      "evidence_scope": "CLASS_LEVEL"
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1339-E079",
+      "chapter": 36,
+      "pdf_page": 1339,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Ácido acetilsalicílico acetila irreversiblemente COX-1 plaquetaria y reduce síntesis de tromboxano A2, atenuando activación/agregación plaquetaria.",
+      "ingredient_refs": ["aspirin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "mechanism",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1340-E080",
+      "chapter": 36,
+      "pdf_page": 1340,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "La fuente describe eficacia antitrombótica del ácido acetilsalicílico en 50–325 mg/día; 75 mg/día logra inactivación completa de COX-1 y se citan dosis de 100 mg/día o menos para la mayoría de indicaciones.",
+      "ingredient_refs": ["aspirin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "antiplatelet_posology_context",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH36-PDF1340-E081",
+      "chapter": 36,
+      "pdf_page": 1340,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Dosis mayores de ácido acetilsalicílico no aumentan eficacia antitrombótica y pueden incrementar efectos adversos, en particular hemorragia.",
+      "ingredient_refs": ["aspirin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "bleeding_risk_and_inefficacy_at_high_dose",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH31-PDF1130-E082",
+      "chapter": 31,
+      "pdf_page": 1130,
+      "evidence_type": "TABLE_FIELD",
+      "claim_paraphrased": "La tabla del libro enumera nitroglicerina sublingual en comprimidos de 0,3–0,6 mg según necesidad y aerosol de 0,4 mg según necesidad, además de otras formulaciones.",
+      "ingredient_refs": ["nitroglycerin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "formulation_specific_dose_table",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH31-PDF1135-E083",
+      "chapter": 31,
+      "pdf_page": 1135,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Nitroglicerina sublingual alivia rápidamente angina; el inicio de acción suele ser 1–2 minutos y una dosis inicial de 0,3 mg suele aliviar el dolor en pocos minutos.",
+      "ingredient_refs": ["nitroglycerin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "acute_angina_onset_and_source_dose",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH31-PDF1134-E084",
+      "chapter": 31,
+      "pdf_page": 1134,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Los nitratos producen cefalea frecuente, mareo e hipotensión postural; pueden provocar síncope en algunos escenarios.",
+      "ingredient_refs": ["nitroglycerin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "adverse_effects",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    },
+    {
+      "evidence_id": "GG14-CH31-PDF1135-E085",
+      "chapter": 31,
+      "pdf_page": 1135,
+      "evidence_type": "DIRECT_TEXT",
+      "claim_paraphrased": "Los inhibidores PDE5 no deben combinarse con nitratos por riesgo de hipotensión extrema; la fuente advierte un intervalo mínimo de 24 horas previo y que puede necesitarse más tiempo, especialmente con tadalafilo.",
+      "ingredient_refs": ["nitroglycerin"],
+      "source_id": "goodman_gilman_14e_es",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "pdf_page_is_physical_1_based": true,
+      "target_field": "contraindicated_interaction",
+      "evidence_scope": "INGREDIENT_OR_COMBINATION"
+    }
+  ],
+  "interaction_entities": [
+    {
+      "entity_id": "anticoagulant_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: anticoagulantes",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "arb_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: antagonistas del receptor de angiotensina II",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "beta_blocker_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: betabloqueadores",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "cyp3a4_inhibitor_inducer_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: moduladores CYP3A4",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "nsaid_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: antiinflamatorios no esteroideos",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "p_gp_inhibitor_inducer_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: moduladores de P-glicoprote?na",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "p_gp_modulator_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: moduladores de P-glicoprote?na",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "pde5_inhibitor_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: inhibidores PDE5",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "ppi_cyp2c19_inhibitor_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: inhibidores de bomba de protones con inhibici?n CYP2C19",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "salicylates",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Grupo farmacol?gico: salicilatos",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "ssri_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: inhibidores selectivos de recaptaci?n de serotonina",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "strong_cyp3a4_inhibitor_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: inhibidores potentes CYP3A4",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "potassium_supplement",
+      "entity_type": "SUPPLEMENT_OR_NUTRIENT",
+      "canonical_name": "Suplemento de potasio",
+      "profile_status": "ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "aliskiren",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Aliskireno",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "clarithromycin",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Claritromicina",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "dexlansoprazole",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Dexlansoprazol",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "gemfibrozil",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Gemfibrozilo",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "itraconazole",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Itraconazol",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "ketoconazole",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Ketoconazol",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "lansoprazole",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Lansoprazol",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "losartan",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Losart?n",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "omeprazole",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Omeprazol",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "pantoprazole",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Pantoprazol",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "quinidine",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Quinidina",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "rifampicin",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Rifampicina",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "sildenafil",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Sildenafilo",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "tadalafil",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Tadalafilo",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "valsartan",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Valsart?n",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "vardenafil",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Vardenafilo",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    }
+  ]
+}

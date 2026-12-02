@@ -1,0 +1,402 @@
+{
+  "batch_id": "AR-CV-GG14-02",
+  "status": "LOCAL_DRAFT_NOT_CLINICALLY_VALIDATED",
+  "source_id": "goodman_gilman_14e_es",
+  "ingredients": [
+    {
+      "id": "sacubitril_valsartan",
+      "name": "Sacubitril/valsartán",
+      "components": ["sacubitril", "valsartan"],
+      "class": "ARNI: inhibidor de neprilisina + antagonista AT1",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Insuficiencia cardíaca con fracción de eyección reducida (HFrEF), según fuente"
+      ],
+      "warnings": [
+        "No combinar con IECA ni con otro ARA",
+        "Contraindicado según fuente si hubo angioedema durante tratamiento con IECA/ARA",
+        "En pacientes diabéticos no combinar con aliskiren",
+        "El componente ARA tiene riesgo fetal y requiere contraindicación en embarazo según fuente"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED",
+        "reason": "La dosis general del texto requiere conciliación y verificación local antes de estructurarse."
+      },
+      "evidence": [
+        "GG14-CH30-PDF1113-E052",
+        "GG14-CH30-PDF1114-E053",
+        "GG14-CH30-PDF1114-E054",
+        "GG14-CH30-PDF1117-E055"
+      ]
+    },
+    {
+      "id": "amlodipine",
+      "name": "Amlodipina",
+      "class": "Antagonista de canales de calcio dihidropiridínico",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": ["Hipertensión", "Angina"],
+      "warnings": [
+        "La fuente diferencia amlodipina de verapamilo/diltiazem en HFrEF: no agravó pronóstico en los datos descritos",
+        "No extrapolar advertencias de verapamilo/diltiazem a amlodipina"
+      ],
+      "pharmacokinetics": "Absorción lenta, efecto prolongado, semivida 35–50 h según fuente.",
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH31-PDF1136-E056",
+        "GG14-CH31-PDF1141-E057",
+        "GG14-CH31-PDF1143-E062",
+        "GG14-CH32-PDF1171-E063",
+        "GG14-CH32-PDF1194-E064"
+      ]
+    },
+    {
+      "id": "verapamil",
+      "name": "Verapamilo",
+      "class": "Antagonista de canales de calcio fenilalquilamínico",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Angina",
+        "Hipertensión",
+        "Control de frecuencia en algunas taquiarritmias supraventriculares"
+      ],
+      "warnings": [
+        "Puede causar bradicardia, bloqueo AV, hipotensión y empeorar insuficiencia cardíaca en contextos vulnerables",
+        "No combinar con betabloqueador según advertencia explícita de la fuente",
+        "Evitar en disfunción ventricular, trastorno SA/AV o PAS <90 mmHg, especialmente IV",
+        "Puede causar estreñimiento"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH31-PDF1136-E056",
+        "GG14-CH31-PDF1141-E058",
+        "GG14-CH31-PDF1142-E059",
+        "GG14-CH31-PDF1142-E060",
+        "GG14-CH31-PDF1143-E061",
+        "GG14-CH31-PDF1143-E062"
+      ]
+    },
+    {
+      "id": "diltiazem",
+      "name": "Diltiazem",
+      "class": "Antagonista de canales de calcio benzotiazepínico",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Angina",
+        "Hipertensión",
+        "Control de frecuencia en fibrilación auricular/taquiarritmias seleccionadas"
+      ],
+      "warnings": [
+        "Evitar en disfunción ventricular, trastorno SA/AV o PAS <90 mmHg, especialmente IV",
+        "No combinar rutinariamente con betabloqueadores según síntesis terapéutica de la fuente",
+        "La clase se restringe en HFrEF"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH31-PDF1136-E056",
+        "GG14-CH31-PDF1142-E060",
+        "GG14-CH31-PDF1143-E061",
+        "GG14-CH31-PDF1143-E062",
+        "GG14-CH32-PDF1194-E064"
+      ]
+    },
+    {
+      "id": "digoxin",
+      "name": "Digoxina",
+      "class": "Glucósido cardíaco; inhibidor de Na/K-ATPasa",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Insuficiencia cardíaca seleccionada",
+        "Control de frecuencia en fibrilación auricular"
+      ],
+      "warnings": [
+        "Índice terapéutico estrecho",
+        "Toxicidad arrítmica, gastrointestinal, neurológica y visual",
+        "Insuficiencia renal y sobredosis son causas frecuentes de toxicidad",
+        "Hipopotasemia/hipomagnesemia aumentan riesgo digitálico"
+      ],
+      "pharmacokinetics": "Eliminación renal predominante; semivida aproximada 1,5 días según tabla; concentración 0,5–0,8 ng/mL en contexto de fuente.",
+      "posology": {
+        "status": "NOT_EVALUATED",
+        "reason": "No se extrae dosis; requiere edad, función renal, peso, indicación y niveles."
+      },
+      "evidence": [
+        "GG14-CH33-PDF1223-E065",
+        "GG14-CH33-PDF1224-E066",
+        "GG14-CH33-PDF1225-E067",
+        "GG14-CH33-PDF1234-E068",
+        "GG14-CH34-PDF1272-E069"
+      ]
+    },
+    {
+      "id": "dabigatran",
+      "name": "Dabigatrán",
+      "class": "Anticoagulante oral directo; inhibidor directo de trombina",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Prevención/tratamiento tromboembólico en indicaciones específicas; confirmar prospecto local"
+      ],
+      "warnings": [
+        "Hemorragia es el principal efecto adverso",
+        "Riesgo gastrointestinal mayor en mayores de 75 años y con deterioro renal",
+        "Exposición afectada por inhibidores/inductores P-gp",
+        "No usar para prevención de ACV en válvulas mecánicas según fuente"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED",
+        "reason": "No se incorpora dosis: faltan conciliación de indicación, función renal y prospecto local."
+      },
+      "evidence": [
+        "GG14-CH36-PDF1333-E070",
+        "GG14-CH36-PDF1334-E071",
+        "GG14-CH36-PDF1334-E072",
+        "GG14-CH36-PDF1335-E076"
+      ]
+    },
+    {
+      "id": "rivaroxaban",
+      "name": "Rivaroxabán",
+      "class": "Anticoagulante oral directo; inhibidor del factor Xa",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Prevención de ACV en fibrilación auricular",
+        "Tratamiento de tromboembolia venosa",
+        "Tromboprofilaxis posoperatoria de artroplastia (según fuente)"
+      ],
+      "warnings": [
+        "Hemorragia; hemorragia gastrointestinal más frecuente que con warfarina según fuente",
+        "Evaluar función renal al menos anualmente y más frecuente en falla renal",
+        "Sustrato P-gp y metabolismo CYP3A4",
+        "No usar para prevención ACV con válvulas mecánicas según fuente"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "Tromboprofilaxis tras artroplastia de cadera/rodilla",
+        "source_example": "10 mg cada 24 h",
+        "caveat": "Solo para la indicación posoperatoria citada; no trasladar a FA ni tratamiento de TVE."
+      },
+      "evidence": [
+        "GG14-CH36-PDF1334-E073",
+        "GG14-CH36-PDF1335-E074",
+        "GG14-CH36-PDF1335-E075",
+        "GG14-CH36-PDF1335-E076",
+        "GG14-CH36-PDF1336-E077",
+        "GG14-CH36-PDF1336-E078"
+      ]
+    },
+    {
+      "id": "apixaban",
+      "name": "Apixabán",
+      "class": "Anticoagulante oral directo; inhibidor del factor Xa",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Prevención de ACV en fibrilación auricular",
+        "Tratamiento de tromboembolia venosa",
+        "Tromboprofilaxis posoperatoria de artroplastia (según fuente)"
+      ],
+      "warnings": [
+        "Hemorragia",
+        "Evaluar función renal al menos anualmente y más frecuente en falla renal",
+        "Sustrato P-gp y metabolismo CYP3A4",
+        "No usar para prevención ACV con válvulas mecánicas según fuente"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "Tromboprofilaxis tras artroplastia de cadera/rodilla",
+        "source_example": "2,5 mg cada 12 h",
+        "caveat": "Solo para indicación posoperatoria citada; no trasladar a FA ni tratamiento de TVE."
+      },
+      "evidence": [
+        "GG14-CH36-PDF1334-E073",
+        "GG14-CH36-PDF1335-E074",
+        "GG14-CH36-PDF1335-E075",
+        "GG14-CH36-PDF1335-E076",
+        "GG14-CH36-PDF1336-E077",
+        "GG14-CH36-PDF1336-E078"
+      ]
+    },
+    {
+      "id": "aspirin",
+      "name": "Ácido acetilsalicílico",
+      "class": "Antiagregante plaquetario; inhibidor irreversible de COX-1",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Prevención antitrombótica en escenarios cardiovasculares seleccionados"
+      ],
+      "warnings": [
+        "Riesgo hemorrágico aumenta con dosis mayores",
+        "AINE pueden interferir con regímenes de AAS en dosis bajas según fuente"
+      ],
+      "posology": {
+        "status": "SOURCE_RANGE_NOT_INDIVIDUAL",
+        "range": "50–325 mg/día",
+        "common_source_context": "100 mg/día o menos para la mayoría de indicaciones; 75 mg/día inactiva COX-1 plaquetaria en el contexto descrito.",
+        "caveat": "No es recomendación individual ni validación de indicación local."
+      },
+      "evidence": [
+        "GG14-CH36-PDF1339-E079",
+        "GG14-CH36-PDF1340-E080",
+        "GG14-CH36-PDF1340-E081"
+      ]
+    },
+    {
+      "id": "nitroglycerin",
+      "name": "Nitroglicerina",
+      "class": "Nitrato orgánico vasodilatador",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Alivio rápido de angina",
+        "Otras indicaciones hemodinámicas requieren contexto específico"
+      ],
+      "warnings": [
+        "Contraindicado con inhibidores PDE5 por riesgo de hipotensión extrema",
+        "Cefalea, mareo, hipotensión postural y síncope",
+        "La separación temporal con tadalafilo puede requerir más de 24 horas"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "Alivio de angina; formulación sublingual",
+        "examples": [
+          "Comprimido sublingual 0,3–0,6 mg según necesidad",
+          "Aerosol lingual 0,4 mg según necesidad"
+        ],
+        "caveat": "Confirmar producto y prospecto argentino; no extrapolar dosis entre vías/formas."
+      },
+      "evidence": [
+        "GG14-CH31-PDF1130-E082",
+        "GG14-CH31-PDF1135-E083",
+        "GG14-CH31-PDF1134-E084",
+        "GG14-CH31-PDF1135-E085"
+      ]
+    }
+  ],
+  "interactions": [
+    {
+      "id": "INT-ARNI-ACEI-ARB",
+      "a": ["sacubitril_valsartan"],
+      "b": ["enalapril", "lisinopril", "losartan", "valsartan", "arb_class"],
+      "mechanism": "Inhibición conjunta neprilisina/ACE o duplicación de bloqueo AT1.",
+      "risk": "Aumento de riesgo de angioedema; la fuente contraindica coadministración.",
+      "scope": "No aplicar al margen del periodo de lavado/guía local no extraído aquí.",
+      "evidence": ["GG14-CH30-PDF1114-E053", "GG14-CH30-PDF1117-E055"]
+    },
+    {
+      "id": "INT-ARNI-ALISKIREN-DIABETES",
+      "a": ["sacubitril_valsartan"],
+      "b": ["aliskiren"],
+      "mechanism": "Combinación de inhibición del eje renina-angiotensina.",
+      "risk": "Contraindicación en pacientes diabéticos según fuente.",
+      "scope": "Población diabética; revisar etiqueta local.",
+      "evidence": ["GG14-CH30-PDF1114-E053"]
+    },
+    {
+      "id": "INT-VERAPAMIL-DIGOXIN",
+      "a": ["verapamil"],
+      "b": ["digoxin"],
+      "mechanism": "Inhibición P-gp y efectos farmacodinámicos sobre conducción AV.",
+      "risk": "Aumento de exposición a digoxina y agravamiento de trastornos de conducción AV.",
+      "scope": "Par específico descrito.",
+      "evidence": [
+        "GG14-CH31-PDF1141-E058",
+        "GG14-CH31-PDF1142-E060",
+        "GG14-CH34-PDF1272-E069"
+      ]
+    },
+    {
+      "id": "INT-VERAPAMIL-BETABLOCKER",
+      "a": ["verapamil"],
+      "b": ["beta_blocker_class"],
+      "mechanism": "Depresión aditiva de conducción AV y función ventricular.",
+      "risk": "Bloqueo AV o depresión ventricular grave.",
+      "scope": "La fuente declara contraindicación de la combinación en su contexto.",
+      "evidence": ["GG14-CH31-PDF1142-E059"]
+    },
+    {
+      "id": "INT-DILTIAZEM-BETABLOCKER",
+      "a": ["diltiazem"],
+      "b": ["beta_blocker_class"],
+      "mechanism": "Depresión combinada de conducción y frecuencia cardíaca.",
+      "risk": "Bradicardia/bloqueo de conducción; síntesis terapéutica aconseja evitar combinación.",
+      "scope": "Confirmar contexto clínico y producto específico.",
+      "evidence": ["GG14-CH32-PDF1194-E064"]
+    },
+    {
+      "id": "INT-DIGOXIN-PGP-INHIBITORS",
+      "a": ["digoxin"],
+      "b": ["amiodarone", "verapamil", "diltiazem"],
+      "mechanism": "Inhibición de P-glicoproteína y reducción de eliminación de digoxina.",
+      "risk": "Aumento de concentraciones y riesgo de toxicidad digitálica.",
+      "scope": "Pares documentados en Goodman; no cuantifica ajuste aquí.",
+      "evidence": ["GG14-CH31-PDF1141-E058", "GG14-CH34-PDF1272-E069"]
+    },
+    {
+      "id": "INT-DABIGATRAN-PGP",
+      "a": ["dabigatran"],
+      "b": [
+        "quinidine",
+        "ketoconazole",
+        "clarithromycin",
+        "rifampicin",
+        "p_gp_modulator_class"
+      ],
+      "mechanism": "Modulación de transporte P-gp.",
+      "risk": "Inhibidores pueden aumentar y rifampicina puede reducir exposición a dabigatrán.",
+      "scope": "Conservar dirección específica; no extrapolar a cualquier inhibidor.",
+      "evidence": ["GG14-CH36-PDF1334-E072"]
+    },
+    {
+      "id": "INT-XA-PGP-CYP3A4",
+      "a": ["rivaroxaban", "apixaban"],
+      "b": ["p_gp_inhibitor_inducer_class", "cyp3a4_inhibitor_inducer_class"],
+      "mechanism": "Sustrato P-gp; metabolismo CYP3A4 para rivaroxabán y apixabán.",
+      "risk": "Cambios de exposición anticoagulante y riesgo hemorrágico o pérdida de eficacia.",
+      "scope": "Interacción de clase; identificar potencia del modulador.",
+      "evidence": ["GG14-CH36-PDF1336-E078"]
+    },
+    {
+      "id": "INT-XA-ANTIPLATELET-NSAID",
+      "a": ["rivaroxaban", "apixaban"],
+      "b": ["aspirin", "clopidogrel", "nsaid_class"],
+      "mechanism": "Efecto antitrombótico/hemostático aditivo.",
+      "risk": "Aumento del riesgo hemorrágico.",
+      "scope": "La fuente describe aumento de riesgo con antiplaquetarios/AINE.",
+      "evidence": ["GG14-CH36-PDF1336-E077"]
+    },
+    {
+      "id": "INT-NITRATE-PDE5",
+      "a": ["nitroglycerin"],
+      "b": ["sildenafil", "tadalafil", "vardenafil", "pde5_inhibitor_class"],
+      "mechanism": "Sinergia sobre señalización NO-cGMP y vasodilatación.",
+      "risk": "Hipotensión extrema potencialmente peligrosa.",
+      "scope": "No combinar; la separación temporal puede requerir más de 24 h con tadalafilo.",
+      "evidence": ["GG14-CH31-PDF1135-E085"]
+    },
+    {
+      "id": "INT-ASPIRIN-NSAID",
+      "a": ["aspirin"],
+      "b": ["nsaid_class"],
+      "mechanism": "Algunos AINE pueden interferir con el efecto antitrombótico del ácido acetilsalicílico en dosis baja.",
+      "risk": "Posible disminución de efecto antiagregante.",
+      "scope": "Evidencia general de clase; requiere identificar el AINE y cronología.",
+      "evidence": ["GG14-CH36-PDF1340-E081"]
+    }
+  ],
+  "counts": {
+    "ingredients": 10,
+    "interactions": 11,
+    "evidence": 34
+  },
+  "limitations": [
+    "No valida registro ANMAT ni prospectos argentinos.",
+    "No confirma disponibilidad comercial local.",
+    "No se infiere seguridad por ausencia de interacciones.",
+    "Dosis posoperatorias de anticoagulantes directos permanecen restringidas a esa indicación.",
+    "El intervalo de lavado ARNI-IECA no fue extraído en este bloque.",
+    "No se cargó en producción."
+  ]
+}
