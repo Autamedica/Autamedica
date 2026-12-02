@@ -6,6 +6,8 @@ import { PspAuditCard } from '@/components/admin/PspAuditCard';
 import { AttendanceQualityCard } from '@/components/admin/AttendanceQualityCard';
 import { PaymentGovernancePanel } from '@/components/admin/PaymentGovernancePanel';
 import { AIGovernanceWorkbench } from '@/components/admin/AIGovernanceWorkbench';
+import { PharmacyAcrylicQrManager } from '@/components/admin/PharmacyAcrylicQrManager';
+import { JordanReconciliationPanel } from '@/components/admin/JordanReconciliationPanel';
 
 type CurrencySummary = {
   grossApproved: number;
@@ -234,6 +236,8 @@ export function FinanceAdminDashboard() {
         </div>
       )}
       <PaymentGovernancePanel />
+      <PharmacyAcrylicQrManager />
+      <JordanReconciliationPanel />
       <ReferralCommissionPayouts />
       <AIGovernanceWorkbench />
       {/* Visual Metric KPI Cards */}
