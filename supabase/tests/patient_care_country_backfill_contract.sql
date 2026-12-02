@@ -84,8 +84,8 @@ BEGIN
   ON CONFLICT (user_id) DO UPDATE SET role = 'patient', active = true;
 
   INSERT INTO public.patients (user_id, dni, cpf, care_country, active)
-  VALUES (v_ar_user_id, '35123456', NULL, NULL, true)
-  ON CONFLICT (user_id) DO UPDATE SET dni = '35123456', cpf = NULL, care_country = NULL, active = true
+  VALUES (v_ar_user_id, '35910001', NULL, NULL, true)
+  ON CONFLICT (user_id) DO UPDATE SET dni = '35910001', cpf = NULL, care_country = NULL, active = true
   RETURNING id INTO v_ar_patient_id;
 
   INSERT INTO public.patients (user_id, dni, cpf, care_country, active)
@@ -94,8 +94,8 @@ BEGIN
   RETURNING id INTO v_br_patient_id;
 
   INSERT INTO public.patients (user_id, dni, cpf, care_country, active)
-  VALUES (v_conflict_user_id, '35123456', '52998224725', NULL, true)
-  ON CONFLICT (user_id) DO UPDATE SET dni = '35123456', cpf = '52998224725', care_country = NULL, active = true
+  VALUES (v_conflict_user_id, '35910002', '39053344705', NULL, true)
+  ON CONFLICT (user_id) DO UPDATE SET dni = '35910002', cpf = '39053344705', care_country = NULL, active = true
   RETURNING id INTO v_conflict_patient_id;
 
   INSERT INTO public.patients (user_id, dni, cpf, care_country, active)
@@ -109,8 +109,8 @@ BEGIN
   RETURNING id INTO v_invalid_cpf_patient_id;
 
   INSERT INTO public.patients (user_id, dni, cpf, care_country, active)
-  VALUES (v_existing_user_id, NULL, '52998224725', 'BR', true)
-  ON CONFLICT (user_id) DO UPDATE SET dni = NULL, cpf = '52998224725', care_country = 'BR', active = true
+  VALUES (v_existing_user_id, NULL, '11144477735', 'BR', true)
+  ON CONFLICT (user_id) DO UPDATE SET dni = NULL, cpf = '11144477735', care_country = 'BR', active = true
   RETURNING id INTO v_existing_patient_id;
 
   -- 2. Dry-run must not mutate any patient rows.
@@ -193,7 +193,7 @@ BEGIN
     requested_by_user_id
   ) VALUES (
     'AR',
-    '35123456',
+    '35910001',
     '+5491155551234',
     'Reina TestAR',
     'general',
