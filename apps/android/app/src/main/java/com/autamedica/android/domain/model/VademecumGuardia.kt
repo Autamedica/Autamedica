@@ -123,11 +123,12 @@ data class PatientActiveTreatmentContext(
                 .split(',', ';', '\n')
                 .map { it.trim() }
                 .filter {
+                    val low = PatientSearchNormalizer.normalizeText(it)
                     it.length >= 3 &&
-                        !it.contains("niega", ignoreCase = true) &&
-                        !it.contains("ningun", ignoreCase = true) &&
-                        !it.contains("sin medicacion", ignoreCase = true) &&
-                        !it.contains("no documentado", ignoreCase = true)
+                        !low.contains("niega") &&
+                        !low.contains("ningun") &&
+                        !low.contains("sin medicacion") &&
+                        !low.contains("no documentado")
                 }
             for (token in tokens) {
                 val key = token.lowercase()
@@ -151,36 +152,50 @@ data class PatientActiveTreatmentContext(
     fun deriveInitialPatientContext(diagnosisCode: String? = null): GuardiaPatientContextInput {
         val allergyTokens = mutableSetOf<String>()
         for (a in allergies) {
-            val low = a.lowercase()
-            when {
-                low.contains("aine") || low.contains("ibuprof") || low.contains("aspirin") || low.contains("salicil") || low.contains("diclofen") || low.contains("ketorol") -> {
-                    allergyTokens += "nsaid"
-                    allergyTokens += "salicylate"
-                }
-                low.contains("sulfa") -> allergyTokens += "sulfonamide"
-                low.contains("enalapril") || low.contains("ieca") || low.contains("losart") || low.contains("ara") || low.contains("angioedema") -> {
-                    allergyTokens += "acei"
-                    allergyTokens += "arb"
-                }
-                low.contains("heparin") -> allergyTokens += "heparin"
-                low.contains("alopurinol") -> allergyTokens += "allopurinol"
+            val low = PatientSearchNormalizer.normalizeText(a)
+            if (low.contains("aine") ||
+                low.contains("ibuprof") ||
+                low.contains("aspirin") ||
+                low.contains("salicil") ||
+                low.contains("diclofen") ||
+                low.contains("ketorol")
+            ) {
+                allergyTokens += "nsaid"
+                allergyTokens += "salicylate"
             }
+            if (low.contains("sulfa") || low.contains("sulfon") || low.contains("sulfam")) {
+                allergyTokens += "sulfonamide"
+            }
+            if (low.contains("enalapril") ||
+                low.contains("ieca") ||
+                low.contains("losart") ||
+                low.contains("sartan") ||
+                ARA_CLASS_REGEX.containsMatchIn(low) ||
+                low.contains("angioedema")
+            ) {
+                allergyTokens += "acei"
+                allergyTokens += "arb"
+            }
+            if (low.contains("heparin")) allergyTokens += "heparin"
+            if (low.contains("alopurinol")) allergyTokens += "allopurinol"
         }
 
         val flags = mutableSetOf<String>()
         for (cond in chronicConditions) {
-            val low = cond.lowercase()
-            when {
-                low.contains("hipertens") || low.contains("hta") -> flags += "hypertension"
-                low.contains("insuficiencia card") -> flags += "heart_failure"
-                low.contains("coronari") || low.contains("infarto") || low.contains("iam") -> flags += "cardiovascular_disease"
-                low.contains("renal") || low.contains("irc") || low.contains("erc") || low.contains("nefropat") -> flags += "ckd"
-                low.contains("hepat") || low.contains("cirrosis") -> flags += "hepatic_impairment"
-                low.contains("ulcera") || low.contains("hemorragia digestiva") -> flags += "gi_ulcer_history"
-                low.contains("asma") -> flags += "asthma_nasal_polyps"
-                low.contains("embaraz") -> flags += "pregnancy"
-                low.contains("lactanc") -> flags += "lactation"
+            val low = PatientSearchNormalizer.normalizeText(cond)
+            if (low.contains("hipertens") || HTA_FLAG_REGEX.containsMatchIn(low)) flags += "hypertension"
+            if (low.contains("insuficiencia card")) flags += "heart_failure"
+            if (low.contains("coronari") || low.contains("infarto") || IAM_FLAG_REGEX.containsMatchIn(low)) {
+                flags += "cardiovascular_disease"
             }
+            if (low.contains("renal") || CKD_ABBR_REGEX.containsMatchIn(low) || low.contains("nefropat")) {
+                flags += "ckd"
+            }
+            if (low.contains("hepat") || low.contains("cirrosis")) flags += "hepatic_impairment"
+            if (low.contains("ulcera") || low.contains("hemorragia digestiva")) flags += "gi_ulcer_history"
+            if (low.contains("asma")) flags += "asthma_nasal_polyps"
+            if (low.contains("embaraz")) flags += "pregnancy"
+            if (low.contains("lactanc")) flags += "lactation"
         }
 
         val cleanCode = diagnosisCode?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
@@ -192,6 +207,13 @@ data class PatientActiveTreatmentContext(
             cie10Codes = listOfNotNull(cleanCode),
             clinicalFlags = flags.filterNot { it == "pregnancy" || it == "lactation" },
         )
+    }
+
+    private companion object {
+        val ARA_CLASS_REGEX = Regex("\\bara(?:[\\s-]*(?:ii|2))?\\b")
+        val HTA_FLAG_REGEX = Regex("\\bhta\\b")
+        val IAM_FLAG_REGEX = Regex("\\biam\\b")
+        val CKD_ABBR_REGEX = Regex("\\b(?:irc|erc)\\b")
     }
 }
 

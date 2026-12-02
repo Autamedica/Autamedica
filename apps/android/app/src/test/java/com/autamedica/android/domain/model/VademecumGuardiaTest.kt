@@ -54,4 +54,36 @@ class VademecumGuardiaTest {
         assertThat(GuardiaDecisionTier.fromRpc("clear")).isEqualTo(GuardiaDecisionTier.CLEAR)
         assertThat(GuardiaDecisionTier.fromRpc("unknown_value")).isEqualTo(GuardiaDecisionTier.INCOMPLETE_COVERAGE)
     }
+
+    @Test
+    fun deriveInitialPatientContextNormalizesAccentsCompoundAllergiesAndAvoidsParacetamolFalsePositive() {
+        val ctx = PatientActiveTreatmentContext(
+            patientId = "pat-2",
+            ageYears = 61,
+            allergies = listOf(
+                "Alergia a Paracetamol",
+                "Sulfamidas y AINEs",
+                "ARA-II / Enalapril",
+            ),
+            chronicConditions = listOf(
+                "HTA e Insuficiencia cardíaca",
+                "Insuficiencia hepática crónica",
+                "Sin antecedentes conocidos",
+            ),
+            anamnesisMedicationsText = "Sin medicación habitual; Metformina 850 mg",
+        )
+
+        val meds = ctx.extractBaselineComedications()
+        assertThat(meds.map { it.rawName }).containsExactly("Metformina 850 mg")
+
+        val input = ctx.deriveInitialPatientContext()
+        assertThat(input.allergyClasses).containsAtLeast("sulfonamide", "nsaid", "salicylate", "acei", "arb")
+        assertThat(input.clinicalFlags).containsAtLeast("hypertension", "heart_failure", "hepatic_impairment")
+
+        val paracetamolOnly = PatientActiveTreatmentContext(
+            patientId = "pat-3",
+            allergies = listOf("Alergia a Paracetamol"),
+        ).deriveInitialPatientContext()
+        assertThat(paracetamolOnly.allergyClasses).isEmpty()
+    }
 }

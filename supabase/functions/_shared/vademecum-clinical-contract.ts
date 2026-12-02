@@ -323,6 +323,15 @@ export function buildCatalogItemFromIngredient(
   };
 }
 
+const ARA_CLASS_PATTERN = /\bara(?:[\s-]*(?:ii|2))?\b/;
+const HTA_FLAG_PATTERN = /\bhta\b/;
+const IAM_FLAG_PATTERN = /\biam\b/;
+const CKD_ABBR_PATTERN = /\b(?:irc|erc)\b/;
+
+function normalizeClinicalText(value: string): string {
+  return value.toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '');
+}
+
 export function extractPatientRegimenContext(
   expectedPatientId: string,
   rpcContext: PatientTreatmentContextRpcPayload | null | undefined,
@@ -409,11 +418,10 @@ export function extractPatientRegimenContext(
       .map((t) => t.trim())
       .filter((t) => {
         if (t.length < 3) return false;
-        const low = t.toLowerCase();
+        const low = normalizeClinicalText(t);
         return !low.includes('niega') &&
           !low.includes('ningun') &&
           !low.includes('sin medicacion') &&
-          !low.includes('sin medicación') &&
           !low.includes('no documentado');
       });
     if (tokens.length > 0) {
@@ -435,7 +443,7 @@ export function extractPatientRegimenContext(
 
   const allergyTokens = new Set<string>(cleanStringArray(overrides?.allergyClasses ?? []));
   for (const a of allergies) {
-    const low = a.toLowerCase();
+    const low = normalizeClinicalText(a);
     if (
       low.includes('aine') || low.includes('ibuprof') || low.includes('aspirin') ||
       low.includes('salicil') || low.includes('diclofen') || low.includes('ketorol')
@@ -443,10 +451,12 @@ export function extractPatientRegimenContext(
       allergyTokens.add('nsaid');
       allergyTokens.add('salicylate');
     }
-    if (low.includes('sulfa')) allergyTokens.add('sulfonamide');
+    if (low.includes('sulfa') || low.includes('sulfon') || low.includes('sulfam')) {
+      allergyTokens.add('sulfonamide');
+    }
     if (
       low.includes('enalapril') || low.includes('ieca') || low.includes('losart') ||
-      low.includes('ara') || low.includes('angioedema')
+      low.includes('sartan') || ARA_CLASS_PATTERN.test(low) || low.includes('angioedema')
     ) {
       allergyTokens.add('acei');
       allergyTokens.add('arb');
@@ -459,11 +469,13 @@ export function extractPatientRegimenContext(
   let isPregnant = Boolean(overrides?.isPregnant);
   let isLactating = Boolean(overrides?.isLactating);
   for (const cond of chronicConditions) {
-    const low = cond.toLowerCase();
-    if (low.includes('hipertens') || low.includes('hta')) flags.add('hypertension');
+    const low = normalizeClinicalText(cond);
+    if (low.includes('hipertens') || HTA_FLAG_PATTERN.test(low)) flags.add('hypertension');
     if (low.includes('insuficiencia card')) flags.add('heart_failure');
-    if (low.includes('coronari') || low.includes('infarto') || low.includes('iam')) flags.add('cardiovascular_disease');
-    if (low.includes('renal') || low.includes('irc') || low.includes('erc') || low.includes('nefropat')) flags.add('ckd');
+    if (low.includes('coronari') || low.includes('infarto') || IAM_FLAG_PATTERN.test(low)) {
+      flags.add('cardiovascular_disease');
+    }
+    if (low.includes('renal') || CKD_ABBR_PATTERN.test(low) || low.includes('nefropat')) flags.add('ckd');
     if (low.includes('hepat') || low.includes('cirrosis')) flags.add('hepatic_impairment');
     if (low.includes('ulcera') || low.includes('hemorragia digestiva')) flags.add('gi_ulcer_history');
     if (low.includes('asma')) flags.add('asthma_nasal_polyps');

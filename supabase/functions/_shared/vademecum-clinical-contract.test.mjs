@@ -97,9 +97,9 @@ test('extractPatientRegimenContext exige coincidencia de paciente y extrae presc
     {
       patient_id: PATIENT_ID,
       age_years: 71,
-      allergies: ['Alergia a AINEs'],
-      chronic_conditions: ['Enfermedad renal crónica'],
-      anamnesis_medications_text: 'Ibuprofeno 400 mg',
+      allergies: ['Alergia a AINEs', 'Sulfonamidas', 'Alergia a Paracetamol'],
+      chronic_conditions: ['Enfermedad renal crónica', 'Úlcera péptica previa', 'Insuficiencia hepática'],
+      anamnesis_medications_text: 'Sin medicación previa; Ibuprofeno 400 mg',
       active_prescriptions: [
         {
           prescription_id: 'rx-1',
@@ -114,9 +114,11 @@ test('extractPatientRegimenContext exige coincidencia de paciente y extrae presc
   assert.equal(extracted.comedicationDrugs.length, 3);
   assert.equal(extracted.hasUnstructuredAnamnesisMeds, true);
   assert.equal(extracted.patientContext.egfr_ml_min, 28);
-  assert.deepEqual(extracted.patientContext.allergy_classes, ['nsaid', 'salicylate']);
+  assert.deepEqual(extracted.patientContext.allergy_classes, ['nsaid', 'salicylate', 'sulfonamide']);
   assert.ok(Array.isArray(extracted.patientContext.clinical_flags));
   assert.ok(extracted.patientContext.clinical_flags.includes('ckd'));
+  assert.ok(extracted.patientContext.clinical_flags.includes('gi_ulcer_history'));
+  assert.ok(extracted.patientContext.clinical_flags.includes('hepatic_impairment'));
 });
 
 test('evaluate_candidate bloquea fail-closed cuando published_only es false, falta historial o hay pendientes', () => {
