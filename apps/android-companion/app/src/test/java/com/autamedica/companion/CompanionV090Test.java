@@ -60,6 +60,7 @@ public class CompanionV090Test {
         assertTrue(bus.awaitIdle(50L, 400L));
 
         // Reset quiet window when a mid-wait content change arrives
+        bus.recordContentChanged("com.autamedica.android");
         AtomicBoolean settled = new AtomicBoolean(false);
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch done = new CountDownLatch(1);
@@ -67,7 +68,7 @@ public class CompanionV090Test {
         Thread waiter = new Thread(() -> {
             started.countDown();
             try {
-                settled.set(bus.awaitIdle(120L, 1000L));
+                settled.set(bus.awaitIdle(140L, 1200L));
             } catch (InterruptedException ignored) {
             } finally {
                 done.countDown();
@@ -75,12 +76,12 @@ public class CompanionV090Test {
         });
         waiter.start();
         assertTrue(started.await(1, TimeUnit.SECONDS));
-        Thread.sleep(50L);
+        Thread.sleep(60L);
         bus.recordContentChanged("com.autamedica.android");
         assertTrue(done.await(2, TimeUnit.SECONDS));
         long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
         assertTrue("awaitIdle should succeed after quiet window", settled.get());
-        assertTrue("awaitIdle should wait at least ~150ms after mid-wait bump, got " + elapsedMs, elapsedMs >= 140L);
+        assertTrue("awaitIdle should wait at least ~170ms after mid-wait bump, got " + elapsedMs, elapsedMs >= 165L);
     }
 
     @Test

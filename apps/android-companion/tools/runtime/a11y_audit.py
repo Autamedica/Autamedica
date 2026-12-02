@@ -44,7 +44,8 @@ def audit_ui_compact(compact: dict[str, Any], density_dpi: int = 420) -> dict[st
     elements = list(compact.get("elements") or [])
     root_bounds = compact.get("bounds") if isinstance(compact.get("bounds"), list) and len(compact.get("bounds", [])) == 4 else None
     scale = max(0.75, float(density_dpi or 420) / 160.0)
-    min_touch_px = round(48.0 * scale)
+    # 1dp rounding tolerance so standard 48dp Material targets don't false-positive at fractional DPIs (e.g. 352dpi)
+    min_touch_px = max(1, int(47.0 * scale))
 
     findings: list[dict[str, Any]] = []
     has_heading = False

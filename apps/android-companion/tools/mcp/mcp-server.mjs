@@ -293,7 +293,7 @@ function auditCompactInline(compact, densityDpi = 420) {
   const elements = Array.isArray(compact?.elements) ? compact.elements : [];
   const rootBounds = Array.isArray(compact?.bounds) && compact.bounds.length === 4 ? compact.bounds : null;
   const scale = Math.max(0.75, Number(densityDpi || 420) / 160);
-  const minTouchPx = Math.round(48 * scale);
+  const minTouchPx = Math.max(1, Math.floor(47 * scale));
   const findings = [];
   let hasHeading = false;
   let interactiveCount = 0;
@@ -835,7 +835,7 @@ for await (const line of rl) {
       send({ jsonrpc: "2.0", id, result: {
         protocolVersion: PROTOCOL,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "autamedica-android", version: "0.9.0" }
+        serverInfo: { name: "autamedica-android", version: "0.9.1" }
       }});
     } else if (message.method === "ping") {
       send({ jsonrpc: "2.0", id, result: {} });

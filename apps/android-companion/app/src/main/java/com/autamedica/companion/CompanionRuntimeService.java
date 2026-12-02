@@ -234,7 +234,7 @@ public final class CompanionRuntimeService extends Service {
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
         builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle("Autamedica Companion v0.9.0 activo")
+            .setContentTitle("Autamedica Companion " + BuildConfig.VERSION_NAME + " activo")
             .setContentText("Bridge :" + BuildConfig.CONTROL_PORT + ", CDP :" + BuildConfig.CDP_PORT + " y sesión persistente activos")
             .setContentIntent(openPending)
             .setOngoing(true)
