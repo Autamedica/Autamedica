@@ -1,0 +1,11 @@
+{
+  "dataset_id": "autamedica_ar_clinical_cardiovascular_goodman14_pilot",
+  "generated_at": "2026-12-02",
+  "status": "LOCAL_DRAFT_NOT_CLINICALLY_VALIDATED",
+  "ingredients": 12,
+  "interactions": 14,
+  "evidence": 51,
+  "clinically_reviewed": 0,
+  "production_persisted": false,
+  "android_backend_connected": false
+}

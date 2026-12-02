@@ -1,0 +1,208 @@
+{
+  "status": "LOCAL_REFERENCE_ONLY",
+  "entities": [
+    {
+      "entity_id": "anticoagulant_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: anticoagulantes",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "arb_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: antagonistas del receptor de angiotensina II",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "beta_blocker_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: betabloqueadores",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "cyp3a4_inhibitor_inducer_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: moduladores CYP3A4",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "nsaid_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: antiinflamatorios no esteroideos",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "p_gp_inhibitor_inducer_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: moduladores de P-glicoprote?na",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "p_gp_modulator_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: moduladores de P-glicoprote?na",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "pde5_inhibitor_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: inhibidores PDE5",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "ppi_cyp2c19_inhibitor_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: inhibidores de bomba de protones con inhibici?n CYP2C19",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "salicylates",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Grupo farmacol?gico: salicilatos",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "ssri_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: inhibidores selectivos de recaptaci?n de serotonina",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "strong_cyp3a4_inhibitor_class",
+      "entity_type": "DRUG_CLASS",
+      "canonical_name": "Clase farmacol?gica: inhibidores potentes CYP3A4",
+      "profile_status": "CLASS_ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "potassium_supplement",
+      "entity_type": "SUPPLEMENT_OR_NUTRIENT",
+      "canonical_name": "Suplemento de potasio",
+      "profile_status": "ENDPOINT_ONLY",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "aliskiren",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Aliskireno",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "clarithromycin",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Claritromicina",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "dexlansoprazole",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Dexlansoprazol",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "gemfibrozil",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Gemfibrozilo",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "itraconazole",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Itraconazol",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "ketoconazole",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Ketoconazol",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "lansoprazole",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Lansoprazol",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "losartan",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Losart?n",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "omeprazole",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Omeprazol",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "pantoprazole",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Pantoprazol",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "quinidine",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Quinidina",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "rifampicin",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Rifampicina",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "sildenafil",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Sildenafilo",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "tadalafil",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Tadalafilo",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "valsartan",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Valsart?n",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    },
+    {
+      "entity_id": "vardenafil",
+      "entity_type": "ACTIVE_INGREDIENT",
+      "canonical_name": "Vardenafilo",
+      "profile_status": "NOT_PROFILED_IN_PILOT",
+      "monograph_present": false
+    }
+  ]
+}
