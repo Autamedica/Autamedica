@@ -413,7 +413,8 @@ fun CreatePrescriptionScreen(
                     },
                 )
 
-                // 3. Medications Multi-Item Section (posology & dosing for the clinically verified item)
+                // 3. Medications Section (Farmalink AR enforces 1 medication per electronic Rx;
+                //    posology & dosing for the clinically verified candidate)
                 Text(
                     text = stringResource(R.string.doctor_create_rx_items_section_title),
                     style = MaterialTheme.typography.titleSmall,
@@ -443,6 +444,10 @@ fun CreatePrescriptionScreen(
                     )
                 }
 
+                // Intentional Farmalink AR constraint: official AR e-prescriptions emit 1 item per Rx
+                // (doctor_create_rx_farmalink_single_item_note). Full multi-drug interaction/guardia
+                // validation still evaluates all baseline medications + anamnesis via Guardia below;
+                // BR continues using the separate Memed / ICP-Brasil flow above.
                 val maxMedicationItems = 1
                 if (uiState.items.size < maxMedicationItems) {
                     OutlinedButton(

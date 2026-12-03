@@ -49,13 +49,15 @@ Deno.test("ar-vademecum-clinical - OPTIONS and method/auth guards", async () => 
   assertEquals((await noAuthRes.json()).code, "AUTH_REQUIRED");
 });
 
-Deno.test("ar-vademecum-clinical - rejects non-AR doctor or missing AR jurisdiction", async () => {
+Deno.test("ar-vademecum-clinical - rejects non-AR, null, or empty doctor care_country fail-closed", async () => {
   DUMMY_ENV();
   const originalFetch = globalThis.fetch;
+  let mockCareCountry: string | null | undefined = "BR";
+
   globalThis.fetch = async (input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (url.includes("/auth/v1/user")) {
-      return new Response(JSON.stringify({ id: "br-doc-uid" }), {
+      return new Response(JSON.stringify({ id: "doc-uid" }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
@@ -67,7 +69,11 @@ Deno.test("ar-vademecum-clinical - rejects non-AR doctor or missing AR jurisdict
       });
     }
     if (url.includes("/rest/v1/doctors")) {
-      return new Response(JSON.stringify({ id: "doc-br", active: true, care_country: "BR" }), {
+      const doctorPayload: Record<string, unknown> = { id: "doc-jurisdiction", active: true };
+      if (mockCareCountry !== undefined) {
+        doctorPayload.care_country = mockCareCountry;
+      }
+      return new Response(JSON.stringify(doctorPayload), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
@@ -84,13 +90,30 @@ Deno.test("ar-vademecum-clinical - rejects non-AR doctor or missing AR jurisdict
     assertEquals(countryRes.status, 422);
     assertEquals((await countryRes.json()).code, "COUNTRY_REQUIRED");
 
-    const brDocRes = await handler(new Request("http://localhost/ar-vademecum-clinical", {
-      method: "POST",
-      headers: { Authorization: "Bearer user-jwt", "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "search", countryCode: "AR", query: "enalapril" }),
-    }));
-    assertEquals(brDocRes.status, 403);
-    assertEquals((await brDocRes.json()).code, "DOCTOR_COUNTRY_MISMATCH");
+    for (const deniedCountry of ["BR", null, "", "   ", undefined]) {
+      mockCareCountry = deniedCountry;
+
+      const searchRes = await handler(new Request("http://localhost/ar-vademecum-clinical", {
+        method: "POST",
+        headers: { Authorization: "Bearer user-jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "search", countryCode: "AR", query: "enalapril" }),
+      }));
+      assertEquals(searchRes.status, 403);
+      assertEquals((await searchRes.json()).code, "DOCTOR_COUNTRY_MISMATCH");
+
+      const evalRes = await handler(new Request("http://localhost/ar-vademecum-clinical", {
+        method: "POST",
+        headers: { Authorization: "Bearer user-jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "evaluate_candidate",
+          countryCode: "AR",
+          patientId: "11111111-1111-4111-8111-111111111111",
+          candidateMedicationId: "DRG-ENALAPRIL",
+        }),
+      }));
+      assertEquals(evalRes.status, 403);
+      assertEquals((await evalRes.json()).code, "DOCTOR_COUNTRY_MISMATCH");
+    }
   } finally {
     globalThis.fetch = originalFetch;
   }
