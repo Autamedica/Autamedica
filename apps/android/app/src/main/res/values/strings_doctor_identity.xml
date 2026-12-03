@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
+    <!-- Doctor Professional Identity, Visual Signature & Stamp -->
+    <string name="doctor_identity_screen_title">Identidad profesional, firma y sello</string>
+    <string name="doctor_identity_profile_cta">Gestionar perfil profesional, firma y sello</string>
+    <string name="doctor_identity_status_configured">Configurada</string>
+    <string name="doctor_identity_status_configured_masc">Configurado</string>
+    <string name="doctor_identity_status_pending">Pendiente</string>
+    <string name="doctor_identity_visual_disclaimer">La firma y el sello visuales se guardan como imágenes para la presentación de documentos clínicos y no equivalen a una firma criptográfica PAdES ni a un certificado digital remoto.</string>
+
+    <!-- Visual Signature -->
+    <string name="doctor_visual_signature_title">Firma visual profesional</string>
+    <string name="doctor_visual_signature_subtitle">Dibujá tu firma en pantalla o subí una imagen PNG, WebP o JPEG (máx. 500 KB).</string>
+    <string name="doctor_visual_signature_tab_draw">Dibujar</string>
+    <string name="doctor_visual_signature_tab_upload">Subir imagen</string>
+    <string name="doctor_visual_signature_canvas_hint">Dibujá tu firma aquí</string>
+    <string name="doctor_visual_signature_clear">Borrar trazo</string>
+    <string name="doctor_visual_signature_save_drawn">Guardar firma dibujada</string>
+    <string name="doctor_visual_signature_pick_image">Seleccionar imagen de firma</string>
+    <string name="doctor_visual_signature_preview_cd">Vista previa de la firma profesional</string>
+    <string name="doctor_visual_signature_saved">Firma visual guardada correctamente.</string>
+    <string name="doctor_visual_signature_empty_error">Dibujá tu firma antes de guardarla.</string>
+
+    <!-- Visual Stamp -->
+    <string name="doctor_visual_stamp_title">Sello profesional</string>
+    <string name="doctor_visual_stamp_subtitle">Subí una foto o imagen nítida de tu sello profesional (PNG, WebP o JPEG, máx. 500 KB).</string>
+    <string name="doctor_visual_stamp_pick_image">Subir imagen del sello</string>
+    <string name="doctor_visual_stamp_replace_image">Cambiar imagen del sello</string>
+    <string name="doctor_visual_stamp_preview_cd">Vista previa del sello profesional</string>
+    <string name="doctor_visual_stamp_saved">Sello profesional guardado correctamente.</string>
+
+    <!-- Visual Asset Upload Feedback -->
+    <string name="doctor_visual_asset_uploading">Subiendo imagen…</string>
+    <string name="doctor_visual_asset_error_too_large">La imagen supera el límite de 500 KB.</string>
+    <string name="doctor_visual_asset_error_format">Formato no compatible. Usá PNG, WebP o JPEG.</string>
+    <string name="doctor_visual_asset_error_not_found">Guardá primero tus datos profesionales antes de subir la firma o el sello.</string>
+    <string name="doctor_visual_asset_error_generic">No se pudo guardar la imagen. Intentá nuevamente.</string>
+
+    <!-- Professional Credentials Editor -->
+    <string name="doctor_credentials_section_title">Datos profesionales y matrícula</string>
+    <string name="doctor_credentials_section_subtitle">Mantené actualizados tu matrícula, especialidad y datos de ejercicio profesional.</string>
+    <string name="doctor_credentials_license_type_label">Tipo de matrícula</string>
+    <string name="doctor_credentials_license_number_ar">Número de matrícula (MN / MP)</string>
+    <string name="doctor_credentials_license_number_br">Número de CRM</string>
+    <string name="doctor_credentials_uf_label">Estado / UF del CRM</string>
+    <string name="doctor_credentials_uf_placeholder">Seleccionar UF</string>
+    <string name="doctor_credentials_rqe_label">RQE (opcional)</string>
+    <string name="doctor_credentials_cpf_label">CPF del profesional (opcional)</string>
+    <string name="doctor_credentials_specialty_label">Especialidad</string>
+    <string name="doctor_credentials_subspecialty_label">Subespecialidad (opcional)</string>
+    <string name="doctor_credentials_jurisdiction_label">Provincia / Jurisdicción</string>
+    <string name="doctor_credentials_jurisdiction_placeholder">Seleccionar provincia</string>
+    <string name="doctor_credentials_refeps_label">Nº de REFEPS (opcional)</string>
+    <string name="doctor_credentials_entity_label">Entidad matriculadora (opcional)</string>
+    <string name="doctor_credentials_address_label">Domicilio profesional / consultorio (opcional)</string>
+    <string name="doctor_credentials_save_button">Guardar datos profesionales</string>
+    <string name="doctor_credentials_saving">Guardando…</string>
+    <string name="doctor_credentials_saved_success">Datos profesionales actualizados correctamente.</string>
+    <string name="doctor_credentials_error_license_invalid">Ingresá un número de matrícula válido (mínimo 3 caracteres).</string>
+    <string name="doctor_credentials_error_specialty_required">Ingresá tu especialidad principal.</string>
+    <string name="doctor_credentials_error_uf_required">Seleccioná el estado (UF) correspondiente a tu CRM.</string>
+    <string name="doctor_credentials_error_cpf_invalid">Ingresá un CPF válido de 11 dígitos.</string>
+    <string name="doctor_credentials_error_duplicate">Esa matrícula ya está asociada a otra cuenta profesional.</string>
+    <string name="doctor_credentials_error_review_required">El cambio de jurisdicción o credencial principal requiere revisión administrativa.</string>
+    <string name="doctor_credentials_error_generic">No se pudieron guardar los datos profesionales. Intentá nuevamente.</string>
+
+    <!-- Official License Verification Section -->
+    <string name="doctor_license_verification_section_title">Validación oficial de matrícula</string>
+    <string name="doctor_license_verification_section_subtitle_ar">Verificá tu matrícula profesional contra SISA / REFEPS.</string>
+    <string name="doctor_license_verification_section_subtitle_br">Verificá el estado de tu CRM y registro ante el CFM.</string>
+
+    <!-- Extra Profile Hero Labels -->
+    <string name="profile_doctor_rqe_label">RQE</string>
+    <string name="profile_doctor_refeps_label">REFEPS</string>
+</resources>

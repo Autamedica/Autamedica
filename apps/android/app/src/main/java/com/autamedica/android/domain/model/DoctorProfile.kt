@@ -17,6 +17,14 @@ data class DoctorProfile(
     val isLicenseValidated: Boolean = false,
     val hasSignature: Boolean = false,
     val hasStamp: Boolean = false,
+    val rqeNumber: String? = null,
+    val cpf: String? = null,
+    val refepsId: String? = null,
+    val enrollmentEntity: String? = null,
+    val enrollmentJurisdiction: String? = null,
+    val professionalAddress: String? = null,
+    val signatureImageUrl: String? = null,
+    val stampImageUrl: String? = null,
 )
 
 data class DoctorStats(

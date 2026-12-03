@@ -1,49 +1,101 @@
 package com.autamedica.android.presentation.doctors.signature
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.DOCTOR_ARGENTINE_PROVINCES
+import com.autamedica.android.domain.model.DOCTOR_BRAZIL_UFS
+import com.autamedica.android.domain.model.DoctorVisualAssetType
+import com.autamedica.android.domain.model.RegulatoryJurisdiction
 import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
 import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
 
+private enum class SignatureInputMode { DRAW, UPLOAD }
+
 /**
- * Professional license validation only.
+ * Full doctor professional identity screen:
+ * 1. Visual signature (draw on Canvas or upload PNG/WebP/JPEG via POST /api/doctors/signature)
+ * 2. Visual stamp (upload image + preview via POST /api/doctors/signature)
+ * 3. Country-specific professional credentials editor (POST /api/profiles/doctors)
+ * 4. Official SISA/REFEPS (AR) or CFM (BR) license validation
  *
- * A finger-drawn signature is not PAdES, and SISA/REFEPS identity checks
- * do not issue a personal FirmAR certificate. No fake success action is shown.
+ * Explicitly distinguishes visual signature/stamp assets from cryptographic PAdES signing.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,24 +104,67 @@ fun DoctorSignatureScreen(
     viewModel: DoctorSignatureViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var dni by remember { mutableStateOf("") }
-    var licenseNumber by remember { mutableStateOf("") }
+    var verifyDocument by remember { mutableStateOf("") }
+    var verifyLicense by remember { mutableStateOf("") }
+    var signatureMode by remember { mutableStateOf(SignatureInputMode.DRAW) }
+    var drawingCanvasSize by remember { mutableStateOf(IntSize.Zero) }
+    val strokes = remember { mutableStateListOf<List<Offset>>() }
+    var currentStroke by remember { mutableStateOf<List<Offset>>(emptyList()) }
 
     LaunchedEffect(Unit) {
         viewModel.loadDoctorJurisdiction()
+    }
+
+    // Pre-fill license validation inputs once profile loads without overriding manual edits.
+    LaunchedEffect(state.licenseNumber, state.ufBrazil, state.cpf, state.careCountry) {
+        if (verifyLicense.isBlank() && state.licenseNumber.isNotBlank()) {
+            verifyLicense = if (state.careCountry == "BR" && !state.ufBrazil.isNullOrBlank()) {
+                "CRM-${state.ufBrazil} ${state.licenseNumber}"
+            } else {
+                state.licenseNumber
+            }
+        }
+        if (verifyDocument.isBlank() && state.careCountry == "BR" && state.cpf.isNotBlank()) {
+            verifyDocument = state.cpf.filter(Char::isDigit).take(11)
+        }
     }
 
     val jurisdiction = resolveRegulatoryJurisdiction(
         countryCode = state.careCountry,
         licenseType = state.licenseType,
         ufBrazil = state.ufBrazil,
-        doctorLicense = licenseNumber,
+        doctorLicense = verifyLicense.ifBlank { state.licenseNumber },
+    )
+    val isBrazil = jurisdiction == RegulatoryJurisdiction.BR
+
+    val launchSignaturePicker = rememberDoctorVisualAssetPickerLauncher(
+        onPicked = { bytes, mime ->
+            viewModel.uploadVisualAsset(DoctorVisualAssetType.SIGNATURE, bytes, mime)
+        },
+        onError = { errorRes ->
+            viewModel.onAssetPickerError(DoctorVisualAssetType.SIGNATURE, errorRes)
+        },
+    )
+
+    val launchStampPicker = rememberDoctorVisualAssetPickerLauncher(
+        onPicked = { bytes, mime ->
+            viewModel.uploadVisualAsset(DoctorVisualAssetType.STAMP, bytes, mime)
+        },
+        onError = { errorRes ->
+            viewModel.onAssetPickerError(DoctorVisualAssetType.STAMP, errorRes)
+        },
     )
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.signature_title)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.doctor_identity_screen_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -87,23 +182,856 @@ fun DoctorSignatureScreen(
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (state.isLoadingProfile) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+                }
+            }
+
+            // Explicit disclaimer: visual signature/stamp assets are NOT cryptographic PAdES.
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFEFF6FF),
+                border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = Color(0xFF1D4ED8),
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.doctor_identity_visual_disclaimer),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF1E3A8A),
+                    )
+                }
+            }
+
+            // 1. Visual Signature Section (Draw or Upload)
+            VisualSignatureCard(
+                signatureImageUrl = state.signatureImageUrl,
+                mode = signatureMode,
+                isUploading = state.isUploadingSignature,
+                successRes = state.signatureSuccessRes,
+                errorRes = state.signatureErrorRes,
+                strokes = strokes,
+                currentStroke = currentStroke,
+                onModeChange = { signatureMode = it },
+                onCanvasSizeChange = { drawingCanvasSize = it },
+                onStartStroke = { offset -> currentStroke = listOf(offset) },
+                onMoveStroke = { offset -> currentStroke = currentStroke + offset },
+                onEndStroke = {
+                    if (currentStroke.isNotEmpty()) {
+                        strokes.add(currentStroke)
+                        currentStroke = emptyList()
+                    }
+                },
+                onClearStrokes = {
+                    strokes.clear()
+                    currentStroke = emptyList()
+                },
+                onSaveDrawn = {
+                    val allStrokes = buildList {
+                        addAll(strokes)
+                        if (currentStroke.isNotEmpty()) add(currentStroke)
+                    }
+                    val pngBytes = renderSignatureStrokesToPng(
+                        strokes = allStrokes,
+                        canvasWidth = drawingCanvasSize.width,
+                        canvasHeight = drawingCanvasSize.height,
+                    )
+                    if (pngBytes == null) {
+                        viewModel.onAssetPickerError(
+                            DoctorVisualAssetType.SIGNATURE,
+                            R.string.doctor_visual_signature_empty_error,
+                        )
+                    } else {
+                        viewModel.uploadVisualAsset(DoctorVisualAssetType.SIGNATURE, pngBytes, "image/png")
+                    }
+                },
+                onPickImage = launchSignaturePicker,
+            )
+
+            // 2. Visual Stamp Section (Upload + Preview)
+            VisualStampCard(
+                stampImageUrl = state.stampImageUrl,
+                isUploading = state.isUploadingStamp,
+                successRes = state.stampSuccessRes,
+                errorRes = state.stampErrorRes,
+                onPickImage = launchStampPicker,
+            )
+
+            // 3. Professional Credentials Editor (AR vs BR)
+            DoctorCredentialsEditorCard(
+                state = state,
+                isBrazil = isBrazil,
+                onLicenseTypeChange = viewModel::onLicenseTypeChange,
+                onLicenseNumberChange = viewModel::onLicenseNumberChange,
+                onUfBrazilChange = viewModel::onUfBrazilChange,
+                onRqeNumberChange = viewModel::onRqeNumberChange,
+                onCpfChange = viewModel::onCpfChange,
+                onSpecialtyChange = viewModel::onSpecialtyChange,
+                onSubspecialtyChange = viewModel::onSubspecialtyChange,
+                onRefepsIdChange = viewModel::onRefepsIdChange,
+                onEnrollmentEntityChange = viewModel::onEnrollmentEntityChange,
+                onEnrollmentJurisdictionChange = viewModel::onEnrollmentJurisdictionChange,
+                onProfessionalAddressChange = viewModel::onProfessionalAddressChange,
+                onSave = viewModel::saveProfessionalProfile,
+            )
+
+            // 4. Official License Verification (SISA/REFEPS or CFM)
+            OfficialLicenseVerificationCard(
+                state = state,
+                jurisdiction = jurisdiction,
+                dni = verifyDocument,
+                licenseNumber = verifyLicense,
+                onDniChange = { verifyDocument = it.filter(Char::isDigit).take(11) },
+                onLicenseChange = { verifyLicense = it },
+                onVerify = { viewModel.validateDoctorLicense(verifyDocument, verifyLicense) },
+            )
+
+            // 5. Remote / Cryptographic Signing Notice
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.signature_remote_pending_notice),
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun StatusPillBadge(
+    configured: Boolean,
+    masculine: Boolean = false,
+) {
+    val bgColor = if (configured) Color(0xFFDCFCE7) else Color(0xFFFEF3C7)
+    val fgColor = if (configured) Color(0xFF166534) else Color(0xFF92400E)
+    val labelRes = when {
+        configured && masculine -> R.string.doctor_identity_status_configured_masc
+        configured -> R.string.doctor_identity_status_configured
+        else -> R.string.doctor_identity_status_pending
+    }
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = bgColor,
+        modifier = Modifier.wrapContentWidth(unbounded = false),
+    ) {
+        Text(
+            text = stringResource(labelRes),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = fgColor,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun VisualSignatureCard(
+    signatureImageUrl: String?,
+    mode: SignatureInputMode,
+    isUploading: Boolean,
+    successRes: Int?,
+    errorRes: Int?,
+    strokes: List<List<Offset>>,
+    currentStroke: List<Offset>,
+    onModeChange: (SignatureInputMode) -> Unit,
+    onCanvasSizeChange: (IntSize) -> Unit,
+    onStartStroke: (Offset) -> Unit,
+    onMoveStroke: (Offset) -> Unit,
+    onEndStroke: () -> Unit,
+    onClearStrokes: () -> Unit,
+    onSaveDrawn: () -> Unit,
+    onPickImage: () -> Unit,
+) {
+    val latestStartStroke by rememberUpdatedState(onStartStroke)
+    val latestMoveStroke by rememberUpdatedState(onMoveStroke)
+    val latestEndStroke by rememberUpdatedState(onEndStroke)
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.doctor_visual_signature_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(R.string.doctor_visual_signature_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF475569),
+                    )
+                }
+                StatusPillBadge(configured = !signatureImageUrl.isNullOrBlank())
+            }
+
+            if (!signatureImageUrl.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(112.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFFF8FAFC))
+                        .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(12.dp))
+                        .padding(8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AsyncImage(
+                        model = signatureImageUrl,
+                        contentDescription = stringResource(R.string.doctor_visual_signature_preview_cd),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = mode == SignatureInputMode.DRAW,
+                    onClick = { onModeChange(SignatureInputMode.DRAW) },
+                    enabled = !isUploading,
+                    label = { Text(stringResource(R.string.doctor_visual_signature_tab_draw)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
+                )
+                FilterChip(
+                    selected = mode == SignatureInputMode.UPLOAD,
+                    onClick = { onModeChange(SignatureInputMode.UPLOAD) },
+                    enabled = !isUploading,
+                    label = { Text(stringResource(R.string.doctor_visual_signature_tab_upload)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.CloudUpload,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
+                )
+            }
+
+            if (mode == SignatureInputMode.DRAW) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(170.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White)
+                        .border(1.5.dp, Color(0xFF94A3B8), RoundedCornerShape(14.dp))
+                        .onSizeChanged(onCanvasSizeChange)
+                        .pointerInput(isUploading) {
+                            if (isUploading) return@pointerInput
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                down.consume()
+                                latestStartStroke(down.position)
+                                do {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (change.pressed) {
+                                        change.consume()
+                                        latestMoveStroke(change.position)
+                                    } else {
+                                        change.consume()
+                                        break
+                                    }
+                                } while (true)
+                                latestEndStroke()
+                            }
+                        },
+                ) {
+                    if (strokes.isEmpty() && currentStroke.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.doctor_visual_signature_canvas_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF94A3B8),
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    }
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val drawStroke: (List<Offset>) -> Unit = { points ->
+                            if (points.size == 1) {
+                                drawCircle(
+                                    color = Color(0xFF0F172A),
+                                    radius = 3.dp.toPx(),
+                                    center = points.first(),
+                                )
+                            } else if (points.size > 1) {
+                                val path = Path().apply {
+                                    moveTo(points.first().x, points.first().y)
+                                    for (i in 1 until points.size) {
+                                        lineTo(points[i].x, points[i].y)
+                                    }
+                                }
+                                drawPath(
+                                    path = path,
+                                    color = Color(0xFF0F172A),
+                                    style = Stroke(
+                                        width = 3.dp.toPx(),
+                                        cap = StrokeCap.Round,
+                                        join = StrokeJoin.Round,
+                                    ),
+                                )
+                            }
+                        }
+                        strokes.forEach(drawStroke)
+                        if (currentStroke.isNotEmpty()) drawStroke(currentStroke)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onClearStrokes,
+                        enabled = !isUploading && (strokes.isNotEmpty() || currentStroke.isNotEmpty()),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.doctor_visual_signature_clear),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Button(
+                        onClick = onSaveDrawn,
+                        enabled = !isUploading && (strokes.isNotEmpty() || currentStroke.isNotEmpty()),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        if (isUploading) {
+                            CircularProgressIndicator(
+                                strokeWidth = 2.dp,
+                                color = Color.White,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.doctor_visual_signature_save_drawn),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            } else {
+                Button(
+                    onClick = onPickImage,
+                    enabled = !isUploading,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (isUploading) {
+                        CircularProgressIndicator(
+                            strokeWidth = 2.dp,
+                            color = Color.White,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.doctor_visual_asset_uploading))
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.CloudUpload,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.doctor_visual_signature_pick_image))
+                    }
+                }
+            }
+
+            if (successRes != null) {
+                Text(
+                    text = stringResource(successRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF166534),
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+            if (errorRes != null) {
+                Text(
+                    text = stringResource(errorRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VisualStampCard(
+    stampImageUrl: String?,
+    isUploading: Boolean,
+    successRes: Int?,
+    errorRes: Int?,
+    onPickImage: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.doctor_visual_stamp_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(R.string.doctor_visual_stamp_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF475569),
+                    )
+                }
+                StatusPillBadge(configured = !stampImageUrl.isNullOrBlank(), masculine = true)
+            }
+
+            if (!stampImageUrl.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(120.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFFF8FAFC))
+                        .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(12.dp))
+                        .padding(8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AsyncImage(
+                        model = stampImageUrl,
+                        contentDescription = stringResource(R.string.doctor_visual_stamp_preview_cd),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+
+            OutlinedButton(
+                onClick = onPickImage,
+                enabled = !isUploading,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (isUploading) {
+                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.doctor_visual_asset_uploading))
+                } else {
+                    Icon(
+                        imageVector = Icons.Filled.CloudUpload,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(
+                            if (stampImageUrl.isNullOrBlank()) R.string.doctor_visual_stamp_pick_image
+                            else R.string.doctor_visual_stamp_replace_image,
+                        ),
+                    )
+                }
+            }
+
+            if (successRes != null) {
+                Text(
+                    text = stringResource(successRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF166534),
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+            if (errorRes != null) {
+                Text(
+                    text = stringResource(errorRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DoctorCredentialsEditorCard(
+    state: DoctorSignatureState,
+    isBrazil: Boolean,
+    onLicenseTypeChange: (String) -> Unit,
+    onLicenseNumberChange: (String) -> Unit,
+    onUfBrazilChange: (String) -> Unit,
+    onRqeNumberChange: (String) -> Unit,
+    onCpfChange: (String) -> Unit,
+    onSpecialtyChange: (String) -> Unit,
+    onSubspecialtyChange: (String) -> Unit,
+    onRefepsIdChange: (String) -> Unit,
+    onEnrollmentEntityChange: (String) -> Unit,
+    onEnrollmentJurisdictionChange: (String) -> Unit,
+    onProfessionalAddressChange: (String) -> Unit,
+    onSave: () -> Unit,
+) {
+    var ufDropdownOpen by remember { mutableStateOf(false) }
+    var provinceDropdownOpen by remember { mutableStateOf(false) }
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.doctor_credentials_section_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = stringResource(R.string.doctor_credentials_section_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFF475569),
+            )
+
+            if (!isBrazil) {
+                Text(
+                    text = stringResource(R.string.doctor_credentials_license_type_label),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = state.licenseType.equals("MN", ignoreCase = true) || state.licenseType.isNullOrBlank(),
+                        onClick = { onLicenseTypeChange("MN") },
+                        enabled = !state.isSavingProfile,
+                        label = { Text("MN") },
+                    )
+                    FilterChip(
+                        selected = state.licenseType.equals("MP", ignoreCase = true),
+                        onClick = { onLicenseTypeChange("MP") },
+                        enabled = !state.isSavingProfile,
+                        label = { Text("MP") },
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = state.licenseNumber,
+                onValueChange = onLicenseNumberChange,
+                label = {
+                    Text(
+                        stringResource(
+                            if (isBrazil) R.string.doctor_credentials_license_number_br
+                            else R.string.doctor_credentials_license_number_ar,
+                        ),
+                    )
+                },
+                singleLine = true,
+                enabled = !state.isSavingProfile,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            if (isBrazil) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = state.ufBrazil.orEmpty(),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.doctor_credentials_uf_label)) },
+                        placeholder = { Text(stringResource(R.string.doctor_credentials_uf_placeholder)) },
+                        trailingIcon = {
+                            Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null)
+                        },
+                        enabled = !state.isSavingProfile,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !state.isSavingProfile) { ufDropdownOpen = true },
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable(enabled = !state.isSavingProfile) { ufDropdownOpen = true },
+                    )
+                    DropdownMenu(
+                        expanded = ufDropdownOpen,
+                        onDismissRequest = { ufDropdownOpen = false },
+                        modifier = Modifier.heightIn(max = 280.dp),
+                    ) {
+                        DOCTOR_BRAZIL_UFS.forEach { uf ->
+                            DropdownMenuItem(
+                                text = { Text(uf) },
+                                onClick = {
+                                    onUfBrazilChange(uf)
+                                    ufDropdownOpen = false
+                                },
+                            )
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = state.rqeNumber,
+                    onValueChange = onRqeNumberChange,
+                    label = { Text(stringResource(R.string.doctor_credentials_rqe_label)) },
+                    singleLine = true,
+                    enabled = !state.isSavingProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                OutlinedTextField(
+                    value = state.cpf,
+                    onValueChange = onCpfChange,
+                    label = { Text(stringResource(R.string.doctor_credentials_cpf_label)) },
+                    singleLine = true,
+                    enabled = !state.isSavingProfile,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = state.enrollmentJurisdiction,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.doctor_credentials_jurisdiction_label)) },
+                        placeholder = { Text(stringResource(R.string.doctor_credentials_jurisdiction_placeholder)) },
+                        trailingIcon = {
+                            Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null)
+                        },
+                        enabled = !state.isSavingProfile,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable(enabled = !state.isSavingProfile) { provinceDropdownOpen = true },
+                    )
+                    DropdownMenu(
+                        expanded = provinceDropdownOpen,
+                        onDismissRequest = { provinceDropdownOpen = false },
+                        modifier = Modifier.heightIn(max = 280.dp),
+                    ) {
+                        DOCTOR_ARGENTINE_PROVINCES.forEach { province ->
+                            DropdownMenuItem(
+                                text = { Text(province) },
+                                onClick = {
+                                    onEnrollmentJurisdictionChange(province)
+                                    provinceDropdownOpen = false
+                                },
+                            )
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = state.refepsId,
+                    onValueChange = onRefepsIdChange,
+                    label = { Text(stringResource(R.string.doctor_credentials_refeps_label)) },
+                    singleLine = true,
+                    enabled = !state.isSavingProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                OutlinedTextField(
+                    value = state.enrollmentEntity,
+                    onValueChange = onEnrollmentEntityChange,
+                    label = { Text(stringResource(R.string.doctor_credentials_entity_label)) },
+                    singleLine = true,
+                    enabled = !state.isSavingProfile,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            OutlinedTextField(
+                value = state.specialty,
+                onValueChange = onSpecialtyChange,
+                label = { Text(stringResource(R.string.doctor_credentials_specialty_label)) },
+                singleLine = true,
+                enabled = !state.isSavingProfile,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedTextField(
+                value = state.subspecialty,
+                onValueChange = onSubspecialtyChange,
+                label = { Text(stringResource(R.string.doctor_credentials_subspecialty_label)) },
+                singleLine = true,
+                enabled = !state.isSavingProfile,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedTextField(
+                value = state.professionalAddress,
+                onValueChange = onProfessionalAddressChange,
+                label = { Text(stringResource(R.string.doctor_credentials_address_label)) },
+                singleLine = true,
+                enabled = !state.isSavingProfile,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            if (state.profileSaveSuccessRes != null) {
+                Text(
+                    text = stringResource(state.profileSaveSuccessRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF166534),
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+            if (state.profileSaveErrorRes != null) {
+                Text(
+                    text = stringResource(state.profileSaveErrorRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+
+            Button(
+                onClick = onSave,
+                enabled = !state.isSavingProfile,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (state.isSavingProfile) {
+                    CircularProgressIndicator(
+                        strokeWidth = 2.dp,
+                        color = Color.White,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.doctor_credentials_saving))
+                } else {
+                    Text(stringResource(R.string.doctor_credentials_save_button))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfficialLicenseVerificationCard(
+    state: DoctorSignatureState,
+    jurisdiction: RegulatoryJurisdiction,
+    dni: String,
+    licenseNumber: String,
+    onDniChange: (String) -> Unit,
+    onLicenseChange: (String) -> Unit,
+    onVerify: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.VerifiedUser,
+                    contentDescription = null,
+                    tint = Color(0xFF0F766E),
+                    modifier = Modifier.size(20.dp),
+                )
+                Column {
+                    Text(
+                        text = stringResource(R.string.doctor_license_verification_section_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(
+                            if (jurisdiction == RegulatoryJurisdiction.BR) {
+                                R.string.doctor_license_verification_section_subtitle_br
+                            } else {
+                                R.string.doctor_license_verification_section_subtitle_ar
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF475569),
+                    )
+                }
+            }
+
             OutlinedTextField(
                 value = dni,
-                onValueChange = { dni = it.filter(Char::isDigit).take(11) },
+                onValueChange = onDniChange,
                 label = { Text(stringResource(R.string.signature_label_dni)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = licenseNumber,
-                onValueChange = { licenseNumber = it },
+                onValueChange = onLicenseChange,
                 label = { Text(stringResource(R.string.signature_label_license)) },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Button(
-                onClick = { viewModel.validateDoctorLicense(dni, licenseNumber) },
+                onClick = onVerify,
                 enabled = !state.isLoading,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -121,23 +1049,18 @@ fun DoctorSignatureScreen(
                     state.validationMessageRes?.let { stringResource(it) }
                         ?: state.validationMessage
                         ?: stringResource(RegulatoryJurisdictionCopy.signatureVerifiedStatusRes(jurisdiction)),
-                    color = Color(0xFF00C853),
+                    color = Color(0xFF166534),
+                    style = MaterialTheme.typography.bodySmall,
                 )
                 state.errorMessageRes != null -> Text(
                     stringResource(state.errorMessageRes!!),
                     color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
                 )
                 state.errorMessage != null -> Text(
                     state.errorMessage!!,
                     color = MaterialTheme.colorScheme.error,
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.signature_remote_pending_notice),
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         }

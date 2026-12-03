@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Identidade Profissional, Assinatura Visual e Carimbo -->
+    <string name="doctor_identity_screen_title">Identidade profissional, assinatura e carimbo</string>
+    <string name="doctor_identity_profile_cta">Gerenciar perfil profissional, assinatura e carimbo</string>
+    <string name="doctor_identity_status_configured">Configurada</string>
+    <string name="doctor_identity_status_configured_masc">Configurado</string>
+    <string name="doctor_identity_status_pending">Pendente</string>
+    <string name="doctor_identity_visual_disclaimer">A assinatura e o carimbo visuais são armazenados como imagens para exibição em documentos clínicos e não substituem a assinatura criptográfica PAdES nem certificado digital ICP-Brasil.</string>
+
+    <!-- Assinatura Visual -->
+    <string name="doctor_visual_signature_title">Assinatura visual profissional</string>
+    <string name="doctor_visual_signature_subtitle">Desenhe sua assinatura na tela ou envie uma imagem PNG, WebP ou JPEG (máx. 500 KB).</string>
+    <string name="doctor_visual_signature_tab_draw">Desenhar</string>
+    <string name="doctor_visual_signature_tab_upload">Enviar imagem</string>
+    <string name="doctor_visual_signature_canvas_hint">Desenhe sua assinatura aqui</string>
+    <string name="doctor_visual_signature_clear">Limpar traço</string>
+    <string name="doctor_visual_signature_save_drawn">Salvar assinatura desenhada</string>
+    <string name="doctor_visual_signature_pick_image">Selecionar imagem da assinatura</string>
+    <string name="doctor_visual_signature_preview_cd">Pré-visualização da assinatura profissional</string>
+    <string name="doctor_visual_signature_saved">Assinatura visual salva com sucesso.</string>
+    <string name="doctor_visual_signature_empty_error">Desenhe sua assinatura antes de salvar.</string>
+
+    <!-- Carimbo Visual -->
+    <string name="doctor_visual_stamp_title">Carimbo profissional</string>
+    <string name="doctor_visual_stamp_subtitle">Envie uma foto ou imagem nítida do seu carimbo profissional (PNG, WebP ou JPEG, máx. 500 KB).</string>
+    <string name="doctor_visual_stamp_pick_image">Enviar imagem do carimbo</string>
+    <string name="doctor_visual_stamp_replace_image">Alterar imagem do carimbo</string>
+    <string name="doctor_visual_stamp_preview_cd">Pré-visualização do carimbo profissional</string>
+    <string name="doctor_visual_stamp_saved">Carimbo profissional salvo com sucesso.</string>
+
+    <!-- Feedback de Envio de Imagem -->
+    <string name="doctor_visual_asset_uploading">Enviando imagem…</string>
+    <string name="doctor_visual_asset_error_too_large">A imagem ultrapassa o limite de 500 KB.</string>
+    <string name="doctor_visual_asset_error_format">Formato não compatível. Use PNG, WebP ou JPEG.</string>
+    <string name="doctor_visual_asset_error_not_found">Salve primeiro seus dados profissionais antes de enviar assinatura ou carimbo.</string>
+    <string name="doctor_visual_asset_error_generic">Não foi possível salvar a imagem. Tente novamente.</string>
+
+    <!-- Editor de Dados Profissionais -->
+    <string name="doctor_credentials_section_title">Dados profissionais e registro</string>
+    <string name="doctor_credentials_section_subtitle">Mantenha atualizados seu registro profissional, especialidade e dados de atuação.</string>
+    <string name="doctor_credentials_license_type_label">Tipo de registro</string>
+    <string name="doctor_credentials_license_number_ar">Número de matrícula (MN / MP)</string>
+    <string name="doctor_credentials_license_number_br">Número do CRM</string>
+    <string name="doctor_credentials_uf_label">Estado / UF do CRM</string>
+    <string name="doctor_credentials_uf_placeholder">Selecionar UF</string>
+    <string name="doctor_credentials_rqe_label">RQE (opcional)</string>
+    <string name="doctor_credentials_cpf_label">CPF do profissional (opcional)</string>
+    <string name="doctor_credentials_specialty_label">Especialidade</string>
+    <string name="doctor_credentials_subspecialty_label">Subespecialidade (opcional)</string>
+    <string name="doctor_credentials_jurisdiction_label">Província / Jurisdição</string>
+    <string name="doctor_credentials_jurisdiction_placeholder">Selecionar província</string>
+    <string name="doctor_credentials_refeps_label">Nº do REFEPS (opcional)</string>
+    <string name="doctor_credentials_entity_label">Entidade de registro (opcional)</string>
+    <string name="doctor_credentials_address_label">Endereço do consultório (opcional)</string>
+    <string name="doctor_credentials_save_button">Salvar dados profissionais</string>
+    <string name="doctor_credentials_saving">Salvando…</string>
+    <string name="doctor_credentials_saved_success">Dados profissionais atualizados com sucesso.</string>
+    <string name="doctor_credentials_error_license_invalid">Informe um número de registro válido (mínimo 3 caracteres).</string>
+    <string name="doctor_credentials_error_specialty_required">Informe sua especialidade principal.</string>
+    <string name="doctor_credentials_error_uf_required">Selecione o estado (UF) correspondente ao seu CRM.</string>
+    <string name="doctor_credentials_error_cpf_invalid">Informe um CPF válido com 11 dígitos.</string>
+    <string name="doctor_credentials_error_duplicate">Este registro já está associado a outra conta profissional.</string>
+    <string name="doctor_credentials_error_review_required">A alteração de jurisdição ou credencial principal requer revisão administrativa.</string>
+    <string name="doctor_credentials_error_generic">Não foi possível salvar os dados profissionais. Tente novamente.</string>
+
+    <!-- Validação Oficial de Registro -->
+    <string name="doctor_license_verification_section_title">Validação oficial do registro</string>
+    <string name="doctor_license_verification_section_subtitle_ar">Verifique o status da sua matrícula junto ao SISA / REFEPS.</string>
+    <string name="doctor_license_verification_section_subtitle_br">Verifique o status do seu CRM junto ao CFM.</string>
+
+    <!-- Rótulos Adicionais no Perfil -->
+    <string name="profile_doctor_rqe_label">RQE</string>
+    <string name="profile_doctor_refeps_label">REFEPS</string>
+</resources>
