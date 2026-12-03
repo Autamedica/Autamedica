@@ -576,18 +576,40 @@ jobs:
     name: Publish GitHub Release
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: android-github-release-publish
+      cancel-in-progress: false
     needs:
       - build-release-aab
       - build-release-apk
     if: github.ref == 'refs/heads/main' && needs.build-release-aab.outputs.is_current_main == 'true'
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Re-verify this commit is still current main
+        id: verify_main_head
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          if [[ "$(git rev-parse FETCH_HEAD)" == "$GITHUB_SHA" ]]; then
+            echo "is_current_main=true" >> "$GITHUB_OUTPUT"
+            echo "Current main commit verified at publish time; GitHub Release enabled"
+          else
+            echo "is_current_main=false" >> "$GITHUB_OUTPUT"
+            echo "main advanced during APK build; skipping stale GitHub Release publication"
+          fi
+
       - name: Download AAB Artifact
+        if: steps.verify_main_head.outputs.is_current_main == 'true'
         uses: actions/download-artifact@v8
         with:
           name: autamedica-release-v${{ needs.build-release-aab.outputs.version_name }}-code${{ needs.build-release-aab.outputs.version_code }}
           path: ./release-assets
 
       - name: Download Signed APK Artifact
+        if: steps.verify_main_head.outputs.is_current_main == 'true'
         uses: actions/download-artifact@v8
         with:
           name: autamedica-android-clinical-v${{ needs.build-release-aab.outputs.version_name }}-code${{ needs.build-release-aab.outputs.version_code }}-signed-apk
@@ -595,6 +617,7 @@ jobs:
 
       - name: Skip publication when the version tag already exists
         id: existing_release
+        if: steps.verify_main_head.outputs.is_current_main == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -609,7 +632,7 @@ jobs:
           fi
 
       - name: Publish signed APK and AAB to GitHub Releases
-        if: steps.existing_release.outputs.exists != 'true'
+        if: steps.verify_main_head.outputs.is_current_main == 'true' && steps.existing_release.outputs.exists != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v${{ needs.build-release-aab.outputs.version_name }}-code${{ needs.build-release-aab.outputs.version_code }}
