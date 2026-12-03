@@ -31,11 +31,23 @@ const expectedHeight = 630;
 const errors = [];
 
 const callLayoutSource = fs.readFileSync(path.join(projectRoot, callLayoutPath), 'utf8');
+const faviconLayouts = [
+  ['apps/web/src/layouts/Layout.astro', '<link rel="icon" type="image/svg+xml" href="/autamedica-favicon.svg" />'],
+  ['apps/web/src/layouts/CallLayout.astro', '<link rel="icon" type="image/svg+xml" href="/autamedica-favicon.svg" />'],
+  ['apps/web/src/layouts/AuthLayout.astro', '<link rel="icon" type="image/svg+xml" href="/autamedica-favicon.svg" />'],
+  ['apps/web/src/pages/contato.astro', '<link rel="icon" type="image/svg+xml" href="/autamedica-favicon.svg" />'],
+];
+for (const [relativePath, expected] of faviconLayouts) {
+  const absolutePath = path.join(projectRoot, relativePath);
+  if (!fs.existsSync(absolutePath) || !fs.readFileSync(absolutePath, 'utf8').includes(expected)) {
+    errors.push(`Official Google Play favicon contract failed in ${relativePath}`);
+  }
+}
 for (const contract of [
   ['og:image', 'content="https://www.autamedica.com/images/seo/og-main.png"'],
   ['og:image MIME', '<meta property="og:image:type" content="image/png" />'],
   ['twitter:image', 'content="https://www.autamedica.com/images/seo/og-main.png"'],
-  ['JPEG favicon MIME', 'rel="icon" type="image/jpeg" href="/logo_bioceramic.jpg"'],
+  ['SVG favicon', 'rel="icon" type="image/svg+xml" href="/autamedica-favicon.svg"'],
   ['Apple touch icon', 'rel="apple-touch-icon" href="/pwa-icon-192.png"'],
 ]) {
   if (!callLayoutSource.includes(contract[1])) {
@@ -105,6 +117,33 @@ for (const relativePath of requiredLogoAssets) {
   console.log(`✅ JPEG logo OK: ${relativePath} (${buffer.length} bytes)`);
 }
 
+const faviconAssetPath = 'apps/web/public/autamedica-favicon.svg';
+const faviconAbsolutePath = path.join(projectRoot, faviconAssetPath);
+if (!fs.existsSync(faviconAbsolutePath)) {
+  errors.push(`Missing official Google Play favicon: ${faviconAssetPath}`);
+} else {
+  const faviconSource = fs.readFileSync(faviconAbsolutePath, 'utf8');
+  const embeddedMarker = 'href="data:image/png;base64,';
+  const embeddedPngBase64 = faviconSource.includes(embeddedMarker)
+    ? faviconSource.split(embeddedMarker)[1]?.split('"')[0]
+    : null;
+  if (!embeddedPngBase64) {
+    errors.push('Official favicon must embed the original Android PNG icon.');
+  } else {
+    const faviconPng = Buffer.from(embeddedPngBase64, 'base64');
+    if (faviconPng.length < 24 || !faviconPng.subarray(0, 8).equals(pngSignature)) {
+      errors.push('Invalid embedded PNG in official favicon.');
+    } else {
+      const width = faviconPng.readUInt32BE(16);
+      const height = faviconPng.readUInt32BE(20);
+      if (width !== 192 || height !== 192) {
+        errors.push(`Wrong dimensions for official favicon: ${width}x${height}; expected 192x192`);
+      } else {
+        console.log(`✅ Google Play favicon OK: ${width}x${height} embedded PNG`);
+      }
+    }
+  }
+}
 if (errors.length > 0) {
   for (const error of errors) console.error(`❌ ${error}`);
   process.exit(1);
