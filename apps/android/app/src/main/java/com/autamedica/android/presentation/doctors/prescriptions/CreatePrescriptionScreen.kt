@@ -632,7 +632,6 @@ fun CreatePrescriptionScreen(
         MemedPrescriberWebView(
             exchangeUrl = memedSession.exchangeUrl,
             onRetryHandoff = viewModel::retryMemedHandoff,
-            titleRes = R.string.doctor_create_rx_memed_title,
             onClose = { viewModel.onMemedClosed() },
         )
     }

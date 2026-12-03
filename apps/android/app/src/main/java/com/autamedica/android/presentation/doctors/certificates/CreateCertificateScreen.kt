@@ -557,7 +557,6 @@ fun CreateCertificateScreen(
         MemedPrescriberWebView(
             exchangeUrl = memedSession.exchangeUrl,
             onRetryHandoff = viewModel::retryMemedHandoff,
-            titleRes = R.string.cert_create_memed_title,
             onClose = { viewModel.onMemedClosed() },
         )
     }

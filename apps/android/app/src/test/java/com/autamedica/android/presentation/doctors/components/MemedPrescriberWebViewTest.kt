@@ -11,6 +11,26 @@ import java.io.File
 class MemedPrescriberWebViewTest {
 
     @Test
+    fun `does not render a second native header over the branded Memed portal`() {
+        val androidMainDir = listOf(
+            File("src/main/java/com/autamedica/android"),
+            File("app/src/main/java/com/autamedica/android"),
+            File("apps/android/app/src/main/java/com/autamedica/android"),
+        ).first { it.exists() }
+        val nativeWrapper = File(
+            androidMainDir,
+            "presentation/doctors/components/MemedPrescriberWebView.kt",
+        ).readText()
+
+        assertFalse(nativeWrapper.contains("TextButton("))
+        assertFalse(nativeWrapper.contains("stringResource(titleRes)"))
+        assertFalse(nativeWrapper.contains("@StringRes titleRes"))
+        assertTrue(nativeWrapper.contains("MemedWebViewErrorOverlay"))
+        assertTrue(nativeWrapper.contains("AutaMedica · Memed"))
+    }
+
+
+    @Test
     fun `blocks login redirects so WebView never renders broken web login`() {
         val loginUrls = listOf(
             "https://doctor.autamedica.com/auth/login?returnTo=%2Fdoctors%2Fprescriptions%2Fmemed-mobile",

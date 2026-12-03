@@ -151,29 +151,35 @@ export function MemedPrescriptionWidget({
       <div className={mobileFullscreen
         ? "relative flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-white"
         : "relative flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-white shadow-2xl sm:h-[92vh] sm:rounded-2xl sm:border sm:border-slate-200"}>
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-4 py-3 sm:px-5">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold text-slate-900 sm:text-base">Emissão digital Brasil</h2>
-              <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">
-                <ShieldCheck className="h-3 w-3" />
-                AutaMedica · ICP-Brasil
-              </span>
+        <div className="flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3.5 shadow-sm sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <span aria-hidden="true" className="h-10 w-1 shrink-0 rounded-full bg-sky-500" />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold tracking-tight text-slate-950 sm:text-base">Emissão digital Brasil</h2>
+                <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-700">
+                  <ShieldCheck className="h-3 w-3" />
+                  AutaMedica · ICP-Brasil
+                </span>
+              </div>
+              <p className="mt-1 truncate text-xs text-slate-600">
+                <span className="mr-1 font-medium text-slate-500">Paciente:</span>
+                <span className="font-semibold text-slate-800">{patientLabel ?? 'Confirmando cadastro…'}</span>
+              </p>
             </div>
-            <p className="mt-0.5 truncate text-xs text-slate-600">Paciente: <span className="font-medium text-slate-800">{patientLabel ?? 'Confirmando cadastro…'}</span></p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2"
             aria-label="Fechar receituário"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
             Fechar
           </button>
         </div>
         {identityRequired && !loading && (
-          <form className="space-y-3 border-b p-5" onSubmit={(event) => {
+          <form className="space-y-4 border-b border-slate-200 bg-slate-50/70 p-4 sm:p-6" onSubmit={(event) => {
             event.preventDefault();
             if (!doctorCpfInput || !doctorBirthInput) return;
             setIdentityRequired(false);
@@ -186,17 +192,17 @@ export function MemedPrescriptionWidget({
               CPF do médico (11 dígitos)
               <input type="text" inputMode="numeric" autoComplete="off" pattern="[0-9]{11}"
                 required value={doctorCpfInput} onChange={(event) => setDoctorCpfInput(event.target.value.replace(/\D/g, '').slice(0, 11))}
-                className="mt-1 block w-full rounded border p-2" />
+                className="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100" />
             </label>
             <label className="block text-sm text-slate-700">
               Data de nascimento do médico
               <input type="date" autoComplete="off" required max={new Date().toISOString().slice(0, 10)}
                 value={doctorBirthInput} onChange={(event) => setDoctorBirthInput(event.target.value)}
-                className="mt-1 block w-full rounded border p-2" />
+                className="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100" />
             </label>
             <p className="text-xs text-slate-600">A data de nascimento será usada apenas na validação cadastral do emissor oficial, sem armazenamento na AutaMedica.</p>
             <div className="flex flex-wrap gap-2">
-              <button type="submit" className="rounded bg-blue-700 px-4 py-2 text-sm font-medium text-white">
+              <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2">
                 Validar cadastro
               </button>
               {onFallbackToNativePrescription && (
@@ -209,7 +215,7 @@ export function MemedPrescriptionWidget({
           </form>
         )}
         {patientDemographicsRequired && !loading && (
-          <form className="space-y-3 border-b p-5" onSubmit={(event) => {
+          <form className="space-y-4 border-b border-slate-200 bg-slate-50/70 p-4 sm:p-6" onSubmit={(event) => {
             event.preventDefault();
             if (missingPatientFields.demographics && (!patientBirthInput || !patientGenderInput)) return;
             const trimmedAddress = patientAddressInput.trim();
@@ -242,12 +248,12 @@ export function MemedPrescriptionWidget({
                   Data de nascimento do paciente
                   <input type="date" required max={new Date().toISOString().slice(0, 10)}
                     value={patientBirthInput} onChange={(event) => setPatientBirthInput(event.target.value)}
-                    className="mt-1 block w-full rounded border p-2" />
+                    className="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100" />
                 </label>
                 <label className="block text-sm text-slate-700">
                   Sexo cadastral do paciente
                   <select required value={patientGenderInput} onChange={(event) => setPatientGenderInput(event.target.value as 'male' | 'female' | '')}
-                    className="mt-1 block w-full rounded border p-2">
+                    className="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100">
                     <option value="">Selecione</option>
                     <option value="female">Feminino</option>
                     <option value="male">Masculino</option>
@@ -262,14 +268,14 @@ export function MemedPrescriptionWidget({
                   <input type="text" required minLength={5} maxLength={200}
                     placeholder="Ex.: Av. Paulista, 1000, Bela Vista"
                     value={patientAddressInput} onChange={(event) => setPatientAddressInput(event.target.value)}
-                    className="mt-1 block w-full rounded border p-2" />
+                    className="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100" />
                 </label>
                 <label className="block text-sm text-slate-700">
                   Cidade / UF (opcional, recomendado para SNCR)
                   <input type="text" minLength={2} maxLength={100}
                     placeholder="Ex.: São Paulo - SP"
                     value={patientCityInput} onChange={(event) => setPatientCityInput(event.target.value)}
-                    className="mt-1 block w-full rounded border p-2" />
+                    className="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100" />
                 </label>
               </>
             )}

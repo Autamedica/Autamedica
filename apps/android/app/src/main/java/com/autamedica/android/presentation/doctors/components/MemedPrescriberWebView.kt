@@ -23,7 +23,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -63,7 +61,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.autamedica.android.R
-import com.autamedica.android.presentation.theme.PrimaryDark
 import kotlinx.coroutines.launch
 
 private const val MEMED_JS_BRIDGE_NAME = "AutamedicaMemedBridge"
@@ -86,7 +83,8 @@ private fun detachMemedWebMessageListener(webView: WebView) {
 /**
  * Unified embedded Memed WebView for all Brazilian digital prescription and
  * certificate flows (standalone prescriptions, certificates/atestados, and
- * active video consultations).
+ * active video consultations). The Memed portal owns its visible header; this
+ * native wrapper keeps loading, error recovery, navigation, and session safety.
  *
  * Security & continuity guarantees:
  * - Never writes Supabase cookies manually or embeds tokens in URLs.
@@ -101,7 +99,6 @@ private fun detachMemedWebMessageListener(webView: WebView) {
 fun MemedPrescriberWebView(
     exchangeUrl: String,
     onRetryHandoff: suspend (forceRefreshSession: Boolean) -> Result<String>,
-    @StringRes titleRes: Int = R.string.video_memed_title,
     @StringRes closeLabelRes: Int = R.string.clinical_ops_back,
     applyStatusBarPadding: Boolean = true,
     onClose: () -> Unit,
@@ -187,27 +184,6 @@ fun MemedPrescriberWebView(
             .navigationBarsPadding()
             .imePadding(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color.White)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(titleRes),
-                color = Color(0xFF172033),
-                fontWeight = FontWeight.SemiBold,
-            )
-            TextButton(
-                onClick = onClose,
-                modifier = Modifier.minimumInteractiveComponentSize(),
-            ) {
-                Text(stringResource(closeLabelRes), color = PrimaryDark)
-            }
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -476,7 +452,17 @@ fun MemedPrescriberWebView(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.padding(24.dp),
                     ) {
-                        CircularProgressIndicator()
+                        Text(
+                            text = "AutaMedica · Memed",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color(0xFF0284C7),
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                        )
+                        CircularProgressIndicator(
+                            color = Color(0xFF0EA5E9),
+                            strokeWidth = 3.dp,
+                        )
                         Text(
                             text = stringResource(R.string.memed_webview_loading),
                             style = MaterialTheme.typography.bodyMedium,

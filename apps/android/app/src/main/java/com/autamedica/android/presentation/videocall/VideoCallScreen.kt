@@ -817,7 +817,6 @@ fun VideoCallScreen(
                     memedInCallSession = activeMemedSession.copy(exchangeUrl = freshExchangeUrl)
                 }
             },
-            titleRes = R.string.video_memed_title,
             closeLabelRes = R.string.video_memed_back_to_call,
             onClose = {
                 memedInCallSession = null
