@@ -33,7 +33,7 @@ import javax.inject.Singleton
  * under DEBUG (NetworkModule's shared OkHttp logs BODY by default).
  */
 @Singleton
-class RenaperIdentityClient @Inject constructor(
+open class RenaperIdentityClient @Inject constructor(
     private val supabaseClient: SupabaseClient,
     sharedHttp: OkHttpClient,
     private val json: Json,
@@ -47,7 +47,7 @@ class RenaperIdentityClient @Inject constructor(
         followSslRedirects(false)
     }.build()
 
-    suspend fun lookup(dni: String, sex: RenaperSexId): Result<RenaperIdentity> = runCatching {
+    open suspend fun lookup(dni: String, sex: RenaperSexId): Result<RenaperIdentity> = runCatching {
         val origin = "https://paciente.autamedica.com"
         val parsed = URI(origin)
         require(

@@ -13,8 +13,7 @@ import com.autamedica.android.domain.repository.UserRegistrationResult
 import com.autamedica.android.domain.repository.WalletBalanceDetails
 import com.autamedica.android.domain.repository.WalletRepository
 import com.google.common.truth.Truth.assertThat
-import io.mockk.coEvery
-import io.mockk.coVerify
+import io.github.jan.supabase.SupabaseClient
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,9 +24,26 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+
+private class FakeRenaperIdentityClient(
+    var nextResult: Result<RenaperIdentity> = Result.failure(IllegalStateException("unused")),
+) : RenaperIdentityClient(
+    supabaseClient = mockk<SupabaseClient>(relaxed = true),
+    sharedHttp = OkHttpClient(),
+    json = Json { ignoreUnknownKeys = true },
+) {
+    val calls = mutableListOf<Pair<String, RenaperSexId>>()
+
+    override suspend fun lookup(dni: String, sex: RenaperSexId): Result<RenaperIdentity> {
+        calls += dni to sex
+        return nextResult
+    }
+}
 
 private class FakeRenaperProfileRepository(
     var user: User,
@@ -107,7 +123,7 @@ class ProfileViewModelRenaperTest {
 
     private fun buildViewModel(
         snapshot: PatientProfileSnapshot?,
-        renaperClient: RenaperIdentityClient = mockk(relaxed = true),
+        renaperClient: FakeRenaperIdentityClient = FakeRenaperIdentityClient(),
     ): Pair<ProfileViewModel, FakeRenaperProfileRepository> {
         val repo = FakeRenaperProfileRepository(user = patientUser, snapshot = snapshot)
         val vm = ProfileViewModel(
@@ -120,7 +136,7 @@ class ProfileViewModelRenaperTest {
     }
 
     @Test
-    fun openDniEditorPrefillsUnlockedSnapshotAndBlocksWhenVerified() = runTest {
+    fun openDniEditorPrefillsUnlockedSnapshotAndBlocksWhenVerified() = runTest(testDispatcher) {
         val (unlockedVm, _) = buildViewModel(
             PatientProfileSnapshot(careCountry = "AR", dni = "35123456", gender = "female", identityStatus = "unverified"),
         )
@@ -141,7 +157,7 @@ class ProfileViewModelRenaperTest {
     }
 
     @Test
-    fun saveArgentineDniValidatesInputAndPersistsNormalizedIdentity() = runTest {
+    fun saveArgentineDniValidatesInputAndPersistsNormalizedIdentity() = runTest(testDispatcher) {
         val (vm, repo) = buildViewModel(
             PatientProfileSnapshot(careCountry = "AR", dni = null, gender = null, identityStatus = "unverified"),
         )
@@ -174,7 +190,7 @@ class ProfileViewModelRenaperTest {
     }
 
     @Test
-    fun saveArgentineDniMapsDuplicateAndLockedErrorsFromDatabase() = runTest {
+    fun saveArgentineDniMapsDuplicateAndLockedErrorsFromDatabase() = runTest(testDispatcher) {
         val (vm, repo) = buildViewModel(
             PatientProfileSnapshot(careCountry = "AR", dni = null, gender = "male", identityStatus = "unverified"),
         )
@@ -198,8 +214,7 @@ class ProfileViewModelRenaperTest {
     }
 
     @Test
-    fun lookupRenaperClearsSavedNoticeAndRejectsSexMismatchBeforeNetwork() = runTest {
-        val renaperClient = mockk<RenaperIdentityClient>()
+    fun lookupRenaperClearsSavedNoticeAndRejectsSexMismatchBeforeNetwork() = runTest(testDispatcher) {
         val expectedIdentity = RenaperIdentity(
             checkedAt = "2026-12-03T00:00:00Z",
             hasPaid = false,
@@ -215,7 +230,7 @@ class ProfileViewModelRenaperTest {
             maskedAddress = "Cal** ***, Ros****",
             photoAvailable = true,
         )
-        coEvery { renaperClient.lookup("35123456", RenaperSexId.FEMALE) } returns Result.success(expectedIdentity)
+        val renaperClient = FakeRenaperIdentityClient(Result.success(expectedIdentity))
 
         val (vm, repo) = buildViewModel(
             PatientProfileSnapshot(careCountry = "AR", dni = null, gender = null, identityStatus = "unverified"),
@@ -234,14 +249,14 @@ class ProfileViewModelRenaperTest {
         vm.lookupRenaper(RenaperSexId.MALE)
         advanceUntilIdle()
         assertThat(vm.uiState.value.renaperErrorStatus).isEqualTo(400)
-        coVerify(exactly = 0) { renaperClient.lookup(any(), RenaperSexId.MALE) }
+        assertThat(renaperClient.calls).isEmpty()
 
         // Matching sex invokes RENAPER client, clears dniSaveSuccess, and refreshes snapshot.
         repo.snapshot = repo.snapshot?.copy(identityStatus = "verified_renaper", pucoCoverageName = "OSDE 210")
         vm.lookupRenaper(RenaperSexId.FEMALE)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { renaperClient.lookup("35123456", RenaperSexId.FEMALE) }
+        assertThat(renaperClient.calls).containsExactly("35123456" to RenaperSexId.FEMALE)
         assertThat(vm.uiState.value.dniSaveSuccess).isFalse()
         assertThat(vm.uiState.value.renaperErrorStatus).isNull()
         assertThat(vm.uiState.value.renaperResult).isEqualTo(expectedIdentity)
