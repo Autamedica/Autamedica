@@ -36,43 +36,43 @@ const pageDescription = t('portals.doctors.description');
       isPt
         ? [
             { value: 'HD', label: 'Teleconsulta integrada' },
-            { value: '1-2', label: 'Cliques para ações principais' },
-            { value: '<200ms', label: 'Meta de INP p75' },
+            { value: 'CFM', label: 'Prescrição digital Memed' },
+            { value: '100%', label: 'Prontuário estruturado' },
           ]
         : [
             { value: 'HD', label: 'Teleconsulta integrada' },
-            { value: '1-2', label: 'Clics para acciones clave' },
-            { value: '<200ms', label: 'Meta de INP p75' },
+            { value: 'CUIR', label: 'Receta electrónica oficial' },
+            { value: '100%', label: 'Historia clínica estructurada' },
           ]
     }
     pillars={
       isPt
         ? [
             {
-              title: 'Fluxo clínico principal',
-              description: 'Acesso direto à agenda, videochamada e evoluções sem navegar em múltiplas telas.',
+              title: 'Fluxo clínico integrado',
+              description: 'Agenda, videochamada, prontuário eletrônico e prescrição digital em uma única tela.',
             },
             {
-              title: 'Contexto do paciente',
-              description: 'Informações relevantes priorizadas para reduzir o tempo de decisão durante a consulta.',
+              title: 'Contexto prévio do paciente',
+              description: 'Anamnese e histórico priorizados antes da consulta para otimizar o tempo clínico.',
             },
             {
-              title: 'Desempenho controlado',
-              description: 'Islands React apenas em componentes interativos; o restante renderizado no servidor para reduzir JS inicial.',
+              title: 'Prescrição e assinatura digital',
+              description: 'Emissão de receitas eletrônicas com validação profissional e rastreabilidade conforme normas vigentes.',
             },
           ]
         : [
             {
-              title: 'Flujo clinico principal',
-              description: 'Acceso directo a agenda, videollamada y notas sin navegar multiples pantallas.',
+              title: 'Flujo clínico integrado',
+              description: 'Agenda médica, videoconsulta, historia clínica y receta electrónica en un mismo espacio de trabajo.',
             },
             {
-              title: 'Contexto del paciente',
-              description: 'Informacion relevante priorizada para reducir tiempos de decision durante la consulta.',
+              title: 'Contexto previo del paciente',
+              description: 'Anamnesis y antecedentes estructurados antes de iniciar la consulta para optimizar el tiempo clínico.',
             },
             {
-              title: 'Rendimiento controlado',
-              description: 'Islands React solo en widgets interactivos; resto server-rendered para reducir JS inicial.',
+              title: 'Prescripción y firma profesional',
+              description: 'Emisión de recetas digitales con validación profesional y trazabilidad conforme a la normativa vigente.',
             },
           ]
     }

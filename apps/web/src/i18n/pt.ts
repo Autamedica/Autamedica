@@ -30,7 +30,7 @@ export const pt: DeepPartial<Widen<TranslationDict>> = {
     accessibility: 'Acessibilidade',
     secureConnection: 'Conexão segura e criptografada',
     bioSecureInfra: 'Infraestrutura Bio-Segura',
-    hipaaLegend: 'Infraestrutura Segura HIPAA Compliant',
+    hipaaLegend: 'Infraestrutura Segura — LGPD e Lei 25.326',
   },
 
   layout: {
@@ -306,15 +306,15 @@ export const pt: DeepPartial<Widen<TranslationDict>> = {
       items: [
         {
           title: 'Privacidade por design',
-          description: 'Criptografia de ponta a ponta. Conformidade rigorosa com a LGPD e padrões internacionais HIPAA.',
+          description: 'Criptografia em trânsito (TLS 1.3) e em repouso (AES-256). Proteção de dados clínicos alinhada à LGPD (Brasil) e à Lei 25.326 (Argentina).',
         },
         {
           title: 'O médico olha para o paciente, não para o teclado',
           description: 'Na AutaMedica, a inteligência ambiental estrutura o prontuário em tempo real sem distrair o médico.',
         },
         {
-          title: 'Especialistas na hora',
-          description: 'Infraestrutura P2P que conecta você a médicos de referência sem intermediários nem filas.',
+          title: 'Especialistas sem intermediários',
+          description: 'Teleconsulta direta com profissionais registrados conforme disponibilidade de agenda e plantão clínico.',
         },
       ],
     },
@@ -336,7 +336,7 @@ export const pt: DeepPartial<Widen<TranslationDict>> = {
         },
         {
           title: 'A receita chega no celular',
-          description: 'Receba sua prescrição digital oficial aceita em todas as farmácias.',
+          description: 'Prescrição digital emitida por médicos registrados conforme as normas do CFM/Memed, aceita em farmácias habilitadas.',
         },
       ],
     },
@@ -483,11 +483,11 @@ export const pt: DeepPartial<Widen<TranslationDict>> = {
       items: [
         {
           question: 'Quanto tempo demora uma consulta?',
-          answer: 'Atendimento ágil em minutos. Consultas de 15 a 30 min conforme o caso.',
+          answer: 'Conforme disponibilidade de plantão ou agendamento. As teleconsultas costumam durar de 15 a 30 minutos conforme o caso clínico.',
         },
         {
           question: 'A receita é aceita em farmácias?',
-          answer: 'Sim. Assinatura digital válida em todas as farmácias do país.',
+          answer: 'Sim. As prescrições digitais emitidas por médicos registrados seguem as normas do CFM (Brasil) e da Lei 27.553 (Argentina) para dispensação em farmácias habilitadas.',
         },
         {
           question: 'Atendem empresas e equipes?',
@@ -495,7 +495,7 @@ export const pt: DeepPartial<Widen<TranslationDict>> = {
         },
         {
           question: 'Como meus dados são protegidos?',
-          answer: 'Criptografia TLS 1.3 de ponta a ponta em conformidade com a LGPD e HIPAA.',
+          answer: 'Criptografia TLS 1.3 em trânsito e AES-256 em repouso, controle de acesso por perfil e proteção alinhada à LGPD.',
         },
       ],
     },
@@ -511,7 +511,7 @@ export const pt: DeepPartial<Widen<TranslationDict>> = {
       support: 'Suporte',
       privacy: 'Privacidade',
       terms: 'Termos',
-      hipaaCompliance: 'HIPAA Compliance',
+      hipaaCompliance: 'Segurança e Privacidade',
       allRights: 'Todos os direitos reservados.',
       tagline: 'Telemedicina sem atritos.\nDesenvolvido por profissionais de saúde.',
     },
@@ -521,8 +521,8 @@ export const pt: DeepPartial<Widen<TranslationDict>> = {
   portals: {
     patients: {
       badge: 'Portal do Paciente',
-      title: 'Portal do Paciente',
-      description: 'Consulta médica digital, histórico e agendamentos em uma só experiência.',
+      title: 'Consultas Médicas Online e Receita Digital para Pacientes',
+      description: 'Realize teleconsultas com médicos registrados, receba sua receita digital e acompanhe seu prontuário em um só lugar.',
       quickLinksTitle: 'Acessos rápidos do portal',
       links: {
         appointments: 'Consultas e agendamentos',
@@ -532,8 +532,8 @@ export const pt: DeepPartial<Widen<TranslationDict>> = {
     },
     doctors: {
       badge: 'Portal para Médicos',
-      title: 'Portal para Médicos',
-      description: 'Agenda clínica, teleconsulta e ferramentas de produtividade médica.',
+      title: 'Plataforma de Telemedicina, Prontuário e Receita Digital para Médicos',
+      description: 'Gerencie sua agenda clínica, realize teleconsultas e emita prescrições digitais com validação profissional em um único ambiente.',
       quickLinksTitle: 'Acessos rápidos do portal',
       links: {
         agenda: 'Agenda de consultas',

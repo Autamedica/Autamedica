@@ -10,7 +10,7 @@ export const es = {
     accessibility: 'Accesibilidad',
     secureConnection: 'Conexión segura y cifrada',
     bioSecureInfra: 'Infraestructura Bio-Segura',
-    hipaaLegend: 'Infraestructura Segura HIPAA Compliant',
+    hipaaLegend: 'Infraestructura Segura — Ley 25.326 y LGPD',
   },
 
   layout: {
@@ -286,15 +286,15 @@ export const es = {
       items: [
         {
           title: 'Privacidad por diseño',
-          description: 'Cifrado de extremo a extremo. Cumplimiento estricto de normativas HIPAA y Ley 25.326 de Protección de Datos Personales.',
+          description: 'Cifrado en tránsito (TLS 1.3) y en reposo (AES-256). Protección de datos clínicos alineada con la Ley 25.326 (Argentina) y la LGPD (Brasil).',
         },
         {
           title: 'El médico mira al paciente, no al teclado',
           description: 'En AutaMedica, la inteligencia ambiental transcribe y estructura la historia clínica en tiempo real sin distraer al médico.',
         },
         {
-          title: 'Especialistas al instante',
-          description: 'Infraestructura P2P que conecta pacientes con especialistas de referencia sin intermediarios ni listas de espera.',
+          title: 'Especialistas sin intermediarios',
+          description: 'Videoconsulta directa con profesionales matriculados según disponibilidad de agenda y guardia clínica.',
         },
       ],
     },
@@ -316,7 +316,7 @@ export const es = {
         },
         {
           title: 'Receta en tu celular',
-          description: 'Prescripción digital oficial homologada para todas las farmacias.',
+          description: 'Prescripción electrónica emitida por médicos matriculados bajo normativa vigente (Ley 27.553 en Argentina y CFM en Brasil), aceptada en farmacias habilitadas.',
         },
       ],
     },
@@ -463,11 +463,11 @@ export const es = {
       items: [
         {
           question: '¿Cuánto tarda una consulta online?',
-          answer: 'Conexión inmediata en minutos. Consultas de 15 a 30 min según el caso.',
+          answer: 'Según disponibilidad de guardia o turno agendado. Las videoconsultas suelen durar entre 15 y 30 minutos según el motivo clínico.',
         },
         {
           question: '¿La receta es válida en farmacias?',
-          answer: 'Sí. Firma digital con validez legal nacional en todas las farmacias.',
+          answer: 'Sí. Las recetas electrónicas emitidas por médicos matriculados cumplen la Ley 27.553 (Argentina) y normas del CFM (Brasil) para dispensa en farmacias habilitadas.',
         },
         {
           question: '¿Atienden empresas y equipos?',
@@ -475,7 +475,7 @@ export const es = {
         },
         {
           question: '¿Qué seguridad tienen mis datos?',
-          answer: 'Cifrado TLS 1.3 de extremo a extremo, estándares HIPAA y Ley 25.326.',
+          answer: 'Cifrado TLS 1.3 en tránsito y AES-256 en reposo, control de acceso por rol y resguardo alineado a la Ley 25.326 y la LGPD.',
         },
       ],
     },
@@ -491,7 +491,7 @@ export const es = {
       support: 'Soporte',
       privacy: 'Privacidad',
       terms: 'Términos',
-      hipaaCompliance: 'HIPAA Compliance',
+      hipaaCompliance: 'Seguridad y Privacidad',
       allRights: 'Todos los derechos reservados.',
       tagline: 'Telemedicina sin fricciones.\nDesarrollado por profesionales de salud – UBA.',
     },
@@ -501,8 +501,8 @@ export const es = {
   portals: {
     patients: {
       badge: 'Portal de Pacientes',
-      title: 'Portal de Pacientes',
-      description: 'Consulta médica digital, seguimiento de historial y turnos en una sola experiencia.',
+      title: 'Consultas Médicas Online y Receta Electrónica para Pacientes',
+      description: 'Atendete por videoconsulta con médicos matriculados, recibí tu receta electrónica y consultá tu historia clínica en un solo lugar.',
       quickLinksTitle: 'Accesos rápidos del portal',
       links: {
         appointments: 'Turnos y reservas',
@@ -512,8 +512,8 @@ export const es = {
     },
     doctors: {
       badge: 'Portal para Médicos',
-      title: 'Portal para Médicos',
-      description: 'Agenda clínica, teleconsulta y herramientas de productividad médica.',
+      title: 'Plataforma de Telemedicina, Historia Clínica y Receta Digital para Médicos',
+      description: 'Gestioná tu agenda médica, realizá videoconsultas clínicas y emití recetas electrónicas con validación profesional desde un solo espacio.',
       quickLinksTitle: 'Accesos rápidos del portal',
       links: {
         agenda: 'Agenda de consultas',
@@ -523,8 +523,8 @@ export const es = {
     },
     companies: {
       badge: 'Portal Corporativo',
-      title: 'Portal Corporativo',
-      description: 'Administra la salud corporativa de tu organización.',
+      title: 'Telemedicina Corporativa y Salud Ocupacional para Empresas',
+      description: 'Reducí el ausentismo y gestioná la salud laboral de tus equipos con atención médica online, seguimiento preventivo y reportes institucionales.',
     },
     admin: {
       badge: 'Panel de Administración',
