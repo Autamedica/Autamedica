@@ -2,15 +2,20 @@ package com.autamedica.android.presentation.profile
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
@@ -18,10 +23,12 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.PatientProfileSnapshot
+import com.autamedica.android.domain.model.RenaperBlockReason
 import com.autamedica.android.domain.model.RenaperIdentity
 import com.autamedica.android.domain.model.RenaperLookupPolicy
 import com.autamedica.android.domain.model.RenaperSexId
@@ -48,12 +56,26 @@ fun RenaperIdentityCard(
     loading: Boolean,
     identity: RenaperIdentity?,
     errorStatus: Int?,
+    dniSavedNotice: Boolean = false,
+    onEditDni: () -> Unit = {},
     onLookup: (RenaperSexId) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var sex by remember { mutableStateOf<RenaperSexId?>(null) }
+    val registeredSex = RenaperLookupPolicy.registeredSex(patient)
+    var sex by remember { mutableStateOf<RenaperSexId?>(registeredSex) }
     var consent by remember { mutableStateOf(false) }
+
+    LaunchedEffect(registeredSex, dniSavedNotice) {
+        if (registeredSex != null && (sex == null || dniSavedNotice)) {
+            sex = registeredSex
+        }
+    }
+
+    val isLocked = RenaperLookupPolicy.isIdentityLocked(patient)
+    val maskedDni = RenaperLookupPolicy.maskedDni(patient)
+    val blockReason = RenaperLookupPolicy.blockReason(patient, sex)
+    val defaultCoverageSource = stringResource(R.string.renaper_coverage_source_default)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -97,31 +119,114 @@ fun RenaperIdentityCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF166534),
                         )
-                        if (!patient.pucoCoverageName.isNullOrBlank()) {
-                            Text(
-                                text = stringResource(R.string.renaper_coverage, patient.pucoCoverageName),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF166534),
+                        val persistedCoverageText = if (!patient.pucoCoverageName.isNullOrBlank()) {
+                            stringResource(
+                                R.string.renaper_coverage_with_source,
+                                defaultCoverageSource,
+                                patient.pucoCoverageName,
+                            )
+                        } else {
+                            stringResource(
+                                R.string.renaper_coverage_none_with_source,
+                                defaultCoverageSource,
                             )
                         }
+                        Text(
+                            text = persistedCoverageText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF166534),
+                        )
                     }
                 }
             }
 
-            // The client never accepts a free-text DNI for this operation.
-            // Show only an obscured hint of the registered patient's document.
-            val maskedDni = RenaperLookupPolicy.maskedDni(patient)
+            if (dniSavedNotice) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color(0xFFF0FDF4),
+                    border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.renaper_dni_saved_notice),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF166534),
+                        modifier = Modifier.padding(10.dp),
+                    )
+                }
+            }
+
+            // The client never accepts a free-text DNI for the RENAPER lookup itself.
+            // It reads only the patient's saved document and offers an explicit profile editor when unlocked.
             if (maskedDni == null) {
                 Text(
                     text = stringResource(R.string.renaper_dni_missing),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                 )
+                if (!isLocked) {
+                    OutlinedButton(
+                        onClick = onEditDni,
+                        enabled = !loading,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.renaper_register_dni_action))
+                    }
+                }
             } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.renaper_dni_registered, maskedDni),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    if (!isLocked) {
+                        OutlinedButton(
+                            onClick = onEditDni,
+                            enabled = !loading,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.renaper_edit_dni_action))
+                        }
+                    }
+                }
+            }
+
+            if (blockReason == RenaperBlockReason.MISSING_REGISTERED_SEX) {
                 Text(
-                    text = stringResource(R.string.renaper_dni_registered, maskedDni),
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = stringResource(R.string.renaper_registered_sex_missing),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
                 )
+                if (!isLocked) {
+                    OutlinedButton(
+                        onClick = onEditDni,
+                        enabled = !loading,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.renaper_register_sex_action))
+                    }
+                }
             }
 
             Text(
@@ -133,7 +238,15 @@ fun RenaperIdentityCard(
                 RenaperSexId.MALE to R.string.renaper_sex_male,
                 RenaperSexId.OTHER to R.string.renaper_sex_other,
             ).forEach { (value, label) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !loading) {
+                            sex = value
+                            onClear()
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     RadioButton(
                         selected = sex == value,
                         enabled = !loading,
@@ -147,6 +260,15 @@ fun RenaperIdentityCard(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+            }
+
+            if (blockReason == RenaperBlockReason.SEX_MISMATCH && registeredSex != null) {
+                val registeredSexLabel = stringResource(sexLabelRes(registeredSex))
+                Text(
+                    text = stringResource(R.string.renaper_sex_mismatch_hint, registeredSexLabel),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -197,50 +319,139 @@ fun RenaperIdentityCard(
             }
 
             if (identity != null) {
-                Text(
-                    text = stringResource(R.string.renaper_data_matched),
-                    fontWeight = FontWeight.SemiBold,
+                RenaperResultDetails(
+                    identity = identity,
+                    defaultCoverageSource = defaultCoverageSource,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RenaperResultDetails(
+    identity: RenaperIdentity,
+    defaultCoverageSource: String,
+) {
+    val notProvided = stringResource(R.string.renaper_field_not_provided)
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xFFF8FAFC),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.renaper_data_matched),
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = stringResource(R.string.renaper_identity_not_verified),
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            // Access conditions banner (paid/full vs unpaid/partial server masking)
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = if (identity.hasPaid) Color(0xFFEFF6FF) else Color(0xFFFFFBEB),
+                border = BorderStroke(
+                    1.dp,
+                    if (identity.hasPaid) Color(0xFFBFDBFE) else Color(0xFFFDE68A),
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text(
-                    text = stringResource(R.string.renaper_identity_not_verified),
+                    text = stringResource(
+                        if (identity.hasPaid) R.string.renaper_access_full
+                        else R.string.renaper_access_partial,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (identity.hasPaid) Color(0xFF1E40AF) else Color(0xFF92400E),
+                    modifier = Modifier.padding(10.dp),
+                )
+            }
+
+            if (identity.identityStatus == "mismatch") {
+                Text(
+                    text = stringResource(R.string.renaper_status_mismatch),
+                    color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                 )
-                if (identity.identityStatus == "mismatch") {
-                    Text(
-                        text = stringResource(R.string.renaper_status_mismatch),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                if (!identity.hasPaid) {
-                    Text(
-                        text = stringResource(R.string.renaper_partial),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                val name = listOf(identity.firstName, identity.lastName)
-                    .filter(String::isNotBlank)
-                    .joinToString(" ")
-                if (name.isNotBlank()) {
-                    Text(stringResource(R.string.renaper_name, name))
-                }
-                if (!identity.coverageName.isNullOrBlank()) {
-                    Text(stringResource(R.string.renaper_coverage, identity.coverageName))
-                }
-                if (identity.maskedAddress.isNotBlank()) {
-                    Text(stringResource(R.string.renaper_address, identity.maskedAddress))
-                }
+            }
 
-                // Never decode, display or fetch RENAPER image bytes here.
-                // Even if an official photo exists, only a generic locked
-                // silhouette is shown until a separate identity-ownership flow.
+            val name = listOf(identity.firstName, identity.lastName)
+                .filter(String::isNotBlank)
+                .joinToString(" ")
+            if (name.isNotBlank()) {
+                Text(
+                    text = stringResource(R.string.renaper_name, name),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
+            // CUIL, birth date, and registral sex shown under server access conditions
+            Text(
+                text = stringResource(
+                    R.string.renaper_cuil,
+                    identity.cuil.ifBlank { notProvided },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                text = stringResource(
+                    R.string.renaper_birth_date,
+                    identity.birthDate.ifBlank { notProvided },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            val genderLabel = localizedGenderFromProvider(identity.gender) ?: notProvided
+            Text(
+                text = stringResource(R.string.renaper_gender_value, genderLabel),
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            // Coverage: always identify both result and source (e.g. PUCO)
+            val coverageSource = identity.coverageSource?.takeIf { it.isNotBlank() } ?: defaultCoverageSource
+            val coverageText = if (!identity.coverageName.isNullOrBlank()) {
+                val rnosSuffix = identity.coverageRnos?.takeIf { it.isNotBlank() }?.let { " · RNOS $it" }.orEmpty()
+                stringResource(
+                    R.string.renaper_coverage_with_source,
+                    coverageSource,
+                    identity.coverageName + rnosSuffix,
+                )
+            } else {
+                stringResource(R.string.renaper_coverage_none_with_source, coverageSource)
+            }
+            Text(
+                text = coverageText,
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            // Official domicile: clearly state protected address when present, or absent
+            Text(
+                text = if (identity.maskedAddress.isNotBlank()) {
+                    stringResource(R.string.renaper_address, identity.maskedAddress)
+                } else {
+                    stringResource(R.string.renaper_address_unavailable)
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            // Official photo: clearly distinguish restricted preview vs not provided by RENAPER.
+            // Never decode, display, or download RENAPER image bytes here.
+            if (identity.photoAvailable) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(68.dp)
+                            .size(56.dp)
                             .background(
                                 MaterialTheme.colorScheme.surfaceVariant,
                                 RoundedCornerShape(12.dp),
@@ -250,7 +461,7 @@ fun RenaperIdentityCard(
                         Icon(
                             imageVector = Icons.Outlined.Person,
                             contentDescription = null,
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(30.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Icon(
@@ -258,30 +469,64 @@ fun RenaperIdentityCard(
                             contentDescription = null,
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .padding(5.dp)
-                                .size(17.dp),
+                                .padding(4.dp)
+                                .size(15.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Text(
-                        text = stringResource(
-                            if (identity.photoAvailable) R.string.renaper_photo_hidden
-                            else R.string.renaper_photo_unavailable,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.renaper_photo_hidden),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = stringResource(R.string.renaper_photo_preview_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-                Text(
-                    text = stringResource(R.string.renaper_photo_preview_note),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                if (identity.checkedAt.isNotBlank()) {
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Text(
-                        text = stringResource(R.string.renaper_checked_at, identity.checkedAt),
+                        text = stringResource(R.string.renaper_photo_unavailable),
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
+
+            if (identity.checkedAt.isNotBlank()) {
+                Text(
+                    text = stringResource(R.string.renaper_checked_at, identity.checkedAt),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
+}
+
+private fun sexLabelRes(sex: RenaperSexId): Int = when (sex) {
+    RenaperSexId.FEMALE -> R.string.renaper_sex_female
+    RenaperSexId.MALE -> R.string.renaper_sex_male
+    RenaperSexId.OTHER -> R.string.renaper_sex_other
+}
+
+@Composable
+private fun localizedGenderFromProvider(raw: String): String? = when (raw.trim().lowercase()) {
+    "female", "f", "femenino", "feminino" -> stringResource(R.string.renaper_sex_female)
+    "male", "m", "masculino" -> stringResource(R.string.renaper_sex_male)
+    "other", "x", "otro", "outro" -> stringResource(R.string.renaper_sex_other)
+    else -> null
 }

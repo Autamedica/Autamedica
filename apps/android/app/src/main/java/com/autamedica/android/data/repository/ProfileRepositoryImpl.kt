@@ -2,6 +2,7 @@ package com.autamedica.android.data.repository
 
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.domain.model.PatientProfileSnapshot
+import com.autamedica.android.domain.model.RenaperLookupPolicy
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.ProfileRepository
@@ -11,6 +12,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.storage.storage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -194,6 +196,58 @@ class ProfileRepositoryImpl @Inject constructor(
         SecureLog.error("[Profile] Failed updating profile", it)
     }
 
+    override suspend fun updatePatientArgentineIdentity(
+        dni: String,
+        gender: String?,
+    ): Result<PatientProfileSnapshot> = runCatching {
+        val userId = authenticatedPatientUserId()
+        val normalizedDni = RenaperLookupPolicy.normalizeArgentineDniInput(dni)
+            ?: throw IllegalArgumentException("invalid_argentine_dni")
+        val normalizedGender = gender?.trim()?.lowercase()?.takeIf { it.isNotBlank() }
+        if (normalizedGender != null) {
+            require(normalizedGender in setOf("female", "male", "other")) { "invalid_patient_gender" }
+        }
+
+        val current = supabaseClient.postgrest
+            .from("patients")
+            .select(Columns.list("id", "care_country", "identity_status")) {
+                filter {
+                    eq("user_id", userId)
+                    eq("active", true)
+                }
+            }
+            .decodeList<PatientIdentityGuardDto>()
+            .firstOrNull()
+            ?: throw IllegalStateException("patient_profile_not_found")
+        val patientId = current.id ?: throw IllegalStateException("patient_profile_not_found")
+        check(current.careCountry == "AR") { "argentina_care_country_required" }
+        check(current.identityStatus != "verified_renaper") { "verified_patient_identity_locked" }
+
+        val updated = supabaseClient.postgrest
+            .from("patients")
+            .update({
+                set("dni", normalizedDni)
+                if (normalizedGender != null) {
+                    set("gender", normalizedGender)
+                }
+            }) {
+                filter {
+                    eq("id", patientId)
+                    eq("user_id", userId)
+                    eq("active", true)
+                }
+                select(Columns.ALL)
+            }
+            .decodeList<PatientProfileDto>()
+            .firstOrNull()
+            ?: throw IllegalStateException("patient_identity_update_confirmation_failed")
+
+        updated.toDomain()
+    }.onFailure {
+        if (it is CancellationException) throw it
+        SecureLog.error("[Profile] Failed updating Argentine patient identity", it)
+    }
+
     override suspend fun uploadAvatar(bytes: ByteArray, mimeType: String): Result<String> = runCatching {
         require(bytes.isNotEmpty()) { "La imagen seleccionada está vacía." }
         require(bytes.size <= MAX_AVATAR_SIZE_BYTES) { "La imagen supera el máximo de 2 MB." }
@@ -277,6 +331,13 @@ private data class ProfileDto(
 private data class PatientCareCountryDto(
     val id: String? = null,
     @SerialName("care_country") val careCountry: String? = null,
+)
+
+@Serializable
+private data class PatientIdentityGuardDto(
+    val id: String? = null,
+    @SerialName("care_country") val careCountry: String? = null,
+    @SerialName("identity_status") val identityStatus: String? = null,
 )
 
 @Serializable

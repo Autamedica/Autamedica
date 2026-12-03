@@ -20,4 +20,21 @@ class RenaperPreviewPrivacyTest {
         assertThat(RenaperPreviewPrivacy.maskAddress(null)).isEmpty()
         assertThat(RenaperPreviewPrivacy.maskAddress("")).isEmpty()
     }
+
+    @Test fun maskCuilPreservesServerMaskAndDefensivelyMasksRawDigits() {
+        assertThat(RenaperPreviewPrivacy.maskCuil("20-******-9")).isEqualTo("20-******-9")
+        assertThat(RenaperPreviewPrivacy.maskCuil("20351234569")).isEqualTo("20-******-9")
+        assertThat(RenaperPreviewPrivacy.maskCuil("20-35123456-9")).isEqualTo("20-******-9")
+        assertThat(RenaperPreviewPrivacy.maskCuil("20-35123456-*")).doesNotContain("35123456")
+        assertThat(RenaperPreviewPrivacy.maskCuil("20-12345")).isEqualTo("**-*****")
+        assertThat(RenaperPreviewPrivacy.maskCuil(null)).isEmpty()
+        assertThat(RenaperPreviewPrivacy.maskCuil("   ")).isEmpty()
+    }
+
+    @Test fun maskBirthDateHidesAllDigitsAndPreservesSeparators() {
+        assertThat(RenaperPreviewPrivacy.maskBirthDate("1989-07-13")).isEqualTo("****-**-**")
+        assertThat(RenaperPreviewPrivacy.maskBirthDate("13/07/1989")).isEqualTo("**/**/****")
+        assertThat(RenaperPreviewPrivacy.maskBirthDate(null)).isEmpty()
+        assertThat(RenaperPreviewPrivacy.maskBirthDate("")).isEmpty()
+    }
 }

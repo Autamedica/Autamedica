@@ -45,20 +45,33 @@ class RenaperIdentityClientTest {
 
     @Test fun unpaidLookupCannotDiscloseUnmaskedServerName() {
         val result = parseRenaperResponse(
-            """{"success":true,"data":{"source":"RENAPER","hasPaid":false,"identityStatus":"pending","form":{"firstName":"UNMASKED","lastName":"SYNTHETIC","birthDate":"1989-07-13"}}}""",
+            """{"success":true,"data":{"source":"RENAPER","hasPaid":false,"identityStatus":"pending","form":{"firstName":"UNMASKED","lastName":"SYNTHETIC","cuil":"20351234569","birthDate":"1989-07-13","gender":"male"},"coverage":{"name":"OSDE 210","source":"PUCO","rnos":"126205"}}}""",
             json,
         )
         assertThat(result.firstName).isEqualTo("U*******")
         assertThat(result.lastName).doesNotContain("SYNTHETIC")
+        assertThat(result.cuil).isEqualTo("20-******-9")
+        assertThat(result.cuil).doesNotContain("35123456")
+        assertThat(result.birthDate).isEqualTo("****-**-**")
         assertThat(result.birthDate).doesNotContain("1989")
+        assertThat(result.gender).isEqualTo("male")
+        assertThat(result.coverageName).isEqualTo("O*******")
+        assertThat(result.coverageSource).isEqualTo("PUCO")
+        assertThat(result.coverageRnos).isEqualTo("1*****")
     }
 
     @Test fun paidLookupStillMasksOfficialAddressAndNeverDownloadsPhoto() {
         val result = parseRenaperResponse(
-            """{"success":true,"data":{"source":"RENAPER","hasPaid":true,"identityStatus":"verified_renaper","form":{"firstName":"DEMO","lastName":"TEST","address":"Calle Ficticia 123, Rosario, Santa Fe","photoAvailable":true}}}""",
+            """{"success":true,"data":{"source":"RENAPER","hasPaid":true,"identityStatus":"verified_renaper","form":{"firstName":"DEMO","lastName":"TEST","cuil":"27-35123456-8","birthDate":"1990-05-20","gender":"female","address":"Calle Ficticia 123, Rosario, Santa Fe","photoAvailable":true},"coverage":{"name":"OSDE 210","source":"PUCO","rnos":"126205"}}}""",
             json,
         )
         assertThat(result.firstName).isEqualTo("DEMO")
+        assertThat(result.cuil).isEqualTo("27-35123456-8")
+        assertThat(result.birthDate).isEqualTo("1990-05-20")
+        assertThat(result.gender).isEqualTo("female")
+        assertThat(result.coverageName).isEqualTo("OSDE 210")
+        assertThat(result.coverageSource).isEqualTo("PUCO")
+        assertThat(result.coverageRnos).isEqualTo("126205")
         assertThat(result.maskedAddress).isEqualTo("Cal** ******** ***, Ros****, San** **")
         assertThat(result.maskedAddress).doesNotContain("123")
         assertThat(result.photoAvailable).isTrue()
@@ -67,11 +80,14 @@ class RenaperIdentityClientTest {
 
     @Test fun missingPhotoDoesNotSuggestOfficialPictureExists() {
         val result = parseRenaperResponse(
-            """{"success":true,"data":{"source":"RENAPER","hasPaid":false,"form":{"firstName":"A","address":"","photoAvailable":false}}}""",
+            """{"success":true,"data":{"source":"RENAPER","hasPaid":false,"form":{"firstName":"A","address":"","photoAvailable":false},"coverage":null}}""",
             json,
         )
         assertThat(result.photoAvailable).isFalse()
         assertThat(result.maskedAddress).isEmpty()
+        assertThat(result.coverageName).isNull()
+        assertThat(result.coverageSource).isNull()
+        assertThat(result.coverageRnos).isNull()
     }
 
     @Test fun rejectsMissingServerPaymentFlag() {

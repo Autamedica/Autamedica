@@ -129,9 +129,12 @@ internal fun parseRenaperResponse(raw: String, json: Json = Json): RenaperIdenti
         identityStatus = data["identityStatus"]?.jsonPrimitive?.contentOrNull.orEmpty().take(32),
         firstName = maskIfUnpaid(field("firstName")),
         lastName = maskIfUnpaid(field("lastName")),
-        birthDate = maskIfUnpaid(field("birthDate")),
+        cuil = if (hasPaid) field("cuil").take(32) else RenaperPreviewPrivacy.maskCuil(field("cuil")),
+        birthDate = if (hasPaid) field("birthDate").take(32) else RenaperPreviewPrivacy.maskBirthDate(field("birthDate")),
         gender = field("gender"),
         coverageName = coverage?.get("name")?.jsonPrimitive?.contentOrNull?.take(180)?.let(::maskIfUnpaid),
+        coverageSource = coverage?.get("source")?.jsonPrimitive?.contentOrNull?.trim()?.take(64)?.takeIf { it.isNotBlank() },
+        coverageRnos = coverage?.get("rnos")?.jsonPrimitive?.contentOrNull?.trim()?.take(32)?.takeIf { it.isNotBlank() }?.let(::maskIfUnpaid),
         // Always redact address (including paid results): never display full official domicile.
         maskedAddress = RenaperPreviewPrivacy.maskAddress(field("address")),
         photoAvailable = data["photoAvailable"]?.jsonPrimitive?.booleanOrNull

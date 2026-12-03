@@ -2,6 +2,7 @@ package com.autamedica.android.presentation.profile
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,10 +26,13 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Cake
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Wc
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -38,6 +43,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +66,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,6 +77,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.domain.model.PatientProfileSnapshot
+import com.autamedica.android.domain.model.RenaperLookupPolicy
+import com.autamedica.android.domain.model.RenaperSexId
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.presentation.dashboard.components.WalletTopupDialog
@@ -179,6 +189,7 @@ fun PatientProfileScreen(
                         isUploadingAvatar = uiState.isUploadingAvatar,
                         avatarError = uiState.avatarError,
                         onPickAvatar = launchAvatarPicker,
+                        onEditArgentineIdentity = viewModel::openDniEditor,
                     )
 
                     // 1b. Argentina-only RENAPER identity consultation (Kotlin-native)
@@ -190,6 +201,8 @@ fun PatientProfileScreen(
                                 loading = uiState.renaperLoading,
                                 identity = uiState.renaperResult,
                                 errorStatus = uiState.renaperErrorStatus,
+                                dniSavedNotice = uiState.dniSaveSuccess,
+                                onEditDni = viewModel::openDniEditor,
                                 onLookup = viewModel::lookupRenaper,
                                 onClear = viewModel::clearRenaperResponse,
                             )
@@ -247,6 +260,20 @@ fun PatientProfileScreen(
     // No conservar datos de identidad obtenidos al abandonar la pantalla.
     DisposableEffect(Unit) {
         onDispose { viewModel.clearRenaperResponse() }
+    }
+
+    // Diálogo de registro/edición de DNI argentino y sexo registral
+    if (uiState.isDniEditorOpen) {
+        ArgentineIdentityEditorDialog(
+            dniInput = uiState.dniInput,
+            selectedSex = uiState.genderInput,
+            isSaving = uiState.isSavingDni,
+            errorRes = uiState.dniSaveErrorRes,
+            onDniChange = viewModel::onDniInputChange,
+            onSexChange = viewModel::onGenderInputChange,
+            onDismiss = viewModel::dismissDniEditor,
+            onSave = viewModel::saveArgentineDni,
+        )
     }
 
     // Diálogo de recarga de billetera
@@ -308,6 +335,7 @@ private fun PatientInfoCard(
     isUploadingAvatar: Boolean,
     avatarError: String?,
     onPickAvatar: () -> Unit,
+    onEditArgentineIdentity: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val defaultPatientName = stringResource(R.string.role_label_patient)
@@ -410,9 +438,147 @@ private fun PatientInfoCard(
                     label = stringResource(R.string.patient_profile_label_gender),
                     value = genderDisplay,
                 )
+                if (snapshot?.careCountry == "AR") {
+                    val maskedDni = RenaperLookupPolicy.maskedDni(snapshot)
+                    val isIdentityLocked = RenaperLookupPolicy.isIdentityLocked(snapshot)
+                    ProfileInfoRow(
+                        icon = if (isIdentityLocked) Icons.Outlined.Lock else Icons.Outlined.VerifiedUser,
+                        label = stringResource(R.string.patient_profile_label_dni),
+                        value = maskedDni ?: notRegistered,
+                    )
+                    if (isIdentityLocked) {
+                        Text(
+                            text = stringResource(R.string.renaper_identity_locked_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AuTextSecondary,
+                        )
+                    } else {
+                        OutlinedButton(
+                            onClick = onEditArgentineIdentity,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(
+                                    if (maskedDni == null) R.string.renaper_register_dni_action
+                                    else R.string.renaper_edit_dni_action,
+                                ),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun ArgentineIdentityEditorDialog(
+    dniInput: String,
+    selectedSex: RenaperSexId?,
+    isSaving: Boolean,
+    errorRes: Int?,
+    onDniChange: (String) -> Unit,
+    onSexChange: (RenaperSexId) -> Unit,
+    onDismiss: () -> Unit,
+    onSave: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { if (!isSaving) onDismiss() },
+        title = {
+            Text(
+                text = stringResource(R.string.renaper_dni_editor_title),
+                fontWeight = FontWeight.Bold,
+                color = AuTextPrimary,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.renaper_dni_editor_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AuTextSecondary,
+                )
+                OutlinedTextField(
+                    value = dniInput,
+                    onValueChange = onDniChange,
+                    label = { Text(stringResource(R.string.renaper_dni_editor_field_label)) },
+                    placeholder = { Text(stringResource(R.string.renaper_dni_editor_field_placeholder)) },
+                    singleLine = true,
+                    enabled = !isSaving,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = stringResource(R.string.renaper_sex_label),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AuTextPrimary,
+                )
+                listOf(
+                    RenaperSexId.FEMALE to R.string.renaper_sex_female,
+                    RenaperSexId.MALE to R.string.renaper_sex_male,
+                    RenaperSexId.OTHER to R.string.renaper_sex_other,
+                ).forEach { (value, labelRes) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !isSaving) { onSexChange(value) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = selectedSex == value,
+                            enabled = !isSaving,
+                            onClick = { onSexChange(value) },
+                        )
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                if (errorRes != null) {
+                    Text(
+                        text = stringResource(errorRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onSave,
+                enabled = !isSaving,
+            ) {
+                if (isSaving) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(16.dp),
+                    )
+                } else {
+                    Text(stringResource(R.string.renaper_dni_editor_save))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isSaving,
+            ) {
+                Text(stringResource(R.string.common_cancel), color = AuTextSecondary)
+            }
+        },
+        shape = RoundedCornerShape(20.dp),
+        containerColor = Color.White,
+    )
 }
 
 @Composable

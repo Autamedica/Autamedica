@@ -25,4 +25,23 @@ object RenaperPreviewPrivacy {
             }
         }
     }
+
+    /** Defensive CUIL masking when server marks access as unpaid/partial. */
+    fun maskCuil(value: String?): String {
+        val trimmed = value?.trim().orEmpty().take(32)
+        if (trimmed.isBlank()) return ""
+        val digits = trimmed.filter(Char::isDigit)
+        if (trimmed.contains('*') && digits.length <= 3) return trimmed
+        if (digits.length >= 11) {
+            return "${digits.take(2)}-******-${digits.takeLast(1)}"
+        }
+        return trimmed.map { if (it.isDigit()) '*' else it }.joinToString("")
+    }
+
+    /** Defensive birth date masking when server marks access as unpaid/partial. */
+    fun maskBirthDate(value: String?): String {
+        val trimmed = value?.trim().orEmpty().take(32)
+        if (trimmed.isBlank()) return ""
+        return trimmed.map { if (it.isDigit()) '*' else it }.joinToString("")
+    }
 }
