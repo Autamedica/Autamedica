@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { badRequest, forbidden, internalError, jsonOk } from '@/lib/api-helpers'
 import { isAuthed, withAuthRole } from '@/lib/api-auth'
+import { maskSensitiveIdentifier } from '@/lib/admin/jordan-qr-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { logger } from '@autamedica/shared'
 
@@ -24,7 +26,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const body = await request.json().catch(() => null)
     if (!isRecord(body) || typeof body.action !== 'string') return badRequest('invalid_reconciliation_payload')
-    const admin = createAstroAdminClient(locals.runtime?.env) as any
+    const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
     const actorId = auth.user.id
 
     if (body.action === 'create_batch') {
@@ -157,14 +159,81 @@ export const GET: APIRoute = async ({ request, locals }) => {
   try {
     const url = new URL(request.url)
     const country = url.searchParams.get('country')
+    const includeDestinations = url.searchParams.get('include_destinations') === '1'
     if (country && !['AR', 'BR'].includes(country)) return badRequest('invalid_country')
-    const admin = createAstroAdminClient(locals.runtime?.env) as any
+    const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
     let query = admin.from('jordan_reconciliation_status').select('*')
       .order('created_at', { ascending: false }).limit(500)
     if (country) query = query.eq('care_country', country)
     const { data, error } = await query
     if (error) throw error
-    return jsonOk({ rows: data ?? [] })
+
+    if (!includeDestinations) {
+      return jsonOk({ rows: data ?? [] })
+    }
+
+    interface PayoutDestinationRow {
+      id: string
+      referral_partner_id: string
+      care_country: string
+      currency: string
+      payout_rail: string
+      destination_reference: string
+      account_holder_name: string
+      tax_id: string
+      active: boolean
+      verified_at: string | null
+      verification_method: string | null
+      created_at: string
+      updated_at: string
+    }
+    interface PartnerRow {
+      id: string
+      code: string
+      display_name: string
+    }
+
+    let destQuery = admin
+      .from('commercial_referral_partner_payout_destinations')
+      .select('id,referral_partner_id,care_country,currency,payout_rail,destination_reference,account_holder_name,tax_id,active,verified_at,verification_method,created_at,updated_at')
+      .order('created_at', { ascending: false })
+      .limit(100)
+    if (country) destQuery = destQuery.eq('care_country', country)
+    const { data: destRows, error: destError } = await destQuery as { data: PayoutDestinationRow[] | null; error: unknown }
+    if (destError) throw destError
+
+    const partnerIds = [...new Set((destRows ?? []).map((r) => r.referral_partner_id).filter(Boolean))]
+    const { data: partners, error: partnerErr } = partnerIds.length > 0
+      ? await admin.from('commercial_referral_partners').select('id,code,display_name').in('id', partnerIds) as { data: PartnerRow[] | null; error: unknown }
+      : { data: [] as PartnerRow[], error: null }
+    if (partnerErr) throw partnerErr
+    const partnerMap = new Map<string, PartnerRow>(
+      (partners ?? []).map((p) => [p.id, p]),
+    )
+
+    const destinations = (destRows ?? []).map((row) => {
+      const partner = partnerMap.get(row.referral_partner_id)
+      return {
+        id: row.id,
+        partner_code: partner?.code ?? 'JORDAN',
+        partner_name: partner?.display_name ?? partner?.code ?? 'Partner',
+        care_country: row.care_country,
+        currency: row.currency,
+        payout_rail: row.payout_rail,
+        destination_reference_masked: maskSensitiveIdentifier(row.destination_reference, 4),
+        account_holder_name: row.account_holder_name,
+        tax_id_masked: maskSensitiveIdentifier(row.tax_id, 3),
+        active: row.active,
+        verified_at: row.verified_at,
+        verification_method: row.verification_method,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+      }
+    })
+
+    const response = jsonOk({ rows: data ?? [], destinations })
+    response.headers.set('Cache-Control', 'private, no-store')
+    return response
   } catch (error) {
     logger.error('[admin/finance/jordan-reconciliation] read failed', {
       reason: error instanceof Error ? error.message : 'unknown',
