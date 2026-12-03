@@ -733,34 +733,53 @@ private data class DoctorDto(
     @SerialName("uf_brazil") val ufBrazil: String? = null,
     @SerialName("license_type") val licenseType: String? = null,
     @SerialName("care_country") val careCountry: String? = null,
+    @SerialName("rqe_number") val rqeNumber: String? = null,
+    val cpf: String? = null,
     @SerialName("refeps_id") val refepsId: String? = null,
+    @SerialName("enrollment_entity") val enrollmentEntity: String? = null,
+    @SerialName("enrollment_jurisdiction") val enrollmentJurisdiction: String? = null,
+    @SerialName("professional_address") val professionalAddress: String? = null,
     @SerialName("signature_image_url") val signatureImageUrl: String? = null,
     @SerialName("signature_url") val signatureUrl: String? = null,
     @SerialName("stamp_image_url") val stampImageUrl: String? = null,
     @SerialName("stamp_url") val stampUrl: String? = null,
 ) {
-    fun toDomain(sssValidationStatus: String? = null, licenseValidated: Boolean = false) = DoctorProfile(
-        id = id,
-        userId = userId,
-        licenseNumber = licenseNumber.orEmpty(),
-        specialty = specialty.orEmpty(),
-        subspecialty = subspecialty,
-        yearsExperience = yearsExperience ?: 0,
-        bio = bio,
-        consultationFee = consultationFee,
-        active = active,
-        sssValidationStatus = sssValidationStatus,
-        licenseType = licenseType,
-        ufBrazil = ufBrazil,
-        isLicenseValidated = licenseValidated,
-        hasSignature = !signatureImageUrl.isNullOrBlank() || !signatureUrl.isNullOrBlank(),
-        hasStamp = !stampImageUrl.isNullOrBlank() || !stampUrl.isNullOrBlank(),
-        countryCode = InCallDocumentPolicy.doctorCountry(
+    fun toDomain(sssValidationStatus: String? = null, licenseValidated: Boolean = false): DoctorProfile {
+        val resolvedSignatureUrl = signatureImageUrl?.takeIf { it.isNotBlank() }
+            ?: signatureUrl?.takeIf { it.isNotBlank() }
+        val resolvedStampUrl = stampImageUrl?.takeIf { it.isNotBlank() }
+            ?: stampUrl?.takeIf { it.isNotBlank() }
+        return DoctorProfile(
+            id = id,
+            userId = userId,
+            licenseNumber = licenseNumber.orEmpty(),
+            specialty = specialty.orEmpty(),
+            subspecialty = subspecialty,
+            yearsExperience = yearsExperience ?: 0,
+            bio = bio,
+            consultationFee = consultationFee,
+            active = active,
+            sssValidationStatus = sssValidationStatus,
             licenseType = licenseType,
-            careCountry = careCountry,
             ufBrazil = ufBrazil,
-        ),
-    )
+            isLicenseValidated = licenseValidated,
+            hasSignature = resolvedSignatureUrl != null,
+            hasStamp = resolvedStampUrl != null,
+            rqeNumber = rqeNumber?.takeIf { it.isNotBlank() },
+            cpf = cpf?.takeIf { it.isNotBlank() },
+            refepsId = refepsId?.takeIf { it.isNotBlank() },
+            enrollmentEntity = enrollmentEntity?.takeIf { it.isNotBlank() },
+            enrollmentJurisdiction = enrollmentJurisdiction?.takeIf { it.isNotBlank() },
+            professionalAddress = professionalAddress?.takeIf { it.isNotBlank() },
+            signatureImageUrl = resolvedSignatureUrl,
+            stampImageUrl = resolvedStampUrl,
+            countryCode = InCallDocumentPolicy.doctorCountry(
+                licenseType = licenseType,
+                careCountry = careCountry,
+                ufBrazil = ufBrazil,
+            ),
+        )
+    }
 }
 
 @Serializable

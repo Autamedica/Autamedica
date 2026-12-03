@@ -52,10 +52,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -106,7 +110,18 @@ fun ProfileScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val doctorDashboardState by doctorDashboardViewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
     val user = uiState.user
+
+    DisposableEffect(lifecycleOwner, user?.role) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && user?.role == UserRole.DOCTOR) {
+                doctorDashboardViewModel.refresh()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val doctorProfile = doctorDashboardState.doctorProfile.takeIf { user?.role == UserRole.DOCTOR }
     val profileDisplayName = if (user?.role == UserRole.DOCTOR) {
         doctorDashboardState.userName.ifBlank {
@@ -360,48 +375,65 @@ private fun ProfileHeroCard(
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = stringResource(R.string.profile_doctor_signature_label),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = AuTextTertiary,
-                                )
-                                Text(
-                                    text = stringResource(
-                                        if (doctor.hasSignature) R.string.profile_doctor_signature_present
-                                        else R.string.profile_doctor_signature_pending,
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (doctor.hasSignature) AuTextPrimary else AuTextSecondary,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = stringResource(R.string.profile_doctor_stamp_label),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = AuTextTertiary,
-                                )
-                                Text(
-                                    text = stringResource(
-                                        if (doctor.hasStamp) R.string.profile_doctor_stamp_present
-                                        else R.string.profile_doctor_stamp_pending,
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (doctor.hasStamp) AuTextPrimary else AuTextSecondary,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
-                        TextButton(onClick = onNavigateToDoctorSignature) {
+                    if (doctor.countryCode == "BR" && !doctor.rqeNumber.isNullOrBlank()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = stringResource(R.string.profile_doctor_signature_action),
+                                text = stringResource(R.string.profile_doctor_rqe_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AuTextTertiary,
+                            )
+                            Text(doctor.rqeNumber, style = MaterialTheme.typography.bodyMedium, color = AuTextPrimary, fontWeight = FontWeight.SemiBold)
+                        }
+                    } else if (doctor.countryCode == "AR" && !doctor.refepsId.isNullOrBlank()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.profile_doctor_refeps_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AuTextTertiary,
+                            )
+                            Text(doctor.refepsId, style = MaterialTheme.typography.bodyMedium, color = AuTextPrimary, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.profile_doctor_signature_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AuTextTertiary,
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (doctor.hasSignature) R.string.profile_doctor_signature_present
+                                    else R.string.profile_doctor_signature_pending,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (doctor.hasSignature) AuTextPrimary else AuTextSecondary,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.profile_doctor_stamp_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AuTextTertiary,
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (doctor.hasStamp) R.string.profile_doctor_stamp_present
+                                    else R.string.profile_doctor_stamp_pending,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (doctor.hasStamp) AuTextPrimary else AuTextSecondary,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onNavigateToDoctorSignature,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.doctor_identity_profile_cta),
                                 color = PortalDoctors,
                                 fontWeight = FontWeight.SemiBold,
                             )
