@@ -87,4 +87,6 @@
     <string name="pharmacy_flow_new_consultation">Nueva consulta</string>
     <string name="pharmacy_flow_error_no_doctors">No hay médicos disponibles en este momento. Intentá en unos minutos.</string>
     <string name="pharmacy_flow_error_patient_role">Ingresá con una cuenta de paciente para solicitar una consulta.</string>
+    <string name="pharmacy_flow_error_country_required">Seleccioná y confirmá tu país de atención (Argentina o Brasil) para continuar.</string>
+    <string name="pharmacy_flow_error_server_permission">El servicio de Guardia encontró un error interno de permisos. Tus datos están bien; intentá nuevamente en unos minutos o contactá soporte.</string>
 </resources>

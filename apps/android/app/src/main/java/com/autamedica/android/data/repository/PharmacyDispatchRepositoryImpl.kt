@@ -609,7 +609,7 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
             val sessionUserId = supabaseClient.auth.currentSessionOrNull()?.user?.id
             check(sessionUserId == currentUser.id) { "invalid_mobile_session" }
 
-            val activePatientCountry = supabaseClient.postgrest
+            val activePatientRows = supabaseClient.postgrest
                 .from("patients")
                 .select(Columns.list("care_country")) {
                     filter {
@@ -618,12 +618,15 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                     }
                 }
                 .decodeList<PatientDispatchCareCountryDto>()
-                .firstOrNull()
-                ?.careCountry
 
+            if (activePatientRows.isEmpty()) {
+                throw IllegalStateException("patient_profile_missing")
+            }
+
+            val activePatientCountry = activePatientRows.first().careCountry
             check(activePatientCountry == careCountry) {
                 if (activePatientCountry == null) {
-                    "care_country_or_patient_profile_required"
+                    "care_country_required"
                 } else {
                     "care_country_dispatch_mismatch"
                 }
