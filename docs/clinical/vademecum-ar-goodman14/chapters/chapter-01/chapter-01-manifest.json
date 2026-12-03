@@ -1,0 +1,33 @@
+{
+  "chapter_id": "GG14-CH01",
+  "chapter_number": 1,
+  "chapter_title": "Descubrimiento de fármacos: de las plantas medicinales al diseño de fármacos asistido por computadora",
+  "source_pdf": "C:\\Users\\User\\Desktop\\GoodmanGilman_14e\\Goodman & Gilman Las Bases Farmacologicas de la Terapeutica 14a Edicion.pdf",
+  "physical_pdf_page_start": 2,
+  "physical_pdf_page_end": 36,
+  "physical_pdf_page_count": 35,
+  "printed_chapter_page_range": "1/35 - 35/35",
+  "extraction_mode": "LIGHTWEIGHT_CLINICAL_UTILITY",
+  "status": "EXTRACTED_REVIEW_REQUIRED",
+  "clinically_reviewed": 0,
+  "production_persisted": false,
+  "deployment_performed": false,
+  "generated_at": "2026-12-02",
+  "counts": {
+    "total_claims": 16,
+    "block_A_evidence_and_regulatory_criteria": 7,
+    "block_B_therapeutic_modalities_clinical_impact": 5,
+    "block_C_safety_signals_and_translation_limits": 4,
+    "deferred_clinical_rules_hooks": 4,
+    "drug_interactions": 1,
+    "evidence_records": 17,
+    "unique_evidence_pages": 16
+  },
+  "files": {
+    "clinical_data": "chapter-01-clinical-data.json",
+    "evidence_ledger": "chapter-01-evidence-ledger.json",
+    "manifest": "chapter-01-manifest.json",
+    "coverage": "chapter-01-coverage.md",
+    "validator": "validate-chapter-01.py"
+  }
+}

@@ -1,12 +1,14 @@
 package com.autamedica.android.di
 
 import com.autamedica.android.data.repository.AppointmentRepositoryImpl
+import com.autamedica.android.data.repository.ClinicalVademecumRepositoryImpl
 import com.autamedica.android.data.repository.AuthRepositoryImpl
 import com.autamedica.android.data.repository.DoctorRepositoryImpl
 import com.autamedica.android.data.repository.HealthRepositoryImpl
 import com.autamedica.android.data.repository.NotificationRepositoryImpl
 import com.autamedica.android.data.repository.ProfileRepositoryImpl
 import com.autamedica.android.domain.repository.AppointmentRepository
+import com.autamedica.android.domain.repository.ClinicalVademecumRepository
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.DoctorRepository
 import com.autamedica.android.domain.repository.HealthRepository
@@ -75,6 +77,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindPrescriptionRepository(impl: com.autamedica.android.data.repository.PrescriptionRepositoryImpl): com.autamedica.android.domain.repository.PrescriptionRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindClinicalVademecumRepository(impl: ClinicalVademecumRepositoryImpl): ClinicalVademecumRepository
 
     @Binds
     @Singleton

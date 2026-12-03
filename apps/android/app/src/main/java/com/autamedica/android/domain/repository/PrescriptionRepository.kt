@@ -4,10 +4,14 @@ import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DEFAULT_PATIENT_SELECTOR_PAGE_SIZE
 import com.autamedica.android.domain.model.DoctorEligibility
 import com.autamedica.android.domain.model.DownloadedPrescriptionPdf
+import com.autamedica.android.domain.model.PatientActiveTreatmentContext
 import com.autamedica.android.domain.model.PatientSearchNormalizer
 import com.autamedica.android.domain.model.PatientSearchPage
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionPatientItem
+import com.autamedica.android.domain.model.RegimenEvaluationRequest
+import com.autamedica.android.domain.model.RegimenEvaluationResult
+import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 
 /**
  * Domain repository contract for accessing and issuing digital prescriptions (Decreto 63 / SISA REFEPS).
@@ -84,4 +88,29 @@ interface PrescriptionRepository {
 
     /** Downloads the patient-owned provider PDF and verifies its persisted SHA-256. */
     suspend fun downloadPatientPrescriptionPdf(prescriptionId: String): Result<DownloadedPrescriptionPdf>
+
+    /** Searches active ingredients in the validated & published Vademécum catalog (ES/EN/PT-BR). */
+    suspend fun searchVademecumIngredients(
+        query: String,
+        limit: Int = 12,
+    ): Result<List<VademecumIngredientSuggestion>> = Result.success(emptyList())
+
+    /** Hydrates patient age, allergies, chronic conditions, and active prescriptions across all doctors. */
+    suspend fun getPatientActiveTreatmentContext(
+        patientId: String,
+    ): Result<PatientActiveTreatmentContext> = Result.success(PatientActiveTreatmentContext(patientId = patientId))
+
+    /** Evaluates the FULL treatment regimen (all new items + baseline comedications + patient context). */
+    suspend fun evaluateTreatmentGuardia(
+        request: RegimenEvaluationRequest,
+    ): Result<RegimenEvaluationResult> = Result.success(RegimenEvaluationResult())
+
+    /** Persists an immutable evaluation/override snapshot for regulatory traceability. */
+    suspend fun logVademecumRegimenEvaluation(
+        patientId: String,
+        request: RegimenEvaluationRequest,
+        evaluation: RegimenEvaluationResult,
+        overrideReason: String? = null,
+        prescriptionId: String? = null,
+    ): Result<String?> = Result.success(null)
 }

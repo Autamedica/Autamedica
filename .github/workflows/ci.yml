@@ -212,6 +212,12 @@ jobs:
         run: deno check --config supabase/functions/deno.json --no-lock supabase/functions/issue-prescription/index.ts
       - name: Prove AR/BR endpoint rejects unverified official issuance without writes
         run: deno test --config supabase/functions/deno.json --no-lock --allow-env --allow-net supabase/functions/tests/issue-prescription.test.ts supabase/functions/tests/patient-identity-renaper.test.ts
+      - name: Check AR clinical vademecum endpoint
+        run: deno check --config supabase/functions/deno.json --no-lock supabase/functions/ar-vademecum-clinical/index.ts
+      - name: Test AR clinical vademecum fail-closed RPC contracts
+        run: |
+          deno test --config supabase/functions/deno.json --no-lock --allow-env --allow-net supabase/functions/tests/ar-vademecum-clinical.test.ts
+          node --test supabase/functions/_shared/vademecum-clinical-contract.test.mjs
 
   database-tests:
     if: github.event.pull_request.draft != true && github.actor != 'coderabbitai[bot]' && github.actor != 'circleci-app[bot]' && github.actor != 'dependabot[bot]'

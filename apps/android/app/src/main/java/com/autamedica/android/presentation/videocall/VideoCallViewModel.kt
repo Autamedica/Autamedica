@@ -1882,6 +1882,34 @@ class VideoCallViewModel @Inject constructor(
                     instructions = trimmedInstructions.ifBlank { defaultInstructions },
                 )
 
+                val treatmentEval = runCatching {
+                    val activeContext = prescriptionRepository.getPatientActiveTreatmentContext(targetPatientId).getOrNull()
+                    val baseline = activeContext?.extractBaselineComedications().orEmpty()
+                    val safetyCtx = activeContext?.deriveInitialPatientContext()
+                        ?: com.autamedica.android.domain.model.GuardiaPatientContextInput()
+                    val evalReq = com.autamedica.android.domain.model.RegimenEvaluationRequest(
+                        patientId = targetPatientId,
+                        candidateDrugs = listOf(
+                            com.autamedica.android.domain.model.RegimenDrugInput(
+                                rawName = trimmedMed,
+                                dosage = item.dosage,
+                                source = "incall_prescription",
+                            )
+                        ),
+                        comedicationDrugs = baseline,
+                        patientContext = safetyCtx,
+                    )
+                    evalReq to prescriptionRepository.evaluateTreatmentGuardia(evalReq).getOrThrow()
+                }.getOrNull()
+
+                if (treatmentEval != null && treatmentEval.second.overallDecision.isBlockingOrRequiresOverride) {
+                    val firstSummary = treatmentEval.second.interactions.firstOrNull()?.clinicalConsequence
+                        ?: treatmentEval.second.patientContextAlerts.firstOrNull()?.clinicalConsequence
+                        ?: treatmentEval.second.duplicationAlerts.firstOrNull()?.clinicalMessage
+                        ?: "Interacción o contraindicación mayor en el tratamiento completo del paciente"
+                    throw IllegalStateException("Alerta Vademécum Guardia: $firstSummary")
+                }
+
                 val request = CreatePrescriptionRequest(
                     patientId = targetPatientId,
                     items = listOf(item),
@@ -1890,7 +1918,18 @@ class VideoCallViewModel @Inject constructor(
                     countryCode = country,
                 )
 
-                prescriptionRepository.createPrescription(request).getOrThrow()
+                val issued = prescriptionRepository.createPrescription(request).getOrThrow()
+                if (treatmentEval != null) {
+                    runCatching {
+                        prescriptionRepository.logVademecumRegimenEvaluation(
+                            patientId = targetPatientId,
+                            request = treatmentEval.first,
+                            evaluation = treatmentEval.second,
+                            prescriptionId = issued.id,
+                        )
+                    }
+                }
+                issued
             }.onSuccess { prescription ->
                 val cuir = prescription.cuir ?: prescription.id.take(8)
                 val chatMsg = if ((_uiState.value.patientCareCountryCode ?: _uiState.value.doctorCountryCode) == "BR") "📋 Receita emitida na AutaMedica. Código de validação: $cuir. PDF: ${prescription.signedPdfUrl.orEmpty()}" else "📋 Receta emitida en AutaMedica. Código de verificación: $cuir. PDF: ${prescription.signedPdfUrl.orEmpty()}"

@@ -5,8 +5,18 @@ import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DEFAULT_PATIENT_SELECTOR_PAGE_SIZE
 import com.autamedica.android.domain.model.DownloadedPrescriptionPdf
 import com.autamedica.android.domain.model.DoctorEligibility
+import com.autamedica.android.domain.model.ActiveBaselinePrescription
+import com.autamedica.android.domain.model.ActiveBaselinePrescriptionItem
+import com.autamedica.android.domain.model.GuardiaContextAlert
+import com.autamedica.android.domain.model.GuardiaDecisionTier
+import com.autamedica.android.domain.model.GuardiaDuplicationAlert
+import com.autamedica.android.domain.model.GuardiaInteractionAlert
+import com.autamedica.android.domain.model.GuardiaJustifiedAlternative
+import com.autamedica.android.domain.model.GuardiaRedFlagAdr
+import com.autamedica.android.domain.model.GuardiaUnresolvedItem
 import com.autamedica.android.domain.model.InCallDocumentPolicy
 import com.autamedica.android.domain.model.MAX_PATIENT_SELECTOR_PAGE_SIZE
+import com.autamedica.android.domain.model.PatientActiveTreatmentContext
 import com.autamedica.android.domain.model.PatientSearchCursor
 import com.autamedica.android.domain.model.PatientSearchNormalizer
 import com.autamedica.android.domain.model.PatientSearchPage
@@ -15,6 +25,10 @@ import com.autamedica.android.domain.model.PatientSelectorException
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionItem
 import com.autamedica.android.domain.model.PrescriptionPatientItem
+import com.autamedica.android.domain.model.RegimenDrugInput
+import com.autamedica.android.domain.model.RegimenEvaluationRequest
+import com.autamedica.android.domain.model.RegimenEvaluationResult
+import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.repository.PrescriptionRepository
 import com.autamedica.android.logging.SecureLog
 import com.autamedica.android.BuildConfig
@@ -47,9 +61,12 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -361,6 +378,9 @@ class PrescriptionRepositoryImpl @Inject constructor(
                     put("frequency", item.frequency)
                     put("duration", item.duration)
                     put("instructions", item.instructions)
+                    item.vademecumDrugId?.takeIf { it.isNotBlank() }?.let {
+                        put("vademecum_drug_id", it)
+                    }
                 })
             }
         }
@@ -1254,6 +1274,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 val freq = itemObj["frequency"]?.jsonPrimitive?.contentOrNull ?: ""
                 val dur = itemObj["duration"]?.jsonPrimitive?.contentOrNull ?: ""
                 val instr = itemObj["instructions"]?.jsonPrimitive?.contentOrNull ?: ""
+                val vademecumId = itemObj["vademecum_drug_id"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
                 if (medName.isNotBlank()) {
                     parsedItems.add(
                         PrescriptionItem(
@@ -1263,6 +1284,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
                             frequency = freq.trim(),
                             duration = dur.trim(),
                             instructions = instr.trim(),
+                            vademecumDrugId = vademecumId,
                         )
                     )
                 }
@@ -1472,6 +1494,302 @@ class PrescriptionRepositoryImpl @Inject constructor(
         @SerialName("birth_date") val birthDate: String? = null,
         @SerialName("care_country") val careCountry: String? = null,
     )
+
+    override suspend fun searchVademecumIngredients(
+        query: String,
+        limit: Int,
+    ): Result<List<VademecumIngredientSuggestion>> = runCatching {
+        val clean = query.trim()
+        if (clean.length < 2) return@runCatching emptyList()
+        val params = buildJsonObject {
+            put("search_query", clean)
+            put("max_results", limit.coerceIn(1, 50))
+            put("p_include_unapproved", false)
+        }
+        val rows = supabaseClient.postgrest
+            .rpc("search_vademecum_ingredients", params)
+            .decodeList<JsonObject>()
+        rows.mapNotNull { obj ->
+            val id = obj.str("id") ?: return@mapNotNull null
+            val innEs = obj.str("inn_es") ?: return@mapNotNull null
+            VademecumIngredientSuggestion(
+                id = id,
+                innEs = innEs,
+                innEn = obj.str("inn_en").orEmpty(),
+                dcbPt = obj.str("dcb_pt"),
+                familyId = obj.str("family_id"),
+                category = obj.str("category").orEmpty(),
+                monographStatus = obj.str("monograph_status") ?: "validated_monograph",
+                guardiaAdultDosing = obj.str("guardia_adult_dosing"),
+                renalAdjustmentSummary = obj.str("renal_adjustment_summary").orEmpty(),
+                hepaticAdjustmentSummary = obj.str("hepatic_adjustment_summary").orEmpty(),
+                pregnancyLactationSummary = obj.str("pregnancy_lactation_summary").orEmpty(),
+            )
+        }
+    }.onFailure {
+        SecureLog.warn("[Vademecum] Search ingredients failed: ${it.message}")
+    }
+
+    override suspend fun getPatientActiveTreatmentContext(
+        patientId: String,
+    ): Result<PatientActiveTreatmentContext> = runCatching {
+        require(patientId.isNotBlank()) { "patientId requerido" }
+        val params = buildJsonObject {
+            put("p_patient_id", patientId.trim())
+        }
+        val payload = supabaseClient.postgrest
+            .rpc("get_patient_active_treatment_context", params)
+            .decodeAs<JsonObject>()
+        parseTreatmentContextPayload(patientId.trim(), payload)
+    }.onFailure {
+        SecureLog.warn("[Vademecum] Failed loading patient active treatment context: ${it.message}")
+    }
+
+    override suspend fun evaluateTreatmentGuardia(
+        request: RegimenEvaluationRequest,
+    ): Result<RegimenEvaluationResult> = runCatching {
+        val params = buildJsonObject {
+            put("p_candidate_drugs", buildRegimenDrugJsonArray(request.candidateDrugs))
+            put("p_comedication_drugs", buildRegimenDrugJsonArray(request.comedicationDrugs))
+            put("p_patient_context", buildPatientContextJsonObject(request.patientContext))
+            put("p_include_unapproved", false)
+        }
+        val payload = supabaseClient.postgrest
+            .rpc("evaluate_treatment_guardia", params)
+            .decodeAs<JsonObject>()
+        parseRegimenEvaluationPayload(payload)
+    }.onFailure {
+        SecureLog.warn("[Vademecum] evaluate_treatment_guardia RPC failed: ${it.message}")
+    }
+
+    override suspend fun logVademecumRegimenEvaluation(
+        patientId: String,
+        request: RegimenEvaluationRequest,
+        evaluation: RegimenEvaluationResult,
+        overrideReason: String?,
+        prescriptionId: String?,
+    ): Result<String?> = runCatching {
+        if (patientId.isBlank()) return@runCatching null
+        val params = buildJsonObject {
+            put("p_patient_id", patientId.trim())
+            put("p_overall_decision", evaluation.overallDecision.name.lowercase())
+            put("p_candidate_drugs", buildRegimenDrugJsonArray(request.candidateDrugs))
+            put("p_comedication_drugs", buildRegimenDrugJsonArray(request.comedicationDrugs))
+            put("p_patient_context", buildPatientContextJsonObject(request.patientContext))
+            put("p_evaluation_snapshot", buildJsonObject {
+                put("overall_decision", evaluation.overallDecision.name.lowercase())
+                put("published_only", evaluation.publishedOnly)
+                put("interactions_count", evaluation.interactions.size)
+                put("duplications_count", evaluation.duplicationAlerts.size)
+                put("context_alerts_count", evaluation.patientContextAlerts.size)
+                put("unresolved_count", evaluation.unresolvedItems.size)
+            })
+            overrideReason?.trim()?.takeIf { it.isNotEmpty() }?.let { put("p_override_reason", it) }
+            prescriptionId?.trim()?.takeIf { it.isNotEmpty() }?.let { put("p_prescription_id", it) }
+        }
+        supabaseClient.postgrest
+            .rpc("log_vademecum_regimen_evaluation", params)
+            .decodeAs<JsonPrimitive>()
+            .contentOrNull
+    }.onFailure {
+        SecureLog.warn("[Vademecum] Audit log RPC failed: ${it.message}")
+    }
+
+    private fun buildRegimenDrugJsonArray(items: List<RegimenDrugInput>): JsonArray = buildJsonArray {
+        for (item in items) {
+            if (item.rawName.isBlank() && item.drugId.isNullOrBlank()) continue
+            add(buildJsonObject {
+                item.drugId?.takeIf { it.isNotBlank() }?.let { put("drug_id", it) }
+                if (item.rawName.isNotBlank()) put("raw_name", item.rawName.trim())
+                item.dosage?.takeIf { it.isNotBlank() }?.let { put("dosage", it.trim()) }
+                put("source", item.source)
+            })
+        }
+    }
+
+    private fun buildPatientContextJsonObject(ctx: com.autamedica.android.domain.model.GuardiaPatientContextInput): JsonObject =
+        buildJsonObject {
+            ctx.ageYears?.let { put("age_years", it) }
+            ctx.weightKg?.let { put("weight_kg", it) }
+            ctx.egfrMlMin?.let { put("egfr_ml_min", it) }
+            ctx.crclMlMin?.let { put("crcl_ml_min", it) }
+            ctx.hepaticChildPugh?.takeIf { it.isNotBlank() }?.let { put("hepatic_child_pugh", it) }
+            put("is_pregnant", ctx.isPregnant)
+            ctx.gestationalWeeks?.let { put("gestational_weeks", it) }
+            put("is_lactating", ctx.isLactating)
+            put("allergy_classes", buildJsonArray { ctx.allergyClasses.forEach { add(it) } })
+            put("cie10_codes", buildJsonArray { ctx.cie10Codes.forEach { add(it) } })
+            put("clinical_flags", buildJsonArray { ctx.clinicalFlags.forEach { add(it) } })
+            put("condition_keys", buildJsonArray { ctx.conditionKeys.forEach { add(it) } })
+        }
+
+    private fun parseTreatmentContextPayload(
+        patientId: String,
+        obj: JsonObject,
+    ): PatientActiveTreatmentContext {
+        val activeRx = (obj["active_prescriptions"] as? JsonArray).orEmpty().mapNotNull { elem ->
+            val rxObj = elem as? JsonObject ?: return@mapNotNull null
+            val rxId = rxObj.str("prescription_id") ?: return@mapNotNull null
+            val parsedItems = (rxObj["items"] as? JsonArray).orEmpty().mapNotNull { itemEl ->
+                val iObj = itemEl as? JsonObject ?: return@mapNotNull null
+                val medName = iObj.str("name") ?: iObj.str("medication_name") ?: iObj.str("generic_name") ?: ""
+                if (medName.isBlank()) return@mapNotNull null
+                ActiveBaselinePrescriptionItem(
+                    medicationName = medName,
+                    genericName = iObj.str("generic_name").orEmpty(),
+                    dosage = iObj.str("dosage").orEmpty(),
+                    vademecumDrugId = iObj.str("vademecum_drug_id"),
+                )
+            }.ifEmpty {
+                val primary = rxObj.str("primary_medication_name").orEmpty()
+                if (primary.isNotBlank()) {
+                    listOf(
+                        ActiveBaselinePrescriptionItem(
+                            medicationName = primary,
+                            dosage = rxObj.str("primary_dosage").orEmpty(),
+                        )
+                    )
+                } else {
+                    emptyList()
+                }
+            }
+            ActiveBaselinePrescription(
+                prescriptionId = rxId,
+                status = rxObj.str("status").orEmpty(),
+                createdAt = rxObj.str("created_at").orEmpty(),
+                diagnosis = rxObj.str("diagnosis"),
+                items = parsedItems,
+            )
+        }
+        return PatientActiveTreatmentContext(
+            patientId = obj.str("patient_id") ?: patientId,
+            ageYears = obj.intVal("age_years"),
+            gender = obj.str("gender"),
+            allergies = obj.strList("allergies"),
+            chronicConditions = obj.strList("chronic_conditions"),
+            anamnesisMedicationsText = obj.str("anamnesis_medications_text"),
+            activePrescriptions = activeRx,
+        )
+    }
+
+    private fun parseRegimenEvaluationPayload(obj: JsonObject): RegimenEvaluationResult {
+        val summary = obj["summary"] as? JsonObject
+        val unresolved = (obj["unresolved_items"] as? JsonArray).orEmpty().mapNotNull { el ->
+            val u = el as? JsonObject ?: return@mapNotNull null
+            GuardiaUnresolvedItem(
+                regimenRole = u.str("regimen_role") ?: "candidate",
+                rawName = u.str("raw_name") ?: "",
+                reason = u.str("reason") ?: "not_in_vademecum",
+            )
+        }
+        val interactions = (obj["interactions"] as? JsonArray).orEmpty().mapNotNull { el ->
+            val i = el as? JsonObject ?: return@mapNotNull null
+            GuardiaInteractionAlert(
+                interactionId = i.str("interaction_id") ?: return@mapNotNull null,
+                scope = i.str("interaction_scope") ?: "candidate_vs_comedication",
+                leftDrugId = i.str("left_drug_id").orEmpty(),
+                leftInnEs = i.str("left_inn_es").orEmpty(),
+                leftRole = i.str("left_role").orEmpty(),
+                rightDrugId = i.str("right_drug_id").orEmpty(),
+                rightInnEs = i.str("right_inn_es").orEmpty(),
+                rightRole = i.str("right_role").orEmpty(),
+                interactionType = i.str("interaction_type").orEmpty(),
+                severityTier = i.str("severity_tier") ?: "moderate_monitor",
+                clinicalConsequence = i.str("clinical_consequence").orEmpty(),
+                onsetWindow = i.str("onset_window").orEmpty(),
+                actionNow = i.str("action_now").orEmpty(),
+                monitoringRequired = i.str("monitoring_required").orEmpty(),
+                mechanism = i.str("mechanism").orEmpty(),
+                aucrOrMagnitude = i.str("aucr_or_magnitude"),
+                sourceChapterId = i.str("source_chapter_id").orEmpty(),
+                sourcePages = i.str("source_pages").orEmpty(),
+            )
+        }
+        val duplications = (obj["duplication_alerts"] as? JsonArray).orEmpty().mapNotNull { el ->
+            val d = el as? JsonObject ?: return@mapNotNull null
+            GuardiaDuplicationAlert(
+                duplicationType = d.str("duplication_type").orEmpty(),
+                severityTier = d.str("severity_tier") ?: "major_action_required",
+                sharedCode = d.str("shared_code").orEmpty(),
+                sharedLabel = d.str("shared_label").orEmpty(),
+                drugAInnEs = d.str("drug_a_inn_es"),
+                drugBInnEs = d.str("drug_b_inn_es"),
+                clinicalMessage = d.str("clinical_message").orEmpty(),
+            )
+        }
+        val contextAlerts = (obj["patient_context_alerts"] as? JsonArray).orEmpty().mapNotNull { el ->
+            val c = el as? JsonObject ?: return@mapNotNull null
+            GuardiaContextAlert(
+                ruleId = c.str("rule_id") ?: return@mapNotNull null,
+                regimenRole = c.str("regimen_role") ?: "candidate",
+                targetDrugId = c.str("target_drug_id").orEmpty(),
+                targetInnEs = c.str("target_inn_es").orEmpty(),
+                contextDomain = c.str("context_domain").orEmpty(),
+                conditionKey = c.str("condition_key").orEmpty(),
+                conditionLabelEs = c.str("condition_label_es").orEmpty(),
+                thresholdSpec = c.str("threshold_spec").orEmpty(),
+                severityTier = c.str("severity_tier") ?: "moderate_monitor",
+                clinicalConsequence = c.str("clinical_consequence").orEmpty(),
+                doseAdjustmentRule = c.str("dose_adjustment_rule").orEmpty(),
+                actionNow = c.str("action_now").orEmpty(),
+                monitoringRequired = c.str("monitoring_required").orEmpty(),
+                sourceChapterId = c.str("source_chapter_id").orEmpty(),
+                sourcePages = c.str("source_pages").orEmpty(),
+            )
+        }
+        val adrs = (obj["guardia_red_flag_adrs"] as? JsonArray).orEmpty().mapNotNull { el ->
+            val a = el as? JsonObject ?: return@mapNotNull null
+            GuardiaRedFlagAdr(
+                adrId = a.str("adr_id") ?: return@mapNotNull null,
+                regimenRole = a.str("regimen_role") ?: "candidate",
+                targetDrugId = a.str("target_drug_id").orEmpty(),
+                targetInnEs = a.str("target_inn_es").orEmpty(),
+                organSystem = a.str("organ_system").orEmpty(),
+                reactionNameEs = a.str("reaction_name_es").orEmpty(),
+                guardiaAlertTier = a.str("guardia_alert_tier").orEmpty(),
+                actionNow = a.str("action_now").orEmpty(),
+            )
+        }
+        val alternatives = (obj["justified_alternatives"] as? JsonArray).orEmpty().mapNotNull { el ->
+            val alt = el as? JsonObject ?: return@mapNotNull null
+            GuardiaJustifiedAlternative(
+                alternativeId = alt.str("alternative_id") ?: return@mapNotNull null,
+                problematicDrugId = alt.str("problematic_drug_id").orEmpty(),
+                problematicInnEs = alt.str("problematic_inn_es").orEmpty(),
+                blockingScenarioEs = alt.str("blocking_scenario_es").orEmpty(),
+                alternativeDrugId = alt.str("alternative_drug_id").orEmpty(),
+                alternativeInnEs = alt.str("alternative_inn_es").orEmpty(),
+                clinicalJustification = alt.str("clinical_justification").orEmpty(),
+                metabolicOrSafetyAdvantage = alt.str("metabolic_or_safety_advantage").orEmpty(),
+                crossReactivityStatus = alt.str("cross_reactivity_status").orEmpty(),
+            )
+        }
+        return RegimenEvaluationResult(
+            publishedOnly = (obj["published_only"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            pendingApprovalCount = obj.intVal("pending_approval_count") ?: 0,
+            overallDecision = GuardiaDecisionTier.fromRpc(obj.str("overall_decision")),
+            requiresOverrideReason = (obj["requires_override_reason"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            resolvedCount = summary?.intVal("resolved_count") ?: 0,
+            unresolvedCount = summary?.intVal("unresolved_count") ?: unresolved.size,
+            unresolvedItems = unresolved,
+            interactions = interactions,
+            duplicationAlerts = duplications,
+            patientContextAlerts = contextAlerts,
+            guardiaRedFlagAdrs = adrs,
+            justifiedAlternatives = alternatives,
+        )
+    }
+
+    private fun JsonObject.str(key: String): String? =
+        (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+
+    private fun JsonObject.intVal(key: String): Int? =
+        (this[key] as? JsonPrimitive)?.intOrNull
+
+    private fun JsonObject.strList(key: String): List<String> =
+        (this[key] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim() }
+            .filter { it.isNotBlank() }
 
     companion object {
         private val UUID_REGEX = Regex(

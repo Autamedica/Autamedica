@@ -1,0 +1,480 @@
+{
+  "schema_version": "0.1.0-draft",
+  "dataset_id": "autamedica_ar_clinical_cardiovascular_goodman14_pilot",
+  "status": "LOCAL_DRAFT_NOT_CLINICALLY_VALIDATED",
+  "jurisdiction": "AR",
+  "source_id": "goodman_gilman_14e_es",
+  "page_reference_convention": "Página física del PDF, desde 1; capítulo separado.",
+  "absence_semantics": "Ausencia de par no significa seguridad; usar NOT_EVALUATED.",
+  "ingredients": [
+    {
+      "id": "furosemide",
+      "name": "Furosemida",
+      "class": "Diurético de asa; inhibidor de Na-K-2Cl",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Edema asociado a insuficiencia cardíaca",
+        "Edema pulmonar agudo"
+      ],
+      "warnings": [
+        "Hipovolemia/hipotensión y deterioro renal por diuresis excesiva",
+        "Hipopotasemia/hipomagnesemia con riesgo arrítmico",
+        "Ototoxicidad, en especial con infusión IV rápida",
+        "Hiperuricemia/gota"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "administration_constraints": [
+        "Ritmo de infusión IV no superior a 4 mg/min para reducir ototoxicidad, según la fuente."
+      ],
+      "evidence": [
+        "GG14-CH29-PDF1043-E001",
+        "GG14-CH29-PDF1043-E002",
+        "GG14-CH29-PDF1044-E003",
+        "GG14-CH29-PDF1045-E004",
+        "GG14-CH29-PDF1045-E005",
+        "GG14-CH29-PDF1045-E006"
+      ]
+    },
+    {
+      "id": "hydrochlorothiazide",
+      "name": "Hidroclorotiazida",
+      "class": "Diurético tiazídico",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": ["Hipertensión arterial"],
+      "warnings": [
+        "Hiponatremia grave",
+        "Hipopotasemia",
+        "Hipercalcemia",
+        "Fotosensibilidad; asociación epidemiológica descrita con ciertos cánceres cutáneos"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED",
+        "reason": "El dato de 25 mg/día corresponde a estudios en adultos mayores; no es máximo universal."
+      },
+      "evidence": [
+        "GG14-CH29-PDF1046-E007",
+        "GG14-CH29-PDF1046-E008",
+        "GG14-CH29-PDF1047-E009",
+        "GG14-CH32-PDF1173-E010",
+        "GG14-CH32-PDF1174-E011"
+      ]
+    },
+    {
+      "id": "spironolactone",
+      "name": "Espironolactona",
+      "class": "Antagonista esteroideo del receptor mineralocorticoide",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Hipertensión",
+        "Edema asociado a insuficiencia cardíaca",
+        "Hiperaldosteronismo primario"
+      ],
+      "warnings": [
+        "Hiperpotasemia; evitar en hiperpotasemia o riesgo alto",
+        "Ginecomastia, impotencia e irregularidades menstruales",
+        "Metabolitos activos de duración prolongada"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH29-PDF1050-E012",
+        "GG14-CH29-PDF1052-E013",
+        "GG14-CH29-PDF1052-E014",
+        "GG14-CH29-PDF1053-E015",
+        "GG14-CH29-PDF1053-E018"
+      ]
+    },
+    {
+      "id": "eplerenone",
+      "name": "Eplerenona",
+      "class": "Antagonista esteroideo selectivo del receptor mineralocorticoide",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Hipertensión",
+        "Edema asociado a insuficiencia cardíaca",
+        "Posinfarto agudo de miocardio (según fuente)"
+      ],
+      "warnings": [
+        "Hiperpotasemia",
+        "Criterio renal de contraindicación descrito por fuente",
+        "Interacción con inhibidores potentes CYP3A4"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH29-PDF1050-E012",
+        "GG14-CH29-PDF1052-E014",
+        "GG14-CH29-PDF1053-E015",
+        "GG14-CH29-PDF1053-E016",
+        "GG14-CH29-PDF1053-E017"
+      ]
+    },
+    {
+      "id": "enalapril",
+      "name": "Enalapril",
+      "class": "Inhibidor de enzima convertidora de angiotensina (IECA)",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Hipertensión",
+        "Insuficiencia cardíaca",
+        "Infarto agudo de miocardio",
+        "Nefropatía diabética (evidencia de clase)"
+      ],
+      "warnings": [
+        "Contraindicado en embarazo según fuente",
+        "Angioedema potencialmente letal",
+        "Hiperpotasemia",
+        "Precaución en estenosis bilateral de arterias renales y alteración renal"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "HFrEF",
+        "starting": "2,5 mg dos veces al día",
+        "target": "20 mg dos veces al día",
+        "population": "Adultos HFrEF, según tabla; no es pauta universal."
+      },
+      "evidence": [
+        "GG14-CH30-PDF1105-E019",
+        "GG14-CH30-PDF1106-E020",
+        "GG14-CH30-PDF1106-E021",
+        "GG14-CH30-PDF1117-E023",
+        "GG14-CH32-PDF1169-E024",
+        "GG14-CH32-PDF1169-E025",
+        "GG14-CH33-PDF1210-E026",
+        "GG14-CH33-PDF1210-E028"
+      ]
+    },
+    {
+      "id": "lisinopril",
+      "name": "Lisinopril",
+      "class": "Inhibidor de enzima convertidora de angiotensina (IECA)",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Hipertensión",
+        "Insuficiencia cardíaca",
+        "Infarto agudo de miocardio",
+        "Nefropatía diabética (evidencia de clase)"
+      ],
+      "warnings": [
+        "Contraindicado en embarazo según fuente",
+        "Angioedema potencialmente letal",
+        "Hiperpotasemia",
+        "Precaución en estenosis bilateral de arterias renales y alteración renal"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "HFrEF",
+        "starting": "2,5–5 mg una vez al día",
+        "target": "20–35 mg una vez al día",
+        "population": "Adultos HFrEF, según tabla; no es pauta universal."
+      },
+      "evidence": [
+        "GG14-CH30-PDF1105-E019",
+        "GG14-CH30-PDF1106-E022",
+        "GG14-CH30-PDF1117-E023",
+        "GG14-CH32-PDF1169-E024",
+        "GG14-CH32-PDF1169-E025",
+        "GG14-CH33-PDF1210-E027",
+        "GG14-CH33-PDF1210-E028"
+      ]
+    },
+    {
+      "id": "metoprolol_succinate_er",
+      "name": "Metoprolol succinato de liberación prolongada",
+      "class": "Betabloqueador beta-1 selectivo",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "formulation": "SUCCINATE_EXTENDED_RELEASE_ONLY",
+      "indications": [
+        "Insuficiencia cardíaca con fracción de eyección reducida (HFrEF)"
+      ],
+      "warnings": [
+        "No extrapolar dosis a tartrato o liberación inmediata",
+        "Metabolismo dependiente de CYP2D6",
+        "Hipotensión, retención de líquidos y mareos con titulación rápida"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "HFrEF",
+        "starting": "12,5 mg una vez al día",
+        "target": "200 mg una vez al día",
+        "population": "Adultos HFrEF; formulación succinato de liberación prolongada."
+      },
+      "evidence": [
+        "GG14-CH33-PDF1213-E029",
+        "GG14-CH33-PDF1213-E031",
+        "GG14-CH33-PDF1214-E032"
+      ]
+    },
+    {
+      "id": "carvedilol",
+      "name": "Carvedilol",
+      "class": "Betabloqueador no selectivo beta con bloqueo alfa-1",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Insuficiencia cardíaca con fracción de eyección reducida (HFrEF)"
+      ],
+      "warnings": [
+        "Hipotensión, retención de líquidos y mareos con titulación rápida",
+        "Vigilar enfermedad arterial periférica y fenómeno de Raynaud"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_SCOPED",
+        "indication": "HFrEF",
+        "starting": "3,125 mg dos veces al día",
+        "target": "25 mg dos veces al día",
+        "population": "Adultos HFrEF; requiere titulación individual."
+      },
+      "evidence": ["GG14-CH33-PDF1213-E030", "GG14-CH33-PDF1214-E032"]
+    },
+    {
+      "id": "amiodarone",
+      "name": "Amiodarona",
+      "class": "Antiarrítmico con acciones en múltiples canales iónicos",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Tratamiento de arritmias; indicación específica por confirmar"
+      ],
+      "warnings": [
+        "Fibrosis pulmonar crónica potencialmente letal",
+        "Riesgo relacionado con dosis acumulada y condiciones pulmonares",
+        "Puede elevar exposición a digoxina por inhibición P-gp",
+        "Puede aumentar efecto hemorrágico de warfarina por inhibición CYP2C9"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH34-PDF1270-E033",
+        "GG14-CH34-PDF1270-E034",
+        "GG14-CH34-PDF1272-E035",
+        "GG14-CH36-PDF1332-E039"
+      ]
+    },
+    {
+      "id": "warfarin",
+      "name": "Warfarina",
+      "class": "Anticoagulante antagonista de vitamina K",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Prevención/tratamiento de eventos tromboembólicos; indicación por precisar"
+      ],
+      "warnings": [
+        "Hemorragia",
+        "Efecto antitrombótico completo retardado 4–5 días",
+        "INR obligatorio para individualización",
+        "Variabilidad por CYP2C9 y VKORC1",
+        "Contraindicada en embarazo según fuente"
+      ],
+      "posology": {
+        "status": "SOURCE_REGIMEN_NOT_FOR_AUTOPRESCRIBING",
+        "requires": [
+          "Indicación",
+          "INR objetivo y actual",
+          "Edad",
+          "Riesgo hemorrágico",
+          "Función hepática",
+          "Interacciones",
+          "Embarazo"
+        ]
+      },
+      "evidence": [
+        "GG14-CH36-PDF1330-E036",
+        "GG14-CH36-PDF1331-E037",
+        "GG14-CH36-PDF1332-E038",
+        "GG14-CH36-PDF1332-E039",
+        "GG14-CH36-PDF1333-E040"
+      ]
+    },
+    {
+      "id": "clopidogrel",
+      "name": "Clopidogrel",
+      "class": "Antiagregante P2Y12; profármaco",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Prevención aterotrombótica; indicación/protocolo por confirmar"
+      ],
+      "warnings": [
+        "Hemorragia, sobre todo junto a aspirina o anticoagulantes",
+        "Inhibidores CYP2C19 pueden reducir activación y eficacia",
+        "AINE e ISRS pueden aumentar riesgo hemorrágico",
+        "Precaución con warfarina"
+      ],
+      "posology": {
+        "status": "NOT_EVALUATED"
+      },
+      "evidence": [
+        "GG14-CH36-PDF1341-E041",
+        "GG14-CH36-PDF1341-E042",
+        "GG14-CH36-PDF1341-E043"
+      ]
+    },
+    {
+      "id": "atorvastatin",
+      "name": "Atorvastatina",
+      "class": "Estatina; inhibidor competitivo de HMG-CoA reductasa",
+      "status": "EXTRACTED_REVIEW_REQUIRED",
+      "indications": [
+        "Dislipidemia; indicación y riesgo cardiovascular deben precisarse"
+      ],
+      "warnings": [
+        "Contraindicada en embarazo según fuente",
+        "Uso desaconsejado durante lactancia por datos limitados",
+        "Contraindicada en enfermedad hepática activa",
+        "Gemfibrozilo e inhibidores CYP3A4 pueden aumentar exposición y miopatía"
+      ],
+      "posology": {
+        "status": "SOURCE_INTENSITY_CLASSIFICATION",
+        "high_intensity": "40–80 mg/día",
+        "moderate_intensity": "10–20 mg/día",
+        "caveat": "Clasificación de intensidad LDL, no pauta individual ni validación local."
+      },
+      "evidence": [
+        "GG14-CH37-PDF1370-E044",
+        "GG14-CH37-PDF1371-E045",
+        "GG14-CH37-PDF1372-E046",
+        "GG14-CH37-PDF1372-E047",
+        "GG14-CH37-PDF1373-E048",
+        "GG14-APP2-PDF2977-E049",
+        "GG14-APP2-PDF2977-E050"
+      ]
+    }
+  ],
+  "interactions": [
+    {
+      "id": "INT-ACEI-MRA-HYPERKALEMIA",
+      "a": ["enalapril", "lisinopril"],
+      "b": ["spironolactone", "eplerenone"],
+      "mechanism": "Efecto combinado sobre potasio.",
+      "risk": "Hiperpotasemia.",
+      "scope": "Clase IECA + antagonista mineralocorticoide.",
+      "evidence": ["GG14-CH33-PDF1210-E028", "GG14-CH29-PDF1053-E015"]
+    },
+    {
+      "id": "INT-ACEI-POTASSIUM",
+      "a": ["enalapril", "lisinopril"],
+      "b": ["potassium_supplement"],
+      "mechanism": "Inhibición del sistema renina-angiotensina más aporte de potasio.",
+      "risk": "Hiperpotasemia.",
+      "scope": "Evidencia de clase.",
+      "evidence": ["GG14-CH33-PDF1210-E028"]
+    },
+    {
+      "id": "INT-ACEI-NSAID",
+      "a": ["enalapril", "lisinopril"],
+      "b": ["nsaid_class"],
+      "mechanism": "Interacción farmacodinámica y renal.",
+      "risk": "Menor eficacia antihipertensiva y aumento de riesgo de hiperpotasemia/alteración renal.",
+      "scope": "Evidencia de clase.",
+      "evidence": ["GG14-CH33-PDF1210-E028"]
+    },
+    {
+      "id": "INT-SPIRONOLACTONE-SALICYLATE",
+      "a": ["spironolactone"],
+      "b": ["salicylates"],
+      "mechanism": "Menor secreción tubular de canrenona.",
+      "risk": "Reducción de eficacia diurética.",
+      "scope": "Salicilatos como clase.",
+      "evidence": ["GG14-CH29-PDF1053-E018"]
+    },
+    {
+      "id": "INT-EPLERENONE-CYP3A4",
+      "a": ["eplerenone"],
+      "b": ["ketoconazole", "itraconazole", "strong_cyp3a4_inhibitor_class"],
+      "mechanism": "Inhibición CYP3A4.",
+      "risk": "Aumento de concentraciones de eplerenona.",
+      "scope": "Confirmar potencia y ficha específica.",
+      "evidence": ["GG14-CH29-PDF1053-E017"]
+    },
+    {
+      "id": "INT-AMIODARONE-DIGOXIN",
+      "a": ["amiodarone"],
+      "b": ["digoxin"],
+      "mechanism": "Inhibición P-glicoproteína y menor eliminación de digoxina.",
+      "risk": "Toxicidad digitálica.",
+      "scope": "Par específico.",
+      "evidence": ["GG14-CH34-PDF1272-E035"]
+    },
+    {
+      "id": "INT-WARFARIN-AMIODARONE",
+      "a": ["warfarin"],
+      "b": ["amiodarone"],
+      "mechanism": "Inhibición CYP2C9.",
+      "risk": "Mayor efecto anticoagulante y riesgo hemorrágico.",
+      "scope": "Par específico; magnitud no cuantificada.",
+      "evidence": ["GG14-CH36-PDF1332-E039"]
+    },
+    {
+      "id": "INT-CLOPIDOGREL-PPI",
+      "a": ["clopidogrel"],
+      "b": [
+        "omeprazole",
+        "lansoprazole",
+        "dexlansoprazole",
+        "pantoprazole",
+        "ppi_cyp2c19_inhibitor_class"
+      ],
+      "mechanism": "Inhibición CYP2C19 reduce conversión a metabolito activo.",
+      "risk": "Posible disminución de eficacia antiagregante.",
+      "scope": "Validar relevancia específica.",
+      "evidence": ["GG14-CH36-PDF1341-E041"]
+    },
+    {
+      "id": "INT-CLOPIDOGREL-BLEEDING",
+      "a": ["clopidogrel"],
+      "b": ["warfarin", "anticoagulant_class", "aspirin"],
+      "mechanism": "Efecto antihemostático aditivo.",
+      "risk": "Mayor riesgo hemorrágico.",
+      "scope": "No es prohibición absoluta universal.",
+      "evidence": ["GG14-CH36-PDF1341-E042"]
+    },
+    {
+      "id": "INT-CLOPIDOGREL-NSAID-SSRI",
+      "a": ["clopidogrel"],
+      "b": ["nsaid_class", "ssri_class"],
+      "mechanism": "Efecto hemostático concomitante.",
+      "risk": "Mayor riesgo hemorrágico.",
+      "scope": "Evidencia de clase.",
+      "evidence": ["GG14-CH36-PDF1341-E042"]
+    },
+    {
+      "id": "INT-ATORVASTATIN-GEMFIBROZIL",
+      "a": ["atorvastatin"],
+      "b": ["gemfibrozil"],
+      "mechanism": "Interferencia OATP1B1 y glucuronidación.",
+      "risk": "Mayor exposición y riesgo de miopatía.",
+      "scope": "Evidencia de clase para formas activas de estatinas.",
+      "evidence": ["GG14-CH37-PDF1372-E047"]
+    },
+    {
+      "id": "INT-ATORVASTATIN-ITRACONAZOLE",
+      "a": ["atorvastatin"],
+      "b": ["itraconazole", "strong_cyp3a4_inhibitor_class"],
+      "mechanism": "Inhibición CYP3A.",
+      "risk": "Mayor exposición y riesgo muscular.",
+      "scope": "Apéndice II muestra aumento AUC alto; selectivo.",
+      "evidence": ["GG14-CH37-PDF1372-E047", "GG14-APP2-PDF2977-E049"]
+    },
+    {
+      "id": "INT-ATORVASTATIN-RIFAMPICIN",
+      "a": ["atorvastatin"],
+      "b": ["rifampicin"],
+      "mechanism": "Interacción con OATP1B.",
+      "risk": "Cambio marcado de exposición; dirección/contexto dependen del momento de administración.",
+      "scope": "No simplificar como interacción unidireccional.",
+      "evidence": ["GG14-APP2-PDF2977-E050"]
+    },
+    {
+      "id": "INT-FUROSEMIDE-DIGOXIN",
+      "a": ["furosemide"],
+      "b": ["digoxin"],
+      "mechanism": "Hipopotasemia por diurético de asa facilita toxicidad arrítmica por glucósido cardíaco.",
+      "risk": "Mayor riesgo de arritmias digitálicas.",
+      "scope": "Interacción farmacodinámica mediada por electrolitos.",
+      "evidence": ["GG14-CH29-PDF1045-E005"]
+    }
+  ]
+}

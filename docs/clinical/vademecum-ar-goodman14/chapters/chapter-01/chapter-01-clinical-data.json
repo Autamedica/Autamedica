@@ -1,0 +1,207 @@
+{
+  "metadata": {
+    "schema_version": "1.0.0-lightweight-clinical",
+    "source_book": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14.ª edición",
+    "chapter_number": 1,
+    "chapter_title": "Descubrimiento de fármacos: de las plantas medicinales al diseño de fármacos asistido por computadora",
+    "physical_pdf_page_start": 2,
+    "physical_pdf_page_end": 36,
+    "physical_pdf_page_count": 35,
+    "printed_chapter_page_range": "1/35 - 35/35",
+    "extraction_mode": "LIGHTWEIGHT_CLINICAL_UTILITY",
+    "status": "EXTRACTED_REVIEW_REQUIRED",
+    "clinically_reviewed": 0,
+    "production_persisted": false,
+    "deployment_performed": false,
+    "generated_at": "2026-12-02"
+  },
+  "blocks": {
+    "A_evidence_and_regulatory_criteria": [
+      {
+        "id": "GG14-CH01-CLM-001",
+        "topic": "Fases clínicas I-IV y alcance real de la evidencia preaprobación",
+        "clinical_utility": "Los ensayos previos a la comercialización evalúan muestras limitadas (Fase I: 10-100 voluntarios para seguridad/tolerabilidad; Fase II: 50-500 pacientes para eficacia e intervalo de dosificación; Fase III: cientos a miles de pacientes para confirmar eficacia) con altas tasas de fracaso (éxito aproximado: 50% en Fase I, 30% en Fase II, 25-50% en Fase III). La Fase IV poscomercialización en miles de pacientes reales es la que aporta datos amplios sobre efectos adversos, apego terapéutico e interacciones farmacológicas.",
+        "guardia_takeaway": "Un fármaco recién aprobado tiene evidencia eficaz en cohortes seleccionadas, pero su perfil completo de interacciones y seguridad en población real aún está en construcción.",
+        "evidence_ids": ["GG14-CH01-EVD-001", "GG14-CH01-EVD-002"]
+      },
+      {
+        "id": "GG14-CH01-CLM-002",
+        "topic": "Límites de detección de reacciones adversas raras y farmacovigilancia",
+        "clinical_utility": "Ningún fármaco es totalmente seguro; los eventos adversos graves con baja incidencia (p. ej., 1 en varios miles de pacientes) suelen pasar inadvertidos en ensayos de Fase III. Su detección depende de estudios poscomercialización (cohortes, casos y testigos, metaanálisis) y de la notificación voluntaria de eventos adversos por clínicos y farmacéuticos (p. ej., MedWatch).",
+        "guardia_takeaway": "La ausencia de un evento adverso raro en el ensayo pivotal no descarta causalidad farmacológica en un paciente de guardia; reportar señales inesperadas es crítico.",
+        "evidence_ids": ["GG14-CH01-EVD-003", "GG14-CH01-EVD-004"]
+      },
+      {
+        "id": "GG14-CH01-CLM-003",
+        "topic": "Criterios de valoración sustitutos frente a desenlaces clínicos reales",
+        "clinical_utility": "Los ensayos clínicos frecuentemente utilizan biomarcadores sustitutos (colesterol LDL/HDL, densidad mineral ósea, HbA1c) para reducir tiempo y costo, pero mejorar un marcador sustituto no garantiza beneficio clínico. El torcetrapib elevó el colesterol HDL pero incrementó la mortalidad cardiovascular; la combinación ezetimiba más estatina mostró resultado neutro en grosor íntima-media carotídeo (ENHANCE) y requirió un seguimiento de 7 años en más de 18.000 pacientes (IMPROVE-IT) para confirmar reducción de infarto y ACV.",
+        "guardia_takeaway": "Priorizar fármacos respaldados por desenlaces clínicos duros (mortalidad, eventos mayores) frente a agentes aprobados solo por marcadores intermedios.",
+        "evidence_ids": ["GG14-CH01-EVD-005", "GG14-CH01-EVD-006"]
+      },
+      {
+        "id": "GG14-CH01-CLM-004",
+        "topic": "Relación riesgo-beneficio, prospecto oficial y prescripción off-label",
+        "clinical_utility": "La aprobación regulatoria exige demostrar eficacia y seguridad relativa según la gravedad de la patología tratada (a mayor gravedad, mayor riesgo aceptable). El prospecto aprobado define indicaciones, dosis, reacciones adversas y advertencias. Aunque el médico puede prescribir fuera de prospecto (off-label), los pagadores suelen restringir el reembolso salvo respaldo en compendios y el prescriptor asume mayor exposición medicolegal ante eventos adversos.",
+        "guardia_takeaway": "Documentar claramente el fundamento clínico cuando se indica un fármaco fuera de etiqueta y verificar advertencias especiales del prospecto.",
+        "evidence_ids": ["GG14-CH01-EVD-001", "GG14-CH01-EVD-005"]
+      },
+      {
+        "id": "GG14-CH01-CLM-005",
+        "topic": "Responsabilidad clínica y límites protectores del prospecto",
+        "clinical_utility": "La aprobación regulatoria de la etiqueta no elimina la responsabilidad clínica ni legal frente a riesgos graves prevenibles de administración. El caso Wyeth vs. Levine ilustra el daño severo por inyección intraarterial inadvertida de prometazina (gangrena y amputación de mano) cuando el prospecto recomendaba evitar la administración intravenosa en bolo sin prohibirla expresamente.",
+        "guardia_takeaway": "Verificar estrictamente vía de administración, dilución y riesgo de extravasación o inyección intraarterial en fármacos parenterales de riesgo.",
+        "evidence_ids": ["GG14-CH01-EVD-004"]
+      },
+      {
+        "id": "GG14-CH01-CLM-006",
+        "topic": "Equivalencia de genéricos vs. complejidad clínica de biosimilares",
+        "clinical_utility": "Un genérico de molécula pequeña contiene el mismo principio activo y debe alcanzar concentraciones sanguíneas equivalentes por la misma vía. En contraste, los biosimilares son proteínas producidas en organismos vivos donde modificaciones postraduccionales (p. ej., glucosilación) o conformacionales pueden alterar farmacocinética, farmacodinámica o inmunogenicidad; por ello requieren estudios analíticos, preclínicos y clínicos que demuestren ausencia de diferencias clínicamente significativas en seguridad, pureza y potencia.",
+        "guardia_takeaway": "No asumir intercambiabilidad automática idéntica entre biológicos y biosimilares sin revisar inmunogenicidad y regulación local vigente.",
+        "evidence_ids": ["GG14-CH01-EVD-007", "GG14-CH01-EVD-008"]
+      },
+      {
+        "id": "GG14-CH01-CLM-007",
+        "topic": "Fármacos primero en su clase (first-in-class) vs. fármacos de copia (follow-on)",
+        "clinical_utility": "Los fármacos de copia suelen dirigirse a objetivos ya validados. Algunos son modificaciones mínimas con escasa ventaja real y mayor costo (p. ej., esomeprazol como isómero único de omeprazol con eliminación más lenta), pero otros aportan beneficios clínicos tangibles como mejor eficacia, menos efectos adversos o dosificación una vez al día que mejora el apego terapéutico (p. ej., atorvastatina dentro de las estatinas).",
+        "guardia_takeaway": "Evaluar si un fármaco más nuevo aporta ventaja clínica concreta (tolerabilidad, posología, eficacia) o solo sobreprecio respecto al genérico equivalente.",
+        "evidence_ids": ["GG14-CH01-EVD-009", "GG14-CH01-EVD-010"]
+      }
+    ],
+    "B_therapeutic_modalities_clinical_impact": [
+      {
+        "id": "GG14-CH01-CLM-008",
+        "topic": "Moléculas pequeñas: afinidad, especificidad y modulación alostérica",
+        "clinical_utility": "Los fármacos tradicionales de moléculas pequeñas (<500 Da) suelen unirse a cavidades cóncavas de enzimas o receptores como inhibidores (p. ej., estatinas, β-lactámicos), agonistas (p. ej., salbutamol en receptores β-adrenérgicos) o moduladores alostéricos fuera del sitio activo (p. ej., efavirenz, nevirapina, moduladores de receptores GABAA). Requieren afinidad alta (orden nanomolar) y especificidad para lograr efecto terapéutico con dosis manejables y menor toxicidad.",
+        "guardia_takeaway": "La baja selectividad o dosis excesivas aumentan la ocupación de dianas no deseadas y el riesgo de efectos adversos.",
+        "evidence_ids": [
+          "GG14-CH01-EVD-011",
+          "GG14-CH01-EVD-012",
+          "GG14-CH01-EVD-013"
+        ]
+      },
+      {
+        "id": "GG14-CH01-CLM-009",
+        "topic": "Fármacos de unión covalente irreversible",
+        "clinical_utility": "Ciertos fármacos de moléculas pequeñas forman enlaces covalentes irreversibles con su diana (p. ej., sotorasib frente a la mutación KRAS G12C). Suelen requerir dosis más pequeñas y menos frecuentes porque no se disocian al disminuir la concentración plasmática libre, pero conllevan riesgo teórico de reactividad química inespecífica con otras proteínas si la selectividad de posicionamiento es insuficiente.",
+        "guardia_takeaway": "En inhibidores covalentes, la duración del efecto farmacológico puede exceder ampliamente la semivida plasmática del fármaco.",
+        "evidence_ids": ["GG14-CH01-EVD-013"]
+      },
+      {
+        "id": "GG14-CH01-CLM-010",
+        "topic": "Biofarmacéuticos de moléculas grandes: ventajas y restricciones prácticas",
+        "clinical_utility": "Incluyen anticuerpos monoclonales, proteínas recombinantes (hormonas, factores de crecimiento, citocinas), péptidos terapéuticos y ácidos nucleicos (oligonucleótidos no codificantes, siRNA, mRNA modificado). Pueden unirse a superficies proteicas planas inaccesibles para moléculas pequeñas, pero normalmente requieren administración parenteral, dianas accesibles desde el espacio extracelular y estrategias de ingeniería (humanización, pegilación, sistemas liposómicos) para reducir degradación rápida e inmunogenicidad.",
+        "guardia_takeaway": "Recordar la vía parenteral predominante, la acción sobre dianas extracelulares y el potencial de reacciones inmunomediadas en terapias biológicas.",
+        "evidence_ids": [
+          "GG14-CH01-EVD-012",
+          "GG14-CH01-EVD-014",
+          "GG14-CH01-EVD-015"
+        ]
+      },
+      {
+        "id": "GG14-CH01-CLM-011",
+        "topic": "Seguridad biológica: transición de fuentes animales/cadavéricas a recombinantes",
+        "clinical_utility": "El uso histórico de proteínas purificadas de animales o tejidos humanos acarreaba inmunogenicidad (anticuerpos contra insulinas porcinas o bovinas) y contaminación infecciosa letal (enfermedad de Creutzfeldt-Jakob por priones en hormona de crecimiento obtenida de hipófisis cadavéricas). La tecnología de DNA recombinante permitió proteínas humanas o humanizadas más puras y con menor riesgo inmunitario.",
+        "guardia_takeaway": "Contextualiza por qué las preparaciones recombinantes humanas o humanizadas son el estándar de seguridad frente a extractos biológicos antiguos.",
+        "evidence_ids": ["GG14-CH01-EVD-014", "GG14-CH01-EVD-015"]
+      },
+      {
+        "id": "GG14-CH01-CLM-012",
+        "topic": "Fármacos con dianas no proteicas o mecanismo de secuestro directo",
+        "clinical_utility": "No todos los fármacos actúan sobre receptores proteicos: el carboplatino se une covalentemente al DNA, los aminoglucósidos al RNA ribosómico bacteriano y los análogos de nucleósidos se incorporan al DNA viral. Además, sugammadex actúa como una molécula en forma de copa que secuestra directamente al rocuronio libre en sangre para revertir con rapidez el bloqueo neuromuscular.",
+        "guardia_takeaway": "Existen antídotos/reversores basados en quelación directa en plasma (sugammadex-rocuronio) independientes de receptores fisiológicos.",
+        "evidence_ids": ["GG14-CH01-EVD-009"]
+      }
+    ],
+    "C_safety_signals_and_translation_limits": [
+      {
+        "id": "GG14-CH01-CLM-013",
+        "topic": "Toxicidad basada en el mecanismo (on-target) y redundancia biológica",
+        "clinical_utility": "Aun cuando un fármaco alcanza exactamente su objetivo molecular, puede producir toxicidad inherente a la modulación de esa vía (toxicidad on-target o basada en el mecanismo) o fracasar por redundancia y compensación fisiológica del organismo (como la resistencia a la leptina en pacientes obesos pese a niveles circulantes elevados).",
+        "guardia_takeaway": "No toda toxicidad se debe a impurezas o falta de selectividad; muchas reacciones adversas son extensión directa del mecanismo terapéutico.",
+        "evidence_ids": ["GG14-CH01-EVD-016"]
+      },
+      {
+        "id": "GG14-CH01-CLM-014",
+        "topic": "Polifarmacología y riesgo de arritmias letales por inhibición del canal hERG",
+        "clinical_utility": "La unión de un fármaco a múltiples proteínas (polifarmacología) puede potenciar eficacia en vías redundantes (p. ej., inhibidores multicinasa o antagonistas sobre subtipos adrenérgicos), pero también ocasionar toxicidad grave fuera de diana (off-target). Un riesgo crítico es la inhibición del conducto cardíaco de K+ hERG (corriente IKr de repolarización), capaz de inducir arritmias potencialmente letales.",
+        "guardia_takeaway": "Vigilar prolongación de repolarización y riesgo arrítmico en fármacos con actividad fuera de diana sobre el canal hERG (profundizado en Cap. 34).",
+        "evidence_ids": ["GG14-CH01-EVD-009"]
+      },
+      {
+        "id": "GG14-CH01-CLM-015",
+        "topic": "Límites de la extrapolación preclínica en seguridad y farmacocinética",
+        "clinical_utility": "Aunque la afinidad por una diana puede diseñarse con precisión in vitro y computacionalmente, la seguridad y el comportamiento ADME (absorción, distribución, metabolismo y excreción) dependen de interacciones simultáneas con miles de biomoléculas en un organismo vivo, por lo que los modelos in vitro y animales no garantizan ausencia de toxicidad en humanos.",
+        "guardia_takeaway": "La evidencia preclínica nunca sustituye el monitoreo clínico real de toxicidad y respuesta en pacientes.",
+        "evidence_ids": ["GG14-CH01-EVD-013"]
+      },
+      {
+        "id": "GG14-CH01-CLM-016",
+        "topic": "Variabilidad interindividual y rol de biomarcadores en prescripción",
+        "clinical_utility": "La respuesta clínica, los parámetros ADME y la susceptibilidad a efectos adversos varían ampliamente entre pacientes debido a factores genéticos, fenotípicos y ambientales. Las pruebas genéticas, bioquímicas y biomarcadores permiten predecir eficacia o fracaso, anticipar toxicidad y orientar ajustes de dosis o selección de fármacos dirigidos (especialmente en oncología).",
+        "guardia_takeaway": "Ante falla terapéutica o toxicidad inesperada con dosis estándar, considerar variabilidad genética/ADME y comorbilidades subyacentes.",
+        "evidence_ids": ["GG14-CH01-EVD-017"]
+      }
+    ],
+    "D_structural_bridge_and_interactions": {
+      "deferred_clinical_rules_hooks": [
+        {
+          "hook_id": "GG14-CH01-HOOK-001",
+          "target_chapter": 2,
+          "target_title": "Farmacocinética: la dinámica de la absorción, distribución, metabolismo y eliminación de los fármacos",
+          "deferred_guardia_rules": [
+            "Ajuste de dosis de mantenimiento e intervalo según función renal/hepática",
+            "Cálculo y criterio de dosis de carga según volumen de distribución y vida media",
+            "Biodisponibilidad oral vs. parenteral y efecto de primer paso"
+          ],
+          "evidence_ids": ["GG14-CH01-EVD-013"]
+        },
+        {
+          "hook_id": "GG14-CH01-HOOK-002",
+          "target_chapter": 3,
+          "target_title": "Farmacodinámica: mecanismos moleculares de la acción farmacológica",
+          "deferred_guardia_rules": [
+            "Agonismo pleno/parcial, antagonismo competitivo/no competitivo y agonismo inverso",
+            "Índice terapéutico, margen de seguridad y curvas dosis-respuesta",
+            "Tolerancia, desensibilización y sinergismo farmacodinámico"
+          ],
+          "evidence_ids": ["GG14-CH01-EVD-012"]
+        },
+        {
+          "hook_id": "GG14-CH01-HOOK-003",
+          "target_chapter": "4-5",
+          "target_title": "Transportadores de membrana (Cap. 4) y Metabolismo de los fármacos (Cap. 5)",
+          "deferred_guardia_rules": [
+            "Motor estructurado de interacciones por enzimas hepáticas CYP/UGT (inhibición e inducción)",
+            "Interacciones mediadas por transportadores de membrana (P-gp, OATP, SLC/ABC)",
+            "Profármacos y metabolitos activos"
+          ],
+          "evidence_ids": ["GG14-CH01-EVD-013"]
+        },
+        {
+          "hook_id": "GG14-CH01-HOOK-004",
+          "target_chapter": "7-9",
+          "target_title": "Farmacogenética (Cap. 7), Seguridad poscomercialización (Cap. 8) y Toxicología clínica (Cap. 9)",
+          "deferred_guardia_rules": [
+            "Alertas farmacogenéticas de metabolizadores lentos/ultrarrápidos",
+            "Protocolos de farmacovigilancia y clasificación de reacciones adversas",
+            "Principios de manejo agudo de intoxicaciones y antídotos en guardia"
+          ],
+          "evidence_ids": ["GG14-CH01-EVD-001", "GG14-CH01-EVD-017"]
+        }
+      ],
+      "drug_interactions": [
+        {
+          "id": "GG14-CH01-INT-001",
+          "affected_drug": "rocuronio",
+          "precipitant_drug": "sugammadex",
+          "interaction_type": "chemical_antagonism_direct_chelation",
+          "mechanism": "Unión y fijación directa (encapsulación en forma de copa) del rocuronio libre en sangre por sugammadex.",
+          "direction": "decrease_free_concentration_and_reverse_effect",
+          "pharmacological_consequence": "Reducción rápida de la concentración plasmática de rocuronio libre y reversión inmediata de la parálisis neuromuscular.",
+          "clinical_context": "Uso terapéutico intencional en anestesiología/quirófano para revertir bloqueo neuromuscular no despolarizante al finalizar un procedimiento (referenciado también al Cap. 13).",
+          "evidence_ids": ["GG14-CH01-EVD-009"]
+        }
+      ]
+    }
+  }
+}

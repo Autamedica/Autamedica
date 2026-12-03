@@ -1,0 +1,37 @@
+{
+  "chapter_id": "APP-02",
+  "completed_at": "2026-12-02T16:14:21.155664+00:00",
+  "validation_notes": "Extracción completa verificada de Apéndice II (pp. 2977-2983, Ragueneau-Majlessi et al.): 46 interacciones farmacocinéticas de magnitud crítica (AUCR ≥5 o ≤0.20) consolidadas de los Cuadros AII-1 y AII-2 sin duplicados semánticos (Atorvastatina+Rifampicina y Gemfibrozilo+Repaglinida unificados), 3 familias clasificadoras PK validadas (inhibidores CYP3A4, inhibidores P-gp e inductores fuertes CYP), 2 reglas globales de umbral AUCR y stubs de cruce hacia capítulos primarios.",
+  "merge_stats": {
+    "families.json": {
+      "added": 7,
+      "updated": 2,
+      "total_in_table": 28
+    },
+    "active_ingredients.json": {
+      "added": 55,
+      "updated": 1,
+      "total_in_table": 107
+    },
+    "interactions.json": {
+      "added": 46,
+      "updated": 0,
+      "total_in_table": 120
+    },
+    "patient_context_rules.json": {
+      "added": 2,
+      "updated": 0,
+      "total_in_table": 44
+    },
+    "adverse_reactions.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 20
+    },
+    "therapeutic_alternatives.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 13
+    }
+  }
+}

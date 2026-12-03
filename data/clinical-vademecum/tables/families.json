@@ -1,0 +1,797 @@
+[
+  {
+    "id": "FAM-AHORRADORES-POTASIO",
+    "name_es": "Diuréticos ahorradores de potasio / antagonistas de aldosterona",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-29",
+    "source_pages": "Referencia cruzada en Cap. 30 (pp. 1110-1111); desarrollo completo en CH-29",
+    "category": "Diuréticos",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-29; referenciada en Cap. 30.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Cap. 30 (pp. 1110-1111)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1110-1111 (cruce hacia CH-29).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-CALCIO-NO-DHP",
+    "name_es": "Antagonistas de canales de calcio no dihidropiridínicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-31",
+    "source_pages": "pp. PDF 1136, 1142, 1143 (evidencias: GG14-CH31-PDF1136-E056, GG14-CH31-PDF1142-E060, GG14-CH31-PDF1143-E062)",
+    "category": "Cardiovascular - Calcioantagonistas benzotiazepínicos / fenilalquilaminas",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Bloqueo de canales de calcio tipo L con depresión nodal SA/AV y efecto inotrópico negativo diferenciado respecto de dihidropiridinas (GG14-CH31-PDF1136-E056).",
+    "class_guardia_alerts": [
+      "Evitar en disfunción ventricular, trastorno de conducción SA/AV o PAS < 90 mmHg (especialmente IV)",
+      "Restringidos en HFrEF; precaución estrecha o evitar combinación con betabloqueantes por bradicardia/bloqueo AV"
+    ],
+    "cross_reactivity_notes": "Sin reactividad cruzada alérgica inmune con dihidropiridinas; difieren en tropismo nodal y perfil inotrópico negativo.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31–32 (piloto Windows EXTRACTED_REVIEW_REQUIRED).",
+    "validation_status": "extracted_pending_review"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-VITAMINA-K",
+    "name_es": "Antagonistas de la vitamina K (cumarínicos)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1329-1333, 1348-1349",
+    "category": "Anticoagulantes orales cumarínicos",
+    "mechanism_of_action": "Inhiben la epóxido reductasa de vitamina K (VKORC1), impidiendo regenerar vitamina K reducida y bloqueando la γ-carboxilación hepática de factores II, VII, IX, X y proteínas anticoagulantes C y S.",
+    "class_guardia_alerts": [
+      "Índice terapéutico estrecho con vigilancia obligatoria de INR (meta usual 2–3; 2.5–3.5 en prótesis mecánicas mitrales/alto riesgo).",
+      "Inicio lento (4–5 días): requiere puente ≥5 días con heparina/HBPM/fondaparinux en trombosis aguda.",
+      "CONTRAINDICADOS en el embarazo (embriopatía, malformaciones SNC y hemorragia fetal).",
+      "NO iniciar en TIH aguda sin anticoagulación parenteral previa y recuperación plaquetaria por riesgo de necrosis cutánea/gangrena venosa."
+    ],
+    "cross_reactivity_notes": "No aplica.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1329-1333, 1348-1349.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIAGREGANTES-GPIIB-IIIA",
+    "name_es": "Antiagregantes antagonistas de glucoproteína IIb/IIIa (αIIbβ3)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1343-1345, 1352",
+    "category": "Antiagregantes parenterales PCI",
+    "mechanism_of_action": "Bloquean la vía común final de agregación plaquetaria impidiendo la unión de fibrinógeno y factor de von Willebrand al receptor αIIbβ3 activado.",
+    "class_guardia_alerts": [
+      "Riesgo hemorrágico mayor de hasta 10% durante intervención coronaria percutánea.",
+      "Trombocitopenia aguda (2% con abciximab <50,000/µL; 0.5-1% eptifibatida) y seudotrombocitopenia en tubo EDTA con abciximab."
+    ],
+    "cross_reactivity_notes": "Abciximab puede inducir anticuerpos humanos antiquiméricos en reexposiciones.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), Cuadro 36-4, pp. 1343-1345, 1352.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIAGREGANTES-P2Y12",
+    "name_es": "Antiagregantes plaquetarios inhibidores del receptor P2Y12",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1340-1342, 1351-1352",
+    "category": "Antiagregantes plaquetarios",
+    "mechanism_of_action": "Bloquean el receptor purinérgico plaquetario de ADP P2Y12 acoplado a Gi, evitando la inhibición de adenilato ciclasa y suprimiendo la activación/agregación plaquetaria.",
+    "class_guardia_alerts": [
+      "Tienopiridinas (clopidogrel, prasugrel, ticlopidina) son profármacos de inhibición irreversible (duración vida plaquetaria); ticagrelor y cangrelor son inhibidores directos reversibles.",
+      "Aumento marcado de hemorragia al asociar con ASA, anticoagulantes, AINE o ISRS.",
+      "Interacción crítica cangrelor <-> clopidogrel/prasugrel (administración simultánea anula el efecto del tienopiridínico)."
+    ],
+    "cross_reactivity_notes": "No aplica.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1340-1342, 1351-1352.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIAGREGANTES-PAR1",
+    "name_es": "Antagonistas del receptor plaquetario de trombina PAR-1",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1343, 1352",
+    "category": "Antiagregantes plaquetarios",
+    "mechanism_of_action": "Antagonismo competitivo del receptor PAR-1 bloqueando la agregación plaquetaria inducida por trombina.",
+    "class_guardia_alerts": [
+      "CONTRAINDICADO en antecedentes de HIC, ACV o AIT.",
+      "Efecto antiplaquetario residual persiste hasta 4 semanas tras suspender (t1/2 3-4 días y unión prolongada)."
+    ],
+    "cross_reactivity_notes": "No aplica.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1343, 1352.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIAGREGANTES-PDE",
+    "name_es": "Antiagregantes inhibidores de fosfodiesterasa / captación de adenosina",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1340, 1351",
+    "category": "Antiagregantes / Vasodilatadores",
+    "mechanism_of_action": "Elevan AMPc intraplaquetario inhibiendo fosfodiesterasas y bloqueando recaptación celular de adenosina (estímulo de receptores A2).",
+    "class_guardia_alerts": [
+      "Uso en prevención secundaria de ACV combinado con dosis bajas de ASA."
+    ],
+    "cross_reactivity_notes": "No aplica.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1340, 1351.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTICONVULSIVOS-INDUCTORES",
+    "name_es": "Anticonvulsivos inductores enzimáticos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-20",
+    "source_pages": "Referencia cruzada en Apéndice II (pp. 2979-2980); desarrollo completo en CH-20",
+    "category": "Anticonvulsivos",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-20; referenciada como clase en Apéndice II.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Apéndice II (pp. 2979-2980)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2979-2980 (cruce hacia CH-20).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-ANTIDEPRESIVOS-ISRS-IRSN",
+    "name_es": "Antidepresivos ISRS / IRSN",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-18",
+    "source_pages": "Referencia cruzada en Apéndice II (pp. 2977-2979); desarrollo completo en CH-18",
+    "category": "Antidepresivos",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-18; referenciada como clase en Apéndice II.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Apéndice II (pp. 2977-2979)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2979 (cruce hacia CH-18).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-ANTIDOTOS-ANTICOAGULANTES",
+    "name_es": "Antídotos y agentes de reversión de anticoagulantes",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1327, 1333, 1336-1337, 1345-1347, 1350, 1352",
+    "category": "Reversión hemostática de urgencia",
+    "mechanism_of_action": "Neutralización electrostática de heparina (protamina), secuestro monoclonal/recombinante específico de DOAC (idarucizumab, andexanet α) o restauración hepática de factores Gla (vitamina K1).",
+    "class_guardia_alerts": [
+      "Protamina: reacciones catastróficas pulmonares/hipotensión en infusión rápida, alergia al pescado o exposición previa a insulina NPH.",
+      "Fitomenadiona IV rápida: riesgo anafilactoide (preferir VO salvo hemorragia grave donde se usa IV lento + CPP 4 factores).",
+      "Andexanet α revierte también heparina/HBPM: evitar en cirugía vascular/cardiaca que requiera heparina."
+    ],
+    "cross_reactivity_notes": "Protamina presenta sensibilidad cruzada con preparaciones que contienen protamina (insulina NPH/protamina-zinc) y alergia a pescado.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1327, 1333, 1336-1337, 1345-1347, 1350, 1352.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIFIBRINOLITICOS",
+    "name_es": "Inhibidores de la fibrinólisis (análogos de lisina)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1338, 1351",
+    "category": "Hemostáticos antifibrinolíticos",
+    "mechanism_of_action": "Análogos de lisina que compiten por los sitios de unión de lisina en el plasminógeno y la plasmina, bloqueando la degradación de fibrina.",
+    "class_guardia_alerts": [
+      "Riesgo de obstrucción ureteral por coágulos e insuficiencia renal en pacientes con hematuria.",
+      "Excreción urinaria: reducir dosis en insuficiencia renal (especialmente ácido tranexámico)."
+    ],
+    "cross_reactivity_notes": "No aplica.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1338, 1351.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIGOTOSOS-XO",
+    "name_es": "Inhibidores de la xantina oxidasa (XO)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-42",
+    "source_pages": "pp. 1577-1580, 1588",
+    "category": "Antihiperuricémicos / Antigotosos",
+    "mechanism_of_action": "Inhibición de la xantina oxidasa impidiendo la conversión de hipoxantina y xantina en ácido úrico.",
+    "class_guardia_alerts": [
+      "Pueden precipitar brotes agudos de gota al iniciar tratamiento (requieren profilaxis con colchicina o NSAID).",
+      "Interacción crítica/letal con azatioprina y mercaptopurina (inhiben su inactivación metabólica por XO)."
+    ],
+    "cross_reactivity_notes": "Alopurinol es análogo purínico (SJS/NET asociado a HLA-B*5801); febuxostat no es purínico pero conlleva alerta de muerte cardiovascular.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1577-1580, 1588.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIRRETROVIRALES-IP",
+    "name_es": "Inhibidores de proteasa del VIH",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-64",
+    "source_pages": "Referencia cruzada en Apéndice II (pp. 2977-2980); desarrollo completo en CH-64",
+    "category": "Antirretrovirales",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-64; referenciada como clase en Apéndice II.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Apéndice II (pp. 2977-2980)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2980 (cruce hacia CH-64).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-ARA2",
+    "name_es": "Antagonistas de los receptores AT1 de angiotensina II (ARA2 / ARB)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-30",
+    "source_pages": "pp. 1111-1115, 1117",
+    "category": "Inhibidores del sistema renina-angiotensina (Cardiovascular)",
+    "mechanism_of_action": "Antagonismo selectivo (>10,000× sobre AT2) del receptor AT1 de angiotensina II, bloqueando vasoconstricción, retención de Na+/aldosterona y remodelado cardiovascular/renal independientemente de vías alternativas (quimasa) y permitiendo estimulación compensatoria de AT2.",
+    "class_guardia_alerts": [
+      "CONTRAINDICADOS en el embarazo (teratogenicidad y fetopatía renal similar a IECA).",
+      "Hipotensión, oliguria, azoemia progresiva e IRA en estenosis de arteria renal o hipovolemia severa.",
+      "Hiperkalemia en ERC, diabetes o asociación con ahorradores de K+/suplementos/NSAID.",
+      "Evitar doble bloqueo RAS con IECA (ONTARGET) y CONTRAINDICADO con aliskireno en pacientes diabéticos."
+    ],
+    "cross_reactivity_notes": "Incidencia de tos y angioedema mucho menor que con IECA (no inhiben cininasa II/bradicinina); alternativa estándar en intolerancia por tos a IECA.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1111-1115, 1117.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ARNI",
+    "name_es": "Inhibidores de neprilisina y receptores AT1 de angiotensina (ARNi)",
+    "parent_family_id": "FAM-ARA2",
+    "source_chapter_id": "CH-30",
+    "source_pages": "pp. 1113-1114, 1117",
+    "category": "Insuficiencia cardiaca / Moduladores RAS-Péptidos natriuréticos",
+    "mechanism_of_action": "Co-cristal sacubitril-valsartán (1:1): sacubitril (vía LBQ657) inhibe neprilisina elevando péptidos natriuréticos (ANP, BNP, CNP), bradicinina y adrenomedulina, mientras valsartán bloquea receptores AT1.",
+    "class_guardia_alerts": [
+      "CONTRAINDICADO con antecedente de angioedema asociado a IECA o ARA2.",
+      "CONTRAINDICADO combinado con IECA (riesgo grave de angioedema), con otro ARA2 (duplicación) o con aliskireno en diabéticos.",
+      "Mayor incidencia de hipotensión sintomática frente a enalapril (PARADISE-MI / PARADIGM-HF) y potencial fetopático idéntico a valsartán."
+    ],
+    "cross_reactivity_notes": "Antecedente de angioedema con cualquier IECA o ARA2 contraindica absolutamente sacubitril-valsartán por inhibición sinérgica de la degradación de bradicinina por neprilisina.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1113-1114, 1117.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-AZOLES",
+    "name_es": "Antimicóticos azólicos sistémicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-61",
+    "source_pages": "Referencia cruzada en Apéndice II (pp. 2977-2979); desarrollo completo en CH-61",
+    "category": "Antimicóticos",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-61; referenciada como clase en Apéndice II.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Apéndice II (pp. 2977-2979)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2979 (cruce hacia CH-61).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-BETABLOQUEANTES",
+    "name_es": "Antagonistas de los receptores β-adrenérgicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-14",
+    "source_pages": "Referencia cruzada en Cap. 42 (p. 1567); desarrollo completo pendiente en CH-14",
+    "category": "Cardiovascular - Adrenérgicos",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-14; referenciada como clase interactuante desde Cap. 42.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Cap. 42 (p. 1567)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1567 (cruce hacia CH-14).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-BETALACTAMICOS",
+    "name_es": "Antibacterianos β-lactámicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-58",
+    "source_pages": "Referencia cruzada en Cap. 42 (p. 1581, 1582); desarrollo completo pendiente en CH-58",
+    "category": "Antimicrobianos - β-lactámicos",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-58; referenciada como clase interactuante desde Cap. 42.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Cap. 42 (p. 1581, 1582)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1581, 1582 (cruce hacia CH-58).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-CORTICOESTEROIDES",
+    "name_es": "Corticoesteroides sistémicos / Glucocorticoides",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-50",
+    "source_pages": "Referencia cruzada en Cap. 42 (p. 1552, 1556, 1576); desarrollo completo pendiente en CH-50",
+    "category": "Endocrino - Corticoides",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-50; referenciada como clase interactuante desde Cap. 42.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Cap. 42 (p. 1552, 1556, 1576)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1552, 1556, 1576 (cruce hacia CH-50).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-COXIB",
+    "name_es": "NSAID heterocíclicos diarílicos (inhibidores selectivos de la COX-2 / Coxibs)",
+    "parent_family_id": "FAM-NSAID",
+    "source_chapter_id": "CH-42",
+    "source_pages": "pp. 1549, 1553-1554, 1571-1573",
+    "category": "NSAID - Selectivos COX-2",
+    "mechanism_of_action": "Inhibición selectiva de COX-2 respetando COX-1 plaquetaria y gástrica a dosis terapéuticas; suprimen PGI2 endotelial sin inhibir TxA2 plaquetario.",
+    "class_guardia_alerts": [
+      "Aumento ~1.4x de IAM, ACV y muerte vascular: evitar en pacientes con enfermedad cardiovascular o cerebrovascular.",
+      "Contraindicados tras cirugía CABG.",
+      "Mantienen el riesgo de hipertensión, edema, insuficiencia cardiaca e insuficiencia renal de los demás NSAID.",
+      "Pierden la ventaja gastrointestinal frente a otros NSAID si se combinan con AAS."
+    ],
+    "cross_reactivity_notes": "Reacciones de hipersensibilidad a sulfonamidas aplican específicamente como alerta documentada para celecoxib ('Sulfonamida', p. 1587). En NERD/seudoalergia, evitar extrapolación automática sin evaluación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-4, pp. 1549, 1553-1554, 1571-1573, 1587.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-DIURETICOS-ASA-TIAZIDA",
+    "name_es": "Diuréticos de asa y tiazídicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-29",
+    "source_pages": "Referencia cruzada en Cap. 42 (p. 1554, 1556, 1567, 1579); desarrollo completo pendiente en CH-29",
+    "category": "Cardiorenal - Diuréticos",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-29; referenciada como clase interactuante desde Cap. 42.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Cap. 42 (p. 1554, 1556, 1567, 1579)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1554, 1556, 1567, 1579 (cruce hacia CH-29).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-DOAC-ANTI-IIA",
+    "name_es": "Anticoagulantes orales directos inhibidores de trombina (anti-IIa)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1333-1334, 1349",
+    "category": "Anticoagulantes orales directos (DOAC)",
+    "mechanism_of_action": "Inhibición directa, competitiva y reversible del sitio activo de la trombina (IIa) libre y unida al coágulo.",
+    "class_guardia_alerts": [
+      "Eliminación renal ~80%: ajuste obligado con CrCl 15–30 mL/min y CONTRAINDICADO si CrCl <15 mL/min.",
+      "CONTRAINDICADO en prótesis valvulares mecánicas y síndrome antifosfolipídico triple positivo.",
+      "Sustrato de glicoproteína P (P-gp): evitar inhibidores potentes (ej. itraconazol AUCR 6.9) e inductores (rifampicina).",
+      "Reversión específica con idarucizumab y eliminable por hemodiálisis."
+    ],
+    "cross_reactivity_notes": "No aplica.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1333-1334, 1349.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-DOAC-ANTI-XA",
+    "name_es": "Anticoagulantes orales directos inhibidores del factor Xa (anti-Xa)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1334-1336, 1349-1350",
+    "category": "Anticoagulantes orales directos (DOAC)",
+    "mechanism_of_action": "Inhibición directa, selectiva y reversible del factor Xa libre y unido al complejo protrombinasa, suprimiendo generación de trombina.",
+    "class_guardia_alerts": [
+      "Menor hemorragia intracraneal (≥50% menos) y sangrado letal frente a warfarina; rivaroxabán y edoxabán aumentan sangrado GI y exigen cautela en cáncer GI alto intacto.",
+      "Todos son sustratos de P-gp; rivaroxabán y apixabán también dependen de CYP3A4.",
+      "CONTRAINDICADOS en válvulas mecánicas y evitar en síndrome antifosfolipídico (warfarina superior).",
+      "NO dializables (alta unión proteica); reversión con andexanet α o CPP de 4 factores si no está disponible."
+    ],
+    "cross_reactivity_notes": "No aplica.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1334-1336, 1349-1350.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ESTATINAS",
+    "name_es": "Estatinas (inhibidores de HMG-CoA reductasa)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-37",
+    "source_pages": "Referencia cruzada en Apéndice II (pp. 2977-2978); desarrollo completo en CH-37",
+    "category": "Hipolipemiantes",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-37; referenciada como clase en Apéndice II.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Apéndice II (pp. 2977-2978)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2978 (cruce hacia CH-37).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-FIBRINOLITICOS",
+    "name_es": "Fármacos fibrinolíticos / trombolíticos (activadores del plasminógeno)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1337-1338, 1350-1351",
+    "category": "Trombolíticos",
+    "mechanism_of_action": "Convierten el plasminógeno en plasmina activa para lisar la fibrina intravascular del trombo, produciendo en dosis terapéuticas un estado lítico sistémico con consumo de fibrinógeno y factores V/VIII.",
+    "class_guardia_alerts": [
+      "Hemorragia mayor 2-4% e intracraneal ~1% cuando se asocian con heparina.",
+      "Verificar estrictamente las contraindicaciones absolutas y relativas del Cuadro 36-3 antes de trombólisis en IAM/ACV/TEP."
+    ],
+    "cross_reactivity_notes": "Estreptocinasa (proteína bacteriana) presenta riesgo inmunológico tras exposición previa (>5 días) o alergia previa.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), Cuadro 36-3, pp. 1337-1338, 1350-1351.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-HEPARINAS-PENTASACARIDOS",
+    "name_es": "Anticoagulantes parenterales activadores de antitrombina (HNF, HBPM y fondaparinux)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1322-1328, 1348",
+    "category": "Anticoagulantes parenterales",
+    "mechanism_of_action": "Se unen a la antitrombina mediante una secuencia pentasacárida 3-O-sulfatada induciendo cambio conformacional que acelera ≥100× la inhibición del factor Xa; solo cadenas ≥18 sacáridos (>5400 Da, HNF y parte de HBPM) actúan como plantilla puente para inhibir también trombina (IIa).",
+    "class_guardia_alerts": [
+      "Riesgo de sangrado mayor (1-5% en HNF IV para TEV; ligeramente menor con HBPM).",
+      "Trombocitopenia inducida por heparina (TIH/HIT) entre días 5-10 (<5% HNF, <1% HBPM, <0.1% fondaparinux): SUSPENDER DE INMEDIATO heparina/HBPM y sustituir por bivalirudina, argatrobán o rivaroxabán.",
+      "HBPM y fondaparinux dependen de excreción renal: contraindicados si CrCl <30 mL/min.",
+      "No cruzan la placenta: anticoagulantes de elección en el embarazo (suspender ~24 h antes del parto)."
+    ],
+    "cross_reactivity_notes": "En trombocitopenia inducida por heparina (TIH), las HBPM presentan frecuente reactividad cruzada con anticuerpos anti-heparina/PF4 y NO deben usarse; preferir bivalirudina, argatrobán o rivaroxabán (fondaparinux tiene reactividad mucho menor pero existen reportes raros postcomercialización).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), Cuadro 36-1, pp. 1322-1328, 1348.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-IECA",
+    "name_es": "Inhibidores de la enzima convertidora de angiotensina (IECA / ACEI)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-30",
+    "source_pages": "pp. 1104-1111, 1117",
+    "category": "Inhibidores del sistema renina-angiotensina (Cardiovascular)",
+    "mechanism_of_action": "Inhibición competitiva de la enzima convertidora de angiotensina (ACE / cininasa II), bloqueando la conversión de angiotensina I en angiotensina II, elevando niveles de bradicinina vasodilatadora y de Ang (1-7)/Ac-SDKP.",
+    "class_guardia_alerts": [
+      "CONTRAINDICADOS en el embarazo (fetopatía e hipoplasia/defectos renales fetales en 2°-3° trimestre; suspender al diagnosticar embarazo).",
+      "Angioedema (0.1–0.5%, riesgo 4.5× en afroamericanos, incluye forma visceral): efecto de clase; si aparece, CONTRAINDICA TODOS los IECA y contraindica ARNi por 36 h / uso simultáneo.",
+      "Lesión renal aguda en estenosis bilateral de arteria renal (o unilateral en riñón único), hipovolemia o depleción de Na+/diuréticos.",
+      "Hipotensión severa de primera dosis en pacientes con PRA alta (ICC, hiponatremia, uso previo de diuréticos).",
+      "Hiperkalemia (en ERC, diabetes, ahorradores de K+, suplementos K+ o NSAID) y tos seca persistente en 5–20% (por bradicinina/sustancia P).",
+      "NUNCA combinar con ARNi (sacubitril-valsartán), ni en diabéticos con aliskireno, ni en doble bloqueo estándar con ARA2 (ONTARGET)."
+    ],
+    "cross_reactivity_notes": "El angioedema por IECA es un EFECTO DE CLASE mediado por acumulación de bradicinina y contraindica TODOS los demás IECA. Sacubitril-valsartán está CONTRAINDICADO con antecedente de angioedema por IECA o ARA2. En pacientes que solo presentan tos por IECA, el cambio a ARA2 reduce marcadamente la tos (sin bradicinina); ante angioedema previo por IECA, Cap. 30 indica incidencia menor con ARA2 pero no descarta reactividad de forma absoluta (vigilancia clínica).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1104-1111, 1117.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INDUCTORES-FUERTES-CYP",
+    "name_es": "Inductores enzimáticos potentes (CYP3A / CYP2C19 / CYP2B6)",
+    "parent_family_id": null,
+    "source_chapter_id": "APP-02",
+    "source_pages": "pp. 2979-2980 (Cuadro AII-2)",
+    "category": "Clasificador farmacocinético (inductores enzimáticos)",
+    "mechanism_of_action": "Inducción transcripcional de citocromos (CYP3A, CYP2C19, CYP2B6) que disminuye ≥80% el AUC de sustratos sensibles (AUCR 0.003 a 0.16), provocando fracaso terapéutico agudo.",
+    "class_guardia_alerts": [
+      "Agentes en Apéndice II: rifampicina, carbamazepina, fenitoína y ritonavir (inducción CYP2C19 crónica).",
+      "Riesgo de falla terapéutica grave en antipsicóticos (quetiapina), corticosteroides (budesonida), anticoagulantes y antimicóticos."
+    ],
+    "cross_reactivity_notes": "No aplica (clasificación farmacocinética funcional).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2979-2980.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-CYP3A4",
+    "name_es": "Inhibidores fuertes de CYP3A4",
+    "parent_family_id": null,
+    "source_chapter_id": "APP-02",
+    "source_pages": "pp. 2977-2980 (Cuadros AII-1 y AII-2)",
+    "category": "Clasificador farmacocinético (agresores enzimáticos)",
+    "mechanism_of_action": "Inhibición reversible o dependiente de tiempo/mecanismo de CYP3A4 hepática e intestinal, causando aumentos de ≥5 veces en el AUC de sustratos sensibles (AUCR 5.2 a 78.0 en Cuadros AII-1/AII-2).",
+    "class_guardia_alerts": [
+      "Representantes fuertes en Apéndice II: ritonavir, itraconazol, ketoconazol, claritromicina, voriconazol, posaconazol, telitromicina, nelfinavir, telaprevir, ribociclib y jugo de toronja.",
+      "Riesgo de toxicidad severa o fatal al asociar con estatinas CYP3A (simvastatina/lovastatina/atorvastatina), colchicina, inmunosupresores (tacrolimús/sirolimús) o depresores/antiarrítmicos."
+    ],
+    "cross_reactivity_notes": "No aplica (clasificación farmacocinética funcional, no alergénica).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2980.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-DPP4",
+    "name_es": "Inhibidores de dipeptidil peptidasa IV (DPP-4)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-51",
+    "source_pages": "Referencia cruzada en Cap. 30 (p. 1111); desarrollo completo en CH-51",
+    "category": "Antidiabéticos incretínicos",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-51; referenciada en Cap. 30.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Cap. 30 (p. 1111)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), p. 1111 (cruce hacia CH-51).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-INHIBIDORES-PGP",
+    "name_es": "Inhibidores potentes de glicoproteína P (P-gp / ABCB1)",
+    "parent_family_id": null,
+    "source_chapter_id": "APP-02",
+    "source_pages": "pp. 2979-2980 (Cuadro AII-2)",
+    "category": "Clasificador farmacocinético (transportadores de eflujo)",
+    "mechanism_of_action": "Inhibición del transportador de eflujo P-gp (ABCB1) en enterocitos, túbulo renal y canalículo biliar, incrementando absorción intestinal y reduciendo eliminación (p. ej. itraconazol sobre dabigatrán AUCR 6.9).",
+    "class_guardia_alerts": [
+      "Evitar o reducir estrictamente dosis de sustratos estrechos de P-gp: dabigatrán, digoxina, colchicina, inhibidores directos de FXa."
+    ],
+    "cross_reactivity_notes": "No aplica (clasificación farmacocinética funcional).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2979-2980.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-RENINA",
+    "name_es": "Inhibidores directos de la renina (DRI)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-30",
+    "source_pages": "pp. 1115-1117",
+    "category": "Inhibidores del sistema renina-angiotensina",
+    "mechanism_of_action": "Inhibición directa competitiva del sitio catalítico de la renina (paso limitante), bloqueando la conversión de angiotensinógeno en angiotensina I.",
+    "class_guardia_alerts": [
+      "CONTRAINDICADO en embarazo, en combinación con IECA/ARA2 en pacientes con diabetes o nefropatía diabética, y evitar si CrCl <60 mL/min.",
+      "Reduce la absorción de furosemida en 50%; sustrato de P-gp."
+    ],
+    "cross_reactivity_notes": "Menor frecuencia de tos y angioedema que IECA (no altera bradicinina).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1115-1117.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-TROMBINA-PARENTERALES",
+    "name_es": "Inhibidores directos parenterales de la trombina",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1328-1329, 1348",
+    "category": "Anticoagulantes parenterales directos",
+    "mechanism_of_action": "Inhibición directa (independiente de antitrombina) de la trombina libre y unida a fibrina: hirudinas recombinantes/bivalirudina (bivalentes sobre sitio activo y exositio) y argatrobán (univalente sobre sitio catalítico).",
+    "class_guardia_alerts": [
+      "Alternativa anticoagulante esencial en trombocitopenia inducida por heparina (TIH).",
+      "Bivalirudina, desirudina y lepirudina requieren ajuste renal; argatrobán se elimina por vía hepatobiliar (seguro en falla renal, ajustar en hepatopatía y prolonga INR)."
+    ],
+    "cross_reactivity_notes": "No muestran reactividad cruzada con anticuerpos anti-heparina/PF4 en TIH.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1328-1329, 1348.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INMUNOSUPRESORES-CNI-MTOR",
+    "name_es": "Inmunosupresores (inhibidores de calcineurina y mTOR)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-39",
+    "source_pages": "Referencia cruzada en Apéndice II (p. 2978); desarrollo completo en CH-39",
+    "category": "Inmunosupresores",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-39; referenciada como clase en Apéndice II.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Apéndice II (p. 2978)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-39).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-ISRS",
+    "name_es": "Inhibidores selectivos de la recaptación de serotonina (ISRS)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-18",
+    "source_pages": "Referencia cruzada en Cap. 42 (p. 1556); desarrollo completo pendiente en CH-18",
+    "category": "SNC - Antidepresivos",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-18; referenciada como clase interactuante desde Cap. 42.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Cap. 42 (p. 1556)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1556 (cruce hacia CH-18).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-NITRATOS-ORGANICOS",
+    "name_es": "Nitratos orgánicos vasodilatadores",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-31",
+    "source_pages": "pp. PDF 1130, 1134, 1135 (evidencias: GG14-CH31-PDF1130-E082, GG14-CH31-PDF1134-E084, GG14-CH31-PDF1135-E085)",
+    "category": "Cardiovascular - Antianginosos donantes de óxido nítrico",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Vasodilatación mediada por óxido nítrico y aumento de GMPc en músculo liso vascular.",
+    "class_guardia_alerts": [
+      "Contraindicados con inhibidores de PDE5 por hipotensión extrema potencialmente fatal",
+      "Hipotensión postural, síncope y cefalea frecuente; verificar intervalo libre según formulación/producto"
+    ],
+    "cross_reactivity_notes": "Contraindicación farmacodinámica absoluta de clase con inhibidores PDE5.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31 (piloto Windows EXTRACTED_REVIEW_REQUIRED).",
+    "validation_status": "extracted_pending_review"
+  },
+  {
+    "id": "FAM-NSAID",
+    "name_es": "Antiinflamatorios no esteroideos (NSAID / AINEs)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-42",
+    "source_pages": "pp. 1538, 1547-1557",
+    "category": "Analgésicos, antipiréticos y antiinflamatorios",
+    "mechanism_of_action": "Inhibición reversible competitiva, no competitiva o mixta de las ciclooxigenasas COX-1 y COX-2 (excepto ácido acetilsalicílico que es inhibidor covalente irreversible). Bloquean la síntesis de prostaglandinas (PGE2, PGI2) y tromboxano A2 a partir de ácido araquidónico.",
+    "class_guardia_alerts": [
+      "Riesgo de sangrado/úlcera/perforación GI (1-2%/año uso habitual; frecuentemente asintomático).",
+      "Contraindicados en dolor perioperatorio de cirugía de revascularización coronaria (CABG).",
+      "Advertencia de riesgo CV (IAM, ACV) e insuficiencia cardiaca (riesgo casi doble).",
+      "Lesión renal aguda prerrenal/hiperkalemia en deshidratados, ancianos, ERC, ICC, cirrosis o uso con IECA/diuréticos.",
+      "Evitar en 3er trimestre de embarazo (>32 semanas) por cierre prematuro del conducto arterioso y oligohidramnios."
+    ],
+    "cross_reactivity_notes": "Hipersensibilidad seudoalérgica (NERD/EREA: asma, rinosinusitis, pólipos nasales; o urticaria/angioedema por desvío hacia 5-LOX) tiene alta sensibilidad cruzada y contraindica TODOS los NSAID inhibidores de COX-1. Reacciones IgE o por células T son más específicas de fármaco o grupo químico.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-1, pp. 1538, 1547-1556.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-NSAID-ACETICOS",
+    "name_es": "NSAID derivados del ácido acético",
+    "parent_family_id": "FAM-NSAID",
+    "source_chapter_id": "CH-42",
+    "source_pages": "pp. 1539-1541, 1565-1568",
+    "category": "NSAID - Ácidos acéticos",
+    "mechanism_of_action": "Inhibidores reversibles de COX-1 y COX-2 (con cierta selectividad COX-2 para diclofenaco y etodolaco).",
+    "class_guardia_alerts": [
+      "Diclofenaco conlleva riesgo CV similar a coxibs y hepatotoxicidad específica (monitorizar transaminasas).",
+      "Ketorolaco limitado a ≤5 días por alto riesgo GI/renal/hemorrágico; contraindicado con probenecid o en ERC grave.",
+      "Indometacina presenta alta tasa de efectos adversos (35-50%) y alto riesgo en ≥65 años."
+    ],
+    "cross_reactivity_notes": "Comparten reactividad cruzada seudoalérgica de clase NSAID COX-1.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539-1541, 1565-1568.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-NSAID-FENAMATOS",
+    "name_es": "NSAID fenamatos (ácidos antranílicos)",
+    "parent_family_id": "FAM-NSAID",
+    "source_chapter_id": "CH-42",
+    "source_pages": "pp. 1541, 1570, 1586",
+    "category": "NSAID - Fenamatos",
+    "mechanism_of_action": "Inhibidores reversibles no selectivos de COX-1 y COX-2 sin ventajas terapéuticas frente a otros NSAID.",
+    "class_guardia_alerts": [
+      "Diarrea frecuente (a veces grave con esteatorrea/inflamación intestinal), elevación de transaminasas (~5-15%) y rara anemia hemolítica autoinmunitaria.",
+      "No recomendados en niños (<14 años) ni embarazo; ácido mefenámico máximo 7 días."
+    ],
+    "cross_reactivity_notes": "Comparten reactividad cruzada seudoalérgica de clase NSAID COX-1.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-3, pp. 1541, 1570, 1586.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-NSAID-OXICAMS",
+    "name_es": "NSAID derivados del ácido enólico (oxicams)",
+    "parent_family_id": "FAM-NSAID",
+    "source_chapter_id": "CH-42",
+    "source_pages": "pp. 1570-1572, 1587",
+    "category": "NSAID - Oxicams",
+    "mechanism_of_action": "Inhibidores reversibles de COX de semivida prolongada (piroxicam no selectivo; meloxicam preferente/selectivo COX-2 a dosis bajas de 7.5 mg/día).",
+    "class_guardia_alerts": [
+      "Piroxicam tiene t1/2 ~50 h y alto riesgo de reacciones GI/cutáneas graves: desaconsejado para dolor/inflamación agudos de guardia.",
+      "Meloxicam pierde ventaja de selectividad GI al subir de 7.5 a 15 mg/día."
+    ],
+    "cross_reactivity_notes": "Comparten reactividad cruzada seudoalérgica de clase NSAID.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-4, pp. 1570-1572, 1587.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-NSAID-PROPIONICOS",
+    "name_es": "NSAID derivados del ácido propiónico",
+    "parent_family_id": "FAM-NSAID",
+    "source_chapter_id": "CH-42",
+    "source_pages": "pp. 1542-1543, 1568-1570",
+    "category": "NSAID - Ácidos propiónicos",
+    "mechanism_of_action": "Inhibidores reversibles no selectivos de COX-1 y COX-2 (naproxeno y flurbiprofeno actúan sobre la subunidad alostérica de COX-2).",
+    "class_guardia_alerts": [
+      "Ibuprofeno y naproxeno interfieren con el efecto antiplaquetario del ácido acetilsalicílico a dosis bajas.",
+      "Riesgo infrecuente de meningitis aséptica (ibuprofeno, naproxeno).",
+      "Oxaprozina tiene inicio lento y t1/2 41-55 h: no usar para dolor agudo ni fiebre."
+    ],
+    "cross_reactivity_notes": "Comparten reactividad cruzada seudoalérgica de clase NSAID COX-1.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-3, pp. 1542-1543, 1568-1570.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-PARAAMINOFENOL",
+    "name_es": "Derivados del paraaminofenol (Paracetamol)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-42",
+    "source_pages": "pp. 1539, 1548, 1563-1565",
+    "category": "Analgésicos y antipiréticos no antiinflamatorios",
+    "mechanism_of_action": "Inhibidor no selectivo, reversible y no competitivo de las COX al reducir el sitio peróxido de la enzima (actividad modulada por concentraciones de peróxido; débil efecto antiinflamatorio en tejido inflamado).",
+    "class_guardia_alerts": [
+      "No produce efecto plaquetario clínico ni gastropatía erosiva típica a dosis habituales (≤1000 mg/día); dosis de 3-4 g/día pueden asociarse a efectos GI e HTA.",
+      "Riesgo de necrosis hepática aguda letal por metabolito reactivo NAPQI en sobredosis (≥10-15 g en adultos o >150 mg/kg) o con depleción de GSH/inducción CYP.",
+      "Tope 4 g/día adultos; reducir a máximo 2 g/día en consumo crónico excesivo de alcohol (≥3 bebidas/día)."
+    ],
+    "cross_reactivity_notes": "Pacientes con hipersensibilidad a salicilatos rara vez muestran sensibilidad al paracetamol (p. 1565), aunque no se descarta alergia individual o tolerancia dependiente de dosis en casos graves.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539, 1548, 1563-1565.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-SALICILATOS",
+    "name_es": "Salicilatos",
+    "parent_family_id": "FAM-NSAID",
+    "source_chapter_id": "CH-42",
+    "source_pages": "pp. 1539, 1548-1549, 1555, 1557-1563",
+    "category": "NSAID - Salicilatos",
+    "mechanism_of_action": "El ácido acetilsalicílico acetila covalentemente Ser529 (COX-1) y Ser516 (COX-2) de modo irreversible; otros salicilatos (salicilato, diflunisal) inhiben la COX de manera reversible y más débil.",
+    "class_guardia_alerts": [
+      "Contraindicados en niños y <20 años con cuadro febril viral por riesgo de síndrome de Reye (excepción especializada: enfermedad de Kawasaki).",
+      "Evitar en 3er trimestre de embarazo y en hepatopatía crónica grave.",
+      "Bloquean el efecto uricosúrico del probenecid incluso a dosis bajas."
+    ],
+    "cross_reactivity_notes": "Hipersensibilidad seudoalérgica presenta reactividad cruzada con otros NSAID COX-1; incluso dosis <80 mg de AAS pueden desencadenarla. Los pacientes con hipersensibilidad a salicilatos rara vez muestran sensibilidad al paracetamol.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539, 1555-1565.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-SULFONILUREAS",
+    "name_es": "Hipoglucemiantes sulfonilureas",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-51",
+    "source_pages": "Referencia cruzada en Cap. 42 (p. 1556, 1563); desarrollo completo pendiente en CH-51",
+    "category": "Endocrino - Antidiabéticos",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-51; referenciada como clase interactuante desde Cap. 42.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Cap. 42 (p. 1556, 1563)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1556, 1563 (cruce hacia CH-51).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "FAM-URICASAS",
+    "name_es": "Uricasas recombinantes (urato oxidasa)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-42",
+    "source_pages": "pp. 1580, 1588",
+    "category": "Antihiperuricémicos enzimáticos",
+    "mechanism_of_action": "Catalizan la oxidación enzimática del ácido úrico a alantoína (metabolito soluble e inactivo).",
+    "class_guardia_alerts": [
+      "Riesgo de anafilaxia y reacciones infusionales; pérdida de eficacia por anticuerpos anti-fármaco.",
+      "Riesgo grave de hemólisis (y metahemoglobinemia con rasburicasa) en pacientes con deficiencia de G6PD."
+    ],
+    "cross_reactivity_notes": "Pegloticasa (porcina pegilada) y rasburicasa son proteínas biológicas recombinantes con alta inmunogenicidad.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1580, 1588.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-URICOSURICOS",
+    "name_es": "Fármacos uricosúricos (inhibidores URAT-1)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-42",
+    "source_pages": "pp. 1580-1584, 1588",
+    "category": "Antihiperuricémicos / Antigotosos",
+    "mechanism_of_action": "Inhibición competitiva de la reabsorción tubular renal de uratos mediada por URAT-1 (SLC22A12) en el túbulo proximal.",
+    "class_guardia_alerts": [
+      "No usar en brote agudo aislado ni en pacientes con nefrolitiasis o sobreproducción de ácido úrico; mantener hidratación abundante.",
+      "Su efecto uricosúrico es bloqueado por salicilatos.",
+      "Ineficaces o contraindicados en insuficiencia renal significativa (probenecid ClCr <50 mL/min; lesinurad ClCr <45 mL/min)."
+    ],
+    "cross_reactivity_notes": "No aplica como reactividad cruzada de clase única; benzbromarona conlleva hepatotoxicidad específica.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1580-1584, 1588.",
+    "validation_status": "validated"
+  }
+]

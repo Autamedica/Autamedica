@@ -1,0 +1,37 @@
+{
+  "chapter_id": "CH-30",
+  "completed_at": "2026-12-02T16:17:40.870784+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 30 (pp. 1082-1123, Sriram & Insel): 21 principios activos con monografía completa (11 IECA incluyendo enalaprilato IV, 8 ARA2 actualizando valsartán desde stub, sacubitril-valsartán ARNi y aliskiren DRI; actualizando FAM-IECA y FAM-ARA2 desde stubs a familias validadas), 27 interacciones cardiovasculares críticas (bloqueo dual ONTARGET, ARNi+IECA angioedema, aliskiren+furosemida/P-gp, alteplasa/sitagliptina/everolimús+IECA angioedema, espironolactona/KCl hiperkalemia, litio/digoxina), 10 reglas de contexto, 7 RAM y 6 alternativas terapéuticas justificadas.",
+  "merge_stats": {
+    "families.json": {
+      "added": 4,
+      "updated": 2,
+      "total_in_table": 44
+    },
+    "active_ingredients.json": {
+      "added": 26,
+      "updated": 1,
+      "total_in_table": 179
+    },
+    "interactions.json": {
+      "added": 27,
+      "updated": 0,
+      "total_in_table": 199
+    },
+    "patient_context_rules.json": {
+      "added": 10,
+      "updated": 0,
+      "total_in_table": 74
+    },
+    "adverse_reactions.json": {
+      "added": 7,
+      "updated": 0,
+      "total_in_table": 37
+    },
+    "therapeutic_alternatives.json": {
+      "added": 6,
+      "updated": 0,
+      "total_in_table": 31
+    }
+  }
+}

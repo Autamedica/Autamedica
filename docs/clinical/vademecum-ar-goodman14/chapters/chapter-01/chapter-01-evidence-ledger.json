@@ -1,0 +1,151 @@
+{
+  "metadata": {
+    "chapter_number": 1,
+    "source_pdf": "Goodman & Gilman Las Bases Farmacologicas de la Terapeutica 14a Edicion.pdf",
+    "physical_pdf_page_start": 2,
+    "physical_pdf_page_end": 36,
+    "status": "EXTRACTED_REVIEW_REQUIRED",
+    "clinically_reviewed": 0,
+    "production_persisted": false,
+    "deployment_performed": false,
+    "generated_at": "2026-12-02"
+  },
+  "evidence": [
+    {
+      "evidence_id": "GG14-CH01-EVD-001",
+      "chapter": 1,
+      "physical_pdf_page": 20,
+      "printed_chapter_page": "19/35",
+      "section": "Participación de la FDA / La realización de estudios clínicos",
+      "summary": "Enmiendas Harris-Kefauver (1962) exigen eficacia y seguridad relativa según relación riesgo-beneficio acorde a la gravedad de la enfermedad; fases I-III establecen seguridad/eficacia y fase IV reúne datos poscomercialización en poblaciones mayores."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-002",
+      "chapter": 1,
+      "physical_pdf_page": 21,
+      "printed_chapter_page": "20/35",
+      "section": "Cuadro 1-1: Características típicas de las fases de los estudios clínicos",
+      "summary": "Tamaños muestrales, objetivos y tasas de éxito por fase: Fase I (10-100, seguridad/tolerabilidad, 50%), Fase II (50-500, eficacia/dosis, 30%), Fase III (cientos a miles, confirmación eficacia, 25-50%) y Fase IV (varios miles, efectos adversos, apego e interacciones)."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-003",
+      "chapter": 1,
+      "physical_pdf_page": 23,
+      "printed_chapter_page": "22/35",
+      "section": "Determinación de seguridad y eficacia (vigilancia poscomercialización)",
+      "summary": "Ningún fármaco es seguro en su totalidad; reacciones adversas graves con frecuencia de 1 en varios miles no se detectan en Fase III y requieren estudios de Fase IV (cohortes, casos-testigos, metaanálisis) y notificación voluntaria (MedWatch)."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-004",
+      "chapter": 1,
+      "physical_pdf_page": 28,
+      "printed_chapter_page": "27/35",
+      "section": "Responsabilidad por los productos",
+      "summary": "Los efectos adversos de baja frecuencia solo emergen en Fase IV; precedente Wyeth vs. Levine por gangrena y pérdida de mano tras administración intraarterial inadvertida de prometazina pese a etiqueta aprobada por la FDA."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-005",
+      "chapter": 1,
+      "physical_pdf_page": 22,
+      "printed_chapter_page": "21/35",
+      "section": "Prospecto de envase / Determinación de seguridad y eficacia",
+      "summary": "El prospecto oficial define indicaciones, dosis, reacciones adversas y advertencias; el uso off-label es posible pero limita reembolso y expone al médico a demandas. Uso de criterios de valoración sustitutos (LDL, HDL, DMO, HbA1c) vs. desenlaces clínicos directos."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-006",
+      "chapter": 1,
+      "physical_pdf_page": 23,
+      "printed_chapter_page": "22/35",
+      "section": "Recuadro 1-2 y discusión sobre ezetimiba",
+      "summary": "Torcetrapib aumentó HDL pero incrementó la mortalidad cardiovascular; ezetimiba más estatina mostró resultado neutro en grosor carotídeo (ENHANCE) y solo en seguimiento de 7 años (>18.000 pacientes) demostró reducción de infarto y ACV."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-007",
+      "chapter": 1,
+      "physical_pdf_page": 26,
+      "printed_chapter_page": "25/35",
+      "section": "Propiedad intelectual y patentes",
+      "summary": "Un fármaco genérico debe ser terapéuticamente equivalente al original, contener cantidades iguales del mismo principio activo y alcanzar concentraciones sanguíneas iguales por la misma vía."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-008",
+      "chapter": 1,
+      "physical_pdf_page": 27,
+      "printed_chapter_page": "26/35",
+      "section": "Fármacos biosimilares",
+      "summary": "En proteínas derivadas de organismos vivos, modificaciones covalentes (glucosilación) o conformacionales pueden influir en PK, PD e inmunogenicidad; la biosimilitud exige demostrar ausencia de diferencias clínicamente significativas mediante estudios analíticos, animales y clínicos."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-009",
+      "chapter": 1,
+      "physical_pdf_page": 7,
+      "printed_chapter_page": "6/35",
+      "section": "Objetivo farmacológico / Más allá de los objetivos de proteína única",
+      "summary": "Diferencia entre fármacos primero en su clase y derivados; polifarmacología útil vs. toxicidad grave por inhibición del conducto cardíaco hERG (corriente IKr, arritmias letales); dianas no proteicas (carboplatino/DNA, aminoglucósidos/RNA) y secuestro directo de rocuronio por sugammadex."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-010",
+      "chapter": 1,
+      "physical_pdf_page": 29,
+      "printed_chapter_page": "28/35",
+      "section": "Fármacos de copia frente a la verdadera innovación / Recuadro 1-4",
+      "summary": "Los fármacos de copia pueden ser más caros sin beneficio proporcional (ej. esomeprazol vs. omeprazol), aunque algunos mejoran eficacia, tolerabilidad o apego mediante dosificación menos frecuente (ej. atorvastatina)."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-011",
+      "chapter": 1,
+      "physical_pdf_page": 5,
+      "printed_chapter_page": "4/35",
+      "section": "Identificación del objetivo farmacológico",
+      "summary": "Moléculas pequeñas (<500 Da) actúan principalmente como inhibidores (estatinas sobre HMG-CoA reductasa, β-lactámicos sobre enzimas de pared bacteriana, imatinib sobre Bcr-Abl) o agonistas (salbutamol sobre receptores β-adrenérgicos)."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-012",
+      "chapter": 1,
+      "physical_pdf_page": 8,
+      "printed_chapter_page": "7/35",
+      "section": "Unión de proteínas y fármacos: afinidad y regulación alostérica",
+      "summary": "Afinidad nanomolar (Kd ~ 10^-9 M) y especificidad reducen dosis y toxicidad; moléculas pequeñas requieren cavidades cóncavas mientras que proteínas terapéuticas pueden unirse a superficies proteicas planas; modulación alostérica y referencia al Cap. 3 (antagonistas/agonistas inversos)."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-013",
+      "chapter": 1,
+      "physical_pdf_page": 9,
+      "printed_chapter_page": "8/35",
+      "section": "Unión covalente / Enfoques experimentales (ADME y toxicidad)",
+      "summary": "Regulación alostérica selectiva (efavirenz, nevirapina, receptores GABAA); fármacos covalentes irreversibles (sotorasib/KRAS G12C) permiten menor dosis/frecuencia con riesgo de reactividad inespecífica; limitaciones de modelos in vitro/animales para predecir seguridad y ADME (remite a Cap. 4 y Cap. 5)."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-014",
+      "chapter": 1,
+      "physical_pdf_page": 18,
+      "printed_chapter_page": "17/35",
+      "section": "Diseño de moléculas grandes como fármacos: el aumento de los biofarmacéuticos",
+      "summary": "Modalidades biológicas (oligonucleótidos no codificantes, siRNA, mRNA, anticuerpos monoclonales, enzimas, hormonas peptídicas); riesgos históricos de proteínas animales/cadavéricas (anticuerpos contra insulinas bovina/porcina; enfermedad de Creutzfeldt-Jakob por hormona de crecimiento hipofisaria)."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-015",
+      "chapter": 1,
+      "physical_pdf_page": 19,
+      "printed_chapter_page": "18/35",
+      "section": "Biofarmacéuticos: proteínas recombinantes y anticuerpos monoclonales",
+      "summary": "Proteínas humanas o humanizadas recombinantes reducen reacciones inmunitarias; administración predominantemente parenteral sobre dianas extracelulares; optimización mediante humanización, pegilación y sistemas liposómicos para estabilidad y menor inmunogenicidad."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-016",
+      "chapter": 1,
+      "physical_pdf_page": 6,
+      "printed_chapter_page": "5/35",
+      "section": "Validación de objetivos / Recuadro 1-1: La lección de la leptina",
+      "summary": "Incluso alcanzando el objetivo previsto puede ocurrir fracaso clínico por redundancia/compensación biológica (resistencia a la leptina en obesidad) o toxicidad en el objetivo farmacológico (basada en mecanismo)."
+    },
+    {
+      "evidence_id": "GG14-CH01-EVD-017",
+      "chapter": 1,
+      "physical_pdf_page": 24,
+      "printed_chapter_page": "23/35",
+      "section": "Medicina personalizada (individualizada, de precisión)",
+      "summary": "Heterogeneidad poblacional en respuesta, ADME y susceptibilidad a efectos adversos por factores genéticos y ambientales; uso de biomarcadores y pruebas genéticas/bioquímicas para predecir respuesta, anticipar toxicidad y ajustar dosis (remite a Cap. 7 y Cap. 8)."
+    }
+  ]
+}

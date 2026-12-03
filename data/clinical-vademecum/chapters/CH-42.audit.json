@@ -1,0 +1,37 @@
+{
+  "chapter_id": "CH-42",
+  "completed_at": "2026-12-02T15:50:21.388163+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 42 (pp. 1537-1593): 33 principios activos con monografía completa (salicilatos, paracetamol, acéticos, fenamatos, propiónicos, oxicams, coxibs y antigotosos/uricosúricos/uricasas), 11 familias primarias (+10 stubs de cruce), 19 stubs de fármacos interactuantes diferidos a sus capítulos primarios, 74 interacciones PK/PD/mixtas con capa de guardia <5s, 42 reglas de contexto renal/hepático/pediátrico/embarazo/alergia/comorbilidad, 20 reacciones adversas relevantes y 13 alternativas terapéuticas justificadas con evidencia explícita sin inferencias no sustentadas.",
+  "merge_stats": {
+    "families.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 21
+    },
+    "active_ingredients.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 52
+    },
+    "interactions.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 74
+    },
+    "patient_context_rules.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 42
+    },
+    "adverse_reactions.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 20
+    },
+    "therapeutic_alternatives.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 13
+    }
+  }
+}

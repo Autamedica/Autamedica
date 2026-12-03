@@ -1,10 +1,25 @@
 package com.autamedica.android.presentation.doctors.prescriptions
 
+import com.autamedica.android.domain.model.ActiveBaselinePrescription
+import com.autamedica.android.domain.model.ActiveBaselinePrescriptionItem
+import com.autamedica.android.domain.model.ClinicalDrugSheet
+import com.autamedica.android.domain.model.ClinicalEvaluationScope
+import com.autamedica.android.domain.model.ClinicalEvidenceTrace
+import com.autamedica.android.domain.model.ClinicalInteractionStatus
+import com.autamedica.android.domain.model.ClinicalSheetStatus
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DoctorEligibility
+import com.autamedica.android.domain.model.EvaluateClinicalCandidateResponse
+import com.autamedica.android.domain.model.GuardiaDecisionTier
+import com.autamedica.android.domain.model.GuardiaInteractionAlert
+import com.autamedica.android.domain.model.PatientActiveTreatmentContext
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionItem
 import com.autamedica.android.domain.model.PrescriptionPatientItem
+import com.autamedica.android.domain.model.RegimenEvaluationRequest
+import com.autamedica.android.domain.model.RegimenEvaluationResult
+import com.autamedica.android.domain.model.VademecumCatalogItem
+import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.repository.PrescriptionRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -298,6 +313,189 @@ class DoctorPrescriptionsViewModelTest {
         assertThat(viewModel.uiState.value.createError).isNull()
         assertThat(viewModel.uiState.value.createdPrescription?.countryCode).isEqualTo("BR")
     }
+
+    @Test
+    fun fullTreatmentEvaluationCombinesActiveBaselineComedicationsAndBlocksContraindicationsUntilOverridden() = runTest {
+        fakeRepository.treatmentContextByPatient[samplePatients.first().patientId] = PatientActiveTreatmentContext(
+            patientId = samplePatients.first().patientId,
+            ageYears = 72,
+            allergies = listOf("Niega alergias"),
+            chronicConditions = listOf("Hipertensión arterial", "Insuficiencia renal crónica"),
+            anamnesisMedicationsText = "Furosemida 40 mg; Omeprazol 20 mg",
+            activePrescriptions = listOf(
+                ActiveBaselinePrescription(
+                    prescriptionId = "rx-other-doc-1",
+                    status = "signed",
+                    items = listOf(
+                        ActiveBaselinePrescriptionItem(
+                            medicationName = "Enalapril 10 mg",
+                            genericName = "Enalapril",
+                            dosage = "10 mg",
+                            vademecumDrugId = "DRG-ENALAPRIL",
+                        )
+                    ),
+                )
+            ),
+        )
+        fakeRepository.searchResults = listOf(
+            VademecumIngredientSuggestion(
+                id = "DRG-IBUPROFENO",
+                innEs = "Ibuprofeno",
+                innEn = "Ibuprofen",
+                dcbPt = "Ibuprofeno",
+                familyId = "FAM-NSAID-PROPIONICOS",
+                category = "AINE",
+            )
+        )
+        fakeRepository.evaluationResponder = { req ->
+            val hasIbuprofen = req.candidateDrugs.any { it.drugId == "DRG-IBUPROFENO" || it.rawName.contains("Ibuprofeno", true) }
+            val hasEnalaprilAndFurosemida = req.comedicationDrugs.any { it.rawName.contains("Enalapril", true) } &&
+                req.comedicationDrugs.any { it.rawName.contains("Furosemida", true) }
+            if (hasIbuprofen && hasEnalaprilAndFurosemida) {
+                RegimenEvaluationResult(
+                    overallDecision = GuardiaDecisionTier.MAJOR_ACTION_REQUIRED,
+                    requiresOverrideReason = true,
+                    resolvedCount = 4,
+                    interactions = listOf(
+                        GuardiaInteractionAlert(
+                            interactionId = "INT-CH42-003",
+                            scope = "candidate_vs_comedication",
+                            leftDrugId = "DRG-IBUPROFENO",
+                            leftInnEs = "Ibuprofeno",
+                            leftRole = "candidate",
+                            rightDrugId = "DRG-ENALAPRIL",
+                            rightInnEs = "Enalapril",
+                            rightRole = "comedication",
+                            interactionType = "pharmacodynamic",
+                            severityTier = "major_action_required",
+                            clinicalConsequence = "Triple Whammy: riesgo de lesión renal aguda",
+                            actionNow = "Evitar AINE y sustituir por alternativa segura",
+                        )
+                    ),
+                )
+            } else {
+                RegimenEvaluationResult(overallDecision = GuardiaDecisionTier.CLEAR, resolvedCount = 3)
+            }
+        }
+
+        viewModel.initCreatePrescription(samplePatients.first().patientId)
+        viewModel.onSelectPatient(samplePatients.first())
+        viewModel.onMedicationNameChanged(0, "Ibu")
+        val suggestion = viewModel.uiState.value.ingredientSuggestionsByIndex[0]!!.first()
+        viewModel.onSelectVademecumIngredient(0, suggestion)
+        viewModel.onDosageChanged(0, "400 mg")
+        viewModel.onFrequencyChanged(0, "Cada 8 horas")
+        viewModel.onDiagnosisChanged("Lumbalgia aguda", "M54.5")
+
+        val evalReq = fakeRepository.lastEvaluationRequest!!
+        assertThat(evalReq.candidateDrugs.map { it.drugId }).containsExactly("DRG-IBUPROFENO")
+        assertThat(evalReq.comedicationDrugs.map { it.rawName }).containsAtLeast("Enalapril", "Furosemida 40 mg")
+        assertThat(evalReq.patientContext.ageYears).isEqualTo(72)
+        assertThat(evalReq.patientContext.clinicalFlags).containsAtLeast("hypertension", "ckd")
+        assertThat(viewModel.uiState.value.regimenEvaluation?.overallDecision)
+            .isEqualTo(GuardiaDecisionTier.MAJOR_ACTION_REQUIRED)
+
+        // Attempt submit without override reason -> must block issuance
+        viewModel.onSubmitPrescription()
+        assertThat(viewModel.uiState.value.createdPrescription).isNull()
+        assertThat(viewModel.uiState.value.createErrorResId)
+            .isEqualTo(com.autamedica.android.R.string.doctor_rx_val_safety_override_required)
+
+        // Provide explicit clinical justification -> allowed & audited
+        viewModel.onSafetyOverrideReasonChanged("Control estricto de creatinina en 48h, ciclo corto 48h")
+        viewModel.onSubmitPrescription()
+        assertThat(viewModel.uiState.value.createdPrescription).isNotNull()
+        assertThat(viewModel.uiState.value.createdPrescription?.items?.first()?.vademecumDrugId)
+            .isEqualTo("DRG-IBUPROFENO")
+        assertThat(fakeRepository.loggedEvaluations).hasSize(1)
+        assertThat(fakeRepository.loggedEvaluations.first().second)
+            .isEqualTo("Control estricto de creatinina en 48h, ciclo corto 48h")
+    }
+
+    @Test
+    fun applyApprovedClinicalMedicationRequiresGateAndBumpsEvaluationGeneration() = runTest {
+        val pat = samplePatients.first()
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+        val genBefore = viewModel.uiState.value.evaluationGeneration
+
+        val approvedSheet = ClinicalDrugSheet(
+            populationScope = "ADULT",
+            evidenceTrace = ClinicalEvidenceTrace(
+                sourceId = "CH-29",
+                sourceVersion = "Goodman 14e",
+                reviewedAt = "2026-12-01T00:00:00Z",
+                scope = "ADULT",
+                validationStatus = "APPROVED_FOR_PUBLICATION",
+            ),
+        )
+        val item = VademecumCatalogItem(
+            medicationId = "DRG-ENALAPRIL",
+            displayName = "Enalapril",
+            activeIngredients = listOf("Enalapril"),
+            clinicalSheetStatus = ClinicalSheetStatus.AVAILABLE,
+            clinicalSheet = approvedSheet,
+        )
+        val validEval = EvaluateClinicalCandidateResponse(
+            evaluationStatus = ClinicalInteractionStatus.NO_KNOWN_INTERACTION_IN_SOURCE,
+            evaluatedPatientId = pat.patientId,
+            evaluatedCandidateMedicationId = "DRG-ENALAPRIL",
+            evaluationScope = ClinicalEvaluationScope.FULL_PATIENT_REGIMEN,
+            patientMedicationListReconciled = true,
+            sourceCoverageComplete = true,
+            evaluatedMedicationIds = listOf("DRG-ENALAPRIL"),
+            evidenceTrace = ClinicalEvidenceTrace(
+                sourceId = "guardia_vademecum",
+                sourceVersion = "goodman_14e",
+                reviewedAt = "2026-12-01T00:00:00Z",
+                scope = "FULL_PATIENT_REGIMEN",
+                validationStatus = "APPROVED_FOR_PUBLICATION",
+            ),
+        )
+
+        // Mismatched patient -> fail-closed
+        val rejectedWrongPatient = viewModel.onApplyApprovedClinicalMedication(
+            item = item,
+            sheetStatus = ClinicalSheetStatus.AVAILABLE,
+            clinicalSheet = approvedSheet,
+            isEvaluating = false,
+            evaluation = validEval,
+            evaluationMessage = null,
+            expectedPatientId = "other-patient",
+        )
+        assertThat(rejectedWrongPatient).isFalse()
+        assertThat(viewModel.uiState.value.items.first().medicationName).isEmpty()
+
+        // Pending publication sheet -> fail-closed
+        val rejectedPending = viewModel.onApplyApprovedClinicalMedication(
+            item = item,
+            sheetStatus = ClinicalSheetStatus.AVAILABLE,
+            clinicalSheet = approvedSheet.copy(
+                evidenceTrace = approvedSheet.evidenceTrace?.copy(validationStatus = "PENDING_CLINICAL_APPROVAL"),
+            ),
+            isEvaluating = false,
+            evaluation = validEval,
+            evaluationMessage = null,
+            expectedPatientId = pat.patientId,
+        )
+        assertThat(rejectedPending).isFalse()
+        assertThat(viewModel.uiState.value.items.first().medicationName).isEmpty()
+
+        // Valid published sheet + full regimen matching patient -> applied & bumps generation
+        val applied = viewModel.onApplyApprovedClinicalMedication(
+            item = item,
+            sheetStatus = ClinicalSheetStatus.AVAILABLE,
+            clinicalSheet = approvedSheet,
+            isEvaluating = false,
+            evaluation = validEval,
+            evaluationMessage = null,
+            expectedPatientId = pat.patientId,
+        )
+        assertThat(applied).isTrue()
+        assertThat(viewModel.uiState.value.items.first().medicationName).isEqualTo("Enalapril")
+        assertThat(viewModel.uiState.value.items.first().vademecumDrugId).isEqualTo("DRG-ENALAPRIL")
+        assertThat(viewModel.uiState.value.evaluationGeneration).isGreaterThan(genBefore)
+    }
 }
 
 private class FakeDoctorPrescriptionRepository(
@@ -308,6 +506,13 @@ private class FakeDoctorPrescriptionRepository(
     var lastCancelledId: String? = null
     var lastCancellationReason: String? = null
     var doctorEligibility = DoctorEligibility(isEligible = true, doctorLicense = "MN 12345", validationStatus = "valid")
+    val treatmentContextByPatient = mutableMapOf<String, PatientActiveTreatmentContext>()
+    var searchResults: List<VademecumIngredientSuggestion> = emptyList()
+    var lastEvaluationRequest: RegimenEvaluationRequest? = null
+    var evaluationResponder: (RegimenEvaluationRequest) -> RegimenEvaluationResult = {
+        RegimenEvaluationResult(overallDecision = GuardiaDecisionTier.CLEAR, resolvedCount = it.candidateDrugs.size)
+    }
+    val loggedEvaluations = mutableListOf<Pair<String, String?>>()
 
     override suspend fun getPatientPrescriptions(): Result<List<Prescription>> =
         Result.success(prescriptions)
@@ -384,4 +589,35 @@ private class FakeDoctorPrescriptionRepository(
 
     override suspend fun getDoctorEligibility(): Result<DoctorEligibility> =
         Result.success(doctorEligibility)
+
+    override suspend fun searchVademecumIngredients(
+        query: String,
+        limit: Int,
+    ): Result<List<VademecumIngredientSuggestion>> =
+        Result.success(searchResults.filter {
+            it.innEs.contains(query, ignoreCase = true) || it.innEn.contains(query, ignoreCase = true)
+        })
+
+    override suspend fun getPatientActiveTreatmentContext(
+        patientId: String,
+    ): Result<PatientActiveTreatmentContext> =
+        Result.success(treatmentContextByPatient[patientId] ?: PatientActiveTreatmentContext(patientId = patientId))
+
+    override suspend fun evaluateTreatmentGuardia(
+        request: RegimenEvaluationRequest,
+    ): Result<RegimenEvaluationResult> {
+        lastEvaluationRequest = request
+        return Result.success(evaluationResponder(request))
+    }
+
+    override suspend fun logVademecumRegimenEvaluation(
+        patientId: String,
+        request: RegimenEvaluationRequest,
+        evaluation: RegimenEvaluationResult,
+        overrideReason: String?,
+        prescriptionId: String?,
+    ): Result<String?> {
+        loggedEvaluations += patientId to overrideReason
+        return Result.success("eval-audit-1")
+    }
 }
