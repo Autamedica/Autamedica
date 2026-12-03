@@ -33,7 +33,7 @@ import javax.inject.Singleton
  * under DEBUG (NetworkModule's shared OkHttp logs BODY by default).
  */
 @Singleton
-class RenaperIdentityClient @Inject constructor(
+open class RenaperIdentityClient @Inject constructor(
     private val supabaseClient: SupabaseClient,
     sharedHttp: OkHttpClient,
     private val json: Json,
@@ -47,7 +47,7 @@ class RenaperIdentityClient @Inject constructor(
         followSslRedirects(false)
     }.build()
 
-    suspend fun lookup(dni: String, sex: RenaperSexId): Result<RenaperIdentity> = runCatching {
+    open suspend fun lookup(dni: String, sex: RenaperSexId): Result<RenaperIdentity> = runCatching {
         val origin = "https://paciente.autamedica.com"
         val parsed = URI(origin)
         require(
@@ -129,9 +129,12 @@ internal fun parseRenaperResponse(raw: String, json: Json = Json): RenaperIdenti
         identityStatus = data["identityStatus"]?.jsonPrimitive?.contentOrNull.orEmpty().take(32),
         firstName = maskIfUnpaid(field("firstName")),
         lastName = maskIfUnpaid(field("lastName")),
-        birthDate = maskIfUnpaid(field("birthDate")),
+        cuil = if (hasPaid) field("cuil").take(32) else RenaperPreviewPrivacy.maskCuil(field("cuil")),
+        birthDate = if (hasPaid) field("birthDate").take(32) else RenaperPreviewPrivacy.maskBirthDate(field("birthDate")),
         gender = field("gender"),
         coverageName = coverage?.get("name")?.jsonPrimitive?.contentOrNull?.take(180)?.let(::maskIfUnpaid),
+        coverageSource = coverage?.get("source")?.jsonPrimitive?.contentOrNull?.trim()?.take(64)?.takeIf { it.isNotBlank() },
+        coverageRnos = coverage?.get("rnos")?.jsonPrimitive?.contentOrNull?.trim()?.take(32)?.takeIf { it.isNotBlank() }?.let(::maskIfUnpaid),
         // Always redact address (including paid results): never display full official domicile.
         maskedAddress = RenaperPreviewPrivacy.maskAddress(field("address")),
         photoAvailable = data["photoAvailable"]?.jsonPrimitive?.booleanOrNull

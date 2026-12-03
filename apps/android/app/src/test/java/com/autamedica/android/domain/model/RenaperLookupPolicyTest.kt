@@ -51,4 +51,58 @@ class RenaperLookupPolicyTest {
             ),
         ).isFalse()
     }
+
+    @Test fun normalizeArgentineDniInputAcceptsPunctuationAndRejectsInvalidValues() {
+        assertThat(RenaperLookupPolicy.normalizeArgentineDniInput("35.123.456")).isEqualTo("35123456")
+        assertThat(RenaperLookupPolicy.normalizeArgentineDniInput(" 35-123-456 ")).isEqualTo("35123456")
+        assertThat(RenaperLookupPolicy.normalizeArgentineDniInput("12345")).isNull()
+        assertThat(RenaperLookupPolicy.normalizeArgentineDniInput("1234567890123")).isNull()
+        assertThat(RenaperLookupPolicy.normalizeArgentineDniInput("35A23456")).isNull()
+    }
+
+    @Test fun registeredSexAndDatabaseGenderMappingCoversLocalizedVariants() {
+        assertThat(RenaperLookupPolicy.registeredSex(PatientProfileSnapshot(gender = "femenino")))
+            .isEqualTo(RenaperSexId.FEMALE)
+        assertThat(RenaperLookupPolicy.registeredSex(PatientProfileSnapshot(gender = "feminino")))
+            .isEqualTo(RenaperSexId.FEMALE)
+        assertThat(RenaperLookupPolicy.registeredSex(PatientProfileSnapshot(gender = "M")))
+            .isEqualTo(RenaperSexId.MALE)
+        assertThat(RenaperLookupPolicy.registeredSex(PatientProfileSnapshot(gender = "outro")))
+            .isEqualTo(RenaperSexId.OTHER)
+        assertThat(RenaperLookupPolicy.registeredSex(PatientProfileSnapshot(gender = "unknown")))
+            .isNull()
+
+        assertThat(RenaperLookupPolicy.toDatabaseGender(RenaperSexId.FEMALE)).isEqualTo("female")
+        assertThat(RenaperLookupPolicy.toDatabaseGender(RenaperSexId.MALE)).isEqualTo("male")
+        assertThat(RenaperLookupPolicy.toDatabaseGender(RenaperSexId.OTHER)).isEqualTo("other")
+    }
+
+    @Test fun identityLockAppliesOnlyAfterVerifiedRenaperStatus() {
+        assertThat(RenaperLookupPolicy.isIdentityLocked(PatientProfileSnapshot(identityStatus = "verified_renaper")))
+            .isTrue()
+        assertThat(RenaperLookupPolicy.isIdentityLocked(PatientProfileSnapshot(identityStatus = "pending")))
+            .isFalse()
+        assertThat(RenaperLookupPolicy.isIdentityLocked(PatientProfileSnapshot(identityStatus = "mismatch")))
+            .isFalse()
+        assertThat(RenaperLookupPolicy.isIdentityLocked(PatientProfileSnapshot(identityStatus = null)))
+            .isFalse()
+    }
+
+    @Test fun blockReasonReportsSpecificPreconditions() {
+        assertThat(
+            RenaperLookupPolicy.blockReason(PatientProfileSnapshot(careCountry = "BR", dni = "12345678", gender = "female"), RenaperSexId.FEMALE),
+        ).isEqualTo(RenaperBlockReason.NOT_ARGENTINA)
+        assertThat(
+            RenaperLookupPolicy.blockReason(PatientProfileSnapshot(careCountry = "AR", dni = null, gender = "female"), RenaperSexId.FEMALE),
+        ).isEqualTo(RenaperBlockReason.MISSING_DNI)
+        assertThat(
+            RenaperLookupPolicy.blockReason(PatientProfileSnapshot(careCountry = "AR", dni = "12345678", gender = null), RenaperSexId.FEMALE),
+        ).isEqualTo(RenaperBlockReason.MISSING_REGISTERED_SEX)
+        assertThat(
+            RenaperLookupPolicy.blockReason(PatientProfileSnapshot(careCountry = "AR", dni = "12345678", gender = "male"), RenaperSexId.FEMALE),
+        ).isEqualTo(RenaperBlockReason.SEX_MISMATCH)
+        assertThat(
+            RenaperLookupPolicy.blockReason(PatientProfileSnapshot(careCountry = "AR", dni = "12345678", gender = "female"), RenaperSexId.FEMALE),
+        ).isNull()
+    }
 }

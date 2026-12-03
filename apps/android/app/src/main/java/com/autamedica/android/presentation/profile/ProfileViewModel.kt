@@ -1,8 +1,10 @@
 package com.autamedica.android.presentation.profile
 
 import android.webkit.CookieManager
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.autamedica.android.R
 import com.autamedica.android.data.repository.RenaperIdentityClient
 import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.RenaperIdentity
@@ -32,6 +34,12 @@ data class ProfileUiState(
     val renaperLoading: Boolean = false,
     val renaperResult: RenaperIdentity? = null,
     val renaperErrorStatus: Int? = null,
+    val isDniEditorOpen: Boolean = false,
+    val dniInput: String = "",
+    val genderInput: RenaperSexId? = null,
+    val isSavingDni: Boolean = false,
+    @StringRes val dniSaveErrorRes: Int? = null,
+    val dniSaveSuccess: Boolean = false,
     val isLoading: Boolean = true,
     val error: String? = null,
     val isSaving: Boolean = false,
@@ -153,6 +161,107 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    fun openDniEditor() {
+        val snapshot = _uiState.value.patientSnapshot
+        if (RenaperLookupPolicy.isIdentityLocked(snapshot)) return
+        _uiState.update {
+            it.copy(
+                isDniEditorOpen = true,
+                dniInput = snapshot?.dni.orEmpty(),
+                genderInput = RenaperLookupPolicy.registeredSex(snapshot),
+                dniSaveErrorRes = null,
+                dniSaveSuccess = false,
+            )
+        }
+    }
+
+    fun dismissDniEditor() {
+        _uiState.update {
+            it.copy(
+                isDniEditorOpen = false,
+                isSavingDni = false,
+                dniSaveErrorRes = null,
+            )
+        }
+    }
+
+    fun onDniInputChange(value: String) {
+        val filtered = value.filter { it.isDigit() || it in ".- " }.take(14)
+        _uiState.update {
+            it.copy(dniInput = filtered, dniSaveErrorRes = null, dniSaveSuccess = false)
+        }
+    }
+
+    fun onGenderInputChange(sex: RenaperSexId) {
+        _uiState.update {
+            it.copy(genderInput = sex, dniSaveErrorRes = null, dniSaveSuccess = false)
+        }
+    }
+
+    fun saveArgentineDni() {
+        val state = _uiState.value
+        if (state.isSavingDni) return
+        if (RenaperLookupPolicy.isIdentityLocked(state.patientSnapshot)) {
+            _uiState.update { it.copy(dniSaveErrorRes = R.string.renaper_dni_editor_error_locked) }
+            return
+        }
+
+        val normalizedDni = RenaperLookupPolicy.normalizeArgentineDniInput(state.dniInput)
+        if (normalizedDni == null) {
+            _uiState.update { it.copy(dniSaveErrorRes = R.string.renaper_dni_editor_error_invalid) }
+            return
+        }
+
+        val selectedSex = state.genderInput ?: RenaperLookupPolicy.registeredSex(state.patientSnapshot)
+        if (selectedSex == null) {
+            _uiState.update { it.copy(dniSaveErrorRes = R.string.renaper_dni_editor_sex_required) }
+            return
+        }
+
+        _uiState.update { it.copy(isSavingDni = true, dniSaveErrorRes = null, dniSaveSuccess = false) }
+        viewModelScope.launch {
+            profileRepository.updatePatientArgentineIdentity(
+                dni = normalizedDni,
+                gender = RenaperLookupPolicy.toDatabaseGender(selectedSex),
+            ).fold(
+                onSuccess = { updatedSnapshot ->
+                    _uiState.update {
+                        it.copy(
+                            patientSnapshot = updatedSnapshot,
+                            dniInput = updatedSnapshot.dni.orEmpty(),
+                            genderInput = RenaperLookupPolicy.registeredSex(updatedSnapshot),
+                            isSavingDni = false,
+                            isDniEditorOpen = false,
+                            dniSaveErrorRes = null,
+                            dniSaveSuccess = true,
+                            renaperErrorStatus = null,
+                            renaperResult = null,
+                        )
+                    }
+                },
+                onFailure = { failure ->
+                    val raw = failure.message.orEmpty().lowercase()
+                    val errorRes = when {
+                        raw.contains("23505") || raw.contains("patients_dni_key") || raw.contains("duplicate") || raw.contains("unique") ->
+                            R.string.renaper_dni_editor_error_duplicate
+                        raw.contains("verified_patient_identity_locked") || raw.contains("42501") ->
+                            R.string.renaper_dni_editor_error_locked
+                        raw.contains("invalid_argentine_dni") ->
+                            R.string.renaper_dni_editor_error_invalid
+                        else -> R.string.renaper_dni_editor_error_generic
+                    }
+                    _uiState.update {
+                        it.copy(
+                            isSavingDni = false,
+                            dniSaveErrorRes = errorRes,
+                            dniSaveSuccess = false,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
     /**
      * The DNI and jurisdiction are read from the authenticated patient profile.
      * A caller cannot replace the registered DNI with somebody else's number.
@@ -170,7 +279,12 @@ class ProfileViewModel @Inject constructor(
         }
 
         _uiState.update {
-            it.copy(renaperLoading = true, renaperErrorStatus = null, renaperResult = null)
+            it.copy(
+                renaperLoading = true,
+                renaperErrorStatus = null,
+                renaperResult = null,
+                dniSaveSuccess = false,
+            )
         }
         renaperLookupJob?.cancel()
         renaperLookupJob = viewModelScope.launch {

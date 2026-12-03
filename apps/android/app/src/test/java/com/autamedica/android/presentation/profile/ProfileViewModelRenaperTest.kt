@@ -1,0 +1,265 @@
+package com.autamedica.android.presentation.profile
+
+import com.autamedica.android.R
+import com.autamedica.android.data.repository.RenaperIdentityClient
+import com.autamedica.android.domain.model.PatientProfileSnapshot
+import com.autamedica.android.domain.model.RenaperIdentity
+import com.autamedica.android.domain.model.RenaperSexId
+import com.autamedica.android.domain.model.User
+import com.autamedica.android.domain.model.UserRole
+import com.autamedica.android.domain.repository.AuthRepository
+import com.autamedica.android.domain.repository.ProfileRepository
+import com.autamedica.android.domain.repository.UserRegistrationResult
+import com.autamedica.android.domain.repository.WalletBalanceDetails
+import com.autamedica.android.domain.repository.WalletRepository
+import com.google.common.truth.Truth.assertThat
+import io.github.jan.supabase.SupabaseClient
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+private class FakeRenaperIdentityClient(
+    var nextResult: Result<RenaperIdentity> = Result.failure(IllegalStateException("unused")),
+) : RenaperIdentityClient(
+    supabaseClient = mockk<SupabaseClient>(relaxed = true),
+    sharedHttp = OkHttpClient(),
+    json = Json { ignoreUnknownKeys = true },
+) {
+    val calls = mutableListOf<Pair<String, RenaperSexId>>()
+
+    override suspend fun lookup(dni: String, sex: RenaperSexId): Result<RenaperIdentity> {
+        calls += dni to sex
+        return nextResult
+    }
+}
+
+private class FakeRenaperProfileRepository(
+    var user: User,
+    var snapshot: PatientProfileSnapshot?,
+) : ProfileRepository {
+    var updateIdentityResult: Result<PatientProfileSnapshot>? = null
+    var lastUpdatedDni: String? = null
+    var lastUpdatedGender: String? = null
+    var updateIdentityCalls: Int = 0
+
+    override suspend fun getProfile(): Result<User> = Result.success(user)
+    override suspend fun getPatientProfileSnapshot(): Result<PatientProfileSnapshot?> = Result.success(snapshot)
+    override suspend fun updateProfile(firstName: String, lastName: String, phone: String?): Result<User> =
+        Result.success(user.copy(firstName = firstName, lastName = lastName, phone = phone))
+    override suspend fun persistLgpdConsent(userId: String, acceptedAt: String, version: String): Result<Unit> =
+        Result.success(Unit)
+
+    override suspend fun updatePatientArgentineIdentity(
+        dni: String,
+        gender: String?,
+    ): Result<PatientProfileSnapshot> {
+        updateIdentityCalls++
+        lastUpdatedDni = dni
+        lastUpdatedGender = gender
+        val custom = updateIdentityResult
+        if (custom != null) return custom
+        val updated = (snapshot ?: PatientProfileSnapshot(careCountry = "AR")).copy(
+            dni = dni,
+            gender = gender ?: snapshot?.gender,
+        )
+        snapshot = updated
+        return Result.success(updated)
+    }
+}
+
+private class FakeRenaperWalletRepository : WalletRepository {
+    override suspend fun getWalletBalance(): Result<Long> = Result.success(0L)
+    override suspend fun getWalletBalanceDetails(): Result<WalletBalanceDetails> =
+        Result.success(WalletBalanceDetails(availableCreditCents = 0L, currency = "ARS"))
+    override suspend fun createTopupPreference(amount: Double): Result<String> =
+        Result.success("https://mercadopago.com.ar/checkout")
+}
+
+private class FakeRenaperAuthRepository(private val user: User) : AuthRepository {
+    override fun observeSession(): Flow<User?> = flowOf(user)
+    override suspend fun login(email: String, password: String, selectedRole: UserRole?): Result<User> =
+        Result.success(user)
+    override suspend fun loginWithGoogle(idToken: String, selectedRole: UserRole?): Result<User> =
+        Result.success(user)
+    override suspend fun register(email: String, password: String, selectedRole: UserRole): Result<UserRegistrationResult> =
+        Result.success(UserRegistrationResult(user, false))
+    override suspend fun logout() = Unit
+    override suspend fun getCurrentUser(): User? = user
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ProfileViewModelRenaperTest {
+    private val testDispatcher = StandardTestDispatcher()
+
+    private val patientUser = User(
+        id = "patient-ar-1",
+        email = "paciente@example.com",
+        role = UserRole.PATIENT,
+        firstName = "Ana",
+        lastName = "Perez",
+    )
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun buildViewModel(
+        snapshot: PatientProfileSnapshot?,
+        renaperClient: FakeRenaperIdentityClient = FakeRenaperIdentityClient(),
+    ): Pair<ProfileViewModel, FakeRenaperProfileRepository> {
+        val repo = FakeRenaperProfileRepository(user = patientUser, snapshot = snapshot)
+        val vm = ProfileViewModel(
+            profileRepository = repo,
+            walletRepository = FakeRenaperWalletRepository(),
+            authRepository = FakeRenaperAuthRepository(patientUser),
+            renaperIdentityClient = renaperClient,
+        )
+        return vm to repo
+    }
+
+    @Test
+    fun openDniEditorPrefillsUnlockedSnapshotAndBlocksWhenVerified() = runTest(testDispatcher) {
+        val (unlockedVm, _) = buildViewModel(
+            PatientProfileSnapshot(careCountry = "AR", dni = "35123456", gender = "female", identityStatus = "unverified"),
+        )
+        advanceUntilIdle()
+
+        unlockedVm.openDniEditor()
+        assertThat(unlockedVm.uiState.value.isDniEditorOpen).isTrue()
+        assertThat(unlockedVm.uiState.value.dniInput).isEqualTo("35123456")
+        assertThat(unlockedVm.uiState.value.genderInput).isEqualTo(RenaperSexId.FEMALE)
+
+        val (lockedVm, _) = buildViewModel(
+            PatientProfileSnapshot(careCountry = "AR", dni = "35123456", gender = "female", identityStatus = "verified_renaper"),
+        )
+        advanceUntilIdle()
+
+        lockedVm.openDniEditor()
+        assertThat(lockedVm.uiState.value.isDniEditorOpen).isFalse()
+    }
+
+    @Test
+    fun saveArgentineDniValidatesInputAndPersistsNormalizedIdentity() = runTest(testDispatcher) {
+        val (vm, repo) = buildViewModel(
+            PatientProfileSnapshot(careCountry = "AR", dni = null, gender = null, identityStatus = "unverified"),
+        )
+        advanceUntilIdle()
+
+        vm.openDniEditor()
+        vm.onDniInputChange("123")
+        vm.saveArgentineDni()
+        assertThat(vm.uiState.value.dniSaveErrorRes).isEqualTo(R.string.renaper_dni_editor_error_invalid)
+        assertThat(repo.updateIdentityCalls).isEqualTo(0)
+
+        vm.onDniInputChange("35.123.456abc")
+        assertThat(vm.uiState.value.dniInput).isEqualTo("35.123.456")
+        vm.saveArgentineDni()
+        assertThat(vm.uiState.value.dniSaveErrorRes).isEqualTo(R.string.renaper_dni_editor_sex_required)
+        assertThat(repo.updateIdentityCalls).isEqualTo(0)
+
+        vm.onGenderInputChange(RenaperSexId.FEMALE)
+        vm.saveArgentineDni()
+        advanceUntilIdle()
+
+        assertThat(repo.updateIdentityCalls).isEqualTo(1)
+        assertThat(repo.lastUpdatedDni).isEqualTo("35123456")
+        assertThat(repo.lastUpdatedGender).isEqualTo("female")
+        assertThat(vm.uiState.value.isDniEditorOpen).isFalse()
+        assertThat(vm.uiState.value.dniSaveSuccess).isTrue()
+        assertThat(vm.uiState.value.dniSaveErrorRes).isNull()
+        assertThat(vm.uiState.value.patientSnapshot?.dni).isEqualTo("35123456")
+        assertThat(vm.uiState.value.patientSnapshot?.gender).isEqualTo("female")
+    }
+
+    @Test
+    fun saveArgentineDniMapsDuplicateAndLockedErrorsFromDatabase() = runTest(testDispatcher) {
+        val (vm, repo) = buildViewModel(
+            PatientProfileSnapshot(careCountry = "AR", dni = null, gender = "male", identityStatus = "unverified"),
+        )
+        advanceUntilIdle()
+
+        vm.openDniEditor()
+        vm.onDniInputChange("35123456")
+        repo.updateIdentityResult = Result.failure(IllegalStateException("23505 duplicate key value violates unique constraint patients_dni_key"))
+        vm.saveArgentineDni()
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.dniSaveErrorRes).isEqualTo(R.string.renaper_dni_editor_error_duplicate)
+        assertThat(vm.uiState.value.isDniEditorOpen).isTrue()
+        assertThat(vm.uiState.value.dniSaveSuccess).isFalse()
+
+        repo.updateIdentityResult = Result.failure(IllegalStateException("verified_patient_identity_locked (42501)"))
+        vm.saveArgentineDni()
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.dniSaveErrorRes).isEqualTo(R.string.renaper_dni_editor_error_locked)
+    }
+
+    @Test
+    fun lookupRenaperClearsSavedNoticeAndRejectsSexMismatchBeforeNetwork() = runTest(testDispatcher) {
+        val expectedIdentity = RenaperIdentity(
+            checkedAt = "2026-12-03T00:00:00Z",
+            hasPaid = false,
+            identityStatus = "verified_renaper",
+            firstName = "A**",
+            lastName = "P****",
+            cuil = "27-******-8",
+            birthDate = "****-**-**",
+            gender = "female",
+            coverageName = "O***",
+            coverageSource = "PUCO",
+            coverageRnos = "1*****",
+            maskedAddress = "Cal** ***, Ros****",
+            photoAvailable = true,
+        )
+        val renaperClient = FakeRenaperIdentityClient(Result.success(expectedIdentity))
+
+        val (vm, repo) = buildViewModel(
+            PatientProfileSnapshot(careCountry = "AR", dni = null, gender = null, identityStatus = "unverified"),
+            renaperClient = renaperClient,
+        )
+        advanceUntilIdle()
+
+        vm.openDniEditor()
+        vm.onDniInputChange("35.123.456")
+        vm.onGenderInputChange(RenaperSexId.FEMALE)
+        vm.saveArgentineDni()
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.dniSaveSuccess).isTrue()
+
+        // Mismatched sex is rejected locally without invoking RENAPER client.
+        vm.lookupRenaper(RenaperSexId.MALE)
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.renaperErrorStatus).isEqualTo(400)
+        assertThat(renaperClient.calls).isEmpty()
+
+        // Matching sex invokes RENAPER client, clears dniSaveSuccess, and refreshes snapshot.
+        repo.snapshot = repo.snapshot?.copy(identityStatus = "verified_renaper", pucoCoverageName = "OSDE 210")
+        vm.lookupRenaper(RenaperSexId.FEMALE)
+        advanceUntilIdle()
+
+        assertThat(renaperClient.calls).containsExactly("35123456" to RenaperSexId.FEMALE)
+        assertThat(vm.uiState.value.dniSaveSuccess).isFalse()
+        assertThat(vm.uiState.value.renaperErrorStatus).isNull()
+        assertThat(vm.uiState.value.renaperResult).isEqualTo(expectedIdentity)
+        assertThat(vm.uiState.value.patientSnapshot?.identityStatus).isEqualTo("verified_renaper")
+    }
+}
