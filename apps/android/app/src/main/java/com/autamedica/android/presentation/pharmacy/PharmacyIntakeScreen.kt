@@ -782,6 +782,7 @@ private fun PharmacyWaitingRoomView(
                             confirmed -> stringResource(R.string.pharmacy_payment_confirmed)
                             uiState.paymentStatus == "pending" -> stringResource(R.string.pharmacy_payment_pending)
                             canStartCheckout -> stringResource(R.string.jordan_payment_start_message)
+                            uiState.isExpiredWithoutConfirmedPayment -> stringResource(R.string.pharmacy_flow_notice_expired)
                             else -> stringResource(R.string.pharmacy_payment_waiting_doctor)
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -794,6 +795,13 @@ private fun PharmacyWaitingRoomView(
                                 CircularProgressIndicator(modifier = Modifier.size(18.dp),
                                     strokeWidth = 2.dp)
                             } else Text(consultationPrice?.let { stringResource(R.string.pharmacy_payment_button, it) } ?: stringResource(R.string.pharmacy_payment_button_default))
+                        }
+                    } else if (uiState.isExpiredWithoutConfirmedPayment) {
+                        Button(
+                            onClick = onStartNewConsultation,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.pharmacy_flow_new_consultation))
                         }
                     }
                     uiState.paymentError?.let { error ->
