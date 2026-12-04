@@ -80,6 +80,10 @@
                     android:scheme="https"
                     android:host="www.autamedica.com"
                     android:pathPrefix="/farmacia" />
+                <data
+                    android:scheme="https"
+                    android:host="paciente.autamedica.com"
+                    android:pathPrefix="/farmacia" />
             </intent-filter>
         </activity>
 
