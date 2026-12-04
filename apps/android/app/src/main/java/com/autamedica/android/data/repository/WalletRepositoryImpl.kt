@@ -1,21 +1,35 @@
 package com.autamedica.android.data.repository
 
+import com.autamedica.android.BuildConfig
 import com.autamedica.android.data.remote.invokeEdgeFunctionJson
-import com.autamedica.android.domain.repository.WalletRepository
 import com.autamedica.android.domain.repository.WalletBalanceDetails
+import com.autamedica.android.domain.repository.WalletRepository
 import com.autamedica.android.logging.SecureLog
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class WalletRepositoryImpl @Inject constructor(
     private val supabaseClient: SupabaseClient,
+    private val okHttpClient: OkHttpClient,
 ) : WalletRepository {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -26,7 +40,7 @@ class WalletRepositoryImpl @Inject constructor(
     override suspend fun getWalletBalanceDetails(): Result<WalletBalanceDetails> = runCatching {
         val text = supabaseClient.invokeEdgeFunctionJson("patients-wallet-balance")
         val dto = json.decodeFromString<WalletBalanceResponseDto>(text)
-        val currency = dto.currency?.uppercase()?.takeIf { it == "BRL" || it == "ARS" }
+        val currency = dto.currency?.uppercase(Locale.ROOT)?.takeIf { it == "BRL" || it == "ARS" }
         WalletBalanceDetails(
             availableCreditCents = dto.availableCreditCents ?: dto.balance?.availableCreditCents ?: 0L,
             currency = currency,
@@ -35,24 +49,131 @@ class WalletRepositoryImpl @Inject constructor(
         SecureLog.warn("[WalletRepository] Could not verify wallet denomination: ${e.message}")
     }
 
-    override suspend fun createTopupPreference(amount: Double): Result<String> = runCatching {
-        require(amount.isFinite() && amount > 0) { "Importe inválido" }
-        val verifiedCurrency = getWalletBalanceDetails().getOrThrow().currency
-            ?: error("No se pudo verificar la moneda de la billetera")
-        val payload = buildJsonObject {
-            put("amount", amount)
+    override suspend fun createTopupPreference(amount: Double): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(amount.isFinite() && amount > 0) { "Importe inválido" }
+            val verifiedCurrency = getWalletBalanceDetails().getOrThrow().currency
+                ?: error("No se pudo verificar la moneda de la billetera")
+            val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
+                ?: throw IllegalStateException(
+                    if (verifiedCurrency == "BRL") {
+                        "Sessão expirada. Entre novamente para adicionar saldo."
+                    } else {
+                        "Sesión expirada. Volvé a iniciar sesión para cargar saldo."
+                    },
+                )
+
+            val baseUrl = BuildConfig.WEB_API_URL.trimEnd('/')
+            val payload = buildJsonObject {
+                put("amount", amount)
+            }.toString()
+
+            val request = Request.Builder()
+                .url("$baseUrl/api/patients/wallet/topup")
+                .header("Authorization", "Bearer $accessToken")
+                .header("Origin", baseUrl)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+
+            okHttpClient.newCall(request).execute().use { response ->
+                val rawBody = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    throw parseWalletTopupApiError(rawBody = rawBody, currency = verifiedCurrency)
+                }
+                parseWalletTopupApiResponse(rawBody = rawBody, expectedCurrency = verifiedCurrency)
+            }
+        }.onFailure { e ->
+            SecureLog.warn("[WalletRepository] createTopupPreference failed: ${e.message}")
         }
-        val text = supabaseClient.invokeEdgeFunctionJson("patients-wallet-topup", payload)
-        val dto = json.decodeFromString<TopupResponseDto>(text)
-        require(dto.currency == verifiedCurrency) {
-            "La moneda del pago no coincide con la billetera ($verifiedCurrency)."
+    }
+}
+
+internal fun parseWalletTopupApiResponse(
+    rawBody: String,
+    expectedCurrency: String,
+): String {
+    val root = runCatching { Json.parseToJsonElement(rawBody).jsonObject }.getOrNull()
+        ?: throw IllegalStateException("Respuesta inválida del servidor de pagos")
+    val payload = root["data"]?.let { it as? JsonObject } ?: root
+    val responseCurrency = payload["currency"]?.jsonPrimitive?.contentOrNull
+        ?.trim()
+        ?.uppercase(Locale.ROOT)
+    require(responseCurrency == expectedCurrency) {
+        if (expectedCurrency == "BRL") {
+            "A moeda do pagamento não corresponde à sua carteira ($expectedCurrency)."
+        } else {
+            "La moneda del pago no coincide con la billetera ($expectedCurrency)."
         }
-        dto.checkoutUrl
-            ?: dto.checkoutUrlSnake
-            ?: dto.initPoint
-            ?: error("Missing checkoutUrl in response")
-    }.onFailure { e ->
-        SecureLog.warn("[WalletRepository] createTopupPreference failed: ${e.message}")
+    }
+    return payload["checkoutUrl"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+        ?: payload["checkout_url"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+        ?: payload["init_point"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+        ?: throw IllegalStateException(
+            if (expectedCurrency == "BRL") {
+                "Não foi possível gerar o link de pagamento. Tente novamente."
+            } else {
+                "No se pudo generar el enlace de pago. Probá nuevamente."
+            },
+        )
+}
+
+internal fun parseWalletTopupApiError(
+    rawBody: String,
+    currency: String?,
+): Throwable {
+    val isBrl = currency.equals("BRL", ignoreCase = true)
+    val root = runCatching { Json.parseToJsonElement(rawBody).jsonObject }.getOrNull()
+    val errElement = root?.get("error")
+    val detailParts = buildList {
+        when (errElement) {
+            is JsonObject -> {
+                errElement["message"]?.jsonPrimitive?.contentOrNull?.let(::add)
+                errElement["code"]?.jsonPrimitive?.contentOrNull?.let(::add)
+            }
+            else -> errElement?.jsonPrimitive?.contentOrNull?.let(::add)
+        }
+        root?.get("message")?.jsonPrimitive?.contentOrNull?.let(::add)
+    }
+    val combined = detailParts.joinToString(" ").lowercase(Locale.ROOT)
+
+    return when {
+        combined.contains("invalid_amount") -> IllegalArgumentException(
+            if (isBrl) "Informe um valor válido maior que zero." else "Ingresá un monto válido mayor a cero.",
+        )
+        combined.contains("billing_currency_unresolved") || combined.contains("currency_conflict") ->
+            IllegalStateException(
+                if (isBrl) {
+                    "Complete seu CPF ou país de atendimento em Perfil antes de adicionar saldo."
+                } else {
+                    "Completá tu documento o país de atención en Perfil antes de cargar saldo."
+                },
+            )
+        combined.contains("patient_email_not_found") -> IllegalStateException(
+            if (isBrl) {
+                "Adicione um e-mail válido no seu perfil antes de continuar."
+            } else {
+                "Agregá un correo electrónico válido en tu perfil antes de continuar."
+            },
+        )
+        combined.contains("mercadopago") ||
+            combined.contains("broker") ||
+            combined.contains("payment_webhook_secret_missing") ||
+            combined.contains("payment_app_url_missing") -> IllegalStateException(
+            if (isBrl) {
+                "O serviço de recarga está temporariamente indisponível. Tente novamente em alguns minutos."
+            } else {
+                "El servicio de recarga no está disponible en este momento. Probá nuevamente en unos minutos."
+            },
+        )
+        else -> IllegalStateException(
+            if (isBrl) {
+                "Não foi possível iniciar a recarga da carteira. Tente novamente."
+            } else {
+                "No se pudo iniciar la recarga de la billetera. Probá nuevamente."
+            },
+        )
     }
 }
 
@@ -66,12 +187,4 @@ private data class WalletBalanceResponseDto(
 @Serializable
 private data class WalletBalanceInnerDto(
     @SerialName("available_credit_cents") val availableCreditCents: Long? = null,
-)
-
-@Serializable
-private data class TopupResponseDto(
-    val currency: String? = null,
-    @SerialName("checkoutUrl") val checkoutUrl: String? = null,
-    @SerialName("checkout_url") val checkoutUrlSnake: String? = null,
-    @SerialName("init_point") val initPoint: String? = null,
 )
