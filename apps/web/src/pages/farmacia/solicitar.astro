@@ -13,6 +13,7 @@ export const prerender = false;
 const pharmacyId = Astro.url.searchParams.get('pharmacyId');
 const { referralCode: requestedReferral, qrToken } = parsePharmacyQrAttribution(Astro.url.searchParams);
 const requestedCareCountry = Astro.url.searchParams.get('careCountry')?.toUpperCase();
+const recoverPaidReturn = Astro.url.searchParams.get('recover') === '1';
 const patientContext = await resolvePatientContext(Astro.request, Astro.locals).catch(() => null);
 // Commercial attribution and clinical jurisdiction are independent.
 // The patient's persisted jurisdiction wins; an explicit QR parameter is the
@@ -96,6 +97,7 @@ const description = isPortugueseUI ? 'Ponto de atendimento de telemedicina da Au
     pharmacyId={pharmacyId}
     pharmacyName={pharmacyName}
     initialCareCountry={initialCareCountry}
+    recoverPaidReturn={recoverPaidReturn}
     uiLocale={Astro.locals.locale}
     referralCode={referralCode}
     qrToken={qrToken}

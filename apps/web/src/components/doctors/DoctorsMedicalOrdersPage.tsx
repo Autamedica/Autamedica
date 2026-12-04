@@ -10,6 +10,7 @@ import {
   Loader2,
   Plus,
   Search,
+  ShieldAlert,
   User,
   XCircle,
 } from "lucide-react";
@@ -110,9 +111,43 @@ function getStatusBadge(status: MedicalOrderStatus, issuanceState?: string | nul
 export function DoctorsMedicalOrdersPage() {
   const { user } = useAuthenticatedUser();
   const { doctor } = useCurrentDoctor(user?.id);
-  const doctorCountry = (doctor as (NonNullable<typeof doctor> & { care_country?: string }) | null)
-    ?.care_country;
-  const dateLocale = doctorCountry === "BR" ? "pt-BR" : "es-AR";
+  const doctorMeta = doctor as (NonNullable<typeof doctor> & {
+    care_country?: string | null;
+    careCountry?: string | null;
+    verification_status?: string | null;
+    verificationStatus?: string | null;
+    is_verified?: boolean | null;
+    isVerified?: boolean | null;
+    profile?: {
+      sssValidationStatus?: string | null;
+      sss_validation_status?: string | null;
+    } | null;
+  }) | null;
+  const doctorCountry = String(doctorMeta?.care_country ?? doctorMeta?.careCountry ?? "")
+    .trim()
+    .toUpperCase();
+  const isBrazilDoctor = doctorCountry === "BR";
+  const verificationStatus = String(
+    doctorMeta?.verification_status ??
+      doctorMeta?.verificationStatus ??
+      doctorMeta?.profile?.sssValidationStatus ??
+      doctorMeta?.profile?.sss_validation_status ??
+      "",
+  )
+    .trim()
+    .toLowerCase();
+  const isDoctorPendingVerification =
+    doctorMeta != null &&
+    doctorMeta.is_verified !== true &&
+    doctorMeta.isVerified !== true &&
+    verificationStatus !== "verified" &&
+    verificationStatus !== "valid" &&
+    verificationStatus !== "exempt" &&
+    (verificationStatus === "pending" ||
+      verificationStatus === "pending_review" ||
+      doctorMeta.is_verified === false ||
+      doctorMeta.isVerified === false);
+  const dateLocale = isBrazilDoctor ? "pt-BR" : "es-AR";
   const { patients, loading: patientsLoading } = useRealPatients();
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [patientSearch, setPatientSearch] = useState("");
@@ -197,6 +232,27 @@ export function DoctorsMedicalOrdersPage() {
             Nueva solicitud
           </button>
         </div>
+
+        {isDoctorPendingVerification && (
+          <div
+            role="status"
+            className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+            <div>
+              <p className="font-semibold">
+                {isBrazilDoctor
+                  ? "Cadastro profissional pendente de verificação"
+                  : "Matrícula profesional pendiente de verificación"}
+              </p>
+              <p className="mt-0.5 text-xs text-amber-800">
+                {isBrazilDoctor
+                  ? "Você pode preparar rascunhos, mas a emissão oficial de pedidos médicos exige aprovação do CRM."
+                  : "Podés preparar borradores, pero la emisión oficial de órdenes médicas requiere aprobación de tu matrícula."}
+              </p>
+            </div>
+          </div>
+        )}
 
         <div className="mb-6 rounded-xl border border-neutral-200 bg-white p-4">
           <label className="mb-3 block text-xs font-semibold uppercase tracking-wider text-neutral-500">

@@ -63,7 +63,13 @@ fun DashboardScreen(
     onNavigateToReproductiveHealth: () -> Unit = {},
     onNavigateToCommunity: () -> Unit = {},
     onNavigateToHealthReserve: () -> Unit = {},
-    onOpenHealthReserveDetail: (tier: String, credits: Int, maxCap: Int) -> Unit = { _, _, _ -> },
+    onOpenHealthReserveDetail: (
+        tier: String,
+        credits: Int,
+        maxCap: Int,
+        careCountry: String?,
+        walletCurrency: String?,
+    ) -> Unit = { _, _, _, _, _ -> },
     onNavigateToContinuityStatus: () -> Unit = {},
     onNavigateToPharmacyIntake: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -108,6 +114,8 @@ fun DashboardScreen(
             uiState.subscriptionTier,
             uiState.benefitBalanceCredits,
             uiState.maxCapCredits,
+            uiState.patientSnapshot?.careCountry,
+            uiState.walletCurrency,
         )
         onNavigateToHealthReserve()
     }

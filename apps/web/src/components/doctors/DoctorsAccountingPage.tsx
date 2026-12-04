@@ -130,9 +130,17 @@ function MonthSelector({ year, month, onChange }: { year: number; month: number;
 type ActiveView = "dashboard" | "income" | "expenses" | "compare" | "setup";
 
 export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) {
-  const isPortuguese = _locale?.toLowerCase().startsWith('pt') ?? false;
   const { user } = useAuthenticatedUser();
-  useCurrentDoctor(user?.id);
+  const { doctor } = useCurrentDoctor(user?.id);
+  const doctorWithCountry = doctor as (NonNullable<typeof doctor> & {
+    care_country?: string | null;
+    careCountry?: string | null;
+  }) | null;
+  const doctorCareCountry = String(
+    doctorWithCountry?.care_country ?? doctorWithCountry?.careCountry ?? "",
+  ).trim().toUpperCase();
+  const isBrazilDoctor = doctorCareCountry === "BR";
+  const isPortuguese = (_locale?.toLowerCase().startsWith('pt') ?? false) || isBrazilDoctor;
 
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -572,27 +580,43 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
 
   // ── DASHBOARD VIEW ──
   return (
-    <DoctorsPortalFrame activeSection="accounting" title="Contabilidad" description="Gestión fiscal para médicos">
+    <DoctorsPortalFrame
+      activeSection="accounting"
+      title={isPortuguese ? "Contabilidade" : "Contabilidad"}
+      description={isBrazilDoctor ? "Honorários e repasses médicos" : "Gestión fiscal para médicos"}
+    >
       <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-am-surface-900">Contabilidad</h1>
+            <h1 className="text-2xl font-bold text-am-surface-900">
+              {isPortuguese ? "Contabilidade" : "Contabilidad"}
+            </h1>
             <p className="text-sm text-am-surface-500">
-              Gestión fiscal — {profile?.taxRegime === "responsable_inscripto" ? "Responsable Inscripto" : "Monotributo"}
-              {profile?.monotributoCategory && ` (Cat. ${profile.monotributoCategory})`}
+              {isBrazilDoctor ? (
+                isPortuguese
+                  ? "Honorários e repasses · Brasil"
+                  : "Honorarios y liquidaciones · Brasil"
+              ) : (
+                <>
+                  Gestión fiscal — {profile?.taxRegime === "responsable_inscripto" ? "Responsable Inscripto" : "Monotributo"}
+                  {profile?.monotributoCategory && ` (Cat. ${profile.monotributoCategory})`}
+                </>
+              )}
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <MonthSelector year={year} month={month} onChange={handlePeriodChange} />
-            <Button variant="ghost" size="sm" onClick={() => fetchDashboard(year, month)} icon={<RefreshCw className="h-4 w-4" />}>
-              Actualizar
-            </Button>
-          </div>
+          {!isBrazilDoctor && (
+            <div className="flex items-center gap-3">
+              <MonthSelector year={year} month={month} onChange={handlePeriodChange} />
+              <Button variant="ghost" size="sm" onClick={() => fetchDashboard(year, month)} icon={<RefreshCw className="h-4 w-4" />}>
+                Actualizar
+              </Button>
+            </div>
+          )}
         </div>
 
-        {/* Setup prompt if no profile */}
-        {!loading && !profile && (
+        {/* Setup prompt if no profile (Argentina AFIP fiscal profile only) */}
+        {!isBrazilDoctor && !loading && !profile && (
           <Card variant="outlined" padding="lg" className="border-amber-200 bg-amber-50 text-center">
             <AlertTriangle className="mx-auto mb-3 h-8 w-8 text-amber-500" />
             <h2 className="text-lg font-semibold text-am-surface-900">Perfil fiscal no configurado</h2>
@@ -605,7 +629,7 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
           </Card>
         )}
 
-        {loading && (
+        {!isBrazilDoctor && loading && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[1, 2, 3, 4].map((i) => (
               <Card key={i} variant="elevated" padding="md">
@@ -730,8 +754,8 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
           )}
         </section>
 
-        {/* Stats cards */}
-        {!loading && profile && (
+        {/* Stats cards (Argentina AFIP fiscal profile only) */}
+        {!isBrazilDoctor && !loading && profile && (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Card variant="elevated" padding="md">

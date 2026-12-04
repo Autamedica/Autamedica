@@ -24,6 +24,7 @@ interface PharmacyExpressConsultationProps {
   pharmacyName?: string
   initialDni?: string
   initialCareCountry?: 'AR' | 'BR' | null
+  recoverPaidReturn?: boolean
   uiLocale?: 'es' | 'pt'
   referralCode?: string | null
   qrToken?: string | null
@@ -89,6 +90,7 @@ export function PharmacyExpressConsultation({
   referralPartnerName = null,
   initialDni = '',
   initialCareCountry = null,
+  recoverPaidReturn = false,
   referralCode = null,
   qrToken = null,
   jordanPaymentsEnabled = false,
@@ -135,8 +137,22 @@ export function PharmacyExpressConsultation({
   const [availabilityLoading, setAvailabilityLoading] = useState(false)
   const [availabilityRefreshKey, setAvailabilityRefreshKey] = useState(0)
   const [documents, setDocuments] = useState<EncounterDocument[]>([])
+  const [sessionRestoreFinished, setSessionRestoreFinished] = useState(false)
   const recoveryInProgress = useRef(false)
   const lastRecoveryAttemptAt = useRef(0)
+  const autoRecoveryPromptHandled = useRef(false)
+
+  useEffect(() => {
+    if (!recoverPaidReturn || !sessionRestoreFinished || autoRecoveryPromptHandled.current) return
+    if (requestId !== null || step !== 'FORM') {
+      autoRecoveryPromptHandled.current = true
+      return
+    }
+    if (!formData.careCountry) return
+    autoRecoveryPromptHandled.current = true
+    setRecoveryError(null)
+    setRecoveryModalOpen(true)
+  }, [recoverPaidReturn, sessionRestoreFinished, step, requestId, formData.careCountry])
 
   useEffect(() => {
     let active = true
@@ -172,6 +188,8 @@ export function PharmacyExpressConsultation({
         setStep(restored.request.status === 'in_call' ? 'CALL' : restored.request.status === 'completed' ? 'ENDED' : 'WAITING')
       } catch {
         // Retain the device-scoped backup after transient network failures.
+      } finally {
+        if (active) setSessionRestoreFinished(true)
       }
     }
     void restore()

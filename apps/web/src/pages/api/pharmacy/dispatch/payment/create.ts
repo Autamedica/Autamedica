@@ -323,9 +323,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
           external_reference: 'pharm:' + dispatch.id,
           notification_url: appUrl + '/api/payments/mercadopago/webhook',
           back_urls: {
-            success: appUrl + '/farmacia/pago/retorno',
-            pending: appUrl + '/farmacia/pago/retorno',
-            failure: appUrl + '/farmacia/pago/retorno',
+            success: appUrl + '/farmacia/pago/retorno?careCountry=BR',
+            pending: appUrl + '/farmacia/pago/retorno?careCountry=BR',
+            failure: appUrl + '/farmacia/pago/retorno?careCountry=BR',
           },
           auto_return: 'approved',
           metadata: {
