@@ -197,9 +197,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
           external_reference: 'pharm:' + dispatchId,
           notification_url: 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook',
           back_urls: {
-            success: 'https://paciente.autamedica.com/farmacia/pago/retorno',
-            pending: 'https://paciente.autamedica.com/farmacia/pago/retorno',
-            failure: 'https://paciente.autamedica.com/farmacia/pago/retorno',
+            success: 'https://paciente.autamedica.com/farmacia/pago/retorno?careCountry=AR',
+            pending: 'https://paciente.autamedica.com/farmacia/pago/retorno?careCountry=AR',
+            failure: 'https://paciente.autamedica.com/farmacia/pago/retorno?careCountry=AR',
           },
           auto_return: 'approved',
           metadata: {
