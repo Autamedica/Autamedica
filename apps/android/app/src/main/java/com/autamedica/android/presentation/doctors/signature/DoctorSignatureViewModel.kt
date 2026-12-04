@@ -569,13 +569,7 @@ class DoctorSignatureViewModel @Inject constructor(
                 }
             }.onFailure { error ->
                 if (error is CancellationException) throw error
-                val errorRes = when (error.message) {
-                    "invalid_brazil_cpf" -> R.string.signature_error_invalid_cpf
-                    "brazil_cpf_mismatch" -> R.string.signature_error_cpf_mismatch
-                    "cfm_license_invalid" -> R.string.signature_error_invalid_license
-                    "invalid_argentine_dni" -> R.string.signature_error_invalid_dni
-                    else -> R.string.signature_error_verification_failed
-                }
+                val errorRes = mapSignatureVerificationErrorRes(error.message)
                 val errorMsg = if (errorRes == R.string.signature_error_verification_failed) {
                     UiErrorMapper.map(error, "No se pudo validar la matrícula").takeIf { it.isNotBlank() }
                 } else {
@@ -707,3 +701,12 @@ private data class VerifyDoctorLicenseDataDto(
     @SerialName("is_psychiatrist") val isPsychiatrist: Boolean? = null,
     @SerialName("checked_at") val checkedAt: String? = null,
 )
+
+internal fun mapSignatureVerificationErrorRes(code: String?): Int = when (code) {
+    "invalid_brazil_cpf" -> R.string.signature_error_invalid_cpf
+    "brazil_cpf_mismatch" -> R.string.signature_error_cpf_mismatch
+    "cfm_license_invalid" -> R.string.signature_error_invalid_license
+    "cfm_license_not_verified" -> R.string.signature_error_cfm_not_verified
+    "invalid_argentine_dni" -> R.string.signature_error_invalid_dni
+    else -> R.string.signature_error_verification_failed
+}

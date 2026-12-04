@@ -928,35 +928,20 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 val raw = resp.body?.string().orEmpty()
                 val root = runCatching { Json.parseToJsonElement(raw).jsonObject }.getOrNull()
                 if (!resp.isSuccessful) {
-                    val errObj = root?.get("error")
-                    val code = when (errObj) {
-                        is JsonObject -> errObj["code"]?.jsonPrimitive?.contentOrNull
-                            ?: errObj["message"]?.jsonPrimitive?.contentOrNull
-                        else -> errObj?.jsonPrimitive?.contentOrNull
-                            ?: root?.get("message")?.jsonPrimitive?.contentOrNull
-                    }.orEmpty()
-                    if (code.contains("eventual_patient_name_invalid") || code.contains("eventual_patient_name_required")) {
-                        throw IllegalArgumentException("NEED_MANUAL_NAME")
-                    }
-                    if (code.contains("eventual_patient_dni_invalid")) {
-                        throw IllegalArgumentException("El DNI debe tener 7 u 8 dígitos numéricos")
-                    }
-                    if (code.contains("eventual_patient_cpf_invalid")) {
-                        throw IllegalArgumentException("El CPF ingresado no es válido")
-                    }
-                    if (code.contains("eventual_patient_contact_invalid")) {
-                        throw IllegalArgumentException("Ingrese un número de WhatsApp (ej: +54911...) o correo válido")
-                    }
-                    throw IllegalStateException("No se pudo vincular por DNI ($code)")
+                    throw parseEventualPatientApiError(
+                        rawBody = raw,
+                        isBrazilDocument = cleanDoc.length == 11,
+                    )
                 }
                 val data = root?.get("data")?.jsonObject
                     ?: throw IllegalStateException("Respuesta inválida del servidor")
                 val patientId = data["patientId"]?.jsonPrimitive?.contentOrNull
                     ?: throw IllegalStateException("Falta patientId en la respuesta")
+                val docPrefix = if (cleanDoc.length == 11) "CPF" else "DNI"
                 val resolvedName = data["fullName"]?.jsonPrimitive?.contentOrNull
                     ?.takeIf { it.isNotBlank() }
                     ?: fullNameFallback?.trim()?.takeIf { it.isNotBlank() }
-                    ?: "Paciente DNI $cleanDoc"
+                    ?: "Paciente $docPrefix $cleanDoc"
                 PrescriptionPatientItem(
                     patientId = patientId,
                     fullName = resolvedName,
@@ -1797,4 +1782,58 @@ class PrescriptionRepositoryImpl @Inject constructor(
             RegexOption.IGNORE_CASE,
         )
     }
+}
+
+internal fun parseEventualPatientApiError(
+    rawBody: String,
+    isBrazilDocument: Boolean,
+): Throwable {
+    val root = runCatching { Json.parseToJsonElement(rawBody).jsonObject }.getOrNull()
+    val errObj = root?.get("error")
+    val detailParts = buildList {
+        when (errObj) {
+            is JsonObject -> {
+                errObj["message"]?.jsonPrimitive?.contentOrNull?.let(::add)
+                errObj["code"]?.jsonPrimitive?.contentOrNull?.let(::add)
+            }
+            else -> errObj?.jsonPrimitive?.contentOrNull?.let(::add)
+        }
+        root?.get("message")?.jsonPrimitive?.contentOrNull?.let(::add)
+    }
+    val combined = detailParts.joinToString(" ").lowercase(java.util.Locale.ROOT)
+
+    if (combined.contains("eventual_patient_name_invalid") || combined.contains("eventual_patient_name_required")) {
+        return IllegalArgumentException("NEED_MANUAL_NAME")
+    }
+    if (combined.contains("eventual_patient_cpf_invalid")) {
+        return IllegalArgumentException("O CPF informado não é válido")
+    }
+    if (combined.contains("eventual_patient_dni_invalid")) {
+        return IllegalArgumentException("El DNI debe tener 7 u 8 dígitos numéricos")
+    }
+    if (combined.contains("eventual_patient_contact_invalid")) {
+        return IllegalArgumentException(
+            if (isBrazilDocument) {
+                "Informe um número de WhatsApp ou e-mail válido"
+            } else {
+                "Ingrese un número de WhatsApp (ej: +54911...) o correo válido"
+            },
+        )
+    }
+    if (combined.contains("doctor_profile_required") || combined.contains("eventual_patient_doctor_country_invalid")) {
+        return IllegalStateException(
+            if (isBrazilDocument) {
+                "Complete seu perfil médico e país de atuação antes de vincular pacientes."
+            } else {
+                "Completá tu perfil médico y país de atención antes de vincular pacientes."
+            },
+        )
+    }
+    return IllegalStateException(
+        if (isBrazilDocument) {
+            "Não foi possível vincular o paciente pelo CPF. Confira os dados e tente novamente."
+        } else {
+            "No se pudo vincular el paciente por DNI. Verificá los datos e intentá nuevamente."
+        },
+    )
 }

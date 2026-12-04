@@ -32,6 +32,7 @@
     <string name="signature_status_unverified">CRM sem validação ativa</string>
     <string name="signature_error_invalid_dni">Informe um CPF válido (somente números)</string>
     <string name="signature_error_invalid_license">Informe um CRM válido com UF</string>
+    <string name="signature_error_cfm_not_verified">Seu CRM ainda está em verificação documental pela equipe clínica.</string>
     <string name="signature_error_verification_failed">Não foi possível validar o CRM no Conselho. Tente novamente.</string>
     <string name="signature_error_must_validate_before_saving">É necessário validar o CRM junto ao CFM antes de salvar a assinatura</string>
     <string name="signature_pad_label">Traço da Assinatura Manual:</string>

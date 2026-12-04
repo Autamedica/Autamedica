@@ -667,7 +667,7 @@ fun EventualPatientDniSelectorCard(
                             ),
                         )
 
-                        if (needsManualName) {
+                        if (isBrazil || needsManualName) {
                             OutlinedTextField(
                                 value = manualNameInput,
                                 onValueChange = { manualNameInput = it },
@@ -713,12 +713,16 @@ fun EventualPatientDniSelectorCard(
                                     dniInput,
                                     genderInput,
                                     contactInput,
-                                    manualNameInput.takeIf { it.isNotBlank() },
+                                    manualNameInput.trim().takeIf { it.isNotBlank() },
                                 )
                             },
-                            enabled = !isRegisteringDni &&
-                                dniInput.filter(Char::isDigit).length >= (if (isBrazil) 11 else 7) &&
-                                contactInput.isNotBlank(),
+                            enabled = canSubmitEventualPatientQuickForm(
+                                dniInput = dniInput,
+                                contactInput = contactInput,
+                                manualNameInput = manualNameInput,
+                                isBrazil = isBrazil,
+                                isRegisteringDni = isRegisteringDni,
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
@@ -1475,4 +1479,20 @@ fun ShareDocumentToPatientButton(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+internal fun canSubmitEventualPatientQuickForm(
+    dniInput: String,
+    contactInput: String,
+    manualNameInput: String,
+    isBrazil: Boolean,
+    isRegisteringDni: Boolean,
+): Boolean {
+    if (isRegisteringDni) return false
+    val digits = dniInput.filter(Char::isDigit)
+    val hasValidDocLength = if (isBrazil) digits.length == 11 else digits.length in 7..10
+    if (!hasValidDocLength) return false
+    if (contactInput.isBlank()) return false
+    if (isBrazil && manualNameInput.trim().length < 3) return false
+    return true
 }

@@ -32,6 +32,7 @@
     <string name="signature_status_unverified">Matrícula não verificada</string>
     <string name="signature_error_invalid_dni">Introduza um documento válido (7 a 9 dígitos)</string>
     <string name="signature_error_invalid_license">Introduza uma matrícula válida</string>
+    <string name="signature_error_cfm_not_verified">O seu CRM ainda aguarda verificação documental pela equipa clínica.</string>
     <string name="signature_error_verification_failed">Não foi possível verificar a matrícula. Tente novamente.</string>
     <string name="signature_error_must_validate_before_saving">Deve validar a matrícula antes de guardar</string>
     <string name="signature_pad_label">Assinatura:</string>

@@ -259,4 +259,14 @@ class DoctorSignatureViewModelTest {
         advanceUntilIdle()
         assertThat(viewModel.state.value.profileSaveErrorRes).isEqualTo(R.string.doctor_credentials_error_review_required)
     }
+
+    @Test
+    fun `maps cfm_license_not_verified to localized pending verification resource instead of raw code`() {
+        assertThat(mapSignatureVerificationErrorRes("cfm_license_not_verified"))
+            .isEqualTo(R.string.signature_error_cfm_not_verified)
+        assertThat(mapSignatureVerificationErrorRes("cfm_license_invalid"))
+            .isEqualTo(R.string.signature_error_invalid_license)
+        assertThat(mapSignatureVerificationErrorRes("unknown_error"))
+            .isEqualTo(R.string.signature_error_verification_failed)
+    }
 }
