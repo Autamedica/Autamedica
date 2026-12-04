@@ -18,9 +18,17 @@ const ARGENTINE_PROVINCES = [
   'Tierra del Fuego', 'Tucumán',
 ] as const
 
-const SPECIALTY_OPTIONS = Object.values(MEDICAL_SPECIALTIES).sort((a, b) =>
-  a.localeCompare(b, 'es'),
-)
+const SPECIALTY_OPTIONS = Array.from(
+  new Set([...Object.values(MEDICAL_SPECIALTIES), 'Clínica Médica']),
+).sort((a, b) => a.localeCompare(b, 'es'))
+
+export function buildDoctorSpecialtyOptions(currentSpecialty?: string | null): string[] {
+  const trimmed = currentSpecialty?.trim()
+  if (!trimmed || SPECIALTY_OPTIONS.includes(trimmed)) {
+    return SPECIALTY_OPTIONS
+  }
+  return [trimmed, ...SPECIALTY_OPTIONS]
+}
 
 const inputClass =
   'w-full px-3.5 py-2.5 border border-am-surface-300 rounded-xl bg-white text-am-surface-900 placeholder:text-am-surface-400 focus:ring-2 focus:ring-am-doctor-400 focus:border-am-doctor-400 transition-colors disabled:bg-am-surface-50 disabled:text-am-surface-400'
@@ -44,6 +52,98 @@ const URUGUAY_DEPARTMENTS = [
 
 type Country = 'argentina' | 'brasil' | 'uruguay' | 'other'
 type LicenseValidationStatus = 'pending' | 'valid' | 'pending_review' | 'rejected' | 'exempt'
+
+export interface DoctorJurisdictionInput {
+  care_country?: string | null
+  careCountry?: string | null
+  enrollment_jurisdiction?: string | null
+  enrollmentJurisdiction?: string | null
+  uf_brazil?: string | null
+  ufBrazil?: string | null
+  license_type?: string | null
+  licenseType?: string | null
+  license_number?: string | null
+  licenseNumber?: string | null
+}
+
+export interface ResolvedDoctorJurisdiction {
+  country: Country
+  province: string
+  ufBrazil: string
+  departmentUy: string
+  otherRegion: string
+}
+
+function extractBrazilUf(value: unknown): string {
+  const raw = String(value ?? '').trim().toUpperCase()
+  if (!raw) return ''
+  if ((BRAZIL_UFS as readonly string[]).includes(raw)) return raw
+  const crmMatch = raw.match(/\bCRM[-\s/]*([A-Z]{2})\b/)
+  if (crmMatch && (BRAZIL_UFS as readonly string[]).includes(crmMatch[1])) {
+    return crmMatch[1]
+  }
+  return ''
+}
+
+export function resolveDoctorProfileJurisdiction(
+  input: DoctorJurisdictionInput,
+): ResolvedDoctorJurisdiction {
+  const careCountry = String(input.care_country ?? input.careCountry ?? '').trim().toUpperCase()
+  const licenseType = String(input.license_type ?? input.licenseType ?? '').trim().toUpperCase()
+  const jur = String(input.enrollment_jurisdiction ?? input.enrollmentJurisdiction ?? '').trim()
+  const explicitUf =
+    extractBrazilUf(input.uf_brazil ?? input.ufBrazil) ||
+    extractBrazilUf(jur) ||
+    extractBrazilUf(input.license_number ?? input.licenseNumber)
+
+  if (careCountry === 'BR' || licenseType === 'CRM' || explicitUf !== '') {
+    return {
+      country: 'brasil',
+      province: '',
+      ufBrazil: explicitUf,
+      departmentUy: '',
+      otherRegion: '',
+    }
+  }
+
+  if (careCountry === 'UY' || licenseType === 'MSP' || (URUGUAY_DEPARTMENTS as readonly string[]).includes(jur)) {
+    return {
+      country: 'uruguay',
+      province: '',
+      ufBrazil: '',
+      departmentUy: (URUGUAY_DEPARTMENTS as readonly string[]).includes(jur) ? jur : '',
+      otherRegion: '',
+    }
+  }
+
+  if (careCountry === 'AR' || (ARGENTINE_PROVINCES as readonly string[]).includes(jur)) {
+    return {
+      country: 'argentina',
+      province: (ARGENTINE_PROVINCES as readonly string[]).includes(jur) ? jur : '',
+      ufBrazil: '',
+      departmentUy: '',
+      otherRegion: '',
+    }
+  }
+
+  if (jur) {
+    return {
+      country: 'other',
+      province: '',
+      ufBrazil: '',
+      departmentUy: '',
+      otherRegion: jur,
+    }
+  }
+
+  return {
+    country: 'argentina',
+    province: '',
+    ufBrazil: '',
+    departmentUy: '',
+    otherRegion: '',
+  }
+}
 
 type VerifyDoctorLicenseResponse = {
   success: true
@@ -105,9 +205,11 @@ export function ProfileForm() {
       const fee = d.consultation_fee ?? d.consultationFee
       const cbu = d.payout_cbu ?? d.payoutCbu
       const alias = d.payout_alias ?? d.payoutAlias
+      const pix = d.payout_pix_key ?? d.payoutPixKey
+      const docCpf = d.cpf ?? d.profile?.cpf
+      const docRqe = d.rqe_number ?? d.rqeNumber
       const sig = d.signatureUrl ?? d.signature_url ?? d.signatureImageUrl ?? d.signature_image_url
       const sta = d.stampUrl ?? d.stamp_url ?? d.stampImageUrl ?? d.stamp_image_url
-      const jur = d.enrollment_jurisdiction ?? d.enrollmentJurisdiction
       const cgt = d.care_guide_template ?? d.careGuideTemplate ?? 'neutral'
 
       if (first) setFirstName(first)
@@ -121,25 +223,19 @@ export function ProfileForm() {
       if (typeof fee === 'number') setConsultationFee(String(fee / 100))
       if (cbu) setPayoutCbu(cbu)
       if (alias) setPayoutAlias(alias)
+      if (pix) setPayoutPixKey(pix)
+      if (docCpf) setCpf(String(docCpf).replace(/\D/g, '').slice(0, 11))
+      if (docRqe) setRqeNumber(String(docRqe))
       if (sig) setSignatureUrl(sig)
       if (sta) setStampUrl(sta)
       if (cgt) setCareGuideTemplate(cgt)
-      
-      if (jur) {
-        if ((ARGENTINE_PROVINCES as readonly string[]).includes(jur)) {
-          setCountry('argentina')
-          setProvince(jur)
-        } else if ((BRAZIL_UFS as readonly string[]).includes(jur)) {
-          setCountry('brasil')
-          setUfBrazil(jur)
-        } else if ((URUGUAY_DEPARTMENTS as readonly string[]).includes(jur)) {
-          setCountry('uruguay')
-          setDepartmentUy(jur)
-        } else {
-          setCountry('other')
-          setOtherRegion(jur)
-        }
-      }
+
+      const resolved = resolveDoctorProfileJurisdiction(d)
+      setCountry(resolved.country)
+      setProvince(resolved.province)
+      setUfBrazil(resolved.ufBrazil)
+      setDepartmentUy(resolved.departmentUy)
+      setOtherRegion(resolved.otherRegion)
     }
   }, [doctor])
 
@@ -416,7 +512,7 @@ export function ProfileForm() {
                 disabled={isSubmitting}
               >
                 <option value="">Selecciona tu especialidad</option>
-                {SPECIALTY_OPTIONS.map((name) => (
+                {buildDoctorSpecialtyOptions(specialty).map((name) => (
                   <option key={name} value={name}>{name}</option>
                 ))}
               </select>
