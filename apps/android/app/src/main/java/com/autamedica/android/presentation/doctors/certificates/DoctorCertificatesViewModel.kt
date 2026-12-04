@@ -668,7 +668,7 @@ class DoctorCertificatesViewModel private constructor(
         if (days <= 0) return startDateStr
         return runCatching {
             val start = LocalDate.parse(startDateStr)
-            start.plusDays(days.toLong() - 1).format(DateTimeFormatter.ISO_LOCAL_DATE)
+            start.plusDays(days.toLong()).format(DateTimeFormatter.ISO_LOCAL_DATE)
         }.getOrDefault(startDateStr)
     }
 

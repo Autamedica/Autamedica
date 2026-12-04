@@ -59,14 +59,19 @@ fun resolveRegulatoryJurisdiction(
     val cleanLicenseType = licenseType?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
     val cleanLicense = doctorLicense?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
 
+    // Persisted care_country is authoritative so pending Brazilian accounts with
+    // placeholder licenses (e.g. "MN PENDING-...") stay on the BR regulatory rail.
+    if (cleanCountry == "BR") return RegulatoryJurisdiction.BR
+    if (cleanCountry == "AR") return RegulatoryJurisdiction.AR
+
     val fromPolicy = if (cleanLicenseType != null) {
         when (cleanLicenseType) {
-            "CRM" -> if (cleanCountry == null || cleanCountry == "BR") "BR" else null
-            "MN", "MP" -> if (cleanCountry == null || cleanCountry == "AR") "AR" else null
+            "CRM" -> "BR"
+            "MN", "MP" -> "AR"
             else -> InCallDocumentPolicy.doctorCountry(cleanLicenseType, cleanCountry, ufBrazil)
         }
     } else {
-        cleanCountry
+        null
     }
 
     return when (fromPolicy) {
@@ -82,6 +87,48 @@ fun resolveRegulatoryJurisdiction(
 }
 
 object RegulatoryJurisdictionCopy {
+
+    @StringRes
+    fun signatureDocumentLabelRes(jurisdiction: RegulatoryJurisdiction): Int = when (jurisdiction) {
+        RegulatoryJurisdiction.AR -> R.string.reg_signature_label_document_ar
+        RegulatoryJurisdiction.BR -> R.string.reg_signature_label_document_br
+        RegulatoryJurisdiction.GENERIC -> R.string.reg_signature_label_document_generic
+    }
+
+    @StringRes
+    fun signatureLicenseLabelRes(jurisdiction: RegulatoryJurisdiction): Int = when (jurisdiction) {
+        RegulatoryJurisdiction.AR -> R.string.reg_signature_label_license_ar
+        RegulatoryJurisdiction.BR -> R.string.reg_signature_label_license_br
+        RegulatoryJurisdiction.GENERIC -> R.string.reg_signature_label_license_generic
+    }
+
+    @StringRes
+    fun signatureInvalidLicenseErrorRes(jurisdiction: RegulatoryJurisdiction): Int = when (jurisdiction) {
+        RegulatoryJurisdiction.AR -> R.string.reg_signature_error_invalid_license_ar
+        RegulatoryJurisdiction.BR -> R.string.reg_signature_error_invalid_license_br
+        RegulatoryJurisdiction.GENERIC -> R.string.reg_signature_error_invalid_license_generic
+    }
+
+    @StringRes
+    fun certificatePendingTitleRes(jurisdiction: RegulatoryJurisdiction): Int = when (jurisdiction) {
+        RegulatoryJurisdiction.AR -> R.string.reg_cert_pending_title_ar
+        RegulatoryJurisdiction.BR -> R.string.reg_cert_pending_title_br
+        RegulatoryJurisdiction.GENERIC -> R.string.reg_cert_pending_title_generic
+    }
+
+    @StringRes
+    fun certificateLicenseActiveRes(jurisdiction: RegulatoryJurisdiction): Int = when (jurisdiction) {
+        RegulatoryJurisdiction.AR -> R.string.reg_cert_license_active_ar
+        RegulatoryJurisdiction.BR -> R.string.reg_cert_license_active_br
+        RegulatoryJurisdiction.GENERIC -> R.string.reg_cert_license_active_generic
+    }
+
+    @StringRes
+    fun prescriptionLicenseInfoRes(jurisdiction: RegulatoryJurisdiction): Int = when (jurisdiction) {
+        RegulatoryJurisdiction.AR -> R.string.reg_rx_license_info_ar
+        RegulatoryJurisdiction.BR -> R.string.reg_rx_license_info_br
+        RegulatoryJurisdiction.GENERIC -> R.string.reg_rx_license_info_generic
+    }
 
     @StringRes
     fun signatureVerifyButtonRes(jurisdiction: RegulatoryJurisdiction): Int = when (jurisdiction) {

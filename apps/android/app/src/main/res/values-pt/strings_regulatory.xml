@@ -47,4 +47,55 @@
     <string name="reg_cert_license_verified_ar">Verificada no SISA/REFEPS</string>
     <string name="reg_cert_license_verified_br">Verificada no CFM / ICP-Brasil</string>
     <string name="reg_cert_license_verified_generic">Registro profissional verificado</string>
+
+    <string name="reg_signature_label_document_ar">DNI do profissional (Argentina)</string>
+    <string name="reg_signature_label_document_br">CPF do profissional médico</string>
+    <string name="reg_signature_label_document_generic">Documento do profissional</string>
+
+    <string name="reg_signature_label_license_ar">Matrícula profissional (MN / MP)</string>
+    <string name="reg_signature_label_license_br">CRM do profissional médico</string>
+    <string name="reg_signature_label_license_generic">Matrícula / Registro profissional</string>
+
+    <string name="reg_signature_error_invalid_dni_ar">Informe um DNI argentino válido (7 a 9 dígitos)</string>
+
+    <string name="reg_signature_error_invalid_license_ar">Informe uma matrícula profissional válida (MN ou MP)</string>
+    <string name="reg_signature_error_invalid_license_br">Informe um CRM válido com UF</string>
+    <string name="reg_signature_error_invalid_license_generic">Informe uma matrícula profissional válida</string>
+
+    <string name="reg_cert_pending_title_ar">Verificação de Matrícula Pendente</string>
+    <string name="reg_cert_pending_title_br">Verificação de CRM Pendente</string>
+    <string name="reg_cert_pending_title_generic">Verificação Pendente</string>
+
+    <string name="reg_cert_license_active_ar">Matrícula: %1$s · Identidade registada</string>
+    <string name="reg_cert_license_active_br">CRM: %1$s · Identidade cadastrada</string>
+    <string name="reg_cert_license_active_generic">Matrícula: %1$s · Identidade registada</string>
+
+    <string name="reg_rx_license_info_ar">Matrícula: %1$s · Assinatura digital e CUIR habilitados</string>
+    <string name="reg_rx_license_info_br">CRM: %1$s · Validação profissional e assinatura digital</string>
+    <string name="reg_rx_license_info_generic">Matrícula: %1$s · Assinatura digital habilitada</string>
+
+    <string name="reg_patient_selector_subtitle_ar">Paciente vinculado ou emissão rápida por DNI</string>
+    <string name="reg_patient_selector_subtitle_br">Paciente vinculado ou emissão avulsa por CPF</string>
+    <string name="reg_patient_quick_add_btn_ar">Emitir por DNI sem agendamento</string>
+    <string name="reg_patient_quick_add_btn_br">Emitir por CPF avulso</string>
+    <string name="reg_patient_panel_title_ar">Emissão rápida por DNI</string>
+    <string name="reg_patient_panel_title_br">Emissão avulsa por CPF</string>
+    <string name="reg_patient_field_document_ar">1. DNI do paciente</string>
+    <string name="reg_patient_field_document_br">1. CPF do paciente</string>
+    <string name="reg_patient_placeholder_document_ar">Ex: 32456789</string>
+    <string name="reg_patient_placeholder_document_br">Ex: 123.456.789-00</string>
+    <string name="reg_patient_placeholder_contact_ar">+54 9 11 … ou email@exemplo.com</string>
+    <string name="reg_patient_placeholder_contact_br">+55 11 9… ou email@exemplo.com</string>
+    <string name="reg_patient_trigger_subtitle_ar">Buscar por nome, DNI, telefone ou e-mail</string>
+    <string name="reg_patient_trigger_subtitle_br">Buscar por nome, CPF, telefone ou e-mail</string>
+    <string name="reg_patient_search_placeholder_ar">Nome, DNI, telefone ou e-mail…</string>
+    <string name="reg_patient_search_placeholder_br">Nome, CPF, telefone ou e-mail…</string>
+    <string name="reg_patient_document_prefix_ar">DNI: %1$s</string>
+    <string name="reg_patient_document_prefix_br">CPF: %1$s</string>
+    <string name="reg_patient_empty_no_query_body_ar">Vincule rapidamente o paciente pelo DNI para iniciar a emissão.</string>
+    <string name="reg_patient_empty_no_query_body_br">Vincule rapidamente um paciente pelo CPF para iniciar a emissão.</string>
+    <string name="reg_patient_empty_query_body_ar">Sem resultados autorizados para «%1$s». Verifique os dados ou vincule pelo DNI.</string>
+    <string name="reg_patient_empty_query_body_br">Sem resultados autorizados para «%1$s». Verifique os dados ou vincule pelo CPF.</string>
+    <string name="reg_patient_sheet_scale_hint_ar">A mostrar primeiros resultados · Escreva nome ou DNI para filtrar</string>
+    <string name="reg_patient_sheet_scale_hint_br">A mostrar primeiros resultados · Escreva nome ou CPF para filtrar</string>
 </resources>

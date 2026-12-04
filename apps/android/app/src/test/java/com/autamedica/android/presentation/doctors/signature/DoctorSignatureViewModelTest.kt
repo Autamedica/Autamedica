@@ -121,7 +121,26 @@ class DoctorSignatureViewModelTest {
         val state = viewModel.state.value
         assertThat(state.isLoading).isFalse()
         assertThat(state.sisaValidated).isFalse()
-        assertThat(state.errorMessageRes).isEqualTo(R.string.signature_error_invalid_license)
+        assertThat(state.errorMessageRes).isEqualTo(R.string.reg_signature_error_invalid_license_generic)
+    }
+
+    @Test
+    fun `short license error uses AR resource for Argentine doctor instead of BR CRM message`() = runTest(testDispatcher) {
+        every { securePreferences.getString(SecurePreferences.KEY_USER_ID) } returns "doc-user-ar"
+        doctorRepository.profile = DoctorProfile(
+            id = "doc-ar-1",
+            userId = "doc-user-ar",
+            licenseNumber = "44556",
+            specialty = "Clínica Médica",
+            countryCode = "AR",
+            licenseType = "MN",
+        )
+        viewModel.loadDoctorJurisdiction()
+        advanceUntilIdle()
+
+        viewModel.validateDoctorLicense(dni = "32456789", medicalLicense = "12")
+        assertThat(viewModel.state.value.errorMessageRes)
+            .isEqualTo(R.string.reg_signature_error_invalid_license_ar)
     }
 
     @Test
@@ -265,7 +284,9 @@ class DoctorSignatureViewModelTest {
         assertThat(mapSignatureVerificationErrorRes("cfm_license_not_verified"))
             .isEqualTo(R.string.signature_error_cfm_not_verified)
         assertThat(mapSignatureVerificationErrorRes("cfm_license_invalid"))
-            .isEqualTo(R.string.signature_error_invalid_license)
+            .isEqualTo(R.string.reg_signature_error_invalid_license_br)
+        assertThat(mapSignatureVerificationErrorRes("invalid_argentine_dni"))
+            .isEqualTo(R.string.reg_signature_error_invalid_dni_ar)
         assertThat(mapSignatureVerificationErrorRes("unknown_error"))
             .isEqualTo(R.string.signature_error_verification_failed)
     }

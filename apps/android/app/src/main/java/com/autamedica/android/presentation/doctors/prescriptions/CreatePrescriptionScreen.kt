@@ -782,7 +782,11 @@ private fun DoctorRegulatoryBanner(
                 )
                 Text(
                     text = if (isEligible) {
-                        stringResource(R.string.doctor_create_rx_regulatory_license_info, license)
+                        stringResource(
+                            com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                .prescriptionLicenseInfoRes(jurisdiction),
+                            license,
+                        )
                     } else {
                         eligibility.reason ?: stringResource(
                             com.autamedica.android.domain.model.RegulatoryJurisdictionCopy

@@ -1018,7 +1018,7 @@ private fun OfficialLicenseVerificationCard(
             OutlinedTextField(
                 value = dni,
                 onValueChange = onDniChange,
-                label = { Text(stringResource(R.string.signature_label_dni)) },
+                label = { Text(stringResource(RegulatoryJurisdictionCopy.signatureDocumentLabelRes(jurisdiction))) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -1026,7 +1026,7 @@ private fun OfficialLicenseVerificationCard(
             OutlinedTextField(
                 value = licenseNumber,
                 onValueChange = onLicenseChange,
-                label = { Text(stringResource(R.string.signature_label_license)) },
+                label = { Text(stringResource(RegulatoryJurisdictionCopy.signatureLicenseLabelRes(jurisdiction))) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )

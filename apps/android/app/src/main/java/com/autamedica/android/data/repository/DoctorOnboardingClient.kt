@@ -20,6 +20,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.logging.HttpLoggingInterceptor
 import java.io.IOException
 import java.net.URI
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -47,32 +48,60 @@ internal val BRAZIL_UFS = listOf(
     "RS", "RO", "RR", "SC", "SP", "SE", "TO",
 )
 
-internal fun validateDoctorOnboardingSubmission(submission: DoctorOnboardingSubmission): DoctorOnboardingSubmission {
+internal fun validateDoctorOnboardingSubmission(
+    submission: DoctorOnboardingSubmission,
+    isPortuguese: Boolean = Locale.getDefault().language.equals("pt", ignoreCase = true) ||
+        submission.careCountry.trim().equals("BR", ignoreCase = true),
+): DoctorOnboardingSubmission {
     val firstName = submission.firstName.trim()
     val lastName = submission.lastName.trim()
     val phone = submission.phone?.trim()?.takeIf { it.isNotBlank() }
-    val careCountry = submission.careCountry.trim().uppercase()
-    val licenseType = submission.licenseType.trim().uppercase()
+    val careCountry = submission.careCountry.trim().uppercase(Locale.ROOT)
+    val licenseType = submission.licenseType.trim().uppercase(Locale.ROOT)
     val licenseNumber = submission.licenseNumber.trim()
     val specialty = submission.specialty.trim()
-    val ufBrazil = submission.ufBrazil?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
+    val ufBrazil = submission.ufBrazil?.trim()?.uppercase(Locale.ROOT)?.takeIf { it.isNotBlank() }
     val jurisdiction = submission.enrollmentJurisdiction?.trim()?.takeIf { it.isNotBlank() }
     val cpf = submission.cpf?.filter { it.isDigit() }?.takeIf { it.isNotBlank() }
 
-    require(firstName.isNotBlank()) { "El nombre es obligatorio" }
-    require(lastName.isNotBlank()) { "El apellido es obligatorio" }
-    require(specialty.isNotBlank()) { "La especialidad es obligatoria" }
-    require(licenseNumber.isNotBlank()) { "La matrícula es obligatoria" }
-    require(!Regex("^PENDING(-|$)", RegexOption.IGNORE_CASE).containsMatchIn(licenseNumber)) {
-        "Ingresá una matrícula profesional válida"
+    require(firstName.isNotBlank()) {
+        if (isPortuguese) "O nome é obrigatório" else "El nombre es obligatorio"
     }
-    require(careCountry == "AR" || careCountry == "BR") { "País de atención inválido" }
+    require(lastName.isNotBlank()) {
+        if (isPortuguese) "O sobrenome é obrigatório" else "El apellido es obligatorio"
+    }
+    require(specialty.isNotBlank()) {
+        if (isPortuguese) "A especialidade é obrigatória" else "La especialidad es obligatoria"
+    }
+    require(licenseNumber.isNotBlank()) {
+        if (isPortuguese) {
+            if (careCountry == "BR") "O número do CRM é obrigatório" else "O registro profissional é obrigatório"
+        } else {
+            "La matrícula es obligatoria"
+        }
+    }
+    require(!Regex("^PENDING(-|$)", RegexOption.IGNORE_CASE).containsMatchIn(licenseNumber)) {
+        if (isPortuguese) {
+            if (careCountry == "BR") "Informe um número de CRM válido" else "Informe um registro profissional válido"
+        } else {
+            "Ingresá una matrícula profesional válida"
+        }
+    }
+    require(careCountry == "AR" || careCountry == "BR") {
+        if (isPortuguese) "País de atendimento inválido" else "País de atención inválido"
+    }
 
     if (careCountry == "BR") {
-        require(licenseType == "CRM") { "Brasil requiere matrícula CRM" }
-        require(ufBrazil != null && ufBrazil in BRAZIL_UFS) { "Seleccioná la UF del CRM" }
+        require(licenseType == "CRM") {
+            if (isPortuguese) "O Brasil exige registro CRM" else "Brasil requiere matrícula CRM"
+        }
+        require(ufBrazil != null && ufBrazil in BRAZIL_UFS) {
+            if (isPortuguese) "Selecione a UF do CRM" else "Seleccioná la UF del CRM"
+        }
     } else {
-        require(licenseType == "MN" || licenseType == "MP") { "Argentina requiere matrícula MN o MP" }
+        require(licenseType == "MN" || licenseType == "MP") {
+            if (isPortuguese) "A Argentina exige matrícula MN ou MP" else "Argentina requiere matrícula MN o MP"
+        }
     }
 
     return DoctorOnboardingSubmission(

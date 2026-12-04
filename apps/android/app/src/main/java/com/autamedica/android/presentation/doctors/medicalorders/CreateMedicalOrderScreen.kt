@@ -327,7 +327,11 @@ private fun DoctorOrderCredentialBanner(
                     color = if (isEligible) AuSuccessText else PrimaryDark,
                 )
                 Text(
-                    text = stringResource(R.string.doctor_create_rx_regulatory_license_info, license),
+                    text = stringResource(
+                        com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                            .prescriptionLicenseInfoRes(jurisdiction),
+                        license,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = AuTextSecondary,
                 )

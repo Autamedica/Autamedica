@@ -11,7 +11,9 @@ import com.autamedica.android.data.repository.DoctorVisualIdentityException
 import com.autamedica.android.domain.model.DOCTOR_BRAZIL_UFS
 import com.autamedica.android.domain.model.DoctorProfessionalProfileUpdate
 import com.autamedica.android.domain.model.DoctorVisualAssetType
+import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
 import com.autamedica.android.domain.model.isValidBrazilianCpf
+import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
 import com.autamedica.android.domain.model.validateDoctorProfessionalProfileUpdate
 import com.autamedica.android.domain.repository.DoctorRepository
 import com.autamedica.android.domain.repository.ProfileRepository
@@ -406,12 +408,18 @@ class DoctorSignatureViewModel @Inject constructor(
         val normalizedDocument = dni.trim()
         val normalizedLicense = medicalLicense.trim()
         if (normalizedLicense.length < 3) {
+            val currentJurisdiction = resolveRegulatoryJurisdiction(
+                countryCode = _state.value.careCountry,
+                licenseType = _state.value.licenseType,
+                ufBrazil = _state.value.ufBrazil,
+                doctorLicense = _state.value.licenseNumber,
+            )
             _state.update {
                 it.copy(
                     isLoading = false,
                     sisaValidated = false,
                     errorMessage = null,
-                    errorMessageRes = R.string.signature_error_invalid_license,
+                    errorMessageRes = RegulatoryJurisdictionCopy.signatureInvalidLicenseErrorRes(currentJurisdiction),
                 )
             }
             return
@@ -705,8 +713,8 @@ private data class VerifyDoctorLicenseDataDto(
 internal fun mapSignatureVerificationErrorRes(code: String?): Int = when (code) {
     "invalid_brazil_cpf" -> R.string.signature_error_invalid_cpf
     "brazil_cpf_mismatch" -> R.string.signature_error_cpf_mismatch
-    "cfm_license_invalid" -> R.string.signature_error_invalid_license
+    "cfm_license_invalid" -> R.string.reg_signature_error_invalid_license_br
     "cfm_license_not_verified" -> R.string.signature_error_cfm_not_verified
-    "invalid_argentine_dni" -> R.string.signature_error_invalid_dni
+    "invalid_argentine_dni" -> R.string.reg_signature_error_invalid_dni_ar
     else -> R.string.signature_error_verification_failed
 }
