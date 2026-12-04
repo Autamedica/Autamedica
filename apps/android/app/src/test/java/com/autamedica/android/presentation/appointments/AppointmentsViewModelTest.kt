@@ -237,4 +237,85 @@ class AppointmentsViewModelTest {
         viewModel.dismissBookingMessages()
         assertThat(viewModel.uiState.value.bookingSuccessMessage).isNull()
     }
+
+    @Test
+    fun `PatientClinicStore clear and syncSessionUser isolate cached doctors between accounts`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertThat(clinicStore.data.value.availableDoctors).hasSize(1)
+        assertThat(clinicStore.data.value.availableDoctors.first().id).isEqualTo("doc-1")
+
+        // Simula logout
+        clinicStore.clear()
+        assertThat(clinicStore.data.value.availableDoctors).isEmpty()
+        assertThat(clinicStore.data.value.appointments).isEmpty()
+
+        // Simula nueva cuenta BR con otro catálogo de médicos
+        val brDoctor = DoctorBookingInfo(
+            id = "doc-br-1",
+            userId = "user-doc-br-1",
+            name = "Dr. Eduardo Marques",
+            specialty = "Clínica Médica",
+            licenseNumber = "CRM-RS 006402",
+            subspecialty = null,
+            avatarUrl = null,
+            consultationFee = 150.0,
+        )
+        appointmentRepository.availableDoctorsResult = Result.success(listOf(brDoctor))
+        clinicStore.syncSessionUser("user-br-456")
+        advanceUntilIdle()
+
+        assertThat(clinicStore.data.value.availableDoctors).containsExactly(brDoctor)
+        assertThat(viewModel.uiState.value.availableDoctors).containsExactly(brDoctor)
+    }
+
+    @Test
+    fun `parseAppointmentDateTime converts UTC timestamps to local care timezone without +3h drift`() {
+        val spZone = java.time.ZoneId.of("America/Sao_Paulo")
+        val baZone = java.time.ZoneId.of("America/Argentina/Buenos_Aires")
+
+        val brMorning = parseAppointmentDateTime("2026-12-05T12:00:00Z", targetZone = spZone)
+        assertThat(brMorning).isNotNull()
+        assertThat(brMorning!!.hour).isEqualTo(9)
+        assertThat(brMorning.minute).isEqualTo(0)
+
+        val arAfternoon = parseAppointmentDateTime("2026-12-05T18:00:00+00:00", targetZone = baZone)
+        assertThat(arAfternoon).isNotNull()
+        assertThat(arAfternoon!!.hour).isEqualTo(15)
+        assertThat(arAfternoon.minute).isEqualTo(0)
+
+        // Turno nocturno local (22:00 -03 -> 01:00Z día siguiente) debe conservar el día local
+        val nightSlot = parseAppointmentDateTime("2026-12-06T01:00:00Z", targetZone = baZone)
+        assertThat(nightSlot).isNotNull()
+        assertThat(nightSlot!!.toLocalDate()).isEqualTo(LocalDate.of(2026, 12, 5))
+        assertThat(nightSlot.hour).isEqualTo(22)
+    }
+
+    @Test
+    fun `booking banners localize in Portuguese for Brazil and Spanish for Argentina`() {
+        val brConfirm = formatBookingSuccessMessage(
+            dateLabel = "5 de dez.",
+            slot = "09:00",
+            doctorName = "Dr. Eduardo",
+            careCountry = "BR",
+            locale = java.util.Locale("es", "AR"),
+        )
+        assertThat(brConfirm).contains("Consulta confirmada")
+        assertThat(brConfirm).contains("09:00 h")
+        assertThat(brConfirm).doesNotContain("Turno")
+
+        val arConfirm = formatBookingSuccessMessage(
+            dateLabel = "5 dic.",
+            slot = "15:00",
+            doctorName = "Dra. Sofía",
+            careCountry = "AR",
+            locale = java.util.Locale("pt", "BR"),
+        )
+        assertThat(arConfirm).contains("Turno confirmado")
+        assertThat(arConfirm).contains("15:00 hs")
+
+        assertThat(formatRescheduleSuccessMessage("6 de dez.", "10:00", "BR")).contains("reagendada")
+        assertThat(formatCancelSuccessMessage("BR")).contains("cancelada com sucesso")
+        assertThat(formatCancelSuccessMessage("AR")).contains("Turno cancelado")
+    }
 }
