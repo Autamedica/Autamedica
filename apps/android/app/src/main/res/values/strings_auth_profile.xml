@@ -104,14 +104,19 @@
     <string name="profile_session_subtitle">Administra el acceso al dispositivo actual.</string>
     <string name="profile_security_zone_title">Zona de seguridad</string>
     <string name="profile_security_zone_subtitle">Gestión de cuenta y privacidad de datos.</string>
-    <string name="profile_delete_account_button">Eliminar mi cuenta</string>
-    <string name="profile_delete_dialog_title">Eliminar cuenta</string>
-    <string name="profile_delete_dialog_message">¿Estás seguro de que deseas eliminar tu cuenta? Esta acción no se puede deshacer.</string>
-    <string name="profile_delete_dialog_confirm">Eliminar</string>
+    <string name="profile_delete_account_button">Solicitar eliminación de cuenta</string>
+    <string name="profile_delete_dialog_title">Solicitar eliminación de cuenta</string>
+    <string name="profile_delete_dialog_message">Se abrirá tu aplicación de correo para enviar la solicitud formal de baja a contacto@autamedica.com. Tu sesión permanecerá activa hasta que soporte confirme el trámite.</string>
+    <string name="profile_delete_dialog_confirm">Enviar solicitud</string>
 
     <!-- Patient Profile Screen -->
     <string name="patient_profile_title">Mi Perfil</string>
     <string name="patient_profile_role_tag">Paciente AutaMedica</string>
+    <string name="patient_profile_edit_button">Editar datos</string>
+    <string name="patient_profile_edit_title">Editar datos personales</string>
+    <string name="patient_profile_label_first_name">Nombre</string>
+    <string name="patient_profile_label_last_name">Apellido</string>
+    <string name="patient_profile_birth_date_placeholder">AAAA-MM-DD</string>
     <string name="patient_profile_label_full_name">Nombre completo</string>
     <string name="patient_profile_not_registered">No registrado</string>
     <string name="patient_profile_not_registered_fem">No registrada</string>
