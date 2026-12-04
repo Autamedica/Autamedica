@@ -1410,4 +1410,79 @@ class PharmacyIntakeViewModelTest {
         assertThat(vm.uiState.value.patientDni).isEqualTo("52998224725")
         vm.viewModelScope.cancel()
     }
+
+    @Test
+    fun `restored expired unpaid BR request allows starting a new consultation without deadlock`() = runTest(testDispatcher) {
+        val expiredUnpaid = PharmacyDispatchRequest(
+            id = "restored-br-expired-unpaid",
+            careCountry = "BR",
+            currency = "BRL",
+            priceMinor = 7900,
+            patientDni = "52998224725",
+            patientPhone = "+5551987654321",
+            patientName = "Paciente BR",
+            status = "expired",
+            cloudflareRoomId = "",
+            createdAt = "2026-12-03T18:00:00Z",
+        )
+        pharmacyRepo.activeRequestResult = Result.success(expiredUnpaid)
+        pharmacyRepo.requestFlow.value = expiredUnpaid
+        pharmacyRepo.paymentStatusResult = Result.success("not_started")
+
+        val vm = PharmacyIntakeViewModel(
+            savedStateHandle = SavedStateHandle(),
+            authRepository = authRepo,
+            profileRepository = profileRepo,
+            pharmacyDispatchRepository = pharmacyRepo,
+        )
+        activeViewModels += vm
+        testScheduler.runCurrent()
+
+        assertThat(vm.uiState.value.status).isEqualTo(PharmacyConsultationStatus.EXPIRED)
+        assertThat(pharmacyRepo.paymentCheckCount).isGreaterThan(0)
+        assertThat(vm.uiState.value.isExpiredWithoutConfirmedPayment).isTrue()
+        assertThat(vm.uiState.value.canStartNewConsultation).isTrue()
+
+        vm.startNewConsultation()
+        assertThat(vm.uiState.value.activeRequestId).isNull()
+        assertThat(vm.uiState.value.status).isNull()
+        vm.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `restored expired BR request with approved payment polls PSP and blocks duplicate checkout reset`() = runTest(testDispatcher) {
+        val expiredApproved = PharmacyDispatchRequest(
+            id = "restored-br-expired-approved",
+            careCountry = "BR",
+            currency = "BRL",
+            priceMinor = 7900,
+            patientDni = "52998224725",
+            patientPhone = "+5551987654321",
+            patientName = "Paciente BR",
+            status = "expired",
+            cloudflareRoomId = "",
+            createdAt = "2026-12-03T18:00:00Z",
+        )
+        pharmacyRepo.activeRequestResult = Result.success(expiredApproved)
+        pharmacyRepo.requestFlow.value = expiredApproved
+        pharmacyRepo.paymentStatusResult = Result.success("approved")
+
+        val vm = PharmacyIntakeViewModel(
+            savedStateHandle = SavedStateHandle(),
+            authRepository = authRepo,
+            profileRepository = profileRepo,
+            pharmacyDispatchRepository = pharmacyRepo,
+        )
+        activeViewModels += vm
+        testScheduler.runCurrent()
+
+        assertThat(vm.uiState.value.status).isEqualTo(PharmacyConsultationStatus.EXPIRED)
+        assertThat(vm.uiState.value.paymentStatus).isEqualTo("approved")
+        assertThat(vm.uiState.value.isExpiredWithoutConfirmedPayment).isFalse()
+        assertThat(vm.uiState.value.canStartNewConsultation).isFalse()
+
+        vm.startNewConsultation()
+        assertThat(vm.uiState.value.activeRequestId).isEqualTo(expiredApproved.id)
+        vm.viewModelScope.cancel()
+    }
 }

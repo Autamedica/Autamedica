@@ -77,6 +77,20 @@ data class PharmacyIntakeUiState(
             waitingSeconds >= 15 * 60 &&
             (!requiresDispatchPayment || paymentStatus == "approved")
 
+    /**
+     * An expired paid-tier request with no confirmed or pending payment cannot
+     * start checkout and cannot be cancelled under the 15-minute paid-queue
+     * contract. Expose a clean reset path so the patient is never deadlocked.
+     */
+    val isExpiredWithoutConfirmedPayment: Boolean
+        get() = activeRequestId != null &&
+            status == PharmacyConsultationStatus.EXPIRED &&
+            requiresDispatchPayment &&
+            paymentStatus !in setOf("approved", "pending")
+
+    val canStartNewConsultation: Boolean
+        get() = status == PharmacyConsultationStatus.COMPLETED || isExpiredWithoutConfirmedPayment
+
     /** The signed backend resolves partner provenance; recovery must not bypass payment. */
     val requiresDispatchPayment: Boolean
         get() = careCountry in setOf("AR", "BR") &&
@@ -687,6 +701,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                         PharmacyConsultationStatus.PENDING,
                         PharmacyConsultationStatus.ASSIGNED,
                         PharmacyConsultationStatus.IN_CALL,
+                        PharmacyConsultationStatus.EXPIRED,
                         PharmacyConsultationStatus.COMPLETED,
                     )
                     if (eligible && state.paymentStatus !in terminalPayments) {
@@ -715,8 +730,7 @@ class PharmacyIntakeViewModel @Inject constructor(
 
     fun startNewConsultation() {
         val state = _uiState.value
-        if (state.status != PharmacyConsultationStatus.COMPLETED &&
-            state.activeRequestId != null) return
+        if (!state.canStartNewConsultation && state.activeRequestId != null) return
         statusPollingJob?.cancel()
         statusPollingJob = null
         _uiState.update {
