@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ScheduleDoctorAppointmentUseCase } from './ScheduleDoctorAppointmentUseCase'
 
-const futureStart = '2026-12-04T14:00:00.000Z'
+const futureStart = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
 
 describe('ScheduleDoctorAppointmentUseCase', () => {
   it('creates an appointment and emits appointment.scheduled', async () => {
