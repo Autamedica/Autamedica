@@ -29,6 +29,7 @@ export function DoctorOnDutyWidget({
     since,
     loading,
     toggling,
+    canToggleDuty,
     claimingId,
     decliningId,
     declinePatient,
@@ -122,7 +123,7 @@ export function DoctorOnDutyWidget({
 
           <button
             type="button"
-            disabled={toggling}
+            disabled={toggling || !canToggleDuty}
             onClick={() => void toggleDuty(!onDuty)}
             className={`inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition disabled:opacity-50 ${
               onDuty

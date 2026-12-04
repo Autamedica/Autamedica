@@ -9,12 +9,70 @@ import type {
   OnDemandQueueItem,
 } from "@/lib/pharmacy/types";
 
+export type DutyBlockedReason = "pending_approval" | "not_authorized" | "country_required";
+
+export interface MappedDutyError {
+  message: string;
+  blockedReason: DutyBlockedReason | null;
+}
+
+export function mapDoctorOnDutyError(
+  err: unknown,
+  careCountry: "AR" | "BR" | null,
+  fallback: { br: string; ar: string },
+): MappedDutyError {
+  const raw = err instanceof Error ? err.message : typeof err === "string" ? err : "";
+  const normalized = raw.trim().toLowerCase();
+
+  if (normalized.includes("doctor_pending_clinical_approval")) {
+    return {
+      blockedReason: "pending_approval",
+      message:
+        careCountry === "BR"
+          ? "Seu cadastro profissional ainda está em verificação. Assim que for aprovado, você poderá ativar o plantão."
+          : "Tu matrícula profesional todavía está en verificación. Cuando sea aprobada, vas a poder activar la guardia.",
+    };
+  }
+
+  if (normalized.includes("doctor_duty_change_not_authorized")) {
+    return {
+      blockedReason: "not_authorized",
+      message:
+        careCountry === "BR"
+          ? "Sua conta ainda não está habilitada para ativar o plantão de farmácia."
+          : "Tu cuenta todavía no está habilitada para activar la guardia de farmacia.",
+    };
+  }
+
+  if (normalized.includes("care_country_credential_required")) {
+    return {
+      blockedReason: "country_required",
+      message:
+        careCountry === "BR"
+          ? "Complete seu país de atuação e CRM no perfil antes de ativar o plantão."
+          : "Completá tu país de ejercicio y matrícula en tu perfil antes de activar la guardia.",
+    };
+  }
+
+  // Never leak raw snake_case backend error codes to clinicians.
+  const looksLikeRawCode = /^[a-z0-9_]+$/.test(normalized);
+  const message =
+    raw && !looksLikeRawCode ? raw : careCountry === "BR" ? fallback.br : fallback.ar;
+
+  return {
+    blockedReason: null,
+    message,
+  };
+}
+
 interface UseDoctorOnDutyReturn {
   onDuty: boolean;
   careCountry: "AR" | "BR" | null;
   since: string | null;
   loading: boolean;
   toggling: boolean;
+  canToggleDuty: boolean;
+  dutyBlockedReason: DutyBlockedReason | null;
   claimingId: string | null;
   decliningId: string | null;
   queue: OnDemandQueueItem[];
@@ -32,6 +90,7 @@ export function useDoctorOnDuty(preferredCareCountry?: "AR" | "BR"): UseDoctorOn
   const [since, setSince] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [toggling, setToggling] = useState<boolean>(false);
+  const [dutyBlockedReason, setDutyBlockedReason] = useState<DutyBlockedReason | null>(null);
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const [decliningId, setDecliningId] = useState<string | null>(null);
   const [queue, setQueue] = useState<OnDemandQueueItem[]>([]);
@@ -155,15 +214,18 @@ export function useDoctorOnDuty(preferredCareCountry?: "AR" | "BR"): UseDoctorOn
         }
       }
       prevQueueLengthRef.current = items.length;
+      setDutyBlockedReason(null);
       setError(null);
     } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : careCountry === "BR"
-            ? "Nao foi possivel atualizar o radar de plantao"
-            : "No se pudo actualizar el radar de guardia",
-      );
+      const mapped = mapDoctorOnDutyError(requestError, careCountry, {
+        br: "Não foi possível atualizar o radar de plantão",
+        ar: "No se pudo actualizar el radar de guardia",
+      });
+      if (mapped.blockedReason) {
+        setDutyBlockedReason(mapped.blockedReason);
+        setOnDuty(false);
+      }
+      setError(mapped.message);
     }
   }, [onDuty, careCountry]);
 
@@ -213,7 +275,12 @@ export function useDoctorOnDuty(preferredCareCountry?: "AR" | "BR"): UseDoctorOn
         void fetchQueue();
         return true;
       } catch (err) {
-        setError(err instanceof Error ? err.message : "No se pudo rechazar la oferta");
+        const mapped = mapDoctorOnDutyError(err, careCountry, {
+          br: "Não foi possível recusar a oferta",
+          ar: "No se pudo rechazar la oferta",
+        });
+        if (mapped.blockedReason) setDutyBlockedReason(mapped.blockedReason);
+        setError(mapped.message);
         return false;
       } finally {
         setDecliningId(null);
@@ -235,6 +302,7 @@ export function useDoctorOnDuty(preferredCareCountry?: "AR" | "BR"): UseDoctorOn
         });
         setOnDuty(updated.onDuty);
         setSince(updated.since);
+        setDutyBlockedReason(null);
         if (updated.onDuty) {
           void fetchQueue();
         } else {
@@ -242,13 +310,12 @@ export function useDoctorOnDuty(preferredCareCountry?: "AR" | "BR"): UseDoctorOn
         }
         return updated.onDuty;
       } catch (err: unknown) {
-        const msg =
-          err instanceof Error
-            ? err.message
-            : careCountry === "BR"
-              ? "Erro ao alterar o estado do plantão"
-              : "Error al cambiar estado de guardia";
-        setError(msg);
+        const mapped = mapDoctorOnDutyError(err, careCountry, {
+          br: "Erro ao alterar o estado do plantão",
+          ar: "Error al cambiar estado de guardia",
+        });
+        if (mapped.blockedReason) setDutyBlockedReason(mapped.blockedReason);
+        setError(mapped.message);
         return onDuty;
       } finally {
         setToggling(false);
@@ -308,13 +375,12 @@ export function useDoctorOnDuty(preferredCareCountry?: "AR" | "BR"): UseDoctorOn
           },
         };
       } catch (err: unknown) {
-        const msg =
-          err instanceof Error
-            ? err.message
-            : careCountry === "BR"
-              ? "Erro ao atender paciente"
-              : "Error al atender paciente";
-        setError(msg);
+        const mapped = mapDoctorOnDutyError(err, careCountry, {
+          br: "Erro ao atender paciente",
+          ar: "Error al atender paciente",
+        });
+        if (mapped.blockedReason) setDutyBlockedReason(mapped.blockedReason);
+        setError(mapped.message);
         return null;
       } finally {
         setClaimingId(null);
@@ -329,6 +395,8 @@ export function useDoctorOnDuty(preferredCareCountry?: "AR" | "BR"): UseDoctorOn
     since,
     loading,
     toggling,
+    canToggleDuty: dutyBlockedReason === null,
+    dutyBlockedReason,
     claimingId,
     decliningId,
     queue,
