@@ -195,7 +195,10 @@ fun EventualPatientDniSelectorCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = stringResource(R.string.doctor_dni_selector_subtitle),
+                        text = stringResource(
+                            if (isBrazil) R.string.reg_patient_selector_subtitle_br
+                            else R.string.reg_patient_selector_subtitle_ar,
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = AuTextSecondary,
                         maxLines = 1,
@@ -424,7 +427,10 @@ fun EventualPatientDniSelectorCard(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = stringResource(R.string.doctor_dni_trigger_subtitle),
+                                text = stringResource(
+                                    if (isBrazil) R.string.reg_patient_trigger_subtitle_br
+                                    else R.string.reg_patient_trigger_subtitle_ar,
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = AuTextSecondary,
                                 maxLines = 1,
@@ -516,7 +522,10 @@ fun EventualPatientDniSelectorCard(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = stringResource(R.string.doctor_dni_panel_title),
+                                        text = stringResource(
+                                            if (isBrazil) R.string.reg_patient_panel_title_br
+                                            else R.string.reg_patient_panel_title_ar,
+                                        ),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = PrimaryDark,
@@ -644,7 +653,14 @@ fun EventualPatientDniSelectorCard(
                             value = contactInput,
                             onValueChange = { contactInput = it },
                             label = { Text(stringResource(R.string.doctor_dni_field_contact)) },
-                            placeholder = { Text(stringResource(R.string.doctor_dni_placeholder_contact)) },
+                            placeholder = {
+                                Text(
+                                    stringResource(
+                                        if (isBrazil) R.string.reg_patient_placeholder_contact_br
+                                        else R.string.reg_patient_placeholder_contact_ar,
+                                    ),
+                                )
+                            },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Outlined.Email,
@@ -771,6 +787,7 @@ fun EventualPatientDniSelectorCard(
                 onExpandedChange(false)
                 showDniQuickForm = true
             },
+            isBrazil = isBrazil,
         )
     }
 }
@@ -787,6 +804,7 @@ private fun PatientSelectorModalSheet(
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
     onOpenQuickAddWithQuery: (String) -> Unit,
+    isBrazil: Boolean = false,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val listState = rememberLazyListState()
@@ -883,7 +901,10 @@ private fun PatientSelectorModalSheet(
                     onValueChange = onSearchQueryChange,
                     placeholder = {
                         Text(
-                            text = stringResource(R.string.doctor_dni_search_placeholder),
+                            text = stringResource(
+                                if (isBrazil) R.string.reg_patient_search_placeholder_br
+                                else R.string.reg_patient_search_placeholder_ar,
+                            ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -941,7 +962,10 @@ private fun PatientSelectorModalSheet(
 
                 if (selectorState.hasMore && searchQuery.isBlank() && !selectorState.isInitialLoading) {
                     Text(
-                        text = stringResource(R.string.doctor_dni_sheet_scale_hint),
+                        text = stringResource(
+                            if (isBrazil) R.string.reg_patient_sheet_scale_hint_br
+                            else R.string.reg_patient_sheet_scale_hint_ar,
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = PrimaryDark,
                         fontWeight = FontWeight.SemiBold,
@@ -1121,9 +1145,16 @@ private fun PatientSelectorModalSheet(
                                     )
                                     Text(
                                         text = if (trimmedQuery.isEmpty()) {
-                                            stringResource(R.string.doctor_dni_empty_no_query_body)
+                                            stringResource(
+                                                if (isBrazil) R.string.reg_patient_empty_no_query_body_br
+                                                else R.string.reg_patient_empty_no_query_body_ar,
+                                            )
                                         } else {
-                                            stringResource(R.string.doctor_dni_empty_query_body, trimmedQuery)
+                                            stringResource(
+                                                if (isBrazil) R.string.reg_patient_empty_query_body_br
+                                                else R.string.reg_patient_empty_query_body_ar,
+                                                trimmedQuery,
+                                            )
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = AuTextSecondary,
@@ -1148,7 +1179,10 @@ private fun PatientSelectorModalSheet(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = stringResource(R.string.doctor_dni_quick_add_btn),
+                                            text = stringResource(
+                                                if (isBrazil) R.string.reg_patient_quick_add_btn_br
+                                                else R.string.reg_patient_quick_add_btn_ar,
+                                            ),
                                             fontWeight = FontWeight.Bold,
                                         )
                                     }
@@ -1173,6 +1207,7 @@ private fun PatientSelectorModalSheet(
                                 SelectablePatientRowCard(
                                     patient = patient,
                                     isSelected = isPatientSelected,
+                                    isBrazil = isBrazil,
                                     selectedStateText = selectedStateText,
                                     notSelectedStateText = notSelectedStateText,
                                     onClick = { onSelectPatient(patient) },
@@ -1269,7 +1304,10 @@ private fun PatientSelectorModalSheet(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(R.string.doctor_dni_quick_add_btn),
+                            text = stringResource(
+                                if (isBrazil) R.string.reg_patient_quick_add_btn_br
+                                else R.string.reg_patient_quick_add_btn_ar,
+                            ),
                             color = PrimaryDark,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -1286,6 +1324,7 @@ private fun PatientSelectorModalSheet(
 private fun SelectablePatientRowCard(
     patient: PrescriptionPatientItem,
     isSelected: Boolean,
+    isBrazil: Boolean,
     selectedStateText: String,
     notSelectedStateText: String,
     onClick: () -> Unit,
@@ -1334,7 +1373,11 @@ private fun SelectablePatientRowCard(
 
                 val formattedDoc = PatientSearchNormalizer.formatCpfIfApplicable(patient.dni)
                 val docLabel = formattedDoc?.let {
-                    stringResource(R.string.doctor_dni_document_prefix, it)
+                    stringResource(
+                        if (isBrazil) R.string.reg_patient_document_prefix_br
+                        else R.string.reg_patient_document_prefix_ar,
+                        it,
+                    )
                 }.orEmpty()
                 val contactLabel = patient.contact?.takeIf { it.isNotBlank() }?.let {
                     if (docLabel.isNotBlank()) " · $it" else it

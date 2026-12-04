@@ -6,11 +6,13 @@ import com.autamedica.android.data.repository.DoctorOnboardingSubmission
 import com.autamedica.android.domain.model.DoctorProfile
 import com.autamedica.android.domain.model.DoctorStats
 import com.autamedica.android.domain.model.PatientDetail
+import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.PatientSummary
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.DoctorRepository
+import com.autamedica.android.domain.repository.ProfileRepository
 import com.autamedica.android.domain.repository.UserRegistrationResult
 import com.google.common.truth.Truth.assertThat
 import io.github.jan.supabase.SupabaseClient
@@ -49,6 +51,20 @@ private class FakeOnboardingAuthRepo(
         Result.success(UserRegistrationResult(user = currentUser, requiresEmailConfirmation = false))
     override suspend fun logout() {}
     override suspend fun getCurrentUser(): User? = currentUser
+}
+
+private class FakeOnboardingProfileRepo(
+    private val profileUser: User? = null,
+    private val careCountry: String? = null,
+) : ProfileRepository {
+    override suspend fun getProfile(): Result<User> =
+        profileUser?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("missing profile"))
+    override suspend fun getPatientProfileSnapshot(): Result<PatientProfileSnapshot?> = Result.success(null)
+    override suspend fun getCareCountry(): Result<String?> = Result.success(careCountry)
+    override suspend fun updateProfile(firstName: String, lastName: String, phone: String?): Result<User> =
+        Result.failure(UnsupportedOperationException("unused"))
+    override suspend fun persistLgpdConsent(userId: String, acceptedAt: String, version: String): Result<Unit> =
+        Result.success(Unit)
 }
 
 private class FakeOnboardingDoctorRepo(
@@ -96,6 +112,7 @@ class DoctorOnboardingViewModelTest {
     fun `initial load strips PENDING placeholder license and General placeholder specialty`() = runTest {
         val viewModel = DoctorOnboardingViewModel(
             authRepository = FakeOnboardingAuthRepo(),
+            profileRepository = FakeOnboardingProfileRepo(),
             doctorRepository = FakeOnboardingDoctorRepo(
                 DoctorProfile(
                     id = "doc-1",
@@ -121,9 +138,49 @@ class DoctorOnboardingViewModelTest {
     }
 
     @Test
+    fun `initial load hydrates personal profile fields from ProfileRepository when Auth metadata is empty`() = runTest {
+        val viewModel = DoctorOnboardingViewModel(
+            authRepository = FakeOnboardingAuthRepo(
+                currentUser = User(
+                    id = "user-br-1",
+                    email = "dr.br@autamedica.com",
+                    firstName = "",
+                    lastName = "",
+                    phone = null,
+                    role = UserRole.DOCTOR,
+                ),
+            ),
+            profileRepository = FakeOnboardingProfileRepo(
+                profileUser = User(
+                    id = "user-br-1",
+                    email = "dr.br@autamedica.com",
+                    firstName = "Eduardo",
+                    lastName = "Marques",
+                    phone = "+5555999999999",
+                    role = UserRole.DOCTOR,
+                ),
+                careCountry = "BR",
+            ),
+            doctorRepository = FakeOnboardingDoctorRepo(),
+            onboardingClient = FakeDoctorOnboardingClient(),
+        )
+
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(state.isLoading).isFalse()
+        assertThat(state.firstName).isEqualTo("Eduardo")
+        assertThat(state.lastName).isEqualTo("Marques")
+        assertThat(state.phone).isEqualTo("+5555999999999")
+        assertThat(state.careCountry).isEqualTo("BR")
+        assertThat(state.licenseType).isEqualTo("CRM")
+    }
+
+    @Test
     fun `switching country between AR and BR updates licenseType cleanly`() = runTest {
         val viewModel = DoctorOnboardingViewModel(
             authRepository = FakeOnboardingAuthRepo(),
+            profileRepository = FakeOnboardingProfileRepo(),
             doctorRepository = FakeOnboardingDoctorRepo(),
             onboardingClient = FakeDoctorOnboardingClient(),
         )
@@ -146,6 +203,7 @@ class DoctorOnboardingViewModelTest {
         val client = FakeDoctorOnboardingClient()
         val viewModel = DoctorOnboardingViewModel(
             authRepository = FakeOnboardingAuthRepo(),
+            profileRepository = FakeOnboardingProfileRepo(),
             doctorRepository = FakeOnboardingDoctorRepo(),
             onboardingClient = client,
         )
@@ -167,6 +225,7 @@ class DoctorOnboardingViewModelTest {
         val client = FakeDoctorOnboardingClient(Result.success("doc-42"))
         val viewModel = DoctorOnboardingViewModel(
             authRepository = FakeOnboardingAuthRepo(),
+            profileRepository = FakeOnboardingProfileRepo(),
             doctorRepository = FakeOnboardingDoctorRepo(),
             onboardingClient = client,
         )
@@ -191,12 +250,13 @@ class DoctorOnboardingViewModelTest {
     }
 
     @Test
-    fun `submitting duplicate license 409 sets duplicate license error message`() = runTest {
+    fun `submitting duplicate license 409 sets localized duplicate license error message`() = runTest {
         val client = FakeDoctorOnboardingClient(
             Result.failure(DoctorOnboardingException(409, "license_number_already_exists"))
         )
         val viewModel = DoctorOnboardingViewModel(
             authRepository = FakeOnboardingAuthRepo(),
+            profileRepository = FakeOnboardingProfileRepo(),
             doctorRepository = FakeOnboardingDoctorRepo(),
             onboardingClient = client,
         )
@@ -211,6 +271,6 @@ class DoctorOnboardingViewModelTest {
 
         val state = viewModel.uiState.value
         assertThat(state.submittedSuccess).isFalse()
-        assertThat(state.error).contains("registrada")
+        assertThat(state.error).contains("cadastrado")
     }
 }

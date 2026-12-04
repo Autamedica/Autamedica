@@ -9,6 +9,7 @@ import com.autamedica.android.data.repository.DoctorOnboardingSubmission
 import com.autamedica.android.data.repository.validateDoctorOnboardingSubmission
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.DoctorRepository
+import com.autamedica.android.domain.repository.ProfileRepository
 import com.autamedica.android.logging.SecureLog
 import com.autamedica.android.presentation.common.UiErrorMapper
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -40,6 +41,7 @@ data class DoctorOnboardingUiState(
 @HiltViewModel
 class DoctorOnboardingViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val profileRepository: ProfileRepository,
     private val doctorRepository: DoctorRepository,
     private val onboardingClient: DoctorOnboardingClient,
 ) : ViewModel() {
@@ -54,13 +56,20 @@ class DoctorOnboardingViewModel @Inject constructor(
     private fun loadInitialData() {
         viewModelScope.launch {
             val user = authRepository.getCurrentUser()
-            val doctorProfile = user?.let {
-                doctorRepository.getDoctorProfile(it.id).getOrNull()
+            val profileUser = profileRepository.getProfile().getOrNull()
+            val userId = profileUser?.id ?: user?.id
+            val doctorProfile = userId?.let {
+                doctorRepository.getDoctorProfile(it).getOrNull()
             }
+            val persistedCareCountry = profileRepository.getCareCountry().getOrNull()
+                ?.trim()
+                ?.uppercase(Locale.ROOT)
+                ?.takeIf { it == "AR" || it == "BR" }
 
             val defaultCountry = when {
-                doctorProfile?.countryCode == "BR" -> "BR"
-                doctorProfile?.countryCode == "AR" -> "AR"
+                doctorProfile?.countryCode.equals("BR", ignoreCase = true) -> "BR"
+                doctorProfile?.countryCode.equals("AR", ignoreCase = true) -> "AR"
+                persistedCareCountry != null -> persistedCareCountry
                 doctorProfile?.licenseType.equals("CRM", ignoreCase = true) -> "BR"
                 Locale.getDefault().country.equals("BR", ignoreCase = true) -> "BR"
                 else -> "AR"
@@ -82,17 +91,25 @@ class DoctorOnboardingViewModel @Inject constructor(
                 ?.takeUnless { it.equals("General", ignoreCase = true) }
                 .orEmpty()
 
+            val resolvedFirstName = profileUser?.firstName?.trim()?.takeIf { it.isNotEmpty() }
+                ?: user?.firstName?.trim().orEmpty()
+            val resolvedLastName = profileUser?.lastName?.trim()?.takeIf { it.isNotEmpty() }
+                ?: user?.lastName?.trim().orEmpty()
+            val resolvedPhone = profileUser?.phone?.trim()?.takeIf { it.isNotEmpty() }
+                ?: user?.phone?.trim().orEmpty()
+
             _uiState.update {
                 it.copy(
                     isLoading = false,
-                    firstName = user?.firstName.orEmpty(),
-                    lastName = user?.lastName.orEmpty(),
-                    phone = user?.phone.orEmpty(),
+                    firstName = resolvedFirstName,
+                    lastName = resolvedLastName,
+                    phone = resolvedPhone,
                     careCountry = defaultCountry,
                     licenseType = defaultLicenseType,
                     licenseNumber = sanitizedLicense,
                     ufBrazil = doctorProfile?.ufBrazil?.trim()?.uppercase().orEmpty(),
                     specialty = sanitizedSpecialty,
+                    cpf = doctorProfile?.cpf?.trim().orEmpty(),
                 )
             }
         }
@@ -169,11 +186,17 @@ class DoctorOnboardingViewModel @Inject constructor(
             cpf = current.cpf,
         )
 
-        val validationError = runCatching { validateDoctorOnboardingSubmission(candidate) }
-            .exceptionOrNull()
+        val isPortuguese = Locale.getDefault().language.equals("pt", ignoreCase = true) ||
+            current.careCountry.equals("BR", ignoreCase = true)
+        val validationError = runCatching {
+            validateDoctorOnboardingSubmission(candidate, isPortuguese = isPortuguese)
+        }.exceptionOrNull()
         if (validationError != null) {
             _uiState.update {
-                it.copy(error = validationError.message ?: "Revisá los datos ingresados")
+                it.copy(
+                    error = validationError.message
+                        ?: if (isPortuguese) "Revise os dados informados." else "Revisá los datos ingresados.",
+                )
             }
             return
         }
@@ -195,8 +218,19 @@ class DoctorOnboardingViewModel @Inject constructor(
                     SecureLog.error("[DoctorOnboarding] Failed submitting onboarding", err)
                     val message = when {
                         err is DoctorOnboardingException && err.httpStatus == 409 ->
-                            "Esa matrícula ya está registrada en otra cuenta."
-                        else -> UiErrorMapper.map(err, "No se pudo enviar la solicitud profesional.")
+                            if (isPortuguese) {
+                                "Este registro profissional já está cadastrado em outra conta."
+                            } else {
+                                "Esa matrícula ya está registrada en otra cuenta."
+                            }
+                        else -> UiErrorMapper.map(
+                            err,
+                            if (isPortuguese) {
+                                "Não foi possível enviar a solicitação profissional."
+                            } else {
+                                "No se pudo enviar la solicitud profesional."
+                            },
+                        )
                     }
                     _uiState.update {
                         it.copy(

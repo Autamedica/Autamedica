@@ -49,6 +49,20 @@ class RegulatoryJurisdictionCopyTest {
     }
 
     @Test
+    fun `BR doctor with MN PENDING placeholder stays in BR jurisdiction`() {
+        Locale.setDefault(Locale("es", "AR"))
+
+        val jurisdiction = resolveRegulatoryJurisdiction(
+            countryCode = "BR",
+            licenseType = "MN",
+            ufBrazil = null,
+            doctorLicense = "MN PENDING-123456",
+        )
+
+        assertThat(jurisdiction).isEqualTo(RegulatoryJurisdiction.BR)
+    }
+
+    @Test
     fun `regulatory copy resources remain distinct across AR, BR, and GENERIC`() {
         assertThat(RegulatoryJurisdictionCopy.certificateWorkLeaveLabelRes(RegulatoryJurisdiction.AR))
             .isNotEqualTo(RegulatoryJurisdictionCopy.certificateWorkLeaveLabelRes(RegulatoryJurisdiction.BR))
@@ -59,6 +73,19 @@ class RegulatoryJurisdictionCopyTest {
             .isNotEqualTo(RegulatoryJurisdictionCopy.signatureVerifyButtonRes(RegulatoryJurisdiction.AR))
         assertThat(RegulatoryJurisdictionCopy.signatureVerifyButtonRes(RegulatoryJurisdiction.GENERIC))
             .isNotEqualTo(RegulatoryJurisdictionCopy.signatureVerifyButtonRes(RegulatoryJurisdiction.BR))
+
+        assertThat(RegulatoryJurisdictionCopy.signatureDocumentLabelRes(RegulatoryJurisdiction.AR))
+            .isNotEqualTo(RegulatoryJurisdictionCopy.signatureDocumentLabelRes(RegulatoryJurisdiction.BR))
+        assertThat(RegulatoryJurisdictionCopy.signatureLicenseLabelRes(RegulatoryJurisdiction.AR))
+            .isNotEqualTo(RegulatoryJurisdictionCopy.signatureLicenseLabelRes(RegulatoryJurisdiction.BR))
+        assertThat(RegulatoryJurisdictionCopy.signatureInvalidLicenseErrorRes(RegulatoryJurisdiction.AR))
+            .isNotEqualTo(RegulatoryJurisdictionCopy.signatureInvalidLicenseErrorRes(RegulatoryJurisdiction.BR))
+        assertThat(RegulatoryJurisdictionCopy.certificatePendingTitleRes(RegulatoryJurisdiction.AR))
+            .isNotEqualTo(RegulatoryJurisdictionCopy.certificatePendingTitleRes(RegulatoryJurisdiction.BR))
+        assertThat(RegulatoryJurisdictionCopy.certificateLicenseActiveRes(RegulatoryJurisdiction.AR))
+            .isNotEqualTo(RegulatoryJurisdictionCopy.certificateLicenseActiveRes(RegulatoryJurisdiction.BR))
+        assertThat(RegulatoryJurisdictionCopy.prescriptionLicenseInfoRes(RegulatoryJurisdiction.AR))
+            .isNotEqualTo(RegulatoryJurisdictionCopy.prescriptionLicenseInfoRes(RegulatoryJurisdiction.BR))
 
         assertThat(RegulatoryJurisdictionCopy.prescriptionCreateSubtitleRes(RegulatoryJurisdiction.AR))
             .isNotEqualTo(RegulatoryJurisdictionCopy.prescriptionCreateSubtitleRes(RegulatoryJurisdiction.BR))

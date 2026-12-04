@@ -688,14 +688,25 @@ private fun DoctorRegulatoryBanner(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isEligible) stringResource(R.string.cert_reg_active_title) else stringResource(R.string.cert_reg_pending_title),
+                    text = if (isEligible) {
+                        stringResource(R.string.cert_reg_active_title)
+                    } else {
+                        stringResource(
+                            com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                .certificatePendingTitleRes(jurisdiction)
+                        )
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (isEligible) AuSuccessText else AuDangerText,
                 )
                 Text(
                     text = if (isEligible) {
-                        stringResource(R.string.cert_reg_license_active, license)
+                        stringResource(
+                            com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                .certificateLicenseActiveRes(jurisdiction),
+                            license,
+                        )
                     } else {
                         eligibility.reason ?: stringResource(
                             com.autamedica.android.domain.model.RegulatoryJurisdictionCopy

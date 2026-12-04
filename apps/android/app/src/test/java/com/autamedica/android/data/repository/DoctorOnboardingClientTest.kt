@@ -60,6 +60,42 @@ class DoctorOnboardingClientTest {
     }
 
     @Test
+    fun `validateDoctorOnboardingSubmission localizes messages in Portuguese for BR and Spanish for AR`() {
+        val brErr = runCatching {
+            validateDoctorOnboardingSubmission(
+                DoctorOnboardingSubmission(
+                    firstName = "",
+                    lastName = "Silva",
+                    careCountry = "BR",
+                    licenseType = "CRM",
+                    licenseNumber = "12345",
+                    specialty = "Clínica",
+                    ufBrazil = "SP",
+                ),
+                isPortuguese = true,
+            )
+        }.exceptionOrNull()
+        assertThat(brErr).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(brErr?.message).isEqualTo("O nome é obrigatório")
+
+        val arErr = runCatching {
+            validateDoctorOnboardingSubmission(
+                DoctorOnboardingSubmission(
+                    firstName = "",
+                    lastName = "Pérez",
+                    careCountry = "AR",
+                    licenseType = "MN",
+                    licenseNumber = "12345",
+                    specialty = "Clínica",
+                ),
+                isPortuguese = false,
+            )
+        }.exceptionOrNull()
+        assertThat(arErr).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(arErr?.message).isEqualTo("El nombre es obligatorio")
+    }
+
+    @Test
     fun `buildDoctorProfilePayload omits active and maps BR fields cleanly`() {
         val normalized = validateDoctorOnboardingSubmission(
             DoctorOnboardingSubmission(

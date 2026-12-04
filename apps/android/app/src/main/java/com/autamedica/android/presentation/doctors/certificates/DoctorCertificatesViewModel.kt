@@ -54,7 +54,7 @@ data class DoctorCertificatesUiState(
     val restHours: Int = 0,
     val restPeriodUnit: String = "days",
     val startDate: String = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE),
-    val endDate: String? = LocalDate.now().plusDays(1).format(DateTimeFormatter.ISO_LOCAL_DATE),
+    val endDate: String? = LocalDate.now().plusDays(2).format(DateTimeFormatter.ISO_LOCAL_DATE),
     val diagnosis: String = "",
     val diagnosisCode: String? = null,
     val hideDiagnosis: Boolean = false,
@@ -198,7 +198,7 @@ class DoctorCertificatesViewModel private constructor(
             }
             val today = LocalDate.now(zoneId)
             val todayStr = today.format(DateTimeFormatter.ISO_LOCAL_DATE)
-            val defaultEndStr = today.plusDays(1).format(DateTimeFormatter.ISO_LOCAL_DATE)
+            val defaultEndStr = calculateEndDate(todayStr, 2)
 
             _uiState.update {
                 it.copy(
@@ -668,7 +668,7 @@ class DoctorCertificatesViewModel private constructor(
         if (days <= 0) return startDateStr
         return runCatching {
             val start = LocalDate.parse(startDateStr)
-            start.plusDays(days.toLong() - 1).format(DateTimeFormatter.ISO_LOCAL_DATE)
+            start.plusDays(days.toLong()).format(DateTimeFormatter.ISO_LOCAL_DATE)
         }.getOrDefault(startDateStr)
     }
 
