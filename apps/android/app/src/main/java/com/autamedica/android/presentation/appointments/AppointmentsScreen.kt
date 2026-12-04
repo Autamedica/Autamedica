@@ -97,6 +97,7 @@ import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
 import com.autamedica.android.presentation.theme.AuSuccess
+import com.autamedica.android.presentation.theme.AuSuccessText
 import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuSurfaceHover
 import com.autamedica.android.presentation.theme.AuTextPrimary
@@ -105,9 +106,11 @@ import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.ErrorContainer
 import com.autamedica.android.presentation.theme.PortalDoctors
 import com.autamedica.android.presentation.theme.PortalPatients
+import com.autamedica.android.presentation.theme.SuccessContainer
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -348,8 +351,8 @@ fun AppointmentsScreen(
                             item {
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = AuSuccess.copy(alpha = 0.14f),
-                                    border = BorderStroke(1.dp, AuSuccess.copy(alpha = 0.4f)),
+                                    color = SuccessContainer,
+                                    border = BorderStroke(1.dp, AuSuccess.copy(alpha = 0.45f)),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Row(
@@ -360,14 +363,14 @@ fun AppointmentsScreen(
                                         Icon(
                                             imageVector = Icons.Outlined.CheckCircle,
                                             contentDescription = null,
-                                            tint = AuSuccess,
+                                            tint = AuSuccessText,
                                             modifier = Modifier.size(22.dp),
                                         )
                                         Text(
                                             text = successMsg,
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = Color.White,
-                                            fontWeight = FontWeight.Medium,
+                                            color = AuSuccessText,
+                                            fontWeight = FontWeight.SemiBold,
                                             modifier = Modifier.weight(1f),
                                         )
                                         IconButton(
@@ -377,7 +380,7 @@ fun AppointmentsScreen(
                                             Icon(
                                                 imageVector = Icons.Default.Close,
                                                 contentDescription = stringResource(R.string.appointments_close),
-                                                tint = AuTextSecondary,
+                                                tint = AuSuccessText,
                                                 modifier = Modifier.size(16.dp),
                                             )
                                         }
@@ -1243,7 +1246,10 @@ private fun BookingCalendarCard(
                                         )
                                         Text(
                                             text = if (selectedDoctor.consultationFee != null && selectedDoctor.consultationFee > 0) {
-                                                "$${"%,.0f".format(selectedDoctor.consultationFee)}"
+                                                DoctorFeeFormatter.format(
+                                                    selectedDoctor.consultationFee,
+                                                    selectedDoctor.licenseNumber,
+                                                )
                                             } else {
                                                 stringResource(R.string.appointments_covered_by_plan)
                                             },
@@ -2177,10 +2183,16 @@ private fun formatHeroDate(isoString: String): String {
     val today = LocalDate.now()
     val date = dateTime.toLocalDate()
     val time = dateTime.format(DateTimeFormatter.ofPattern("HH:mm"))
+    val locale = Locale.getDefault()
+    val otherPattern = if (locale.language.equals("pt", ignoreCase = true)) {
+        "EEE d MMM · HH:mm 'h'"
+    } else {
+        "EEE d MMM · HH:mm 'hs'"
+    }
     return when (date) {
         today -> stringResource(R.string.appointments_date_today_at, time)
         today.plusDays(1) -> stringResource(R.string.appointments_date_tomorrow_at, time)
-        else -> dateTime.format(DateTimeFormatter.ofPattern("EEE d MMM · HH:mm 'hs'", Locale.getDefault()))
+        else -> dateTime.format(DateTimeFormatter.ofPattern(otherPattern, locale))
             .replaceFirstChar { it.uppercase() }
     }
 }
@@ -2206,8 +2218,17 @@ private fun formatSectionDateShort(date: LocalDate): String {
     }
 }
 
+internal fun parseAppointmentDateTime(
+    value: String,
+    targetZone: ZoneId = ZoneId.systemDefault(),
+): OffsetDateTime? {
+    return runCatching {
+        OffsetDateTime.parse(value).atZoneSameInstant(targetZone).toOffsetDateTime()
+    }.getOrNull()
+}
+
 private fun parseDateTime(value: String): OffsetDateTime? {
-    return runCatching { OffsetDateTime.parse(value) }.getOrNull()
+    return parseAppointmentDateTime(value)
 }
 
 private fun parseLocalDate(value: String): LocalDate? {

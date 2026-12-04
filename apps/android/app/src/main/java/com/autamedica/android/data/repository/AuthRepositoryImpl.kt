@@ -27,6 +27,7 @@ internal fun authoritativeUiRole(profileRole: String?): String {
 class AuthRepositoryImpl @Inject constructor(
     private val authDataSource: SupabaseAuthDataSource,
     private val securePrefs: SecurePreferences,
+    private val patientClinicStore: dagger.Lazy<PatientClinicStore>,
 ) : AuthRepository {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -140,6 +141,7 @@ class AuthRepositoryImpl @Inject constructor(
             SecureLog.warn("Sign out error (clearing local state anyway)", e)
         }
         securePrefs.clear()
+        patientClinicStore.get().clear()
     }
 
     override suspend fun getCurrentUser(): User? {

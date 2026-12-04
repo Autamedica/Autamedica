@@ -71,10 +71,17 @@ class AppointmentsViewModel @Inject constructor(
         viewModelScope.launch {
             clinicStore.data.collect { data ->
                 _uiState.update { state ->
+                    val currentSelectedDoctor = state.selectedDoctor?.takeIf { selected ->
+                        data.availableDoctors.any { it.id == selected.id }
+                    }
+                    val doctorReset = state.selectedDoctor != null && currentSelectedDoctor == null
                     state.copy(
                         appointments = data.appointments,
                         joinableAppointmentIds = data.joinableAppointmentIds,
                         availableDoctors = data.availableDoctors,
+                        selectedDoctor = currentSelectedDoctor,
+                        availableSlots = if (doctorReset) emptyList() else state.availableSlots,
+                        selectedSlot = if (doctorReset) null else state.selectedSlot,
                         isLoading = data.isLoading,
                         isRefreshing = data.isRefreshing,
                         error = data.error,
@@ -124,7 +131,9 @@ class AppointmentsViewModel @Inject constructor(
                         )
                     }
                     _uiState.update {
-                        it.copy(bookingSuccessMessage = "Turno cancelado correctamente.")
+                        it.copy(
+                            bookingSuccessMessage = formatCancelSuccessMessage(it.careCountry),
+                        )
                     }
                 }
                 .onFailure { err ->
@@ -162,7 +171,13 @@ class AppointmentsViewModel @Inject constructor(
                 .onSuccess {
                     clinicStore.refresh()
                     _uiState.update {
-                        it.copy(bookingSuccessMessage = "Turno reprogramado correctamente para el ${formatConfirmationDate(newDate)} a las $newSlot hs.")
+                        it.copy(
+                            bookingSuccessMessage = formatRescheduleSuccessMessage(
+                                dateLabel = formatConfirmationDate(newDate),
+                                slot = newSlot,
+                                careCountry = it.careCountry,
+                            ),
+                        )
                     }
                 }
                 .onFailure { err ->
@@ -333,7 +348,12 @@ class AppointmentsViewModel @Inject constructor(
                         current.copy(
                             isBooking = false,
                             isBookingExpanded = false,
-                            bookingSuccessMessage = "¡Turno confirmado para el ${formatConfirmationDate(state.selectedDate)} a las $slot hs con ${doctor.name}!",
+                            bookingSuccessMessage = formatBookingSuccessMessage(
+                                dateLabel = formatConfirmationDate(state.selectedDate),
+                                slot = slot,
+                                doctorName = doctor.name,
+                                careCountry = state.careCountry,
+                            ),
                             bookingErrorMessage = null,
                             availableSlots = remainingSlots,
                             selectedSlot = remainingSlots.firstOrNull(),
@@ -377,6 +397,7 @@ class AppointmentsViewModel @Inject constructor(
     private fun loadUserInfo() {
         viewModelScope.launch {
             val user = authRepository.getCurrentUser()
+            clinicStore.syncSessionUser(user?.id)
             if (user != null) {
                 _uiState.update { state ->
                     state.copy(userRole = user.role.wireName)
@@ -393,4 +414,42 @@ class AppointmentsViewModel @Inject constructor(
             }
         }
     }
+}
+
+internal fun isPortugueseBookingContext(
+    careCountry: String?,
+    locale: Locale = Locale.getDefault(),
+): Boolean = careCountry.equals("BR", ignoreCase = true) ||
+    (careCountry.isNullOrBlank() && locale.language.equals("pt", ignoreCase = true))
+
+internal fun formatBookingSuccessMessage(
+    dateLabel: String,
+    slot: String,
+    doctorName: String,
+    careCountry: String?,
+    locale: Locale = Locale.getDefault(),
+): String = if (isPortugueseBookingContext(careCountry, locale)) {
+    "Consulta confirmada para $dateLabel às $slot h com $doctorName!"
+} else {
+    "¡Turno confirmado para el $dateLabel a las $slot hs con $doctorName!"
+}
+
+internal fun formatRescheduleSuccessMessage(
+    dateLabel: String,
+    slot: String,
+    careCountry: String?,
+    locale: Locale = Locale.getDefault(),
+): String = if (isPortugueseBookingContext(careCountry, locale)) {
+    "Consulta reagendada para $dateLabel às $slot h."
+} else {
+    "Turno reprogramado correctamente para el $dateLabel a las $slot hs."
+}
+
+internal fun formatCancelSuccessMessage(
+    careCountry: String?,
+    locale: Locale = Locale.getDefault(),
+): String = if (isPortugueseBookingContext(careCountry, locale)) {
+    "Consulta cancelada com sucesso."
+} else {
+    "Turno cancelado correctamente."
 }

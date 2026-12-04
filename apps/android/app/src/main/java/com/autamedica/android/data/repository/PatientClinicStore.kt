@@ -50,9 +50,47 @@ class PatientClinicStore @Inject constructor(
     private val storeScope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val refreshMutex = Mutex()
     private var refreshJob: Job? = null
+    @Volatile
+    private var ownerUserId: String? = null
 
     init {
         refresh()
+    }
+
+    /**
+     * Limpia el caché en memoria al cerrar sesión o cambiar de cuenta para
+     * evitar que datos de otro país/paciente queden visibles entre sesiones.
+     */
+    fun clear() {
+        refreshJob?.cancel()
+        refreshJob = null
+        ownerUserId = null
+        _data.value = PatientClinicData(isLoading = false)
+    }
+
+    /**
+     * Garantiza aislamiento por cuenta activa. Si el usuario autenticado cambió,
+     * descarta de inmediato el estado en memoria y dispara un refresh limpio.
+     */
+    fun syncSessionUser(userId: String?) {
+        if (userId.isNullOrBlank()) {
+            clear()
+            return
+        }
+        val previousOwner = ownerUserId
+        if (previousOwner != null && previousOwner != userId) {
+            refreshJob?.cancel()
+            refreshJob = null
+            ownerUserId = userId
+            _data.value = PatientClinicData(isLoading = true)
+            refresh()
+            return
+        }
+        ownerUserId = userId
+        val current = _data.value
+        if (current.appointments.isEmpty() && current.availableDoctors.isEmpty() && refreshJob?.isActive != true) {
+            refresh()
+        }
     }
 
     /**
