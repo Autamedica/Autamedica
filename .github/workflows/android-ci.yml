@@ -91,8 +91,12 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
-          BASE_SHA="${BASE_SHA:-${GITHUB_SHA}^}"
-          git fetch --no-tags origin "$BASE_SHA"
+          if [ -z "${BASE_SHA:-}" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+            BASE_SHA="$(git rev-parse "${GITHUB_SHA}^")"
+          else
+            git fetch --no-tags origin "$BASE_SHA"
+          fi
           BASELINE_WORKTREE="$RUNNER_TEMP/android-lint-baseline"
           git worktree add --detach "$BASELINE_WORKTREE" "$BASE_SHA"
           cp apps/android/local.properties "$BASELINE_WORKTREE/apps/android/local.properties"
