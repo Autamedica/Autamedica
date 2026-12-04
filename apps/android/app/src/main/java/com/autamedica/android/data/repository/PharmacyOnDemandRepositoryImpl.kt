@@ -226,6 +226,7 @@ class PharmacyOnDemandRepositoryImpl @Inject constructor(
 
         val state = DoctorOnDutyPharmacyState(
             isOnDuty = effectiveOnDuty,
+            guardApproved = eligible,
             onDutySince = effectiveSince,
             waitingQueueCount = pending.size,
             pendingRequests = pending,

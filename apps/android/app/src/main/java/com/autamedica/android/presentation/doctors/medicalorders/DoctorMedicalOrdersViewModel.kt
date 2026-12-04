@@ -410,6 +410,21 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
             return
         }
 
+        val eligibility = state.doctorEligibility
+        if (com.autamedica.android.domain.model.requiresMissingLicenseClientBlock(eligibility)) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = eligibility?.reason
+                        ?: "Debe configurar su matrícula médica antes de emitir órdenes",
+                    errorMessageResId = if (eligibility?.reason == null) R.string.doctor_rx_val_license_required else null,
+                    errorMessageArgs = emptyList(),
+                    errorAction = ClinicalErrorAction.ACTIVATE_CERTIFICATE,
+                    isDiagnosisValidationError = false,
+                )
+            }
+            return
+        }
+
         createOrder(
             patientId = patientId,
             studyType = state.studyType,

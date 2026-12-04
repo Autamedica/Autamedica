@@ -294,10 +294,10 @@ private fun DoctorOrderCredentialBanner(
     )
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (isEligible) SuccessContainer else PrimaryContainer,
+        color = if (isEligible) SuccessContainer else ErrorContainer,
         border = BorderStroke(
             1.dp,
-            if (isEligible) AuSuccessText.copy(alpha = 0.35f) else PrimaryDark.copy(alpha = 0.35f),
+            if (isEligible) AuSuccessText.copy(alpha = 0.35f) else AuDangerText.copy(alpha = 0.35f),
         ),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -307,9 +307,9 @@ private fun DoctorOrderCredentialBanner(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                imageVector = if (isEligible) Icons.Outlined.CheckCircle else Icons.Outlined.HealthAndSafety,
+                imageVector = if (isEligible) Icons.Outlined.CheckCircle else Icons.Default.Warning,
                 contentDescription = null,
-                tint = if (isEligible) AuSuccessText else PrimaryDark,
+                tint = if (isEligible) AuSuccessText else AuDangerText,
                 modifier = Modifier.size(20.dp),
             )
             Column(modifier = Modifier.weight(1f)) {
@@ -320,18 +320,28 @@ private fun DoctorOrderCredentialBanner(
                                 .prescriptionEligibleTitleRes(jurisdiction)
                         )
                     } else {
-                        stringResource(R.string.cert_reg_active_title)
+                        stringResource(
+                            com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                .certificatePendingTitleRes(jurisdiction)
+                        )
                     },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (isEligible) AuSuccessText else PrimaryDark,
+                    color = if (isEligible) AuSuccessText else AuDangerText,
                 )
                 Text(
-                    text = stringResource(
-                        com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
-                            .prescriptionLicenseInfoRes(jurisdiction),
-                        license,
-                    ),
+                    text = if (isEligible) {
+                        stringResource(
+                            com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                .prescriptionLicenseInfoRes(jurisdiction),
+                            license,
+                        )
+                    } else {
+                        eligibility.reason ?: stringResource(
+                            com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                .prescriptionFallbackReasonRes(jurisdiction)
+                        )
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = AuTextSecondary,
                 )

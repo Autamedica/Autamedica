@@ -255,7 +255,7 @@ class DoctorAgendaViewModelTest {
     fun `observes pharmacy on duty state correctly`() = runTest {
         val onDutyRepo: PharmacyOnDemandRepository = mockk(relaxed = true) {
             every { observeOnDutyState() } returns flowOf(
-                DoctorOnDutyPharmacyState(isOnDuty = true, waitingQueueCount = 3)
+                DoctorOnDutyPharmacyState(isOnDuty = true, guardApproved = true, waitingQueueCount = 3)
             )
         }
         val viewModel = DoctorAgendaViewModel(
@@ -268,6 +268,55 @@ class DoctorAgendaViewModelTest {
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.pharmacyOnDutyState.isOnDuty).isTrue()
+        assertThat(viewModel.uiState.value.pharmacyOnDutyState.guardApproved).isTrue()
         assertThat(viewModel.uiState.value.pharmacyOnDutyState.waitingQueueCount).isEqualTo(3)
+    }
+
+    @Test
+    fun `togglePharmacyOnDuty ignores activation when doctor is not guard approved`() = runTest {
+        val pendingRepo: PharmacyOnDemandRepository = mockk(relaxed = true) {
+            every { observeOnDutyState() } returns flowOf(
+                DoctorOnDutyPharmacyState(isOnDuty = false, guardApproved = false)
+            )
+        }
+        val viewModel = DoctorAgendaViewModel(
+            appointmentRepository = appointmentRepository,
+            doctorRepository = doctorRepository,
+            authRepository = authRepository,
+            securePreferences = securePreferences,
+            pharmacyOnDemandRepository = pendingRepo,
+        )
+        advanceUntilIdle()
+
+        viewModel.togglePharmacyOnDuty(true)
+        advanceUntilIdle()
+
+        io.mockk.coVerify(exactly = 0) { pendingRepo.toggleOnDuty(any()) }
+    }
+
+    @Test
+    fun `togglePharmacyOnDuty propagates repository error for approved doctor`() = runTest {
+        val approvedRepo: PharmacyOnDemandRepository = mockk(relaxed = true) {
+            every { observeOnDutyState() } returns flowOf(
+                DoctorOnDutyPharmacyState(isOnDuty = false, guardApproved = true)
+            )
+            coEvery { toggleOnDuty(true) } returns Result.failure(
+                IllegalStateException("El servidor no confirmó el estado de la guardia.")
+            )
+        }
+        val viewModel = DoctorAgendaViewModel(
+            appointmentRepository = appointmentRepository,
+            doctorRepository = doctorRepository,
+            authRepository = authRepository,
+            securePreferences = securePreferences,
+            pharmacyOnDemandRepository = approvedRepo,
+        )
+        advanceUntilIdle()
+
+        viewModel.togglePharmacyOnDuty(true)
+        advanceUntilIdle()
+
+        io.mockk.coVerify(exactly = 1) { approvedRepo.toggleOnDuty(true) }
+        assertThat(viewModel.uiState.value.error).contains("no confirmó")
     }
 }

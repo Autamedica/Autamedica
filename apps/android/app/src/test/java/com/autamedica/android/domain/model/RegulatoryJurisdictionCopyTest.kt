@@ -92,4 +92,44 @@ class RegulatoryJurisdictionCopyTest {
         assertThat(RegulatoryJurisdictionCopy.certificateHideDiagnosisSubtitleRes(RegulatoryJurisdiction.AR))
             .isNotEqualTo(RegulatoryJurisdictionCopy.certificateHideDiagnosisSubtitleRes(RegulatoryJurisdiction.BR))
     }
+
+    @Test
+    fun `requiresMissingLicenseClientBlock blocks pending placeholder licenses but defers real licenses to backend`() {
+        val pendingAr = DoctorEligibility(
+            isEligible = false,
+            doctorLicense = "MN PENDING-368b9557",
+            validationStatus = "pending",
+            countryCode = "AR",
+        )
+        val pendingRaw = DoctorEligibility(
+            isEligible = false,
+            doctorLicense = "PENDING-1234",
+            validationStatus = "pending",
+            countryCode = "BR",
+        )
+        val blankLicense = DoctorEligibility(
+            isEligible = false,
+            doctorLicense = "   ",
+            validationStatus = "pending",
+            countryCode = "AR",
+        )
+        val realLicenseUnverified = DoctorEligibility(
+            isEligible = false,
+            doctorLicense = "MN 54321",
+            validationStatus = "unverified",
+            countryCode = "AR",
+        )
+        val eligibleDoctor = DoctorEligibility(
+            isEligible = true,
+            doctorLicense = "CRM-RS 006402",
+            validationStatus = "valid",
+            countryCode = "BR",
+        )
+
+        assertThat(requiresMissingLicenseClientBlock(pendingAr)).isTrue()
+        assertThat(requiresMissingLicenseClientBlock(pendingRaw)).isTrue()
+        assertThat(requiresMissingLicenseClientBlock(blankLicense)).isTrue()
+        assertThat(requiresMissingLicenseClientBlock(realLicenseUnverified)).isFalse()
+        assertThat(requiresMissingLicenseClientBlock(eligibleDoctor)).isFalse()
+    }
 }

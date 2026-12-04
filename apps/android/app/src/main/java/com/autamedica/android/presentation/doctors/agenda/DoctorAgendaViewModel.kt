@@ -152,8 +152,17 @@ class DoctorAgendaViewModel @Inject constructor(
     }
 
     fun togglePharmacyOnDuty(onDuty: Boolean) {
+        if (onDuty && !_uiState.value.pharmacyOnDutyState.guardApproved) {
+            return
+        }
         viewModelScope.launch {
             pharmacyOnDemandRepository.toggleOnDuty(onDuty)
+                .onFailure { error ->
+                    SecureLog.error("[DoctorAgenda] Failed toggling pharmacy on duty", error)
+                    _uiState.update {
+                        it.copy(error = UiErrorMapper.map(error, "No se pudo actualizar el estado de guardia"))
+                    }
+                }
         }
     }
 

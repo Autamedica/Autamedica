@@ -36,6 +36,7 @@ data class PharmacyConsultationRequest(
 
 data class DoctorOnDutyPharmacyState(
     val isOnDuty: Boolean = false,
+    val guardApproved: Boolean = false,
     val onDutySince: OffsetDateTime? = null,
     val activeSessionId: String? = null,
     val waitingQueueCount: Int = 0,
