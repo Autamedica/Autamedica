@@ -296,14 +296,65 @@ private val ptBenefitCategories: List<BenefitCategoryItem> = listOf(
     ),
 )
 
-internal fun localizedReservePlans(isPortuguese: Boolean): List<ReservePlan> =
-    if (isPortuguese) ptReservePlans else defaultReservePlans
+internal fun isBrazilReserveMarket(
+    careCountry: String?,
+    walletCurrency: String?,
+    fallbackIsPortuguese: Boolean,
+): Boolean = when {
+    careCountry.equals("BR", ignoreCase = true) -> true
+    careCountry.equals("AR", ignoreCase = true) -> false
+    walletCurrency.equals("BRL", ignoreCase = true) -> true
+    walletCurrency.equals("ARS", ignoreCase = true) -> false
+    else -> fallbackIsPortuguese
+}
+
+internal fun buildHealthReserveWebUrl(baseUrl: String, tierKey: String): String {
+    val cleanBase = baseUrl.trimEnd('/')
+    val cleanTier = tierKey.trim().lowercase(Locale.ROOT)
+    return if (cleanTier.isNotEmpty() && cleanTier != "free") {
+        "$cleanBase/patients/reserva-saude?plan=$cleanTier"
+    } else {
+        "$cleanBase/patients/reserva-saude"
+    }
+}
+
+internal fun localizedReservePlans(
+    isPortuguese: Boolean,
+    isBrazilMarket: Boolean = isPortuguese,
+): List<ReservePlan> {
+    val basePlans = if (isPortuguese) ptReservePlans else defaultReservePlans
+    val paymentFeatureLabel = when {
+        isBrazilMarket && isPortuguese -> "Pagamento simples via Pix ou Cartão de crédito"
+        isBrazilMarket -> "Pago simple vía Pix o Tarjeta de crédito"
+        isPortuguese -> "Pagamento simples via Mercado Pago ou Cartão"
+        else -> "Pago simple vía Mercado Pago, transferencia o Tarjeta"
+    }
+    return basePlans.map { plan ->
+        if (plan.tierKey == "cuidado") {
+            plan.copy(
+                features = plan.features.map { feature ->
+                    if (feature.label.contains("Pix", ignoreCase = true)) {
+                        feature.copy(label = paymentFeatureLabel)
+                    } else {
+                        feature
+                    }
+                },
+            )
+        } else {
+            plan
+        }
+    }
+}
 
 internal fun localizedBenefitCategories(isPortuguese: Boolean): List<BenefitCategoryItem> =
     if (isPortuguese) ptBenefitCategories else defaultBenefitCategories
 
-internal fun getLocalizedPlanByTier(tierKey: String, isPortuguese: Boolean): ReservePlan {
-    val plans = localizedReservePlans(isPortuguese)
+internal fun getLocalizedPlanByTier(
+    tierKey: String,
+    isPortuguese: Boolean,
+    isBrazilMarket: Boolean = isPortuguese,
+): ReservePlan {
+    val plans = localizedReservePlans(isPortuguese, isBrazilMarket)
     return plans.find { it.tierKey == tierKey.lowercase() } ?: plans.first()
 }
 
@@ -314,8 +365,12 @@ internal fun formatLocalizedCredits(credits: Int, isPortuguese: Boolean): String
         formatCredits(credits)
     }
 
-internal fun formatLocalizedReferenceAmount(amountArs: Int, isPortuguese: Boolean): String {
-    if (!isPortuguese) return formatArs(amountArs)
+internal fun formatLocalizedReferenceAmount(
+    amountArs: Int,
+    isPortuguese: Boolean,
+    isBrazilMarket: Boolean = isPortuguese,
+): String {
+    if (!isBrazilMarket) return formatArs(amountArs)
     val format = NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
     format.maximumFractionDigits = 0
     return format.format(amountArs / 100.0)
@@ -325,21 +380,24 @@ internal fun formatLocalizedMonthlyPlanPrice(
     plan: ReservePlan,
     isPortuguese: Boolean,
     forModal: Boolean = false,
+    isBrazilMarket: Boolean = isPortuguese,
 ): String {
-    if (!isPortuguese) {
-        return if (plan.priceMonthlyArs > 0) {
-            "${formatArs(plan.priceMonthlyArs)} / mes"
-        } else if (forModal) {
-            "Gratis para siempre"
-        } else {
-            "Gratis"
+    val monthSuffix = if (isPortuguese) "/ mês" else "/ mes"
+    if (plan.priceMonthlyArs <= 0) {
+        return when {
+            isPortuguese && forModal -> "Grátis para sempre"
+            isPortuguese -> "Grátis"
+            forModal -> "Gratis para siempre"
+            else -> "Gratis"
         }
     }
+    if (!isBrazilMarket) {
+        return "${formatArs(plan.priceMonthlyArs)} $monthSuffix"
+    }
     return when {
-        plan.priceMonthlyArs <= 0 -> if (forModal) "Grátis para sempre" else "Grátis"
-        plan.tierKey == "cuidado" -> "R$ 49,90 / mês"
-        plan.tierKey == "familiar" -> "R$ 119,90 / mês"
-        else -> "${formatLocalizedReferenceAmount(plan.priceMonthlyArs, true)} / mês"
+        plan.tierKey == "cuidado" -> "R$ 49,90 $monthSuffix"
+        plan.tierKey == "familiar" -> "R$ 119,90 $monthSuffix"
+        else -> "${formatLocalizedReferenceAmount(plan.priceMonthlyArs, isPortuguese, isBrazilMarket = true)} $monthSuffix"
     }
 }
 
@@ -351,6 +409,8 @@ fun HealthReserveDetailScreen(
     subscriptionTier: String = "free",
     benefitBalanceCredits: Int = 0,
     maxCapCredits: Int = 0,
+    careCountry: String? = null,
+    walletCurrency: String? = null,
     onBack: () -> Unit = {},
     onActivatePlan: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -364,9 +424,14 @@ fun HealthReserveDetailScreen(
     var simulatedMonths by remember { mutableIntStateOf(3) }
 
     val isPortuguese = isPortugueseUi()
-    val plans = localizedReservePlans(isPortuguese)
+    val isBrazilMarket = isBrazilReserveMarket(
+        careCountry = careCountry,
+        walletCurrency = walletCurrency,
+        fallbackIsPortuguese = isPortuguese,
+    )
+    val plans = localizedReservePlans(isPortuguese, isBrazilMarket)
     val categories = localizedBenefitCategories(isPortuguese)
-    val currentPlan = getLocalizedPlanByTier(activeTier, isPortuguese)
+    val currentPlan = getLocalizedPlanByTier(activeTier, isPortuguese, isBrazilMarket)
     val progressFraction = calculateProgressFraction(currentCredits, currentMaxCap)
 
     // BackHandler: cierra modal de activación si está abierto, o regresa a Inicio
@@ -572,7 +637,11 @@ fun HealthReserveDetailScreen(
                                 Column(horizontalAlignment = Alignment.End) {
                                     val estimatedArs = calculateEstimatedArs(currentCredits)
                                     Text(
-                                        text = formatLocalizedReferenceAmount(estimatedArs, isPortuguese),
+                                        text = formatLocalizedReferenceAmount(
+                                            estimatedArs,
+                                            isPortuguese,
+                                            isBrazilMarket = isBrazilMarket,
+                                        ),
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF38BDF8),
@@ -676,6 +745,7 @@ fun HealthReserveDetailScreen(
                     category = category,
                     currentCredits = currentCredits,
                     hasEnoughCredits = hasEnoughCredits,
+                    isBrazilMarket = isBrazilMarket,
                 )
             }
 
@@ -782,11 +852,13 @@ fun HealthReserveDetailScreen(
                                         color = Color.White,
                                     )
                                     Text(
-                                        text = if (isPortuguese) {
-                                            "Equivalente estimado: ${formatLocalizedReferenceAmount(projectedArs, true)}"
-                                        } else {
-                                            "Equivalente estimado: ${formatArs(projectedArs)}"
-                                        },
+                                        text = "Equivalente estimado: ${
+                                            formatLocalizedReferenceAmount(
+                                                projectedArs,
+                                                isPortuguese,
+                                                isBrazilMarket = isBrazilMarket,
+                                            )
+                                        }",
                                         fontSize = 12.sp,
                                         color = Color(0xFF38BDF8),
                                     )
@@ -840,6 +912,7 @@ fun HealthReserveDetailScreen(
                 DetailedPlanCard(
                     plan = plan,
                     isCurrentPlan = isCurrentPlan,
+                    isBrazilMarket = isBrazilMarket,
                     onSelect = {
                         if (!isCurrentPlan) {
                             selectedPlanForActivation = plan
@@ -965,6 +1038,7 @@ fun HealthReserveDetailScreen(
                                 plan = planToActivate,
                                 isPortuguese = isPortuguese,
                                 forModal = true,
+                                isBrazilMarket = isBrazilMarket,
                             ),
                             fontSize = 14.sp,
                             color = Color(0xFF38BDF8),
@@ -1050,7 +1124,11 @@ fun HealthReserveDetailScreen(
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     Text(
-                                        text = healthText("Pix / Transferencia", "Pix / Transferência"),
+                                        text = if (isBrazilMarket) {
+                                            healthText("Pix / Transferencia", "Pix / Transferência")
+                                        } else {
+                                            healthText("Mercado Pago / Transferencia", "Mercado Pago / Transferência")
+                                        },
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color.White,
@@ -1150,6 +1228,7 @@ private fun BenefitCategoryCard(
     category: BenefitCategoryItem,
     currentCredits: Int,
     hasEnoughCredits: Boolean,
+    isBrazilMarket: Boolean,
 ) {
     val isPortuguese = isPortugueseUi()
     Surface(
@@ -1191,11 +1270,13 @@ private fun BenefitCategoryCard(
                             color = AuTextPrimary,
                         )
                         Text(
-                            text = if (isPortuguese) {
-                                "Valor particular ref.: ${formatLocalizedReferenceAmount(category.referenceMarketPriceArs, true)}"
-                            } else {
-                                "Valor particular ref.: ${formatArs(category.referenceMarketPriceArs)}"
-                            },
+                            text = "Valor particular ref.: ${
+                                formatLocalizedReferenceAmount(
+                                    category.referenceMarketPriceArs,
+                                    isPortuguese,
+                                    isBrazilMarket = isBrazilMarket,
+                                )
+                            }",
                             fontSize = 11.sp,
                             color = AuTextTertiary,
                         )
@@ -1284,6 +1365,7 @@ private fun BenefitCategoryCard(
 private fun DetailedPlanCard(
     plan: ReservePlan,
     isCurrentPlan: Boolean,
+    isBrazilMarket: Boolean,
     onSelect: () -> Unit,
 ) {
     val isPortuguese = isPortugueseUi()
@@ -1345,7 +1427,11 @@ private fun DetailedPlanCard(
                         }
                     }
                     Text(
-                        text = formatLocalizedMonthlyPlanPrice(plan = plan, isPortuguese = isPortuguese),
+                        text = formatLocalizedMonthlyPlanPrice(
+                            plan = plan,
+                            isPortuguese = isPortuguese,
+                            isBrazilMarket = isBrazilMarket,
+                        ),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (plan.priceMonthlyArs > 0) plan.color else AuTextSecondary,

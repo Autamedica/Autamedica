@@ -142,4 +142,65 @@ class HealthReserveDetailTest {
         assertThat(refFormatted).contains("150")
         assertThat(refFormatted).doesNotContain("15.000")
     }
+
+    @Test
+    fun `argentine patient on Portuguese device sees ARS pricing and Mercado Pago instead of BRL or Pix`() {
+        val isBrazil = isBrazilReserveMarket(
+            careCountry = "AR",
+            walletCurrency = "ARS",
+            fallbackIsPortuguese = true,
+        )
+        assertThat(isBrazil).isFalse()
+
+        val plans = localizedReservePlans(isPortuguese = true, isBrazilMarket = isBrazil)
+        val cuidado = plans.first { it.tierKey == "cuidado" }
+        assertThat(cuidado.features.none { it.label.contains("Pix", ignoreCase = true) }).isTrue()
+        assertThat(cuidado.features.any { it.label.contains("Mercado Pago") }).isTrue()
+
+        val cuidadoPrice = formatLocalizedMonthlyPlanPrice(
+            plan = cuidado,
+            isPortuguese = true,
+            isBrazilMarket = isBrazil,
+        )
+        assertThat(cuidadoPrice).contains("$")
+        assertThat(cuidadoPrice).doesNotContain("R$")
+        assertThat(cuidadoPrice).contains("/ mês")
+
+        val refFormatted = formatLocalizedReferenceAmount(
+            amountArs = 15_000,
+            isPortuguese = true,
+            isBrazilMarket = isBrazil,
+        )
+        assertThat(refFormatted).contains("15.000")
+        assertThat(refFormatted).doesNotContain("R$")
+    }
+
+    @Test
+    fun `brazilian patient on Spanish device sees BRL pricing and Pix regardless of locale`() {
+        val isBrazil = isBrazilReserveMarket(
+            careCountry = "BR",
+            walletCurrency = "BRL",
+            fallbackIsPortuguese = false,
+        )
+        assertThat(isBrazil).isTrue()
+
+        val plans = localizedReservePlans(isPortuguese = false, isBrazilMarket = isBrazil)
+        val cuidado = plans.first { it.tierKey == "cuidado" }
+        assertThat(cuidado.features.any { it.label.contains("Pix") }).isTrue()
+
+        val cuidadoPrice = formatLocalizedMonthlyPlanPrice(
+            plan = cuidado,
+            isPortuguese = false,
+            isBrazilMarket = isBrazil,
+        )
+        assertThat(cuidadoPrice).isEqualTo("R$ 49,90 / mes")
+    }
+
+    @Test
+    fun `buildHealthReserveWebUrl points to patient web portal with optional plan parameter`() {
+        assertThat(buildHealthReserveWebUrl("https://portal.localhost/", "cuidado"))
+            .isEqualTo("https://portal.localhost/patients/reserva-saude?plan=cuidado")
+        assertThat(buildHealthReserveWebUrl("https://portal.localhost", "free"))
+            .isEqualTo("https://portal.localhost/patients/reserva-saude")
+    }
 }

@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
 import com.autamedica.android.presentation.appointments.AppointmentsScreen
 import com.autamedica.android.presentation.consultation.PatientConsultTabScreen
@@ -102,6 +103,7 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.presentation.patients.community.PatientCommunityScreen
 import com.autamedica.android.presentation.prescriptions.PrescriptionsScreen
 import com.autamedica.android.presentation.health.HealthReserveDetailScreen
+import com.autamedica.android.presentation.health.buildHealthReserveWebUrl
 
 
 
@@ -170,6 +172,9 @@ fun MainScreen(
     var reserveSubscriptionTier by rememberSaveable { mutableStateOf("free") }
     var reserveBalanceCredits by rememberSaveable { mutableIntStateOf(0) }
     var reserveMaxCapCredits by rememberSaveable { mutableIntStateOf(0) }
+    var reserveCareCountry by rememberSaveable { mutableStateOf<String?>(null) }
+    var reserveWalletCurrency by rememberSaveable { mutableStateOf<String?>(null) }
+    val uriHandler = LocalUriHandler.current
 
     val isDoctor = uiState.userRole == com.autamedica.android.domain.model.UserRole.DOCTOR
     val isWebPortal = uiState.userRole != com.autamedica.android.domain.model.UserRole.DOCTOR && uiState.userRole != com.autamedica.android.domain.model.UserRole.PATIENT
@@ -402,7 +407,14 @@ fun MainScreen(
                         subscriptionTier = reserveSubscriptionTier,
                         benefitBalanceCredits = reserveBalanceCredits,
                         maxCapCredits = reserveMaxCapCredits,
+                        careCountry = reserveCareCountry,
+                        walletCurrency = reserveWalletCurrency,
                         onBack = { showHealthReserveDetail = false },
+                        onActivatePlan = { tierKey ->
+                            val url = buildHealthReserveWebUrl(BuildConfig.WEB_API_URL, tierKey)
+                            runCatching { uriHandler.openUri(url) }
+                                .onFailure { Timber.w(it, "[HealthReserve] Could not open plan activation URL") }
+                        },
                     )
                 } else {
                     when (PatientBottomNavPolicy.clampTab(selectedTab)) {
@@ -437,10 +449,12 @@ fun MainScreen(
                             onNavigateToCommunity = onNavigateToCommunity,
                             onNavigateToContinuityStatus = onNavigateToContinuityStatus,
                             onNavigateToHealthReserve = { showHealthReserveDetail = true },
-                            onOpenHealthReserveDetail = { tier, credits, maxCap ->
+                            onOpenHealthReserveDetail = { tier, credits, maxCap, careCountry, walletCurrency ->
                                 reserveSubscriptionTier = tier
                                 reserveBalanceCredits = credits
                                 reserveMaxCapCredits = maxCap
+                                reserveCareCountry = careCountry
+                                reserveWalletCurrency = walletCurrency
                                 showHealthReserveDetail = true
                             },
                             onNavigateToPharmacyIntake = onNavigateToPharmacyIntake,
