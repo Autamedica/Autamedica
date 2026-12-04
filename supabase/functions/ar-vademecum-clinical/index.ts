@@ -215,7 +215,10 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
       if (!doctor || doctor.active !== true) {
         return errorResponse('DOCTOR_INACTIVE', 403, cors);
       }
-      if (doctor.care_country && String(doctor.care_country).toUpperCase() !== 'AR') {
+      const doctorCareCountry = typeof doctor.care_country === 'string'
+        ? doctor.care_country.trim().toUpperCase()
+        : '';
+      if (doctorCareCountry !== 'AR') {
         return errorResponse('DOCTOR_COUNTRY_MISMATCH', 403, cors);
       }
     }

@@ -12,7 +12,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path("/root/Autamedica-src/.vademecum-worktree")
+ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = ROOT / "data" / "clinical-vademecum"
 TABLES_DIR = DATA_DIR / "tables"
 SEED_SQL = ROOT / "supabase" / "seed_clinical_vademecum.sql"
