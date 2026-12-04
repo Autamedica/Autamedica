@@ -32,6 +32,7 @@
     <string name="signature_status_unverified">Matrícula sin verificar</string>
     <string name="signature_error_invalid_dni">Ingresá un DNI válido (7 a 9 dígitos)</string>
     <string name="signature_error_invalid_license">Ingresá una matrícula válida</string>
+    <string name="signature_error_cfm_not_verified">Tu CRM todavía está pendiente de verificación documental por el equipo clínico.</string>
     <string name="signature_error_verification_failed">No se pudo verificar la matrícula. Probá nuevamente.</string>
     <string name="signature_error_must_validate_before_saving">Debe validar la matrícula con SISA antes de guardar</string>
     <string name="signature_pad_label">Firma:</string>
