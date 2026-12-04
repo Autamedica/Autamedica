@@ -139,6 +139,10 @@ export function PharmacyExpressConsultation({
   const lastRecoveryAttemptAt = useRef(0)
 
   useEffect(() => {
+    if (recoverPaidReturn && formData.careCountry) setRecoveryModalOpen(true)
+  }, [recoverPaidReturn, formData.careCountry])
+
+  useEffect(() => {
     let active = true
     const restore = async () => {
       const key = 'autamedica:pharmacy-express:active-session'
