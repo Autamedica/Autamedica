@@ -336,6 +336,34 @@ class NotificationRouteResolverTest {
     }
 
     @Test
+    fun `Mercado Pago HTTPS return link resolves to PharmacyIntake without treating pago as pharmacy ID`() {
+        val host = "paciente.autamedica.com"
+        val brUrl = "https://$host/farmacia/pago/retorno?careCountry=BR&status=approved"
+        val arUrl = "https://$host/farmacia/pago/retorno?careCountry=AR&status=approved"
+
+        assertThat(NotificationRouteResolver.parseDeepLink(brUrl))
+            .isEqualTo(Route.PharmacyIntake("", "", "BR"))
+        assertThat(NotificationRouteResolver.parseDeepLink(arUrl))
+            .isEqualTo(Route.PharmacyIntake("", "", "AR"))
+        assertThat(NotificationRouteResolver.extractPharmacyId(brUrl)).isEmpty()
+    }
+
+    @Test
+    fun `Mercado Pago custom scheme return link resolves to PharmacyIntake with empty pharmacy ID`() {
+        val withCountry = NotificationRouteResolver.parseDeepLink(
+            "autamedica://farmacia/pago/retorno?careCountry=BR"
+        )
+        val bare = NotificationRouteResolver.parseDeepLink(
+            "autamedica://farmacia/pago/retorno"
+        )
+        assertThat(withCountry).isEqualTo(Route.PharmacyIntake("", "", "BR"))
+        assertThat(bare).isEqualTo(Route.PharmacyIntake("", "", ""))
+        assertThat(
+            NotificationRouteResolver.extractPharmacyId("autamedica://farmacia/pago/retorno")
+        ).isEmpty()
+    }
+
+    @Test
     fun `prescription id extra resolves to patient Prescriptions`() {
         val route = NotificationRouteResolver.resolve(
             prescriptionId = "rx-123",
