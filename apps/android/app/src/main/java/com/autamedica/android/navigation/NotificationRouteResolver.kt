@@ -200,9 +200,15 @@ object NotificationRouteResolver {
         if (rawSegments.isEmpty()) return null
 
         // On-demand pharmacy counter intake deep link:
-        // Handles https://autamedica.com/farmacia/*, https://www.autamedica.com/farmacia/*, autamedica://farmacia/*
+        // Handles https://autamedica.com/farmacia/*, https://www.autamedica.com/farmacia/*,
+        // https://paciente.autamedica.com/farmacia/*, autamedica://farmacia/*
         if (rawSegments.any { it.equals("farmacia", ignoreCase = true) }) {
-            val pharmacyId = extractPharmacyId(normalized)
+            val farmaciaIndex = rawSegments.indexOfFirst { it.equals("farmacia", ignoreCase = true) }
+            val subSegments = rawSegments.subList(farmaciaIndex + 1, rawSegments.size)
+            val isPaymentReturn = subSegments.size >= 2 &&
+                subSegments[0].equals("pago", ignoreCase = true) &&
+                subSegments[1].equals("retorno", ignoreCase = true)
+            val pharmacyId = if (isPaymentReturn) "" else extractPharmacyId(normalized)
             return Route.PharmacyIntake(
                 pharmacyId = pharmacyId,
                 referralCode = extractReferralCode(normalized),
@@ -349,12 +355,18 @@ object NotificationRouteResolver {
         val segments = cleanPath.split('/').filter { it.isNotBlank() }
         val farmaciaIndex = segments.indexOfFirst { it.equals("farmacia", ignoreCase = true) }
         if (farmaciaIndex >= 0 && farmaciaIndex < segments.size - 1) {
-            val candidate = segments.subList(farmaciaIndex + 1, segments.size)
+            val subSegments = segments.subList(farmaciaIndex + 1, segments.size)
+            if (subSegments.firstOrNull()?.equals("pago", ignoreCase = true) == true) {
+                return ""
+            }
+            val candidate = subSegments
                 .firstOrNull {
                     !it.equals("on-demand", ignoreCase = true) &&
                         !it.equals("entry", ignoreCase = true) &&
                         !it.equals("intake", ignoreCase = true) &&
-                        !it.equals("solicitar", ignoreCase = true)
+                        !it.equals("solicitar", ignoreCase = true) &&
+                        !it.equals("pago", ignoreCase = true) &&
+                        !it.equals("retorno", ignoreCase = true)
                 }
             if (!candidate.isNullOrBlank()) {
                 return runCatching { java.net.URLDecoder.decode(candidate.trim(), "UTF-8") }.getOrDefault(candidate.trim())
