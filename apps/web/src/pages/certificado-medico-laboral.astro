@@ -45,7 +45,7 @@ const legalFramework = [
 const faqs = [
   {
     q: '¿Qué validez tiene un certificado médico laboral emitido por telemedicina?',
-    a: 'Tiene plena validez legal en toda la República Argentina. La Ley 27.553 de Teleasistencia Médica y su Decreto Reglamentario 98/2023 establecen la equiparación de los actos médicos y certificados digitales con los emitidos en formato papel. Todo empleador debe recibir la constancia presentada en tiempo y forma.',
+    a: 'La validez y eficacia del certificado dependen de su contenido, identificación y habilitación profesional, mecanismo de firma, normativa laboral aplicable y facultades de control del empleador. La Ley 27.553 regula recetas electrónicas y digitales; no establece por sí sola una aceptación automática de todo certificado independiente.',
   },
   {
     q: '¿Qué ocurre si el médico laboral de la empresa no coincide con el reposo otorgado?',
@@ -74,7 +74,7 @@ const jsonLd = {
       url: canonicalUrl,
       name: 'Certificado Médico Laboral y Licencia Médica | AutaMedica',
       description:
-        'Certificado médico laboral para justificar reposo y licencia médica ante empleadores, medicina laboral y ART en Argentina. Firma digital y validación QR.',
+        'Información sobre certificados médicos laborales, identificación profesional y verificación documental. Los requisitos dependen de la normativa y del destinatario.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -143,7 +143,7 @@ const jsonLd = {
 
 <Layout
   title="Certificado Médico Laboral y Licencia Médica | AutaMedica"
-  description="Certificado médico laboral para justificar reposo y licencia médica ante empleadores, medicina laboral y ART en Argentina. Firma digital y validación QR."
+  description="Certificados médicos laborales por teleconsulta, con identificación profesional y verificación documental según los requisitos aplicables."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
@@ -165,7 +165,7 @@ const jsonLd = {
           </h1>
 
           <p class="text-lg md:text-xl text-slate-600 font-normal leading-relaxed mb-8">
-            Constatación clínica y justificación fehaciente de inasistencias laborales por patologías agudas o accidentes ambulatorios. Documento oficial emitido por médicos matriculados con firma digital, trazabilidad CUIR y código QR para medicina laboral.
+            Evaluación clínica por profesionales matriculados y preparación de la constancia correspondiente. El documento identifica al profesional y puede incluir un código propio de verificación; la modalidad de firma y su eficacia dependen de las reglas aplicables y del destinatario.
           </p>
 
           <div class="flex flex-col sm:flex-row gap-4 mb-10">
@@ -296,7 +296,7 @@ const jsonLd = {
             <div>
               <h4 class="font-serif font-bold text-slate-950 text-lg mb-1">Enviar el PDF con QR al departamento de RRHH</h4>
               <p class="text-slate-600 text-sm leading-relaxed">
-                Descargá el documento emitido y remitilo por email o el canal corporativo habitual. Informá que la empresa puede validar el CUIR en el validador oficial autamedica.com/verify.
+                Descargá el documento y remitilo por el canal habitual de tu empresa. Podés facilitar el código o QR de verificación de AutaMedica para consultar los datos disponibles; esto no sustituye los requisitos de presentación que establezca el empleador.
               </p>
             </div>
           </div>
@@ -349,7 +349,7 @@ const jsonLd = {
           Iniciá tu consulta médica laboral con respaldo legal.
         </h2>
         <p class="text-slate-600 text-base md:text-lg mb-10 leading-relaxed">
-          Evaluación clínica por videollamada con médicos matriculados. Obtené tu certificado laboral con código CUIR y código QR verificable.
+          Evaluación clínica por videollamada con médicos matriculados. Cuando corresponda, obtené tu certificado con identificación profesional y un mecanismo de verificación documental.
         </p>
         <div class="flex flex-col sm:flex-row justify-center gap-4">
           <a
