@@ -69,14 +69,14 @@
     <!-- Psychiatry: Intake Screen -->
     <string name="psychiatry_intake_title">Evaluación Psiquiátrica</string>
     <string name="psychiatry_intake_back_cd">Volver</string>
-    <string name="psychiatry_intake_submitted_title">Evaluación en revisión</string>
-    <string name="psychiatry_intake_submitted_desc">Tu evaluación fue enviada al equipo de psiquiatría y está siendo revisada.</string>
+    <string name="psychiatry_intake_submitted_title">Borrador guardado</string>
+    <string name="psychiatry_intake_submitted_desc">Tus respuestas quedaron guardadas como borrador. Todavía no fueron enviadas ni revisadas por el equipo clínico.</string>
     <string name="psychiatry_intake_back_home_btn">Volver al inicio</string>
     <string name="psychiatry_intake_form_title">Completá tu evaluación</string>
     <string name="psychiatry_intake_reason_label">Motivo de consulta</string>
     <string name="psychiatry_intake_history_label">Antecedentes (Opcional)</string>
     <string name="psychiatry_intake_medication_label">Medicación actual (Opcional)</string>
-    <string name="psychiatry_intake_submit_btn">Finalizar evaluación</string>
+    <string name="psychiatry_intake_submit_btn">Guardar borrador</string>
 
     <!-- Reproductive Health (IVE) Screen -->
     <string name="reproductive_screen_title">Salud Reproductiva (IVE)</string>
@@ -97,8 +97,8 @@
     <string name="reproductive_tab_doctors_content">Encontrá médicos especializados y capacitados para brindarte atención de calidad.</string>
     <string name="reproductive_tab_support">Apoyo</string>
     <string name="reproductive_tab_support_content">Acompañamiento emocional y recursos psicológicos para ayudarte en todo el proceso.</string>
-    <string name="reproductive_dialog_connecting">Conectando con médico...</string>
-    <string name="reproductive_dialog_connecting_desc">Estamos conectándote con un profesional de la salud de forma confidencial.</string>
+    <string name="reproductive_dialog_connecting">Directorio no disponible</string>
+    <string name="reproductive_dialog_connecting_desc">Todavía no hay profesionales ni centros registrados en este directorio. No se creó un contacto ni se envió una solicitud.</string>
     <string name="reproductive_dialog_cancel_btn">Cancelar</string>
 
     <!-- Telemedicine Informed Consent Screen -->
