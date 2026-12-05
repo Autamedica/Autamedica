@@ -13,6 +13,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -47,7 +49,9 @@ data class AppointmentsUiState(
     val isLoadingSlots: Boolean = false,
     val isBooking: Boolean = false,
     val bookingSuccessMessage: String? = null,
+    val bookingPaymentMessage: String? = null,
     val bookingErrorMessage: String? = null,
+    val checkoutUrlToLaunch: String? = null,
     val rescheduleSlots: List<String> = emptyList(),
     val rescheduleSelectedDate: LocalDate = LocalDate.now(),
     val rescheduleSelectedSlot: String? = null,
@@ -63,6 +67,7 @@ class AppointmentsViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(AppointmentsUiState())
     val uiState: StateFlow<AppointmentsUiState> = _uiState.asStateFlow()
+    private var appointmentPaymentPollingJob: Job? = null
 
     init {
         loadUserInfo()
@@ -267,7 +272,14 @@ class AppointmentsViewModel @Inject constructor(
     }
 
     fun dismissBookingMessages() {
-        _uiState.update { it.copy(bookingSuccessMessage = null, bookingErrorMessage = null) }
+        _uiState.update {
+            it.copy(
+                bookingSuccessMessage = null,
+                bookingPaymentMessage = null,
+                bookingErrorMessage = null,
+                checkoutUrlToLaunch = null,
+            )
+        }
     }
 
     fun loadRescheduleSlots(doctorId: String?, date: LocalDate) {
@@ -316,9 +328,20 @@ class AppointmentsViewModel @Inject constructor(
             return
         }
 
-        _uiState.update { it.copy(isBooking = true, bookingErrorMessage = null, bookingSuccessMessage = null) }
+        if (_uiState.value.isBooking) return
+        _uiState.update {
+            it.copy(
+                isBooking = true,
+                bookingErrorMessage = null,
+                bookingPaymentMessage = null,
+                bookingSuccessMessage = null,
+                checkoutUrlToLaunch = null,
+            )
+        }
 
         viewModelScope.launch {
+            var createdAppointment: Appointment? = null
+            val paymentRequired = (doctor.consultationFee ?: 0.0) > 0.0
             try {
                 val timeParts = slot.split(":")
                 val hour = timeParts.getOrNull(0)?.toIntOrNull() ?: 9
@@ -330,20 +353,22 @@ class AppointmentsViewModel @Inject constructor(
 
                 val startTimeIso = startDateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
                 val endTimeIso = endDateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-
                 val reason = "Videoconsulta de ${doctor.specialty} con ${doctor.name}"
 
-                appointmentRepository.bookAppointment(
+                createdAppointment = appointmentRepository.bookAppointment(
                     doctorId = doctor.id,
                     startTime = startTimeIso,
                     endTime = endTimeIso,
                     type = "telemedicine",
                     reason = reason,
-                ).onSuccess {
-                    // Actualiza la fuente única compartida con Consultar.
-                    clinicStore.refresh()
+                    paymentRequired = paymentRequired,
+                ).getOrThrow()
 
-                    val remainingSlots = state.availableSlots.filter { it != slot }
+                val appointment = requireNotNull(createdAppointment)
+                val remainingSlots = state.availableSlots.filter { it != slot }
+
+                if (!paymentRequired) {
+                    clinicStore.refresh()
                     _uiState.update { current ->
                         current.copy(
                             isBooking = false,
@@ -354,29 +379,140 @@ class AppointmentsViewModel @Inject constructor(
                                 doctorName = doctor.name,
                                 careCountry = state.careCountry,
                             ),
+                            bookingPaymentMessage = null,
                             bookingErrorMessage = null,
                             availableSlots = remainingSlots,
                             selectedSlot = remainingSlots.firstOrNull(),
                         )
                     }
-                }.onFailure { err ->
-                    SecureLog.error("[AppointmentsVM] Failed booking appointment", err)
+                    return@launch
+                }
+
+                // Payment is initiated only after the appointment exists in a fail-closed
+                // payment_pending state. A failure below must never turn it into a free booking.
+                val payment = appointmentRepository.createAppointmentPayment(appointment.id).getOrThrow()
+                if (payment.status == "approved") {
+                    clinicStore.refresh()
+                    _uiState.update { current ->
+                        current.copy(
+                            isBooking = false,
+                            isBookingExpanded = false,
+                            bookingSuccessMessage = formatBookingSuccessMessage(
+                                dateLabel = formatConfirmationDate(state.selectedDate),
+                                slot = slot,
+                                doctorName = doctor.name,
+                                careCountry = state.careCountry,
+                            ),
+                            bookingPaymentMessage = null,
+                            bookingErrorMessage = null,
+                            availableSlots = remainingSlots,
+                            selectedSlot = remainingSlots.firstOrNull(),
+                        )
+                    }
+                    return@launch
+                }
+
+                val checkoutUrl = payment.checkoutUrl?.takeIf { it.startsWith("https://") }
+                    ?: throw IllegalStateException("appointment_payment_checkout_url_missing")
+
+                appointmentPaymentPollingJob?.cancel()
+                _uiState.update { current ->
+                    current.copy(
+                        isBooking = false,
+                        isBookingExpanded = false,
+                        bookingSuccessMessage = null,
+                        bookingPaymentMessage = if (isPortugueseBookingContext(state.careCountry)) {
+                            "Sua reserva está pendente de pagamento. Conclua o pagamento para confirmar a consulta."
+                        } else {
+                            "Tu reserva quedó pendiente de pago. Completá Mercado Pago para confirmar el turno."
+                        },
+                        bookingErrorMessage = null,
+                        checkoutUrlToLaunch = checkoutUrl,
+                        availableSlots = remainingSlots,
+                        selectedSlot = remainingSlots.firstOrNull(),
+                    )
+                }
+                clinicStore.refresh()
+                appointmentPaymentPollingJob = viewModelScope.launch {
+                    repeat(24) {
+                        delay(2_500L)
+                        when (appointmentRepository.getAppointmentPaymentStatus(appointment.id).getOrNull()) {
+                            "approved" -> {
+                                clinicStore.refresh()
+                                _uiState.update { current ->
+                                    current.copy(
+                                        bookingSuccessMessage = formatBookingSuccessMessage(
+                                            dateLabel = formatConfirmationDate(state.selectedDate),
+                                            slot = slot,
+                                            doctorName = doctor.name,
+                                            careCountry = state.careCountry,
+                                        ),
+                                        bookingPaymentMessage = null,
+                                        bookingErrorMessage = null,
+                                    )
+                                }
+                                return@launch
+                            }
+                            "rejected", "cancelled", "failed" -> {
+                                _uiState.update { current ->
+                                    current.copy(
+                                        bookingPaymentMessage = if (isPortugueseBookingContext(state.careCountry)) {
+                                            "O pagamento não foi aprovado. A reserva permanece pendente."
+                                        } else {
+                                            "El pago no fue aprobado. La reserva permanece pendiente."
+                                        },
+                                    )
+                                }
+                                clinicStore.refresh()
+                                return@launch
+                            }
+                        }
+                    }
+                    clinicStore.refresh()
+                }
+            } catch (e: Exception) {
+                SecureLog.error("[AppointmentsVM] Failed creating booking/payment", e)
+                if (createdAppointment != null && paymentRequired) {
+                    clinicStore.refresh()
+                    _uiState.update { current ->
+                        current.copy(
+                            isBooking = false,
+                            isBookingExpanded = false,
+                            bookingSuccessMessage = null,
+                            bookingPaymentMessage = null,
+                            bookingErrorMessage = if (isPortugueseBookingContext(state.careCountry)) {
+                                "A reserva ficou pendente. Não foi possível iniciar o pagamento; tente novamente em Consultar."
+                            } else {
+                                "La reserva quedó pendiente. No se pudo iniciar el pago; reintentá desde Consultar."
+                            },
+                        )
+                    }
+                } else {
                     _uiState.update {
                         it.copy(
                             isBooking = false,
-                            bookingErrorMessage = UiErrorMapper.map(err, "appointments_error_booking"),
+                            bookingErrorMessage = UiErrorMapper.map(e, "appointments_error_booking"),
                         )
                     }
                 }
-            } catch (e: Exception) {
-                SecureLog.error("[AppointmentsVM] Unexpected booking exception", e)
-                _uiState.update {
-                    it.copy(
-                        isBooking = false,
-                        bookingErrorMessage = "appointments_error_unexpected",
-                    )
-                }
             }
+        }
+    }
+
+    fun clearCheckoutUrl() {
+        _uiState.update { it.copy(checkoutUrlToLaunch = null) }
+    }
+
+    fun onCheckoutLaunchFailed() {
+        _uiState.update {
+            it.copy(
+                bookingPaymentMessage = null,
+                bookingErrorMessage = if (isPortugueseBookingContext(it.careCountry)) {
+                    "A reserva continua pendente. Não foi possível abrir o checkout."
+                } else {
+                    "La reserva sigue pendiente. No se pudo abrir Mercado Pago.",
+                },
+            )
         }
     }
 
