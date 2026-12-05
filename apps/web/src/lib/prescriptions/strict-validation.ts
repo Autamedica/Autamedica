@@ -77,5 +77,5 @@ export function buildStrictPrescriptionArtifactWarning(
   const category = getSubstanceCategory(medicationName);
   const days = getValidityPeriodDays(medicationName);
   
-  return `Medicación controlada (${category}). Validez: ${days} días. Requiere firma digital y registro RCTA para validez legal.`;
+  return `Medicación de control especial (${category}). Validez configurada: ${days} días. Verificá la condición de expendio, la habilitación específica del prescriptor y el circuito de registro exigido por la jurisdicción. La firma digital no es un requisito universal por el solo hecho de ser medicación controlada.`;
 }
