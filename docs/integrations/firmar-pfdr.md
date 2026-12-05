@@ -1,5 +1,9 @@
 # Integración FirmAR / PFDR — estado y requisitos
 
+> **Alcance jurídico:** FirmAR/PFDR es un canal de firma digital remota para que cada profesional firme con su propia identidad. No es una condición legal universal para que AutaMedica opere ni para emitir toda receta electrónica. El Decreto 98/2023 distingue receta electrónica (firma electrónica del profesional) y receta digital (firma digital más sello de competencia digital). ReNaPDiS, el repositorio, CUIR e interoperabilidad son requisitos separados. Ver [criterio jurídico-operativo](../legal/firma-medica-argentina.md).
+
+**No confundir:** `FIRMAR_ENABLED=false` deshabilita este canal FirmAR/PFDR. No demuestra que la firma digital sea obligatoria para todas las recetas ni que no existan otras modalidades legalmente reconocidas. Sin embargo, el código actual de emisión argentina mantiene además un gate técnico PAdES descrito en el documento legal citado.
+
 **Estado (26-10-2026):** cliente HTTP + pruebas incorporados en el PR #559.
 **PROHIBIDO habilitar en producción antes de obtener aprobación institucional y verificar firma real.**
 
