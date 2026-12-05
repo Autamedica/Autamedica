@@ -276,8 +276,12 @@ class AppointmentsViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
         viewModel.toggleBookingSection()
-        viewModel.selectDoctor(viewModel.uiState.value.availableDoctors.first())
+        // Select the exact zero-fee instance used by this test. PatientClinicStore
+        // performs its own asynchronous initial refresh and may still hold its
+        // previously loaded doctor snapshot when the fixture is replaced.
+        viewModel.selectDoctor(freeDoctor)
         advanceUntilIdle()
+        assertThat(viewModel.uiState.value.selectedDoctor?.consultationFee).isEqualTo(0.0)
 
         viewModel.confirmQuickBooking()
         advanceUntilIdle()
