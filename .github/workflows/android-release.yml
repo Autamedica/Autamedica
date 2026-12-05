@@ -655,7 +655,7 @@ jobs:
       needs.build-release-aab.result == 'success' &&
       needs.android-unit-tests.result == 'success' &&
       needs.build-release-aab.outputs.is_current_main == 'true' &&
-      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip-play-upload]')) ||
        (github.event_name == 'workflow_dispatch' && github.event.inputs.upload_to_play_store == 'true'))
     steps:
       - name: Checkout repository
