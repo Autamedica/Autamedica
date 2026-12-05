@@ -64,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -93,10 +94,6 @@ import com.autamedica.android.presentation.theme.PortalDoctors
 import com.autamedica.android.presentation.theme.PortalPatients
 import com.autamedica.android.presentation.theme.PrimaryLight
 import com.autamedica.android.presentation.theme.SuccessContainer
-import java.time.LocalDate
-import java.time.Period
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,6 +105,8 @@ fun ProfileScreen(
     doctorDashboardViewModel: DoctorDashboardViewModel = hiltViewModel(),
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
+    val deletionMailto = stringResource(R.string.patient_deletion_mailto_url)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val doctorDashboardState by doctorDashboardViewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -231,19 +230,13 @@ fun ProfileScreen(
                         )
                     }
 
-                    uiState.patientSnapshot?.let { snapshot ->
-                        PersonalSummarySection(snapshot = snapshot)
-                        MedicalSummarySection(snapshot = snapshot)
-                        EmergencyContactSection(snapshot = snapshot)
-                    }
-
                     SessionSection(onLogout = onLogout)
-                    
+
                     SecurityZoneSection(onDeleteRequest = { showDeleteDialog = true })
                 }
             }
         }
-        
+
         if (showDeleteDialog) {
             AlertDialog(
                 onDismissRequest = { showDeleteDialog = false },
@@ -252,7 +245,9 @@ fun ProfileScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         showDeleteDialog = false
-                        onLogout()
+                        runCatching {
+                            uriHandler.openUri(deletionMailto)
+                        }
                     }) {
                         Text(stringResource(R.string.profile_delete_dialog_confirm), color = AuDanger)
                     }
@@ -638,111 +633,6 @@ private fun ContactSection(
 }
 
 @Composable
-private fun PersonalSummarySection(
-    snapshot: PatientProfileSnapshot,
-) {
-    val age = remember(snapshot.birthDate) { computeAge(snapshot.birthDate) }
-
-    SectionCard(
-        title = stringResource(R.string.profile_summary_personal_title),
-        subtitle = stringResource(R.string.profile_summary_personal_subtitle),
-        icon = Icons.Outlined.Cake,
-    ) {
-        InfoRow(
-            icon = Icons.Outlined.CalendarMonth,
-            label = stringResource(R.string.profile_label_birth_date),
-            value = formatDate(snapshot.birthDate),
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        InfoRow(
-            icon = Icons.Outlined.Cake,
-            label = stringResource(R.string.profile_label_age),
-            value = age?.let { stringResource(R.string.profile_age_years, it) } ?: "—",
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        InfoRow(
-            icon = Icons.Outlined.Info,
-            label = stringResource(R.string.profile_label_gender),
-            value = genderLabel(snapshot.gender),
-        )
-    }
-}
-
-@Composable
-private fun MedicalSummarySection(
-    snapshot: PatientProfileSnapshot,
-) {
-    val bmi = remember(snapshot.heightCm, snapshot.weightKg) {
-        computeBmi(snapshot.heightCm, snapshot.weightKg)
-    }
-
-    SectionCard(
-        title = stringResource(R.string.profile_medical_data_title),
-        subtitle = stringResource(R.string.profile_medical_data_subtitle),
-        icon = Icons.Outlined.MedicalServices,
-    ) {
-        InfoRow(
-            icon = Icons.Outlined.HealthAndSafety,
-            label = stringResource(R.string.profile_label_blood_type),
-            value = snapshot.bloodType ?: "—",
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        InfoRow(
-            icon = Icons.Outlined.MedicalServices,
-            label = stringResource(R.string.profile_label_height),
-            value = snapshot.heightCm?.let { formatMetric(it, "cm") } ?: "—",
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        InfoRow(
-            icon = Icons.Outlined.MedicalServices,
-            label = stringResource(R.string.profile_label_weight),
-            value = snapshot.weightKg?.let { formatMetric(it, "kg") } ?: "—",
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        InfoRow(
-            icon = Icons.Outlined.CheckCircle,
-            label = stringResource(R.string.profile_label_bmi),
-            value = bmi?.toString() ?: "—",
-        )
-    }
-}
-
-@Composable
-private fun EmergencyContactSection(
-    snapshot: PatientProfileSnapshot,
-) {
-    SectionCard(
-        title = stringResource(R.string.profile_emergency_contact_title),
-        subtitle = stringResource(R.string.profile_emergency_contact_subtitle),
-        icon = Icons.Outlined.Phone,
-    ) {
-        InfoRow(
-            icon = Icons.Default.Person,
-            label = stringResource(R.string.profile_label_name),
-            value = snapshot.emergencyContactName ?: "—",
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        InfoRow(
-            icon = Icons.Outlined.Info,
-            label = stringResource(R.string.profile_label_relationship),
-            value = snapshot.emergencyContactRelationship ?: "—",
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        InfoRow(
-            icon = Icons.Outlined.Phone,
-            label = stringResource(R.string.profile_label_phone),
-            value = snapshot.emergencyContactPhone ?: "—",
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        InfoRow(
-            icon = Icons.Outlined.Email,
-            label = stringResource(R.string.profile_label_email),
-            value = snapshot.emergencyContactEmail ?: "—",
-        )
-    }
-}
-
-@Composable
 private fun SessionSection(
     onLogout: () -> Unit,
 ) {
@@ -891,53 +781,6 @@ private fun roleAccent(role: UserRole?): Color = when (role) {
     UserRole.DOCTOR -> PortalDoctors
     UserRole.PATIENT -> PortalPatients
     else -> AuAccent
-}
-
-private fun computeAge(birthDate: String?): Int? {
-    if (birthDate.isNullOrBlank()) return null
-    return runCatching {
-        val parsed = LocalDate.parse(birthDate)
-        Period.between(parsed, LocalDate.now()).years
-    }.getOrNull()
-}
-
-private fun computeBmi(heightCm: Double?, weightKg: Double?): Double? {
-    if (heightCm == null || weightKg == null || heightCm <= 0.0) return null
-    val heightMeters = heightCm / 100.0
-    val bmi = weightKg / (heightMeters * heightMeters)
-    return if (bmi.isFinite()) {
-        String.format(Locale.US, "%.1f", bmi).toDouble()
-    } else {
-        null
-    }
-}
-
-private fun formatMetric(value: Double, suffix: String): String {
-    val display = if (value % 1.0 == 0.0) {
-        value.toInt().toString()
-    } else {
-        String.format(Locale.US, "%.1f", value)
-    }
-    return "$display $suffix"
-}
-
-private fun formatDate(value: String?): String {
-    if (value.isNullOrBlank()) return "—"
-    return runCatching {
-        LocalDate.parse(value).format(DateTimeFormatter.ofPattern("d 'de' MMMM, yyyy", Locale.getDefault()))
-    }.getOrElse { value }
-}
-
-@Composable
-private fun genderLabel(value: String?): String {
-    return when (value?.lowercase()) {
-        "male" -> stringResource(R.string.gender_male)
-        "female" -> stringResource(R.string.gender_female)
-        "other" -> stringResource(R.string.gender_other)
-        "prefer_not_to_say" -> stringResource(R.string.gender_prefer_not_to_say)
-        null, "" -> "—"
-        else -> value.replaceFirstChar { it.uppercase() }
-    }
 }
 
 @Composable

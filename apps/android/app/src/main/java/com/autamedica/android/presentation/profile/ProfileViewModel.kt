@@ -47,6 +47,9 @@ data class ProfileUiState(
     val firstName: String = "",
     val lastName: String = "",
     val phone: String = "",
+    val isPatientEditDialogOpen: Boolean = false,
+    val birthDateInput: String = "",
+    val patientGenderInput: String? = null,
     val walletBalanceCents: Long = 0L,
     val walletCurrency: String? = null,
     val isTopupLoading: Boolean = false,
@@ -83,6 +86,125 @@ class ProfileViewModel @Inject constructor(
 
     fun onPhoneChange(value: String) {
         _uiState.update { it.copy(phone = value, saveSuccess = false, error = null) }
+    }
+
+    fun openPatientProfileEditor() {
+        val state = _uiState.value
+        val snapshot = state.patientSnapshot
+        _uiState.update {
+            it.copy(
+                isPatientEditDialogOpen = true,
+                firstName = state.user?.firstName ?: state.firstName,
+                lastName = state.user?.lastName ?: state.lastName,
+                phone = state.user?.phone.orEmpty(),
+                birthDateInput = snapshot?.birthDate.orEmpty(),
+                patientGenderInput = normalizeProfileGenderKey(snapshot?.gender),
+                saveSuccess = false,
+                error = null,
+            )
+        }
+    }
+
+    fun dismissPatientProfileEditor() {
+        if (_uiState.value.isSaving) return
+        _uiState.update { it.copy(isPatientEditDialogOpen = false, error = null) }
+    }
+
+    fun onBirthDateChange(value: String) {
+        _uiState.update { it.copy(birthDateInput = value, saveSuccess = false, error = null) }
+    }
+
+    fun onPatientGenderChange(value: String?) {
+        _uiState.update { it.copy(patientGenderInput = value, saveSuccess = false, error = null) }
+    }
+
+    fun savePatientProfile() {
+        val state = _uiState.value
+        val firstName = state.firstName.trim()
+        if (firstName.isBlank()) {
+            _uiState.update { it.copy(error = "Ingresá tu nombre") }
+            return
+        }
+        val birthDate = state.birthDateInput.trim().ifBlank { null }
+        if (!isValidIsoBirthDate(birthDate)) {
+            _uiState.update { it.copy(error = "Usá el formato AAAA-MM-DD para la fecha de nacimiento") }
+            return
+        }
+
+        val lastName = state.lastName.trim()
+        val phone = state.phone.trim().ifBlank { null }
+        val snapshot = state.patientSnapshot
+        val isIdentityLocked = RenaperLookupPolicy.isIdentityLocked(snapshot)
+        val gender = if (isIdentityLocked) snapshot?.gender else state.patientGenderInput
+
+        _uiState.update { it.copy(isSaving = true, error = null) }
+
+        viewModelScope.launch {
+            val profileResult = profileRepository.updateProfile(
+                firstName = firstName,
+                lastName = lastName,
+                phone = phone,
+            )
+            profileResult.fold(
+                onSuccess = { updatedUser ->
+                    val demographicsResult = if (updatedUser.role == UserRole.PATIENT) {
+                        val currentBirth = snapshot?.birthDate?.trim()?.ifBlank { null }
+                        val currentGender = normalizeProfileGenderKey(snapshot?.gender)
+                        val changed = birthDate != currentBirth || (!isIdentityLocked && gender != currentGender)
+                        if (changed) {
+                            profileRepository.updatePatientDemographics(
+                                birthDate = birthDate,
+                                gender = gender,
+                            )
+                        } else {
+                            Result.success(snapshot)
+                        }
+                    } else {
+                        Result.success(snapshot)
+                    }
+
+                    demographicsResult.fold(
+                        onSuccess = { updatedSnapshot ->
+                            _uiState.update {
+                                it.copy(
+                                    user = updatedUser,
+                                    patientSnapshot = updatedSnapshot ?: it.patientSnapshot,
+                                    firstName = updatedUser.firstName,
+                                    lastName = updatedUser.lastName,
+                                    phone = updatedUser.phone.orEmpty(),
+                                    birthDateInput = (updatedSnapshot ?: it.patientSnapshot)?.birthDate.orEmpty(),
+                                    patientGenderInput = normalizeProfileGenderKey((updatedSnapshot ?: it.patientSnapshot)?.gender),
+                                    isSaving = false,
+                                    saveSuccess = true,
+                                    isPatientEditDialogOpen = false,
+                                    error = null,
+                                )
+                            }
+                        },
+                        onFailure = { error ->
+                            _uiState.update {
+                                it.copy(
+                                    user = updatedUser,
+                                    firstName = updatedUser.firstName,
+                                    lastName = updatedUser.lastName,
+                                    phone = updatedUser.phone.orEmpty(),
+                                    isSaving = false,
+                                    error = UiErrorMapper.map(error, "Error al guardar los datos"),
+                                )
+                            }
+                        },
+                    )
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            error = UiErrorMapper.map(error, "Error al guardar"),
+                        )
+                    }
+                },
+            )
+        }
     }
 
     fun saveProfile() {
@@ -142,6 +264,8 @@ class ProfileViewModel @Inject constructor(
                             firstName = user.firstName,
                             lastName = user.lastName,
                             phone = user.phone.orEmpty(),
+                            birthDateInput = patientSnapshot?.birthDate.orEmpty(),
+                            patientGenderInput = normalizeProfileGenderKey(patientSnapshot?.gender),
                             walletBalanceCents = walletResult.getOrNull()?.availableCreditCents ?: it.walletBalanceCents,
                             walletCurrency = walletResult.getOrNull()?.currency,
                             isLoading = false,
