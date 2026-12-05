@@ -1,6 +1,9 @@
 # Argentina — certificado médico electrónico: salida a prueba controlada
 
-Estado auditado: 2026-11-03/04. FirmAR/PFDR institucional NO habilitado.
+Estado auditado: 2026-11-03/04. FirmAR/PFDR institucional NO habilitado para el canal de firma digital remota.
+
+**Alcance:** esta condición describe únicamente la integración FirmAR/PFDR. No equivale a una prohibición legal de la firma electrónica ni significa que toda emisión médica argentina dependa jurídicamente de PFDR. Para recetas, el Decreto 98/2023 distingue receta electrónica (firma electrónica del profesional) y receta digital (firma digital + sello de competencia). Ver `docs/legal/firma-medica-argentina.md`.
+
 
 ## Evidencia disponible
 
