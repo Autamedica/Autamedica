@@ -418,10 +418,21 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
             "El país del certificado no coincide con la matrícula médica"
         }
         val verifiedPatient = prescriptionRepository.getEligiblePatientById(request.patientId).getOrElse {
-            throw IllegalStateException("No se pudo verificar la relación médico-paciente", it)
+            throw IllegalStateException(
+                if (resolvedCountry == "BR") {
+                    "Não foi possível verificar o vínculo clínico com o paciente"
+                } else {
+                    "No se pudo verificar la relación médico-paciente"
+                },
+                it,
+            )
         }
         check(verifiedPatient != null && verifiedPatient.patientId == request.patientId) {
-            "El médico no tiene acceso clínico verificado al paciente"
+            if (resolvedCountry == "BR") {
+                "O médico não tem acesso clínico verificado a este paciente"
+            } else {
+                "El médico no tiene acceso clínico verificado al paciente"
+            }
         }
         val patientCountry = supabaseClient.postgrest.from("patients")
             .select(Columns.list("id", "care_country")) {
@@ -489,6 +500,13 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
 
         val (patientNameMap, patientDniMap) = resolvePatientsInfo(listOf(request.patientId))
         val (doctorNameMap, doctorLicenseMap) = resolveDoctorsInfo(listOf(doctor.id))
+        val resolvedPatientName = patientNameMap[request.patientId]
+            ?.takeUnless { it.isBlank() || it == "Paciente" }
+            ?: verifiedPatient.fullName.takeIf { it.isNotBlank() }
+            ?: patientNameMap[request.patientId]
+        val resolvedPatientDni = patientDniMap[request.patientId]
+            ?.takeIf { it.isNotBlank() }
+            ?: verifiedPatient.dni?.takeIf { it.isNotBlank() }
 
         MedicalCertificate(
             id = certId,
@@ -504,8 +522,8 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
             observations = request.observations,
             doctorName = doctorNameMap[doctor.id],
             doctorLicense = doctorLicenseMap[doctor.id] ?: doctor.licenseNumber,
-            patientName = patientNameMap[request.patientId],
-            patientDni = patientDniMap[request.patientId],
+            patientName = resolvedPatientName,
+            patientDni = resolvedPatientDni,
             signedPdfUrl = issued?.signedPdfUrl,
             signatureVerifiedAt = issued?.signatureVerifiedAt,
             signatureHash = issued?.signatureHash,

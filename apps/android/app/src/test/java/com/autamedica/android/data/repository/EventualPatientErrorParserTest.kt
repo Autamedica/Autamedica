@@ -57,6 +57,23 @@ class EventualPatientErrorParserTest {
     }
 
     @Test
+    fun `maps doctor_verification_pending in Portuguese for BR and Spanish for AR without leaking raw code`() {
+        val rawBody = """{"success":false,"error":{"code":"FORBIDDEN","message":"doctor_verification_pending"}}"""
+
+        val brError = parseEventualPatientApiError(rawBody = rawBody, isBrazilDocument = true)
+        assertThat(brError).isInstanceOf(IllegalStateException::class.java)
+        assertThat(brError.message).contains("validação")
+        assertThat(brError.message).doesNotContain("doctor_verification_pending")
+        assertThat(brError.message).doesNotContain("matrícula")
+
+        val arError = parseEventualPatientApiError(rawBody = rawBody, isBrazilDocument = false)
+        assertThat(arError).isInstanceOf(IllegalStateException::class.java)
+        assertThat(arError.message).contains("validación")
+        assertThat(arError.message).doesNotContain("doctor_verification_pending")
+        assertThat(arError.message).doesNotContain("registro profissional")
+    }
+
+    @Test
     fun `quick form requires full name in Brazil and preserves RENAPER flow in Argentina`() {
         assertThat(
             canSubmitEventualPatientQuickForm(

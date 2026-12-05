@@ -1828,6 +1828,15 @@ internal fun parseEventualPatientApiError(
             },
         )
     }
+    if (combined.contains("doctor_verification_pending")) {
+        return IllegalStateException(
+            if (isBrazilDocument) {
+                "Seu registro profissional ainda está em validação. Aguarde a aprovação para vincular pacientes avulsos."
+            } else {
+                "Tu matrícula profesional está pendiente de validación. Aguardá la aprobación para vincular pacientes eventuales."
+            },
+        )
+    }
     if (combined.contains("doctor_profile_required") || combined.contains("eventual_patient_doctor_country_invalid")) {
         return IllegalStateException(
             if (isBrazilDocument) {
