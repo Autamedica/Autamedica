@@ -46,7 +46,7 @@
     <string name="tdah_screen_title">Escala TDAH (ASRS v1.1)</string>
     <string name="tdah_back_cd">Voltar</string>
     <string name="tdah_card_title">Triagem Clínica de TDAH em Adultos</string>
-    <string name="tdah_card_subtitle">Responda com base em sua experiência habitual nos últimos 6 meses. Este teste serve como orientação clínica e não substitui o diagnóstico psiquiátrico formal.</string>
+    <string name="tdah_card_subtitle">As respostas ficam salvas como autoavaliação informativa. Não confirma nem descarta TDAH nem substitui uma avaliação profissional.</string>
     <string name="tdah_option_never">Nunca</string>
     <string name="tdah_option_rarely">Raramente</string>
     <string name="tdah_option_sometimes">Às vezes</string>
@@ -58,23 +58,21 @@
     <string name="tdah_question_4">Quando tem uma tarefa que exige muito esforço mental, com que frequência a evita ou adia?</string>
     <string name="tdah_question_5">Com que frequência você mexe ou agita as mãos ou os pés quando precisa ficar sentado?</string>
     <string name="tdah_question_6">Com que frequência você se sente excessivamente ativo ou agitado, como se estivesse a mil por hora?</string>
-    <string name="tdah_submit_button">Calcular e Salvar Avaliação</string>
-    <string name="tdah_result_title">Resultado da Avaliação</string>
-    <string name="tdah_result_high">Probabilidade ALTA de sintomas consistentes com TDAH em adultos (Pontuação: %1$d/24). Recomenda-se avaliação psiquiátrica formal.</string>
-    <string name="tdah_result_moderate">Probabilidade MODERADA (Pontuação: %1$d/24). Sugere-se acompanhamento e monitoramento de sintomas.</string>
-    <string name="tdah_result_low">Baixa probabilidade de TDAH (Pontuação: %1$d/24). Critérios clínicos padrão não atingidos.</string>
+    <string name="tdah_submit_button">Salvar respostas</string>
+    <string name="tdah_result_title">Respostas salvas</string>
+    <string name="tdah_result_saved_desc">As respostas foram salvas como autoavaliação informativa. Não confirma nem descarta TDAH nem substitui uma avaliação profissional.</string>
 
     <!-- Psychiatry: Intake Screen -->
     <string name="psychiatry_intake_title">Avaliação Psiquiátrica</string>
     <string name="psychiatry_intake_back_cd">Voltar</string>
-    <string name="psychiatry_intake_submitted_title">Avaliação em análise</string>
-    <string name="psychiatry_intake_submitted_desc">Sua avaliação foi enviada para a equipe de psiquiatria e está sendo analisada.</string>
+    <string name="psychiatry_intake_submitted_title">Rascunho salvo</string>
+    <string name="psychiatry_intake_submitted_desc">Suas respostas foram salvas como rascunho. Elas ainda não foram enviadas nem revisadas pela equipe clínica.</string>
     <string name="psychiatry_intake_back_home_btn">Voltar ao início</string>
     <string name="psychiatry_intake_form_title">Preencha sua avaliação</string>
     <string name="psychiatry_intake_reason_label">Motivo da consulta</string>
     <string name="psychiatry_intake_history_label">Histórico prévio (Opcional)</string>
     <string name="psychiatry_intake_medication_label">Medicação atual (Opcional)</string>
-    <string name="psychiatry_intake_submit_btn">Finalizar avaliação</string>
+    <string name="psychiatry_intake_submit_btn">Salvar rascunho</string>
 
     <!-- Reproductive Health (IVE) Screen -->
     <string name="reproductive_screen_title">Saúde Reprodutiva (IVE)</string>
@@ -95,8 +93,8 @@
     <string name="reproductive_tab_doctors_content">Encontre médicos especialistas capacitados para prestar atendimento acolhedor e de qualidade.</string>
     <string name="reproductive_tab_support">Apoio</string>
     <string name="reproductive_tab_support_content">Acolhimento emocional e apoio psicológico em todas as etapas do processo.</string>
-    <string name="reproductive_dialog_connecting">Conectando com o médico...</string>
-    <string name="reproductive_dialog_connecting_desc">Estamos conectando você a um profissional de saúde com total confidencialidade.</string>
+    <string name="reproductive_dialog_connecting">Diretório indisponível</string>
+    <string name="reproductive_dialog_connecting_desc">Ainda não há profissionais ou centros cadastrados neste diretório. Nenhum contato ou solicitação foi enviado.</string>
     <string name="reproductive_dialog_cancel_btn">Cancelar</string>
 
     <!-- Telemedicine Informed Consent Screen -->

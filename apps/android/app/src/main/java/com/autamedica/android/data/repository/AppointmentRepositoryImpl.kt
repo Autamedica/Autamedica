@@ -453,6 +453,7 @@ class AppointmentRepositoryImpl @Inject constructor(
         endTime: String,
         type: String,
         reason: String?,
+        paymentRequired: Boolean,
     ): Result<Appointment> = runCatching {
         val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
             ?: throw IllegalStateException("No authenticated user found")
@@ -507,7 +508,9 @@ class AppointmentRepositoryImpl @Inject constructor(
                     doctorId = doctorId,
                     startTime = startTime,
                     endTime = endTime,
-                    status = "scheduled",
+                    // Paid reservations remain invisible as confirmed until the payment
+                    // backend confirms the wallet charge or Mercado Pago webhook.
+                    status = if (paymentRequired) "payment_pending" else "scheduled",
                     type = type,
                     notes = reason,
                     meetingUrl = roomId,

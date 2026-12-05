@@ -16,16 +16,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatientCommunityScreen(
     onBack: () -> Unit,
-    viewModel: PatientCommunityViewModel = viewModel()
+    viewModel: PatientCommunityViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -52,6 +53,10 @@ fun PatientCommunityScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            state.error?.let { message ->
+                Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp))
+            }
+
             // Groups horizontal list
             LazyRow(
                 contentPadding = PaddingValues(16.dp),
@@ -65,13 +70,17 @@ fun PatientCommunityScreen(
                     )
                 }
                 items(state.groups) { group ->
-                    val groupName = group.nameRes?.let { stringResource(it) } ?: group.name
+                    val groupName = group.name
                     FilterChip(
                         selected = state.selectedGroupId == group.id,
                         onClick = { viewModel.selectGroup(group.id) },
                         label = { Text(groupName) }
                     )
                 }
+            }
+
+            if (state.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.padding(24.dp))
             }
 
             // Posts feed
@@ -97,9 +106,9 @@ fun PatientCommunityScreen(
 
 @Composable
 private fun PostCard(post: CommunityPost) {
-    val resolvedTitle = post.titleRes?.let { stringResource(it) } ?: post.title
-    val resolvedContent = post.contentRes?.let { stringResource(it) } ?: post.content
-    val resolvedAuthor = post.authorRes?.let { stringResource(it) } ?: post.author
+    val resolvedTitle = post.title
+    val resolvedContent = post.content
+    val resolvedAuthor = post.author
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
