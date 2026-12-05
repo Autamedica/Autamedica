@@ -31,7 +31,7 @@ const commonConditions = [
 const faqs = [
   {
     q: '¿El certificado médico es aceptado por colegios públicos y privados en Argentina?',
-    a: 'Sí. Los certificados emitidos en AutaMedica cumplen acabadamente con la Ley 27.553 de Teleasistencia y la Ley 25.506 de Firma Digital. Son aceptados por instituciones de gestión estatal y privada de nivel inicial, primario, secundario y terciario en todas las provincias y CABA.',
+    a: 'La aceptación depende del reglamento de cada establecimiento y de los requisitos que exija para justificar la inasistencia. El certificado debe identificar al profesional, describir el período indicado y ofrecer un mecanismo de verificación de autenticidad. No existe una garantía general de aceptación automática por parte de todas las instituciones.',
   },
   {
     q: '¿Sirve para justificar inasistencia a un examen parcial o final en la universidad?',
@@ -43,7 +43,7 @@ const faqs = [
   },
   {
     q: '¿Cómo comprueba la secretaría escolar o la preceptora la autenticidad del certificado?',
-    a: 'Cada documento incluye un código QR institucional y un código alfanumérico CUIR. La autoridad escolar solo debe escanear el QR con su teléfono o ingresar a autamedica.com/verify para verificar la matrícula del médico, la fecha de consulta y el período de reposo indicado.',
+    a: 'El certificado puede incluir un identificador propio y un QR para consultar el registro disponible en AutaMedica. Ese identificador no es el CUIR oficial de una receta y no reemplaza la firma del profesional ni los requisitos de la institución receptora.',
   },
   {
     q: '¿El médico puede extender una constancia de alta médica escolar?',
@@ -60,7 +60,7 @@ const jsonLd = {
       url: canonicalUrl,
       name: 'Certificado Médico Escolar y Universitario | AutaMedica',
       description:
-        'Justificativo médico escolar y universitario por cuadros febriles, respiratorios o digestivos. Aceptado en instituciones públicas y privadas de Argentina con QR.',
+        'Información sobre justificativos médicos escolares y universitarios. Los requisitos de presentación y aceptación dependen del reglamento de cada institución.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -129,7 +129,7 @@ const jsonLd = {
 
 <Layout
   title="Certificado Médico Escolar y Universitario | AutaMedica"
-  description="Justificativo médico escolar y universitario por cuadros febriles, respiratorios o digestivos. Aceptado en instituciones públicas y privadas de Argentina con QR."
+  description="Justificativos médicos escolares y universitarios por consulta profesional, sujetos a los requisitos de cada institución."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
@@ -151,7 +151,7 @@ const jsonLd = {
           </h1>
 
           <p class="text-lg md:text-xl text-slate-600 font-normal leading-relaxed mb-8">
-            Justificá formalmente inasistencias escolares, exámenes parciales y entregas académicas por cuadros agudos. Atención médica profesional por videollamada con pediatras y médicos clínicos matriculados, con firma digital y validación QR.
+            Solicitá una evaluación médica por videollamada. Cuando corresponda, el profesional puede emitir un justificativo con identificación, firma y período indicado; consultá los requisitos de presentación de tu institución.
           </p>
 
           <div class="flex flex-col sm:flex-row gap-4 mb-10">
@@ -242,7 +242,7 @@ const jsonLd = {
               </div>
               <div class="flex items-start gap-3">
                 <span class="text-sky-400 font-bold">✓</span>
-                <span><strong class="text-white">Sin adulteración:</strong> El preceptor o directivo escanea el QR y accede a la confirmación oficial en el validador público de AutaMedica.</span>
+                <span><strong class="text-white">Verificación documental:</strong> el destinatario puede consultar el identificador y el registro disponible mediante el QR de AutaMedica; esto no sustituye las comprobaciones propias de la institución.</span>
               </div>
             </div>
           </div>
