@@ -18,8 +18,8 @@ const steps = [
   },
   {
     num: '03',
-    title: 'Emisión con Firma Digital y CUIR',
-    desc: 'Si el criterio clínico determina la necesidad de reposo o constancia, el profesional confecciona el certificado con Código CUIR y firma electrónica avanzada.',
+    title: 'Emisión y verificación del certificado',
+    desc: 'Si la evaluación clínica lo justifica, el profesional confecciona y firma el certificado según los requisitos aplicables. El documento puede incluir un código propio de verificación.',
   },
   {
     num: '04',
@@ -54,15 +54,15 @@ const conditions = [
 const faqs = [
   {
     q: '¿Cómo funciona el trámite de certificado médico online en AutaMedica?',
-    a: 'El trámite se basa en una consulta médica real. Te registrás en la plataforma, ingresás a la sala de espera virtual y realizás una videoconsulta con un médico matriculado. Si tras la evaluación clínica el profesional determina que requerís reposo o que tu estado de salud amerita justificación, emite el certificado digital con código CUIR y código QR de forma instantánea.',
+    a: 'El trámite se basa en una consulta médica real. Te registrás en la plataforma, ingresás a la sala de espera virtual y realizás una videoconsulta con un médico matriculado. Si la evaluación justifica una constancia, el profesional prepara el certificado con sus datos, el contenido correspondiente y la firma adecuada al tipo de documento. Puede incorporar un código propio de verificación; ese código no es el CUIR oficial de una receta.',
   },
   {
     q: '¿El certificado médico emitido online es válido para mi trabajo?',
-    a: 'Sí. En la República Argentina la telemedicina está regulada por la Ley 27.553 y su Decreto Reglamentario 98/2023. Los certificados emitidos con firma electrónica o digital por médicos matriculados tienen plena validez legal para justificar inasistencias laborales según la Ley de Contrato de Trabajo (Ley 20.744).',
+    a: 'La utilidad de un certificado laboral depende de su contenido, la identidad y habilitación del profesional, el mecanismo de firma, las reglas aplicables y las facultades de control del empleador conforme a la Ley de Contrato de Trabajo. La Ley 27.553 regula específicamente recetas electrónicas y digitales; no debe presentarse como una garantía automática de aceptación de todo certificado independiente.',
   },
   {
     q: '¿Cómo verifica mi empresa que el certificado es auténtico?',
-    a: 'Cada documento cuenta con un código alfanumérico CUIR y un código QR institucional. El área de recursos humanos o medicina laboral solo debe escanear el QR o ingresar a autamedica.com/verify/[cuir] para constatar en tiempo real que el certificado fue emitido por un médico matriculado, en qué fecha y por cuántos días de reposo.',
+    a: 'El certificado puede incluir un identificador propio y un QR para consultar el registro disponible en AutaMedica. Ese mecanismo permite revisar los datos que el servicio expone, pero no equivale al CUIR oficial de una receta ni sustituye la firma del profesional o las verificaciones del destinatario.',
   },
   {
     q: '¿Puedo solicitar días de reposo retroactivos?',
@@ -70,7 +70,7 @@ const faqs = [
   },
   {
     q: '¿Se incluye la receta electrónica si requiero medicación?',
-    a: 'Sí. Si durante la consulta el médico determina que necesitás fármacos (antibióticos, analgésicos, antiespasmódicos, etc.), emitirá la receta electrónica oficial con firma digital, válida en farmacias de todo el país.',
+    a: 'Sí. Si el médico determina que corresponde medicación, podrá emitir una receta electrónica con firma electrónica del profesional y CUIR dentro del circuito habilitado. La receta digital requiere firma digital y sello de competencia. La disponibilidad para dispensa depende de la interoperabilidad aplicable.',
   },
   {
     q: '¿Qué ocurre si el médico considera que mi cuadro requiere guardia presencial?',
@@ -87,7 +87,7 @@ const jsonLd = {
       url: canonicalUrl,
       name: 'Certificado Médico Online con Médicos Matriculados | AutaMedica',
       description:
-        'Obtené tu certificado médico online en Argentina mediante videoconsulta con médicos matriculados. Validez legal Ley 27.553, código CUIR oficial y validación QR.',
+        'Obtené una evaluación médica online y, cuando corresponda, un certificado con identificación del profesional y mecanismo de verificación documental. Los requisitos dependen de la finalidad y el destinatario.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -156,7 +156,7 @@ const jsonLd = {
 
 <Layout
   title="Certificado Médico Online en Argentina | AutaMedica"
-  description="Obtené tu certificado médico online con médicos matriculados por videoconsulta. Firma digital, código CUIR oficial, validación por QR y descarga inmediata en PDF."
+  description="Obtené una evaluación médica por videoconsulta y, cuando corresponda, un certificado con identificación profesional y verificación documental."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
@@ -179,7 +179,7 @@ const jsonLd = {
             </h1>
 
             <p class="text-lg md:text-xl text-slate-600 font-normal leading-relaxed mb-8">
-              Atención médica profesional por videoconsulta desde tu casa. Evaluación clínica sincrónica, emisión de certificado digital con firma verificable, código CUIR y descarga inmediata en PDF para tu trabajo o universidad.
+              Atención médica profesional por videoconsulta desde tu casa. Si la evaluación clínica lo justifica, el profesional puede preparar un certificado con la firma y los datos que correspondan a su naturaleza, junto con un mecanismo de verificación documental cuando esté disponible.
             </p>
 
             <div class="flex flex-col sm:flex-row gap-4 mb-8">
@@ -251,7 +251,7 @@ const jsonLd = {
                     ✓
                   </div>
                   <div>
-                    <p class="font-semibold text-slate-900">Trazabilidad con Código CUIR</p>
+                    <p class="font-semibold text-slate-900">Trazabilidad y verificación del documento</p>
                     <p class="text-xs text-slate-500">Registro inmutable que garantiza que el certificado no fue adulterado.</p>
                   </div>
                 </div>
