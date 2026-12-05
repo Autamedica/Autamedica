@@ -12,6 +12,7 @@ export async function listDoctorAppointmentsView(
     .from('appointments')
     .select('*')
     .eq('doctor_id', doctorId)
+    .neq('status', 'payment_pending')
     .is('deleted_at', null)
     .order('start_time', { ascending: true })
 
