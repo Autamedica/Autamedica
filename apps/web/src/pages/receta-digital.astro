@@ -93,7 +93,7 @@ const structuredData = {
       '@type': 'MedicalWebPage',
       '@id': `${canonicalUrl}#webpage`,
       url: canonicalUrl,
-      name: 'Receta Digital Oficial en Farmacias de Argentina | AutaMedica',
+      name: 'Receta Electrónica en Argentina | AutaMedica',
       description:
         'Información sobre receta electrónica en Argentina: firma electrónica del profesional, CUIR y requisitos de interoperabilidad conforme a la Ley 27.553 y su reglamentación.',
       inLanguage: 'es-AR',
@@ -104,7 +104,7 @@ const structuredData = {
         url: 'https://www.autamedica.com',
       },
       about: [
-        { '@type': 'Thing', name: 'Receta digital oficial' },
+        { '@type': 'Thing', name: 'Receta electrónica' },
         { '@type': 'Thing', name: 'Código CUIR' },
         { '@type': 'Thing', name: 'Decreto 345/2024' },
         { '@type': 'Thing', name: 'Ley 27553' },
@@ -144,7 +144,7 @@ const structuredData = {
         {
           '@type': 'ListItem',
           position: 3,
-          name: 'Receta Digital',
+          name: 'Receta electrónica',
           item: canonicalUrl,
         },
       ],
@@ -184,7 +184,7 @@ const structuredData = {
         <span class="text-slate-300">/</span>
         <a href="/receta-medica-online" class="hover:text-sky-600 transition-colors">Recetas y Trámites</a>
         <span class="text-slate-300">/</span>
-        <span class="text-slate-800 font-medium">Receta Digital</span>
+        <span class="text-slate-800 font-medium">Receta electrónica</span>
       </div>
     </nav>
 
@@ -210,7 +210,7 @@ const structuredData = {
               href="/auth/register"
               class="inline-flex items-center justify-center px-8 py-4 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl shadow-lg shadow-sky-600/20 transition-all transform hover:-translate-y-0.5 text-base"
             >
-              Solicitar Receta Digital Ahora
+              Solicitar receta electrónica
             </a>
             <a
               href="#farmacias-adheridas"
@@ -287,7 +287,7 @@ const structuredData = {
         <div class="mt-10 p-6 rounded-2xl bg-sky-50/70 border border-sky-200 text-xs md:text-sm text-sky-950 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <strong class="block font-semibold mb-1">¿Estás en el mostrador de una farmacia ahora mismo?</strong>
-            <span>Podés iniciar tu consulta de guardia y obtener tu receta digital en menos de 10 minutos para retirarla en el acto.</span>
+            <span>Podés iniciar tu consulta médica y solicitar una receta electrónica si la evaluación clínica lo indica y el circuito de interoperabilidad está habilitado.</span>
           </div>
           <a
             href="/auth/register"
@@ -305,7 +305,7 @@ const structuredData = {
         <div class="text-center max-w-3xl mx-auto mb-16">
           <span class="text-sky-400 font-bold text-xs uppercase tracking-widest block mb-3">Circuito Clínico & Operativo</span>
           <h2 class="text-3xl md:text-4xl font-serif font-bold text-white">
-            Cómo funciona el circuito de receta digital
+            Cómo funciona el circuito de receta electrónica
           </h2>
         </div>
 
@@ -332,7 +332,7 @@ const structuredData = {
         <div class="text-center mb-16">
           <span class="text-sky-700 font-bold text-xs uppercase tracking-widest block mb-3">Preguntas Frecuentes</span>
           <h2 class="text-3xl md:text-4xl font-serif font-bold text-slate-950">
-            Dudas sobre la receta digital en farmacias
+            Dudas sobre la receta electrónica y su dispensa
           </h2>
         </div>
 
@@ -379,7 +379,7 @@ const structuredData = {
     <CTAFinal
       title="Tu medicación lista para retirar en minutos."
       subtitle="Recibí tu receta electrónica con la firma del profesional y su identificador CUIR. La disponibilidad para dispensa depende del circuito de interoperabilidad aplicable."
-      buttonLabel="Solicitar Receta Digital"
+      buttonLabel="Solicitar receta electrónica"
       buttonHref="/auth/register"
     />
   </main>
