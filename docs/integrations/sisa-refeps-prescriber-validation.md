@@ -57,7 +57,7 @@ Antes de declarar equivalencia normativa entre canales, confirmar los requisitos
 
 ## Criterio de entrega hospitalaria
 
-Para el Hospital Regional Río Gallegos, documentar y probar que cada médico firmante posee matrícula habilitante en la jurisdicción aplicable y que su verificación es atribuible a SISA/REFEPS. La operación general de SISA no sustituye esa comprobación individual ni la firma digital oficialmente válida.
+Para el Hospital Regional Río Gallegos, documentar y probar que cada médico prescriptor posee matrícula habilitante en la jurisdicción aplicable y que su verificación es atribuible a SISA/REFEPS. La operación general de SISA no sustituye esa comprobación individual ni la firma que corresponda a la modalidad documental: firma electrónica para receta electrónica; firma digital y sello de competencia para receta digital. No convertir la firma digital en requisito universal de toda prescripción.
 
 ## Referencias
 

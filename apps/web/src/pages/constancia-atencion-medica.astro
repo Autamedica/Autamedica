@@ -16,8 +16,8 @@ const features = [
     desc: 'Bajo el amparo de la Ley 25.326 de Protección de Datos Personales y la Ley 26.529 de Derechos del Paciente, el diagnóstico no se exhibe en el documento para resguardar tu intimidad frente a empleadores o instituciones educativas.',
   },
   {
-    title: 'Firma Digital y Trazabilidad CUIR',
-    desc: 'Emitida por profesionales matriculados (MN/MP) registrados en REFEPS. Cada constancia incorpora firma electrónica válida conforme a la Ley 25.506 y un código QR que enlaza a /verify para auditoría instantánea.',
+    title: 'Firma Profesional y Verificación por QR',
+    desc: 'Emitida por profesionales matriculados (MN/MP) registrados en REFEPS. Incluye firma profesional y código QR de verificación en autamedica.com/verify para consulta inmediata.',
   },
 ];
 
@@ -58,12 +58,12 @@ const faqs = [
   {
     question: '¿Tiene validez legal ante el departamento de Recursos Humanos de mi empresa?',
     answer:
-      'Sí. Las constancias emitidas a través de AutaMedica cumplen íntegramente con la Ley 27.553 de Teleasistencia Médica, la Ley 25.506 de Firma Digital y las disposiciones del Art. 209 de la Ley de Contrato de Trabajo (LCT 20.744), garantizando la plena validez de los documentos sanitarios generados mediante medios electrónicos.',
+      'La constancia acredita formalmente la fecha, horario y realización de tu consulta con un profesional matriculado para acompañar tu aviso ante el trabajo o centro de estudios. Su recepción se rige por las normas laborales o académicas aplicables y los criterios de cada institución (a diferencia de las recetas electrónicas reguladas específicamente por la Ley 27.553).',
   },
   {
     question: '¿Cómo comprueba mi empleador o la universidad que la constancia es auténtica?',
     answer:
-      'Cada constancia incluye un código CUIR institucional único y un código QR dinámico. El receptor puede escanear el código QR con cualquier dispositivo o ingresar a autamedica.com/verify e introducir el código para verificar en tiempo real la identidad del profesional prescriptor, su número de matrícula y la autenticidad del registro.',
+      'Cada constancia incluye un código propio de verificación y un QR enlazado a autamedica.com/verify para que tu empleador o facultad corrobore en segundos la fecha, horario y matrícula del profesional. Es un identificador exclusivo de constancias de AutaMedica (distinto del CUIR oficial reservado a recetas) y complementa la firma médica.',
   },
   {
     question: '¿Puedo solicitar constancia médica y certificado de reposo en la misma consulta?',
@@ -184,7 +184,7 @@ const structuredData = {
         <div class="max-w-3xl">
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold uppercase tracking-wider mb-6">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>Acreditación Horaria Oficial · Ley 27.553</span>
+            <span>Acreditación Horaria · Médicos Matriculados SISA</span>
           </div>
 
           <h1 class="text-4xl md:text-6xl font-serif font-bold text-slate-950 tracking-tight leading-[1.12] mb-6">
@@ -217,7 +217,7 @@ const structuredData = {
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>Validación CUIR y QR en /verify</span>
+              <span>Verificación online por QR en /verify</span>
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-sky-600"></span>
@@ -346,7 +346,7 @@ const structuredData = {
                   <span class="text-sky-600 font-bold mt-0.5">•</span>
                   <div>
                     <strong class="text-sky-950 block">Mecanismo de Auditoría Inmediata:</strong>
-                    Código CUIR y código QR para validación institucional fehaciente en autamedica.com/verify.
+                    Código propio de verificación y QR para consulta inmediata en autamedica.com/verify.
                   </div>
                 </li>
               </ul>
@@ -449,7 +449,7 @@ const structuredData = {
     <!-- FINAL CTA -->
     <CTAFinal
       title="Obtené tu constancia médica horaria con firma oficial."
-      subtitle="Atención inmediata con médicos matriculados. Descargá tu documento con código CUIR y código QR en el acto."
+      subtitle="Atención por videoconsulta con médicos matriculados. Al finalizar, descargá tu constancia de asistencia en PDF con código QR de verificación."
       buttonLabel="Iniciar Consulta Médica"
       buttonHref="/auth/register"
     />

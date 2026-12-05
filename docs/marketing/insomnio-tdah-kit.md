@@ -53,7 +53,7 @@
 | Objeción del usuario | Micro-copy respuesta |
 |---|---|
 | "¿Es real el psiquiatra?" | Psiquiatra matriculado con HC a tu nombre. IA solo para anamnesis. |
-| "¿La receta es legal?" | Ley 27.553 + Resolución 2214/2025. Firma digital + QR verificable cuando corresponde clínicamente. |
+| "¿La receta es legal?" | Sí. AutaMedica está registrada en ReNaPDiS (Nº 0268) y los psiquiatras matriculados emiten recetas electrónicas bajo Ley 27.553 con firma profesional y código CUIR para farmacias adheridas. |
 | "¿Y mi obra social?" | Comprobante para reintegro + receta con afiliado. |
 | "¿Cuánto cuesta?" | Tarifa fija visible antes de agendar. Sin suscripciones ocultas. |
 | "¿Me van a dar clonazepam?" | Solo si es el tratamiento correcto, no como respuesta automática. |

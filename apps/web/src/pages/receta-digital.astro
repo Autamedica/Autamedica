@@ -17,8 +17,8 @@ const pharmacyChains = [
 
 const features = [
   {
-    title: 'Decreto 345/2024 y Ley 27.553',
-    desc: 'Emisión plenamente homologada para la prescripción de medicamentos en formato digital con firma electrónica y Código Único de Identificación de Receta (CUIR).',
+    title: 'Marco Legal — Ley 27.553 y Decreto 98/2023',
+    desc: 'Emitimos recetas electrónicas con firma del profesional prescriptor y código CUIR desde nuestra plataforma registrada en ReNaPDiS (Nº 0268). Cuando aplica la modalidad de receta digital, se incorpora firma digital y sello de competencia.',
   },
   {
     title: 'Prescripción por Nombre Genérico (DCI)',
@@ -38,31 +38,31 @@ const stepByStep = [
   },
   {
     step: '02',
-    title: 'Generación con Código CUIR',
-    desc: 'El médico emite la prescripción oficial firmada digitalmente, incorporando el código CUIR y código de barras legible para sistemas de farmacia.',
+    title: 'Emisión con Firma Médica y CUIR',
+    desc: 'El médico confirma y firma la prescripción con su matrícula verificable (firma electrónica para receta electrónica; firma digital y sello de competencia en la modalidad digital), incorporando el identificador CUIR.',
   },
   {
     step: '03',
     title: 'Recepción Inmediata en Celular',
-    desc: 'Descargás el documento oficial en formato PDF de alta resolución desde tu panel de paciente, recibiéndolo también por correo electrónico o WhatsApp.',
+    desc: 'Descargás tu receta en formato PDF de alta resolución desde tu panel de paciente, recibiéndola también por correo electrónico o WhatsApp.',
   },
   {
     step: '04',
-    title: 'Dispensa en Cualquier Farmacia',
-    desc: 'Exhibís el archivo digital en la pantalla de tu celular en la farmacia. El profesional farmacéutico escanea el código y dispensa el fármaco en el acto.',
+    title: 'Presentación desde tu Celular',
+    desc: 'Exhibís el archivo digital en la pantalla de tu celular en farmacias adheridas al circuito electrónico. El farmacéutico consulta el código CUIR en su sistema y gestiona la dispensa.',
   },
 ];
 
 const faqs = [
   {
-    question: '¿Qué es el código CUIR y por qué es obligatorio según el Decreto 345/2024?',
+    question: '¿Qué es el código CUIR y para qué sirve?',
     answer:
-      'El Código Único de Identificación de Receta (CUIR) es el estándar informático estipulado por el Ministerio de Salud de la Nación mediante el Decreto Reglamentario 345/2024 de la Ley 27.553. Este identificador garantiza la unicidad de cada prescripción, previene duplicaciones o falsificaciones y permite a cualquier farmacia del país auditar la validez y matrícula del médico prescriptor en tiempo real.',
+      'El Código Único de Identificación de Receta (CUIR) es el identificador oficial asignado a cada prescripción dentro del sistema regulado por la Ley 27.553. Permite que la farmacia ubique la receta en el repositorio y valide los datos del tratamiento en forma trazable. Complementa la firma del profesional prescriptor sin reemplazarla.',
   },
   {
-    question: '¿La receta digital de AutaMedica es aceptada en todas las farmacias de Argentina?',
+    question: '¿En qué farmacias puedo presentar una receta de AutaMedica?',
     answer:
-      'Sí. Tiene validez jurídica y sanitaria irrestricta en las 24 jurisdicciones de la República Argentina. Es aceptada en grandes cadenas de farmacias (como Farmacity, Dr. Ahorro, Central Oeste) y en todas las farmacias colegiadas e independientes del territorio nacional adheridas a los sistemas de validación farmacéutica.',
+      'Podés presentarla en farmacias de todo el país que operen con los sistemas de dispensa y validación electrónica integrados al circuito regulado. La disponibilidad efectiva de dispensa depende del repositorio asociado a cada flujo y de la conexión operativa de cada farmacia.',
   },
   {
     question: '¿Sirve para obtener descuentos por Obra Social o Medicina Prepaga?',
@@ -72,7 +72,7 @@ const faqs = [
   {
     question: '¿Se pueden recetar antibióticos y medicamentos bajo receta archivada?',
     answer:
-      'Sí. Si el médico clínico determina que tu cuadro (por ejemplo, una faringoamigdalitis purulenta o una infección urinaria baja) requiere antibioticoterapia, emitirá la receta digital en formato apto para archivo farmacéutico. El sistema registra el número de dispensa digital sin necesidad de retener papel físico.',
+      'Sí. Si el médico clínico determina que tu cuadro (por ejemplo, una faringoamigdalitis purulenta o una infección urinaria baja) requiere antibioticoterapia, emitirá la receta electrónica en formato apto para archivo farmacéutico conforme a la normativa vigente, registrando la prescripción dentro del circuito digital.',
   },
   {
     question: '¿Puedo renovar medicación para enfermedades crónicas?',
@@ -93,9 +93,9 @@ const structuredData = {
       '@type': 'MedicalWebPage',
       '@id': `${canonicalUrl}#webpage`,
       url: canonicalUrl,
-      name: 'Receta Digital Oficial en Farmacias de Argentina | AutaMedica',
+      name: 'Receta Digital y Electrónica en Argentina | AutaMedica',
       description:
-        'Receta médica digital con código CUIR y firma electrónica bajo Decreto 345/2024 y Ley 27.553. Aceptación en cadenas farmacéuticas y farmacias de barrio en todo el país.',
+        'Gestioná tu receta electrónica o digital con médicos matriculados en REFEPS. Plataforma registrada en ReNaPDiS (Nº 0268), firma profesional y código CUIR bajo Ley 27.553.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -104,7 +104,7 @@ const structuredData = {
         url: 'https://www.autamedica.com',
       },
       about: [
-        { '@type': 'Thing', name: 'Receta digital oficial' },
+        { '@type': 'Thing', name: 'Receta digital y electrónica' },
         { '@type': 'Thing', name: 'Código CUIR' },
         { '@type': 'Thing', name: 'Decreto 345/2024' },
         { '@type': 'Thing', name: 'Ley 27553' },
@@ -166,8 +166,8 @@ const structuredData = {
 ---
 
 <Layout
-  title="Receta Digital Oficial en Farmacias de Argentina | AutaMedica"
-  description="Gestioná tu receta digital médica con código CUIR y firma electrónica registrada bajo Decreto 345/2024 y Ley 27.553. Válida en todas las farmacias del país en minutos."
+  title="Receta Digital y Electrónica en Argentina | AutaMedica"
+  description="Gestioná tu receta electrónica o digital con médicos matriculados en REFEPS. Plataforma registrada en ReNaPDiS (Nº 0268), firma profesional y código CUIR bajo Ley 27.553."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   ogType="website"
@@ -194,15 +194,15 @@ const structuredData = {
         <div class="max-w-3xl">
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold uppercase tracking-wider mb-6">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>Homologación Nacional · Decreto 345/2024 · Ley 27.553</span>
+            <span>ReNaPDiS Nº 0268 · Ley 27.553 · Código CUIR</span>
           </div>
 
           <h1 class="text-4xl md:text-6xl font-serif font-bold text-slate-950 tracking-tight leading-[1.12] mb-6">
-            Receta digital oficial con <span class="text-sky-700 italic">código CUIR y validez nacional.</span>
+            Receta electrónica y digital con <span class="text-sky-700 italic">firma médica y código CUIR.</span>
           </h1>
 
           <p class="text-lg md:text-xl text-slate-600 font-normal leading-relaxed mb-8">
-            Accedé a prescripciones médicas digitales emitidas por profesionales matriculados en REFEPS. Presentalas directamente desde tu celular en grandes cadenas farmacéuticas o farmacias de barrio de toda la Argentina.
+            Consultá por videollamada con médicos matriculados en REFEPS. Si tu cuadro requiere medicación, recibís tu receta electrónica en el celular con firma profesional y código CUIR para presentar en farmacias adheridas al circuito electrónico.
           </p>
 
           <div class="flex flex-col sm:flex-row gap-4 mb-10">
@@ -210,7 +210,7 @@ const structuredData = {
               href="/auth/register"
               class="inline-flex items-center justify-center px-8 py-4 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl shadow-lg shadow-sky-600/20 transition-all transform hover:-translate-y-0.5 text-base"
             >
-              Solicitar Receta Digital Ahora
+              Solicitar receta online
             </a>
             <a
               href="#farmacias-adheridas"
@@ -223,7 +223,7 @@ const structuredData = {
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-slate-200/70 text-xs text-slate-600">
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-              <span>Aceptada en Farmacity, Central Oeste y más</span>
+              <span>Plataforma registrada en ReNaPDiS (Nº 0268)</span>
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -231,7 +231,7 @@ const structuredData = {
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-              <span>Firma electrónica registrada ante Salud</span>
+              <span>Firma del profesional y código CUIR</span>
             </div>
           </div>
         </div>
@@ -268,10 +268,10 @@ const structuredData = {
         <div class="max-w-3xl mb-14">
           <span class="text-sky-700 font-bold text-xs uppercase tracking-widest block mb-3">Red Nacional de Dispensa</span>
           <h2 class="text-3xl md:text-4xl font-serif font-bold text-slate-950 mb-4">
-            Compatibilidad con el 100% de las farmacias argentinas
+            Circuito de dispensa electrónica en farmacias
           </h2>
           <p class="text-slate-600 text-base md:text-lg">
-            Gracias al estándar CUIR normado por el Decreto 345/2024, el farmacéutico valida la receta con pistola de código de barras o lector de pantalla en cualquier sistema de facturación farmacéutica.
+            Gracias al estándar CUIR y al circuito regulado por la Ley 27.553, las farmacias conectadas a los sistemas de validación farmacéutica pueden consultar y dispensar tu prescripción directamente desde el mostrador.
           </p>
         </div>
 
@@ -287,7 +287,7 @@ const structuredData = {
         <div class="mt-10 p-6 rounded-2xl bg-sky-50/70 border border-sky-200 text-xs md:text-sm text-sky-950 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <strong class="block font-semibold mb-1">¿Estás en el mostrador de una farmacia ahora mismo?</strong>
-            <span>Podés iniciar tu consulta de guardia y obtener tu receta digital en menos de 10 minutos para retirarla en el acto.</span>
+            <span>Iniciá tu videoconsulta con un médico matriculado; si tu cuadro requiere medicación, recibís tu receta electrónica con firma profesional y código CUIR directo en tu celular.</span>
           </div>
           <a
             href="/auth/register"
@@ -305,7 +305,7 @@ const structuredData = {
         <div class="text-center max-w-3xl mx-auto mb-16">
           <span class="text-sky-400 font-bold text-xs uppercase tracking-widest block mb-3">Circuito Clínico & Operativo</span>
           <h2 class="text-3xl md:text-4xl font-serif font-bold text-white">
-            Cómo funciona el circuito de receta digital
+            Cómo funciona el circuito de receta electrónica
           </h2>
         </div>
 
@@ -332,7 +332,7 @@ const structuredData = {
         <div class="text-center mb-16">
           <span class="text-sky-700 font-bold text-xs uppercase tracking-widest block mb-3">Preguntas Frecuentes</span>
           <h2 class="text-3xl md:text-4xl font-serif font-bold text-slate-950">
-            Dudas sobre la receta digital en farmacias
+            Dudas sobre la receta electrónica y su dispensa
           </h2>
         </div>
 
@@ -377,9 +377,9 @@ const structuredData = {
 
     <!-- FINAL CTA -->
     <CTAFinal
-      title="Tu medicación lista para retirar en minutos."
-      subtitle="Recibí tu receta oficial con código CUIR y firma electrónica en tu celular. Válida en todas las farmacias del país."
-      buttonLabel="Solicitar Receta Digital"
+      title="Tu medicación lista para gestionar en minutos."
+      subtitle="Recibí tu receta electrónica en el celular con firma profesional y código CUIR, lista para presentar en farmacias adheridas."
+      buttonLabel="Solicitar receta online"
       buttonHref="/auth/register"
     />
   </main>

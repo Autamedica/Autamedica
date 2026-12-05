@@ -18,8 +18,8 @@ const steps = [
   },
   {
     num: '03',
-    title: 'Emisión con Firma Digital y CUIR',
-    desc: 'Si el criterio clínico determina la necesidad de reposo o constancia, el profesional confecciona el certificado con Código CUIR y firma electrónica avanzada.',
+    title: 'Emisión con Firma Profesional y QR',
+    desc: 'Si el criterio clínico determina la necesidad de reposo o constancia, el profesional firma el certificado e incorpora un código propio de verificación con QR.',
   },
   {
     num: '04',
@@ -54,15 +54,15 @@ const conditions = [
 const faqs = [
   {
     q: '¿Cómo funciona el trámite de certificado médico online en AutaMedica?',
-    a: 'El trámite se basa en una consulta médica real. Te registrás en la plataforma, ingresás a la sala de espera virtual y realizás una videoconsulta con un médico matriculado. Si tras la evaluación clínica el profesional determina que requerís reposo o que tu estado de salud amerita justificación, emite el certificado digital con código CUIR y código QR de forma instantánea.',
+    a: 'Todo comienza con una consulta médica real. Te registrás en la plataforma, ingresás a la sala de espera virtual y realizás una videoconsulta con un médico matriculado. Si la evaluación clínica justifica reposo o una constancia, el profesional firma el certificado e incluye un código propio con QR para consulta online en autamedica.com/verify (distinto del CUIR oficial reservado a recetas).',
   },
   {
-    q: '¿El certificado médico emitido online es válido para mi trabajo?',
-    a: 'Sí. En la República Argentina la telemedicina está regulada por la Ley 27.553 y su Decreto Reglamentario 98/2023. Los certificados emitidos con firma electrónica o digital por médicos matriculados tienen plena validez legal para justificar inasistencias laborales según la Ley de Contrato de Trabajo (Ley 20.744).',
+    q: '¿El certificado médico emitido online sirve para presentar en mi trabajo?',
+    a: 'El certificado acredita la evaluación clínica y el período de reposo indicado por un médico matriculado para acompañar tu aviso laboral conforme a la Ley de Contrato de Trabajo (Ley 20.744). Su recepción y control se enmarcan en las reglas laborales aplicables y la facultad de control médico patronal del Art. 210 LCT; la Ley 27.553 regula específicamente recetas electrónicas y digitales, por lo que los certificados independientes siguen el régimen laboral y las pautas de cada empleador.',
   },
   {
     q: '¿Cómo verifica mi empresa que el certificado es auténtico?',
-    a: 'Cada documento cuenta con un código alfanumérico CUIR y un código QR institucional. El área de recursos humanos o medicina laboral solo debe escanear el QR o ingresar a autamedica.com/verify/[cuir] para constatar en tiempo real que el certificado fue emitido por un médico matriculado, en qué fecha y por cuántos días de reposo.',
+    a: 'Tu empresa o institución solo tiene que escanear el código QR o ingresar el código del documento en autamedica.com/verify para comprobar en segundos la fecha de emisión, la matrícula del médico y los días indicados. Este código propio de verificación de AutaMedica (distinto del CUIR de recetas) complementa la firma del profesional.',
   },
   {
     q: '¿Puedo solicitar días de reposo retroactivos?',
@@ -70,7 +70,7 @@ const faqs = [
   },
   {
     q: '¿Se incluye la receta electrónica si requiero medicación?',
-    a: 'Sí. Si durante la consulta el médico determina que necesitás fármacos (antibióticos, analgésicos, antiespasmódicos, etc.), emitirá la receta electrónica oficial con firma digital, válida en farmacias de todo el país.',
+    a: 'Sí. Si el médico indica medicación durante la consulta, emite tu receta electrónica bajo Ley 27.553 con firma profesional y código CUIR dentro de nuestra plataforma registrada en ReNaPDiS (Nº 0268), lista para presentar en farmacias adheridas al circuito electrónico.',
   },
   {
     q: '¿Qué ocurre si el médico considera que mi cuadro requiere guardia presencial?',
@@ -87,7 +87,7 @@ const jsonLd = {
       url: canonicalUrl,
       name: 'Certificado Médico Online con Médicos Matriculados | AutaMedica',
       description:
-        'Obtené tu certificado médico online en Argentina mediante videoconsulta con médicos matriculados. Validez legal Ley 27.553, código CUIR oficial y validación QR.',
+        'Evaluación médica por videoconsulta con médicos matriculados en SISA. Si tu cuadro lo justifica, descargás tu certificado en PDF con firma profesional y QR de verificación.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -156,7 +156,7 @@ const jsonLd = {
 
 <Layout
   title="Certificado Médico Online en Argentina | AutaMedica"
-  description="Obtené tu certificado médico online con médicos matriculados por videoconsulta. Firma digital, código CUIR oficial, validación por QR y descarga inmediata en PDF."
+  description="Evaluación médica por videoconsulta con médicos matriculados en SISA. Si tu cuadro lo justifica, descargás tu certificado en PDF con firma profesional y QR de verificación."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
@@ -171,7 +171,7 @@ const jsonLd = {
           <div class="lg:col-span-7">
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold uppercase tracking-wider mb-6">
               <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-              <span>Telemedicina Oficial · Ley 27.553</span>
+              <span>Médicos Matriculados SISA · Verificación QR</span>
             </div>
 
             <h1 class="text-4xl md:text-6xl font-serif font-bold text-slate-950 tracking-tight leading-[1.12] mb-6">
@@ -179,7 +179,7 @@ const jsonLd = {
             </h1>
 
             <p class="text-lg md:text-xl text-slate-600 font-normal leading-relaxed mb-8">
-              Atención médica profesional por videoconsulta desde tu casa. Evaluación clínica sincrónica, emisión de certificado digital con firma verificable, código CUIR y descarga inmediata en PDF para tu trabajo o universidad.
+              Atención médica profesional por videoconsulta desde tu casa. Si la evaluación clínica justifica reposo o una constancia, descargás tu certificado en PDF con matrícula verificable, firma del profesional y código QR para presentar en tu trabajo o universidad.
             </p>
 
             <div class="flex flex-col sm:flex-row gap-4 mb-8">
@@ -226,12 +226,12 @@ const jsonLd = {
 
               <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
                 <div>
-                  <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Plataforma Certificada</p>
-                  <p class="font-serif font-bold text-slate-900 text-lg">Certificado Oficial AutaMedica</p>
+                  <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Plataforma Registrada</p>
+                  <p class="font-serif font-bold text-slate-900 text-lg">Certificado Médico AutaMedica</p>
                 </div>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
                   <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  Conforme Ley 27.553
+                  Verificación Online QR
                 </span>
               </div>
 
@@ -251,8 +251,8 @@ const jsonLd = {
                     ✓
                   </div>
                   <div>
-                    <p class="font-semibold text-slate-900">Trazabilidad con Código CUIR</p>
-                    <p class="text-xs text-slate-500">Registro inmutable que garantiza que el certificado no fue adulterado.</p>
+                    <p class="font-semibold text-slate-900">Trazabilidad y verificación del documento</p>
+                    <p class="text-xs text-slate-500">Registro verificable en autamedica.com/verify para resguardar su integridad.</p>
                   </div>
                 </div>
 
@@ -262,7 +262,7 @@ const jsonLd = {
                   </div>
                   <div>
                     <p class="font-semibold text-slate-900">Descarga inmediata en PDF</p>
-                    <p class="text-xs text-slate-500">Formato digital oficial con código QR listo para reenviar a RRHH.</p>
+                    <p class="text-xs text-slate-500">Formato PDF con código QR listo para reenviar a RRHH o a tu institución.</p>
                   </div>
                 </div>
               </div>
@@ -393,7 +393,7 @@ const jsonLd = {
           Resolvé tu consulta médica y tu certificado hoy.
         </h2>
         <p class="text-slate-600 text-base md:text-lg mb-10 leading-relaxed">
-          Ingresá a la guardia digital de AutaMedica, realizá tu videoconsulta con un médico matriculado y descargá tu certificado oficial con QR en minutos.
+          Ingresá a la guardia digital de AutaMedica, realizá tu videoconsulta con un médico matriculado y, si corresponde clínicamente, descargá tu certificado en PDF con código QR en minutos.
         </p>
         <div class="flex flex-col sm:flex-row justify-center gap-4">
           <a

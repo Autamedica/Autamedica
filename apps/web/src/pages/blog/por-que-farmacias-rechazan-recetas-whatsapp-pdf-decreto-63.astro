@@ -5,8 +5,8 @@ import Footer from '../../components/Footer.astro';
 import ShareButtons from '../../components/blog/ShareButtons.astro';
 
 const article = {
-  title: 'Por qué las farmacias ya no aceptan recetas por WhatsApp en Argentina y cómo exigir tu código CUIR legal',
-  description: 'La foto de la receta por WhatsApp y el PDF casero murieron con el Decreto 63/2024 y el Decreto 345/2024. Por qué las farmacias sufren débitos millonarios y qué es el código CUIR que garantiza la validez de tu medicamento.',
+  title: 'Por qué las farmacias rechazan recetas por WhatsApp en Argentina: CUIR y receta electrónica',
+  description: 'Por qué una foto de receta por WhatsApp ya no sirve tras la derogación de la Res. 696/2020 y cómo funciona la receta electrónica con firma profesional y código CUIR en Argentina.',
   author: 'Equipo de Farmacología y Regulación Sanitaria AutaMedica',
   role: 'Dirección Farmacéutica & Asuntos Regulatorios',
   date: '24 de septiembre, 2026',
@@ -22,7 +22,7 @@ const publishedTime = '2026-09-24T00:00:00Z';
 const faqItems = [
   {
     question: '¿Por qué antes me aceptaban la foto de la receta por WhatsApp y ahora no?',
-    answer: 'Durante el inicio de la pandemia en 2020, el Ministerio de Salud dictó la Resolución 696/2020, una medida de excepción transitoria que permitía temporalmente enviar fotos de recetas manuscritas por WhatsApp o correo electrónico. Dicha resolución fue formalmente derogada. Tras el Decreto 63/2024 y el Decreto 345/2024 reglamentario de la Ley 27.553, las fotos y PDFs caseros carecen de validez legal en toda la República Argentina.',
+    answer: 'La Resolución 696/2020 estableció un mecanismo excepcional durante la emergencia sanitaria. Su derogación no significa que cualquier documento digital o PDF sea automáticamente inválido ni que una foto o archivo enviado por mensajería equivalga a una receta electrónica válida. La receta debe generarse y firmarse por el profesional en el marco de una plataforma registrada y cumplir los requisitos de identificación, contenido, CUIR, integridad e interoperabilidad que correspondan.',
   },
   {
     question: '¿Qué es el código CUIR y para qué sirve?',
@@ -34,11 +34,11 @@ const faqItems = [
   },
   {
     question: '¿Cómo sé si mi receta electrónica es válida antes de ir a la farmacia?',
-    answer: 'Una receta electrónica válida debe exhibir: el código CUIR visible, código de barras o código QR que enlace a la validación oficial en el repositorio nacional, datos del paciente (DNI), principio activo por denominación genérica (Ley 25.649), fecha de emisión (validez de 30 días corridos) y la constancia de firma digital del médico matriculado.',
+    answer: 'Una receta válida debe cumplir los datos y controles exigidos por la normativa aplicable: identificación del paciente y del profesional, contenido prescriptivo, vigencia, integridad y el identificador CUIR cuando corresponda. La receta electrónica lleva firma electrónica del profesional; la receta digital requiere firma digital y sello de competencia. El QR o código de barras facilita la consulta, pero no sustituye la firma ni la interoperabilidad.',
   },
   {
     question: '¿Las recetas emitidas en AutaMedica son aceptadas en todas las farmacias de Argentina?',
-    answer: 'Sí. Las recetas emitidas por los médicos matriculados de AutaMedica cumplen al 100% con los estándares de la Ley 27.553, el Decreto 345/2024 y la Ley 25.506 de Firma Digital. Cuentan con código CUIR trazable y son compatibles con los principales sistemas de validación farmacéutica del país (Farmalink, IMED, etc.) tanto para compra particular como para cobertura médica.',
+    answer: 'AutaMedica está registrada en ReNaPDiS (Nº 0268) y emite prescripciones con firma profesional y código CUIR bajo la Ley 27.553 para presentar en farmacias conectadas a los sistemas de validación electrónica. La dispensa efectiva depende del canal de interoperabilidad habilitado en cada farmacia, la cobertura y el tipo de medicamento.',
   },
 ];
 
@@ -228,13 +228,13 @@ const articleSchema = {
           <!-- Banner destacado CTA 1 -->
           <div style="margin: 2.5rem 0; padding: 2rem; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 1rem;">
             <span style="display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #0369a1; background: #e0f2fe; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 0.75rem;">
-              Prescripción Legal Inmediata • Validación 100%
+              ReNaPDiS Nº 0268 · Receta Electrónica con CUIR
             </span>
             <h3 style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 700; color: #0f172a; margin: 0 0 0.5rem;">
               ¿Tu farmacia te rebotó la receta por WhatsApp?
             </h3>
             <p style="font-size: 0.95rem; color: #475569; line-height: 1.6; margin: 0 0 1.25rem;">
-              En <strong>AutaMedica</strong> solucionamos tu prescripción en minutos mediante videoconsulta oficial. Obtené tu receta médica electrónica con <strong>Código CUIR homologado</strong> y firma digital verificable por código QR, garantizando la dispensa inmediata de tu medicación en cualquier farmacia del país sin riesgo de rechazo.
+              En <strong>AutaMedica</strong> (plataforma registrada en ReNaPDiS Nº 0268) resolvés tu consulta por videollamada con médicos matriculados en REFEPS. Si corresponde medicación, recibís tu receta electrónica con firma profesional y <strong>código CUIR</strong> lista para presentar en farmacias adheridas al circuito electrónico.
             </p>
             <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
               <a
@@ -266,33 +266,33 @@ const articleSchema = {
             <ul>
               <li><strong>Prohibición total de fotos y PDFs caseros:</strong> Las imágenes enviadas por WhatsApp, capturas de pantalla de recetarios de papel o documentos digitales no generados en plataformas registradas carecen de todo valor legal.</li>
               <li><strong>Registro de plataformas sanitarias:</strong> Toda prescripción digital debe originarse en un software inscripto y certificado por el Ministerio de Salud.</li>
-              <li><strong>Trazabilidad en tiempo real:</strong> La receta no viaja como un "archivo suelto", sino como un registro interoperable con firma digital que se consume y bloquea en el momento de la dispensa en la farmacia para evitar dobles entregas.</li>
+              <li><strong>Trazabilidad en el repositorio:</strong> la receta se registra dentro del circuito regulado con su identificador, estado y registro de dispensa según los canales de interoperabilidad integrados, reduciendo duplicaciones y rechazos en auditoría.</li>
             </ul>
           </section>
 
           <section>
-            <h2>Qué es el código CUIR y por qué es el único que te garantiza el remedio</h2>
+            <h2>Qué es el código CUIR y qué permite consultar</h2>
             <p>
               El corazón de la nueva receta electrónica en Argentina es el <strong>CUIR: Código Único de Identificación de Receta</strong>.
             </p>
             <p>
-              El CUIR es una secuencia alfanumérica irrepetible y criptográfica que el sistema nacional le asigna a cada prescripción médica en el momento exacto en que el profesional matriculado la firma digitalmente.
+              El CUIR es el identificador único de la prescripción dentro del sistema regulado. No es una firma y no depende de que el profesional utilice firma digital: la receta electrónica se firma electrónicamente y la receta digital utiliza firma digital con sello de competencia.
             </p>
             <p>
-              Cuando el farmacéutico tipea el código CUIR o escanea su código de barras/QR en su terminal de mostrador, el sistema se conecta automáticamente con la Red Federal y valida en milisegundos:
+              Cuando el farmacéutico consulta el CUIR o escanea el código de barras/QR en su sistema, accede a la información registrada en el repositorio y en los canales de interoperabilidad conectados:
             </p>
 
             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1.5rem; margin: 1.5rem 0;">
               <h3 style="color: #0f172a; margin-top: 0; font-size: 1.15rem;">¿Qué verifica la farmacia con el código CUIR?</h3>
               <ul style="margin-bottom: 0; padding-left: 1.25rem;">
                 <li style="margin-bottom: 0.5rem;">
-                  <strong>Matrícula profesional activa:</strong> Verifica que el médico prescriptor existe, tiene matrícula vigente en el REFEPS y está habilitado por el colegio médico correspondiente.
+                  <strong>Identificación profesional:</strong> muestra los datos del prescriptor incluidos en el registro y los resultados de las verificaciones que el canal tenga integradas.
                 </li>
                 <li style="margin-bottom: 0.5rem;">
-                  <strong>Firma digital licenciada (Ley 25.506):</strong> Constata que el documento no fue alterado ni adulterado tras su emisión.
+                  <strong>Firma del profesional:</strong> acredita la intervención del médico según la modalidad aplicable —firma electrónica para receta electrónica, o firma digital con sello de competencia (con presunciones de autoría e integridad bajo Ley 25.506) para receta digital.
                 </li>
                 <li style="margin-bottom: 0.5rem;">
-                  <strong>Vigencia cronológica:</strong> Comprueba que la receta no haya superado los 30 días corridos desde su emisión (plazo de caducidad legal).
+                  <strong>Fecha y vigencia:</strong> permite consultar la fecha de emisión y la vigencia aplicable según la clase de receta y la normativa específica del medicamento.
                 </li>
                 <li style="margin-bottom: 0;">
                   <strong>Estado de dispensa:</strong> Bloquea el medicamento una vez entregado para impedir que la misma prescripción sea reutilizada en otra farmacia.

@@ -7,16 +7,16 @@ const canonicalUrl = 'https://www.autamedica.com/justificativo-medico';
 
 const guidelines = [
   {
-    title: 'Confidencialidad Médica Absoluta',
+    title: 'Confidencialidad Médica Protegida',
     desc: 'Bajo el amparo de la Ley 25.326 de Protección de Datos Personales, tus antecedentes clínicos y diagnóstico son confidenciales. Tu empleador o casa de estudios no puede exigirte detallar tu enfermedad íntima para justificar la inasistencia.',
   },
   {
-    title: 'Validez Legal Fehadiente',
-    desc: 'Emitido por médicos matriculados (MN/MP) conforme a la Ley 27.553. Cumple acabadamente con la obligación de notificación del artículo 209 de la Ley de Contrato de Trabajo (LCT 20.744).',
+    title: 'Respaldo de Médicos Matriculados',
+    desc: 'Emitido tras una evaluación clínica real por profesionales con matrícula nacional o provincial vigente (REFEPS/SISA), detallando fechas y período de reposo en línea con el aviso previsto en la Ley 20.744.',
   },
   {
-    title: 'Verificación Inmediata sin Papel',
-    desc: 'Cada justificativo incluye un código CUIR y un QR que el departamento de Recursos Humanos o la Secretaría Académica pueden auditar en segundos en autamedica.com/verify.',
+    title: 'Verificación Inmediata por QR',
+    desc: 'Cada justificativo incluye un código propio y QR de AutaMedica para que Recursos Humanos o la secretaría académica consulten la autenticidad del registro en segundos, complementando la firma del profesional.',
   },
 ];
 
@@ -44,12 +44,12 @@ const faqs = [
     a: 'No legalmente. De acuerdo con la Ley 25.326 (Habeas Data) y la Ley 26.529 (Derechos del Paciente), el diagnóstico es un dato sensible amparado por el secreto profesional médico. El empleador solo tiene derecho a conocer la indicación de reposo y su duración temporal para organizar el trabajo. Si la empresa desea auditar la patología, debe ejercer su facultad del Art. 210 de la Ley de Contrato de Trabajo enviando a su médico laboral a constatar el estado clínico.',
   },
   {
-    q: '¿Qué hago si Recursos Humanos exige un certificado en papel con sello de tinta?',
-    a: 'La Ley 27.553 de Recetas y Teleasistencia en Salud (Decreto 98/2023) y la Ley 25.506 de Firma Digital equiparan plenamente los documentos médicos electrónicos con los manuscritos. Podés presentar el documento en PDF y sugerir a RRHH que escanee el código QR o ingrese el código CUIR en autamedica.com/verify, donde constarán los datos del profesional matriculado.',
+    q: '¿Qué hago si Recursos Humanos pide un certificado en papel con sello?',
+    a: 'Podés enviar el PDF emitido por AutaMedica e indicar a RRHH que escanee el código QR en autamedica.com/verify para corroborar en segundos la matrícula del médico y los días indicados. Como cada empresa define sus pautas de recepción —y los certificados independientes no se equiparan automáticamente por la Ley 27.553 a una receta electrónica—, también podés imprimir el PDF si tu empleador aún usa mesa de entradas física o consultar el procedimiento de su medicina laboral.',
   },
   {
     q: '¿El justificativo sirve para reprogramar un examen en la universidad?',
-    a: 'Sí. Las universidades públicas y privadas de la Argentina aceptan constancias médicas con firma electrónica emitida por profesionales habilitados que certifiquen la imposibilidad de comparecer al examen en la fecha y hora indicadas.',
+    a: 'El justificativo reúne los datos que habitualmente solicitan las secretarías académicas: identidad del estudiante, fecha de consulta, período de reposo, matrícula verificable del profesional y QR de verificación. Como cada facultad o universidad fija su propio reglamento de presentación y plazos, conviene revisar las pautas de tu institución.',
   },
   {
     q: '¿Cómo le envío el justificativo a mi empresa o facultad?',
@@ -68,9 +68,9 @@ const jsonLd = {
       '@type': 'MedicalWebPage',
       '@id': `${canonicalUrl}#webpage`,
       url: canonicalUrl,
-      name: 'Justificativo Médico Online y Laboral en Argentina | AutaMedica',
+      name: 'Justificativo Médico Online con Diagnóstico Reservado | AutaMedica',
       description:
-        'Justificativo médico digital para trabajo o estudio con opción de diagnóstico reservado bajo Ley 25.326. Validación inmediata por QR y firma digital de médicos matriculados.',
+        'Justificativo médico por videoconsulta para trabajo o estudio, con opción de diagnóstico confidencial (Ley 25.326), matrícula verificable y código QR.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -138,8 +138,8 @@ const jsonLd = {
 ---
 
 <Layout
-  title="Justificativo Médico Online y Laboral en Argentina | AutaMedica"
-  description="Justificativo médico digital para trabajo o estudio con diagnóstico reservado según Ley 25.326. Validación inmediata con QR y firma digital de médicos matriculados."
+  title="Justificativo Médico Online con Diagnóstico Reservado | AutaMedica"
+  description="Justificativo médico online por videoconsulta para trabajo o estudio, con opción de diagnóstico confidencial (Ley 25.326), matrícula verificable y código QR."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
@@ -161,7 +161,7 @@ const jsonLd = {
           </h1>
 
           <p class="text-lg md:text-xl text-slate-600 font-normal leading-relaxed mb-8">
-            Acreditá formalmente tu inasistencia laboral o académica ante Recursos Humanos o tu universidad sin necesidad de exponer tu patología íntima. Documentación oficial emitida por médicos matriculados tras videoconsulta sincrónica.
+            Acreditá formalmente tu inasistencia laboral o académica ante Recursos Humanos o tu universidad sin necesidad de exponer tu patología íntima. Constancia médica emitida tras evaluación clínica por videoconsulta con médicos matriculados, con matrícula verificable y código QR.
           </p>
 
           <div class="flex flex-col sm:flex-row gap-4 mb-10">
@@ -182,7 +182,7 @@ const jsonLd = {
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-slate-200/70 text-xs text-slate-600">
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-              <span>Aceptado en Empresas y RRHH</span>
+              <span>Formato claro para RRHH y universidades</span>
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -190,7 +190,7 @@ const jsonLd = {
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-              <span>Validación CUIR en Tiempo Real</span>
+              <span>Verificación online por QR</span>
             </div>
           </div>
         </div>
@@ -244,7 +244,7 @@ const jsonLd = {
                     <li>Que el trabajador está cursando un cuadro que le impide concurrir a prestar tareas.</li>
                     <li>La fecha precisa de inicio del reposo y la fecha de alta prevista.</li>
                     <li>Nombre, apellido y matrícula del médico tratante habilitado.</li>
-                    <li>Código CUIR para auditar que el documento es auténtico.</li>
+                    <li>Código de verificación QR para corroborar la autenticidad del registro en autamedica.com/verify.</li>
                   </ul>
                 </div>
 
@@ -253,7 +253,7 @@ const jsonLd = {
                   <ul class="list-disc pl-4 space-y-1 text-slate-700">
                     <li>Conocer la naturaleza exacta de la patología o código CIE-10 contra la voluntad del paciente.</li>
                     <li>Acceder a la historia clínica o detalles de la prescripción farmacéutica íntima.</li>
-                    <li>Obligar al paciente a presentar certificados manuscritos si ya cuenta con formato digital firmado.</li>
+                    <li>Exigir acceso a estudios médicos o detalles clínicos privados que excedan la constatación del reposo.</li>
                   </ul>
                 </div>
               </div>
@@ -326,7 +326,7 @@ const jsonLd = {
     <section class="py-20 md:py-28 bg-slate-50 text-center">
       <div class="max-w-3xl mx-auto px-6">
         <h2 class="text-3xl md:text-5xl font-serif font-bold text-slate-950 mb-6">
-          Gestioná tu justificativo médico con plena seguridad legal.
+          Gestioná tu justificativo médico cuidando tu privacidad.
         </h2>
         <p class="text-slate-600 text-base md:text-lg mb-10 leading-relaxed">
           Atendete por videoconsulta con un médico matriculado y recibí tu certificado con diagnóstico confidencial y verificación por QR.

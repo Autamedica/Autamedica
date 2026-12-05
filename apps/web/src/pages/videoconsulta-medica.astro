@@ -20,12 +20,12 @@ const faqItems = [
   {
     question: '¿Las recetas digitales emitidas durante la videoconsulta son válidas en farmacias?',
     answer:
-      'Sí. Todas las prescripciones emitidas en AutaMedica cumplen estrictamente con la Ley Nacional 27.553 de Recetas Electrónicas o Digitales y el Decreto Reglamentario 63. Cuentan con firma electrónica/digital auditable, código unívoco de identificación de receta (CUIR) y código de barras bidimensional, siendo reconocidas en farmacias de todo el territorio nacional.',
+      'Sí. AutaMedica está registrada en ReNaPDiS (Nº 0268) bajo la Ley 27.553. Los médicos emiten recetas electrónicas con firma profesional y código CUIR (o receta digital con firma digital y sello de competencia cuando aplica), listas para presentar desde tu celular en farmacias adheridas al circuito electrónico.',
   },
   {
     question: '¿El médico puede indicarme estudios de laboratorio o imágenes?',
     answer:
-      'Sí. Si durante la evaluación clínica el profesional determina la necesidad de análisis de sangre, orina, radiografías, ecografías u otros estudios complementarios, emitirá la orden médica digital correspondiente con firma digital, disponible en tu perfil de paciente en formato PDF descargable y verificable.',
+      'Sí. Si durante la evaluación clínica el profesional indica análisis de sangre, orina, radiografías, ecografías u otros estudios complementarios, genera tu orden médica en PDF con firma profesional y matrícula verificable, lista para descargar y presentar en tu centro de diagnóstico.',
   },
   {
     question: '¿Qué ocurre si la conexión a internet es inestable durante la llamada?',
@@ -235,7 +235,7 @@ const structuredData = {
                 <div class="rounded-lg border border-slate-100 bg-slate-50 p-3">
                   <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Receta Emitida</div>
                   <div class="text-xs font-bold text-slate-900 mt-0.5">CUIR: AR-2026-9812A</div>
-                  <div class="text-[10px] text-emerald-600 mt-0.5 font-medium">Firma digital validada</div>
+                  <div class="text-[10px] text-emerald-600 mt-0.5 font-medium">Firma médica verificable</div>
                 </div>
                 <div class="rounded-lg border border-slate-100 bg-slate-50 p-3">
                   <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Epicrisis</div>
@@ -322,7 +322,7 @@ const structuredData = {
               <tr class="hover:bg-slate-50/50">
                 <td class="py-4 px-6 font-medium text-slate-900">Receta Electrónica Oficial (Ley 27.553)</td>
                 <td class="py-4 px-6 text-sky-900 bg-sky-50/40 font-semibold border-x border-slate-200">
-                  Código CUIR oficial y firma electrónica registrada ante Ministerio de Salud.
+                  Código CUIR y firma del profesional prescriptor en plataforma registrada en ReNaPDiS (Nº 0268).
                 </td>
                 <td class="py-4 px-6 text-slate-600">Envío de fotos o PDFs sueltos sin validez en mostrador farmacéutico.</td>
               </tr>
@@ -384,7 +384,7 @@ const structuredData = {
             </div>
             <h3 class="text-lg font-bold text-slate-950">Recetas Digitales y Renovaciones</h3>
             <p class="text-sm text-slate-600 leading-relaxed">
-              Continuidad de tratamientos crónicos (hipertensión, diabetes, hipotiroidismo) y prescripciones con firma digital oficial CUIR.
+              Continuidad de tratamientos crónicos (hipertensión, diabetes, hipotiroidismo) con recetas electrónicas firmadas por médicos matriculados y código CUIR.
             </p>
           </div>
 

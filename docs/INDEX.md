@@ -34,6 +34,9 @@ Navigation index for contributors. For runtime feature/flow activation state, `p
 - [SUPABASE_HARDENING_LESSONS.md](database/SUPABASE_HARDENING_LESSONS.md) — Lessons learned from Supabase production hardening (`2026-04-02`).
 - [schema.sql](database/schema.sql), [schema-extensions.sql](database/schema-extensions.sql), [apply-transactional-extension.sql](database/apply-transactional-extension.sql) — Reference SQL schema and transactional extension snapshots.
 
+### `legal/`
+- [firma-medica-argentina.md](legal/firma-medica-argentina.md) — criterios normativos y operativos: firma electrónica/digital, ReNaPDiS, certificados y alcance real de FirmAR/PFDR.
+
 ### `integrations/`
 - [farmalink-homologacion.md](integrations/farmalink-homologacion.md) — Farmalink `RecetaElectRest` v3.0.0 homologation status, TEST evidence, and operational restrictions.
 - [farmalink-reconciled-20261105.md](integrations/farmalink-reconciled-20261105.md) — Farmalink reconciliation notes between PR #655 and PR #700 (`idOrganizacion=182`, ReNaPDiS legend).
