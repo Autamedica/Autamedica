@@ -17,8 +17,8 @@ const pharmacyChains = [
 
 const features = [
   {
-    title: 'Decreto 345/2024 y Ley 27.553',
-    desc: 'Emisión plenamente homologada para la prescripción de medicamentos en formato digital con firma electrónica y Código Único de Identificación de Receta (CUIR).',
+    title: 'Ley 27.553 y Decreto 98/2023',
+    desc: 'Receta electrónica emitida por un profesional habilitado, con firma electrónica atribuible al prescriptor y CUIR conforme al circuito regulatorio aplicable. La receta digital utiliza firma digital y sello de competencia.',
   },
   {
     title: 'Prescripción por Nombre Genérico (DCI)',
@@ -38,8 +38,8 @@ const stepByStep = [
   },
   {
     step: '02',
-    title: 'Generación con Código CUIR',
-    desc: 'El médico emite la prescripción oficial firmada digitalmente, incorporando el código CUIR y código de barras legible para sistemas de farmacia.',
+    title: 'Generación y firma profesional',
+    desc: 'El profesional confirma y firma la prescripción según su modalidad: firma electrónica para receta electrónica; firma digital y sello de competencia para receta digital. El CUIR identifica la receta.',
   },
   {
     step: '03',
@@ -55,9 +55,9 @@ const stepByStep = [
 
 const faqs = [
   {
-    question: '¿Qué es el código CUIR y por qué es obligatorio según el Decreto 345/2024?',
+    question: '¿Qué es el CUIR y para qué sirve?',
     answer:
-      'El Código Único de Identificación de Receta (CUIR) es el estándar informático estipulado por el Ministerio de Salud de la Nación mediante el Decreto Reglamentario 345/2024 de la Ley 27.553. Este identificador garantiza la unicidad de cada prescripción, previene duplicaciones o falsificaciones y permite a cualquier farmacia del país auditar la validez y matrícula del médico prescriptor en tiempo real.',
+      'El Código Único de Identificación de Receta (CUIR) es el identificador de cada prescripción dentro del sistema regulado. Permite referenciar la receta y consultar la información disponible mediante los mecanismos de interoperabilidad habilitados. El CUIR no es una firma electrónica ni digital y no reemplaza la firma del profesional.',
   },
   {
     question: '¿La receta digital de AutaMedica es aceptada en todas las farmacias de Argentina?',
@@ -95,7 +95,7 @@ const structuredData = {
       url: canonicalUrl,
       name: 'Receta Digital Oficial en Farmacias de Argentina | AutaMedica',
       description:
-        'Receta médica digital con código CUIR y firma electrónica bajo Decreto 345/2024 y Ley 27.553. Aceptación en cadenas farmacéuticas y farmacias de barrio en todo el país.',
+        'Información sobre receta electrónica en Argentina: firma electrónica del profesional, CUIR y requisitos de interoperabilidad conforme a la Ley 27.553 y su reglamentación.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -167,7 +167,7 @@ const structuredData = {
 
 <Layout
   title="Receta Digital Oficial en Farmacias de Argentina | AutaMedica"
-  description="Gestioná tu receta digital médica con código CUIR y firma electrónica registrada bajo Decreto 345/2024 y Ley 27.553. Válida en todas las farmacias del país en minutos."
+  description="Gestioná tu receta electrónica con un profesional habilitado. Firma electrónica del prescriptor, CUIR y circuito de interoperabilidad conforme a la normativa aplicable."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   ogType="website"
@@ -194,11 +194,11 @@ const structuredData = {
         <div class="max-w-3xl">
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold uppercase tracking-wider mb-6">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>Homologación Nacional · Decreto 345/2024 · Ley 27.553</span>
+            <span>Receta electrónica · Ley 27.553 · CUIR</span>
           </div>
 
           <h1 class="text-4xl md:text-6xl font-serif font-bold text-slate-950 tracking-tight leading-[1.12] mb-6">
-            Receta digital oficial con <span class="text-sky-700 italic">código CUIR y validez nacional.</span>
+            Receta electrónica con <span class="text-sky-700 italic">firma del profesional y código CUIR.</span>
           </h1>
 
           <p class="text-lg md:text-xl text-slate-600 font-normal leading-relaxed mb-8">
@@ -231,7 +231,7 @@ const structuredData = {
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-              <span>Firma electrónica registrada ante Salud</span>
+              <span>Firma electrónica del profesional prescriptor</span>
             </div>
           </div>
         </div>
@@ -271,7 +271,7 @@ const structuredData = {
             Compatibilidad con el 100% de las farmacias argentinas
           </h2>
           <p class="text-slate-600 text-base md:text-lg">
-            Gracias al estándar CUIR normado por el Decreto 345/2024, el farmacéutico valida la receta con pistola de código de barras o lector de pantalla en cualquier sistema de facturación farmacéutica.
+            El CUIR permite identificar la receta dentro del circuito regulado. La consulta y dispensa se realizan mediante los sistemas y canales de interoperabilidad habilitados para cada farmacia.
           </p>
         </div>
 
@@ -378,7 +378,7 @@ const structuredData = {
     <!-- FINAL CTA -->
     <CTAFinal
       title="Tu medicación lista para retirar en minutos."
-      subtitle="Recibí tu receta oficial con código CUIR y firma electrónica en tu celular. Válida en todas las farmacias del país."
+      subtitle="Recibí tu receta electrónica con la firma del profesional y su identificador CUIR. La disponibilidad para dispensa depende del circuito de interoperabilidad aplicable."
       buttonLabel="Solicitar Receta Digital"
       buttonHref="/auth/register"
     />
