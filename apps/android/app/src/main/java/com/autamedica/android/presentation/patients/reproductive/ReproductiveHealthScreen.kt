@@ -195,8 +195,12 @@ private fun UrgentContactDialog(onDismiss: () -> Unit) {
                     stringResource(R.string.reproductive_dialog_connecting),
                     style = MaterialTheme.typography.titleLarge
                 )
-                Spacer(modifier = Modifier.height(16.dp))
-                CircularProgressIndicator()
+                Icon(
+                    Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(32.dp),
+                )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     stringResource(R.string.reproductive_dialog_connecting_desc),
