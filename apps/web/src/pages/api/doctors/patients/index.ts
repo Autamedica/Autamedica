@@ -38,14 +38,25 @@ async function isApprovedDoctor(
 ): Promise<boolean> {
   try {
     const admin = createAstroAdminClient(runtimeEnv)
-    const { data, error } = await admin
+    const { data: doctor, error: doctorError } = await admin
       .from('doctors')
-      .select('id, active, verification_status')
+      .select('id, active')
       .eq('user_id', userId)
       .maybeSingle()
 
-    if (error || !data) return false
-    return data.active === true && data.verification_status === 'approved'
+    if (doctorError || !doctor || doctor.active !== true) return false
+
+    const { data: approved, error: approvalError } = await admin.rpc(
+      'admin_is_dispatch_doctor_approved',
+      { p_doctor_id: doctor.id },
+    )
+
+    if (approvalError) {
+      logger.error('[api/doctors/patients] Doctor approval RPC failed', approvalError)
+      return false
+    }
+
+    return approved === true
   } catch (error) {
     logger.error('[api/doctors/patients] Doctor approval verification failed', error)
     return false

@@ -296,12 +296,13 @@ describe('patient-selector-search — normalization, cursor pagination, security
         select: vi.fn().mockReturnValue({
           eq: vi.fn().mockReturnValue({
             maybeSingle: vi.fn().mockResolvedValue({
-              data: { id: 'doctor-row-1', active: true, verification_status: 'approved' },
+              data: { id: 'doctor-row-1', active: true },
               error: null,
             }),
           }),
         }),
       }),
+      rpc: vi.fn().mockResolvedValue({ data: true, error: null }),
     } as never)
 
     vi.mocked(withAuth).mockResolvedValueOnce({
@@ -330,7 +331,10 @@ describe('patient-selector-search — normalization, cursor pagination, security
   })
 
   it('rejects pending or inactive doctors on /api/doctors/patients (GET and PATCH) with 403 doctor_verification_pending', async () => {
-    const mockDoctorRow = (row: { id: string; active: boolean; verification_status: string } | null) => {
+    const mockDoctorApproval = (
+      row: { id: string; active: boolean } | null,
+      approved = false,
+    ) => {
       vi.mocked(createAstroAdminClient).mockReturnValueOnce({
         from: vi.fn().mockReturnValue({
           select: vi.fn().mockReturnValue({
@@ -339,11 +343,12 @@ describe('patient-selector-search — normalization, cursor pagination, security
             }),
           }),
         }),
+        rpc: vi.fn().mockResolvedValue({ data: approved, error: null }),
       } as never)
     }
 
-    // 1. Pending doctor on GET list
-    mockDoctorRow({ id: 'doc-pending-1', active: true, verification_status: 'pending' })
+    // 1. Pending doctor on GET list (active=true, RPC returns false)
+    mockDoctorApproval({ id: 'doc-pending-1', active: true }, false)
     vi.mocked(withAuth).mockResolvedValueOnce({
       user: { id: 'pending-user-1', app_metadata: { role: 'doctor' } },
       supabase: {},
@@ -355,8 +360,8 @@ describe('patient-selector-search — normalization, cursor pagination, security
     expect(pendingListResp.status).toBe(403)
     expect(await pendingListResp.json()).toEqual({ code: 'doctor_verification_pending' })
 
-    // 2. Pending doctor on GET selector
-    mockDoctorRow({ id: 'doc-pending-1', active: true, verification_status: 'pending' })
+    // 2. Pending doctor on GET selector (active=true, RPC returns false)
+    mockDoctorApproval({ id: 'doc-pending-1', active: true }, false)
     vi.mocked(withAuth).mockResolvedValueOnce({
       user: { id: 'pending-user-1', app_metadata: { role: 'doctor' } },
       supabase: {},
@@ -367,8 +372,8 @@ describe('patient-selector-search — normalization, cursor pagination, security
     } as never)
     expect(pendingSelectorResp.status).toBe(403)
 
-    // 3. Inactive approved doctor on PATCH
-    mockDoctorRow({ id: 'doc-inactive-1', active: false, verification_status: 'approved' })
+    // 3. Inactive doctor on PATCH (active=false)
+    mockDoctorApproval({ id: 'doc-inactive-1', active: false }, true)
     vi.mocked(withAuth).mockResolvedValueOnce({
       user: { id: 'inactive-user-1', app_metadata: { role: 'doctor' } },
       supabase: {},
