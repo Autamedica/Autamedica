@@ -37,8 +37,8 @@ const clinicalDifferentiators = [
   {
     title: 'Reposo Ambulatorio Común (AutaMedica)',
     scope: 'Afecciones agudas cotidianas, autolimitadas o de resolución ambulatoria de corto plazo (1 a 7 días).',
-    legal: 'La situación puede encuadrarse en el Art. 208 de la Ley de Contrato de Trabajo, sujeto a las circunstancias y reglas aplicables. Los certificados independientes deben evaluarse según su finalidad y destinatario.',
-    channel: 'Videoconsulta con médicos matriculados y preparación del certificado cuando corresponda, con identificación profesional y mecanismo de verificación documental.',
+    legal: 'Se enmarca en el régimen de licencias por enfermedad inculpable (Art. 208 a 210 de la Ley de Contrato de Trabajo), conforme a las reglas laborales y de medicina laboral aplicables.',
+    channel: 'Videoconsulta con médicos matriculados y emisión del certificado en PDF con firma profesional y código QR de verificación cuando corresponde clínicamente.',
   },
   {
     title: 'Licencias Laborales Complejas / Prolongadas',
@@ -58,7 +58,7 @@ const faqs = [
   {
     question: '¿Qué es un certificado médico de reposo ambulatorio?',
     answer:
-      'Es la constancia médica oficial mediante la cual un médico matriculado, tras examinar y entrevistar al paciente mediante videoconsulta sincrónica, determina que cursa un cuadro clínico que requiere reposo físico en su hogar para su recuperación biológica, indicando la cantidad de días necesarios de aislamiento o convalecencia.',
+      'Es la constancia médica mediante la cual un médico matriculado, tras examinar y entrevistar al paciente por videoconsulta sincrónica, determina que cursa un cuadro clínico que requiere reposo físico en su hogar para su recuperación, indicando la cantidad de días necesarios de aislamiento o convalecencia.',
   },
   {
     question: '¿Cuántos días de reposo puede otorgar el médico por telemedicina?',
@@ -68,7 +68,7 @@ const faqs = [
   {
     question: '¿Mi empleador puede cuestionar los días de reposo indicados?',
     answer:
-      'El Art. 210 de la Ley de Contrato de Trabajo reconoce facultades de control médico al empleador. La eficacia del certificado debe evaluarse según su contenido, identificación profesional, firma, reglas laborales aplicables y circunstancias del caso. La Ley 27.553 regula recetas electrónicas y digitales y no garantiza por sí sola la aceptación automática de todo certificado independiente.',
+      'El empleador conserva la facultad de control médico prevista en el Art. 210 de la Ley de Contrato de Trabajo (medicina laboral o médico a domicilio). El certificado emitido por tu médico tratante en AutaMedica respalda la indicación de reposo con matrícula verificable y código QR de consulta; a diferencia de las recetas electrónicas de la Ley 27.553, su recepción y eventual constatación se rigen por la normativa laboral aplicable y los controles del empleador.',
   },
   {
     question: '¿Puedo solicitar que no figure mi diagnóstico en el certificado de reposo?',
@@ -78,7 +78,7 @@ const faqs = [
   {
     question: '¿Qué información incluye el certificado emitido por AutaMedica?',
     answer:
-      'El documento debe incluir los datos del paciente que sean necesarios, el período indicado y la identificación y matrícula del médico. Puede incorporar un mecanismo de firma electrónica y un identificador propio con QR para consultar el registro. Ese identificador no es el CUIR oficial de una receta ni equivale a una firma digital certificada.',
+      'Incluye nombre completo y DNI del paciente, cantidad de días de reposo, fecha de inicio y reintegro estimado, nombre, matrícula profesional (MN/MP) y especialidad del médico, firma electrónica del profesional y código propio con QR para consulta online en autamedica.com/verify (distinto del CUIR oficial reservado a recetas).',
   },
   {
     question: '¿Qué pasa si presento signos de gravedad o banderas rojas?',
@@ -96,7 +96,7 @@ const structuredData = {
       url: canonicalUrl,
       name: 'Certificado Médico de Reposo Ambulatorio en Argentina | AutaMedica',
       description:
-        'Información sobre certificados médicos de reposo ambulatorio. Su eficacia depende de la evaluación profesional, el contenido, la modalidad de firma y las reglas del destinatario.',
+        'Certificado médico de reposo ambulatorio (24hs, 48hs o 72hs) tras videoconsulta con médicos matriculados. Firma profesional, diagnóstico reservado opcional y código QR.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -167,7 +167,7 @@ const structuredData = {
 
 <Layout
   title="Certificado Médico de Reposo Ambulatorio en Argentina | AutaMedica"
-  description="Certificados médicos de reposo ambulatorio con identificación profesional y verificación documental según los requisitos aplicables."
+  description="Certificado médico de reposo ambulatorio (24hs, 48hs o 72hs) tras videoconsulta con médicos matriculados. Firma profesional, diagnóstico reservado opcional y código QR."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   ogType="website"
@@ -194,7 +194,7 @@ const structuredData = {
         <div class="max-w-3xl">
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold uppercase tracking-wider mb-6">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>Criterio clínico y documentación del acto médico</span>
+            <span>Criterio Clínico Basado en Evidencia · Médicos SISA</span>
           </div>
 
           <h1 class="text-4xl md:text-6xl font-serif font-bold text-slate-950 tracking-tight leading-[1.12] mb-6">
@@ -202,7 +202,7 @@ const structuredData = {
           </h1>
 
           <p class="text-lg md:text-xl text-slate-600 font-normal leading-relaxed mb-8">
-            Indicación médica de convalecencia ambulatoria cuando corresponda tras evaluación clínica. El documento identifica al profesional y puede incluir un código propio de verificación; su firma y eficacia se rigen por las normas aplicables a su finalidad.
+            Indicación médica de convalecencia ambulatoria para cuadros agudos tras videoconsulta con médicos matriculados. Recibís tu constancia en PDF con graduación clínica, firma profesional y código QR de verificación.
           </p>
 
           <div class="flex flex-col sm:flex-row gap-4 mb-10">
@@ -358,9 +358,9 @@ const structuredData = {
 
           <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200">
             <span class="text-2xl font-serif font-bold text-sky-700 block mb-3">03</span>
-            <h3 class="text-base font-serif font-bold text-slate-950 mb-2">Emisión y verificación del certificado</h3>
+            <h3 class="text-base font-serif font-bold text-slate-950 mb-2">Emisión con Firma Profesional y QR</h3>
             <p class="text-xs text-slate-600 leading-relaxed">
-              El profesional firma el certificado mediante el mecanismo que corresponda a su naturaleza y a los requisitos aplicables. El QR, cuando está disponible, permite consultar el registro del documento y no reemplaza la firma.
+              El profesional firma el certificado con la graduación de días correspondiente e incorpora un código QR para consulta online en autamedica.com/verify.
             </p>
           </div>
 
@@ -368,7 +368,7 @@ const structuredData = {
             <span class="text-2xl font-serif font-bold text-sky-700 block mb-3">04</span>
             <h3 class="text-base font-serif font-bold text-slate-950 mb-2">Descarga y Envío a RRHH</h3>
             <p class="text-xs text-slate-600 leading-relaxed">
-              Descargás el documento oficial en PDF y lo enviás directamente por correo electrónico o WhatsApp a tu empleador.
+              Descargás tu certificado en PDF y lo enviás directamente por correo electrónico o WhatsApp a tu empleador.
             </p>
           </div>
         </div>
@@ -426,8 +426,8 @@ const structuredData = {
 
     <!-- FINAL CTA -->
     <CTAFinal
-      title="Priorizá tu recuperación con respaldo médico oficial."
-      subtitle="Conectate a una videoconsulta con médicos matriculados y, cuando corresponda, obtené un certificado con identificación profesional y verificación documental."
+      title="Priorizá tu recuperación con respaldo médico real."
+      subtitle="Conectate a una videoconsulta con médicos matriculados. Si tu cuadro requiere reposo, descargás tu certificado en PDF con firma profesional y código QR de verificación."
       buttonLabel="Solicitar Reposo Médico"
       buttonHref="/auth/register"
     />

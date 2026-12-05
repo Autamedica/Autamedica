@@ -8,14 +8,14 @@ const canonicalUrl = 'https://www.autamedica.com/receta-medica-online';
 
 const faqs = [
   {
-    question: '¿Qué determina si una receta puede dispensarse en una farmacia?',
+    question: '¿Cómo funciona la validez y dispensa de una receta de AutaMedica en farmacias?',
     answer:
-      'Las recetas electrónicas se firman electrónicamente por el profesional prescriptor; la modalidad de receta digital requiere firma digital y sello de competencia. La emisión y dispensa dependen del registro de la plataforma, del CUIR y de los canales de interoperabilidad habilitados. No todas las recetas requieren firma digital.',
+      'AutaMedica está registrada en ReNaPDiS (Nº 0268) y opera dentro del marco de la Ley 27.553 y el Decreto 98/2023. Las recetas electrónicas llevan firma electrónica del profesional prescriptor y código CUIR; cuando aplica la modalidad de receta digital, incorporan firma digital y sello de competencia. Para la dispensa, la farmacia consulta la prescripción mediante el repositorio y el canal de interoperabilidad habilitado.',
   },
   {
     question: '¿Qué es el código CUIR y qué función cumple?',
     answer:
-      'El CUIR es el identificador único de la receta dentro del circuito regulado. Facilita su referencia y consulta por los sistemas habilitados. No es una firma ni reemplaza la autenticación del profesional, la verificación de su matrícula o los controles de interoperabilidad.',
+      'El CUIR (Código Único de Identificación de Receta) es el identificador que individualiza cada prescripción dentro del circuito sanitario regulado. Permite a los sistemas de farmacia referenciar la receta, prevenir duplicaciones y validar los datos de emisión junto con la firma del profesional prescriptor.',
   },
   {
     question: '¿Puedo renovar recetas de medicamentos para tratamientos crónicos?',
@@ -28,9 +28,9 @@ const faqs = [
       'Sí, cuando existe indicación médica justificada. Para medicamentos que requieren receta archivada (como ansiolíticos, antidepresivos, hipnóticos o estabilizadores del ánimo), la evaluación clínica es realizada por profesionales del área médica o psiquiátrica, emitiendo el duplicado o formato regulatorio digital conforme a las listas de ANMAT y la normativa vigente de cada jurisdicción.',
   },
   {
-    question: '¿Cuánto tiempo demora la emisión de la receta digital?',
+    question: '¿Cuánto tiempo demora la emisión de la receta?',
     answer:
-      'Una vez realizada la evaluación médica, el documento queda disponible por los canales que estén habilitados para ese circuito. La consulta de la receta y su dispensa dependen de la disponibilidad del registro y de la interoperabilidad correspondiente; un PDF o un QR, por sí solos, no sustituyen esos controles.',
+      'Una vez finalizada la evaluación médica, si el profesional indica medicación, la receta se emite en minutos y queda disponible en PDF en tu perfil de paciente, además de enviarse por correo electrónico o WhatsApp para presentarla en farmacias adheridas al circuito electrónico.',
   },
   {
     question: '¿Las recetas sirven para obras sociales y empresas de medicina prepaga?',
@@ -74,10 +74,10 @@ const pageSchema = {
     {
       '@type': 'MedicalWebPage',
       '@id': `${canonicalUrl}#webpage`,
-      name: 'Receta Médica Online en Argentina | Validez Oficial Nacional',
+      name: 'Receta Médica Online en Argentina | AutaMedica',
       url: canonicalUrl,
       description:
-        'Solicitud y renovación de recetas electrónicas por médicos matriculados en Argentina, con firma electrónica del prescriptor y CUIR cuando corresponda al circuito regulado. La receta digital utiliza firma digital y sello de competencia.',
+        'Solicitá o renová tu receta médica online con médicos matriculados en REFEPS. Plataforma registrada en ReNaPDiS (Nº 0268), firma profesional y código CUIR bajo Ley 27.553.',
       inLanguage: 'es-AR',
       audience: {
         '@type': 'MedicalAudience',
@@ -111,8 +111,8 @@ const pageSchema = {
 ---
 
 <Layout
-  title="Receta Médica Online en Argentina | Solicitud y Renovación Oficial | AutaMedica"
-  description="Solicitá una receta electrónica online a un médico matriculado. Firma electrónica del profesional y CUIR según la modalidad y el circuito regulatorio aplicable."
+  title="Receta Médica Online en Argentina | Solicitud y Renovación | AutaMedica"
+  description="Solicitá o renová tu receta médica online con médicos matriculados en REFEPS. Plataforma registrada en ReNaPDiS (Nº 0268), firma profesional y código CUIR."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
@@ -128,16 +128,16 @@ const pageSchema = {
           <div class="lg:col-span-7 space-y-6">
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold uppercase tracking-wider">
               <span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>
-              Prescripción Oficial · Ley 27.553 · Código CUIR
+              ReNaPDiS Nº 0268 · Ley 27.553 · Código CUIR
             </div>
 
             <h1 class="text-4xl sm:text-5xl lg:text-6xl font-serif font-medium leading-[1.12] tracking-tight text-neutral-950">
               Receta médica online con <br class="hidden sm:inline" />
-              <span class="text-[var(--au-accent)]">validez oficial en farmacias</span> de toda la Argentina.
+              <span class="text-[var(--au-accent)]">respaldo profesional y CUIR</span> en Argentina.
             </h1>
 
             <p class="text-lg md:text-xl text-neutral-600 font-light leading-relaxed max-w-2xl">
-              Solicitá o renová tu medicación crónica o aguda a través de una evaluación clínica rigurosa con médicos matriculados. Recibí la receta electrónica firmada por el profesional y con CUIR según el circuito habilitado. La dispensa depende de la disponibilidad del registro y la interoperabilidad con la farmacia.
+              Solicitá o renová tu medicación crónica o aguda mediante una evaluación clínica real con médicos matriculados. Si el profesional indica tratamiento, recibís tu receta electrónica en el celular con firma médica y código CUIR para presentar en farmacias adheridas.
             </p>
 
             <!-- Acciones Principales -->
@@ -166,19 +166,19 @@ const pageSchema = {
                 <svg class="w-4 h-4 text-emerald-600 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
                   <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
                 </svg>
+                <span>ReNaPDiS Nº 0268</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-600 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                </svg>
                 <span>Código CUIR único</span>
               </div>
               <div class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-emerald-600 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
                   <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
                 </svg>
-                <span>Validez nacional</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-emerald-600 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
-                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                </svg>
-                <span>Firma electrónica</span>
+                <span>Firma profesional</span>
               </div>
             </div>
           </div>
@@ -320,7 +320,7 @@ const pageSchema = {
             </div>
             <h3 class="text-xl font-serif font-bold text-neutral-900 mb-3">Órdenes de Estudios</h3>
             <p class="text-sm text-neutral-600 leading-relaxed">
-              Solicitud de análisis clínicos, estudios y derivaciones confeccionadas por el profesional, con la firma que corresponda a la modalidad y al circuito de interoperabilidad aplicable.
+              Solicitud de análisis clínicos de sangre y orina, perfil lipídico, glucemia, ecografías, radiografías y derivaciones emitidas por médicos matriculados con firma profesional para presentar en centros de diagnóstico.
             </p>
           </div>
         </div>
@@ -370,7 +370,7 @@ const pageSchema = {
             </div>
             <h3 class="text-xl font-serif font-bold text-neutral-900">Emisión con Código CUIR</h3>
             <p class="text-sm text-neutral-600 leading-relaxed">
-              El profesional confirma y firma el documento según la modalidad aplicable. La receta incluye el identificador CUIR que corresponda y puede consultarse mediante los canales habilitados. El QR facilita la consulta, pero no reemplaza la firma.
+              El profesional confirma y firma tu receta con su matrícula verificable (firma electrónica o digital según modalidad) e incorpora el código CUIR para consulta en farmacia. Queda disponible al instante en formato PDF desde tu panel seguro.
             </p>
           </div>
 
@@ -381,7 +381,7 @@ const pageSchema = {
             </div>
             <h3 class="text-xl font-serif font-bold text-neutral-900">Dispensa en Farmacia</h3>
             <p class="text-sm text-neutral-600 leading-relaxed">
-              Mostrás la receta desde tu celular o la enviás por WhatsApp a cualquier farmacia del país. El farmacéutico escanea el código, valida la vigencia y dispensa el fármaco.
+              Mostrás la receta desde tu celular o la enviás por WhatsApp en farmacias adheridas al circuito electrónico. El farmacéutico consulta el código CUIR en su sistema y gestiona la dispensa.
             </p>
           </div>
         </div>
@@ -501,7 +501,7 @@ const pageSchema = {
     <!-- CTA FINAL TRANSACCIONAL -->
     <CTAFinal
       title="Gestioná tu receta médica online en minutos."
-      subtitle="Conectá con un médico matriculado, validá tu prescripción y recibí tu receta oficial válida en farmacias de todo el país."
+      subtitle="Conectá con un médico matriculado, evaluá tu tratamiento y recibí tu receta electrónica con firma profesional y código CUIR directo en tu celular."
       buttonLabel="Solicitar mi receta ahora"
       buttonHref="/auth/register"
     />

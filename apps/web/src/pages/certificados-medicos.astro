@@ -11,17 +11,17 @@ const certificateTypes = [
     href: '/certificado-medico-laboral',
     badge: 'Ámbito Laboral',
     description:
-      'Constancia oficial de reposo médico ambulatorio para presentar ante empleadores, departamentos de recursos humanos, medicina laboral y ART, conforme a la Ley de Contrato de Trabajo.',
+      'Constancia médica de reposo ambulatorio emitida tras evaluación clínica para presentar ante empleadores y recursos humanos, en línea con la Ley de Contrato de Trabajo.',
     features: ['Indicación precisa de días de reposo', 'Fecha de inicio y fin de la licencia', 'Respaldo con Matrícula Nacional o Provincial'],
     icon: 'briefcase',
   },
   {
     title: 'Justificativo Médico Formal',
     href: '/justificativo-medico',
-    badge: 'Confidencialidad Garantizada',
+    badge: 'Confidencialidad Protegida',
     description:
       'Justificación de inasistencia laboral o académica con opción legal de diagnóstico reservado, protegiendo la intimidad del paciente según lo dispuesto por la Ley 25.326.',
-    features: ['Diagnóstico confidencial a solicitud del paciente', 'Aceptado en empresas y universidades', 'Código QR de verificación inmediata'],
+    features: ['Diagnóstico confidencial a solicitud del paciente', 'Formato claro para empresas y universidades', 'Código QR de verificación online'],
     icon: 'shield',
   },
   {
@@ -56,8 +56,8 @@ const certificateTypes = [
     href: '/certificado-medico-reposo',
     badge: 'Convalecencia y Cuidados',
     description:
-      'Indicación médica para recuperación en el hogar por afecciones agudas (24hs, 48hs o 72hs), con graduación basada en evidencia clínica e identificador propio de verificación documental.',
-    features: ['Graduación médica individualizada', 'Diferenciación con patologías complejas/ART', 'Código QR para validación institucional'],
+      'Indicación médica para recuperación en el hogar por afecciones agudas (24hs, 48hs o 72hs), con graduación clínica individualizada y código QR de verificación en AutaMedica.',
+    features: ['Graduación médica individualizada', 'Diferenciación con patologías complejas/ART', 'Código QR para consulta institucional'],
     icon: 'shield',
   },
   {
@@ -65,24 +65,24 @@ const certificateTypes = [
     href: '/certificado-medico-online',
     badge: 'Proceso Integral',
     description:
-      'Guía sobre triaje clínico, videoconsulta y preparación de un certificado médico con identificador de verificación del documento y descarga en PDF, cuando el flujo de emisión esté habilitado.',
-    features: ['Triaje médico previo', 'Evaluación cara a cara con el profesional', 'Firma del profesional según el tipo de documento y los requisitos aplicables'], 
+      'Guía paso a paso sobre triaje clínico, videoconsulta sincrónica, firma del profesional y descarga inmediata en PDF con verificación online por QR.',
+    features: ['Triaje médico previo', 'Evaluación cara a cara con el profesional', 'Firma profesional y verificación online'],
     icon: 'file-text',
   },
 ];
 
 const faqs = [
   {
-    q: '¿Qué validez legal tiene un certificado médico digital en Argentina?',
-    a: 'La validez y los requisitos de un certificado médico dependen de su finalidad, la jurisdicción, las normas específicas y el destinatario. No debe trasladarse automáticamente a todo certificado independiente el régimen de receta electrónica de la Ley 27.553. La firma electrónica y la firma digital tampoco tienen el mismo régimen probatorio: la Ley 25.506 reserva a la firma digital válida las presunciones de autoría e integridad; si se desconoce una firma electrónica, quien la invoca debe acreditar su validez.',
+    q: '¿Qué validez tiene un certificado médico emitido por teleconsulta en Argentina?',
+    a: 'Un certificado emitido tras una consulta real por un profesional con matrícula vigente constituye una constancia clínica formal del acto médico. Su eficacia concreta depende de su contenido, de la identificación y firma del profesional, de la finalidad del trámite y de las reglas del destinatario. A diferencia de las recetas electrónicas reguladas por la Ley 27.553, los certificados independientes se rigen por la normativa laboral, educativa o sectorial correspondiente; bajo la Ley 25.506, las presunciones automáticas de autoría e integridad corresponden a la firma digital certificada, mientras que la firma electrónica acredita la intervención del médico con evidencia técnica trazable.',
   },
   {
-    q: '¿Puede mi empleador o empresa rechazar un certificado médico emitido por telemedicina?',
-    a: 'No pueden rechazarlo por el solo hecho de ser digital o haber sido emitido en una teleconsulta. La normativa nacional equipara los actos médicos presenciales y virtuales realizados por profesionales matriculados. El empleador conserva la facultad que le otorga el artículo 210 de la Ley de Contrato de Trabajo (LCT 20.744) de auditar o controlar la patología a través de su servicio de medicina laboral o médico a domicilio, pero no puede anular unilateralmente la validez del certificado del médico tratante.',
+    q: '¿Cómo funciona el control del empleador frente a un certificado de telemedicina?',
+    a: 'El empleador recibe la constancia emitida por tu médico tratante con matrícula verificable y código QR de consulta, y conserva la facultad reconocida por el artículo 210 de la Ley de Contrato de Trabajo (LCT 20.744) para verificar tu cuadro clínico mediante su servicio de medicina laboral o médico a domicilio, así como sus pautas internas de recepción documental.',
   },
   {
-    q: '¿Cómo se verifica un certificado médico de AutaMedica?',
-    a: 'El certificado puede incluir un identificador propio y un código QR que dirige al servicio de verificación de AutaMedica. Ese identificador permite consultar los datos que el servicio expone; no es el CUIR oficial de una receta, no reemplaza la firma del profesional y no garantiza por sí solo la aceptación por parte de un empleador, escuela, ART o institución.',
+    q: '¿Cómo verifica una empresa o institución un certificado de AutaMedica?',
+    a: 'Cada certificado incorpora un código propio de verificación y un QR que enlaza a autamedica.com/verify. Al escanearlo, la empresa o institución puede corroborar en segundos la fecha de emisión, los datos y matrícula del médico y el período indicado. Este identificador es propio de los certificados de AutaMedica (distinto del CUIR oficial reservado a recetas) y complementa la firma del profesional.',
   },
   {
     q: '¿Tengo derecho a que no figure mi diagnóstico en el justificativo laboral?',
@@ -107,7 +107,7 @@ const jsonLd = {
       url: canonicalUrl,
       name: 'Certificados Médicos Digitales en Argentina | AutaMedica',
       description:
-        'Servicio de consulta médica y preparación de certificados, sujeto a los requisitos de firma, contenido y aceptación aplicables a cada tipo de documento. Verificación mediante identificador propio cuando el flujo lo ofrece.',
+        'Evaluación médica por videoconsulta y emisión de certificados con médicos matriculados en SISA, firma profesional y código QR de verificación online.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -170,7 +170,7 @@ const jsonLd = {
 
 <Layout
   title="Certificados Médicos Digitales en Argentina | AutaMedica"
-  description="Consulta médica y certificados con identificación del profesional y verificación documental. Los requisitos dependen del tipo de certificado y de su destinatario."
+  description="Evaluación médica por videoconsulta y emisión de certificados con médicos matriculados en SISA, firma profesional y código QR de verificación online."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
@@ -186,15 +186,15 @@ const jsonLd = {
             <svg class="w-4 h-4 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
             </svg>
-            <span>Certificados médicos · requisitos según finalidad y destinatario</span>
+            <span>Médicos Matriculados SISA · Verificación Online QR</span>
           </div>
 
           <h1 class="text-4xl md:text-6xl font-serif font-bold text-slate-950 tracking-tight leading-[1.12] mb-6">
-            Documentación médica con <span class="text-sky-700 italic">rigor clínico y verificación.</span>
+            Certificados médicos con <span class="text-sky-700 italic">rigor clínico y respaldo profesional.</span>
           </h1>
 
           <p class="text-lg md:text-xl text-slate-600 font-normal leading-relaxed mb-8">
-            En AutaMedica cada certificado debe derivar de una evaluación profesional real. El documento identifica al profesional y puede incluir un código propio de verificación. Su eficacia y aceptación se determinan según la normativa aplicable, la finalidad y el destinatario.
+            En AutaMedica cada certificado nace de una evaluación médica real por videoconsulta. Recibís tu documento en PDF con matrícula verificable, firma del profesional y código QR para consulta online por parte de tu empresa o institución.
           </p>
 
           <div class="flex flex-col sm:flex-row gap-4 mb-10">
@@ -208,7 +208,7 @@ const jsonLd = {
               href="#verificacion-qr"
               class="inline-flex items-center justify-center px-8 py-4 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl border border-slate-200 transition-colors"
             >
-              Cómo consultar el identificador y verificar un documento
+              Cómo verificar un certificado con QR
             </a>
           </div>
 
@@ -219,7 +219,7 @@ const jsonLd = {
             </div>
             <div class="flex items-center gap-2">
               <div class="w-2 h-2 rounded-full bg-sky-500"></div>
-              <span>Firma profesional y código de verificación</span>
+              <span>Firma profesional y código QR</span>
             </div>
             <div class="flex items-center gap-2">
               <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
@@ -240,10 +240,10 @@ const jsonLd = {
         <div class="max-w-3xl mb-16">
           <span class="text-sky-700 font-bold text-xs uppercase tracking-widest block mb-3">Cluster de Certificación Médica</span>
           <h2 class="text-3xl md:text-4xl font-serif font-bold text-slate-950 mb-4">
-            Constancias médicas adaptadas a cada necesidad legal y administrativa.
+            Constancias médicas adaptadas a cada necesidad clínica y administrativa.
           </h2>
           <p class="text-slate-600 text-base md:text-lg">
-            AutaMedica facilita la preparación y trazabilidad de documentos médicos. La aceptación, la firma exigible y los efectos de cada certificado dependen de su finalidad, jurisdicción y destinatario.
+            Emitimos documentación clínica clara y trazable para el ámbito laboral, educativo y deportivo, cuidando la privacidad del paciente y facilitando la verificación online para RRHH o instituciones receptoras.
           </p>
         </div>
 
@@ -300,10 +300,10 @@ const jsonLd = {
           <div class="lg:col-span-6 space-y-6">
             <span class="text-sky-400 font-bold text-xs uppercase tracking-widest block">Trazabilidad Criptográfica</span>
             <h2 class="text-3xl md:text-5xl font-serif font-bold tracking-tight text-white leading-tight">
-              Consulta del identificador del documento y del QR de verificación.
+              Verificación online al instante con código propio y QR.
             </h2>
             <p class="text-slate-300 text-base md:text-lg leading-relaxed">
-              Para eliminar falsificaciones y trámites lentos, cada certificado emitido en AutaMedica puede incorporar un <strong class="text-white">identificador propio de verificación</strong> y un QR para consultar el registro del documento. Este identificador no debe confundirse con el CUIR oficial de las recetas.
+              Para evitar falsificaciones y trámites lentos, cada certificado emitido en AutaMedica incorpora un <strong class="text-white">código de verificación propio</strong> y un QR que enlaza a nuestro portal público. Este identificador es exclusivo de certificados (distinto del CUIR oficial reservado a recetas) y complementa la firma del profesional.
             </p>
 
             <div class="space-y-4 pt-2">
@@ -313,7 +313,7 @@ const jsonLd = {
                 </div>
                 <div>
                   <h4 class="font-semibold text-white text-base">Escaneo en cualquier dispositivo</h4>
-                  <p class="text-slate-400 text-sm">El destinatario puede consultar el QR o el identificador propio del certificado en el portal de verificación para revisar los datos que AutaMedica expone.</p>
+                  <p class="text-slate-400 text-sm">El empleador, preceptor o institución escanea el QR con la cámara del celular o ingresa el código de verificación en autamedica.com/verify.</p>
                 </div>
               </div>
 
@@ -322,7 +322,7 @@ const jsonLd = {
                   2
                 </div>
                 <div>
-                  <h4 class="font-semibold text-white text-base">Consulta del documento en el servicio de verificación de AutaMedica</h4>
+                  <h4 class="font-semibold text-white text-base">Verificación en tiempo real en autamedica.com/verify</h4>
                   <p class="text-slate-400 text-sm">El sistema consulta el registro inmutable en nuestra base de datos segura y muestra el estado del certificado: fecha de emisión, médico actuante, matrícula y período de reposo otorgado.</p>
                 </div>
               </div>
@@ -408,23 +408,23 @@ const jsonLd = {
         <div class="text-center max-w-3xl mx-auto mb-16">
           <span class="text-sky-700 font-bold text-xs uppercase tracking-widest block mb-3">Marco Regulatorio Nacional</span>
           <h2 class="text-3xl md:text-4xl font-serif font-bold text-slate-950 mb-4">
-            Identificación y trazabilidad del documento; los efectos jurídicos dependen de la norma y el destinatario aplicables.
+            Marco normativo y derechos del paciente en Argentina.
           </h2>
           <p class="text-slate-600 text-base md:text-lg">
-            La telemedicina y la documentación sanitaria digital en Argentina están respaldadas por un cuerpo legislativo sólido y consolidado.
+            La documentación clínica, el reposo laboral y la privacidad de tus datos de salud se apoyan en normas nacionales claras y consolidadas.
           </p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div class="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
             <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center font-bold text-lg mb-6">
-              27.553
+              20.744
             </div>
-            <h3 class="text-xl font-serif font-bold text-slate-950 mb-3">Ley de Recetas Electrónicas y Teleasistencia</h3>
+            <h3 class="text-xl font-serif font-bold text-slate-950 mb-3">Ley de Contrato de Trabajo (LCT)</h3>
             <p class="text-slate-600 text-sm leading-relaxed mb-4">
-              La Ley 27.553 y su reglamentación regulan las recetas electrónicas y digitales. Los certificados médicos independientes deben evaluarse según su finalidad y las reglas específicas que les resulten aplicables.
+              Los artículos 208 a 210 regulan las licencias por enfermedad inculpable, el deber de aviso del trabajador y las facultades de control médico laboral del empleador. La Ley 27.553, en paralelo, enmarca las recetas electrónicas y digitales.
             </p>
-            <p class="text-xs text-slate-500 font-medium">Equiparación legal entre formato digital y papel físico.</p>
+            <p class="text-xs text-slate-500 font-medium">Regula licencias, aviso laboral y control patronal.</p>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
@@ -513,10 +513,10 @@ const jsonLd = {
     <section class="py-20 md:py-28 bg-white text-center">
       <div class="max-w-4xl mx-auto px-6">
         <h2 class="text-3xl md:text-5xl font-serif font-bold text-slate-950 mb-6">
-          Atención médica inmediata y documentación legal al instante.
+          Atención médica hoy y documentación verificable al instante.
         </h2>
         <p class="text-slate-600 text-base md:text-lg max-w-2xl mx-auto mb-10 leading-relaxed">
-          Accedé a una consulta por videollamada con un médico matriculado. Obtené tu diagnóstico clínico y tu certificado oficial con verificación QR para tu trabajo o estudio.
+          Accedé a una videoconsulta con un médico matriculado. Si tu cuadro lo requiere, recibís tu certificado en PDF con matrícula verificable y código QR para presentar en tu trabajo o estudio.
         </p>
         <div class="flex flex-col sm:flex-row justify-center gap-4">
           <a

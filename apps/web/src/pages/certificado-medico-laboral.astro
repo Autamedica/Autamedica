@@ -19,8 +19,8 @@ const requirements = [
     desc: 'Nombre completo del médico tratante, Matrícula Nacional (MN) o Provincial (MP) verificable ante el Registro Federal de Profesionales de Salud (REFEPS/SISA).',
   },
   {
-    title: 'Código CUIR y Validación por QR',
-    desc: 'Identificador único inmutable que permite al departamento de Recursos Humanos o Medicina Laboral auditar la autenticidad del documento en segundos.',
+    title: 'Código de Verificación y QR',
+    desc: 'Identificador propio del documento que permite al departamento de Recursos Humanos o Medicina Laboral consultar la autenticidad del certificado en segundos en autamedica.com/verify.',
   },
 ];
 
@@ -45,7 +45,7 @@ const legalFramework = [
 const faqs = [
   {
     q: '¿Qué validez tiene un certificado médico laboral emitido por telemedicina?',
-    a: 'La validez y eficacia del certificado dependen de su contenido, identificación y habilitación profesional, mecanismo de firma, normativa laboral aplicable y facultades de control del empleador. La Ley 27.553 regula recetas electrónicas y digitales; no establece por sí sola una aceptación automática de todo certificado independiente.',
+    a: 'El certificado emitido tras una videoconsulta con un médico matriculado acredita la evaluación clínica y el período de reposo indicado para acompañar tu aviso conforme a la Ley de Contrato de Trabajo (Ley 20.744). Su recepción y eventual constatación se rigen por la normativa laboral aplicable y los controles de medicina laboral del empleador (Art. 210 LCT); a diferencia de las recetas electrónicas reguladas por la Ley 27.553, los certificados independientes siguen el régimen laboral y las pautas de cada empresa.',
   },
   {
     q: '¿Qué ocurre si el médico laboral de la empresa no coincide con el reposo otorgado?',
@@ -74,7 +74,7 @@ const jsonLd = {
       url: canonicalUrl,
       name: 'Certificado Médico Laboral y Licencia Médica | AutaMedica',
       description:
-        'Información sobre certificados médicos laborales, identificación profesional y verificación documental. Los requisitos dependen de la normativa y del destinatario.',
+        'Certificado médico laboral por videoconsulta con médicos matriculados en SISA, firma profesional y código QR de verificación para RRHH y medicina laboral.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -143,7 +143,7 @@ const jsonLd = {
 
 <Layout
   title="Certificado Médico Laboral y Licencia Médica | AutaMedica"
-  description="Certificados médicos laborales por teleconsulta, con identificación profesional y verificación documental según los requisitos aplicables."
+  description="Certificado médico laboral por videoconsulta con médicos matriculados en SISA, firma profesional y código QR de verificación para RRHH y medicina laboral."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
@@ -161,11 +161,11 @@ const jsonLd = {
           </div>
 
           <h1 class="text-4xl md:text-6xl font-serif font-bold text-slate-950 tracking-tight leading-[1.12] mb-6">
-            Certificado médico laboral para <span class="text-sky-700 italic">licencias y reposo oficial.</span>
+            Certificado médico laboral para <span class="text-sky-700 italic">reposo y licencias médicas.</span>
           </h1>
 
           <p class="text-lg md:text-xl text-slate-600 font-normal leading-relaxed mb-8">
-            Evaluación clínica por profesionales matriculados y preparación de la constancia correspondiente. El documento identifica al profesional y puede incluir un código propio de verificación; la modalidad de firma y su eficacia dependen de las reglas aplicables y del destinatario.
+            Evaluación clínica por videoconsulta con médicos matriculados en REFEPS/SISA. Si tu cuadro requiere reposo, recibís tu constancia laboral en PDF con firma profesional, matrícula verificable y código QR para consulta online de RRHH.
           </p>
 
           <div class="flex flex-col sm:flex-row gap-4 mb-10">
@@ -296,7 +296,7 @@ const jsonLd = {
             <div>
               <h4 class="font-serif font-bold text-slate-950 text-lg mb-1">Enviar el PDF con QR al departamento de RRHH</h4>
               <p class="text-slate-600 text-sm leading-relaxed">
-                Descargá el documento y remitilo por el canal habitual de tu empresa. Podés facilitar el código o QR de verificación de AutaMedica para consultar los datos disponibles; esto no sustituye los requisitos de presentación que establezca el empleador.
+                Descargá el documento en PDF y envialo por email o el canal habitual de tu empresa. Recursos Humanos puede escanear el código QR en autamedica.com/verify para comprobar en segundos la matrícula del profesional y los días indicados, complementando el procedimiento interno de medicina laboral.
               </p>
             </div>
           </div>
@@ -346,10 +346,10 @@ const jsonLd = {
     <section class="py-20 md:py-28 bg-slate-50 text-center">
       <div class="max-w-3xl mx-auto px-6">
         <h2 class="text-3xl md:text-5xl font-serif font-bold text-slate-950 mb-6">
-          Iniciá tu consulta médica laboral con respaldo legal.
+          Iniciá tu consulta médica laboral desde casa.
         </h2>
         <p class="text-slate-600 text-base md:text-lg mb-10 leading-relaxed">
-          Evaluación clínica por videollamada con médicos matriculados. Cuando corresponda, obtené tu certificado con identificación profesional y un mecanismo de verificación documental.
+          Evaluación clínica por videollamada con médicos matriculados. Si el profesional indica reposo, descargás tu certificado en PDF con matrícula verificable y código QR para RRHH.
         </p>
         <div class="flex flex-col sm:flex-row justify-center gap-4">
           <a
