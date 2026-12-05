@@ -48,7 +48,7 @@
     <string name="tdah_screen_title">Escala TDAH (ASRS v1.1)</string>
     <string name="tdah_back_cd">Volver</string>
     <string name="tdah_card_title">Screening Clínico de TDAH en Adultos</string>
-    <string name="tdah_card_subtitle">Responda con base en su experiencia habitual en los últimos 6 meses. Esta prueba sirve como orientación clínica y no reemplaza el diagnóstico psiquiátrico formal.</string>
+    <string name="tdah_card_subtitle">Las respuestas quedaron guardadas como autoevaluación informativa. No confirma ni descarta TDAH ni reemplaza una evaluación profesional.</string>
     <string name="tdah_option_never">Nunca</string>
     <string name="tdah_option_rarely">Rara vez</string>
     <string name="tdah_option_sometimes">A veces</string>
@@ -60,11 +60,8 @@
     <string name="tdah_question_4">¿Cuándo tiene una tarea que requiere pensar mucho, con qué frecuencia la evita o posterga?</string>
     <string name="tdah_question_5">¿Con qué frecuencia mueve o retuerce las manos o los pies al tener que permanecer sentado?</string>
     <string name="tdah_question_6">¿Con qué frecuencia se siente demasiado activo o impulsado por un motor interno?</string>
-    <string name="tdah_submit_button">Calcular y Guardar Evaluación</string>
-    <string name="tdah_result_title">Resultado de la Evaluación</string>
-    <string name="tdah_result_high">Probabilidad ALTA de síntomas consistentes con TDAH del adulto (Score: %1$d/24). Se recomienda evaluación psiquiátrica formal.</string>
-    <string name="tdah_result_moderate">Probabilidad MODERADA (Score: %1$d/24). Sugerido seguimiento y registro de síntomas.</string>
-    <string name="tdah_result_low">Baja probabilidad de TDAH (Score: %1$d/24). Criterios clínicos estándar no alcanzados.</string>
+    <string name="tdah_submit_button">Guardar respuestas</string>
+    <string name="tdah_result_title">Respuestas guardadas</string>
 
     <!-- Psychiatry: Intake Screen -->
     <string name="psychiatry_intake_title">Evaluación Psiquiátrica</string>
@@ -237,4 +234,5 @@
     <string name="patient_detail_save_btn">Guardar</string>
     <string name="patient_detail_vitals_notes_label">Observaciones clínicas (opcional)</string>
     <string name="patient_detail_followup_objective_label">Objetivo del seguimiento</string>
+    <string name="tdah_result_saved_desc">Las respuestas quedaron guardadas como autoevaluación informativa. No confirma ni descarta TDAH ni reemplaza una evaluación profesional.</string>
 </resources>
