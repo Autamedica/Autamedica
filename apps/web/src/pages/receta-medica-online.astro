@@ -10,12 +10,12 @@ const faqs = [
   {
     question: '¿La receta médica digital es válida en todas las farmacias de Argentina?',
     answer:
-      'Sí. Nuestras recetas se emiten en cumplimiento estricto de la Ley Nacional 27.553 y su Decreto Reglamentario 345/2024. Cuentan con firma digital/electrónica registrada, código de barras y Código Único de Identificación de Receta (CUIR), siendo válidas tanto en grandes cadenas farmacéuticas (Farmacity, Central Oeste, Dr. Ahorro, etc.) como en farmacias de barrio en todas las provincias de la República Argentina.',
+      'Las recetas electrónicas se firman electrónicamente por el profesional prescriptor; la modalidad de receta digital requiere firma digital y sello de competencia. La emisión y dispensa dependen del registro de la plataforma, del CUIR y de los canales de interoperabilidad habilitados. No todas las recetas requieren firma digital.',
   },
   {
     question: '¿Qué es el código CUIR y por qué garantiza la seguridad de la receta?',
     answer:
-      'El CUIR (Código Único de Identificación de Receta) es un identificador alfanumérico normado por el Ministerio de Salud de la Nación que se asocia a la base de datos oficial. Permite a la farmacia validar en tiempo real la identidad del profesional prescriptor, el estado de matrícula en REFEPS, la no duplicación y el registro de la dispensa del medicamento, eliminando riesgos de falsificación o adulteración.',
+      'El CUIR es el identificador único de la receta dentro del circuito regulado. Facilita su referencia y consulta por los sistemas habilitados. No es una firma ni reemplaza la autenticación del profesional, la verificación de su matrícula o los controles de interoperabilidad.',
   },
   {
     question: '¿Puedo renovar recetas de medicamentos para tratamientos crónicos?',
@@ -30,7 +30,7 @@ const faqs = [
   {
     question: '¿Cuánto tiempo demora la emisión de la receta digital?',
     answer:
-      'El proceso habitual se completa en pocos minutos una vez realizada la evaluación médica. La receta digital en formato PDF de alta resolución con código QR y CUIR queda disponible de inmediato en tu perfil de paciente de AutaMedica y se envía a tu correo electrónico o WhatsApp para que puedas reenviarla o exhibirla directamente en el mostrador de la farmacia.',
+      'Una vez realizada la evaluación médica, el documento queda disponible por los canales que estén habilitados para ese circuito. La consulta de la receta y su dispensa dependen de la disponibilidad del registro y de la interoperabilidad correspondiente; un PDF o un QR, por sí solos, no sustituyen esos controles.',
   },
   {
     question: '¿Las recetas sirven para obras sociales y empresas de medicina prepaga?',
@@ -77,7 +77,7 @@ const pageSchema = {
       name: 'Receta Médica Online en Argentina | Validez Oficial Nacional',
       url: canonicalUrl,
       description:
-        'Solicitud y renovación de recetas médicas digitales con código CUIR y firma electrónica por médicos matriculados en Argentina. Validez en todas las farmacias del país bajo Ley 27.553.',
+        'Solicitud y renovación de recetas electrónicas por médicos matriculados en Argentina, con firma electrónica del prescriptor y CUIR cuando corresponda al circuito regulado. La receta digital utiliza firma digital y sello de competencia.',
       inLanguage: 'es-AR',
       audience: {
         '@type': 'MedicalAudience',
@@ -112,7 +112,7 @@ const pageSchema = {
 
 <Layout
   title="Receta Médica Online en Argentina | Solicitud y Renovación Oficial | AutaMedica"
-  description="Gestioná tu receta médica online en minutos con médicos matriculados. Receta digital con código CUIR, firma electrónica y validez en farmacias de todo el país según Ley 27.553."
+  description="Solicitá una receta electrónica online a un médico matriculado. Firma electrónica del profesional y CUIR según la modalidad y el circuito regulatorio aplicable."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
@@ -137,7 +137,7 @@ const pageSchema = {
             </h1>
 
             <p class="text-lg md:text-xl text-neutral-600 font-light leading-relaxed max-w-2xl">
-              Solicitá o renová tu medicación crónica o aguda a través de una evaluación clínica rigurosa con médicos matriculados. Recibí tu receta digital con firma electrónica y código CUIR directo en tu celular, lista para presentar en cualquier farmacia del país.
+              Solicitá o renová tu medicación crónica o aguda a través de una evaluación clínica rigurosa con médicos matriculados. Recibí la receta electrónica firmada por el profesional y con CUIR según el circuito habilitado. La dispensa depende de la disponibilidad del registro y la interoperabilidad con la farmacia.
             </p>
 
             <!-- Acciones Principales -->
@@ -242,7 +242,7 @@ const pageSchema = {
                     <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
                       <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
                     </svg>
-                    <span>Firma digital válida</span>
+                    <span>Firma del profesional</span>
                   </div>
                 </div>
                 <div class="w-14 h-14 bg-white border border-neutral-200 rounded-lg p-1 flex items-center justify-center shadow-sm">
@@ -320,7 +320,7 @@ const pageSchema = {
             </div>
             <h3 class="text-xl font-serif font-bold text-neutral-900 mb-3">Órdenes de Estudios</h3>
             <p class="text-sm text-neutral-600 leading-relaxed">
-              Solicitud de análisis clínicos de sangre y orina, perfil lipídico, glucemia, ecografías, radiografías y derivaciones con firma digital oficial para presentar en centros de diagnóstico.
+              Solicitud de análisis clínicos, estudios y derivaciones confeccionadas por el profesional, con la firma que corresponda a la modalidad y al circuito de interoperabilidad aplicable.
             </p>
           </div>
         </div>
@@ -370,7 +370,7 @@ const pageSchema = {
             </div>
             <h3 class="text-xl font-serif font-bold text-neutral-900">Emisión con Código CUIR</h3>
             <p class="text-sm text-neutral-600 leading-relaxed">
-              Se genera el documento oficial con firma digital registrada, identificador CUIR y código QR. Lo descargás inmediatamente en formato PDF desde tu panel seguro.
+              El profesional confirma y firma el documento según la modalidad aplicable. La receta incluye el identificador CUIR que corresponda y puede consultarse mediante los canales habilitados. El QR facilita la consulta, pero no reemplaza la firma.
             </p>
           </div>
 
