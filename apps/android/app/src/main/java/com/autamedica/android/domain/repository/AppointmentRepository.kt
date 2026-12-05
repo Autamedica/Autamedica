@@ -18,7 +18,8 @@ interface AppointmentRepository {
         startTime: String,
         endTime: String,
         type: String = "telemedicine",
-        reason: String? = null
+        reason: String? = null,
+        paymentRequired: Boolean = false,
     ): Result<Appointment>
 
     suspend fun createDoctorAppointment(
