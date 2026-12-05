@@ -133,7 +133,9 @@ class LoginViewModelTest {
 
         assertThat(viewModel.uiState.value.loggedInUser).isNull()
         assertThat(viewModel.uiState.value.isLoading).isFalse()
-        assertThat(viewModel.uiState.value.error).isEqualTo("Correo o contraseña incorrectos")
+        assertThat(viewModel.uiState.value.error).isNull()
+        assertThat(viewModel.uiState.value.errorResId)
+            .isEqualTo(com.autamedica.android.R.string.login_error_invalid_credentials_detail)
     }
 
     @Test
@@ -143,6 +145,9 @@ class LoginViewModelTest {
         viewModel.onLogin()
 
         assertThat(fakeRepo.loginCallCount).isEqualTo(0)
+        assertThat(viewModel.uiState.value.error).isNull()
+        assertThat(viewModel.uiState.value.errorResId)
+            .isEqualTo(com.autamedica.android.R.string.login_error_empty_email)
     }
 
     @Test
@@ -154,10 +159,12 @@ class LoginViewModelTest {
         viewModel.onPasswordChange("pass")
         viewModel.onLogin()
 
-        assertThat(viewModel.uiState.value.error).isNotNull()
+        assertThat(viewModel.uiState.value.errorResId)
+            .isEqualTo(com.autamedica.android.R.string.login_error_password_too_short)
 
         viewModel.onEmailChange("new@email.com")
         assertThat(viewModel.uiState.value.error).isNull()
+        assertThat(viewModel.uiState.value.errorResId).isNull()
     }
 
     @Test

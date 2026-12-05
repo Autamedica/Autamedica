@@ -494,7 +494,8 @@ class DoctorCertificatesViewModel private constructor(
             _uiState.update {
                 it.copy(
                     createError = eligibility?.reason ?: "El profesional no cumple los requisitos para emitir certificados",
-                    createErrorRes = if (eligibility?.reason == null) R.string.cert_error_not_eligible else null,
+                    createErrorRes = eligibility?.reasonResId
+                        ?: if (eligibility?.reason == null) R.string.cert_error_not_eligible else null,
                     createErrorArg = null,
                     isDiagnosisValidationError = false,
                 )

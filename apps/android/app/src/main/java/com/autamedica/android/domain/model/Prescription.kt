@@ -1,5 +1,7 @@
 package com.autamedica.android.domain.model
 
+import androidx.annotation.StringRes
+
 /** Clinical prescription record: status and an access URL do not prove signature or homologation. */
 data class Prescription(
     val id: String,
@@ -126,6 +128,7 @@ data class DoctorEligibility(
     val validationStatus: String?,
     val reason: String? = null,
     val countryCode: String? = null,
+    @StringRes val reasonResId: Int? = null,
 )
 
 /**

@@ -85,7 +85,7 @@
     <string name="doctor_create_rx_patient_dni_prefix">CPF: %1$s</string>
 
     <!-- Medication Items Section -->
-    <string name="doctor_create_rx_items_section_title">Medicamentos a Prescrever (Máximo 3 por receita)</string>
+    <string name="doctor_create_rx_items_section_title">Medicamento a Prescrever (1 por receita)</string>
     <string name="doctor_create_rx_add_medication">Adicionar outro medicamento (%1$d/3)</string>
     <string name="doctor_create_rx_medication_item_title">Medicamento #%1$d</string>
     <string name="doctor_create_rx_delete_item_desc">Excluir</string>
@@ -296,4 +296,8 @@
     <string name="doctor_create_rx_safety_hepatic_label">Insuf. Hepática</string>
     <string name="doctor_create_rx_safety_override_label">Justificativa clínica obrigatória *</string>
     <string name="doctor_create_rx_safety_override_placeholder">Documente a conduta clínica ou escolha uma alternativa justificada...</string>
+    <string name="doctor_create_rx_no_med_selected">Nenhum medicamento selecionado</string>
+    <string name="doctor_create_rx_vademecum_validated">Validado no Vademécum clínico</string>
+    <string name="doctor_create_rx_vademecum_hint">Busque e valide o medicamento no painel Vademécum clínico acima.</string>
+    <string name="doctor_create_rx_med_change">Trocar</string>
 </resources>

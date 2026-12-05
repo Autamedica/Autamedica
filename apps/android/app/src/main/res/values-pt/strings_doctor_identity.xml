@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Identidade Profissional, Assinatura Visual e Carimbo -->
-    <string name="doctor_identity_screen_title">Identidade profissional, assinatura e carimbo</string>
+    <string name="doctor_identity_screen_title">Identidade e assinatura</string>
     <string name="doctor_identity_profile_cta">Gerenciar perfil profissional, assinatura e carimbo</string>
     <string name="doctor_identity_status_configured">Configurada</string>
     <string name="doctor_identity_status_configured_masc">Configurado</string>
@@ -15,7 +15,7 @@
     <string name="doctor_visual_signature_tab_upload">Enviar imagem</string>
     <string name="doctor_visual_signature_canvas_hint">Desenhe sua assinatura aqui</string>
     <string name="doctor_visual_signature_clear">Limpar traço</string>
-    <string name="doctor_visual_signature_save_drawn">Salvar assinatura desenhada</string>
+    <string name="doctor_visual_signature_save_drawn">Salvar assinatura</string>
     <string name="doctor_visual_signature_pick_image">Selecionar imagem da assinatura</string>
     <string name="doctor_visual_signature_preview_cd">Pré-visualização da assinatura profissional</string>
     <string name="doctor_visual_signature_saved">Assinatura visual salva com sucesso.</string>

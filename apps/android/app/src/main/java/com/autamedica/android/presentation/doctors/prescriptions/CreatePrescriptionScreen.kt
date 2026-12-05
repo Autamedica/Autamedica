@@ -788,10 +788,12 @@ private fun DoctorRegulatoryBanner(
                             license,
                         )
                     } else {
-                        eligibility.reason ?: stringResource(
-                            com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
-                                .prescriptionFallbackReasonRes(jurisdiction)
-                        )
+                        eligibility.reasonResId?.let { stringResource(it) }
+                            ?: eligibility.reason
+                            ?: stringResource(
+                                com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                    .prescriptionFallbackReasonRes(jurisdiction)
+                            )
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = AuTextSecondary
@@ -944,7 +946,9 @@ private fun MedicationItemFormCard(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = itemState.medicationName.ifBlank { "Sin medicamento seleccionado" },
+                                text = itemState.medicationName.ifBlank {
+                                    stringResource(R.string.doctor_create_rx_no_med_selected)
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (itemState.medicationName.isNotBlank()) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (itemState.medicationName.isNotBlank()) AuTextPrimary else AuTextSecondary,
@@ -952,9 +956,9 @@ private fun MedicationItemFormCard(
                             Text(
                                 text = if (itemState.medicationName.isNotBlank()) {
                                     itemState.genericName.takeIf { it.isNotBlank() && !it.equals(itemState.medicationName, ignoreCase = true) }
-                                        ?: "Validado en Vademécum clínico"
+                                        ?: stringResource(R.string.doctor_create_rx_vademecum_validated)
                                 } else {
-                                    "Buscá y validá el medicamento en el panel Vademécum clínico arriba."
+                                    stringResource(R.string.doctor_create_rx_vademecum_hint)
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = AuTextSecondary,
@@ -962,7 +966,7 @@ private fun MedicationItemFormCard(
                         }
                         if (itemState.medicationName.isNotBlank()) {
                             TextButton(onClick = onClearMedication) {
-                                Text("Cambiar", color = PrimaryDark)
+                                Text(stringResource(R.string.doctor_create_rx_med_change), color = PrimaryDark)
                             }
                         }
                     }
