@@ -292,6 +292,26 @@ class AppointmentsViewModelTest {
     }
 
     @Test
+    fun `confirmQuickBooking rejects doctor with null consultation fee instead of treating it as free`() = runTest(testDispatcher) {
+        val unconfiguredDoctor = appointmentRepository.availableDoctorsResult.getOrThrow().first().copy(consultationFee = null)
+        appointmentRepository.availableDoctorsResult = Result.success(listOf(unconfiguredDoctor))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.toggleBookingSection()
+        viewModel.selectDoctor(unconfiguredDoctor)
+        advanceUntilIdle()
+
+        viewModel.confirmQuickBooking()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(appointmentRepository.lastBookedDoctorId).isNull()
+        assertThat(appointmentRepository.paymentCalls).isEqualTo(0)
+        assertThat(state.bookingSuccessMessage).isNull()
+        assertThat(state.bookingErrorMessage).isNotNull()
+    }
+
+    @Test
     fun `confirmQuickBooking fails if no doctor is selected`() = runTest(testDispatcher) {
         val viewModel = createViewModel()
         advanceUntilIdle()

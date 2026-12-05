@@ -328,6 +328,22 @@ class AppointmentsViewModel @Inject constructor(
             return
         }
 
+        val consultationFee = doctor.consultationFee
+        if (consultationFee == null || consultationFee < 0.0) {
+            _uiState.update {
+                it.copy(
+                    bookingErrorMessage = if (isPortugueseBookingContext(state.careCountry)) {
+                        "Este profissional ainda não possui um valor de consulta configurado para agendamento."
+                    } else {
+                        "Este profesional aún no tiene un arancel configurado para reservar."
+                    },
+                    bookingSuccessMessage = null,
+                    bookingPaymentMessage = null,
+                )
+            }
+            return
+        }
+
         if (_uiState.value.isBooking) return
         _uiState.update {
             it.copy(
@@ -341,7 +357,7 @@ class AppointmentsViewModel @Inject constructor(
 
         viewModelScope.launch {
             var createdAppointment: Appointment? = null
-            val paymentRequired = (doctor.consultationFee ?: 0.0) > 0.0
+            val paymentRequired = consultationFee > 0.0
             try {
                 val timeParts = slot.split(":")
                 val hour = timeParts.getOrNull(0)?.toIntOrNull() ?: 9
