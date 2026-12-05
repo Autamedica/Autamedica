@@ -38,6 +38,21 @@ fun AdverseEventsScreen(
     ) {
         Text("Reporte de Eventos Adversos", style = MaterialTheme.typography.headlineSmall, color = AuTextPrimary)
         
+        if (uiState.isSubmitted) {
+            Text(
+                uiState.successMessage.orEmpty(),
+                color = AuTextPrimary,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Button(
+                onClick = onBack,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = AuAccent),
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Text("Volver")
+            }
+        } else {
         OutlinedTextField(
             value = uiState.medication,
             onValueChange = viewModel::onMedicationChange,
@@ -45,6 +60,15 @@ fun AdverseEventsScreen(
             modifier = Modifier.fillMaxWidth(),
             colors = textFieldColors,
             shape = RoundedCornerShape(14.dp)
+        )
+
+        OutlinedTextField(
+            value = uiState.onsetDate,
+            onValueChange = viewModel::onOnsetDateChange,
+            label = { Text("Fecha de inicio (AAAA-MM-DD)") },
+            modifier = Modifier.fillMaxWidth(),
+            colors = textFieldColors,
+            shape = RoundedCornerShape(14.dp),
         )
 
         Text("Severidad:", color = AuTextPrimary)
@@ -71,15 +95,25 @@ fun AdverseEventsScreen(
             shape = RoundedCornerShape(14.dp)
         )
 
+        uiState.error?.let { message ->
+            Text(message, color = MaterialTheme.colorScheme.error)
+        }
+
         Spacer(modifier = Modifier.weight(1f))
 
         Button(
-            onClick = onBack, 
+            onClick = viewModel::submitReport,
+            enabled = !uiState.isSubmitting,
             modifier = Modifier.fillMaxWidth().height(52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = AuAccent),
             shape = RoundedCornerShape(14.dp)
         ) {
-            Text("Enviar Reporte")
+            if (uiState.isSubmitting) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp))
+            } else {
+                Text("Enviar Reporte")
+            }
+        }
         }
     }
 }

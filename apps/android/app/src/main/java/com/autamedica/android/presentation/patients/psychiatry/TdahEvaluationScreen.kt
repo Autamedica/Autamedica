@@ -7,23 +7,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable
+@androidx.compose.runtime.Composable
 fun TdahEvaluationScreen(
     onNavigateBack: () -> Unit,
-    viewModel: TdahEvaluationViewModel = viewModel()
+    viewModel: TdahEvaluationViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val options = listOf(
         stringResource(R.string.tdah_option_never),
         stringResource(R.string.tdah_option_rarely),
@@ -31,6 +31,7 @@ fun TdahEvaluationScreen(
         stringResource(R.string.tdah_option_often),
         stringResource(R.string.tdah_option_very_often),
     )
+    val allAnswered = state.questions.all { it.score != null }
 
     Scaffold(
         topBar = {
@@ -43,69 +44,69 @@ fun TdahEvaluationScreen(
                             contentDescription = stringResource(R.string.tdah_back_cd),
                         )
                     }
-                }
+                },
             )
-        }
+        },
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             stringResource(R.string.tdah_card_title),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             stringResource(R.string.tdah_card_subtitle),
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                 }
             }
 
-            items(state.questions) { q ->
+            items(state.questions) { question ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        val questionText = when (q.id) {
+                        val questionText = when (question.id) {
                             1 -> stringResource(R.string.tdah_question_1)
                             2 -> stringResource(R.string.tdah_question_2)
                             3 -> stringResource(R.string.tdah_question_3)
                             4 -> stringResource(R.string.tdah_question_4)
                             5 -> stringResource(R.string.tdah_question_5)
                             6 -> stringResource(R.string.tdah_question_6)
-                            else -> q.text
+                            else -> question.text
                         }
                         Text(
-                            "${q.id}. $questionText",
+                            "${question.id}. $questionText",
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         options.forEachIndexed { index, label ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { viewModel.updateScore(q.id, index) }
+                                    .clickable { viewModel.updateScore(question.id, index) }
                                     .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 RadioButton(
-                                    selected = (q.score == index),
-                                    onClick = { viewModel.updateScore(q.id, index) }
+                                    selected = question.score == index,
+                                    onClick = { viewModel.updateScore(question.id, index) },
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(label, style = MaterialTheme.typography.bodyMedium)
@@ -115,11 +116,17 @@ fun TdahEvaluationScreen(
                 }
             }
 
+            state.error?.let { message ->
+                item {
+                    Text(message, color = MaterialTheme.colorScheme.error)
+                }
+            }
+
             item {
                 Button(
-                    onClick = { viewModel.submitEvaluation() },
+                    onClick = viewModel::submitEvaluation,
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !state.isLoading && !state.isCompleted
+                    enabled = !state.isLoading && !state.isCompleted && allAnswered,
                 ) {
                     if (state.isLoading) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp))
@@ -129,29 +136,24 @@ fun TdahEvaluationScreen(
                 }
             }
 
-            if (state.isCompleted && state.diagnosticResult != null) {
+            if (state.isCompleted && state.savedMessage != null) {
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 stringResource(R.string.tdah_result_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                             Spacer(modifier = Modifier.height(8.dp))
-                            val diagnosticText = when {
-                                state.totalScore >= 14 -> stringResource(R.string.tdah_result_high, state.totalScore)
-                                state.totalScore >= 9 -> stringResource(R.string.tdah_result_moderate, state.totalScore)
-                                else -> stringResource(R.string.tdah_result_low, state.totalScore)
-                            }
                             Text(
-                                diagnosticText,
+                                state.savedMessage.orEmpty(),
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                         }
                     }

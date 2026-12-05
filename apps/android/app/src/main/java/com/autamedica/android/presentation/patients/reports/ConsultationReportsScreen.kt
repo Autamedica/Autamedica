@@ -12,16 +12,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConsultationReportsScreen(
     onBack: () -> Unit,
-    viewModel: ConsultationReportsViewModel = viewModel()
+    viewModel: ConsultationReportsViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -42,6 +43,12 @@ fun ConsultationReportsScreen(
         ) {
             if (uiState.isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            } else if (uiState.error != null) {
+                Text(
+                    uiState.error.orEmpty(),
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                    color = MaterialTheme.colorScheme.error,
+                )
             } else if (uiState.reports.isEmpty()) {
                 Text(
                     stringResource(R.string.reports_empty_desc),
