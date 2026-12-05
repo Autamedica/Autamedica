@@ -65,8 +65,8 @@ const certificateTypes = [
     href: '/certificado-medico-online',
     badge: 'Proceso Integral',
     description:
-      'Guía paso a paso sobre cómo se realiza el triaje clínico, la videoconsulta sincrónica, la emisión del certificado con CUIR y la descarga inmediata en PDF.',
-    features: ['Triaje médico previo', 'Evaluación cara a cara con el profesional', 'Emisión oficial con firma digital'],
+      'Guía sobre triaje clínico, videoconsulta y preparación de un certificado médico con identificador de verificación del documento y descarga en PDF, cuando el flujo de emisión esté habilitado.',
+    features: ['Triaje médico previo', 'Evaluación cara a cara con el profesional', 'Firma del profesional según el tipo de documento y los requisitos aplicables'], 
     icon: 'file-text',
   },
 ];
@@ -74,15 +74,15 @@ const certificateTypes = [
 const faqs = [
   {
     q: '¿Qué validez legal tiene un certificado médico digital en Argentina?',
-    a: 'En la República Argentina, los certificados médicos digitales emitidos mediante plataformas de teleasistencia son plenamente válidos según la Ley 27.553 (Reglamentada por Decreto 98/2023) y la Ley 25.506 de Firma Digital. Todo certificado emitido por un profesional con matrícula nacional o provincial vigente y firmado electrónicamente o digitalmente tiene la misma fuerza probatoria que un documento en papel.',
+    a: 'La validez y los requisitos de un certificado médico dependen de su finalidad, la jurisdicción, las normas específicas y el destinatario. No debe trasladarse automáticamente a todo certificado independiente el régimen de receta electrónica de la Ley 27.553. La firma electrónica y la firma digital tampoco tienen el mismo régimen probatorio: la Ley 25.506 reserva a la firma digital válida las presunciones de autoría e integridad; si se desconoce una firma electrónica, quien la invoca debe acreditar su validez.',
   },
   {
     q: '¿Puede mi empleador o empresa rechazar un certificado médico emitido por telemedicina?',
     a: 'No pueden rechazarlo por el solo hecho de ser digital o haber sido emitido en una teleconsulta. La normativa nacional equipara los actos médicos presenciales y virtuales realizados por profesionales matriculados. El empleador conserva la facultad que le otorga el artículo 210 de la Ley de Contrato de Trabajo (LCT 20.744) de auditar o controlar la patología a través de su servicio de medicina laboral o médico a domicilio, pero no puede anular unilateralmente la validez del certificado del médico tratante.',
   },
   {
-    q: '¿Qué es el código CUIR y cómo se valida el certificado?',
-    a: 'El CUIR (Código Único de Identificación de Recetas y Atestados) es un identificador alfanumérico único e irrepetible asignado a cada documento clínico emitido en AutaMedica. Cada certificado incluye un código QR que enlaza directamente a nuestro validador público en autamedica.com/verify/[cuir], donde la empresa, universidad o institución puede corroborar en segundos la autenticidad del documento, la vigencia de la matrícula del médico y las fechas de reposo.',
+    q: '¿Cómo se verifica un certificado médico de AutaMedica?',
+    a: 'El certificado puede incluir un identificador propio y un código QR que dirige al servicio de verificación de AutaMedica. Ese identificador permite consultar los datos que el servicio expone; no es el CUIR oficial de una receta, no reemplaza la firma del profesional y no garantiza por sí solo la aceptación por parte de un empleador, escuela, ART o institución.',
   },
   {
     q: '¿Tengo derecho a que no figure mi diagnóstico en el justificativo laboral?',
@@ -107,7 +107,7 @@ const jsonLd = {
       url: canonicalUrl,
       name: 'Certificados Médicos Digitales en Argentina | AutaMedica',
       description:
-        'Servicio de emisión de certificados médicos digitales con validez legal en Argentina bajo Ley 27.553. Consulta médica virtual con médicos matriculados, código CUIR y verificación QR.',
+        'Servicio de consulta médica y preparación de certificados, sujeto a los requisitos de firma, contenido y aceptación aplicables a cada tipo de documento. Verificación mediante identificador propio cuando el flujo lo ofrece.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -170,7 +170,7 @@ const jsonLd = {
 
 <Layout
   title="Certificados Médicos Digitales en Argentina | AutaMedica"
-  description="Emisión de certificados médicos digitales con validez legal en Argentina (Ley 27.553). Firma digital, código CUIR inmutable y verificación pública por QR."
+  description="Consulta médica y certificados con identificación del profesional y verificación documental. Los requisitos dependen del tipo de certificado y de su destinatario."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
@@ -186,7 +186,7 @@ const jsonLd = {
             <svg class="w-4 h-4 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
             </svg>
-            <span>Validez Legal Nacional · Ley 27.553</span>
+            <span>Certificados médicos · requisitos según finalidad y destinatario</span>
           </div>
 
           <h1 class="text-4xl md:text-6xl font-serif font-bold text-slate-950 tracking-tight leading-[1.12] mb-6">
@@ -194,7 +194,7 @@ const jsonLd = {
           </h1>
 
           <p class="text-lg md:text-xl text-slate-600 font-normal leading-relaxed mb-8">
-            En AutaMedica cada certificado es el resultado de un acto médico real. Consulta por videoconsulta con profesionales matriculados, respaldo jurídico nacional, código CUIR inmutable y validación pública inmediata por código QR.
+            En AutaMedica cada certificado debe derivar de una evaluación profesional real. El documento identifica al profesional y puede incluir un código propio de verificación. Su eficacia y aceptación se determinan según la normativa aplicable, la finalidad y el destinatario.
           </p>
 
           <div class="flex flex-col sm:flex-row gap-4 mb-10">
@@ -219,7 +219,7 @@ const jsonLd = {
             </div>
             <div class="flex items-center gap-2">
               <div class="w-2 h-2 rounded-full bg-sky-500"></div>
-              <span>Firma Digital & CUIR</span>
+              <span>Firma profesional y código de verificación</span>
             </div>
             <div class="flex items-center gap-2">
               <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
@@ -300,10 +300,10 @@ const jsonLd = {
           <div class="lg:col-span-6 space-y-6">
             <span class="text-sky-400 font-bold text-xs uppercase tracking-widest block">Trazabilidad Criptográfica</span>
             <h2 class="text-3xl md:text-5xl font-serif font-bold tracking-tight text-white leading-tight">
-              Validación instantánea con Código CUIR y QR oficial.
+              Consulta del identificador del documento y del QR de verificación.
             </h2>
             <p class="text-slate-300 text-base md:text-lg leading-relaxed">
-              Para eliminar falsificaciones y trámites lentos, cada certificado emitido en AutaMedica incorpora un <strong class="text-white">Código Único de Identificación de Recetas y Atestados (CUIR)</strong> estructurado y firmado con sello de tiempo.
+              Para eliminar falsificaciones y trámites lentos, cada certificado emitido en AutaMedica puede incorporar un <strong class="text-white">identificador propio de verificación</strong> y un QR para consultar el registro del documento. Este identificador no debe confundirse con el CUIR oficial de las recetas.
             </p>
 
             <div class="space-y-4 pt-2">
@@ -313,7 +313,7 @@ const jsonLd = {
                 </div>
                 <div>
                   <h4 class="font-semibold text-white text-base">Escaneo en cualquier dispositivo</h4>
-                  <p class="text-slate-400 text-sm">El empleador, preceptor o institución escanea el QR con la cámara de su teléfono móvil o ingresa el CUIR en el portal público.</p>
+                  <p class="text-slate-400 text-sm">El destinatario puede consultar el QR o el identificador propio del certificado en el portal de verificación para revisar los datos que AutaMedica expone.</p>
                 </div>
               </div>
 
@@ -322,7 +322,7 @@ const jsonLd = {
                   2
                 </div>
                 <div>
-                  <h4 class="font-semibold text-white text-base">Verificación en tiempo real en autamedica.com/verify/[cuir]</h4>
+                  <h4 class="font-semibold text-white text-base">Consulta del documento en el servicio de verificación de AutaMedica</h4>
                   <p class="text-slate-400 text-sm">El sistema consulta el registro inmutable en nuestra base de datos segura y muestra el estado del certificado: fecha de emisión, médico actuante, matrícula y período de reposo otorgado.</p>
                 </div>
               </div>
@@ -408,7 +408,7 @@ const jsonLd = {
         <div class="text-center max-w-3xl mx-auto mb-16">
           <span class="text-sky-700 font-bold text-xs uppercase tracking-widest block mb-3">Marco Regulatorio Nacional</span>
           <h2 class="text-3xl md:text-4xl font-serif font-bold text-slate-950 mb-4">
-            Plena validez jurídica en todo el territorio argentino.
+            Identificación y trazabilidad del documento; los efectos jurídicos dependen de la norma y el destinatario aplicables.
           </h2>
           <p class="text-slate-600 text-base md:text-lg">
             La telemedicina y la documentación sanitaria digital en Argentina están respaldadas por un cuerpo legislativo sólido y consolidado.
@@ -422,7 +422,7 @@ const jsonLd = {
             </div>
             <h3 class="text-xl font-serif font-bold text-slate-950 mb-3">Ley de Recetas Electrónicas y Teleasistencia</h3>
             <p class="text-slate-600 text-sm leading-relaxed mb-4">
-              Reglamentada por el Decreto 98/2023, faculta formalmente a los profesionales matriculados a prescribir tratamientos y emitir certificaciones mediante plataformas digitales seguras.
+              La Ley 27.553 y su reglamentación regulan las recetas electrónicas y digitales. Los certificados médicos independientes deben evaluarse según su finalidad y las reglas específicas que les resulten aplicables.
             </p>
             <p class="text-xs text-slate-500 font-medium">Equiparación legal entre formato digital y papel físico.</p>
           </div>
