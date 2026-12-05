@@ -38,7 +38,7 @@ data class PatientCommunityState(
     val showComposer: Boolean = false,
     val selectedGroupId: String? = null,
     val composerGroupId: String? = null,
-    val isLoading: Boolean = true,
+    val isLoading: Boolean = false,
     val isSubmitting: Boolean = false,
     val error: String? = null,
 )
