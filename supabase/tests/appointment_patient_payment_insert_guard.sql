@@ -52,11 +52,35 @@ BEGIN
     UPDATE public.patients SET care_country = 'AR', active = true WHERE id = v_patient_id;
   END IF;
 
-  INSERT INTO public.doctors (id, user_id, license_number, license_type, specialty, care_country, consultation_fee, active)
-  VALUES
-    (v_paid_doc_id, v_paid_doc_user, 'MN-PAID-' || left(v_suffix, 8), 'MN', 'Clínica Médica', 'AR', 1500000, true),
-    (v_null_doc_id, v_null_doc_user, 'MN-NULL-' || left(v_suffix, 8), 'MN', 'Clínica Médica', 'AR', NULL, true),
-    (v_free_doc_id, v_free_doc_user, 'MN-FREE-' || left(v_suffix, 8), 'MN', 'Clínica Médica', 'AR', 0, true);
+  INSERT INTO public.doctors (id, user_id, license_number, license_type, specialty, consultation_fee, active)
+  VALUES (v_paid_doc_id, v_paid_doc_user, 'MN-PAID-' || left(v_suffix, 8), 'MN', 'Clínica Médica', 1500000, true)
+  ON CONFLICT (user_id) DO UPDATE
+    SET license_number = EXCLUDED.license_number,
+        license_type = EXCLUDED.license_type,
+        specialty = EXCLUDED.specialty,
+        consultation_fee = EXCLUDED.consultation_fee,
+        active = true
+  RETURNING id INTO v_paid_doc_id;
+
+  INSERT INTO public.doctors (id, user_id, license_number, license_type, specialty, consultation_fee, active)
+  VALUES (v_null_doc_id, v_null_doc_user, 'MN-NULL-' || left(v_suffix, 8), 'MN', 'Clínica Médica', NULL, true)
+  ON CONFLICT (user_id) DO UPDATE
+    SET license_number = EXCLUDED.license_number,
+        license_type = EXCLUDED.license_type,
+        specialty = EXCLUDED.specialty,
+        consultation_fee = NULL,
+        active = true
+  RETURNING id INTO v_null_doc_id;
+
+  INSERT INTO public.doctors (id, user_id, license_number, license_type, specialty, consultation_fee, active)
+  VALUES (v_free_doc_id, v_free_doc_user, 'MN-FREE-' || left(v_suffix, 8), 'MN', 'Clínica Médica', 0, true)
+  ON CONFLICT (user_id) DO UPDATE
+    SET license_number = EXCLUDED.license_number,
+        license_type = EXCLUDED.license_type,
+        specialty = EXCLUDED.specialty,
+        consultation_fee = 0,
+        active = true
+  RETURNING id INTO v_free_doc_id;
 
   INSERT INTO public.doctor_licenses (doctor_id, license_number, license_type, status)
   VALUES
@@ -106,6 +130,20 @@ BEGIN
   END;
   IF NOT v_rejected THEN
     RAISE EXCEPTION 'FAIL: patient bypassed payment_pending with status=scheduled for paid doctor';
+  END IF;
+
+  -- 1b. Patient MUST NOT omit status (relying on DEFAULT 'scheduled') for a paid doctor.
+  v_rejected := false;
+  BEGIN
+    INSERT INTO public.appointments (patient_id, doctor_id, start_time, end_time, type)
+    VALUES (v_patient_id, v_paid_doc_id, now() + interval '3 days 2 hours', now() + interval '3 days 2 hours 30 minutes', 'telemedicine');
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    IF SQLERRM = 'appointment_payment_required_for_paid_doctor' THEN
+      v_rejected := true;
+    END IF;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'FAIL: patient bypassed payment_pending by omitting status (DEFAULT scheduled)';
   END IF;
 
   -- 2. Patient MUST NOT insert 'confirmed' for a paid doctor.
