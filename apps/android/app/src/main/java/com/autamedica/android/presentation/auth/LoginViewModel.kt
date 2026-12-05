@@ -1,5 +1,6 @@
 package com.autamedica.android.presentation.auth
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.autamedica.android.R
@@ -78,7 +79,8 @@ class LoginViewModel @Inject constructor(
         _uiState.update { it.copy(password = password, error = null, errorResId = null) }
     }
 
-    private fun mapErrorMessage(error: Throwable): String {
+    @StringRes
+    private fun mapErrorResId(error: Throwable): Int {
         SecureLog.error("[Auth] Login error", error)
 
         if (error is io.github.jan.supabase.exceptions.RestException) {
@@ -86,34 +88,34 @@ class LoginViewModel @Inject constructor(
             val desc = error.description?.lowercase() ?: ""
             return when {
                 error.statusCode == 400 && ("invalid_grant" in errorBody || "invalid" in desc || "invalid_credentials" in errorBody) ->
-                    "Correo o contraseña incorrectos. Revisa tus datos e intenta nuevamente."
+                    R.string.login_error_invalid_credentials_detail
                 error.statusCode == 422 || "email_not_confirmed" in errorBody ->
-                    "Tu correo no ha sido confirmado. Revisa tu bandeja de entrada o spam."
+                    R.string.login_error_email_not_confirmed
                 error.statusCode == 429 || "too_many_requests" in errorBody ->
-                    "Demasiados intentos fallidos. Por seguridad, espera unos minutos antes de reintentar."
-                else -> error.description ?: "Error de autenticación con el servidor (${error.statusCode})."
+                    R.string.login_error_rate_limit
+                else -> R.string.login_error_server
             }
         }
 
-        val msg = error.message?.lowercase() ?: return "Error desconocido al iniciar sesión"
+        val msg = error.message?.lowercase() ?: return R.string.login_error_unknown
         return when {
             "invalid_credentials" in msg || "invalid login" in msg ->
-                "Correo o contraseña incorrectos"
+                R.string.login_error_invalid_credentials_detail
             "email not confirmed" in msg ->
-                "Confirma tu correo electrónico antes de ingresar"
+                R.string.login_error_email_not_confirmed
             "too many requests" in msg || "rate limit" in msg ->
-                "Demasiados intentos. Espera unos minutos e intenta de nuevo"
+                R.string.login_error_rate_limit
             "network" in msg || "timeout" in msg || "connect" in msg || "unable to resolve host" in msg ->
-                "Sin conexión a internet. Verifica tu red"
+                R.string.login_error_network
             "cannot find a matching credential" in msg || "no credentials available" in msg || "type_no_credential" in msg ->
-                "No se encontraron cuentas de Google configuradas en este dispositivo"
+                R.string.auth_google_no_account_hint
             "developer_error" in msg || "10:" in msg ->
-                "Error de configuración en Google Play Services (verificar cliente OAuth en Google Cloud)"
+                R.string.login_error_google_config
             "cancelled" in msg || "canceled" in msg ->
-                "Inicio de sesión cancelado"
+                R.string.auth_google_cancelled_hint
             "at least 6 characters" in msg ->
-                "La contraseña debe tener al menos 6 caracteres"
-            else -> "Error de acceso: ${error.message?.take(80) ?: "intenta nuevamente"}"
+                R.string.login_error_password_too_short
+            else -> R.string.login_error_generic
         }
     }
 
@@ -133,19 +135,19 @@ class LoginViewModel @Inject constructor(
         val password = state.password
 
         if (email.isBlank()) {
-            _uiState.update { it.copy(error = "Por favor ingresá tu correo electrónico") }
+            _uiState.update { it.copy(error = null, errorResId = R.string.login_error_empty_email) }
             return
         }
         if (!email.contains("@") || !email.contains(".")) {
-            _uiState.update { it.copy(error = "El formato de correo no es válido (ej: usuario@correo.com)") }
+            _uiState.update { it.copy(error = null, errorResId = R.string.login_error_invalid_email) }
             return
         }
         if (password.isBlank()) {
-            _uiState.update { it.copy(error = "Por favor ingresá tu contraseña") }
+            _uiState.update { it.copy(error = null, errorResId = R.string.login_error_empty_password) }
             return
         }
         if (password.length < 6) {
-            _uiState.update { it.copy(error = "La contraseña debe tener al menos 6 caracteres") }
+            _uiState.update { it.copy(error = null, errorResId = R.string.login_error_password_too_short) }
             return
         }
         if (state.isLoading || state.isGoogleLoading) return
@@ -166,7 +168,8 @@ class LoginViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                error = mapErrorMessage(error),
+                                error = null,
+                                errorResId = mapErrorResId(error),
                             )
                         }
                     },
@@ -176,7 +179,8 @@ class LoginViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        error = mapErrorMessage(e),
+                        error = null,
+                        errorResId = mapErrorResId(e),
                     )
                 }
             }
@@ -203,7 +207,8 @@ class LoginViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isGoogleLoading = false,
-                                error = mapErrorMessage(error),
+                                error = null,
+                                errorResId = mapErrorResId(error),
                             )
                         }
                     },
@@ -213,7 +218,8 @@ class LoginViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isGoogleLoading = false,
-                        error = mapErrorMessage(e),
+                        error = null,
+                        errorResId = mapErrorResId(e),
                     )
                 }
             }
@@ -244,8 +250,8 @@ class LoginViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isGoogleLoading = false,
-                        error = mapErrorMessage(error),
-                        errorResId = null,
+                        error = null,
+                        errorResId = mapErrorResId(error),
                     )
                 }
         }

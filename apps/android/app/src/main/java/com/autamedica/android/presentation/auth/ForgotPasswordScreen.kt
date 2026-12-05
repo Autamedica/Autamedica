@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -174,11 +175,12 @@ fun ForgotPasswordScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
 
+                    val displayedError = uiState.errorResId?.let { stringResource(it) } ?: uiState.error
                     AnimatedVisibility(
-                        visible = uiState.error != null,
+                        visible = displayedError != null,
                         enter = fadeIn() + slideInVertically(),
                     ) {
-                        uiState.error?.let { error ->
+                        displayedError?.let { error ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -188,7 +190,7 @@ fun ForgotPasswordScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.CheckCircle,
+                                    imageVector = Icons.Default.Warning,
                                     contentDescription = null,
                                     tint = AuDanger,
                                     modifier = Modifier.size(16.dp),
@@ -204,11 +206,12 @@ fun ForgotPasswordScreen(
                         }
                     }
 
+                    val displayedSuccess = uiState.successMessageResId?.let { stringResource(it) } ?: uiState.successMessage
                     AnimatedVisibility(
-                        visible = uiState.successMessage != null,
+                        visible = displayedSuccess != null,
                         enter = fadeIn() + slideInVertically(),
                     ) {
-                        uiState.successMessage?.let { success ->
+                        displayedSuccess?.let { success ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
