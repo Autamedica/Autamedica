@@ -510,7 +510,7 @@ class AppointmentsViewModel @Inject constructor(
                 bookingErrorMessage = if (isPortugueseBookingContext(it.careCountry)) {
                     "A reserva continua pendente. Não foi possível abrir o checkout."
                 } else {
-                    "La reserva sigue pendiente. No se pudo abrir Mercado Pago.",
+                    "La reserva sigue pendiente. No se pudo abrir Mercado Pago."
                 },
             )
         }
