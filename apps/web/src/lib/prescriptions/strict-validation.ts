@@ -77,5 +77,5 @@ export function buildStrictPrescriptionArtifactWarning(
   const category = getSubstanceCategory(medicationName);
   const days = getValidityPeriodDays(medicationName);
   
-  return `Medicación de control especial (${category}). Validez configurada: ${days} días. Verificá la condición de expendio, la habilitación del prescriptor y el circuito de registro y firma exigido por la jurisdicción.`;
+  return `Medicación controlada (${category}). Validez configurada: ${days} días. Verificá la condición de expendio, la habilitación del prescriptor y el circuito de registro y firma exigido por la jurisdicción.`;
 }
