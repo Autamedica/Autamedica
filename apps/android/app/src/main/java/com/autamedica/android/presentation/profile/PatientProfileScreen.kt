@@ -188,8 +188,9 @@ fun PatientProfileScreen(
                         snapshot = uiState.patientSnapshot,
                         isUploadingAvatar = uiState.isUploadingAvatar,
                         avatarError = uiState.avatarError,
+                        saveSuccess = uiState.saveSuccess,
                         onPickAvatar = launchAvatarPicker,
-                        onEditArgentineIdentity = viewModel::openDniEditor,
+                        onEditProfile = viewModel::openPatientProfileEditor,
                     )
 
                     // 1b. Argentina-only RENAPER identity consultation (Kotlin-native)
@@ -276,6 +277,27 @@ fun PatientProfileScreen(
         )
     }
 
+    // Diálogo de edición de datos personales del paciente
+    if (uiState.isPatientEditDialogOpen) {
+        PatientProfileEditorDialog(
+            firstName = uiState.firstName,
+            lastName = uiState.lastName,
+            phone = uiState.phone,
+            birthDate = uiState.birthDateInput,
+            selectedGender = uiState.patientGenderInput,
+            isGenderLocked = RenaperLookupPolicy.isIdentityLocked(uiState.patientSnapshot),
+            isSaving = uiState.isSaving,
+            errorMessage = uiState.error,
+            onFirstNameChange = viewModel::onFirstNameChange,
+            onLastNameChange = viewModel::onLastNameChange,
+            onPhoneChange = viewModel::onPhoneChange,
+            onBirthDateChange = viewModel::onBirthDateChange,
+            onGenderChange = viewModel::onPatientGenderChange,
+            onDismiss = viewModel::dismissPatientProfileEditor,
+            onSave = viewModel::savePatientProfile,
+        )
+    }
+
     // Diálogo de recarga de billetera
     if (uiState.isTopupDialogOpen) {
         WalletTopupDialog(
@@ -334,8 +356,9 @@ private fun PatientInfoCard(
     snapshot: PatientProfileSnapshot?,
     isUploadingAvatar: Boolean,
     avatarError: String?,
+    saveSuccess: Boolean,
     onPickAvatar: () -> Unit,
-    onEditArgentineIdentity: () -> Unit,
+    onEditProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val defaultPatientName = stringResource(R.string.role_label_patient)
@@ -386,6 +409,28 @@ private fun PatientInfoCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
+
+                TextButton(onClick = onEditProfile) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.patient_profile_edit_button),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+
+            if (saveSuccess) {
+                Text(
+                    text = stringResource(R.string.profile_save_success),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF15803D),
+                    fontWeight = FontWeight.Medium,
+                )
             }
 
             if (!avatarError.isNullOrBlank()) {
@@ -425,18 +470,10 @@ private fun PatientInfoCard(
                     label = stringResource(R.string.patient_profile_label_birth_date),
                     value = snapshot?.birthDate?.takeIf { it.isNotBlank() } ?: notRegisteredFem,
                 )
-                val genderDisplay = when (snapshot?.gender?.trim()?.lowercase()) {
-                    "male", "masculino", "m" -> stringResource(R.string.patient_profile_gender_male)
-                    "female", "femenino", "feminino", "f" -> stringResource(R.string.patient_profile_gender_female)
-                    "other", "otro", "outro", "non_binary" -> stringResource(R.string.patient_profile_gender_other)
-                    "prefer_not_to_say" -> stringResource(R.string.patient_profile_gender_prefer_not_to_say)
-                    null, "" -> notRegistered
-                    else -> snapshot.gender
-                }
                 ProfileInfoRow(
                     icon = Icons.Outlined.Wc,
                     label = stringResource(R.string.patient_profile_label_gender),
-                    value = genderDisplay,
+                    value = profileGenderLabel(snapshot?.gender, notRegistered),
                 )
                 if (snapshot?.careCountry == "AR") {
                     val maskedDni = RenaperLookupPolicy.maskedDni(snapshot)
@@ -452,30 +489,160 @@ private fun PatientInfoCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = AuTextSecondary,
                         )
-                    } else {
-                        OutlinedButton(
-                            onClick = onEditArgentineIdentity,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(
-                                    if (maskedDni == null) R.string.renaper_register_dni_action
-                                    else R.string.renaper_edit_dni_action,
-                                ),
-                            )
-                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun PatientProfileEditorDialog(
+    firstName: String,
+    lastName: String,
+    phone: String,
+    birthDate: String,
+    selectedGender: String?,
+    isGenderLocked: Boolean,
+    isSaving: Boolean,
+    errorMessage: String?,
+    onFirstNameChange: (String) -> Unit,
+    onLastNameChange: (String) -> Unit,
+    onPhoneChange: (String) -> Unit,
+    onBirthDateChange: (String) -> Unit,
+    onGenderChange: (String?) -> Unit,
+    onDismiss: () -> Unit,
+    onSave: () -> Unit,
+) {
+    val genderOptions = listOf(
+        "female" to R.string.patient_profile_gender_female,
+        "male" to R.string.patient_profile_gender_male,
+        "other" to R.string.patient_profile_gender_other,
+        "prefer_not_to_say" to R.string.patient_profile_gender_prefer_not_to_say,
+    )
+
+    AlertDialog(
+        onDismissRequest = { if (!isSaving) onDismiss() },
+        title = {
+            Text(
+                text = stringResource(R.string.patient_profile_edit_title),
+                fontWeight = FontWeight.Bold,
+                color = AuTextPrimary,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedTextField(
+                    value = firstName,
+                    onValueChange = onFirstNameChange,
+                    label = { Text(stringResource(R.string.patient_profile_label_first_name)) },
+                    singleLine = true,
+                    enabled = !isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = lastName,
+                    onValueChange = onLastNameChange,
+                    label = { Text(stringResource(R.string.patient_profile_label_last_name)) },
+                    singleLine = true,
+                    enabled = !isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = onPhoneChange,
+                    label = { Text(stringResource(R.string.patient_profile_label_phone)) },
+                    singleLine = true,
+                    enabled = !isSaving,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = birthDate,
+                    onValueChange = onBirthDateChange,
+                    label = { Text(stringResource(R.string.patient_profile_label_birth_date)) },
+                    placeholder = { Text(stringResource(R.string.patient_profile_birth_date_placeholder)) },
+                    singleLine = true,
+                    enabled = !isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = stringResource(R.string.patient_profile_label_gender),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AuTextPrimary,
+                )
+                if (isGenderLocked) {
+                    Text(
+                        text = stringResource(R.string.renaper_identity_locked_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AuTextSecondary,
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        genderOptions.forEach { (key, labelRes) ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = !isSaving) { onGenderChange(key) }
+                                    .padding(vertical = 2.dp),
+                            ) {
+                                RadioButton(
+                                    selected = selectedGender == key,
+                                    onClick = { if (!isSaving) onGenderChange(key) },
+                                    enabled = !isSaving,
+                                )
+                                Text(
+                                    text = stringResource(labelRes),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = AuTextPrimary,
+                                )
+                            }
+                        }
+                    }
+                }
+                if (!errorMessage.isNullOrBlank()) {
+                    Text(
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFDC2626),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onSave,
+                enabled = !isSaving,
+                colors = ButtonDefaults.buttonColors(containerColor = PortalPatients),
+            ) {
+                if (isSaving) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(16.dp),
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.profile_save_button),
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isSaving) {
+                Text(stringResource(R.string.common_cancel), color = AuTextSecondary)
+            }
+        },
+        shape = RoundedCornerShape(20.dp),
+        containerColor = Color.White,
+    )
 }
 
 @Composable

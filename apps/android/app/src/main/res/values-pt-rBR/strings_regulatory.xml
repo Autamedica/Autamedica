@@ -98,4 +98,8 @@
     <string name="reg_patient_empty_query_body_br">Sem resultados autorizados para «%1$s». Verifique os dados ou vincule pelo CPF.</string>
     <string name="reg_patient_sheet_scale_hint_ar">Exibindo primeiros resultados · Digite nome ou DNI para filtrar na hora</string>
     <string name="reg_patient_sheet_scale_hint_br">Exibindo primeiros resultados · Digite nome ou CPF para filtrar na hora</string>
+    <string name="reg_eligibility_cfm_pending">Validação CRM/UF no CFM pendente</string>
+    <string name="reg_eligibility_unsupported_jurisdiction">Jurisdição profissional não habilitada para emissão</string>
+    <string name="reg_eligibility_license_missing">Registro profissional não cadastrado no perfil</string>
+    <string name="reg_eligibility_sisa_pending">Validação profissional SISA / REFEPS pendente (Decreto 63/2024)</string>
 </resources>

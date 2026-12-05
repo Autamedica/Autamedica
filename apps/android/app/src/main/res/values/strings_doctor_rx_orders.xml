@@ -85,7 +85,7 @@
     <string name="doctor_create_rx_patient_dni_prefix">DNI: %1$s</string>
 
     <!-- Medication Items Section -->
-    <string name="doctor_create_rx_items_section_title">Fármacos a Prescribir (Máximo 3 por receta)</string>
+    <string name="doctor_create_rx_items_section_title">Fármaco a Prescribir (1 por receta)</string>
     <string name="doctor_create_rx_add_medication">Agregar otro medicamento (%1$d/3)</string>
     <string name="doctor_create_rx_medication_item_title">Medicamento #%1$d</string>
     <string name="doctor_create_rx_delete_item_desc">Eliminar</string>
@@ -296,4 +296,8 @@
     <string name="doctor_create_rx_safety_hepatic_label">Insuf. Hepática</string>
     <string name="doctor_create_rx_safety_override_label">Justificación clínica obligatoria *</string>
     <string name="doctor_create_rx_safety_override_placeholder">Documentá por qué indicás este esquema o elegí una alternativa justificada...</string>
+    <string name="doctor_create_rx_no_med_selected">Sin medicamento seleccionado</string>
+    <string name="doctor_create_rx_vademecum_validated">Validado en Vademécum clínico</string>
+    <string name="doctor_create_rx_vademecum_hint">Buscá y validá el medicamento en el panel Vademécum clínico arriba.</string>
+    <string name="doctor_create_rx_med_change">Cambiar</string>
 </resources>

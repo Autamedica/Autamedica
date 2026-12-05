@@ -12,6 +12,9 @@ import com.autamedica.android.domain.model.DoctorStats
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.domain.model.PatientDetail
 import com.autamedica.android.domain.model.PatientSummary
+import com.autamedica.android.domain.model.PharmacyClaimResult
+import com.autamedica.android.domain.model.PharmacyConsultationRequest
+import com.autamedica.android.domain.model.RequestStatusResponse
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.AppointmentRepository
@@ -25,7 +28,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -130,9 +133,7 @@ class DoctorAgendaViewModelTest {
         every { getString("cached_record_id") } returns "doc-profile-1"
     }
 
-    private val pharmacyOnDemandRepository: PharmacyOnDemandRepository = mockk(relaxed = true) {
-        every { observeOnDutyState() } returns flowOf(DoctorOnDutyPharmacyState())
-    }
+    private val pharmacyOnDemandRepository = FakePharmacyOnDemandRepository()
 
     @Before
     fun setUp() {
@@ -253,11 +254,9 @@ class DoctorAgendaViewModelTest {
 
     @Test
     fun `observes pharmacy on duty state correctly`() = runTest {
-        val onDutyRepo: PharmacyOnDemandRepository = mockk(relaxed = true) {
-            every { observeOnDutyState() } returns flowOf(
-                DoctorOnDutyPharmacyState(isOnDuty = true, waitingQueueCount = 3)
-            )
-        }
+        val onDutyRepo = FakePharmacyOnDemandRepository(
+            initialState = DoctorOnDutyPharmacyState(isOnDuty = true, guardApproved = true, waitingQueueCount = 3),
+        )
         val viewModel = DoctorAgendaViewModel(
             appointmentRepository = appointmentRepository,
             doctorRepository = doctorRepository,
@@ -268,6 +267,89 @@ class DoctorAgendaViewModelTest {
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.pharmacyOnDutyState.isOnDuty).isTrue()
+        assertThat(viewModel.uiState.value.pharmacyOnDutyState.guardApproved).isTrue()
         assertThat(viewModel.uiState.value.pharmacyOnDutyState.waitingQueueCount).isEqualTo(3)
     }
+
+    @Test
+    fun `togglePharmacyOnDuty ignores activation when doctor is not guard approved`() = runTest {
+        val pendingRepo = FakePharmacyOnDemandRepository(
+            initialState = DoctorOnDutyPharmacyState(isOnDuty = false, guardApproved = false),
+        )
+        val viewModel = DoctorAgendaViewModel(
+            appointmentRepository = appointmentRepository,
+            doctorRepository = doctorRepository,
+            authRepository = authRepository,
+            securePreferences = securePreferences,
+            pharmacyOnDemandRepository = pendingRepo,
+        )
+        advanceUntilIdle()
+
+        viewModel.togglePharmacyOnDuty(true)
+        advanceUntilIdle()
+
+        assertThat(pendingRepo.toggleCalls).isEmpty()
+    }
+
+    @Test
+    fun `togglePharmacyOnDuty propagates repository error for approved doctor`() = runTest {
+        val approvedRepo = FakePharmacyOnDemandRepository(
+            initialState = DoctorOnDutyPharmacyState(isOnDuty = false, guardApproved = true),
+            toggleResult = Result.failure(
+                IllegalStateException("El servidor no confirmó el estado de la guardia."),
+            ),
+        )
+        val viewModel = DoctorAgendaViewModel(
+            appointmentRepository = appointmentRepository,
+            doctorRepository = doctorRepository,
+            authRepository = authRepository,
+            securePreferences = securePreferences,
+            pharmacyOnDemandRepository = approvedRepo,
+        )
+        advanceUntilIdle()
+
+        viewModel.togglePharmacyOnDuty(true)
+        advanceUntilIdle()
+
+        assertThat(approvedRepo.toggleCalls).containsExactly(true)
+        assertThat(viewModel.uiState.value.error).contains("no confirmó")
+    }
+}
+
+private class FakePharmacyOnDemandRepository(
+    initialState: DoctorOnDutyPharmacyState = DoctorOnDutyPharmacyState(),
+    var toggleResult: Result<DoctorOnDutyPharmacyState> = Result.success(initialState),
+) : PharmacyOnDemandRepository {
+    private val stateFlow = MutableStateFlow(initialState)
+    val toggleCalls = mutableListOf<Boolean>()
+
+    override fun observeOnDutyState(): Flow<DoctorOnDutyPharmacyState> = stateFlow
+
+    override suspend fun getOnDutyStatus(): Result<DoctorOnDutyPharmacyState> =
+        Result.success(stateFlow.value)
+
+    override suspend fun toggleOnDuty(onDuty: Boolean): Result<DoctorOnDutyPharmacyState> {
+        toggleCalls += onDuty
+        return toggleResult.onSuccess { stateFlow.value = it }
+    }
+
+    override suspend fun getPendingQueue(): Result<List<PharmacyConsultationRequest>> =
+        Result.success(emptyList())
+
+    override suspend fun claimRequest(requestId: String): Result<PharmacyClaimResult> =
+        Result.failure(NotImplementedError())
+
+    override suspend fun createRequest(
+        pharmacyId: String?,
+        pharmacyName: String,
+        patientDni: String,
+        patientName: String,
+        patientPhone: String,
+        reason: String,
+    ): Result<PharmacyConsultationRequest> = Result.failure(NotImplementedError())
+
+    override suspend fun getRequestStatus(requestId: String): Result<RequestStatusResponse> =
+        Result.failure(NotImplementedError())
+
+    override suspend fun cancelRequest(requestId: String): Result<Unit> = Result.success(Unit)
 }

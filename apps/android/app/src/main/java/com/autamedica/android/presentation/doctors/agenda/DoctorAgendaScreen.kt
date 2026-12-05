@@ -303,16 +303,18 @@ fun DoctorAgendaScreen(
                                 }
                             }
 
-                            // 2.5 Guardia Farmacia On-Demand
-                            item {
-                                DoctorPharmacyOnDutyCard(
-                                    state = uiState.pharmacyOnDutyState,
-                                    onToggleDuty = viewModel::togglePharmacyOnDuty,
-                                    // Agenda is only a shortcut; the verified
-                                    // offer countdown/claim lives in DoctorOnDemand.
-                                    onClaimRequest = { _ -> onNavigateToDoctorOnDemand() },
-                                    claimingRequestId = uiState.claimingPharmacyRequestId,
-                                )
+                            // 2.5 Guardia Farmacia On-Demand (solo médicos con aprobación administrativa)
+                            if (uiState.pharmacyOnDutyState.guardApproved) {
+                                item {
+                                    DoctorPharmacyOnDutyCard(
+                                        state = uiState.pharmacyOnDutyState,
+                                        onToggleDuty = viewModel::togglePharmacyOnDuty,
+                                        // Agenda is only a shortcut; the verified
+                                        // offer countdown/claim lives in DoctorOnDemand.
+                                        onClaimRequest = { _ -> onNavigateToDoctorOnDemand() },
+                                        claimingRequestId = uiState.claimingPharmacyRequestId,
+                                    )
+                                }
                             }
 
                             // 3. Turno Actual Hero Card (si estamos viendo el día de hoy)

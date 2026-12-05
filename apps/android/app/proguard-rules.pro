@@ -69,6 +69,18 @@
 -keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,Signature,InnerClasses,EnclosingMethod
 -keepattributes SourceFile,LineNumberTable
 
+# ── Firebase & ML Kit ComponentDiscovery (R8 full mode) ──
+# ComponentDiscovery instantiates manifest-declared registrars reflectively via getDeclaredConstructor().
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    <init>();
+}
+-keep class com.google.firebase.**Registrar {
+    <init>();
+}
+-keep class com.google.mlkit.**Registrar {
+    <init>();
+}
+
 # ── Play Install Referrer AIDL ──
 -keep class com.android.installreferrer.** { *; }
 

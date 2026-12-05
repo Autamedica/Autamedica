@@ -708,10 +708,12 @@ private fun DoctorRegulatoryBanner(
                             license,
                         )
                     } else {
-                        eligibility.reason ?: stringResource(
-                            com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
-                                .certificateLicenseRequiredRes(jurisdiction)
-                        )
+                        eligibility.reasonResId?.let { stringResource(it) }
+                            ?: eligibility.reason
+                            ?: stringResource(
+                                com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                    .certificateLicenseRequiredRes(jurisdiction)
+                            )
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = AuTextSecondary

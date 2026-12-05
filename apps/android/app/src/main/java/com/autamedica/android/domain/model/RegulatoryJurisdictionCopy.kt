@@ -34,15 +34,26 @@ fun resolveClinicalJurisdictionState(
     }
 }
 
+private val PENDING_LICENSE_PLACEHOLDER_REGEX =
+    Regex("^(?:(?:MN|MP|CRM)\\s+)?PENDING(?:-|$)", RegexOption.IGNORE_CASE)
+
+fun isPendingPlaceholderLicense(license: String?): Boolean {
+    val clean = license?.trim().orEmpty()
+    return clean.isNotEmpty() && PENDING_LICENSE_PLACEHOLDER_REGEX.containsMatchIn(clean)
+}
+
 /**
  * Shared client-side pre-check aligned with backend-authoritative eligibility:
- * only blocks locally when the doctor has no professional license registered at all.
- * When a license exists (even if client-cached `isEligible == false`), authoritative
- * validation is deferred to the backend (`memed-mobile-preflight` for BR or issuance
- * endpoints for AR) so valid medical accounts are never blocked by stale client state.
+ * blocks locally when the doctor has no real professional license registered
+ * (blank or placeholder `PENDING-...`). When a real license exists (even if
+ * client-cached `isEligible == false`), authoritative validation is deferred
+ * to the backend (`memed-mobile-preflight` for BR or issuance endpoints for AR)
+ * so valid medical accounts are never blocked by stale client state.
  */
 fun requiresMissingLicenseClientBlock(eligibility: DoctorEligibility?): Boolean =
-    eligibility != null && !eligibility.isEligible && eligibility.doctorLicense.isNullOrBlank()
+    eligibility != null &&
+        !eligibility.isEligible &&
+        (eligibility.doctorLicense.isNullOrBlank() || isPendingPlaceholderLicense(eligibility.doctorLicense))
 
 /**
  * Resolves regulatory copy strictly from the doctor's or clinical document's

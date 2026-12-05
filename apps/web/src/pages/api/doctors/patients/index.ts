@@ -15,6 +15,7 @@ import { patientsRepo } from '@/lib/doctors/lib/repos/patients'
 import { logger } from '@autamedica/shared'
 import { withAuth, isAuthed, type AuthedRequest } from '@/lib/api-auth'
 import { forbidden, badRequest, internalError, jsonOk } from '@/lib/api-helpers'
+import { createAstroAdminClient } from '@/lib/supabase'
 
 type UserRole = 'doctor' | 'admin' | 'patient' | 'company'
 
@@ -31,6 +32,37 @@ async function resolveRole(
   return data?.role === 'doctor' || data?.role === 'admin' ? data.role : undefined
 }
 
+async function isApprovedDoctor(
+  userId: string,
+  runtimeEnv?: Record<string, unknown>,
+): Promise<boolean> {
+  try {
+    const admin = createAstroAdminClient(runtimeEnv)
+    const { data: doctor, error: doctorError } = await admin
+      .from('doctors')
+      .select('id, active')
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (doctorError || doctor?.active !== true) return false
+
+    const { data: approved, error: approvalError } = await admin.rpc(
+      'admin_is_dispatch_doctor_approved',
+      { p_doctor_id: doctor.id },
+    )
+
+    if (approvalError) {
+      logger.error('[api/doctors/patients] Doctor approval RPC failed', approvalError)
+      return false
+    }
+
+    return approved === true
+  } catch (error) {
+    logger.error('[api/doctors/patients] Doctor approval verification failed', error)
+    return false
+  }
+}
+
 export const GET: APIRoute = async ({ request, locals }) => {
   const auth = await withAuth(request, locals)
   if (!isAuthed(auth)) return auth
@@ -38,6 +70,16 @@ export const GET: APIRoute = async ({ request, locals }) => {
   const role = await resolveRole(auth.user, auth.supabase)
   if (role !== 'doctor' && role !== 'admin') {
     return forbidden('doctor_or_admin_only')
+  }
+
+  if (role === 'doctor') {
+    const approved = await isApprovedDoctor(
+      auth.user.id,
+      locals.runtime?.env as Record<string, unknown> | undefined,
+    )
+    if (!approved) {
+      return forbidden('doctor_verification_pending')
+    }
   }
 
   try {
@@ -105,6 +147,16 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
   const role = await resolveRole(auth.user, auth.supabase)
   if (role !== 'doctor' && role !== 'admin') {
     return forbidden('doctor_or_admin_only')
+  }
+
+  if (role === 'doctor') {
+    const approved = await isApprovedDoctor(
+      auth.user.id,
+      locals.runtime?.env as Record<string, unknown> | undefined,
+    )
+    if (!approved) {
+      return forbidden('doctor_verification_pending')
+    }
   }
 
   try {

@@ -41,10 +41,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.autamedica.android.R
 import com.autamedica.android.domain.model.PortalNotification
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuTextPrimary
@@ -105,7 +107,7 @@ fun NotificationsBottomSheet(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "Notificaciones",
+                                text = stringResource(R.string.notifications_sheet_title),
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = AuTextPrimary,
@@ -117,7 +119,11 @@ fun NotificationsBottomSheet(
                                     color = Color(0xFFEF4444).copy(alpha = 0.12f),
                                 ) {
                                     Text(
-                                        text = "$unreadCount ${if (unreadCount == 1) "nueva" else "nuevas"}",
+                                        text = if (unreadCount == 1) {
+                                            stringResource(R.string.notifications_sheet_unread_one, unreadCount)
+                                        } else {
+                                            stringResource(R.string.notifications_sheet_unread_many, unreadCount)
+                                        },
                                         color = Color(0xFFDC2626),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
@@ -127,7 +133,7 @@ fun NotificationsBottomSheet(
                             }
                         }
                         Text(
-                            text = "Turnos, recetas y avisos en tiempo real",
+                            text = stringResource(R.string.notifications_sheet_subtitle),
                             fontSize = 12.sp,
                             color = AuTextTertiary,
                         )
@@ -147,7 +153,7 @@ fun NotificationsBottomSheet(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Leer todas",
+                            text = stringResource(R.string.notifications_sheet_mark_all_read),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF0284C7),
@@ -182,14 +188,14 @@ fun NotificationsBottomSheet(
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Estás al día",
+                        text = stringResource(R.string.notifications_sheet_empty_title),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = AuTextPrimary,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "No tenés notificaciones pendientes.",
+                        text = stringResource(R.string.notifications_sheet_empty_subtitle),
                         fontSize = 13.sp,
                         color = AuTextSecondary,
                     )
@@ -361,17 +367,18 @@ private fun resolveCategoryStyle(category: String?): CategoryStyle {
     }
 }
 
+@Composable
 private fun formatRelativeTime(dateStr: String?): String {
     if (dateStr.isNullOrBlank()) return ""
-    return runCatching {
+    val duration = runCatching {
         val instant = Instant.parse(dateStr)
-        val duration = Duration.between(instant, Instant.now())
-        val mins = duration.toMinutes()
-        when {
-            mins < 1 -> "Ahora"
-            mins < 60 -> "Hace ${mins}m"
-            mins < 1440 -> "Hace ${duration.toHours()}h"
-            else -> "Hace ${duration.toDays()}d"
-        }
-    }.getOrElse { "" }
+        Duration.between(instant, Instant.now())
+    }.getOrNull() ?: return ""
+    val mins = duration.toMinutes()
+    return when {
+        mins < 1 -> stringResource(R.string.notifications_time_now)
+        mins < 60 -> stringResource(R.string.notifications_time_minutes_ago, mins)
+        mins < 1440 -> stringResource(R.string.notifications_time_hours_ago, duration.toHours())
+        else -> stringResource(R.string.notifications_time_days_ago, duration.toDays())
+    }
 }

@@ -281,4 +281,26 @@
     <string name="patient_home_immediate_hint">Sem agendamento · Médico disponível</string>
     <string name="patient_home_scheduled_cta">Consulta programada · Reservar horário</string>
     <string name="jordan_payment_start_message">Confirme o pagamento para iniciar sua videoconsulta agora.</string>
+
+    <!-- Login & Auth Error Localization -->
+    <string name="login_error_invalid_credentials_detail">E-mail ou senha incorretos. Verifique seus dados e tente novamente.</string>
+    <string name="login_error_email_not_confirmed">Seu e-mail ainda não foi confirmado. Verifique sua caixa de entrada ou spam.</string>
+    <string name="login_error_rate_limit">Muitas tentativas sem sucesso. Por segurança, aguarde alguns minutos antes de tentar novamente.</string>
+    <string name="login_error_server">Erro de autenticação com o servidor. Tente novamente.</string>
+    <string name="login_error_unknown">Erro desconhecido ao iniciar sessão.</string>
+    <string name="login_error_google_config">Erro de configuração no Google Play Services.</string>
+    <string name="login_error_generic">Não foi possível iniciar a sessão. Tente novamente.</string>
+
+    <!-- Notifications Bottom Sheet -->
+    <string name="notifications_sheet_title">Notificações</string>
+    <string name="notifications_sheet_subtitle">Consultas, receitas e avisos em tempo real</string>
+    <string name="notifications_sheet_unread_one">%1$d nova</string>
+    <string name="notifications_sheet_unread_many">%1$d novas</string>
+    <string name="notifications_sheet_mark_all_read">Ler todas</string>
+    <string name="notifications_sheet_empty_title">Tudo em dia</string>
+    <string name="notifications_sheet_empty_subtitle">Você não tem notificações pendentes.</string>
+    <string name="notifications_time_now">Agora</string>
+    <string name="notifications_time_minutes_ago">Há %1$dm</string>
+    <string name="notifications_time_hours_ago">Há %1$dh</string>
+    <string name="notifications_time_days_ago">Há %1$dd</string>
 </resources>

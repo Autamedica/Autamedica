@@ -53,11 +53,32 @@ private class FakeRenaperProfileRepository(
     var lastUpdatedDni: String? = null
     var lastUpdatedGender: String? = null
     var updateIdentityCalls: Int = 0
+    var updateProfileCalls: Int = 0
+    var updateDemographicsCalls: Int = 0
+    var lastDemographicsBirthDate: String? = null
+    var lastDemographicsGender: String? = null
 
     override suspend fun getProfile(): Result<User> = Result.success(user)
     override suspend fun getPatientProfileSnapshot(): Result<PatientProfileSnapshot?> = Result.success(snapshot)
-    override suspend fun updateProfile(firstName: String, lastName: String, phone: String?): Result<User> =
-        Result.success(user.copy(firstName = firstName, lastName = lastName, phone = phone))
+    override suspend fun updateProfile(firstName: String, lastName: String, phone: String?): Result<User> {
+        updateProfileCalls++
+        user = user.copy(firstName = firstName, lastName = lastName, phone = phone)
+        return Result.success(user)
+    }
+    override suspend fun updatePatientDemographics(
+        birthDate: String?,
+        gender: String?,
+    ): Result<PatientProfileSnapshot> {
+        updateDemographicsCalls++
+        lastDemographicsBirthDate = birthDate
+        lastDemographicsGender = gender
+        val updated = (snapshot ?: PatientProfileSnapshot()).copy(
+            birthDate = birthDate,
+            gender = gender ?: snapshot?.gender,
+        )
+        snapshot = updated
+        return Result.success(updated)
+    }
     override suspend fun persistLgpdConsent(userId: String, acceptedAt: String, version: String): Result<Unit> =
         Result.success(Unit)
 
@@ -261,5 +282,88 @@ class ProfileViewModelRenaperTest {
         assertThat(vm.uiState.value.renaperErrorStatus).isNull()
         assertThat(vm.uiState.value.renaperResult).isEqualTo(expectedIdentity)
         assertThat(vm.uiState.value.patientSnapshot?.identityStatus).isEqualTo("verified_renaper")
+    }
+
+    @Test
+    fun `savePatientProfile updates user fields and patient demographics`() = runTest {
+        val (vm, repo) = buildViewModel(
+            PatientProfileSnapshot(careCountry = "BR", birthDate = "1990-01-10", gender = "female"),
+        )
+        advanceUntilIdle()
+
+        vm.openPatientProfileEditor()
+        assertThat(vm.uiState.value.isPatientEditDialogOpen).isTrue()
+
+        vm.onFirstNameChange("Ana Clara")
+        vm.onLastNameChange("Souza")
+        vm.onPhoneChange("+5555999990000")
+        vm.onBirthDateChange("1991-05-20")
+        vm.onPatientGenderChange("other")
+        vm.savePatientProfile()
+        advanceUntilIdle()
+
+        assertThat(repo.updateProfileCalls).isEqualTo(1)
+        assertThat(repo.updateDemographicsCalls).isEqualTo(1)
+        assertThat(repo.lastDemographicsBirthDate).isEqualTo("1991-05-20")
+        assertThat(repo.lastDemographicsGender).isEqualTo("other")
+        val state = vm.uiState.value
+        assertThat(state.isPatientEditDialogOpen).isFalse()
+        assertThat(state.saveSuccess).isTrue()
+        assertThat(state.user?.firstName).isEqualTo("Ana Clara")
+        assertThat(state.user?.phone).isEqualTo("+5555999990000")
+        assertThat(state.patientSnapshot?.birthDate).isEqualTo("1991-05-20")
+        assertThat(state.patientSnapshot?.gender).isEqualTo("other")
+    }
+
+    @Test
+    fun `savePatientProfile rejects invalid birthDate format without calling repositories`() = runTest {
+        val (vm, repo) = buildViewModel(
+            PatientProfileSnapshot(careCountry = "AR", birthDate = null, gender = "female"),
+        )
+        advanceUntilIdle()
+
+        vm.openPatientProfileEditor()
+        vm.onBirthDateChange("20/05/1991")
+        vm.savePatientProfile()
+        advanceUntilIdle()
+
+        assertThat(repo.updateProfileCalls).isEqualTo(0)
+        assertThat(repo.updateDemographicsCalls).isEqualTo(0)
+        assertThat(vm.uiState.value.error).contains("AAAA-MM-DD")
+        assertThat(vm.uiState.value.isPatientEditDialogOpen).isTrue()
+    }
+
+    @Test
+    fun `savePatientProfile preserves verified RENAPER gender when identity is locked`() = runTest {
+        val (vm, repo) = buildViewModel(
+            PatientProfileSnapshot(
+                careCountry = "AR",
+                dni = "35123456",
+                birthDate = "1990-01-10",
+                gender = "female",
+                identityStatus = "verified_renaper",
+            ),
+        )
+        advanceUntilIdle()
+
+        vm.openPatientProfileEditor()
+        vm.onBirthDateChange("1990-02-15")
+        vm.onPatientGenderChange("male")
+        vm.savePatientProfile()
+        advanceUntilIdle()
+
+        assertThat(repo.updateDemographicsCalls).isEqualTo(1)
+        assertThat(repo.lastDemographicsBirthDate).isEqualTo("1990-02-15")
+        assertThat(repo.lastDemographicsGender).isEqualTo("female")
+    }
+
+    @Test
+    fun `normalizeProfileGenderKey unifies Spanish, Portuguese and canonical keys`() {
+        assertThat(normalizeProfileGenderKey("Masculino")).isEqualTo("male")
+        assertThat(normalizeProfileGenderKey("Feminino")).isEqualTo("female")
+        assertThat(normalizeProfileGenderKey("Femenino")).isEqualTo("female")
+        assertThat(normalizeProfileGenderKey("outro")).isEqualTo("other")
+        assertThat(normalizeProfileGenderKey("prefer_not_to_say")).isEqualTo("prefer_not_to_say")
+        assertThat(normalizeProfileGenderKey("   ")).isNull()
     }
 }

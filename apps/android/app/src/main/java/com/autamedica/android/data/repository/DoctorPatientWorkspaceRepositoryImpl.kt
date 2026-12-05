@@ -253,17 +253,33 @@ class DoctorPatientWorkspaceRepositoryImpl @Inject constructor(
     override suspend fun registerExternalPatient(
         request: RegisterExternalPatientRequest,
     ): Result<ExternalPatientRecord> = withContext(Dispatchers.IO) {
+        val cleanDoc = request.documentNumber.filter(Char::isDigit)
         runCatching {
             val payload = buildJsonObject {
                 put("fullName", request.fullName.trim())
-                put("documentNumber", request.documentNumber.filter(Char::isDigit))
+                put("documentNumber", cleanDoc)
                 put("gender", request.gender)
                 if (!request.birthDate.isNullOrBlank()) put("birthDate", request.birthDate.trim())
                 if (!request.contact.isNullOrBlank()) put("contact", request.contact.trim())
                 put("consentAccepted", true)
                 put("careCountryConfirmed", true)
             }.toString()
-            val root = executeJson("POST", "/api/doctors/patients/eventual", payload)
+            val root = try {
+                executeJson("POST", "/api/doctors/patients/eventual", payload)
+            } catch (e: IllegalStateException) {
+                val rawCode = e.message.orEmpty()
+                if (rawCode.contains("doctor_verification_pending", ignoreCase = true) ||
+                    rawCode.contains("eventual_patient_", ignoreCase = true) ||
+                    rawCode.contains("doctor_profile_required", ignoreCase = true)
+                ) {
+                    val syntheticBody = buildJsonObject { put("error", rawCode) }.toString()
+                    throw parseEventualPatientApiError(
+                        rawBody = syntheticBody,
+                        isBrazilDocument = cleanDoc.length == 11,
+                    )
+                }
+                throw e
+            }
             val data = root["data"]?.jsonObject ?: throw IllegalStateException("Resposta inválida")
             parseExternalPatient(data) ?: throw IllegalStateException("Paciente inválido")
         }

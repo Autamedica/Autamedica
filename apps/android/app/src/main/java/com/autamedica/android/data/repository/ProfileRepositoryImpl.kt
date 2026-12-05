@@ -196,6 +196,65 @@ class ProfileRepositoryImpl @Inject constructor(
         SecureLog.error("[Profile] Failed updating profile", it)
     }
 
+    override suspend fun updatePatientDemographics(
+        birthDate: String?,
+        gender: String?,
+    ): Result<PatientProfileSnapshot> = runCatching {
+        val userId = authenticatedPatientUserId()
+        val normalizedBirthDate = birthDate?.trim()?.takeIf { it.isNotBlank() }
+        if (normalizedBirthDate != null) {
+            val parsed = runCatching { java.time.LocalDate.parse(normalizedBirthDate) }.getOrNull()
+                ?: throw IllegalArgumentException("invalid_birth_date")
+            require(!parsed.isAfter(java.time.LocalDate.now()) && parsed.year >= 1900) {
+                "invalid_birth_date"
+            }
+        }
+        val normalizedGender = gender?.trim()?.lowercase()?.takeIf { it.isNotBlank() }
+        if (normalizedGender != null) {
+            require(normalizedGender in setOf("female", "male", "other", "prefer_not_to_say")) {
+                "invalid_patient_gender"
+            }
+        }
+
+        val current = supabaseClient.postgrest
+            .from("patients")
+            .select(Columns.list("id", "care_country", "identity_status")) {
+                filter {
+                    eq("user_id", userId)
+                    eq("active", true)
+                }
+            }
+            .decodeList<PatientIdentityGuardDto>()
+            .firstOrNull()
+            ?: throw IllegalStateException("patient_profile_not_found")
+        val patientId = current.id ?: throw IllegalStateException("patient_profile_not_found")
+        val isIdentityLocked = current.identityStatus == "verified_renaper"
+
+        val updated = supabaseClient.postgrest
+            .from("patients")
+            .update({
+                set("birth_date", normalizedBirthDate)
+                if (!isIdentityLocked) {
+                    set("gender", normalizedGender)
+                }
+            }) {
+                filter {
+                    eq("id", patientId)
+                    eq("user_id", userId)
+                    eq("active", true)
+                }
+                select(Columns.ALL)
+            }
+            .decodeList<PatientProfileDto>()
+            .firstOrNull()
+            ?: throw IllegalStateException("patient_demographics_update_confirmation_failed")
+
+        updated.toDomain()
+    }.onFailure {
+        if (it is CancellationException) throw it
+        SecureLog.error("[Profile] Failed updating patient demographics", it)
+    }
+
     override suspend fun updatePatientArgentineIdentity(
         dni: String,
         gender: String?,

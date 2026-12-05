@@ -10,7 +10,7 @@ import {
   searchDoctorSelectorPatients,
   type SelectorPatientItemDto,
 } from './patient-selector-search'
-import { GET } from '@/pages/api/doctors/patients/index'
+import { GET, PATCH } from '@/pages/api/doctors/patients/index'
 
 vi.mock('@/lib/supabase', () => ({
   createAstroAdminClient: vi.fn(),
@@ -291,6 +291,20 @@ describe('patient-selector-search — normalization, cursor pagination, security
     } as never)
     expect(adminResp.status).toBe(403)
 
+    vi.mocked(createAstroAdminClient).mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: { id: 'doctor-row-1', active: true },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+      rpc: vi.fn().mockResolvedValue({ data: true, error: null }),
+    } as never)
+
     vi.mocked(withAuth).mockResolvedValueOnce({
       user: { id: 'doc-1', app_metadata: { role: 'doctor' } },
       supabase: {
@@ -309,11 +323,70 @@ describe('patient-selector-search — normalization, cursor pagination, security
     } as never)
 
     const doctorResp = await GET({
-      request: new Request('https://www.autamedica.com/api/doctors/patients?mode=selector&limit=20&q=033.823'),
+      request: new Request('https://portal.localhost/api/doctors/patients?mode=selector&limit=20&q=033.823'),
       locals: {},
     } as never)
     expect(doctorResp.status).toBe(200)
     expect(doctorResp.headers.get('Cache-Control')).toBe('no-store, private')
+  })
+
+  it('rejects pending or inactive doctors on /api/doctors/patients (GET and PATCH) with 403 doctor_verification_pending', async () => {
+    const mockDoctorApproval = (
+      row: { id: string; active: boolean } | null,
+      approved = false,
+    ) => {
+      vi.mocked(createAstroAdminClient).mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockResolvedValue({ data: row, error: null }),
+            }),
+          }),
+        }),
+        rpc: vi.fn().mockResolvedValue({ data: approved, error: null }),
+      } as never)
+    }
+
+    // 1. Pending doctor on GET list (active=true, RPC returns false)
+    mockDoctorApproval({ id: 'doc-pending-1', active: true }, false)
+    vi.mocked(withAuth).mockResolvedValueOnce({
+      user: { id: 'pending-user-1', app_metadata: { role: 'doctor' } },
+      supabase: {},
+    } as never)
+    const pendingListResp = await GET({
+      request: new Request('https://portal.localhost/api/doctors/patients'),
+      locals: {},
+    } as never)
+    expect(pendingListResp.status).toBe(403)
+    expect(await pendingListResp.json()).toEqual({ code: 'doctor_verification_pending' })
+
+    // 2. Pending doctor on GET selector (active=true, RPC returns false)
+    mockDoctorApproval({ id: 'doc-pending-1', active: true }, false)
+    vi.mocked(withAuth).mockResolvedValueOnce({
+      user: { id: 'pending-user-1', app_metadata: { role: 'doctor' } },
+      supabase: {},
+    } as never)
+    const pendingSelectorResp = await GET({
+      request: new Request('https://portal.localhost/api/doctors/patients?mode=selector'),
+      locals: {},
+    } as never)
+    expect(pendingSelectorResp.status).toBe(403)
+
+    // 3. Inactive doctor on PATCH (active=false)
+    mockDoctorApproval({ id: 'doc-inactive-1', active: false }, true)
+    vi.mocked(withAuth).mockResolvedValueOnce({
+      user: { id: 'inactive-user-1', app_metadata: { role: 'doctor' } },
+      supabase: {},
+    } as never)
+    const inactivePatchResp = await PATCH({
+      request: new Request('https://portal.localhost/api/doctors/patients?id=pat-1', {
+        method: 'PATCH',
+        body: JSON.stringify({ notes: 'test' }),
+      }),
+      locals: {},
+    } as never)
+    expect(inactivePatchResp.status).toBe(403)
+    expect(await inactivePatchResp.json()).toEqual({ code: 'doctor_verification_pending' })
   })
 
   it('scales keyset cursor pagination and normalized search over a simulated 1,000,000-patient dataset', () => {

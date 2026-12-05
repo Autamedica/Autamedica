@@ -32,6 +32,7 @@ import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.repository.PrescriptionRepository
 import com.autamedica.android.logging.SecureLog
 import com.autamedica.android.BuildConfig
+import com.autamedica.android.R
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -1004,6 +1005,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 validationStatus = if (verified) "valid" else "pending_review",
                 reason = if (verified) null else "Validação CRM/UF no CFM pendente",
                 countryCode = "BR",
+                reasonResId = if (verified) null else R.string.reg_eligibility_cfm_pending,
             )
         }
 
@@ -1014,6 +1016,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 validationStatus = "unsupported_jurisdiction",
                 reason = "Jurisdição profissional não habilitada para atestados",
                 countryCode = countryCode,
+                reasonResId = R.string.reg_eligibility_unsupported_jurisdiction,
             )
         }
 
@@ -1037,6 +1040,11 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 else -> null
             },
             countryCode = "AR",
+            reasonResId = when {
+                !hasLicense -> R.string.reg_eligibility_license_missing
+                !isStatusValid -> R.string.reg_eligibility_sisa_pending
+                else -> null
+            },
         )
     }.onFailure {
         SecureLog.error("[Prescriptions] Failed checking doctor eligibility", it)
@@ -1817,6 +1825,15 @@ internal fun parseEventualPatientApiError(
                 "Informe um número de WhatsApp ou e-mail válido"
             } else {
                 "Ingrese un número de WhatsApp (ej: +54911...) o correo válido"
+            },
+        )
+    }
+    if (combined.contains("doctor_verification_pending")) {
+        return IllegalStateException(
+            if (isBrazilDocument) {
+                "Seu registro profissional ainda está em validação. Aguarde a aprovação para vincular pacientes avulsos."
+            } else {
+                "Tu matrícula profesional está pendiente de validación. Aguardá la aprobación para vincular pacientes eventuales."
             },
         )
     }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Doctor Professional Identity, Visual Signature & Stamp -->
-    <string name="doctor_identity_screen_title">Identidad profesional, firma y sello</string>
+    <string name="doctor_identity_screen_title">Identidad y firma</string>
     <string name="doctor_identity_profile_cta">Gestionar perfil profesional, firma y sello</string>
     <string name="doctor_identity_status_configured">Configurada</string>
     <string name="doctor_identity_status_configured_masc">Configurado</string>
@@ -15,7 +15,7 @@
     <string name="doctor_visual_signature_tab_upload">Subir imagen</string>
     <string name="doctor_visual_signature_canvas_hint">Dibujá tu firma aquí</string>
     <string name="doctor_visual_signature_clear">Borrar trazo</string>
-    <string name="doctor_visual_signature_save_drawn">Guardar firma dibujada</string>
+    <string name="doctor_visual_signature_save_drawn">Guardar firma</string>
     <string name="doctor_visual_signature_pick_image">Seleccionar imagen de firma</string>
     <string name="doctor_visual_signature_preview_cd">Vista previa de la firma profesional</string>
     <string name="doctor_visual_signature_saved">Firma visual guardada correctamente.</string>

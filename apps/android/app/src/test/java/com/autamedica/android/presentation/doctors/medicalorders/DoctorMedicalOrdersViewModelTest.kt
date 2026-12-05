@@ -178,6 +178,31 @@ class DoctorMedicalOrdersViewModelTest {
         assertThat(state.errorMessage).contains("vínculo clínico activo")
         assertThat(state.errorMessageArgs).containsExactly("El profesional no tiene vínculo clínico activo con este paciente.")
     }
+
+    @Test
+    fun `createOrder blocks pending doctor with placeholder license before calling repository`() = runTest {
+        fakePrescriptionRepo.eligibility = DoctorEligibility(
+            isEligible = false,
+            doctorLicense = "MN PENDING-368b9557",
+            validationStatus = "pending",
+            reason = "Tu matrícula aún está pendiente de verificación.",
+            countryCode = "AR",
+        )
+        viewModel.loadEligibility()
+        viewModel.selectPatient(samplePatients.first())
+        viewModel.updatePractice(0, "Hemograma completo")
+        viewModel.onDiagnosisChange("Control anual")
+
+        var successCalled = false
+        viewModel.createOrder(onSuccess = { successCalled = true })
+
+        assertThat(successCalled).isFalse()
+        assertThat(fakeMedicalOrderRepo.createOrderCalls).isEqualTo(0)
+        val state = viewModel.uiState.value
+        assertThat(state.errorMessage).contains("pendiente")
+        assertThat(state.errorAction)
+            .isEqualTo(com.autamedica.android.presentation.doctors.common.ClinicalErrorAction.ACTIVATE_CERTIFICATE)
+    }
 }
 
 private class FakeMedicalOrderRepository(
@@ -186,6 +211,7 @@ private class FakeMedicalOrderRepository(
 
     private val orders = initialOrders.toMutableList()
     var createOrderError: Throwable? = null
+    var createOrderCalls: Int = 0
 
     override suspend fun getDoctorMedicalOrders(): Result<List<MedicalOrder>> {
         return Result.success(orders)
@@ -201,6 +227,7 @@ private class FakeMedicalOrderRepository(
     }
 
     override suspend fun createMedicalOrder(request: CreateMedicalOrderRequest): Result<MedicalOrder> {
+        createOrderCalls++
         createOrderError?.let { return Result.failure(it) }
         val newOrder = MedicalOrder(
             id = "order-${orders.size + 1}",
@@ -236,6 +263,13 @@ private class FakePrescriptionRepository(
     private val patients: List<PrescriptionPatientItem>,
 ) : PrescriptionRepository {
 
+    var eligibility: DoctorEligibility = DoctorEligibility(
+        isEligible = true,
+        doctorLicense = "MP006402",
+        validationStatus = "valid",
+        reason = null,
+    )
+
     override suspend fun searchEligiblePatients(
         query: String,
         cursor: String?,
@@ -245,14 +279,7 @@ private class FakePrescriptionRepository(
     }
 
     override suspend fun getDoctorEligibility(): Result<DoctorEligibility> {
-        return Result.success(
-            DoctorEligibility(
-                isEligible = true,
-                doctorLicense = "MP006402",
-                validationStatus = "valid",
-                reason = null,
-            )
-        )
+        return Result.success(eligibility)
     }
 
     override suspend fun getPatientPrescriptions(): Result<List<Prescription>> = Result.success(emptyList())

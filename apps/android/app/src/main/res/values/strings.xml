@@ -279,4 +279,26 @@
     <string name="doctor_guard_notification_text">Esperando pacientes</string>
     <string name="jordan_payment_start_message">Confirmá el pago para iniciar tu videoconsulta ahora.</string>
     <string name="pharmacy_lgpd_consent">Autorizo el tratamiento de mis datos personales para gestionar esta consulta, conforme a la LGPD.</string>
+
+    <!-- Login & Auth Error Localization -->
+    <string name="login_error_invalid_credentials_detail">Correo o contraseña incorrectos. Revisá tus datos e intentá nuevamente.</string>
+    <string name="login_error_email_not_confirmed">Tu correo no ha sido confirmado. Revisá tu bandeja de entrada o spam.</string>
+    <string name="login_error_rate_limit">Demasiados intentos fallidos. Por seguridad, esperá unos minutos antes de reintentar.</string>
+    <string name="login_error_server">Error de autenticación con el servidor. Intentá nuevamente.</string>
+    <string name="login_error_unknown">Error desconocido al iniciar sesión.</string>
+    <string name="login_error_google_config">Error de configuración en Google Play Services.</string>
+    <string name="login_error_generic">No pudimos iniciar sesión. Intentá nuevamente.</string>
+
+    <!-- Notifications Bottom Sheet -->
+    <string name="notifications_sheet_title">Notificaciones</string>
+    <string name="notifications_sheet_subtitle">Turnos, recetas y avisos en tiempo real</string>
+    <string name="notifications_sheet_unread_one">%1$d nueva</string>
+    <string name="notifications_sheet_unread_many">%1$d nuevas</string>
+    <string name="notifications_sheet_mark_all_read">Leer todas</string>
+    <string name="notifications_sheet_empty_title">Estás al día</string>
+    <string name="notifications_sheet_empty_subtitle">No tenés notificaciones pendientes.</string>
+    <string name="notifications_time_now">Ahora</string>
+    <string name="notifications_time_minutes_ago">Hace %1$dm</string>
+    <string name="notifications_time_hours_ago">Hace %1$dh</string>
+    <string name="notifications_time_days_ago">Hace %1$dd</string>
 </resources>
