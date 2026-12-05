@@ -164,6 +164,7 @@ class ConsultationHubViewModelTest {
             endTime: String,
             type: String,
             reason: String?,
+            paymentRequired: Boolean,
         ): Result<Appointment> {
             if (bookAppointmentReturnsError) {
                 return Result.failure(Exception("Booking service unavailable"))
