@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -524,6 +525,7 @@ private fun VisualSignatureCard(
                     OutlinedButton(
                         onClick = onClearStrokes,
                         enabled = !isUploading && (strokes.isNotEmpty() || currentStroke.isNotEmpty()),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier.weight(1f),
                     ) {
                         Icon(
@@ -541,6 +543,7 @@ private fun VisualSignatureCard(
                     Button(
                         onClick = onSaveDrawn,
                         enabled = !isUploading && (strokes.isNotEmpty() || currentStroke.isNotEmpty()),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier.weight(1f),
                     ) {
                         if (isUploading) {
