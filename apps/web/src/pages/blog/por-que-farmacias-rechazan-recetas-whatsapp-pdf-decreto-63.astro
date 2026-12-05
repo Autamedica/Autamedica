@@ -5,8 +5,8 @@ import Footer from '../../components/Footer.astro';
 import ShareButtons from '../../components/blog/ShareButtons.astro';
 
 const article = {
-  title: 'Por qué las farmacias ya no aceptan recetas por WhatsApp en Argentina y cómo exigir tu código CUIR legal',
-  description: 'La foto de la receta por WhatsApp y el PDF casero murieron con el Decreto 63/2024 y el Decreto 345/2024. Por qué las farmacias sufren débitos millonarios y qué es el código CUIR que garantiza la validez de tu medicamento.',
+  title: 'Recetas electrónicas en Argentina: CUIR, validación e interoperabilidad',
+  description: 'Cómo se identifican y validan las recetas electrónicas en Argentina: requisitos de firma, CUIR, interoperabilidad y límites de los documentos enviados como imagen o PDF.',
   author: 'Equipo de Farmacología y Regulación Sanitaria AutaMedica',
   role: 'Dirección Farmacéutica & Asuntos Regulatorios',
   date: '24 de septiembre, 2026',
@@ -22,7 +22,7 @@ const publishedTime = '2026-09-24T00:00:00Z';
 const faqItems = [
   {
     question: '¿Por qué antes me aceptaban la foto de la receta por WhatsApp y ahora no?',
-    answer: 'Durante el inicio de la pandemia en 2020, el Ministerio de Salud dictó la Resolución 696/2020, una medida de excepción transitoria que permitía temporalmente enviar fotos de recetas manuscritas por WhatsApp o correo electrónico. Dicha resolución fue formalmente derogada. Tras el Decreto 63/2024 y el Decreto 345/2024 reglamentario de la Ley 27.553, las fotos y PDFs caseros carecen de validez legal en toda la República Argentina.',
+    answer: 'La Resolución 696/2020 estableció un mecanismo excepcional durante la emergencia sanitaria. Su derogación no significa que cualquier documento digital o PDF sea automáticamente inválido ni que una foto o archivo enviado por mensajería equivalga a una receta electrónica válida. La receta debe generarse y firmarse por el profesional en el marco de una plataforma registrada y cumplir los requisitos de identificación, contenido, CUIR, integridad e interoperabilidad que correspondan.',
   },
   {
     question: '¿Qué es el código CUIR y para qué sirve?',
@@ -271,7 +271,7 @@ const articleSchema = {
           </section>
 
           <section>
-            <h2>Qué es el código CUIR y por qué es el único que te garantiza el remedio</h2>
+            <h2>Qué es el código CUIR y qué permite consultar</h2>
             <p>
               El corazón de la nueva receta electrónica en Argentina es el <strong>CUIR: Código Único de Identificación de Receta</strong>.
             </p>
@@ -279,20 +279,20 @@ const articleSchema = {
               El CUIR es el identificador único de la prescripción dentro del sistema regulado. No es una firma y no depende de que el profesional utilice firma digital: la receta electrónica se firma electrónicamente y la receta digital utiliza firma digital con sello de competencia.
             </p>
             <p>
-              Cuando el farmacéutico tipea el código CUIR o escanea su código de barras/QR en su terminal de mostrador, el sistema se conecta automáticamente con la Red Federal y valida en milisegundos:
+              Cuando la farmacia consulta el CUIR o escanea el código de barras/QR, el sistema puede recuperar la información disponible en el repositorio y en los canales de interoperabilidad conectados. Los datos concretos que se muestran dependen de la integración habilitada; no corresponde afirmar que todos los controles se ejecutan siempre en tiempo real:
             </p>
 
             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1.5rem; margin: 1.5rem 0;">
               <h3 style="color: #0f172a; margin-top: 0; font-size: 1.15rem;">¿Qué verifica la farmacia con el código CUIR?</h3>
               <ul style="margin-bottom: 0; padding-left: 1.25rem;">
                 <li style="margin-bottom: 0.5rem;">
-                  <strong>Matrícula profesional activa:</strong> Verifica que el médico prescriptor existe, tiene matrícula vigente en el REFEPS y está habilitado por el colegio médico correspondiente.
+                  <strong>Identificación profesional:</strong> muestra los datos del prescriptor incluidos en el registro y los resultados de las verificaciones que el canal tenga integradas.
                 </li>
                 <li style="margin-bottom: 0.5rem;">
                   <strong>Firma del profesional:</strong> la farmacia y los sistemas de interoperabilidad deben verificar la modalidad de firma que corresponda. La firma digital válida tiene las presunciones legales de autoría e integridad; la firma electrónica tiene un régimen probatorio distinto.
                 </li>
                 <li style="margin-bottom: 0.5rem;">
-                  <strong>Vigencia cronológica:</strong> Comprueba que la receta no haya superado los 30 días corridos desde su emisión (plazo de caducidad legal).
+                  <strong>Fecha y vigencia:</strong> permite consultar la fecha de emisión y la vigencia aplicable según la clase de receta y la normativa específica del medicamento.
                 </li>
                 <li style="margin-bottom: 0;">
                   <strong>Estado de dispensa:</strong> Bloquea el medicamento una vez entregado para impedir que la misma prescripción sea reutilizada en otra farmacia.
