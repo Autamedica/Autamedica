@@ -12,11 +12,11 @@ const guidelines = [
   },
   {
     title: 'Validez Legal Fehadiente',
-    desc: 'Emitido por médicos matriculados (MN/MP) conforme a la Ley 27.553. Cumple acabadamente con la obligación de notificación del artículo 209 de la Ley de Contrato de Trabajo (LCT 20.744).',
+    desc: 'Preparado por médicos matriculados, con datos del profesional y contenido del justificativo. La pertinencia y aceptación dependen de la finalidad y de las reglas aplicables al caso.',
   },
   {
     title: 'Verificación Inmediata sin Papel',
-    desc: 'Cada justificativo incluye un código CUIR y un QR que el departamento de Recursos Humanos o la Secretaría Académica pueden auditar en segundos en autamedica.com/verify.',
+    desc: 'El justificativo puede incluir un código propio y QR para consultar el registro del documento en AutaMedica. No es el CUIR oficial de una receta ni reemplaza la firma del profesional.',
   },
 ];
 
@@ -45,11 +45,11 @@ const faqs = [
   },
   {
     q: '¿Qué hago si Recursos Humanos exige un certificado en papel con sello de tinta?',
-    a: 'La Ley 27.553 de Recetas y Teleasistencia en Salud (Decreto 98/2023) y la Ley 25.506 de Firma Digital equiparan plenamente los documentos médicos electrónicos con los manuscritos. Podés presentar el documento en PDF y sugerir a RRHH que escanee el código QR o ingrese el código CUIR en autamedica.com/verify, donde constarán los datos del profesional matriculado.',
+    a: 'La receta electrónica y la receta digital tienen sus propios requisitos normativos. No corresponde afirmar que la Ley 27.553 y la Ley 25.506 equiparan automáticamente cualquier justificativo médico independiente con un documento manuscrito. Podés presentar el certificado y facilitar su verificación por el canal de AutaMedica; el destinatario conserva las facultades y controles que le reconozcan las normas aplicables.',
   },
   {
     q: '¿El justificativo sirve para reprogramar un examen en la universidad?',
-    a: 'Sí. Las universidades públicas y privadas de la Argentina aceptan constancias médicas con firma electrónica emitida por profesionales habilitados que certifiquen la imposibilidad de comparecer al examen en la fecha y hora indicadas.',
+    a: 'La aceptación depende del reglamento de cada institución y de los requisitos de acreditación de la inasistencia. El justificativo debe identificar al profesional, consignar la fecha y el período correspondiente y permitir verificar su autenticidad mediante el mecanismo disponible.',
   },
   {
     q: '¿Cómo le envío el justificativo a mi empresa o facultad?',
@@ -70,7 +70,7 @@ const jsonLd = {
       url: canonicalUrl,
       name: 'Justificativo Médico Online y Laboral en Argentina | AutaMedica',
       description:
-        'Justificativo médico digital para trabajo o estudio con opción de diagnóstico reservado bajo Ley 25.326. Validación inmediata por QR y firma digital de médicos matriculados.',
+        'Justificativo médico para trabajo o estudio, con opción de diagnóstico reservado según corresponda y verificación documental. La firma y los requisitos dependen del tipo de constancia y de su destinatario.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -139,7 +139,7 @@ const jsonLd = {
 
 <Layout
   title="Justificativo Médico Online y Laboral en Argentina | AutaMedica"
-  description="Justificativo médico digital para trabajo o estudio con diagnóstico reservado según Ley 25.326. Validación inmediata con QR y firma digital de médicos matriculados."
+  description="Justificativo médico para trabajo o estudio, con opción de diagnóstico reservado y verificación documental. Requisitos según su finalidad y destinatario."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
@@ -182,7 +182,7 @@ const jsonLd = {
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-slate-200/70 text-xs text-slate-600">
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-              <span>Aceptado en Empresas y RRHH</span>
+              <span>Presentación para evaluación del destinatario</span>
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -190,7 +190,7 @@ const jsonLd = {
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-              <span>Validación CUIR en Tiempo Real</span>
+              <span>Verificación documental</span>
             </div>
           </div>
         </div>
@@ -244,7 +244,7 @@ const jsonLd = {
                     <li>Que el trabajador está cursando un cuadro que le impide concurrir a prestar tareas.</li>
                     <li>La fecha precisa de inicio del reposo y la fecha de alta prevista.</li>
                     <li>Nombre, apellido y matrícula del médico tratante habilitado.</li>
-                    <li>Código CUIR para auditar que el documento es auténtico.</li>
+                    <li>Identificador propio de verificación para consultar el registro disponible del documento.</li>
                   </ul>
                 </div>
 
