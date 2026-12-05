@@ -44,7 +44,7 @@ async function isApprovedDoctor(
       .eq('user_id', userId)
       .maybeSingle()
 
-    if (doctorError || !doctor || doctor.active !== true) return false
+    if (doctorError || doctor?.active !== true) return false
 
     const { data: approved, error: approvalError } = await admin.rpc(
       'admin_is_dispatch_doctor_approved',
