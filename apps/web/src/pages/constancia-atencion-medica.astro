@@ -16,8 +16,8 @@ const features = [
     desc: 'Bajo el amparo de la Ley 25.326 de Protección de Datos Personales y la Ley 26.529 de Derechos del Paciente, el diagnóstico no se exhibe en el documento para resguardar tu intimidad frente a empleadores o instituciones educativas.',
   },
   {
-    title: 'Firma Digital y Trazabilidad CUIR',
-    desc: 'Emitida por profesionales matriculados (MN/MP) registrados en REFEPS. Cada constancia incorpora firma electrónica válida conforme a la Ley 25.506 y un código QR que enlaza a /verify para auditoría instantánea.',
+    title: 'Firma profesional y verificación documental',
+    desc: 'Emitida por profesionales matriculados. La constancia identifica al profesional y puede incluir un mecanismo de firma y un código propio de verificación para consultar los datos disponibles en AutaMedica.',
   },
 ];
 
@@ -58,12 +58,12 @@ const faqs = [
   {
     question: '¿Tiene validez legal ante el departamento de Recursos Humanos de mi empresa?',
     answer:
-      'Sí. Las constancias emitidas a través de AutaMedica cumplen íntegramente con la Ley 27.553 de Teleasistencia Médica, la Ley 25.506 de Firma Digital y las disposiciones del Art. 209 de la Ley de Contrato de Trabajo (LCT 20.744), garantizando la plena validez de los documentos sanitarios generados mediante medios electrónicos.',
+      'La constancia acredita la atención registrada en AutaMedica y permite verificar los datos que el servicio expone. Su eficacia para justificar una inasistencia depende de su contenido, la identificación y firma del profesional, la normativa laboral aplicable y los requisitos del destinatario. La Ley 27.553 regula las recetas electrónicas y digitales; no debe usarse como garantía general de aceptación de cualquier constancia independiente.',
   },
   {
     question: '¿Cómo comprueba mi empleador o la universidad que la constancia es auténtica?',
     answer:
-      'Cada constancia incluye un código CUIR institucional único y un código QR dinámico. El receptor puede escanear el código QR con cualquier dispositivo o ingresar a autamedica.com/verify e introducir el código para verificar en tiempo real la identidad del profesional prescriptor, su número de matrícula y la autenticidad del registro.',
+      'Cada constancia puede incluir un identificador propio y un código QR que dirigen al servicio de verificación de AutaMedica. Ese identificador permite consultar los datos disponibles del registro; no es el CUIR oficial de una receta ni sustituye la firma del profesional.',
   },
   {
     question: '¿Puedo solicitar constancia médica y certificado de reposo en la misma consulta?',
@@ -217,7 +217,7 @@ const structuredData = {
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>Validación CUIR y QR en /verify</span>
+              <span>Verificación documental por QR</span>
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-sky-600"></span>
@@ -346,7 +346,7 @@ const structuredData = {
                   <span class="text-sky-600 font-bold mt-0.5">•</span>
                   <div>
                     <strong class="text-sky-950 block">Mecanismo de Auditoría Inmediata:</strong>
-                    Código CUIR y código QR para validación institucional fehaciente en autamedica.com/verify.
+                    Identificador propio y código QR para consultar el registro de la constancia en AutaMedica.
                   </div>
                 </li>
               </ul>
@@ -449,7 +449,7 @@ const structuredData = {
     <!-- FINAL CTA -->
     <CTAFinal
       title="Obtené tu constancia médica horaria con firma oficial."
-      subtitle="Atención inmediata con médicos matriculados. Descargá tu documento con código CUIR y código QR en el acto."
+      subtitle="Atención con médicos matriculados. Cuando corresponda, descargá tu constancia con identificación profesional y verificación documental."
       buttonLabel="Iniciar Consulta Médica"
       buttonHref="/auth/register"
     />
