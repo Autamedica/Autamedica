@@ -89,7 +89,8 @@ private class FakeAppointmentRepo : AppointmentRepository {
         startTime: String,
         endTime: String,
         type: String,
-        reason: String?
+        reason: String?,
+        paymentRequired: Boolean,
     ): Result<Appointment> = Result.failure(NotImplementedError())
 }
 

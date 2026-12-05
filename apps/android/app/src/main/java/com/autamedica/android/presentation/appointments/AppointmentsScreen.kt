@@ -77,6 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -132,6 +133,15 @@ fun AppointmentsScreen(
     viewModel: AppointmentsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    LaunchedEffect(uiState.checkoutUrlToLaunch) {
+        val checkoutUrl = uiState.checkoutUrlToLaunch
+        if (!checkoutUrl.isNullOrBlank()) {
+            val opened = runCatching { uriHandler.openUri(checkoutUrl) }.isSuccess
+            viewModel.clearCheckoutUrl()
+            if (!opened) viewModel.onCheckoutLaunchFailed()
+        }
+    }
     val isDoctor = uiState.userRole == "doctor"
     val accentColor = if (isDoctor) PortalDoctors else PortalPatients
     val title = if (isDoctor) stringResource(R.string.appointments_title_doctor) else stringResource(R.string.appointments_title_patient)
@@ -346,6 +356,24 @@ fun AppointmentsScreen(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
+                        uiState.bookingPaymentMessage?.let { paymentMessage ->
+                            item {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        text = paymentMessage,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(14.dp),
+                                    )
+                                }
+                            }
+                        }
+
                         // Banner de éxito al agendar
                         uiState.bookingSuccessMessage?.let { successMsg ->
                             item {

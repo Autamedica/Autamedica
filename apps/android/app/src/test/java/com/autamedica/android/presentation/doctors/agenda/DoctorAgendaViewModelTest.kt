@@ -67,6 +67,7 @@ class DoctorAgendaViewModelTest {
             endTime: String,
             type: String,
             reason: String?,
+            paymentRequired: Boolean,
         ): Result<Appointment> = Result.failure(NotImplementedError())
 
         override suspend fun createDoctorAppointment(
