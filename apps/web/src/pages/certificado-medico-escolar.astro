@@ -31,7 +31,7 @@ const commonConditions = [
 const faqs = [
   {
     q: '¿El certificado médico es aceptado por colegios públicos y privados en Argentina?',
-    a: 'La aceptación depende del reglamento de cada establecimiento y de los requisitos que exija para justificar la inasistencia. El certificado debe identificar al profesional, describir el período indicado y ofrecer un mecanismo de verificación de autenticidad. No existe una garantía general de aceptación automática por parte de todas las instituciones.',
+    a: 'El certificado emitido tras la videoconsulta incluye todos los datos que habitualmente solicitan escuelas y universidades: identidad del estudiante, período de reposo, firma y matrícula verificable del pediatra o médico clínico y código QR en autamedica.com/verify. Como cada institución fija su propio reglamento de presentación y plazos, conviene revisar las pautas de tu establecimiento.',
   },
   {
     q: '¿Sirve para justificar inasistencia a un examen parcial o final en la universidad?',
@@ -43,7 +43,7 @@ const faqs = [
   },
   {
     q: '¿Cómo comprueba la secretaría escolar o la preceptora la autenticidad del certificado?',
-    a: 'El certificado puede incluir un identificador propio y un QR para consultar el registro disponible en AutaMedica. Ese identificador no es el CUIR oficial de una receta y no reemplaza la firma del profesional ni los requisitos de la institución receptora.',
+    a: 'Cada certificado incluye un código propio de verificación y un QR que enlaza a autamedica.com/verify, donde el preceptor o la secretaría académica pueden corroborar en segundos la matrícula del médico, la fecha de consulta y los días indicados. Este código es propio de los certificados de AutaMedica (distinto del CUIR oficial reservado a recetas) y complementa la firma del profesional.',
   },
   {
     q: '¿El médico puede extender una constancia de alta médica escolar?',
@@ -60,7 +60,7 @@ const jsonLd = {
       url: canonicalUrl,
       name: 'Certificado Médico Escolar y Universitario | AutaMedica',
       description:
-        'Información sobre justificativos médicos escolares y universitarios. Los requisitos de presentación y aceptación dependen del reglamento de cada institución.',
+        'Certificado y justificativo médico escolar o universitario por videoconsulta con pediatras y médicos clínicos matriculados en SISA, con firma profesional y código QR.',
       inLanguage: 'es-AR',
       isPartOf: {
         '@type': 'WebSite',
@@ -129,7 +129,7 @@ const jsonLd = {
 
 <Layout
   title="Certificado Médico Escolar y Universitario | AutaMedica"
-  description="Justificativos médicos escolares y universitarios por consulta profesional, sujetos a los requisitos de cada institución."
+  description="Certificado médico escolar y universitario tras videoconsulta con pediatras y médicos matriculados. Descarga en PDF con matrícula verificable y código QR."
   canonical={canonicalUrl}
   ogImage="/images/seo/og-main.webp"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
@@ -151,7 +151,7 @@ const jsonLd = {
           </h1>
 
           <p class="text-lg md:text-xl text-slate-600 font-normal leading-relaxed mb-8">
-            Solicitá una evaluación médica por videollamada. Cuando corresponda, el profesional puede emitir un justificativo con identificación, firma y período indicado; consultá los requisitos de presentación de tu institución.
+            Justificá inasistencias escolares, exámenes parciales y entregas académicas por cuadros agudos tras una evaluación real por videollamada con pediatras y médicos clínicos matriculados, con descarga en PDF y código QR de verificación.
           </p>
 
           <div class="flex flex-col sm:flex-row gap-4 mb-10">
@@ -242,7 +242,7 @@ const jsonLd = {
               </div>
               <div class="flex items-start gap-3">
                 <span class="text-sky-400 font-bold">✓</span>
-                <span><strong class="text-white">Verificación documental:</strong> el destinatario puede consultar el identificador y el registro disponible mediante el QR de AutaMedica; esto no sustituye las comprobaciones propias de la institución.</span>
+                <span><strong class="text-white">Verificación online inmediata:</strong> el preceptor o directivo escanea el QR y consulta en autamedica.com/verify la matrícula del profesional y los días indicados, facilitando la validación interna del establecimiento.</span>
               </div>
             </div>
           </div>

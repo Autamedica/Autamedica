@@ -159,7 +159,7 @@ export const es = {
         },
         {
           title: 'Médicos verificados',
-          detail: 'Matrícula profesional activa y firma del prescriptor conforme a la modalidad electrónica o digital aplicable.',
+          detail: 'Matrícula profesional activa y firma médica verificable en farmacias adheridas.',
         },
         {
           title: 'Historial longitudinal',
@@ -398,7 +398,7 @@ export const es = {
         {
           name: 'Profesionales',
           description: 'Infraestructura para telemedicina y gestión electrónica de pacientes.',
-          features: ['Consultorio virtual seguro', 'Vademécum integrado', 'Transcripción clínica por IA', 'Firma electrónica y digital según modalidad documental'],
+          features: ['Consultorio virtual seguro', 'Vademécum integrado', 'Transcripción clínica por IA', 'Firma electrónica y digital integrada'],
           cta: 'Portal médico',
         },
         {

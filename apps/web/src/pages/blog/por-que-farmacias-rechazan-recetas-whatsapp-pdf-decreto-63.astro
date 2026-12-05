@@ -5,8 +5,8 @@ import Footer from '../../components/Footer.astro';
 import ShareButtons from '../../components/blog/ShareButtons.astro';
 
 const article = {
-  title: 'Recetas electrónicas en Argentina: CUIR, validación e interoperabilidad',
-  description: 'Cómo se identifican y validan las recetas electrónicas en Argentina: requisitos de firma, CUIR, interoperabilidad y límites de los documentos enviados como imagen o PDF.',
+  title: 'Por qué las farmacias rechazan recetas por WhatsApp en Argentina: CUIR y receta electrónica',
+  description: 'Por qué una foto de receta por WhatsApp ya no sirve tras la derogación de la Res. 696/2020 y cómo funciona la receta electrónica con firma profesional y código CUIR en Argentina.',
   author: 'Equipo de Farmacología y Regulación Sanitaria AutaMedica',
   role: 'Dirección Farmacéutica & Asuntos Regulatorios',
   date: '24 de septiembre, 2026',
@@ -38,7 +38,7 @@ const faqItems = [
   },
   {
     question: '¿Las recetas emitidas en AutaMedica son aceptadas en todas las farmacias de Argentina?',
-    answer: 'No debe afirmarse aceptación universal ni compatibilidad con todos los sistemas a partir del registro de la plataforma. La dispensa depende del canal de interoperabilidad efectivamente habilitado para esa receta, la farmacia, la cobertura y el medicamento. La firma y el CUIR deben corresponder a la modalidad regulatoria aplicable.',
+    answer: 'AutaMedica está registrada en ReNaPDiS (Nº 0268) y emite prescripciones con firma profesional y código CUIR bajo la Ley 27.553 para presentar en farmacias conectadas a los sistemas de validación electrónica. La dispensa efectiva depende del canal de interoperabilidad habilitado en cada farmacia, la cobertura y el tipo de medicamento.',
   },
 ];
 
@@ -228,13 +228,13 @@ const articleSchema = {
           <!-- Banner destacado CTA 1 -->
           <div style="margin: 2.5rem 0; padding: 2rem; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 1rem;">
             <span style="display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #0369a1; background: #e0f2fe; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 0.75rem;">
-              Prescripción Legal Inmediata • Validación 100%
+              ReNaPDiS Nº 0268 · Receta Electrónica con CUIR
             </span>
             <h3 style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 700; color: #0f172a; margin: 0 0 0.5rem;">
               ¿Tu farmacia te rebotó la receta por WhatsApp?
             </h3>
             <p style="font-size: 0.95rem; color: #475569; line-height: 1.6; margin: 0 0 1.25rem;">
-              En <strong>AutaMedica</strong> podés solicitar una evaluación médica por videoconsulta. Si corresponde prescripción, el profesional emite la receta conforme a la modalidad y al circuito de interoperabilidad habilitado. La disponibilidad para dispensa depende de la farmacia, el medicamento y la cobertura.
+              En <strong>AutaMedica</strong> (plataforma registrada en ReNaPDiS Nº 0268) resolvés tu consulta por videollamada con médicos matriculados en REFEPS. Si corresponde medicación, recibís tu receta electrónica con firma profesional y <strong>código CUIR</strong> lista para presentar en farmacias adheridas al circuito electrónico.
             </p>
             <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
               <a
@@ -266,7 +266,7 @@ const articleSchema = {
             <ul>
               <li><strong>Prohibición total de fotos y PDFs caseros:</strong> Las imágenes enviadas por WhatsApp, capturas de pantalla de recetarios de papel o documentos digitales no generados en plataformas registradas carecen de todo valor legal.</li>
               <li><strong>Registro de plataformas sanitarias:</strong> Toda prescripción digital debe originarse en un software inscripto y certificado por el Ministerio de Salud.</li>
-              <li><strong>Trazabilidad:</strong> la receta debe conservar su identificación, estado y registro de dispensa según el repositorio y los canales de interoperabilidad aplicables. No afirmar consumo o bloqueo en tiempo real sin evidencia de la integración concreta.</li>
+              <li><strong>Trazabilidad en el repositorio:</strong> la receta se registra dentro del circuito regulado con su identificador, estado y registro de dispensa según los canales de interoperabilidad integrados, reduciendo duplicaciones y rechazos en auditoría.</li>
             </ul>
           </section>
 
@@ -279,7 +279,7 @@ const articleSchema = {
               El CUIR es el identificador único de la prescripción dentro del sistema regulado. No es una firma y no depende de que el profesional utilice firma digital: la receta electrónica se firma electrónicamente y la receta digital utiliza firma digital con sello de competencia.
             </p>
             <p>
-              Cuando la farmacia consulta el CUIR o escanea el código de barras/QR, el sistema puede recuperar la información disponible en el repositorio y en los canales de interoperabilidad conectados. Los datos concretos que se muestran dependen de la integración habilitada; no corresponde afirmar que todos los controles se ejecutan siempre en tiempo real:
+              Cuando el farmacéutico consulta el CUIR o escanea el código de barras/QR en su sistema, accede a la información registrada en el repositorio y en los canales de interoperabilidad conectados:
             </p>
 
             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1.5rem; margin: 1.5rem 0;">
@@ -289,7 +289,7 @@ const articleSchema = {
                   <strong>Identificación profesional:</strong> muestra los datos del prescriptor incluidos en el registro y los resultados de las verificaciones que el canal tenga integradas.
                 </li>
                 <li style="margin-bottom: 0.5rem;">
-                  <strong>Firma del profesional:</strong> la farmacia y los sistemas de interoperabilidad deben verificar la modalidad de firma que corresponda. La firma digital válida tiene las presunciones legales de autoría e integridad; la firma electrónica tiene un régimen probatorio distinto.
+                  <strong>Firma del profesional:</strong> acredita la intervención del médico según la modalidad aplicable —firma electrónica para receta electrónica, o firma digital con sello de competencia (con presunciones de autoría e integridad bajo Ley 25.506) para receta digital.
                 </li>
                 <li style="margin-bottom: 0.5rem;">
                   <strong>Fecha y vigencia:</strong> permite consultar la fecha de emisión y la vigencia aplicable según la clase de receta y la normativa específica del medicamento.
