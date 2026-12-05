@@ -44,9 +44,9 @@
 
     <!-- Psychiatry: TDAH Evaluation Screen -->
     <string name="tdah_screen_title">Escala TDAH (ASRS v1.1)</string>
-    <string name="tdah_back_cd">Volver</string>
+    <string name="tdah_back_cd">Voltar</string>
     <string name="tdah_card_title">Rastreio Clínico de TDAH em Adultos</string>
-    <string name="tdah_card_subtitle">Responda com base na sua experiência habitual nos últimos 6 meses. Este teste serve como orientação clínica e não substitui o diagnóstico psiquiátrico formal.</string>
+    <string name="tdah_card_subtitle">As respostas ficam guardadas como autoavaliação informativa. Não confirma nem descarta TDAH nem substitui uma avaliação profissional.</string>
     <string name="tdah_option_never">Nunca</string>
     <string name="tdah_option_rarely">Raramente</string>
     <string name="tdah_option_sometimes">Às vezes</string>
@@ -58,11 +58,9 @@
     <string name="tdah_question_4">Quando tem uma tarefa que exige muito esforço mental, com que frequência a evita ou adia?</string>
     <string name="tdah_question_5">Com que frequência mexe ou balança as mãos ou os pés quando precisa permanecer sentado?</string>
     <string name="tdah_question_6">Com que frequência se sente excessivamente ativo ou impulsionado por um motor interno?</string>
-    <string name="tdah_submit_button">Calcular e Guardar Avaliação</string>
-    <string name="tdah_result_title">Resultado da Avaliação</string>
-    <string name="tdah_result_high">Probabilidade ALTA de sintomas consistentes com TDAH no adulto (Pontuação: %1$d/24). Recomenda-se avaliação psiquiátrica formal.</string>
-    <string name="tdah_result_moderate">Probabilidade MODERADA (Pontuação: %1$d/24). Sugere-se acompanhamento e registo de sintomas.</string>
-    <string name="tdah_result_low">Baixa probabilidade de TDAH (Pontuação: %1$d/24). Critérios clínicos padrão não atingidos.</string>
+    <string name="tdah_submit_button">Guardar respostas</string>
+    <string name="tdah_result_title">Respostas guardadas</string>
+    <string name="tdah_result_saved_desc">As respostas foram guardadas como autoavaliação informativa. Não confirma nem descarta TDAH nem substitui uma avaliação profissional.</string>
 
     <!-- Psychiatry: Intake Screen -->
     <string name="psychiatry_intake_title">Avaliação Psiquiátrica</string>

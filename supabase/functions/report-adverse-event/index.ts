@@ -100,8 +100,8 @@ Deno.serve(withEdgeSentry('report-adverse-event', async (req) => {
     if (error instanceof Response) return error;
     await captureEdgeException(error, {
       layer: 'data-platform',
-      action: 'report_adverse_event',
-      userId: 'authenticated_user',
+      surface: 'supabase-edge:report-adverse-event',
+      owner: 'Clinical Ops',
     });
     return jsonResponse({ error: 'Unable to submit adverse event report', code: 'ADR_SUBMIT_FAILED' }, 500, cors);
   }
