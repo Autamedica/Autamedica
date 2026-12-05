@@ -8,6 +8,7 @@ import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.AppointmentRepository
+import com.autamedica.android.domain.repository.AppointmentPaymentExecution
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.TelemedicineRepository
 import com.autamedica.android.domain.repository.TelemedicineSessionInfo
@@ -45,6 +46,10 @@ private class TestAppointmentRepository : AppointmentRepository {
     )
     var availableSlotsResult: Result<List<String>> = Result.success(listOf("09:00", "10:00", "11:00"))
     var bookAppointmentResult: Result<Appointment>? = null
+    var paymentResult: Result<AppointmentPaymentExecution> =
+        Result.success(AppointmentPaymentExecution(status = "approved"))
+    var paymentCalls = 0
+    var lastPaymentRequired: Boolean? = null
     var lastBookedDoctorId: String? = null
     var lastBookedStartTime: String? = null
 
@@ -61,10 +66,12 @@ private class TestAppointmentRepository : AppointmentRepository {
         startTime: String,
         endTime: String,
         type: String,
-        reason: String?
+        reason: String?,
+        paymentRequired: Boolean,
     ): Result<Appointment> {
         lastBookedDoctorId = doctorId
         lastBookedStartTime = startTime
+        lastPaymentRequired = paymentRequired
         return bookAppointmentResult ?: Result.success(
             Appointment(
                 id = "apt-new-123",
@@ -74,12 +81,20 @@ private class TestAppointmentRepository : AppointmentRepository {
                 endTime = endTime,
                 durationMinutes = 45,
                 type = AppointmentType.TELEMEDICINE,
-                status = AppointmentStatus.SCHEDULED,
+                status = if (paymentRequired) AppointmentStatus.PAYMENT_PENDING else AppointmentStatus.SCHEDULED,
                 notes = reason,
                 meetingUrl = "room-test",
             )
         )
     }
+
+    override suspend fun createAppointmentPayment(appointmentId: String): Result<AppointmentPaymentExecution> {
+        paymentCalls += 1
+        return paymentResult
+    }
+
+    override suspend fun getAppointmentPaymentStatus(appointmentId: String): Result<String?> =
+        Result.success("pending")
 }
 
 private class TestAuthRepository : AuthRepository {
@@ -208,6 +223,68 @@ class AppointmentsViewModelTest {
         assertThat(state.bookingErrorMessage).isNull()
         assertThat(state.isBookingExpanded).isFalse()
         assertThat(appointmentRepository.lastBookedDoctorId).isEqualTo(doctor.id)
+        assertThat(appointmentRepository.lastPaymentRequired).isTrue()
+        assertThat(appointmentRepository.paymentCalls).isEqualTo(1)
+    }
+
+    @Test
+    fun `confirmQuickBooking keeps paid reservation pending and opens Mercado Pago checkout`() = runTest(testDispatcher) {
+        appointmentRepository.paymentResult = Result.success(
+            AppointmentPaymentExecution(
+                status = "pending",
+                checkoutUrl = "https://www.mercadopago.com/checkout/test",
+            )
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.toggleBookingSection()
+        viewModel.selectDoctor(viewModel.uiState.value.availableDoctors.first())
+        advanceUntilIdle()
+
+        viewModel.confirmQuickBooking()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(appointmentRepository.lastPaymentRequired).isTrue()
+        assertThat(state.checkoutUrlToLaunch).isEqualTo("https://www.mercadopago.com/checkout/test")
+        assertThat(state.bookingPaymentMessage).contains("pendiente")
+        assertThat(state.bookingSuccessMessage).isNull()
+    }
+
+    @Test
+    fun `confirmQuickBooking does not confirm paid appointment when payment creation fails`() = runTest(testDispatcher) {
+        appointmentRepository.paymentResult = Result.failure(IllegalStateException("Mercado Pago unavailable"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.toggleBookingSection()
+        viewModel.selectDoctor(viewModel.uiState.value.availableDoctors.first())
+        advanceUntilIdle()
+
+        viewModel.confirmQuickBooking()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(appointmentRepository.lastPaymentRequired).isTrue()
+        assertThat(state.bookingSuccessMessage).isNull()
+        assertThat(state.bookingErrorMessage).contains("pendiente")
+    }
+
+    @Test
+    fun `confirmQuickBooking does not call payment endpoint for free reservation`() = runTest(testDispatcher) {
+        val freeDoctor = appointmentRepository.availableDoctorsResult.getOrThrow().first().copy(consultationFee = 0.0)
+        appointmentRepository.availableDoctorsResult = Result.success(listOf(freeDoctor))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.toggleBookingSection()
+        viewModel.selectDoctor(viewModel.uiState.value.availableDoctors.first())
+        advanceUntilIdle()
+
+        viewModel.confirmQuickBooking()
+        advanceUntilIdle()
+
+        assertThat(appointmentRepository.lastPaymentRequired).isFalse()
+        assertThat(appointmentRepository.paymentCalls).isEqualTo(0)
+        assertThat(viewModel.uiState.value.bookingSuccessMessage).isNotNull()
     }
 
     @Test
