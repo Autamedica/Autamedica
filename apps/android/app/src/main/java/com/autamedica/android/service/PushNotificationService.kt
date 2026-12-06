@@ -1,21 +1,27 @@
 package com.autamedica.android.service
 
+import android.content.Context
+import android.os.PowerManager
+import com.autamedica.android.di.IoDispatcher
 import com.autamedica.android.domain.model.NotificationType
+import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.domain.model.PushPayload
 import com.autamedica.android.domain.repository.NotificationRepository
 import com.autamedica.android.domain.repository.PharmacyDispatchRepository
-import com.autamedica.android.di.IoDispatcher
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import timber.log.Timber
 import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -49,6 +55,16 @@ class PushNotificationService : FirebaseMessagingService() {
 
     private lateinit var serviceScope: CoroutineScope
 
+    internal var nowProvider: () -> Instant = { Instant.now() }
+    internal var retryDelayMs: Long = DISPATCH_RETRY_DELAY_MS
+    internal var dispatchAlertPresenter: (Context, PushPayload, Long) -> Unit =
+        IncomingCallNotificationManager::showDispatchIncoming
+
+    @androidx.annotation.VisibleForTesting
+    internal fun attachBaseContextForTest(base: Context) {
+        attachBaseContext(base)
+    }
+
     override fun onCreate() {
         super.onCreate()
         serviceScope = CoroutineScope(SupervisorJob() + ioDispatcher)
@@ -68,40 +84,95 @@ class PushNotificationService : FirebaseMessagingService() {
         super.onMessageReceived(message)
         Timber.d("[FCM] Message received: event_type=${message.data["event_type"]}")
 
+        val appContext = applicationContext ?: this
         val payload = parsePayload(message)
         when (payload.type) {
             NotificationType.CALL_STARTED,
             NotificationType.PATIENT_CONNECTED,
             NotificationType.INCOMING_CALL -> {
                 Timber.i("[FCM] High-priority incoming call notification: ${payload.type}")
-                IncomingCallNotificationManager.showIncomingCall(this, payload)
+                IncomingCallNotificationManager.showIncomingCall(appContext, payload)
             }
             NotificationType.PHARMACY_DISPATCH_INCOMING -> {
-                serviceScope.launch {
-                    val offerId = payload.offerId ?: return@launch
-                    val offer = pharmacyDispatchRepository.getMyPendingOffer(offerId)
-                        .onFailure { Timber.w("[FCM] Could not verify pending dispatch offer") }
-                        .getOrNull()
-                        ?: return@launch
-                    val expiresAt = offer.offerExpiresAt
-                        ?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
-                        ?: return@launch
-                    val remainingMs = Duration.between(Instant.now(), expiresAt)
-                        .toMillis()
-                        .coerceAtMost(30_000L)
-                    if (remainingMs <= 0L) return@launch
-
-                    Timber.i("[FCM] Verified live dispatch offer; remaining_ms=$remainingMs")
-                    IncomingCallNotificationManager.showDispatchIncoming(
-                        this@PushNotificationService,
-                        payload,
-                        remainingMs,
-                    )
-                }
+                // FirebaseMessagingService runs onMessageReceived on a background worker thread
+                // and releases its WakeLock + stops the service as soon as this method returns.
+                // Verify the offer synchronously under a bounded partial WakeLock so Doze /
+                // screen-off / OEM power managers cannot suspend the process mid-verification.
+                handleDispatchIncoming(payload)
             }
             else -> {
-                NotificationHelper.show(this, payload)
+                NotificationHelper.show(appContext, payload)
             }
+        }
+    }
+
+    internal fun handleDispatchIncoming(payload: PushPayload) {
+        val offerId = payload.offerId?.takeIf { it.isNotBlank() } ?: return
+        val appContext = applicationContext ?: this
+        val verifyWakeLock = acquireDispatchVerifyWakeLock(appContext)
+        try {
+            val offer = runBlocking(ioDispatcher) {
+                withTimeoutOrNull(DISPATCH_VERIFY_TIMEOUT_MS) {
+                    resolveVerifiedPendingOffer(offerId)
+                }
+            } ?: return
+
+            val expiresAt = offer.offerExpiresAt
+                ?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
+                ?: return
+            val remainingMs = Duration.between(nowProvider(), expiresAt)
+                .toMillis()
+                .coerceAtMost(DISPATCH_MAX_ALERT_WINDOW_MS)
+            if (remainingMs <= 0L) {
+                Timber.i("[FCM] Dispatch offer already expired; staying silent")
+                return
+            }
+
+            Timber.i("[FCM] Verified live dispatch offer; remaining_ms=$remainingMs")
+            dispatchAlertPresenter(appContext, payload, remainingMs)
+        } finally {
+            releaseWakeLockSafely(verifyWakeLock)
+        }
+    }
+
+    private suspend fun resolveVerifiedPendingOffer(offerId: String): PharmacyDispatchRequest? {
+        for (attempt in 1..DISPATCH_VERIFY_MAX_ATTEMPTS) {
+            val result = pharmacyDispatchRepository.getMyPendingOffer(offerId)
+            val offer = result
+                .onFailure {
+                    Timber.w("[FCM] Could not verify pending dispatch offer (attempt=$attempt/$DISPATCH_VERIFY_MAX_ATTEMPTS)")
+                }
+                .getOrNull()
+            if (offer != null) return offer
+            if (attempt < DISPATCH_VERIFY_MAX_ATTEMPTS && retryDelayMs > 0L) {
+                delay(retryDelayMs)
+            }
+        }
+        return null
+    }
+
+    private fun acquireDispatchVerifyWakeLock(context: Context): PowerManager.WakeLock? =
+        runCatching {
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                ?: return null
+            powerManager.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                DISPATCH_VERIFY_WAKELOCK_TAG,
+            ).apply {
+                setReferenceCounted(false)
+                acquire(DISPATCH_VERIFY_WAKELOCK_TIMEOUT_MS)
+            }
+        }.onFailure { error ->
+            Timber.w(error, "[FCM] Failed acquiring dispatch verification WakeLock")
+        }.getOrNull()
+
+    private fun releaseWakeLockSafely(wakeLock: PowerManager.WakeLock?) {
+        runCatching {
+            if (wakeLock?.isHeld == true) {
+                wakeLock.release()
+            }
+        }.onFailure { error ->
+            Timber.w(error, "[FCM] Failed releasing dispatch verification WakeLock")
         }
     }
 
@@ -148,5 +219,14 @@ class PushNotificationService : FirebaseMessagingService() {
             notificationId = localNotificationId,
             entityId = eventEntityId,
         )
+    }
+
+    internal companion object {
+        const val DISPATCH_VERIFY_WAKELOCK_TAG = "autamedica:fcm_dispatch_verify"
+        const val DISPATCH_VERIFY_WAKELOCK_TIMEOUT_MS = 15_000L
+        const val DISPATCH_VERIFY_TIMEOUT_MS = 12_000L
+        const val DISPATCH_MAX_ALERT_WINDOW_MS = 30_000L
+        const val DISPATCH_VERIFY_MAX_ATTEMPTS = 2
+        const val DISPATCH_RETRY_DELAY_MS = 450L
     }
 }

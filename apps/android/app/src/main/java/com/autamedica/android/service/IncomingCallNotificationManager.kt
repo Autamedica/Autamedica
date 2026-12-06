@@ -20,6 +20,7 @@ import android.media.Ringtone
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -350,18 +351,19 @@ object IncomingCallNotificationManager {
     ) {
         val alertDurationMs = remainingMs.coerceAtMost(CALL_TIMEOUT_MS)
         if (alertDurationMs <= 0L || payload.offerId.isNullOrBlank()) return
+        val appContext = context.applicationContext ?: context
 
         // The caller revalidated this offer through the authenticated server RPC.
         // Lock-screen copy stays generic; clinical details remain behind auth.
-        acquireDispatchWakeLock(context, alertDurationMs)
-        createDispatchChannel(context)
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        acquireDispatchWakeLock(appContext, alertDurationMs)
+        createDispatchChannel(appContext)
+        val manager = appContext.getSystemService(NotificationManager::class.java) ?: return
         val notificationId = NOTIFICATION_ID_DISPATCH
-        val title = context.getString(R.string.notification_dispatch_offer_title)
-        val body = context.getString(R.string.notification_dispatch_offer_text)
+        val title = appContext.getString(R.string.notification_dispatch_offer_title)
+        val body = appContext.getString(R.string.notification_dispatch_offer_text)
         val ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
 
-        val fullScreenIntent = Intent(context, MainActivity::class.java).apply {
+        val fullScreenIntent = Intent(appContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             action = ACTION_PRESENT_DISPATCH_OFFER
@@ -372,13 +374,13 @@ object IncomingCallNotificationManager {
             putExtra(NotificationRouteResolver.EXTRA_ENTITY_ID, payload.entityId)
         }
         val fullScreenPendingIntent = PendingIntent.getActivity(
-            context,
+            appContext,
             notificationId + 30,
             fullScreenIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val openRadarIntent = Intent(context, MainActivity::class.java).apply {
+        val openRadarIntent = Intent(appContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             action = ACTION_ACCEPT_DISPATCH
@@ -390,35 +392,35 @@ object IncomingCallNotificationManager {
             putExtra(NotificationRouteResolver.EXTRA_ENTITY_ID, payload.entityId)
         }
         val openRadar = PendingIntent.getActivity(
-            context,
+            appContext,
             notificationId + 10,
             openRadarIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val declineIntent = Intent(context, CallActionReceiver::class.java).apply {
+        val declineIntent = Intent(appContext, CallActionReceiver::class.java).apply {
             action = ACTION_DECLINE_DISPATCH
             putExtra(EXTRA_NOTIFICATION_ID, notificationId)
             putExtra(EXTRA_DISPATCH_OFFER_ID, payload.offerId)
         }
         val declineOffer = PendingIntent.getBroadcast(
-            context,
+            appContext,
             notificationId + 20,
             declineIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val publicNotification = NotificationCompat.Builder(context, DISPATCH_CHANNEL_ID)
+        val publicNotification = NotificationCompat.Builder(appContext, DISPATCH_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setColor(ContextCompat.getColor(context, R.color.primary))
+            .setColor(ContextCompat.getColor(appContext, R.color.primary))
             .setContentTitle(title)
             .setContentText(body)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
 
-        val notification = NotificationCompat.Builder(context, DISPATCH_CHANNEL_ID)
+        val notification = NotificationCompat.Builder(appContext, DISPATCH_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setColor(ContextCompat.getColor(context, R.color.primary))
+            .setColor(ContextCompat.getColor(appContext, R.color.primary))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -436,12 +438,12 @@ object IncomingCallNotificationManager {
             .setTimeoutAfter(alertDurationMs)
             .addAction(
                 R.drawable.ic_notification,
-                context.getString(R.string.notification_dispatch_accept),
+                appContext.getString(R.string.notification_dispatch_accept),
                 openRadar,
             )
             .addAction(
                 R.drawable.ic_notification,
-                context.getString(R.string.notification_dispatch_decline),
+                appContext.getString(R.string.notification_dispatch_decline),
                 declineOffer,
             )
             .build()
@@ -456,23 +458,21 @@ object IncomingCallNotificationManager {
             Timber.w("[IncomingCall] Full-screen intent permission is disabled by the device")
         }
 
-        startDispatchAlertRinging(context, alertDurationMs)
+        startDispatchAlertRinging(appContext, alertDurationMs)
     }
 
     /** Rings only for the server-confirmed remaining offer lifetime. */
     @Synchronized
     private fun startDispatchAlertRinging(context: Context, timeoutMs: Long) {
         try {
+            val appContext = context.applicationContext ?: context
             val ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            val audioAttributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
+            val audioAttributes = ringtoneAudioAttributes()
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 if (activeDispatchRingtone?.isPlaying != true) {
                     activeDispatchRingtone = RingtoneManager
-                        .getRingtone(context.applicationContext, ringtoneUri)
+                        .getRingtone(appContext, ringtoneUri)
                         ?.apply {
                             isLooping = true
                             this.audioAttributes = audioAttributes
@@ -481,7 +481,7 @@ object IncomingCallNotificationManager {
                 }
             } else if (activeDispatchRingtonePlayer?.isPlaying != true) {
                 activeDispatchRingtonePlayer = MediaPlayer
-                    .create(context.applicationContext, ringtoneUri)
+                    .create(appContext, ringtoneUri)
                     ?.apply {
                         setAudioAttributes(audioAttributes)
                         isLooping = true
@@ -489,21 +489,16 @@ object IncomingCallNotificationManager {
                     }
             }
 
-            getVibrator(context)?.takeIf { it.hasVibrator() }?.let { vibrator ->
+            getVibrator(appContext)?.takeIf { it.hasVibrator() }?.let { vibrator ->
                 activeDispatchVibrator = vibrator
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    vibrator.vibrate(VibrationEffect.createWaveform(VIBRATION_PATTERN, 0))
-                } else {
-                    @Suppress("DEPRECATION")
-                    vibrator.vibrate(VIBRATION_PATTERN, 0)
-                }
+                vibrateAsIncomingRingtone(vibrator)
             }
 
             dispatchTimeoutJob?.cancel()
             dispatchTimeoutJob = scope.launch {
                 delay(timeoutMs)
                 Timber.d("[IncomingCall] Pharmacy dispatch alert expired after ${timeoutMs}ms")
-                dismissDispatchAlert(context)
+                dismissDispatchAlert(appContext)
             }
         } catch (e: Exception) {
             Timber.w(e, "[IncomingCall] Failed starting pharmacy dispatch alert")
@@ -513,20 +508,27 @@ object IncomingCallNotificationManager {
     @Synchronized
     private fun acquireDispatchWakeLock(context: Context, timeoutMs: Long) {
         try {
-            if (activeDispatchWakeLock?.isHeld != true) {
-                val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-                    ?: return
-                @Suppress("DEPRECATION")
-                val wakeLock = powerManager.newWakeLock(
-                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
-                        PowerManager.ACQUIRE_CAUSES_WAKEUP or
-                        PowerManager.ON_AFTER_RELEASE,
-                    "autamedica:dispatch_offer_wake",
-                )
-                wakeLock.acquire(timeoutMs)
-                activeDispatchWakeLock = wakeLock
-                Timber.i("[IncomingCall] Acquired pharmacy dispatch screen WakeLock")
+            val appContext = context.applicationContext ?: context
+            activeDispatchWakeLock?.let { existing ->
+                if (existing.isHeld) {
+                    runCatching { existing.release() }
+                }
             }
+            activeDispatchWakeLock = null
+
+            val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                ?: return
+            @Suppress("DEPRECATION")
+            val wakeLock = powerManager.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
+                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                    PowerManager.ON_AFTER_RELEASE,
+                "autamedica:dispatch_offer_wake",
+            )
+            wakeLock.setReferenceCounted(false)
+            wakeLock.acquire(timeoutMs)
+            activeDispatchWakeLock = wakeLock
+            Timber.i("[IncomingCall] Acquired pharmacy dispatch screen WakeLock (${timeoutMs}ms)")
         } catch (e: Exception) {
             Timber.w(e, "[IncomingCall] Failed acquiring dispatch WakeLock")
         }
@@ -696,14 +698,7 @@ object IncomingCallNotificationManager {
             val vibrator = getVibrator(context)
             if (vibrator != null && vibrator.hasVibrator()) {
                 activeVibrator = vibrator
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    vibrator.vibrate(
-                        VibrationEffect.createWaveform(VIBRATION_PATTERN, 0)
-                    )
-                } else {
-                    @Suppress("DEPRECATION")
-                    vibrator.vibrate(VIBRATION_PATTERN, 0)
-                }
+                vibrateAsIncomingRingtone(vibrator)
             }
 
             timeoutJob?.cancel()
@@ -769,6 +764,40 @@ object IncomingCallNotificationManager {
             manager.cancel(notificationId)
         }
         clearActiveAlertNotifications(context)
+    }
+
+    private fun ringtoneAudioAttributes(): AudioAttributes =
+        AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+
+    /**
+     * Android 13+ suppresses background/screen-off vibrations that omit explicit
+     * ringtone/alarm VibrationAttributes. Tag every incoming alert with USAGE_RINGTONE.
+     */
+    @Suppress("DEPRECATION")
+    private fun vibrateAsIncomingRingtone(vibrator: Vibrator) {
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+                val vibrationAttrs = VibrationAttributes.Builder()
+                    .setUsage(VibrationAttributes.USAGE_RINGTONE)
+                    .build()
+                vibrator.vibrate(
+                    VibrationEffect.createWaveform(VIBRATION_PATTERN, 0),
+                    vibrationAttrs,
+                )
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> {
+                vibrator.vibrate(
+                    VibrationEffect.createWaveform(VIBRATION_PATTERN, 0),
+                    ringtoneAudioAttributes(),
+                )
+            }
+            else -> {
+                vibrator.vibrate(VIBRATION_PATTERN, 0)
+            }
+        }
     }
 
     @Suppress("DEPRECATION")

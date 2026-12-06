@@ -19,6 +19,7 @@ import com.autamedica.android.domain.model.DoctorDutyStatus
 import com.autamedica.android.domain.model.DoctorGuardApproval
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.data.local.SecurePreferences
+import com.autamedica.android.data.remote.awaitAuthenticatedUserIdOrNull
 import com.autamedica.android.data.remote.currentAuthenticatedUserIdOrNull
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.PharmacyDispatchRepository
@@ -390,8 +391,24 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
 
     override suspend fun getMyPendingOffer(offerId: String): Result<PharmacyDispatchRequest?> = runCatching {
         require(offerId.isNotBlank()) { "Offer ID required" }
-        loadSearchingRequests()
-        _searchingRequests.value.firstOrNull { it.offerId == offerId }
+        val sessionUserId = supabaseClient.awaitAuthenticatedUserIdOrNull()
+        if (sessionUserId == null) {
+            _searchingRequests.value = emptyList()
+            return@runCatching null
+        }
+        val dtos = supabaseClient.postgrest
+            .rpc("get_my_pending_dispatch_offers")
+            .decodeAs<List<DispatchRequestDto>>()
+        val offers = if (supabaseClient.currentAuthenticatedUserIdOrNull() == sessionUserId) {
+            dtos.map { it.toDomain() }.also { _searchingRequests.value = it }
+        } else {
+            _searchingRequests.value = emptyList()
+            emptyList()
+        }
+        offers.firstOrNull { it.offerId == offerId }
+    }.onFailure { error ->
+        if (error is CancellationException) throw error
+        SecureLog.error("[PharmacyDispatch] Failed verifying pending dispatch offer", error)
     }
 
     override val incomingOffers: kotlinx.coroutines.flow.StateFlow<List<PharmacyDispatchRequest>>
