@@ -11,7 +11,7 @@ import { useCheckDoctorExists } from "@/hooks/doctors/useCheckDoctorExists";
 import { useDoctorStats } from "@/hooks/doctors/useDoctorStats";
 import { useCurrentDoctor } from "@/hooks/doctors/useRealDoctors";
 import {
-  isBrazilianDoctorProfile,
+  resolveDoctorCareCountry,
   type DoctorJurisdictionLike,
 } from "@/lib/doctors/lib/doctor-jurisdiction";
 import { useDoctorAppointments } from "@/hooks/doctors/useDoctorAppointments";
@@ -358,7 +358,8 @@ export function DoctorsDashboardPage({ locale: _locale }: DoctorsDashboardPagePr
   );
 
   const doctorName = getDoctorDisplayName(doctor, user);
-  const isBrazilianDoctor = isBrazilianDoctorProfile(doctor as DoctorJurisdictionLike | null);
+  const doctorCountry = resolveDoctorCareCountry(doctor as DoctorJurisdictionLike | null);
+  const isBrazilianDoctor = doctorCountry === "BR";
   const pendingMandates = (stats?.pendingClarifications ?? 0) + (stats?.pendingTriageMandates ?? 0);
   const todayCount = stats?.todayCount ?? 0;
   const activeCount = stats?.activeCount ?? 0;
