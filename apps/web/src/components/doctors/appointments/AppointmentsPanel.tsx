@@ -5,6 +5,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { Calendar, Clock, Video, User, Plus, Filter, ChevronRight, Stethoscope, FileText, Pill, AlertTriangle } from 'lucide-react'
 import { useAuthenticatedUser } from '@/hooks/doctors/useAuthenticatedUser'
 import { useCurrentDoctor } from '@/hooks/doctors/useRealDoctors'
+import {
+  getDoctorPortalLocale,
+  type DoctorJurisdictionLike,
+} from '@/lib/doctors/lib/doctor-jurisdiction'
 import { useDoctorAppointments } from '@/hooks/doctors/useDoctorAppointments'
 
 import { resolvePatientNameMap } from '@/lib/doctors/services/appointment.service'
@@ -198,9 +202,7 @@ function getLocalDateKey(date: Date): string {
 export function AppointmentsPanel() {
   const { user } = useAuthenticatedUser()
   const { doctor } = useCurrentDoctor(user?.id)
-  const doctorCountry = (doctor as (NonNullable<typeof doctor> & { care_country?: string }) | null)
-    ?.care_country
-  const dateLocale = doctorCountry === 'BR' ? 'pt-BR' : 'es-AR'
+  const dateLocale = getDoctorPortalLocale(doctor as DoctorJurisdictionLike | null)
 
   const doctorId = user?.doctorProfileId
   const {
