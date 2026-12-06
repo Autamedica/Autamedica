@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { loadGuestCallBootstrap } from './useGuestCallSession'
+import { loadGuestCallBootstrap, normalizeGuestCallError } from './useGuestCallSession'
 
 describe('loadGuestCallBootstrap', () => {
   afterEach(() => {
@@ -51,5 +51,19 @@ describe('loadGuestCallBootstrap', () => {
     }))
 
     await expect(loadGuestCallBootstrap('room_123', 'guest-token')).rejects.toThrow('invalid_call_session')
+  })
+})
+
+describe('normalizeGuestCallError', () => {
+  it('localizes guest call errors in PT-BR', () => {
+    expect(normalizeGuestCallError('guest_calls_unavailable', 'pt')).toContain('videochamada não está disponível')
+    expect(normalizeGuestCallError('dispatch_not_ready', 'pt')).toContain('sala médica ainda está sendo preparada')
+    expect(normalizeGuestCallError('internal_error', 'pt')).toContain('Tente novamente')
+  })
+
+  it('localizes guest call errors in ES', () => {
+    expect(normalizeGuestCallError('guest_calls_unavailable', 'es')).toContain('llamadas de invitado no están disponibles')
+    expect(normalizeGuestCallError('dispatch_not_ready', 'es')).toContain('sala médica todavía se está preparando')
+    expect(normalizeGuestCallError('internal_error', 'es')).toContain('No se pudo conectar')
   })
 })
