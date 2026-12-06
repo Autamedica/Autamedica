@@ -100,4 +100,28 @@ class InCallDocumentPolicyTest {
         assertThat(draft.effectiveQrContent).isEmpty()
         assertThat(draft.isActive).isFalse()
     }
+
+    @Test fun inCallPatientCountryFallsBackToVerifiedDispatchCountryWhenPatientRowOmitsIt() {
+        assertThat(InCallDocumentPolicy.resolveInCallPatientCountry("BR", "AR")).isEqualTo("BR")
+        assertThat(InCallDocumentPolicy.resolveInCallPatientCountry(null, "BR")).isEqualTo("BR")
+        assertThat(InCallDocumentPolicy.resolveInCallPatientCountry("", "br")).isEqualTo("BR")
+        assertThat(InCallDocumentPolicy.resolveInCallPatientCountry(null, "AR")).isEqualTo("AR")
+        assertThat(InCallDocumentPolicy.resolveInCallPatientCountry(null, "UY")).isNull()
+        assertThat(InCallDocumentPolicy.resolveInCallPatientCountry(null, null)).isNull()
+
+        val resolved = InCallDocumentPolicy.resolveInCallPatientCountry(
+            patientCareCountry = null,
+            dispatchCareCountry = "BR",
+        )
+        assertThat(InCallDocumentPolicy.countriesMatchForDocumentIssuance("BR", resolved)).isTrue()
+        assertThat(InCallDocumentPolicy.countriesMatchForDocumentIssuance("AR", resolved)).isFalse()
+    }
+
+    @Test fun recognizesAllPharmacyDispatchRoomPrefixes() {
+        assertThat(InCallDocumentPolicy.isPharmacyDispatchRoom("room_pharm_1765000000_ab12cd34")).isTrue()
+        assertThat(InCallDocumentPolicy.isPharmacyDispatchRoom("room_pharmacy_123")).isTrue()
+        assertThat(InCallDocumentPolicy.isPharmacyDispatchRoom("cf-room-abc")).isTrue()
+        assertThat(InCallDocumentPolicy.isPharmacyDispatchRoom("appointment-uuid-123")).isFalse()
+        assertThat(InCallDocumentPolicy.isPharmacyDispatchRoom(null)).isFalse()
+    }
 }

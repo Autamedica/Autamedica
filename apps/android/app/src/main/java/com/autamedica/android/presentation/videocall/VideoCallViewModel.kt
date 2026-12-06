@@ -413,47 +413,70 @@ class VideoCallViewModel @Inject constructor(
         }
 
         // Guardia on-demand: el doctor entra directo a una sala de dispatch (sin cita).
-        // Cargar identidad y motivo del paciente desde pharmacy_dispatch_requests.
+        // Cargar identidad, país de atención y motivo del paciente desde pharmacy_dispatch_requests.
         var synthesizedContext: PatientClinicalContext? = null
-        if (isDoc && resolvedPatientId.isBlank() && !previewOnlyMode) {
+        var dispatchCareCountry: String? = null
+        if (isDoc && !previewOnlyMode) {
             val dispatchRoom = explicitRoomId.takeIf { it.isNotBlank() }
                 ?: incomingRoomId.takeIf { it.isNotBlank() }
+                ?: effectiveRoomId.takeIf { it.isNotBlank() }
                 ?: appointmentId
-            if (dispatchRoom.startsWith("cf-room") || dispatchRoom.startsWith("room_pharmacy")) {
+            if (InCallDocumentPolicy.isPharmacyDispatchRoom(dispatchRoom)) {
                 runCatching {
                     val dispatchPatient = supabaseClient.postgrest
                         .from("pharmacy_dispatch_requests")
-                        .select(Columns.list("id", "patient_name", "patient_dni", "patient_cpf", "patient_phone", "symptom_summary", "tier_requested", "requested_by_user_id", "patient_id")) {
+                        .select(Columns.list("id", "patient_name", "patient_dni", "patient_cpf", "patient_phone", "care_country", "symptom_summary", "tier_requested", "requested_by_user_id", "patient_id")) {
                             filter { eq("cloudflare_room_id", dispatchRoom) }
                             limit(1)
                         }
                         .decodeSingleOrNull<DispatchPatientContextDto>()
                     if (dispatchPatient != null) {
                         activePharmacyDispatchId = dispatchPatient.id
-                        if (dispatchPatient.patientName.isNullOrBlank().not()) {
+                        dispatchCareCountry = dispatchPatient.careCountry
+                        if (dispatchPatient.patientName.isNullOrBlank().not() && resolvedPatientName.isBlank()) {
                             resolvedPatientName = cleanPatientName(dispatchPatient.patientName.orEmpty())
                         }
                         // A DNI/CPF or a claimed user ID from kiosk triage is not proof of
                         // patient ownership. Only a patient record explicitly linked by
                         // the trusted dispatch backend may enable clinical document actions.
-                        resolvedPatientId = dispatchPatient.patientId.orEmpty()
+                        if (resolvedPatientId.isBlank()) {
+                            resolvedPatientId = dispatchPatient.patientId.orEmpty()
+                        }
                         if (preReason.isBlank()) {
                             preReason = dispatchPatient.symptomSummary.orEmpty()
                         }
-                        val dniFormatted = dispatchPatient.patientDni?.takeIf { it.isNotBlank() }?.let { "DNI: $it" }
+                        val docFormatted = if (dispatchPatient.careCountry.equals("BR", ignoreCase = true)) {
+                            dispatchPatient.patientCpf?.takeIf { it.isNotBlank() }?.let { "CPF: $it" }
+                        } else {
+                            dispatchPatient.patientDni?.takeIf { it.isNotBlank() }?.let { "DNI: $it" }
+                        }
                         val phoneFormatted = dispatchPatient.patientPhone?.takeIf { it.isNotBlank() }?.let { "Tel: $it" }
-                        val contactInfo = listOfNotNull(dniFormatted, phoneFormatted).joinToString(" • ")
-                        apptNotes = listOfNotNull(contactInfo.takeIf { it.isNotBlank() }, preReason.takeIf { it.isNotBlank() }).joinToString(" | ")
+                        val contactInfo = listOfNotNull(docFormatted, phoneFormatted).joinToString(" • ")
+                        if (apptNotes.isNullOrBlank()) {
+                            apptNotes = listOfNotNull(contactInfo.takeIf { it.isNotBlank() }, preReason.takeIf { it.isNotBlank() }).joinToString(" | ")
+                        }
                         preSaved = preReason.isNotBlank()
 
                         synthesizedContext = PatientClinicalContext(
                             hasAnamnesis = true,
-                            chiefComplaint = preReason.ifBlank { "Consulta de guardia on-demand" },
+                            chiefComplaint = preReason.ifBlank {
+                                if (dispatchPatient.careCountry.equals("BR", ignoreCase = true)) {
+                                    "Consulta de plantão on-demand"
+                                } else {
+                                    "Consulta de guardia on-demand"
+                                }
+                            },
                             presentIllness = contactInfo.ifBlank { "Paciente on-demand" },
-                            medications = if (preReason.contains("Receta", ignoreCase = true)) "Solicita renovación de prescripción médica" else null,
+                            medications = if (preReason.contains("Receta", ignoreCase = true) || preReason.contains("Receita", ignoreCase = true)) {
+                                if (dispatchPatient.careCountry.equals("BR", ignoreCase = true)) {
+                                    "Solicita renovação de prescrição médica"
+                                } else {
+                                    "Solicita renovación de prescripción médica"
+                                }
+                            } else null,
                         )
 
-                        if (isDoc && currentUser != null) {
+                        if (currentUser != null) {
                             val currentDocId = currentUser.id
                             runCatching {
                                 val rpcParams = buildJsonObject {
@@ -476,7 +499,7 @@ class VideoCallViewModel @Inject constructor(
             }.getOrDefault("")
         }
 
-        val resolvedPatientCareCountry = if (isDoc && resolvedPatientId.isNotBlank()) {
+        val persistedPatientCareCountry = if (isDoc && resolvedPatientId.isNotBlank()) {
             runCatching {
                 supabaseClient.postgrest.from("patients")
                     .select(Columns.list("care_country")) {
@@ -485,6 +508,10 @@ class VideoCallViewModel @Inject constructor(
                     }.decodeSingleOrNull<CallPatientCareCountryDto>()?.careCountry
             }.getOrNull()
         } else null
+        val resolvedPatientCareCountry = InCallDocumentPolicy.resolveInCallPatientCountry(
+            patientCareCountry = persistedPatientCareCountry,
+            dispatchCareCountry = dispatchCareCountry,
+        )
 
         if (isDoc && currentUser != null) {
             val profile = runCatching { doctorRepository.getDoctorProfile(currentUser.id).getOrNull() }.getOrNull()
@@ -2107,6 +2134,7 @@ private data class DispatchPatientContextDto(
     @SerialName("patient_cpf") val patientCpf: String? = null,
     @SerialName("patient_id") val patientId: String? = null,
     @SerialName("patient_phone") val patientPhone: String? = null,
+    @SerialName("care_country") val careCountry: String? = null,
     @SerialName("symptom_summary") val symptomSummary: String? = null,
     @SerialName("tier_requested") val tierRequested: String? = null,
     @SerialName("requested_by_user_id") val requestedByUserId: String? = null,

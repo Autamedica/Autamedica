@@ -43,6 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
+import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
+import com.autamedica.android.presentation.doctors.common.PendingClinicalVerificationBanner
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.MedicalCertificate
 import com.autamedica.android.domain.model.RegulatoryJurisdiction
@@ -127,6 +129,15 @@ fun DoctorCertificatesScreen(
         }
     }
 
+    val canIssueCertificates = ClinicalIssuanceAccessPolicy.canIssueDocuments(
+        eligibility = uiState.doctorEligibility,
+        isLoadingEligibility = uiState.isLoadingEligibility,
+    )
+    val showPendingVerificationBanner = ClinicalIssuanceAccessPolicy.shouldShowPendingVerificationBanner(
+        eligibility = uiState.doctorEligibility,
+        isLoadingEligibility = uiState.isLoadingEligibility,
+    )
+
     Scaffold(
         modifier = modifier,
         containerColor = AuBackground,
@@ -164,7 +175,10 @@ fun DoctorCertificatesScreen(
                 },
                 actions = {
                     IconButton(
-                        onClick = { viewModel.loadCertificates() },
+                        onClick = {
+                            viewModel.loadCertificates()
+                            viewModel.loadEligibility()
+                        },
                         modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Icon(
@@ -178,14 +192,16 @@ fun DoctorCertificatesScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onNavigateToCreateCertificate,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text(stringResource(R.string.cert_action_new_certificate), fontWeight = FontWeight.Bold) },
-                containerColor = PrimaryDark,
-                contentColor = Color.White,
-                shape = RoundedCornerShape(16.dp),
-            )
+            if (canIssueCertificates) {
+                ExtendedFloatingActionButton(
+                    onClick = onNavigateToCreateCertificate,
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.cert_action_new_certificate), fontWeight = FontWeight.Bold) },
+                    containerColor = PrimaryDark,
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(16.dp),
+                )
+            }
         }
     ) { paddingValues ->
         Column(
@@ -193,6 +209,14 @@ fun DoctorCertificatesScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
         ) {
+            if (showPendingVerificationBanner) {
+                uiState.doctorEligibility?.let { eligibility ->
+                    PendingClinicalVerificationBanner(
+                        eligibility = eligibility,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
             // Search Bar
             Surface(
                 color = AuSurface,

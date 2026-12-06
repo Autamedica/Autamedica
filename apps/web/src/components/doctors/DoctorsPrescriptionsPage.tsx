@@ -25,6 +25,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { DoctorsPortalFrame } from "@/components/doctors/DoctorsPortalFrame";
 import { useAuthenticatedUser } from "@/hooks/doctors/useAuthenticatedUser";
 import { useCurrentDoctor } from "@/hooks/doctors/useRealDoctors";
+import {
+  getDoctorPortalLocale,
+  resolveDoctorCareCountry,
+  type DoctorJurisdictionLike,
+} from "@/lib/doctors/lib/doctor-jurisdiction";
 import { PrescriptionCreateModal } from "@/components/doctors/medical/PrescriptionCreateModal";
 import {
   CertificateCreateModal,
@@ -228,9 +233,9 @@ const CERT_TYPE_LABELS: Record<string, string> = {
 export function DoctorsPrescriptionsPage() {
   const { user } = useAuthenticatedUser();
   const { doctor } = useCurrentDoctor(user?.id);
-  const doctorCountry = (doctor as (NonNullable<typeof doctor> & { care_country?: string }) | null)
-    ?.care_country;
-  const dateLocale = doctorCountry === "BR" ? "pt-BR" : "es-AR";
+  const doctorCountry = resolveDoctorCareCountry(doctor as DoctorJurisdictionLike | null);
+  const isBrazilDoctor = doctorCountry === "BR";
+  const dateLocale = getDoctorPortalLocale(doctor as DoctorJurisdictionLike | null);
 
   // Patient selection (platform + doctor eventual patients)
   const { patients, loading: patientsLoading } = useRealPatients();
@@ -767,14 +772,14 @@ export function DoctorsPrescriptionsPage() {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-am-primary-200 bg-am-primary-50 px-3 py-1.5 text-xs font-semibold text-am-primary-700 transition hover:bg-am-primary-100"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Nuevo paciente BR
+                {isBrazilDoctor ? "Novo paciente BR" : "Nuevo paciente BR"}
               </button>
             )}
           </div>
           {patientsLoading && allPatients.length === 0 ? (
             <div className="flex items-center gap-2 text-sm text-neutral-400">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Cargando pacientes...
+              {isBrazilDoctor ? "Carregando pacientes..." : "Cargando pacientes..."}
             </div>
           ) : (
             <>
@@ -784,7 +789,11 @@ export function DoctorsPrescriptionsPage() {
                   type="text"
                   value={patientSearch}
                   onChange={(e) => setPatientSearch(e.target.value)}
-                  placeholder="Buscar por nombre, apellido, DNI o CPF..."
+                  placeholder={
+                    isBrazilDoctor
+                      ? "Buscar por nome, sobrenome ou CPF..."
+                      : "Buscar por nombre, apellido o DNI..."
+                  }
                   className="w-full rounded-lg border border-neutral-200 bg-white py-2 pl-10 pr-4 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
                 />
               </div>
