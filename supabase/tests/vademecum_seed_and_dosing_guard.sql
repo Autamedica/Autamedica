@@ -86,7 +86,7 @@ BEGIN
   END IF;
 END $seed_counts$;
 
--- 2. Verify non-admin authenticated user is rejected (42501).
+-- 2. Verify non-admin authenticated user (including NULL profile lookup) is rejected (42501).
 DO $auth_reject$
 DECLARE
   v_denied boolean := false;
@@ -96,6 +96,8 @@ BEGIN
     '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
     true
   );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  PERFORM set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000099', true);
 
   BEGIN
     PERFORM public.approve_vademecum_publication('CH-30', 'approved_published', 'unauthorized test', NULL);
@@ -121,6 +123,8 @@ DECLARE
   v_app02_interactions_published int;
 BEGIN
   PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
 
   v_r30 := public.approve_vademecum_publication('CH-30', 'approved_published', 'CI contract test CH-30', NULL);
   v_r36 := public.approve_vademecum_publication('CH-36', 'approved_published', 'CI contract test CH-36', NULL);
@@ -220,5 +224,9 @@ BEGIN
       v_betrixaban_n, v_stub_n, v_pending_n;
   END IF;
 END $search_checks$;
+
+RESET ROLE;
+
+SELECT 'PASS: vademecum seed counts, 87-only dosing guard, fail-closed auth, and search visibility verified' AS result;
 
 ROLLBACK;

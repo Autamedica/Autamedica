@@ -711,7 +711,7 @@ DECLARE
     v_adrs_n int := 0;
     v_alts_n int := 0;
 BEGIN
-    IF NOT v_is_service_role AND NOT public.is_platform_or_org_admin(v_uid) THEN
+    IF NOT v_is_service_role AND NOT COALESCE(public.is_platform_or_org_admin(v_uid), false) THEN
         RAISE EXCEPTION 'Only platform admins or service_role may publish clinical vademecum data'
             USING ERRCODE = '42501';
     END IF;
