@@ -43,18 +43,36 @@ export const GET: APIRoute = async ({ request, locals }) => {
       return jsonOk({ queue: [], count: 0, careCountry: doctor.care_country })
     }
 
-    const { data: offers, error: offersError } = await dispatchAdmin
-      .from('dispatch_offers')
-      .select('id, dispatch_request_id, expires_at')
-      .eq('doctor_id', doctor.id)
-      .eq('status', 'pending')
-      .gt('expires_at', new Date().toISOString())
-      .limit(25)
+    const readLiveOffers = () =>
+      dispatchAdmin
+        .from('dispatch_offers')
+        .select('id, dispatch_request_id, expires_at')
+        .eq('doctor_id', doctor.id)
+        .eq('status', 'pending')
+        .gt('expires_at', new Date().toISOString())
+        .limit(25)
+
+    let { data: offers, error: offersError } = await readLiveOffers()
 
     if (offersError) {
       logger.error('[api/doctors/on-duty/queue] offer_read_failed', { code: offersError.code ?? 'INTERNAL' })
       return internalError('No se pudo obtener las ofertas')
     }
+
+    // If this approved on-duty physician has no active offer, advance expired/orphaned
+    // queue entries once so a paid searching patient is not stranded between cron ticks.
+    if (!offers || offers.length === 0) {
+      try {
+        await dispatchAdmin.rpc('advance_expired_dispatch_offers')
+        const refreshed = await readLiveOffers()
+        if (!refreshed.error) {
+          offers = refreshed.data
+        }
+      } catch (advanceError) {
+        logger.warn('[api/doctors/on-duty/queue] advance_expired_dispatch_offers_failed', advanceError)
+      }
+    }
+
     const offeredRequestIds = (offers || []).map(offer => offer.dispatch_request_id)
     if (offeredRequestIds.length === 0) return jsonOk({ queue: [], count: 0, careCountry: doctor.care_country })
     const offerByRequestId = new Map((offers || []).map(offer => [offer.dispatch_request_id, offer]))

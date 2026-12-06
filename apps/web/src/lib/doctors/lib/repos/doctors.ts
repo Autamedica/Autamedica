@@ -20,6 +20,9 @@ const DOCTOR_WITH_PROFILE_SELECT = `
   specialty,
   subspecialty,
   license_number,
+  license_type,
+  care_country,
+  uf_brazil,
   years_experience,
   consultation_fee,
   refeps_id,
@@ -101,6 +104,9 @@ const LICENSE_PROFILE_COLUMNS = [
   'matricula_nacional',
   'signature_url',
   'stamp_url',
+  'care_country',
+  'license_type',
+  'uf_brazil',
 ] as const
 
 export function isRecoverableDoctorProfileColumnError(
