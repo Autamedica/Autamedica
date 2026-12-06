@@ -49,6 +49,7 @@
     <string name="doctor_header_messages_cd">Ver mensagens com pacientes</string>
 
     <string name="doctor_quick_action_issue_cta">Emitir</string>
+    <string name="doctor_quick_action_pending_cta">Pendente</string>
 
     <string name="doctor_dni_selector_title">Destinatário do documento</string>
     <string name="doctor_dni_selector_subtitle">Paciente vinculado ou emissão avulsa por CPF</string>

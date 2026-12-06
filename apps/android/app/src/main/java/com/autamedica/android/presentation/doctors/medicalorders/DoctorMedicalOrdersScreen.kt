@@ -45,6 +45,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
+import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
+import com.autamedica.android.presentation.doctors.common.PendingClinicalVerificationBanner
 import com.autamedica.android.domain.model.MedicalOrder
 import com.autamedica.android.domain.model.StudyType
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
@@ -106,6 +108,15 @@ fun DoctorMedicalOrdersScreen(
         )
     }
 
+    val canIssueOrders = ClinicalIssuanceAccessPolicy.canIssueDocuments(
+        eligibility = uiState.doctorEligibility,
+        isLoadingEligibility = uiState.isLoadingEligibility,
+    )
+    val showPendingVerificationBanner = ClinicalIssuanceAccessPolicy.shouldShowPendingVerificationBanner(
+        eligibility = uiState.doctorEligibility,
+        isLoadingEligibility = uiState.isLoadingEligibility,
+    )
+
     Scaffold(
         modifier = modifier,
         containerColor = AuBackground,
@@ -143,7 +154,10 @@ fun DoctorMedicalOrdersScreen(
                 },
                 actions = {
                     IconButton(
-                        onClick = { viewModel.loadOrders() },
+                        onClick = {
+                            viewModel.loadOrders()
+                            viewModel.loadEligibility()
+                        },
                         modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Icon(
@@ -157,19 +171,21 @@ fun DoctorMedicalOrdersScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onNavigateToCreateOrder,
-                containerColor = PrimaryDark,
-                contentColor = Color.White,
-                shape = RoundedCornerShape(16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+            if (canIssueOrders) {
+                FloatingActionButton(
+                    onClick = onNavigateToCreateOrder,
+                    containerColor = PrimaryDark,
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(16.dp),
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.doctor_orders_action_new))
-                    Text(stringResource(R.string.doctor_orders_action_new), fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.doctor_orders_action_new))
+                        Text(stringResource(R.string.doctor_orders_action_new), fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -179,6 +195,14 @@ fun DoctorMedicalOrdersScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
         ) {
+            if (showPendingVerificationBanner) {
+                uiState.doctorEligibility?.let { eligibility ->
+                    PendingClinicalVerificationBanner(
+                        eligibility = eligibility,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
             // Search Input
             OutlinedTextField(
                 value = uiState.searchQuery,
