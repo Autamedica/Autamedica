@@ -1,30 +1,28 @@
-## Objetivo único
+## Qué cambia
 
-<!-- Qué problema cierra o qué cambia este PR (un solo objetivo por PR). -->
+<!-- 1 tarea = 1 branch = 1 PR. Sin mezclar fixes. Incluir referencia al issue si aplica (ej. Closes #123). -->
 
-## Impacto
+## Qué caso QA2 corrige
 
-<!-- Marcá las áreas tocadas -->
-- [ ] `android`
-- [ ] `web`
-- [ ] `api`
-- [ ] `supabase`
-- [ ] `pharmacy`
-- [ ] `farmalink`
-- [ ] `memed`
-- [ ] `renaper`
-- [ ] `billing`
-- [ ] `infra`
-- [ ] `governance`
+<!-- Indicar ID exacto del caso QA2 (ej. TC-P01, QA2-xxx) o "N/A — gobernanza/mantenimiento" con justificación. -->
 
-## Pruebas ejecutadas
+## Evidencia
 
-<!-- Comandos exactos y resultado real (PASS/FAIL) -->
-- Comando: `` → `PASS` / `FAIL`
+<!-- Capturas, salida de GitHub Actions, logs verificables o consultas SELECT. Un caso sin evidencia = NO DEMOSTRADO. -->
 
-## Checklist rápido
+## Riesgos
 
-- [ ] Un solo objetivo claro y acotado.
-- [ ] Sin secretos, tokens ni credenciales hardcodeadas.
-- [ ] Sin artefactos, logs ni reportes temporales.
-- [ ] Destino `main` (o rama base explícitamente justificada) y etiqueta `priority:P0`..`P3` asignada.
+<!-- Impacto en producción, migraciones, permisos, RLS, integraciones (Farmalink/Memed/Pagos) y plan de rollback. -->
+
+## Cómo probar
+
+<!-- Pasos reproducibles y checks de GitHub Actions que validan el cambio. -->
+
+## Checklist obligatorio
+
+- [ ] 1 tarea acotada (sin mezclar fixes).
+- [ ] Branch con prefijo válido (`fix/`, `feat/`, `chore/`, `docs/`, `qa/`, `claude/`, `codex/`).
+- [ ] Título cumple `tipo(área): resultado concreto` y etiqueta `priority:P0`..`P3` asignada.
+- [ ] Sin secretos, tokens, P12, `.env` ni credenciales.
+- [ ] Sin escrituras en Supabase prod ni cambios de switches/secretos/Farmalink/Memed en prod.
+- [ ] Todos los checks obligatorios de GitHub Actions en verde (si CI falla, corregir en este mismo PR antes de mergear).
