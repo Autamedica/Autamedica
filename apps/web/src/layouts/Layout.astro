@@ -28,6 +28,7 @@ interface Props {
   ogType?: 'website' | 'article';
   publishedTime?: string;
   robots?: string;
+  hideShellOverlays?: boolean;
 }
 
 const locale = Astro.props.localeOverride ?? Astro.locals.locale ?? 'es';
@@ -43,6 +44,7 @@ const {
   ogType = 'website',
   publishedTime,
   robots = 'index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1',
+  hideShellOverlays = false,
 } = Astro.props;
 
 const fullTitle = title.includes('AutaMedica') ? title : `${title} | AutaMedica`;
@@ -175,11 +177,11 @@ const needsCareCountry = Boolean(careContext && !careContext.careCountry);
   <body class="antialiased">
     <SentryInit client:load />
     <GrowthAttribution />
-    <ScrollProgress />
+    {!hideShellOverlays && <ScrollProgress />}
     {needsCareCountry ? <CareCountrySelection /> : <slot />}
-    <OfflineBanner />
-    <PWAUpdatePrompt />
-    <CookieBanner />
+    {!hideShellOverlays && <OfflineBanner />}
+    {!hideShellOverlays && <PWAUpdatePrompt />}
+    {!hideShellOverlays && <CookieBanner />}
 
     <FadeInObserver />
 

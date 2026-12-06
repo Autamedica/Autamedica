@@ -84,7 +84,9 @@ export function ensureMemedScript(token: string, scriptUrl: string, userId: stri
   if (!authObserverInstalled) {
     getBrowserSupabaseClient().auth.onAuthStateChange((event, session) => {
       if (event !== 'SIGNED_OUT' && session?.user.id === scriptUserId) return;
-      if (!session && event !== 'SIGNED_OUT' && event !== 'INITIAL_SESSION') return;
+      // HttpOnly server-exchanged cookies (Android WebView) are invisible to browser JS,
+      // so INITIAL_SESSION emits session=null even when the server session is valid.
+      if (!session && event !== 'SIGNED_OUT') return;
       sessionInvalidated = true;
       activeOnIssued = null;
       activeOnDeleted = null;
