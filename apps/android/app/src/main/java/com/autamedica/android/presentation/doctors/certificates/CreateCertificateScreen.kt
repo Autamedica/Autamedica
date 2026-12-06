@@ -177,6 +177,9 @@ fun CreateCertificateScreen(
                         }
                     }
 
+                    val canIssue = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
+                        .canIssueDocuments(uiState.doctorEligibility, uiState.isLoadingEligibility)
+
                     when (jurisdictionState) {
                         ClinicalJurisdictionResolution.BR -> {
                             Button(
@@ -187,7 +190,7 @@ fun CreateCertificateScreen(
                                     .heightIn(min = 52.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryDark, contentColor = Color.White),
-                                enabled = !uiState.isOpeningMemed,
+                                enabled = !uiState.isOpeningMemed && canIssue,
                             ) {
                                 if (uiState.isOpeningMemed) {
                                     CircularProgressIndicator(
@@ -213,7 +216,7 @@ fun CreateCertificateScreen(
                                     .heightIn(min = 52.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryDark, contentColor = Color.White),
-                                enabled = !uiState.isSubmitting,
+                                enabled = !uiState.isSubmitting && canIssue,
                             ) {
                                 if (uiState.isSubmitting) {
                                     CircularProgressIndicator(

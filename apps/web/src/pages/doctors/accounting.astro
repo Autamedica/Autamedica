@@ -2,9 +2,12 @@
 import Layout from '@/layouts/Layout.astro';
 import { DoctorsAccountingPage } from '@/components/doctors/DoctorsAccountingPage';
 
-const title = 'Contabilidad | AutaMedica';
-const description = 'Gestión fiscal para médicos — Monotributo y Responsable Inscripto';
 const locale = Astro.locals.locale ?? 'es';
+const isPortuguese = locale.toLowerCase().startsWith('pt');
+const title = isPortuguese ? 'Contabilidade | AutaMedica' : 'Contabilidad | AutaMedica';
+const description = isPortuguese
+  ? 'Honorários e repasses médicos na AutaMedica'
+  : 'Honorarios, liquidaciones y gestión contable para médicos en AutaMedica';
 ---
 
 <Layout title={title} description={description}>
