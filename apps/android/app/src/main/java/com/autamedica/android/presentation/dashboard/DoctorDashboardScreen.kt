@@ -495,6 +495,8 @@ fun DoctorDashboardScreen(
                                 onNavigateToPrescriptions = onNavigateToCreatePrescription,
                                 onNavigateToCertificates = onNavigateToCreateCertificate,
                                 onNavigateToMedicalOrders = onNavigateToCreateMedicalOrder,
+                                enabled = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
+                                    .canUseDashboardClinicalQuickActions(uiState.guardApproved),
                             )
                         }
 
@@ -2228,8 +2230,8 @@ private fun initialsOf(raw: String): String {
 
 private fun formatTime(isoString: String): String {
     return try {
-        val dt = OffsetDateTime.parse(isoString)
-        dt.format(DateTimeFormatter.ofPattern("HH:mm", Locale("es", "AR")))
+        val dt = OffsetDateTime.parse(isoString).atZoneSameInstant(ZoneId.systemDefault())
+        dt.format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
     } catch (_: Exception) {
         ""
     }

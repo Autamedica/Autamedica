@@ -58,6 +58,7 @@ import com.autamedica.android.presentation.theme.PortalDoctors
 import com.autamedica.android.presentation.theme.PortalPatients
 import com.autamedica.android.presentation.theme.SuccessContainer
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -429,20 +430,32 @@ private fun cleanNotesContent(notes: String?): String {
     return cleaned
 }
 
-private fun formatDate(isoString: String): String {
+internal fun formatAppointmentCardDate(
+    isoString: String,
+    targetZone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String {
     return try {
-        val dt = OffsetDateTime.parse(isoString)
-        dt.format(DateTimeFormatter.ofPattern("d 'de' MMMM, yyyy", Locale("es", "AR")))
+        val dt = OffsetDateTime.parse(isoString).atZoneSameInstant(targetZone)
+        dt.format(DateTimeFormatter.ofPattern("d 'de' MMMM, yyyy", locale))
     } catch (_: Exception) {
         isoString
     }
 }
 
-private fun formatTime(isoString: String): String {
+internal fun formatAppointmentCardTime(
+    isoString: String,
+    targetZone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String {
     return try {
-        val dt = OffsetDateTime.parse(isoString)
-        dt.format(DateTimeFormatter.ofPattern("HH:mm", Locale("es", "AR")))
+        val dt = OffsetDateTime.parse(isoString).atZoneSameInstant(targetZone)
+        dt.format(DateTimeFormatter.ofPattern("HH:mm", locale))
     } catch (_: Exception) {
         ""
     }
 }
+
+private fun formatDate(isoString: String): String = formatAppointmentCardDate(isoString)
+
+private fun formatTime(isoString: String): String = formatAppointmentCardTime(isoString)
