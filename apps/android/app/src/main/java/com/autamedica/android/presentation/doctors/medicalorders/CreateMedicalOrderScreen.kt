@@ -179,6 +179,9 @@ fun CreateMedicalOrderScreen(
                         )
                     }
 
+                    val canIssue = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
+                        .canIssueDocuments(uiState.doctorEligibility, uiState.isLoadingEligibility)
+
                     Button(
                         onClick = {
                             viewModel.createOrder(
@@ -194,7 +197,7 @@ fun CreateMedicalOrderScreen(
                             .heightIn(min = 52.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryDark, contentColor = Color.White),
-                        enabled = !uiState.isSubmitting,
+                        enabled = !uiState.isSubmitting && canIssue,
                     ) {
                         if (uiState.isSubmitting) {
                             CircularProgressIndicator(
@@ -337,10 +340,12 @@ private fun DoctorOrderCredentialBanner(
                             license,
                         )
                     } else {
-                        eligibility.reason ?: stringResource(
-                            com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
-                                .prescriptionFallbackReasonRes(jurisdiction)
-                        )
+                        eligibility.reasonResId?.let { stringResource(it) }
+                            ?: eligibility.reason
+                            ?: stringResource(
+                                com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                    .prescriptionFallbackReasonRes(jurisdiction)
+                            )
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = AuTextSecondary,

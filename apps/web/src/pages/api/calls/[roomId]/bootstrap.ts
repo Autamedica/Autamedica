@@ -41,8 +41,9 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
       const dispatchAccess = await verifyGuestDispatchAccess(admin, guest)
       if (dispatchAccess.kind === 'forbidden') return forbidden('call_access_denied')
       if (dispatchAccess.kind === 'conflict') return conflict(dispatchAccess.message)
+      const runtimeEnv = locals.runtime?.env as Record<string, unknown> | undefined
       const result = await callSessionBackendService.getGuestBootstrap(
-        admin, roomId, guest, bearerToken, dispatchAccess.dispatchRequestId,
+        admin, roomId, guest, bearerToken, dispatchAccess.dispatchRequestId, runtimeEnv,
       )
 
       if (result.kind === 'not_found') return notFound('call_not_found')

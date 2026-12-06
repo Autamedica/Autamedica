@@ -10,6 +10,7 @@ interface UseGuestCallSessionResult {
   session: CallSessionBootstrap | null
   loading: boolean
   error: string | null
+  retry: () => void
 }
 
 const CallSessionBootstrapSchema = z.object({
@@ -25,26 +26,42 @@ const CallSessionBootstrapSchema = z.object({
   waitingRoom: z.object({}).passthrough(),
 }).passthrough()
 
-function normalizeError(message: string): string {
+export function normalizeGuestCallError(message: string, language: 'pt' | 'es' = 'es'): string {
+  const isPt = language === 'pt'
   switch (message) {
     case 'call_ended':
-      return 'Esta videollamada ya termino.'
+      return isPt ? 'Esta videochamada já terminou.' : 'Esta videollamada ya terminó.'
     case 'call_canceled':
-      return 'Esta videollamada fue cancelada.'
+      return isPt ? 'Esta videochamada foi cancelada.' : 'Esta videollamada fue cancelada.'
     case 'call_declined':
-      return 'La videollamada fue rechazada.'
+      return isPt ? 'A videochamada foi recusada.' : 'La videollamada fue rechazada.'
     case 'call_not_found':
-      return 'No se encontro la videollamada. El enlace puede ser invalido.'
+      return isPt
+        ? 'Não encontramos a videochamada. O link pode estar inválido.'
+        : 'No se encontró la videollamada. El enlace puede ser inválido.'
+    case 'dispatch_not_ready':
+      return isPt
+        ? 'A sala médica ainda está sendo preparada. Tente novamente em alguns segundos.'
+        : 'La sala médica todavía se está preparando. Volvé a intentar en unos segundos.'
+    case 'brazil_pharmacy_payment_required':
+    case 'pharmacy_payment_required':
+      return isPt
+        ? 'Confirmando o pagamento da consulta. Tente novamente em instantes.'
+        : 'Confirmando el pago de la consulta. Volvé a intentar en unos instantes.'
     case 'guest_calls_unavailable':
-      return 'Las llamadas de invitado no estan disponibles en este momento.'
+      return isPt
+        ? 'A videochamada não está disponível no momento. Tente novamente em alguns segundos.'
+        : 'Las llamadas de invitado no están disponibles en este momento.'
     case 'invite_already_used':
-      return 'Esta invitación ya fue utilizada.'
+      return isPt ? 'Este convite já foi utilizado.' : 'Esta invitación ya fue utilizada.'
     case 'invite_expired':
-      return 'Esta invitación ha expirado.'
+      return isPt ? 'Este convite expirou.' : 'Esta invitación ha expirado.'
     case 'invite_not_found':
-      return 'La invitación no existe o es inválida.'
+      return isPt ? 'O convite não existe ou é inválido.' : 'La invitación no existe o es inválida.'
     default:
-      return 'No se pudo conectar a la videollamada. Verifica que el enlace sea correcto.'
+      return isPt
+        ? 'Não foi possível conectar à videochamada. Tente novamente.'
+        : 'No se pudo conectar a la videollamada. Verificá que el enlace sea correcto e intentá nuevamente.'
   }
 }
 
@@ -61,14 +78,19 @@ export async function loadGuestCallBootstrap(roomId: string, token: string): Pro
   return parsed.data as unknown as CallSessionBootstrap
 }
 
-export function useGuestCallSession(roomId: string, initialToken: string | null, inviteId: string | null): UseGuestCallSessionResult {
+export function useGuestCallSession(
+  roomId: string,
+  initialToken: string | null,
+  inviteId: string | null,
+  language: 'pt' | 'es' = 'es',
+): UseGuestCallSessionResult {
   const [session, setSession] = useState<CallSessionBootstrap | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const fetchBootstrap = useCallback(async () => {
     if (!roomId || (!initialToken && !inviteId)) {
-      setError('Enlace inválido o expirado.')
+      setError(language === 'pt' ? 'Link inválido ou expirado.' : 'Enlace inválido o expirado.')
       return
     }
 
@@ -112,15 +134,19 @@ export function useGuestCallSession(roomId: string, initialToken: string | null,
       } else {
         logger.error('[useGuestCallSession] bootstrap/redeem failed', err)
       }
-      setError(normalizeError(message))
+      setError(normalizeGuestCallError(message, language))
     } finally {
       setLoading(false)
     }
-  }, [roomId, initialToken, inviteId])
+  }, [roomId, initialToken, inviteId, language])
+
+  const retry = useCallback(() => {
+    void fetchBootstrap()
+  }, [fetchBootstrap])
 
   useEffect(() => {
     void fetchBootstrap()
   }, [fetchBootstrap])
 
-  return { session, loading, error }
+  return { session, loading, error, retry }
 }

@@ -23,13 +23,13 @@ function matchesParticipant(participantId: string | null, callParticipantId: str
 }
 
 /** @internal Exported for testing only. */
-export function resolveRuntime(): CallSessionRuntime {
+export function resolveRuntime(runtimeEnv?: Record<string, unknown> | null): CallSessionRuntime {
   if (import.meta.env.PUBLIC_FORCE_WEBRTC_P2P === 'true') {
     logger.info('[resolveRuntime] Forced to webrtc-p2p via PUBLIC_FORCE_WEBRTC_P2P')
     return 'webrtc-p2p'
   }
 
-  const { appId, appSecret } = resolveCloudflareCallsEnv()
+  const { appId, appSecret } = resolveCloudflareCallsEnv(runtimeEnv)
   const hasCloudflareCalls = Boolean(appId) && Boolean(appSecret)
 
   if (hasCloudflareCalls) return 'cloudflare-calls'
@@ -66,18 +66,23 @@ function buildWaitingRoom(call: Call, role: CallSessionRole, peerName?: string):
   }
 }
 
-async function fetchCloudflareTurnServers(): Promise<RTCIceServer[]> {
-  const { turnKeyId, turnToken } = resolveCloudflareCallsEnv()
+async function fetchCloudflareTurnServers(runtimeEnv?: Record<string, unknown> | null): Promise<RTCIceServer[]> {
+  const { turnKeyId, turnToken } = resolveCloudflareCallsEnv(runtimeEnv)
   if (!turnKeyId || !turnToken) {
     logger.warn('[fetchCloudflareTurnServers] CLOUDFLARE_CALLS_TURN_KEY_ID or CLOUDFLARE_CALLS_TURN_TOKEN not set')
     return []
   }
 
-  const result = await handleTurnCredentials({ keyId: turnKeyId, token: turnToken })
-  if (result.status !== 200) return []
+  try {
+    const result = await handleTurnCredentials({ keyId: turnKeyId, token: turnToken })
+    if (result.status !== 200) return []
 
-  const body = result.body as { ok: boolean; iceServers?: RTCIceServer[] }
-  return body.ok && Array.isArray(body.iceServers) ? body.iceServers : []
+    const body = result.body as { ok: boolean; iceServers?: RTCIceServer[] }
+    return body.ok && Array.isArray(body.iceServers) ? body.iceServers : []
+  } catch (err) {
+    logger.warn('[fetchCloudflareTurnServers] TURN credential fetch failed; falling back to default ICE servers', err)
+    return []
+  }
 }
 
 async function buildBootstrap(
@@ -86,8 +91,9 @@ async function buildBootstrap(
   viewerRole: CallSessionRole,
   displayName?: string,
   peer?: { id: string; displayName?: string },
+  runtimeEnv?: Record<string, unknown> | null,
 ): Promise<CallSessionBootstrap> {
-  const runtime = resolveRuntime()
+  const runtime = resolveRuntime(runtimeEnv)
   const cloudflareCallsApiUrl =
     runtime === 'cloudflare-calls'
       ? viewerRole === 'doctor'
@@ -96,7 +102,7 @@ async function buildBootstrap(
       : null
 
   // Always fetch TURN — needed for P2P, and improves connectivity for SFU too
-  const turnServers = await fetchCloudflareTurnServers()
+  const turnServers = await fetchCloudflareTurnServers(runtimeEnv)
   if (turnServers.length === 0) {
     logger.warn('[callSession.bootstrap] TURN fetch returned empty — falling back to STUN-only', { roomId: call.room_id, runtime })
   }
@@ -222,6 +228,7 @@ export const callSessionBackendService = {
     guest: { callId: string; roomId: string; guestName: string },
     guestToken: string,
     authorizedDispatchRequestId: string | null = null,
+    runtimeEnv?: Record<string, unknown> | null,
   ): Promise<BootstrapResolution> {
     const call = await callSessionRepo.findLatestByRoomId(supabase, roomId)
 
@@ -247,21 +254,17 @@ export const callSessionBackendService = {
       return { kind: 'conflict', message }
     }
 
-    // Guest always uses Cloudflare Calls SFU (no Supabase Realtime for signaling)
-    let runtime = resolveRuntime()
-    if (runtime === 'webrtc-p2p') {
-      const hasCf =
-        Boolean(import.meta.env.CLOUDFLARE_CALLS_APP_ID) &&
-        Boolean(import.meta.env.CLOUDFLARE_CALLS_APP_SECRET)
-      if (hasCf) {
-        runtime = 'cloudflare-calls'
-      } else {
-        logger.error('[callSessionBackendService] Guest call requires Cloudflare Calls but credentials missing')
-        return { kind: 'conflict', message: 'guest_calls_unavailable' }
-      }
+    // Guest always uses Cloudflare Calls SFU (no Supabase Realtime for signaling).
+    // Resolve from Cloudflare runtime env (not build-time import.meta.env alone)
+    // and return an explicit 409 conflict instead of an opaque 500 if missing.
+    const { appId, appSecret } = resolveCloudflareCallsEnv(runtimeEnv)
+    if (!appId || !appSecret) {
+      logger.error('[callSessionBackendService] Guest call requires Cloudflare Calls but credentials missing')
+      return { kind: 'conflict', message: 'guest_calls_unavailable' }
     }
+    const runtime: CallSessionRuntime = 'cloudflare-calls'
 
-    const turnServers = await fetchCloudflareTurnServers()
+    const turnServers = await fetchCloudflareTurnServers(runtimeEnv)
     const iceServers = turnServers.length > 0 ? turnServers : getIceServersConfig()
 
     // Resolve doctor name for guest
