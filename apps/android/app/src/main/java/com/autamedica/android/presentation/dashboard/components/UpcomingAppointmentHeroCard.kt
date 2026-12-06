@@ -42,6 +42,7 @@ import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalPatients
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -207,21 +208,34 @@ fun UpcomingAppointmentHeroCard(
     }
 }
 
-private fun formatDate(isoString: String): String = try {
-    val dt = OffsetDateTime.parse(isoString)
-    val formatter = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es", "AR"))
-    dt.format(formatter).replaceFirstChar { it.uppercase() }
+internal fun formatHeroAppointmentDate(
+    isoString: String,
+    targetZone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String = try {
+    val dt = OffsetDateTime.parse(isoString).atZoneSameInstant(targetZone)
+    val formatter = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", locale)
+    dt.format(formatter).replaceFirstChar { it.uppercase(locale) }
 } catch (_: Exception) {
     isoString.take(10)
 }
 
-private fun formatTime(isoString: String): String = try {
-    val dt = OffsetDateTime.parse(isoString)
-    val formatter = DateTimeFormatter.ofPattern("HH:mm 'hs'", Locale("es", "AR"))
+internal fun formatHeroAppointmentTime(
+    isoString: String,
+    targetZone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String = try {
+    val dt = OffsetDateTime.parse(isoString).atZoneSameInstant(targetZone)
+    val pattern = if (locale.language.equals("pt", ignoreCase = true)) "HH:mm 'h'" else "HH:mm 'hs'"
+    val formatter = DateTimeFormatter.ofPattern(pattern, locale)
     dt.format(formatter)
 } catch (_: Exception) {
     ""
 }
+
+private fun formatDate(isoString: String): String = formatHeroAppointmentDate(isoString)
+
+private fun formatTime(isoString: String): String = formatHeroAppointmentTime(isoString)
 
 private fun AppointmentType.displayName(): String = when (this) {
     AppointmentType.TELEMEDICINE -> "Videoconsulta Clínica"
