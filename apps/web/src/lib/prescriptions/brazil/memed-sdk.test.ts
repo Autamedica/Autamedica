@@ -72,6 +72,14 @@ describe('Memed SDK lifecycle', () => {
     await expect(sdk.ensureMemedScript('synthetic-token', 'https://partners.memed.com.br/integration.js', 'doctor-user'))
       .rejects.toThrow('Sessão encerrada');
   });
+  it('keeps Memed active on null INITIAL_SESSION when auth lives in HttpOnly WebView cookies', async () => {
+    const sdk = await ready();
+    authChanged('INITIAL_SESSION', null);
+    expect(command).not.toHaveBeenCalledWith('plataforma.sdk', 'logout');
+    await expect(
+      sdk.ensureMemedScript('synthetic-token', 'https://partners.memed.com.br/integration.js', 'doctor-user'),
+    ).resolves.toBeUndefined();
+  });
   it('rejects account switches and token rotation rather than reusing stale identity', async () => {
     const sdk = await ready();
     await expect(sdk.ensureMemedScript('synthetic-token', 'https://partners.memed.com.br/integration.js', 'other-user'))

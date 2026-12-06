@@ -6,6 +6,12 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 ---
-<Layout title="Emissão de documentos | AutaMedica" description="Prescrição médica Brasil no celular">
+<Layout
+  localeOverride="pt"
+  hideShellOverlays={true}
+  title="Emissão de documentos | AutaMedica"
+  description="Prescrição médica Brasil no celular"
+  robots="noindex, nofollow"
+>
   <MemedMobileRoute client:load />
 </Layout>

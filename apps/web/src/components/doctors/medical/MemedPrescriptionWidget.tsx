@@ -146,10 +146,10 @@ export function MemedPrescriptionWidget({
 
   return (
     <div className={mobileFullscreen
-      ? "fixed inset-0 z-50 flex min-h-0 items-stretch bg-white"
+      ? "flex min-h-screen w-full flex-col bg-white"
       : "fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4"}>
       <div className={mobileFullscreen
-        ? "relative flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-white"
+        ? "relative flex min-h-screen w-full flex-1 flex-col bg-white"
         : "relative flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-white shadow-2xl sm:h-[92vh] sm:rounded-2xl sm:border sm:border-slate-200"}>
         <div className="flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3.5 shadow-sm sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
@@ -314,7 +314,7 @@ export function MemedPrescriptionWidget({
           Emissão registrada e aguardando confirmação de assinatura e disponibilidade para entrega (ID {issuedId}).
         </div>}
         <div id="memed-prescricao-container" className={mobileFullscreen
-          ? "min-h-0 flex-1 overflow-auto overscroll-contain"
+          ? "min-h-[70vh] flex-1 overflow-auto overscroll-contain"
           : "min-h-[400px] flex-1 overflow-auto"} />
       </div>
     </div>

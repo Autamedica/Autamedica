@@ -264,4 +264,23 @@ class MemedPrescriberWebViewTest {
         assertFalse(prescriberWebView.contains("addJavascriptInterface"))
         assertFalse(prescriberWebView.contains("@JavascriptInterface"))
     }
+
+    @Test
+    fun `configures full-viewport MATCH_PARENT layout, viewport scaling, and touch focus for Android WebView`() {
+        val androidMainDir = listOf(
+            File("src/main/java/com/autamedica/android"),
+            File("app/src/main/java/com/autamedica/android"),
+            File("apps/android/app/src/main/java/com/autamedica/android"),
+        ).first { it.exists() }
+        val prescriberWebView = File(
+            androidMainDir,
+            "presentation/doctors/components/MemedPrescriberWebView.kt",
+        ).readText()
+
+        assertTrue(prescriberWebView.contains("ViewGroup.LayoutParams.MATCH_PARENT"))
+        assertTrue(prescriberWebView.contains("settings.useWideViewPort = true"))
+        assertTrue(prescriberWebView.contains("settings.loadWithOverviewMode = true"))
+        assertTrue(prescriberWebView.contains("isFocusableInTouchMode = true"))
+        assertTrue(prescriberWebView.contains(".zIndex(10f)"))
+    }
 }

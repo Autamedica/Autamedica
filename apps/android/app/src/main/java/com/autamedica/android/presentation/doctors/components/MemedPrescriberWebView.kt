@@ -2,6 +2,7 @@ package com.autamedica.android.presentation.doctors.components
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
 import android.net.http.SslError
 import android.os.Message
 import android.view.ViewGroup
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import com.autamedica.android.R
 import kotlinx.coroutines.launch
 
@@ -179,6 +181,7 @@ fun MemedPrescriberWebView(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .zIndex(10f)
             .background(Color.White)
             .let { base -> if (applyStatusBarPadding) base.statusBarsPadding() else base }
             .navigationBarsPadding()
@@ -195,8 +198,17 @@ fun MemedPrescriberWebView(
                     factory = { viewContext ->
                     WebView(viewContext).apply {
                         webViewRef.value = this
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        )
+                        setBackgroundColor(AndroidColor.WHITE)
+                        isFocusable = true
+                        isFocusableInTouchMode = true
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
+                        settings.useWideViewPort = true
+                        settings.loadWithOverviewMode = true
                         settings.javaScriptCanOpenWindowsAutomatically = true
                         settings.setSupportMultipleWindows(true)
                         settings.allowFileAccess = false
