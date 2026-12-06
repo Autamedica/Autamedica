@@ -86,7 +86,7 @@ describe('doctorsRepo jurisdiction fields', () => {
     ])
 
     const doctor = await doctorsRepo.findByUserId('user-br-1', client)
-    const doctorRecord = doctor as (Record<string, unknown> | null)
+    const doctorRecord = doctor as unknown as Record<string, unknown> | null
 
     expect(selectCalls).toHaveLength(1)
     expect(selectCalls[0]).toContain('care_country')
