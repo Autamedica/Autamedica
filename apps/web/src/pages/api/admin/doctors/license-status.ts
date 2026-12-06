@@ -10,6 +10,13 @@ import { badRequest, internalError, jsonOk, unauthorized } from '@/lib/api-helpe
 const LICENSE_STATUSES = ['valid', 'pending_review', 'rejected', 'exempt'] as const;
 
 type LicenseStatus = (typeof LICENSE_STATUSES)[number];
+type ArLicenseType = 'MN' | 'MP';
+type DoctorLicenseRowStatus = 'active' | 'suspended' | 'inactive';
+
+type DoctorLicenseTarget = {
+  care_country: string | null;
+  license_type: string | null;
+};
 
 type RequestBody = {
   userId?: string;
@@ -50,6 +57,32 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '';
 }
 
+function isPlaceholderLicenseNumber(value: string): boolean {
+  return value.trim() === '' || /^PENDING/i.test(value.trim());
+}
+
+function isArgentinaLicenseTarget(doctor: DoctorLicenseTarget): boolean {
+  const country = (doctor.care_country ?? '').trim().toUpperCase();
+  const licenseType = (doctor.license_type ?? '').trim().toUpperCase();
+  if (country === 'BR' || licenseType === 'CRM') return false;
+  return country === 'AR' || licenseType === 'MN' || licenseType === 'MP';
+}
+
+function resolveArLicenseType(
+  licenseType: string | null | undefined,
+  enrollmentJurisdiction: string | null | undefined,
+): ArLicenseType {
+  const normalized = (licenseType ?? '').trim().toUpperCase();
+  if (normalized === 'MN' || normalized === 'MP') return normalized;
+  return (enrollmentJurisdiction ?? '').trim().toUpperCase() === 'CABA' ? 'MN' : 'MP';
+}
+
+function statusToArLicenseRowStatus(status: LicenseStatus): DoctorLicenseRowStatus {
+  if (status === 'valid' || status === 'exempt') return 'active';
+  if (status === 'rejected') return 'suspended';
+  return 'inactive';
+}
+
 export const POST: APIRoute = async ({ request, locals }) => {
   const admin = createAstroAdminClient(locals.runtime?.env);
   const auth = await assertAdmin(request, admin);
@@ -75,7 +108,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const doctorQuery = admin
       .from('doctors')
-      .select('user_id, active')
+      .select(
+        'id, user_id, active, care_country, license_type, license_number, enrollment_jurisdiction, enrollment_entity',
+      )
       .eq('active', true);
 
     const requestedUserId = isNonEmptyString(body.userId) ? body.userId.trim() : '';
@@ -87,8 +122,100 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!doctor?.user_id) return badRequest('doctor not found');
 
     const userId = doctor.user_id;
-
     const checkedAt = new Date().toISOString();
+    let licenseStatusSynced: DoctorLicenseRowStatus | null = null;
+
+    // Synchronize AR doctor_licenses (MN/MP) BEFORE updating profiles.sss_validation_status
+    // so approval matches app_private.is_doctor_dispatch_approved() atomically and fail-closed.
+    // BR doctors (CRM) are intentionally excluded — they require documentary CFM review.
+    if (isArgentinaLicenseTarget(doctor)) {
+      const targetLicenseStatus = statusToArLicenseRowStatus(body.status);
+      const normalizedLicenseNumber = (doctor.license_number ?? '').trim();
+      const hasValidLicenseNumber = !isPlaceholderLicenseNumber(normalizedLicenseNumber);
+
+      const { data: existingLicenses, error: existingLicensesError } = await admin
+        .from('doctor_licenses')
+        .select('id, license_number, license_type, status')
+        .eq('doctor_id', doctor.id)
+        .in('license_type', ['MN', 'MP']);
+
+      if (existingLicensesError) throw existingLicensesError;
+
+      const arRows = existingLicenses ?? [];
+      const rawDoctorLicenseType = (doctor.license_type ?? '').trim().toUpperCase();
+
+      if (targetLicenseStatus === 'active') {
+        const exactMatches = hasValidLicenseNumber
+          ? arRows.filter((row) => row.license_number.trim() === normalizedLicenseNumber)
+          : [];
+        const nonPendingRows = arRows.filter(
+          (row) => !isPlaceholderLicenseNumber(row.license_number),
+        );
+        const rowsToActivate = exactMatches.length > 0 ? exactMatches : nonPendingRows;
+
+        if (rowsToActivate.length > 0) {
+          const { error: activateError } = await admin
+            .from('doctor_licenses')
+            .update({ status: 'active', updated_at: checkedAt })
+            .in(
+              'id',
+              rowsToActivate.map((row) => row.id),
+            );
+          if (activateError) throw activateError;
+
+          if (rawDoctorLicenseType !== 'MN' && rawDoctorLicenseType !== 'MP') {
+            const resolvedType =
+              rowsToActivate[0]?.license_type === 'MN' || rowsToActivate[0]?.license_type === 'MP'
+                ? rowsToActivate[0].license_type
+                : resolveArLicenseType(doctor.license_type, doctor.enrollment_jurisdiction);
+            const { error: doctorTypeError } = await admin
+              .from('doctors')
+              .update({ license_type: resolvedType })
+              .eq('id', doctor.id);
+            if (doctorTypeError) throw doctorTypeError;
+          }
+          licenseStatusSynced = 'active';
+        } else if (hasValidLicenseNumber) {
+          const resolvedType = resolveArLicenseType(
+            doctor.license_type,
+            doctor.enrollment_jurisdiction,
+          );
+          const { error: insertLicenseError } = await admin
+            .from('doctor_licenses')
+            .insert({
+              doctor_id: doctor.id,
+              license_number: normalizedLicenseNumber,
+              license_type: resolvedType,
+              province: doctor.enrollment_jurisdiction ?? null,
+              status: 'active',
+              issued_by: doctor.enrollment_entity ?? null,
+            });
+          if (insertLicenseError) throw insertLicenseError;
+
+          if (rawDoctorLicenseType !== 'MN' && rawDoctorLicenseType !== 'MP') {
+            const { error: doctorTypeError } = await admin
+              .from('doctors')
+              .update({ license_type: resolvedType })
+              .eq('id', doctor.id);
+            if (doctorTypeError) throw doctorTypeError;
+          }
+          licenseStatusSynced = 'active';
+        } else if (body.status === 'valid') {
+          return badRequest('doctor has no valid MN/MP license number to activate');
+        }
+      } else if (arRows.length > 0) {
+        const { error: deactivateError } = await admin
+          .from('doctor_licenses')
+          .update({ status: targetLicenseStatus, updated_at: checkedAt })
+          .in(
+            'id',
+            arRows.map((row) => row.id),
+          );
+        if (deactivateError) throw deactivateError;
+        licenseStatusSynced = targetLicenseStatus;
+      }
+    }
+
     const { error: updateError } = await admin
       .from('profiles')
       .update({
@@ -100,16 +227,21 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (updateError) throw updateError;
 
     logger.info('[admin/doctors/license-status] updated', {
+      doctorId: doctor.id,
       targetUserId: userId,
+      careCountry: doctor.care_country ?? null,
       status: body.status,
+      licenseStatusSynced,
       adminUserId: auth.userId,
       evidenceProvided: isNonEmptyString(body.evidence),
     });
 
     return jsonOk({
+      doctorId: doctor.id,
       userId,
       status: body.status,
       checkedAt,
+      licenseStatusSynced,
     });
   } catch (err) {
     logger.error('[admin/doctors/license-status] failed', err);
