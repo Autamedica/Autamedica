@@ -45,6 +45,26 @@ object InCallDocumentPolicy {
     fun countriesMatchForDocumentIssuance(doctorCountry: String?, patientCareCountry: String?): Boolean =
         doctorCountry in setOf("AR", "BR") && doctorCountry == patientCareCountry
 
+    /**
+     * Resolves the authoritative patient care country for an active call:
+     * prefers the persisted `patients.care_country` and falls back to the
+     * server-verified `pharmacy_dispatch_requests.care_country` for guest/on-demand calls.
+     */
+    fun resolveInCallPatientCountry(
+        patientCareCountry: String?,
+        dispatchCareCountry: String?,
+    ): String? {
+        val persistedPatientCountry = patientCareCountry?.trim()?.uppercase()?.takeIf { it in setOf("AR", "BR") }
+        if (persistedPatientCountry != null) return persistedPatientCountry
+        return dispatchCareCountry?.trim()?.uppercase()?.takeIf { it in setOf("AR", "BR") }
+    }
+
+    /** Recognizes Cloudflare/pharmacy dispatch room prefixes (`cf-room*`, `room_pharm_*`, `room_pharmacy*`). */
+    fun isPharmacyDispatchRoom(roomId: String?): Boolean {
+        val clean = roomId?.trim().orEmpty()
+        return clean.startsWith("cf-room") || clean.startsWith("room_pharm")
+    }
+
     /** A non-resolved patient or country must not silently become Argentina. */
     fun requireCountry(country: String?): String {
         require(country == "AR" || country == "BR") { "País y matrícula médica no verificados" }
