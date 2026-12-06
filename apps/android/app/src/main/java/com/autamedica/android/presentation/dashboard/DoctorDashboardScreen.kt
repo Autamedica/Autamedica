@@ -495,6 +495,8 @@ fun DoctorDashboardScreen(
                                 onNavigateToPrescriptions = onNavigateToCreatePrescription,
                                 onNavigateToCertificates = onNavigateToCreateCertificate,
                                 onNavigateToMedicalOrders = onNavigateToCreateMedicalOrder,
+                                enabled = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
+                                    .canUseDashboardClinicalQuickActions(uiState.guardApproved),
                             )
                         }
 
