@@ -623,6 +623,7 @@ export function PharmacyExpressConsultation({
             guestToken={accessToken ?? undefined}
             language={isPortuguese ? 'pt' : 'es'}
             onConnectionChange={setIsCallMediaConnected}
+            onBackToQueue={() => setStep('WAITING')}
           />
         )}
         {requiresCountryPayment && requestId && accessToken && currentPricing && (
