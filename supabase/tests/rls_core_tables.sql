@@ -445,5 +445,39 @@ END;
 $call_privileges$;
 -- CALL_INTEGRITY_END
 
+-- QA2 C22: medical_chats and medical_messages must be published on
+-- supabase_realtime with RLS strictly enabled.
+DO $medical_chats_realtime$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime'
+      AND schemaname = 'public'
+      AND tablename = 'medical_chats'
+  ) THEN
+    RAISE EXCEPTION 'REALTIME FAIL: public.medical_chats missing from supabase_realtime publication';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime'
+      AND schemaname = 'public'
+      AND tablename = 'medical_messages'
+  ) THEN
+    RAISE EXCEPTION 'REALTIME FAIL: public.medical_messages missing from supabase_realtime publication';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname IN ('medical_chats', 'medical_messages')
+      AND NOT c.relrowsecurity
+  ) THEN
+    RAISE EXCEPTION 'REALTIME FAIL: RLS disabled on medical_chats or medical_messages';
+  END IF;
+END;
+$medical_chats_realtime$;
+
 ROLLBACK;
 
