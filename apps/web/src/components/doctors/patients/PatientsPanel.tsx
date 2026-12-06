@@ -12,6 +12,11 @@ import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useAuthenticatedUser } from '@/hooks/doctors/useAuthenticatedUser'
 import { useCurrentDoctor } from '@/hooks/doctors/useRealDoctors'
+import {
+  getDoctorPortalLocale,
+  resolveDoctorCareCountry,
+  type DoctorJurisdictionLike,
+} from '@/lib/doctors/lib/doctor-jurisdiction'
 import { useRealPatients } from '@/hooks/doctors/useRealPatients'
 import { useDoctorAppointments } from '@/hooks/doctors/useDoctorAppointments'
 import { useStartCall } from '@/hooks/doctors/useStartCall'
@@ -125,9 +130,8 @@ export function PatientsPanel({ doctorUserId, onSelectPatient }: PatientsPanelPr
   const syncTimerRef = useRef<number | null>(null)
   const { user } = useAuthenticatedUser()
   const { doctor } = useCurrentDoctor(user?.id)
-  const doctorCountry = (doctor as (NonNullable<typeof doctor> & { care_country?: string }) | null)
-    ?.care_country
-  const dateLocale = doctorCountry === 'BR' ? 'pt-BR' : 'es-AR'
+  const doctorCountry = resolveDoctorCareCountry(doctor as DoctorJurisdictionLike | null)
+  const dateLocale = getDoctorPortalLocale(doctor as DoctorJurisdictionLike | null)
 
   const { patients, loading, error, refetch } = useRealPatients()
 

@@ -6,6 +6,10 @@ import { PatientClinicalWorkspace } from "@/components/doctors/patients/PatientC
 import { useAuthenticatedUser } from "@/hooks/doctors/useAuthenticatedUser";
 import { useRealPatients } from "@/hooks/doctors/useRealPatients";
 import { useCurrentDoctor } from "@/hooks/doctors/useRealDoctors";
+import {
+  isBrazilianDoctorProfile,
+  type DoctorJurisdictionLike,
+} from "@/lib/doctors/lib/doctor-jurisdiction";
 import { useDoctorAppointments } from "@/hooks/doctors/useDoctorAppointments";
 import { useMedicalHistory } from "@/hooks/doctors/useMedicalHistory";
 import type { UUID } from "@/types/medical";
@@ -191,9 +195,7 @@ export function DoctorsConsultationsPage({
   const selectedPatientName = selectedPatient
     ? getDisplayName(selectedPatient.profile).name
     : "Paciente";
-  const isBrazilianDoctor =
-    (doctor as (NonNullable<typeof doctor> & { care_country?: string }) | null)?.care_country ===
-    "BR";
+  const isBrazilianDoctor = isBrazilianDoctorProfile(doctor as DoctorJurisdictionLike | null);
   const dateLocale = isBrazilianDoctor ? "pt-BR" : "es-AR";
 
   if (selectedPatientId && (selectedPatient || patientsLoading)) {

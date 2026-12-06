@@ -10,6 +10,10 @@ import { useAuthenticatedUser } from "@/hooks/doctors/useAuthenticatedUser";
 import { useCheckDoctorExists } from "@/hooks/doctors/useCheckDoctorExists";
 import { useDoctorStats } from "@/hooks/doctors/useDoctorStats";
 import { useCurrentDoctor } from "@/hooks/doctors/useRealDoctors";
+import {
+  isBrazilianDoctorProfile,
+  type DoctorJurisdictionLike,
+} from "@/lib/doctors/lib/doctor-jurisdiction";
 import { useDoctorAppointments } from "@/hooks/doctors/useDoctorAppointments";
 import { useDoctorPatients } from "@/hooks/doctors/useRealPatients";
 import { getBrowserSupabaseClient } from "@/lib/supabase-browser";
@@ -354,9 +358,7 @@ export function DoctorsDashboardPage({ locale: _locale }: DoctorsDashboardPagePr
   );
 
   const doctorName = getDoctorDisplayName(doctor, user);
-  const doctorCountry = (doctor as (NonNullable<typeof doctor> & { care_country?: string }) | null)
-    ?.care_country;
-  const isBrazilianDoctor = doctorCountry === "BR";
+  const isBrazilianDoctor = isBrazilianDoctorProfile(doctor as DoctorJurisdictionLike | null);
   const pendingMandates = (stats?.pendingClarifications ?? 0) + (stats?.pendingTriageMandates ?? 0);
   const todayCount = stats?.todayCount ?? 0;
   const activeCount = stats?.activeCount ?? 0;
@@ -384,8 +386,12 @@ export function DoctorsDashboardPage({ locale: _locale }: DoctorsDashboardPagePr
 
   return (
     <DoctorsPortalFrame
-      title="Dashboard"
-      description="Tu resumen clínico y agenda diaria."
+      title={isBrazilianDoctor ? "Painel" : "Dashboard"}
+      description={
+        isBrazilianDoctor
+          ? "Seu resumo clínico e agenda diária."
+          : "Tu resumen clínico y agenda diaria."
+      }
       activeSection="dashboard"
       hideDefaultHeader={true}
     >
