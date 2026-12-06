@@ -526,6 +526,7 @@ class VideoCallViewModel @Inject constructor(
                         context = synthesizedContext,
                         appointmentNotes = apptNotes,
                         preconsultationReason = preReason,
+                        countryCode = resolvedDoctorCountry ?: resolvedPatientCareCountry,
                     )
                 } else {
                     CallClinicalGuidance()
@@ -1138,6 +1139,7 @@ class VideoCallViewModel @Inject constructor(
                     context = effectiveContext,
                     appointmentNotes = state.appointmentNotes,
                     preconsultationReason = state.preconsultationReason,
+                    countryCode = state.doctorCountryCode ?: state.patientCareCountryCode,
                 )
                 state.copy(
                     patientClinicalContext = effectiveContext,
