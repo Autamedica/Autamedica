@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { useAuthenticatedUser } from "@/hooks/doctors/useAuthenticatedUser";
 import { useCurrentDoctor } from "@/hooks/doctors/useRealDoctors";
+import {
+  getDoctorPortalLocale,
+  type DoctorJurisdictionLike,
+} from "@/lib/doctors/lib/doctor-jurisdiction";
 import { useSubscription } from "@/hooks/doctors/useSubscription";
 import { DoctorsPortalFrame } from "./DoctorsPortalFrame";
 import {
@@ -55,9 +59,7 @@ function formatCurrency(cents: number, currencyCode: string): string {
 export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }) {
   const { user } = useAuthenticatedUser();
   const { doctor } = useCurrentDoctor(user?.id);
-  const doctorCountry = (doctor as (NonNullable<typeof doctor> & { care_country?: string }) | null)
-    ?.care_country;
-  const dateLocale = doctorCountry === "BR" ? "pt-BR" : "es-AR";
+  const dateLocale = getDoctorPortalLocale(doctor as DoctorJurisdictionLike | null);
   const { plans, subscription, loading, error, subscribe, cancel } =
     useSubscription(user?.id);
   const [cancelling, setCancelling] = useState(false);

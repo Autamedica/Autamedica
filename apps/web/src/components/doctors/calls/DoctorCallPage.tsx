@@ -13,6 +13,10 @@ import { fetchApi } from '@/lib/api-client'
 import { useCallSession } from '@/hooks/calls/useCallSession'
 import { useConsultationContext } from '@/hooks/doctors/useConsultationContext'
 import { useCurrentDoctor } from '@/hooks/doctors/useRealDoctors'
+import {
+  resolveDoctorCareCountry,
+  type DoctorJurisdictionLike,
+} from '@/lib/doctors/lib/doctor-jurisdiction'
 import { useDoctorWaitingRoom, formatWaitingCountdown, getWaitingCopy } from '@/hooks/doctors/useDoctorWaitingRoom'
 import { translateCallError } from '@/lib/calls/lib/call-error-messages'
 import { GuestLinkButton } from '@/components/doctors/calls/GuestLinkButton'
@@ -86,7 +90,7 @@ function DoctorCallContent({ roomId }: { roomId: string }) {
   const [isCompletingDispatch, setIsCompletingDispatch] = useState(false)
   const { context, loading: contextLoading, error: contextError, refresh: refreshConsultationContext } = useConsultationContext(roomId)
   const { doctor } = useCurrentDoctor(session?.user?.id)
-  const doctorCountry = (doctor as (NonNullable<typeof doctor> & { care_country?: string }) | null)?.care_country
+  const doctorCountry = resolveDoctorCareCountry(doctor as DoctorJurisdictionLike | null)
   const isBrazilianDoctor = doctorCountry === 'BR' || context?.dispatchTriage?.careCountry === 'BR'
   const transcriptionLocale = isBrazilianDoctor ? 'pt-BR' : 'es-AR'
   const {

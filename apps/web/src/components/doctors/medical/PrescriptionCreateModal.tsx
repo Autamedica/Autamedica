@@ -774,8 +774,16 @@ export function PrescriptionCreateModal({
                           type="search"
                           value={patientSearch}
                           onChange={(event) => setPatientSearch(event.target.value)}
-                          placeholder="Buscar paciente por nombre, DNI o CPF"
-                          aria-label="Buscar paciente del padrón"
+                          placeholder={
+                            doctorCareCountry === "BR"
+                              ? "Buscar paciente por nome ou CPF"
+                              : "Buscar paciente por nombre o DNI"
+                          }
+                          aria-label={
+                            doctorCareCountry === "BR"
+                              ? "Buscar paciente"
+                              : "Buscar paciente del padrón"
+                          }
                           className="min-h-11 w-full rounded-xl border border-am-surface-200 bg-white px-3 py-2.5 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100"
                         />
                       </div>

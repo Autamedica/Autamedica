@@ -7,6 +7,12 @@ import { useDoctorStats } from "@/hooks/doctors/useDoctorStats";
 import { useCurrentDoctor } from "@/hooks/doctors/useRealDoctors";
 import { fetchApi } from "@/lib/api-client";
 import { getBrowserSupabaseClient } from "@/lib/supabase-browser";
+import {
+  getDoctorLicenseNumber,
+  getDoctorUfBrazil,
+  resolveDoctorCareCountry,
+  type DoctorJurisdictionLike,
+} from "@/lib/doctors/lib/doctor-jurisdiction";
 import { signOutLocal } from "@/lib/auth/service";
 import { getOnboardingStatus } from "@/lib/onboarding-grace";
 import DoctorNotificationsBell from "@/components/doctors/DoctorNotificationsBell";
@@ -272,21 +278,33 @@ export function DoctorsPortalFrame({
   const doctorName = getDoctorDisplayName(doctor, user);
   const doctorInitials = getInitials(doctorName);
   const doctorCredential = doctor as
-    | (NonNullable<typeof doctor> & { care_country?: string; uf_brazil?: string })
+    | (NonNullable<typeof doctor> & DoctorJurisdictionLike & {
+        profile?: {
+          matricula_nacional?: string | null;
+          matriculaNacional?: string | null;
+        } | null;
+      })
     | null;
-  const isBrazilianPortal = doctorCredential?.care_country === "BR";
+  const doctorCountry = resolveDoctorCareCountry(doctorCredential);
+  const doctorUfBrazil = getDoctorUfBrazil(doctorCredential);
+  const doctorLicenseNumber = getDoctorLicenseNumber(doctorCredential);
+  const isBrazilianPortal = doctorCountry === "BR";
   const doctorSpecialty =
     doctor?.specialty || (isBrazilianPortal ? "Especialidade pendente" : "Especialidad pendiente");
   const [cfmCredentialVerified, setCfmCredentialVerified] = useState(false);
+  const arLicenseNumber =
+    doctorCredential?.profile?.matriculaNacional ||
+    doctorCredential?.profile?.matricula_nacional ||
+    doctorLicenseNumber;
   const credentialLabel =
-    doctorCredential?.care_country === "BR"
-      ? `CRM${doctorCredential.uf_brazil ? `-${doctorCredential.uf_brazil}` : ""} ${doctorCredential.license_number}`
-      : doctorCredential?.care_country === "AR"
-        ? `MN/MP ${doctorCredential.profile?.matricula_nacional || doctorCredential.license_number}`
+    doctorCountry === "BR" && doctorLicenseNumber
+      ? `CRM${doctorUfBrazil ? `-${doctorUfBrazil}` : ""} ${doctorLicenseNumber}`
+      : doctorCountry === "AR" && arLicenseNumber
+        ? `MN/MP ${arLicenseNumber}`
         : null;
 
   useEffect(() => {
-    if (!doctor?.id || doctorCredential?.care_country !== "BR") {
+    if (!doctor?.id || doctorCountry !== "BR") {
       setCfmCredentialVerified(false);
       return;
     }
@@ -310,8 +328,8 @@ export function DoctorsPortalFrame({
               data?.some(
                 (license) =>
                   String(license.license_number ?? "").replace(/\D/g, "") ===
-                    String(doctorCredential.license_number ?? "").replace(/\D/g, "") &&
-                  license.uf_brazil?.toUpperCase() === doctorCredential.uf_brazil?.toUpperCase() &&
+                    String(doctorLicenseNumber ?? "").replace(/\D/g, "") &&
+                  license.uf_brazil?.toUpperCase() === doctorUfBrazil &&
                   Boolean(license.cfm_evidence_path?.trim()) &&
                   (license.cfm_review_notes?.trim().length ?? 0) >= 10 &&
                   Boolean(
@@ -332,16 +350,16 @@ export function DoctorsPortalFrame({
     };
   }, [
     doctor?.id,
-    doctorCredential?.care_country,
-    doctorCredential?.license_number,
-    doctorCredential?.uf_brazil,
+    doctorCountry,
+    doctorLicenseNumber,
+    doctorUfBrazil,
   ]);
 
   const sssStatus =
     (doctor?.profile as { sssValidationStatus?: string | null } | undefined)?.sssValidationStatus ??
     "pending";
   const isValidOrExempt =
-    doctorCredential?.care_country === "BR"
+    doctorCountry === "BR"
       ? cfmCredentialVerified
       : sssStatus === "valid" || sssStatus === "exempt";
 
@@ -585,8 +603,8 @@ export function DoctorsPortalFrame({
                 <div
                   className="absolute -bottom-1 -right-1 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#0284C7] text-white ring-2 ring-white shadow-sm"
                   title={
-                    doctorCredential?.care_country === "BR"
-                      ? "CRM validado por CFM"
+                    isBrazilianPortal
+                      ? "CRM validado pelo CFM"
                       : "Matrícula validada en SSS / REFEPS"
                   }
                 >
@@ -601,7 +619,11 @@ export function DoctorsPortalFrame({
               {cachedProfile.isValidOrExempt && (
                 <span
                   className="inline-flex items-center justify-center text-[#0284C7]"
-                  title="Matrícula validada en SSS / REFEPS"
+                  title={
+                    isBrazilianPortal
+                      ? "CRM validado pelo CFM"
+                      : "Matrícula validada en SSS / REFEPS"
+                  }
                 >
                   <CheckCircle2 className="h-4 w-4 fill-am-primary-50 text-[#0284C7]" />
                 </span>
@@ -616,7 +638,7 @@ export function DoctorsPortalFrame({
               <div className="flex items-center gap-2">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-900" />
                 <span className="text-sm font-medium text-neutral-900">
-                  Verificando credenciales
+                  {isBrazilianPortal ? "Verificando credenciais" : "Verificando credenciales"}
                 </span>
               </div>
               <p className="text-[11px] text-neutral-400">
@@ -692,7 +714,7 @@ export function DoctorsPortalFrame({
                 AutaMedica
               </div>
               <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#0284C7]">
-                {doctorCredential?.care_country === "BR" ? "Portal Médico" : "Portal Médico"}
+                Portal Médico
               </div>
             </div>
           </a>

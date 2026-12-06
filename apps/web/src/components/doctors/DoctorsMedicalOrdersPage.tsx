@@ -19,6 +19,10 @@ import { MedicalOrderCreateModal } from "@/components/doctors/medical/MedicalOrd
 import { useRealPatients } from "@/hooks/doctors/useRealPatients";
 import { useAuthenticatedUser } from "@/hooks/doctors/useAuthenticatedUser";
 import { useCurrentDoctor } from "@/hooks/doctors/useRealDoctors";
+import {
+  resolveDoctorCareCountry,
+  type DoctorJurisdictionLike,
+} from "@/lib/doctors/lib/doctor-jurisdiction";
 import { medicalOrderService } from "@/lib/doctors/services/medical-order.service";
 import type { MedicalOrder, MedicalOrderStatus, UUID } from "@/types/medical";
 import type { PatientWithProfile } from "@autamedica/types";
@@ -41,7 +45,7 @@ function compactPatientId(id: string | null | undefined): string {
   return id ? id.slice(0, 8).toUpperCase() : "SIN-ID";
 }
 
-function getPatientDisplayName(patient: PatientWithProfile): string {
+function getPatientDisplayName(patient: PatientWithProfile, isBrazil = false): string {
   const fullName = [patient.profile?.first_name, patient.profile?.last_name]
     .map((part) => part?.trim())
     .filter((part): part is string => Boolean(part))
@@ -50,12 +54,12 @@ function getPatientDisplayName(patient: PatientWithProfile): string {
   if (fullName) return fullName;
   if (patient.profile?.email) return patient.profile.email;
   if (patient.profile?.phone) return patient.profile.phone;
-  if (patient.dni) return `DNI ${patient.dni}`;
+  if (patient.dni) return `${isBrazil ? "CPF" : "DNI"} ${patient.dni}`;
   return `Paciente ${compactPatientId(patient.id)}`;
 }
 
-function getPatientSecondaryLabel(patient: PatientWithProfile): string {
-  if (patient.dni) return `DNI ${patient.dni}`;
+function getPatientSecondaryLabel(patient: PatientWithProfile, isBrazil = false): string {
+  if (patient.dni) return `${isBrazil ? "CPF" : "DNI"} ${patient.dni}`;
   if (patient.profile?.phone && patient.profile?.email) return patient.profile.phone;
   if (patient.profile?.external_id) return patient.profile.external_id;
   return `ID ${compactPatientId(patient.id)}`;
@@ -111,9 +115,7 @@ function getStatusBadge(status: MedicalOrderStatus, issuanceState?: string | nul
 export function DoctorsMedicalOrdersPage() {
   const { user } = useAuthenticatedUser();
   const { doctor } = useCurrentDoctor(user?.id);
-  const doctorMeta = doctor as (NonNullable<typeof doctor> & {
-    care_country?: string | null;
-    careCountry?: string | null;
+  const doctorMeta = doctor as (NonNullable<typeof doctor> & DoctorJurisdictionLike & {
     verification_status?: string | null;
     verificationStatus?: string | null;
     is_verified?: boolean | null;
@@ -123,9 +125,7 @@ export function DoctorsMedicalOrdersPage() {
       sss_validation_status?: string | null;
     } | null;
   }) | null;
-  const doctorCountry = String(doctorMeta?.care_country ?? doctorMeta?.careCountry ?? "")
-    .trim()
-    .toUpperCase();
+  const doctorCountry = resolveDoctorCareCountry(doctorMeta);
   const isBrazilDoctor = doctorCountry === "BR";
   const verificationStatus = String(
     doctorMeta?.verification_status ??
@@ -256,12 +256,12 @@ export function DoctorsMedicalOrdersPage() {
 
         <div className="mb-6 rounded-xl border border-neutral-200 bg-white p-4">
           <label className="mb-3 block text-xs font-semibold uppercase tracking-wider text-neutral-500">
-            Seleccionar paciente
+            {isBrazilDoctor ? "Selecionar paciente" : "Seleccionar paciente"}
           </label>
           {patientsLoading ? (
             <div className="flex items-center gap-2 text-sm text-neutral-400">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Cargando pacientes...
+              {isBrazilDoctor ? "Carregando pacientes..." : "Cargando pacientes..."}
             </div>
           ) : (
             <>
@@ -271,7 +271,11 @@ export function DoctorsMedicalOrdersPage() {
                   type="text"
                   value={patientSearch}
                   onChange={(event) => setPatientSearch(event.target.value)}
-                  placeholder="Buscar por nombre, apellido o DNI..."
+                  placeholder={
+                    isBrazilDoctor
+                      ? "Buscar por nome, sobrenome ou CPF..."
+                      : "Buscar por nombre, apellido o DNI..."
+                  }
                   className="w-full rounded-lg border border-neutral-200 bg-white py-2 pl-10 pr-4 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
                 />
               </div>
@@ -290,8 +294,8 @@ export function DoctorsMedicalOrdersPage() {
                       }`}
                     >
                       <User className="h-3.5 w-3.5" />
-                      <span className="max-w-[220px] truncate">{getPatientDisplayName(patient)}</span>
-                      <span className="text-[10px] opacity-60">{getPatientSecondaryLabel(patient)}</span>
+                      <span className="max-w-[220px] truncate">{getPatientDisplayName(patient, isBrazilDoctor)}</span>
+                      <span className="text-[10px] opacity-60">{getPatientSecondaryLabel(patient, isBrazilDoctor)}</span>
                     </button>
                   );
                 })}

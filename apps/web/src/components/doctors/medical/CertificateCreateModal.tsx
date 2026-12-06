@@ -493,9 +493,9 @@ export function CertificateCreateModal({
                         <User className="h-4 w-4" />
                       </div>
                       <div>
-                        <div className="font-semibold text-white">{resolvedPatientName || "Paciente asignado"}</div>
+                        <div className="font-semibold text-white">{resolvedPatientName || (countryCode === "BR" ? "Paciente selecionado" : "Paciente asignado")}</div>
                         {resolvedPatientDni && (
-                          <div className="text-xs text-slate-400">DNI: {resolvedPatientDni}</div>
+                          <div className="text-xs text-slate-400">{countryCode === "BR" ? "CPF" : "DNI"}: {resolvedPatientDni}</div>
                         )}
                       </div>
                     </div>
@@ -506,7 +506,11 @@ export function CertificateCreateModal({
                       <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                       <input
                         type="text"
-                        placeholder="Buscar paciente por nombre o DNI..."
+                        placeholder={
+                          countryCode === "BR"
+                            ? "Buscar paciente por nome ou CPF..."
+                            : "Buscar paciente por nombre o DNI..."
+                        }
                         value={patientSearch}
                         onChange={(e) => setPatientSearch(e.target.value)}
                         className="w-full rounded-xl border border-slate-700 bg-slate-800/80 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-am-primary-500 focus:outline-none"
@@ -515,13 +519,13 @@ export function CertificateCreateModal({
                     {loadingPatients ? (
                       <div className="flex items-center justify-center p-3 text-xs text-slate-400">
                         <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Cargando pacientes...
+                        {countryCode === "BR" ? "Carregando pacientes..." : "Cargando pacientes..."}
                       </div>
                     ) : (
                       <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/40 p-1 space-y-1">
                         {filteredPatients.map((p) => {
                           const isSelected = selectedPatientId === p.id;
-                          const name = `${p.profile?.first_name ?? ""} ${p.profile?.last_name ?? ""}`.trim() || "Sin nombre";
+                          const name = `${p.profile?.first_name ?? ""} ${p.profile?.last_name ?? ""}`.trim() || (countryCode === "BR" ? "Sem nome" : "Sin nombre");
                           return (
                             <button
                               key={p.id}
@@ -534,7 +538,7 @@ export function CertificateCreateModal({
                               }`}
                             >
                               <span className="font-medium text-white">{name}</span>
-                              <span className="text-slate-400">{p.dni ? `DNI: ${p.dni}` : ""}</span>
+                              <span className="text-slate-400">{p.dni ? `${countryCode === "BR" ? "CPF" : "DNI"}: ${p.dni}` : ""}</span>
                             </button>
                           );
                         })}
