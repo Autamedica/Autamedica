@@ -206,13 +206,20 @@ BEGIN
   WHERE id = 'DRG-PARACETAMOL';
 
   SELECT count(*) INTO v_betrixaban_n
-  FROM public.search_vademecum_ingredients('betrixaban', 10, false);
+  FROM public.search_vademecum_ingredients('betrixaban', 10, false)
+  WHERE id = 'DRG-BETRIXABAN'
+     OR publication_status <> 'approved_published'
+     OR NULLIF(btrim(guardia_adult_dosing), '') IS NULL;
 
   SELECT count(*) INTO v_stub_n
-  FROM public.search_vademecum_ingredients('ampicilina', 10, false);
+  FROM public.search_vademecum_ingredients('ampicilina', 10, false)
+  WHERE id = 'DRG-AMPICILINA'
+     OR publication_status <> 'approved_published';
 
   SELECT count(*) INTO v_pending_n
-  FROM public.search_vademecum_ingredients('carvedilol', 10, false);
+  FROM public.search_vademecum_ingredients('carvedilol', 10, false)
+  WHERE id = 'DRG-CARVEDILOL'
+     OR publication_status <> 'approved_published';
 
   IF v_enalapril_n <> 1 OR v_ibuprofeno_n <> 1 OR v_paracetamol_n <> 1 THEN
     RAISE EXCEPTION 'FAIL: expected approved search matches enalapril=%, ibuprofeno=%, paracetamol=%',
