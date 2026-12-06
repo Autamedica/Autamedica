@@ -789,4 +789,53 @@ class PharmacyDispatchRepositoryImplTest {
         assertThat(countryMismatch.exceptionOrNull()?.message).isEqualTo("care_country_dispatch_mismatch")
     }
 
+    @Test
+    fun `getMyPendingOffer returns matching offer when authenticated and propagates RPC errors`() = runTest(testDispatcher) {
+        // Unauthenticated fails closed to Result.success(null) without making RPC calls
+        val unauthenticated = repository.getMyPendingOffer("offer-123")
+        assertThat(unauthenticated.isSuccess).isTrue()
+        assertThat(unauthenticated.getOrNull()).isNull()
+
+        authenticateDoctor("doctor-user-1")
+
+        // Transient server/network failure must propagate as Result.failure so FCM verifier can retry
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(500)
+                .setHeader("Content-Type", "application/json")
+                .setBody("""{"message":"temporary_db_error"}"""),
+        )
+        val failed = repository.getMyPendingOffer("offer-123")
+        assertThat(failed.isFailure).isTrue()
+
+        // Valid RPC response returns the matching server-verified offer
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody(
+                    """
+                    [
+                      {
+                        "id": "req-123",
+                        "patient_cpf": "73928461591",
+                        "patient_phone": "+5511999991234",
+                        "patient_name": "Paciente QA",
+                        "tier_requested": "general",
+                        "symptom_summary": "Cefaleia",
+                        "status": "searching",
+                        "cloudflare_room_id": "cf-room-123",
+                        "created_at": "2026-12-06T21:00:00Z",
+                        "care_country": "BR",
+                        "offer_id": "offer-123",
+                        "offer_expires_at": "2026-12-06T21:00:30Z"
+                      }
+                    ]
+                    """.trimIndent(),
+                ),
+        )
+        val matched = repository.getMyPendingOffer("offer-123")
+        assertThat(matched.isSuccess).isTrue()
+        assertThat(matched.getOrNull()?.offerId).isEqualTo("offer-123")
+        assertThat(matched.getOrNull()?.id).isEqualTo("req-123")
+    }
+
 }

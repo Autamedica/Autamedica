@@ -303,4 +303,9 @@
     <string name="notifications_time_minutes_ago">Há %1$dm</string>
     <string name="notifications_time_hours_ago">Há %1$dh</string>
     <string name="notifications_time_days_ago">Há %1$dd</string>
+    <string name="doctor_guard_alert_readiness_title">Alertas com tela apagada limitados</string>
+    <string name="doctor_guard_alert_readiness_body_notifications">Ative as notificações da AutaMedica para receber ofertas de plantão na hora.</string>
+    <string name="doctor_guard_alert_readiness_body_fullscreen">Permita alertas em tela cheia para que as ofertas de plantão acordem o aparelho.</string>
+    <string name="doctor_guard_alert_readiness_body_battery">Desative as restrições de bateria em segundo plano para evitar atrasos com a tela apagada.</string>
+    <string name="doctor_guard_alert_readiness_cta">Configurar</string>
 </resources>

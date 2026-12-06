@@ -287,6 +287,11 @@
     <string name="doctor_guard_notification_channel">Plantão médico ativo</string>
     <string name="doctor_guard_notification_title">Plantão ativo</string>
     <string name="doctor_guard_notification_text">Aguardando pacientes</string>
+    <string name="doctor_guard_alert_readiness_title">Alertas com tela apagada limitados</string>
+    <string name="doctor_guard_alert_readiness_body_notifications">Ative as notificações da AutaMedica para receber ofertas de plantão na hora.</string>
+    <string name="doctor_guard_alert_readiness_body_fullscreen">Permita alertas em tela cheia para que as ofertas de plantão acordem o aparelho.</string>
+    <string name="doctor_guard_alert_readiness_body_battery">Desative as restrições de bateria em segundo plano para evitar atrasos com a tela apagada.</string>
+    <string name="doctor_guard_alert_readiness_cta">Configurar</string>
     <string name="jordan_payment_start_message">Confirme o pagamento para iniciar sua videoconsulta agora.</string>
     <string name="pharmacy_lgpd_consent">Autorizo o tratamento dos meus dados pessoais para gerenciar esta consulta, conforme a LGPD.</string>
 

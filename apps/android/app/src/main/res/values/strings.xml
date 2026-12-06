@@ -277,6 +277,11 @@
     <string name="doctor_guard_notification_channel">Guardia médica activa</string>
     <string name="doctor_guard_notification_title">Guardia activa</string>
     <string name="doctor_guard_notification_text">Esperando pacientes</string>
+    <string name="doctor_guard_alert_readiness_title">Alertas con pantalla apagada limitadas</string>
+    <string name="doctor_guard_alert_readiness_body_notifications">Activá las notificaciones de AutaMedica para recibir ofertas de guardia al instante.</string>
+    <string name="doctor_guard_alert_readiness_body_fullscreen">Habilitá alertas en pantalla completa para que las ofertas de guardia despierten el teléfono.</string>
+    <string name="doctor_guard_alert_readiness_body_battery">Desactivá las restricciones de batería en segundo plano para evitar demoras con pantalla apagada.</string>
+    <string name="doctor_guard_alert_readiness_cta">Configurar</string>
     <string name="jordan_payment_start_message">Confirmá el pago para iniciar tu videoconsulta ahora.</string>
     <string name="pharmacy_lgpd_consent">Autorizo el tratamiento de mis datos personales para gestionar esta consulta, conforme a la LGPD.</string>
 

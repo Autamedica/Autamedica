@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.AlertDialog
@@ -78,6 +79,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -139,6 +141,8 @@ import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalDoctors
+import com.autamedica.android.service.DispatchAlertReadiness
+import com.autamedica.android.service.DispatchAlertReadinessStatus
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -445,6 +449,25 @@ fun DoctorDashboardScreen(
                     val isNextJoinable = nextInQueue?.let { it.id in uiState.joinableAppointmentIds } ?: false
 
                     var inspectingPatient by remember { mutableStateOf<QueuedPatient?>(null) }
+                    val context = LocalContext.current
+                    val dashboardLifecycleOwner = LocalLifecycleOwner.current
+                    var alertReadiness by remember {
+                        mutableStateOf(DispatchAlertReadiness.inspect(context))
+                    }
+                    DisposableEffect(dashboardLifecycleOwner, uiState.pharmacyOnDutyState.isOnDuty) {
+                        if (uiState.pharmacyOnDutyState.isOnDuty) {
+                            alertReadiness = DispatchAlertReadiness.inspect(context)
+                        }
+                        val observer = LifecycleEventObserver { _, event ->
+                            if (event == Lifecycle.Event.ON_RESUME && uiState.pharmacyOnDutyState.isOnDuty) {
+                                alertReadiness = DispatchAlertReadiness.inspect(context)
+                            }
+                        }
+                        dashboardLifecycleOwner.lifecycle.addObserver(observer)
+                        onDispose {
+                            dashboardLifecycleOwner.lifecycle.removeObserver(observer)
+                        }
+                    }
 
                     inspectingPatient?.let { patient ->
                         PreConsultationBottomSheet(
@@ -487,6 +510,17 @@ fun DoctorDashboardScreen(
                                 onToggleOnDuty = viewModel::togglePharmacyOnDuty,
                                 onOpenProfile = { onNavigateToTab(DOCTOR_TAB_PROFILE) },
                             )
+                        }
+
+                        if (uiState.pharmacyOnDutyState.isOnDuty && alertReadiness.needsAttention) {
+                            item {
+                                DispatchAlertReadinessBanner(
+                                    status = alertReadiness,
+                                    onConfigure = {
+                                        DispatchAlertReadiness.openSettings(context, alertReadiness)
+                                    },
+                                )
+                            }
                         }
 
                         // 2. 3 BOTONES GRANDES DE EMISIÓN DIRECTA ARRIBA DE TODO (Receta · Certificado · Órdenes)
@@ -557,6 +591,65 @@ fun DoctorDashboardScreen(
 // ─────────────────────────────────────────────────────────────────────────────
 // COMPONENTES JETPACK COMPOSE MATERIAL 3
 // ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun DispatchAlertReadinessBanner(
+    status: DispatchAlertReadinessStatus,
+    onConfigure: () -> Unit,
+) {
+    val bodyText = when {
+        !status.notificationsEnabled ->
+            stringResource(R.string.doctor_guard_alert_readiness_body_notifications)
+        !status.canUseFullScreenIntent ->
+            stringResource(R.string.doctor_guard_alert_readiness_body_fullscreen)
+        else ->
+            stringResource(R.string.doctor_guard_alert_readiness_body_battery)
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFFFFFBEB),
+        border = BorderStroke(1.dp, Color(0xFFF59E0B)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.NotificationsActive,
+                contentDescription = null,
+                tint = Color(0xFFB45309),
+                modifier = Modifier.size(22.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.doctor_guard_alert_readiness_title),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color(0xFF78350F),
+                )
+                Text(
+                    text = bodyText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF92400E),
+                )
+            }
+            TextButton(onClick = onConfigure) {
+                Text(
+                    text = stringResource(R.string.doctor_guard_alert_readiness_cta),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color(0xFFB45309),
+                )
+            }
+        }
+    }
+}
 
 /**
  * 1. Cabecera médica con nombre y matrícula
