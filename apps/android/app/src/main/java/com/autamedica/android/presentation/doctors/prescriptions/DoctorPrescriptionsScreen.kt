@@ -50,6 +50,8 @@ import androidx.browser.customtabs.CustomTabsIntent
 import com.autamedica.android.R
 import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
+import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
+import com.autamedica.android.presentation.doctors.common.PendingClinicalVerificationBanner
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionItem
 import com.autamedica.android.presentation.theme.*
@@ -107,6 +109,15 @@ fun DoctorPrescriptionsScreen(
         }
     }
 
+    val canIssuePrescriptions = ClinicalIssuanceAccessPolicy.canIssueDocuments(
+        eligibility = uiState.doctorEligibility,
+        isLoadingEligibility = uiState.isLoadingEligibility,
+    )
+    val showPendingVerificationBanner = ClinicalIssuanceAccessPolicy.shouldShowPendingVerificationBanner(
+        eligibility = uiState.doctorEligibility,
+        isLoadingEligibility = uiState.isLoadingEligibility,
+    )
+
     Scaffold(
         modifier = modifier,
         containerColor = AuBackground,
@@ -144,7 +155,10 @@ fun DoctorPrescriptionsScreen(
                 },
                 actions = {
                     IconButton(
-                        onClick = { viewModel.loadPrescriptions() },
+                        onClick = {
+                            viewModel.loadPrescriptions()
+                            viewModel.loadEligibility()
+                        },
                         modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Icon(
@@ -158,13 +172,15 @@ fun DoctorPrescriptionsScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onNavigateToCreatePrescription,
-                containerColor = PrimaryDark,
-                contentColor = Color.White,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text(stringResource(R.string.doctor_rx_action_new), fontWeight = FontWeight.SemiBold) },
-            )
+            if (canIssuePrescriptions) {
+                ExtendedFloatingActionButton(
+                    onClick = onNavigateToCreatePrescription,
+                    containerColor = PrimaryDark,
+                    contentColor = Color.White,
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.doctor_rx_action_new), fontWeight = FontWeight.SemiBold) },
+                )
+            }
         }
     ) { paddingValues ->
         Column(
@@ -172,6 +188,14 @@ fun DoctorPrescriptionsScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
         ) {
+            if (showPendingVerificationBanner) {
+                uiState.doctorEligibility?.let { eligibility ->
+                    PendingClinicalVerificationBanner(
+                        eligibility = eligibility,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
             // 1. Stats Counter Header
             MetricsHeader(
                 total = uiState.totalCount,

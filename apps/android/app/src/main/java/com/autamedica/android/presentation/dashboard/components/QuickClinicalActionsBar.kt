@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.Card
@@ -43,7 +44,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
+import com.autamedica.android.presentation.theme.AuBorder
+import com.autamedica.android.presentation.theme.AuSurfaceHover
 import com.autamedica.android.presentation.theme.AuTextPrimary
+import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.PortalPatientsAction
 import com.autamedica.android.presentation.theme.PrimaryContainer
 
@@ -58,6 +62,7 @@ fun QuickClinicalActionsBar(
     onNavigateToMedicalOrders: () -> Unit,
     onNavigateToDoctorOnDemand: () -> Unit = {},
     onNavigateToCreateAppointment: () -> Unit = {},
+    enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -102,7 +107,12 @@ fun QuickClinicalActionsBar(
                 ClinicalActionButton(
                     label = action.label,
                     icon = action.icon,
-                    actionCta = stringResource(R.string.doctor_quick_action_issue_cta),
+                    actionCta = if (enabled) {
+                        stringResource(R.string.doctor_quick_action_issue_cta)
+                    } else {
+                        stringResource(R.string.doctor_quick_action_pending_cta)
+                    },
+                    enabled = enabled,
                     onClick = action.onClick,
                     modifier = Modifier
                         .weight(1f)
@@ -124,27 +134,39 @@ private fun ClinicalActionButton(
     label: String,
     icon: ImageVector,
     actionCta: String,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
+    val circleColor = if (enabled) PortalPatientsAction else AuBorder
+    val badgeBg = if (enabled) PrimaryContainer else AuSurfaceHover
+    val badgeFg = if (enabled) PortalPatientsAction else AuTextSecondary
+    val titleColor = if (enabled) AuTextPrimary else AuTextSecondary
 
     Card(
         onClick = {
             hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onClick()
         },
+        enabled = enabled,
         modifier = modifier
             .heightIn(min = 122.dp)
             .shadow(
-                elevation = 3.dp,
+                elevation = if (enabled) 3.dp else 0.dp,
                 shape = RoundedCornerShape(22.dp),
                 ambientColor = Color(0x0A000000),
                 spotColor = PortalPatientsAction.copy(alpha = 0.14f),
             ),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.5.dp, PortalPatientsAction.copy(alpha = 0.25f)),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White,
+            disabledContainerColor = AuSurfaceHover.copy(alpha = 0.6f),
+        ),
+        border = BorderStroke(
+            1.5.dp,
+            if (enabled) PortalPatientsAction.copy(alpha = 0.25f) else AuBorder,
+        ),
     ) {
         Column(
             modifier = Modifier
@@ -157,13 +179,13 @@ private fun ClinicalActionButton(
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .background(PortalPatientsAction),
+                    .background(circleColor),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    tint = Color.White,
+                    tint = if (enabled) Color.White else AuTextSecondary,
                     modifier = Modifier.size(26.dp),
                 )
             }
@@ -175,7 +197,7 @@ private fun ClinicalActionButton(
                     fontWeight = FontWeight.ExtraBold,
                     lineHeight = 15.sp,
                 ),
-                color = AuTextPrimary,
+                color = titleColor,
                 maxLines = 2,
                 softWrap = true,
                 overflow = TextOverflow.Ellipsis,
@@ -184,7 +206,7 @@ private fun ClinicalActionButton(
             Spacer(modifier = Modifier.height(6.dp))
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = PrimaryContainer,
+                color = badgeBg,
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -192,9 +214,9 @@ private fun ClinicalActionButton(
                     horizontalArrangement = Arrangement.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Add,
+                        imageVector = if (enabled) Icons.Default.Add else Icons.Outlined.Lock,
                         contentDescription = null,
-                        tint = PortalPatientsAction,
+                        tint = badgeFg,
                         modifier = Modifier.size(12.dp),
                     )
                     Text(
@@ -203,7 +225,7 @@ private fun ClinicalActionButton(
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                         ),
-                        color = PortalPatientsAction,
+                        color = badgeFg,
                         maxLines = 1,
                         softWrap = false,
                     )

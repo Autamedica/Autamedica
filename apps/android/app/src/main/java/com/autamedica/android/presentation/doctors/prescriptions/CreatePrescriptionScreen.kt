@@ -215,6 +215,9 @@ fun CreatePrescriptionScreen(
                         )
                     }
 
+                    val canIssue = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
+                        .canIssueDocuments(uiState.doctorEligibility, uiState.isLoadingEligibility)
+
                     when (jurisdictionState) {
                         ClinicalJurisdictionResolution.BR -> {
                             Button(
@@ -228,7 +231,7 @@ fun CreatePrescriptionScreen(
                                     containerColor = PrimaryDark,
                                     contentColor = Color.White,
                                 ),
-                                enabled = !uiState.isOpeningMemed,
+                                enabled = !uiState.isOpeningMemed && canIssue,
                             ) {
                                 if (uiState.isOpeningMemed) {
                                     CircularProgressIndicator(
@@ -257,7 +260,7 @@ fun CreatePrescriptionScreen(
                                     containerColor = PrimaryDark,
                                     contentColor = Color.White,
                                 ),
-                                enabled = !uiState.isSubmitting,
+                                enabled = !uiState.isSubmitting && canIssue,
                             ) {
                                 if (uiState.isSubmitting) {
                                     CircularProgressIndicator(
