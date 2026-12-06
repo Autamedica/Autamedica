@@ -1,0 +1,9 @@
+# Autamedica CODEOWNERS
+# Regla general: revisión obligatoria de 1 humano (hoy @ecucondorSA; ampliar al sumar revisores).
+* @ecucondorSA
+
+# Áreas críticas: revisión obligatoria del fundador (@ecucondorSA)
+/apps/web/src/lib/prescriptions/ @ecucondorSA
+/supabase/migrations/ @ecucondorSA
+/apps/android/ @ecucondorSA
+/docs/legal/ @ecucondorSA

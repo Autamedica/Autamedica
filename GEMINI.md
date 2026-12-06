@@ -1,3 +1,15 @@
+1 tarea = 1 branch, 1 PR, borrar al mergear.
+Nunca commitear directo en main.
+Nunca mergear, cerrar ni modificar PRs sin aprobación explícita de Eduardo.
+Nunca tocar Supabase prod con escritura, solo SELECT.
+Nunca cambiar switches, secretos, Farmalink/Memed en prod.
+Nunca commitear secretos, tokens, P12, .env, credenciales.
+Validación solo por GitHub Actions, nunca por build local.
+Un caso sin evidencia = NO DEMOSTRADO.
+Si no sabes, pregunta. No inventes.
+
+---
+
 # GEMINI.md: AutaMedica Core Intelligence
 
 > **Fuente de Verdad para el Agente Gemini en AutaMedica.**
