@@ -18,6 +18,7 @@ interface GuestCallPageProps {
   guestToken?: string
   language?: 'pt' | 'es'
   onConnectionChange?: (connected: boolean) => void
+  onBackToQueue?: () => void
 }
 
 type EncounterDocument = {
@@ -203,12 +204,59 @@ export function CallEndedScreen({
   )
 }
 
-function ErrorScreen({ language }: { language: 'pt' | 'es' }) {
+export interface GuestCallErrorScreenProps {
+  language: 'pt' | 'es'
+  errorMessage?: string | null
+  retrying?: boolean
+  onRetry: () => void
+  onBackToQueue?: () => void
+}
+
+export function ErrorScreen({
+  language,
+  errorMessage,
+  retrying = false,
+  onRetry,
+  onBackToQueue,
+}: GuestCallErrorScreenProps) {
+  const isPt = language === 'pt'
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-slate-50 p-6 text-slate-900">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 text-center shadow-sm">
-        <h1 className="text-lg font-semibold text-slate-900">{language === 'pt' ? 'Não foi possível conectar' : 'No pudimos conectar'}</h1>
-        <p className="mt-2 text-sm text-slate-600">{language === 'pt' ? 'Tente novamente.' : 'Volvé a intentar.'}</p>
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 text-center shadow-sm">
+        <h1 className="text-lg font-semibold text-slate-900">
+          {isPt ? 'Não foi possível conectar' : 'No pudimos conectar'}
+        </h1>
+        <p className="mt-2 text-sm text-slate-600">
+          {errorMessage || (isPt ? 'Tente novamente.' : 'Volvé a intentar.')}
+        </p>
+        <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={retrying}
+            className="min-h-11 rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-600 disabled:opacity-50"
+          >
+            {retrying
+              ? (isPt ? 'Reconectando...' : 'Reconectando...')
+              : (isPt ? 'Tentar novamente' : 'Volver a intentar')}
+          </button>
+          {onBackToQueue ? (
+            <button
+              type="button"
+              onClick={onBackToQueue}
+              className="min-h-11 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              {isPt ? 'Voltar para a fila' : 'Volver a la fila'}
+            </button>
+          ) : (
+            <a
+              href="/farmacia/solicitar"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              {isPt ? 'Voltar para a fila' : 'Volver a la fila'}
+            </a>
+          )}
+        </div>
       </div>
     </div>
   )
@@ -224,7 +272,14 @@ function LoadingScreen({ language }: { language: 'pt' | 'es' }) {
     </div>
   )
 }
-export default function GuestCallPage({ roomId, dispatchId, guestToken, language: requestedLanguage, onConnectionChange }: GuestCallPageProps) {
+export default function GuestCallPage({
+  roomId,
+  dispatchId,
+  guestToken,
+  language: requestedLanguage,
+  onConnectionChange,
+  onBackToQueue,
+}: GuestCallPageProps) {
   const [ended, setEnded] = useState(false)
   const [inWaitingRoom, setInWaitingRoom] = useState(true)
   const [documents, setDocuments] = useState<EncounterDocument[]>([])
@@ -257,7 +312,7 @@ export default function GuestCallPage({ roomId, dispatchId, guestToken, language
     return 'https://wa.me/'
   }, [])
 
-  const { session: callSession, loading, error } = useGuestCallSession(roomId, token, inviteId)
+  const { session: callSession, loading, error, retry } = useGuestCallSession(roomId, token, inviteId, language)
 
   useEffect(() => {
     if (!ended || !dispatchId || !(guestToken || token)) return
@@ -353,7 +408,17 @@ export default function GuestCallPage({ roomId, dispatchId, guestToken, language
       />
     )
   }
-  if (error) return <ErrorScreen language={language} />
+  if (error) {
+    return (
+      <ErrorScreen
+        language={language}
+        errorMessage={error}
+        retrying={loading}
+        onRetry={retry}
+        onBackToQueue={onBackToQueue}
+      />
+    )
+  }
   if (loading || !callSession || !callProvider) return <LoadingScreen language={language} />
 
   if (inWaitingRoom) {
