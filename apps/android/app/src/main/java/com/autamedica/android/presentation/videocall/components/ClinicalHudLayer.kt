@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.domain.model.CallClinicalGuidance
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.presentation.videocall.ClinicalSheetPanel
+import java.util.Locale
 
 // Translucent Clinical Glassmorphism palette
 private val HudBg = Color(0xB80F172A)
@@ -180,7 +181,7 @@ fun ClinicalHudLayer(
 
     val motivo = guidance.chiefComplaint?.takeIf { it.isNotBlank() }
         ?: fallbackMotivo?.takeIf { it.isNotBlank() }
-        ?: "Consulta médica en curso"
+        ?: stringResource(R.string.videocall_guide_default_complaint)
 
     Box(modifier = modifier.fillMaxWidth()) {
         AnimatedVisibility(
@@ -276,7 +277,17 @@ private fun SheetSurface(
     headerDragModifier: Modifier,
     modifier: Modifier = Modifier,
 ) {
-    val certificateLabel = if (countryCode == "BR") "Atestado" else "Certificado"
+    val isBrazil = countryCode.equals("BR", ignoreCase = true)
+    val prescriptionLabel = if (isBrazil) {
+        stringResource(R.string.videocall_guide_action_prescription_br)
+    } else {
+        stringResource(R.string.videocall_guide_action_prescription)
+    }
+    val certificateLabel = if (isBrazil) {
+        stringResource(R.string.videocall_guide_action_certificate_br)
+    } else {
+        stringResource(R.string.videocall_guide_action_certificate_ar)
+    }
     Surface(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         color = HudBg,
@@ -315,6 +326,7 @@ private fun SheetSurface(
                 SheetActionsRow(
                     onEmitPrescription = onEmitPrescription,
                     onEmitCertificate = onEmitCertificate,
+                    prescriptionLabel = prescriptionLabel,
                     certificateLabel = certificateLabel,
                     onOpenNotes = if (panel != ClinicalSheetPanel.NOTAS) {
                         { onRequestPanelChange(ClinicalSheetPanel.NOTAS) }
@@ -329,6 +341,7 @@ private fun SheetSurface(
                     scrollState = panelScroll,
                     onEmitPrescription = onEmitPrescription,
                     onEmitCertificate = onEmitCertificate,
+                    prescriptionLabel = prescriptionLabel,
                     certificateLabel = certificateLabel,
                 )
                 ClinicalSheetPanel.PREGUNTAS -> SheetPreguntas(
@@ -336,6 +349,7 @@ private fun SheetSurface(
                     scrollState = panelScroll,
                     onEmitPrescription = onEmitPrescription,
                     onEmitCertificate = onEmitCertificate,
+                    prescriptionLabel = prescriptionLabel,
                     certificateLabel = certificateLabel,
                 )
                 ClinicalSheetPanel.NOTAS -> SheetNotas(
@@ -347,6 +361,7 @@ private fun SheetSurface(
                     onSaveNotes = onSaveNotes,
                     onOpenSoap = onOpenSoap,
                     onClose = onClose,
+                    countryCode = countryCode,
                 )
                 ClinicalSheetPanel.GUIDANCE -> Unit
             }
@@ -377,7 +392,7 @@ private fun SheetHeader(
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "GUÍA DE CONSULTA",
+                    text = stringResource(R.string.videocall_hud_consultation_guide_title),
                     color = HudAccent,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
@@ -388,7 +403,7 @@ private fun SheetHeader(
                 }
             }
             Text(
-                text = patientName.ifBlank { "Paciente" },
+                text = patientName.ifBlank { stringResource(R.string.videocall_hud_patient_fallback) },
                 color = Color.White,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
@@ -406,10 +421,14 @@ private fun SheetHeader(
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 clinicalContext?.ageYears?.let { age ->
-                    HudChip(text = "$age años", borderColor = HudBorder)
+                    HudChip(text = stringResource(R.string.videocall_hud_age_years, age), borderColor = HudBorder)
                 }
                 clinicalContext?.anamnesisCompletion?.takeIf { it > 0 }?.let { pct ->
-                    HudChip(text = "Anamnesis $pct%", borderColor = HudAccent.copy(alpha = 0.6f), textColor = HudAccent)
+                    HudChip(
+                        text = stringResource(R.string.videocall_hud_anamnesis_pct, pct),
+                        borderColor = HudAccent.copy(alpha = 0.6f),
+                        textColor = HudAccent,
+                    )
                 }
             }
         }
@@ -417,14 +436,16 @@ private fun SheetHeader(
         IconButton(onClick = if (anchorFull) onCollapse else onExpand) {
             Icon(
                 imageVector = if (anchorFull) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
-                contentDescription = if (anchorFull) "Contraer" else "Expandir",
+                contentDescription = stringResource(
+                    if (anchorFull) R.string.videocall_hud_collapse_cd else R.string.videocall_hud_expand_cd,
+                ),
                 tint = HudSlate,
             )
         }
         IconButton(onClick = onClose) {
             Icon(
                 imageVector = Icons.Filled.Close,
-                contentDescription = "Volver a la guía compacta",
+                contentDescription = stringResource(R.string.videocall_hud_back_to_compact_cd),
                 tint = HudSlate,
             )
         }
@@ -437,9 +458,9 @@ private fun SheetTabs(
     onSelectTab: (ClinicalSheetPanel) -> Unit,
 ) {
     val tabs = listOf(
-        ClinicalSheetPanel.RESUMEN to "Resumen",
-        ClinicalSheetPanel.PREGUNTAS to "Preguntas",
-        ClinicalSheetPanel.NOTAS to "Notas",
+        ClinicalSheetPanel.RESUMEN to stringResource(R.string.videocall_hud_tab_summary),
+        ClinicalSheetPanel.PREGUNTAS to stringResource(R.string.videocall_hud_tab_questions),
+        ClinicalSheetPanel.NOTAS to stringResource(R.string.videocall_hud_tab_notes),
     )
     Row(modifier = Modifier.fillMaxWidth()) {
         tabs.forEach { (tab, label) ->
@@ -486,8 +507,11 @@ private fun SheetResumen(
     scrollState: ScrollState,
     onEmitPrescription: () -> Unit,
     onEmitCertificate: () -> Unit,
-    certificateLabel: String = "Certificado",
+    prescriptionLabel: String,
+    certificateLabel: String,
 ) {
+    val defaultComplaint = stringResource(R.string.videocall_guide_default_complaint)
+    val emptyPresentIllness = stringResource(R.string.videocall_hud_empty_present_illness)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -496,38 +520,57 @@ private fun SheetResumen(
             .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        SheetSection(title = "RELATO DE LA ENFERMEDAD ACTUAL", accent = HudAccent, icon = Icons.Outlined.MedicalServices) {
-            val relato = context?.presentIllness?.takeIf { it.isNotBlank() }
+        SheetSection(
+            title = stringResource(R.string.videocall_hud_section_present_illness),
+            accent = HudAccent,
+            icon = Icons.Outlined.MedicalServices,
+        ) {
+            val actualRelato = context?.presentIllness?.takeIf { it.isNotBlank() }
                 ?: context?.chiefComplaint?.takeIf { it.isNotBlank() }
-                ?: motivo.takeIf { it != "Consulta médica en curso" }
-                ?: "Sin relato de la enfermedad actual cargado"
+                ?: motivo.takeIf { it != defaultComplaint }
             Text(
-                text = relato,
-                color = if (relato.startsWith("Sin ")) HudSlate else Color.White,
+                text = actualRelato ?: emptyPresentIllness,
+                color = if (actualRelato == null) HudSlate else Color.White,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
-                fontStyle = if (relato.startsWith("Sin ")) FontStyle.Italic else FontStyle.Normal,
+                fontStyle = if (actualRelato == null) FontStyle.Italic else FontStyle.Normal,
             )
         }
 
-        SheetSection(title = "ANTECEDENTES FISIOLÓGICOS", accent = HudTeal, icon = Icons.Outlined.MedicalServices) {
+        SheetSection(
+            title = stringResource(R.string.videocall_hud_section_physiological),
+            accent = HudTeal,
+            icon = Icons.Outlined.MedicalServices,
+        ) {
             SheetListChips(items = context?.physiologicalHistory.orEmpty())
         }
 
-        SheetSection(title = "ANTECEDENTES PATOLÓGICOS", accent = HudTeal, icon = Icons.Outlined.MedicalServices) {
+        SheetSection(
+            title = stringResource(R.string.videocall_hud_section_pathological),
+            accent = HudTeal,
+            icon = Icons.Outlined.MedicalServices,
+        ) {
             SheetListChips(items = context?.pathologicalHistory.orEmpty())
         }
 
-        SheetSection(title = "ANTECEDENTES FAMILIARES", accent = HudTeal, icon = Icons.Outlined.MedicalServices) {
+        SheetSection(
+            title = stringResource(R.string.videocall_hud_section_family),
+            accent = HudTeal,
+            icon = Icons.Outlined.MedicalServices,
+        ) {
             SheetListChips(items = context?.familyHistory.orEmpty())
         }
 
-        SheetSection(title = "MEDICACIÓN ACTUAL", accent = HudAccent, icon = Icons.Outlined.Medication) {
+        SheetSection(
+            title = stringResource(R.string.videocall_hud_section_medications),
+            accent = HudAccent,
+            icon = Icons.Outlined.Medication,
+        ) {
             val med = context?.medications?.takeIf { it.isNotBlank() }
             val medFallback = if (context?.hasAnamnesis == true) {
-                "Sin medicación registrada"
+                stringResource(R.string.videocall_hud_empty_medications)
             } else {
-                "Sin anamnesis compartida"
+                stringResource(R.string.videocall_hud_empty_anamnesis)
             }
             Text(
                 text = med ?: medFallback,
@@ -537,10 +580,19 @@ private fun SheetResumen(
             )
         }
 
-        SheetSection(title = "ALERGIAS", accent = HudDanger, icon = Icons.Filled.Warning) {
+        SheetSection(
+            title = stringResource(R.string.videocall_hud_section_allergies),
+            accent = HudDanger,
+            icon = Icons.Filled.Warning,
+        ) {
             val allergies = context?.allergies.orEmpty().filter { it.isNotBlank() }
             if (allergies.isEmpty()) {
-                Text("Sin alergias registradas", color = HudSlate, fontSize = 12.sp, fontStyle = FontStyle.Italic)
+                Text(
+                    text = stringResource(R.string.videocall_hud_empty_allergies),
+                    color = HudSlate,
+                    fontSize = 12.sp,
+                    fontStyle = FontStyle.Italic,
+                )
             } else {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -568,6 +620,7 @@ private fun SheetResumen(
         SheetActionsRow(
             onEmitPrescription = onEmitPrescription,
             onEmitCertificate = onEmitCertificate,
+            prescriptionLabel = prescriptionLabel,
             certificateLabel = certificateLabel,
         )
     }
@@ -579,7 +632,8 @@ private fun SheetPreguntas(
     scrollState: ScrollState,
     onEmitPrescription: () -> Unit,
     onEmitCertificate: () -> Unit,
-    certificateLabel: String = "Certificado",
+    prescriptionLabel: String,
+    certificateLabel: String,
 ) {
     Column(
         modifier = Modifier
@@ -591,7 +645,7 @@ private fun SheetPreguntas(
     ) {
         if (guidance.suggestedQuestions.isEmpty()) {
             Text(
-                text = "Sin preguntas sugeridas aún. Siga el relato y las alertas de la guía.",
+                text = stringResource(R.string.videocall_hud_empty_questions),
                 color = HudSlate,
                 fontSize = 13.sp,
                 fontStyle = FontStyle.Italic,
@@ -638,6 +692,7 @@ private fun SheetPreguntas(
         SheetActionsRow(
             onEmitPrescription = onEmitPrescription,
             onEmitCertificate = onEmitCertificate,
+            prescriptionLabel = prescriptionLabel,
             certificateLabel = certificateLabel,
         )
     }
@@ -647,7 +702,8 @@ private fun SheetPreguntas(
 private fun SheetActionsRow(
     onEmitPrescription: () -> Unit,
     onEmitCertificate: () -> Unit,
-    certificateLabel: String = "Certificado",
+    prescriptionLabel: String,
+    certificateLabel: String,
     onOpenNotes: (() -> Unit)? = null,
 ) {
     Row(
@@ -665,7 +721,7 @@ private fun SheetActionsRow(
         ) {
             Icon(Icons.Outlined.Medication, contentDescription = null, modifier = Modifier.size(15.dp))
             Spacer(modifier = Modifier.width(5.dp))
-            Text("+ Receta", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(prescriptionLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         OutlinedButton(
             onClick = onEmitCertificate,
@@ -676,7 +732,7 @@ private fun SheetActionsRow(
         ) {
             Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(15.dp))
             Spacer(modifier = Modifier.width(5.dp))
-            Text("+ $certificateLabel", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(certificateLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
         if (onOpenNotes != null) {
             OutlinedButton(
@@ -688,7 +744,11 @@ private fun SheetActionsRow(
             ) {
                 Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(15.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Dictar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = stringResource(R.string.videocall_guide_action_dictate_short),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }
@@ -704,6 +764,7 @@ private fun SheetNotas(
     onSaveNotes: () -> Unit,
     onOpenSoap: (() -> Unit)?,
     onClose: () -> Unit,
+    countryCode: String? = null,
 ) {
     Column(
         modifier = Modifier
@@ -742,11 +803,14 @@ private fun SheetNotas(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val dictation = rememberLiveDictation(onFinalText = { final ->
-                onNotesChange(
-                    consultationNotes.let { if (it.isBlank()) final else "$it $final" },
-                )
-            })
+            val dictation = rememberLiveDictation(
+                countryCode = countryCode,
+                onFinalText = { final ->
+                    onNotesChange(
+                        consultationNotes.let { if (it.isBlank()) final else "$it $final" },
+                    )
+                },
+            )
             IconButton(
                 onClick = dictation.toggle,
                 modifier = Modifier
@@ -762,7 +826,13 @@ private fun SheetNotas(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Mic,
-                    contentDescription = if (dictation.state.value == DictationState.LISTENING) "Detener dictado" else "Dictar notas por voz",
+                    contentDescription = stringResource(
+                        if (dictation.state.value == DictationState.LISTENING) {
+                            R.string.videocall_hud_dictation_stop_cd
+                        } else {
+                            R.string.videocall_hud_dictation_start_cd
+                        },
+                    ),
                     tint = when (dictation.state.value) {
                         DictationState.LISTENING -> Color.White
                         DictationState.UNAVAILABLE -> HudSlate
@@ -773,19 +843,27 @@ private fun SheetNotas(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (dictation.state.value == DictationState.LISTENING) "Escuchando..." else "Dictado en vivo",
+                    text = stringResource(
+                        if (dictation.state.value == DictationState.LISTENING) {
+                            R.string.videocall_hud_dictation_listening
+                        } else {
+                            R.string.videocall_hud_dictation_live_title
+                        },
+                    ),
                     color = if (dictation.state.value == DictationState.LISTENING) Color.White else HudSlateLight,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 when (dictation.state.value) {
                     DictationState.UNAVAILABLE -> Text(
-                        text = "No disponible en esta llamada: escriba la evolución.",
+                        text = stringResource(R.string.videocall_hud_dictation_unavailable),
                         color = HudAmberText,
                         fontSize = 11.sp,
                     )
                     DictationState.LISTENING -> Text(
-                        text = dictation.liveText.value.ifBlank { "Hable con naturalidad..." },
+                        text = dictation.liveText.value.ifBlank {
+                            stringResource(R.string.videocall_hud_dictation_speak_hint)
+                        },
                         color = HudSlate,
                         fontSize = 11.sp,
                         maxLines = 2,
@@ -891,7 +969,12 @@ private fun SheetSection(
 private fun SheetListChips(items: List<String>) {
     val filtered = items.filter { it.isNotBlank() }
     if (filtered.isEmpty()) {
-        Text("Sin antecedentes registrados", color = HudSlate, fontSize = 12.sp, fontStyle = FontStyle.Italic)
+        Text(
+            text = stringResource(R.string.videocall_hud_empty_history),
+            color = HudSlate,
+            fontSize = 12.sp,
+            fontStyle = FontStyle.Italic,
+        )
         return
     }
     FlowRow(
@@ -948,7 +1031,10 @@ private class LiveDictationHandler(
 }
 
 @Composable
-private fun rememberLiveDictation(onFinalText: (String) -> Unit): LiveDictationHandler {
+private fun rememberLiveDictation(
+    countryCode: String? = null,
+    onFinalText: (String) -> Unit,
+): LiveDictationHandler {
     val context = LocalContext.current
     val state = remember { mutableStateOf(DictationState.IDLE) }
     val liveText = remember { mutableStateOf("") }
@@ -1009,9 +1095,15 @@ private fun rememberLiveDictation(onFinalText: (String) -> Unit): LiveDictationH
                     state.value = DictationState.UNAVAILABLE
                     return
                 }
+                val speechLanguage = when {
+                    countryCode.equals("BR", ignoreCase = true) -> "pt-BR"
+                    countryCode.equals("AR", ignoreCase = true) -> "es-AR"
+                    Locale.getDefault().language.equals("pt", ignoreCase = true) -> "pt-BR"
+                    else -> "es-AR"
+                }
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-AR")
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage)
                     putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
                 }

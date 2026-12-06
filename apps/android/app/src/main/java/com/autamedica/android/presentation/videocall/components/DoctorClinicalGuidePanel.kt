@@ -54,10 +54,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.autamedica.android.R
 import com.autamedica.android.domain.model.CallClinicalGuidance
 import com.autamedica.android.domain.model.SuggestedClinicalQuestion
 import kotlinx.coroutines.delay
@@ -115,8 +117,19 @@ fun DoctorClinicalGuidePanel(
         }
     }
 
-    val motivo = guidance.chiefComplaint?.takeIf { it.isNotBlank() } ?: "Consulta médica en curso"
-    val certificateLabel = if (countryCode == "BR") "Atestado" else "Certificado"
+    val motivo = guidance.chiefComplaint?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.videocall_guide_default_complaint)
+    val isBrazil = countryCode.equals("BR", ignoreCase = true)
+    val prescriptionLabel = if (isBrazil) {
+        stringResource(R.string.videocall_guide_action_prescription_br)
+    } else {
+        stringResource(R.string.videocall_guide_action_prescription)
+    }
+    val certificateLabel = if (isBrazil) {
+        stringResource(R.string.videocall_guide_action_certificate_br)
+    } else {
+        stringResource(R.string.videocall_guide_action_certificate_ar)
+    }
     val primaryRedFlag = guidance.redFlags.firstOrNull()
 
     if (isCollapsed) {
@@ -164,7 +177,7 @@ fun DoctorClinicalGuidePanel(
                 }
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowUp,
-                    contentDescription = "Mostrar guía clínica",
+                    contentDescription = stringResource(R.string.videocall_guide_expand_cd),
                     tint = Color(0xFFE0F2FE),
                     modifier = Modifier.size(18.dp),
                 )
@@ -225,7 +238,7 @@ fun DoctorClinicalGuidePanel(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            text = "GUÍA CLÍNICA",
+                            text = stringResource(R.string.videocall_guide_title),
                             color = ClinicalSky,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
@@ -242,7 +255,7 @@ fun DoctorClinicalGuidePanel(
                             )
                         }
                         Text(
-                            text = "Ver ficha ↗",
+                            text = stringResource(R.string.videocall_guide_view_chart),
                             color = ClinicalSky,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -277,7 +290,7 @@ fun DoctorClinicalGuidePanel(
                 ) {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = "Minimizar guía",
+                        contentDescription = stringResource(R.string.videocall_guide_collapse_cd),
                         tint = Color(0xFFE0F2FE),
                         modifier = Modifier.size(18.dp),
                     )
@@ -378,14 +391,18 @@ fun DoctorClinicalGuidePanel(
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
-                                    text = "Guía completada (${questions.size}/${questions.size})",
+                                    text = stringResource(
+                                        R.string.videocall_guide_completed,
+                                        questions.size,
+                                        questions.size,
+                                    ),
                                     color = Color(0xFFCCFBF1),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                 )
                             }
                             Text(
-                                text = "Reiniciar",
+                                text = stringResource(R.string.videocall_guide_reset),
                                 color = ClinicalSky,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
@@ -409,7 +426,11 @@ fun DoctorClinicalGuidePanel(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Text(
-                                    text = "Paso ${currentIdx + 1} de ${questions.size}",
+                                    text = stringResource(
+                                        R.string.videocall_guide_step_progress,
+                                        currentIdx + 1,
+                                        questions.size,
+                                    ),
                                     color = Color(0xFFE0F2FE),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -441,7 +462,7 @@ fun DoctorClinicalGuidePanel(
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                        contentDescription = "Pregunta anterior",
+                                        contentDescription = stringResource(R.string.videocall_guide_prev_question_cd),
                                         tint = Color(0xFFCBD5E1),
                                         modifier = Modifier
                                             .size(18.dp)
@@ -452,7 +473,7 @@ fun DoctorClinicalGuidePanel(
                                     )
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = "Siguiente pregunta",
+                                        contentDescription = stringResource(R.string.videocall_guide_next_question_cd),
                                         tint = Color(0xFFCBD5E1),
                                         modifier = Modifier
                                             .size(18.dp)
@@ -520,7 +541,7 @@ fun DoctorClinicalGuidePanel(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "+ Receta",
+                                text = prescriptionLabel,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -549,7 +570,7 @@ fun DoctorClinicalGuidePanel(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "+ $certificateLabel",
+                                text = certificateLabel,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
@@ -578,7 +599,7 @@ fun DoctorClinicalGuidePanel(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Dictar Nota",
+                                text = stringResource(R.string.videocall_guide_action_dictate_note),
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
@@ -625,7 +646,7 @@ private fun SingleStepQuestionCard(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = "Marcar pregunta y avanzar",
+                        contentDescription = stringResource(R.string.videocall_guide_mark_question_cd),
                         tint = if (isChecked) Color(0xFF5EEAD4) else Color.White.copy(alpha = 0.85f),
                         modifier = Modifier.size(14.dp),
                     )
@@ -644,7 +665,7 @@ private fun SingleStepQuestionCard(
             )
 
             Text(
-                text = "Siguiente →",
+                text = stringResource(R.string.videocall_guide_next_action),
                 color = ClinicalSky,
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,

@@ -1,5 +1,7 @@
 package com.autamedica.android.domain.model
 
+import java.util.Locale
+
 data class SuggestedClinicalQuestion(
     val question: String,
     val priority: String = "medium", // critical | high | medium
@@ -28,11 +30,22 @@ data class CallClinicalGuidance(
 }
 
 object CallClinicalGuidanceBuilder {
+    internal fun shouldUsePortuguese(
+        countryCode: String?,
+        languageTag: String = Locale.getDefault().language,
+    ): Boolean = when {
+        countryCode.equals("BR", ignoreCase = true) -> true
+        countryCode.equals("AR", ignoreCase = true) -> false
+        else -> languageTag.equals("pt", ignoreCase = true)
+    }
+
     fun fromLocalContext(
         context: PatientClinicalContext?,
         appointmentNotes: String?,
         preconsultationReason: String?,
+        countryCode: String? = null,
     ): CallClinicalGuidance {
+        val usePt = shouldUsePortuguese(countryCode)
         val motivo = context?.chiefComplaint?.takeIf { it.isNotBlank() }
             ?: context?.presentIllness?.takeIf { it.isNotBlank() }
             ?: appointmentNotes?.takeIf { it.isNotBlank() }
@@ -46,10 +59,12 @@ object CallClinicalGuidanceBuilder {
                 add("Antecedente: $disease")
             }
             val meds = context?.medications?.takeIf { it.isNotBlank() }
-            if (meds != null) add("Medicación actual: $meds")
+            if (meds != null) {
+                add(if (usePt) "Medicação atual: $meds" else "Medicación actual: $meds")
+            }
         }
 
-        val questions = buildQuestionsForMotivo(motivo, context)
+        val questions = buildQuestionsForMotivo(motivo, context, usePt)
 
         return CallClinicalGuidance(
             chiefComplaint = motivo,
@@ -63,164 +78,211 @@ object CallClinicalGuidanceBuilder {
     private fun buildQuestionsForMotivo(
         motivo: String?,
         context: PatientClinicalContext?,
+        usePt: Boolean,
     ): List<SuggestedClinicalQuestion> {
-        val text = (motivo ?: "").lowercase()
+        val text = (motivo ?: "").lowercase(Locale.ROOT)
         val questions = mutableListOf<SuggestedClinicalQuestion>()
 
         when {
-            text.contains("cefalea") || text.contains("dolor de cabeza") || text.contains("migra") -> {
+            text.contains("cefalea") || text.contains("cefaleia") ||
+                text.contains("dolor de cabeza") || text.contains("dor de cabeça") ||
+                text.contains("dor de cabeca") || text.contains("migra") ||
+                text.contains("enxaqueca") -> {
                 questions += SuggestedClinicalQuestion(
-                    "¿Inicio súbito (“el peor de la vida”) o gradual?",
+                    if (usePt) "Início súbito (“a pior da vida”) ou gradual?"
+                    else "¿Inicio súbito (“el peor de la vida”) o gradual?",
                     "critical",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Fiebre, rigidez de nuca, confusión o déficit neurológico?",
+                    if (usePt) "Febre, rigidez de nuca, confusão ou déficit neurológico?"
+                    else "¿Fiebre, rigidez de nuca, confusión o déficit neurológico?",
                     "critical",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Fotofobia, náuseas, aura visual o dolor unilateral?",
+                    if (usePt) "Fotofobia, náuseas, aura visual ou dor unilateral?"
+                    else "¿Fotofobia, náuseas, aura visual o dolor unilateral?",
                     "high",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Qué analgésicos usó y con qué respuesta?",
+                    if (usePt) "Quais analgésicos usou e qual foi a resposta?"
+                    else "¿Qué analgésicos usó y con qué respuesta?",
                     "medium",
                 )
             }
-            text.contains("pecho") || text.contains("torácic") || text.contains("precordial") -> {
+            text.contains("pecho") || text.contains("peito") ||
+                text.contains("torácic") || text.contains("toracic") ||
+                text.contains("precordial") -> {
                 questions += SuggestedClinicalQuestion(
-                    "¿Dolor en reposo, irradiación a brazo/mandíbula o disnea?",
+                    if (usePt) "Dor em repouso, irradiação para braço/mandíbula ou dispneia?"
+                    else "¿Dolor en reposo, irradiación a brazo/mandíbula o disnea?",
                     "critical",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Sudoración, náuseas o síncope asociado?",
+                    if (usePt) "Sudorese, náuseas ou síncope associada?"
+                    else "¿Sudoración, náuseas o síncope asociado?",
                     "critical",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Factores de riesgo cardiovascular (HTA, DM, tabaquismo)?",
+                    if (usePt) "Fatores de risco cardiovascular (HAS, DM, tabagismo)?"
+                    else "¿Factores de riesgo cardiovascular (HTA, DM, tabaquismo)?",
                     "high",
                 )
             }
-            text.contains("disnea") || text.contains("falta de aire") || text.contains("ahogo") ||
-                text.contains("respir") -> {
+            text.contains("disnea") || text.contains("dispneia") ||
+                text.contains("falta de aire") || text.contains("falta de ar") ||
+                text.contains("ahogo") || text.contains("respir") -> {
                 questions += SuggestedClinicalQuestion(
-                    "¿Inicio súbito, esfuerzo o en reposo?",
+                    if (usePt) "Início súbito, aos esforços ou em repouso?"
+                    else "¿Inicio súbito, esfuerzo o en reposo?",
                     "critical",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Dolor torácico, hemoptisis, fiebre o edema de piernas?",
+                    if (usePt) "Dor torácica, hemoptise, febre ou edema de pernas?"
+                    else "¿Dolor torácico, hemoptisis, fiebre o edema de piernas?",
                     "critical",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Asma/EPOC conocidos y uso de inhaladores?",
+                    if (usePt) "Asma/DPOC conhecidos e uso de inaladores?"
+                    else "¿Asma/EPOC conocidos y uso de inhaladores?",
                     "high",
                 )
             }
-            text.contains("abdomen") || text.contains("estómago") || text.contains("estomago") ||
-                text.contains("vómito") || text.contains("vomito") || text.contains("diarrea") -> {
+            text.contains("abdomen") || text.contains("abdômen") || text.contains("abdom") ||
+                text.contains("estómago") || text.contains("estômago") || text.contains("estomago") ||
+                text.contains("vómito") || text.contains("vômito") || text.contains("vomito") ||
+                text.contains("diarrea") || text.contains("diarreia") -> {
                 questions += SuggestedClinicalQuestion(
-                    "¿Localización, irradiación y signos de alarma (rigidez, sangre)?",
+                    if (usePt) "Localização, irradiação e sinais de alerta (rigidez, sangue)?"
+                    else "¿Localización, irradiación y signos de alarma (rigidez, sangre)?",
                     "critical",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Fiebre, intolerancia oral o deshidratación?",
+                    if (usePt) "Febre, intolerância oral ou desidratação?"
+                    else "¿Fiebre, intolerancia oral o deshidratación?",
                     "high",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Última deposición y si hay diarrea o estreñimiento?",
+                    if (usePt) "Última evacuação e presença de diarreia ou constipação?"
+                    else "¿Última deposición y si hay diarrea o estreñimiento?",
                     "medium",
                 )
             }
-            text.contains("mareo") || text.contains("vértigo") || text.contains("vertigo") ||
-                text.contains("desmayo") || text.contains("síncope") || text.contains("sincope") -> {
+            text.contains("mareo") || text.contains("tontura") ||
+                text.contains("vértigo") || text.contains("vertigo") || text.contains("vertigem") ||
+                text.contains("desmayo") || text.contains("desmaio") ||
+                text.contains("síncope") || text.contains("sincope") -> {
                 questions += SuggestedClinicalQuestion(
-                    "¿Pérdida de conciencia o solo inestabilidad?",
+                    if (usePt) "Perda de consciência ou apenas instabilidade?"
+                    else "¿Pérdida de conciencia o solo inestabilidad?",
                     "critical",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Palpitaciones, dolor de pecho o déficit neurológico?",
+                    if (usePt) "Palpitações, dor no peito ou déficit neurológico?"
+                    else "¿Palpitaciones, dolor de pecho o déficit neurológico?",
                     "critical",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Relación con ortostatismo, ayuno o medicación?",
+                    if (usePt) "Relação com ortostatismo, jejum ou medicação?"
+                    else "¿Relación con ortostatismo, ayuno o medicación?",
                     "high",
                 )
             }
-            text.contains("fiebre") || text.contains("infec") -> {
+            text.contains("fiebre") || text.contains("febre") ||
+                text.contains("infec") || text.contains("infecç") -> {
                 questions += SuggestedClinicalQuestion(
-                    "¿Cuántos días de fiebre y cuál fue el pico máximo?",
+                    if (usePt) "Quantos dias de febre e qual foi o pico máximo?"
+                    else "¿Cuántos días de fiebre y cuál fue el pico máximo?",
                     "high",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Foco infeccioso local (tos, orina, piel, oído)?",
+                    if (usePt) "Foco infeccioso local (tosse, urina, pele, ouvido)?"
+                    else "¿Foco infeccioso local (tos, orina, piel, oído)?",
                     "high",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Contactos, viajes recientes o inmunosupresión?",
+                    if (usePt) "Contatos, viagens recentes ou imunossupressão?"
+                    else "¿Contactos, viajes recientes o inmunosupresión?",
                     "medium",
                 )
             }
-            text.contains("ansiedad") || text.contains("pánico") || text.contains("panico") ||
-                text.contains("estrés") || text.contains("estres") || text.contains("depresión") ||
-                text.contains("depresion") -> {
+            text.contains("ansiedad") || text.contains("ansiedade") ||
+                text.contains("pánico") || text.contains("pânico") || text.contains("panico") ||
+                text.contains("estrés") || text.contains("estresse") || text.contains("estres") ||
+                text.contains("depresión") || text.contains("depressão") || text.contains("depres") -> {
                 questions += SuggestedClinicalQuestion(
-                    "¿Ideación de autolesión o riesgo inminente?",
+                    if (usePt) "Ideação de autolesão ou risco iminente?"
+                    else "¿Ideación de autolesión o riesgo inminente?",
                     "critical",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Desde cuándo, disparadores y impacto funcional?",
+                    if (usePt) "Desde quando, gatilhos e impacto funcional?"
+                    else "¿Desde cuándo, disparadores y impacto funcional?",
                     "high",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Sueño, apetito y uso de sustancias o psicofármacos?",
+                    if (usePt) "Sono, apetite e uso de substâncias ou psicofármacos?"
+                    else "¿Sueño, apetito y uso de sustancias o psicofármacos?",
                     "medium",
                 )
             }
             text.contains("hipertens") || text.contains("presión") || text.contains("presion") ||
-                text.contains("hta") -> {
+                text.contains("pressão") || text.contains("pressao") ||
+                text.contains("hta") || text.contains("has") -> {
                 questions += SuggestedClinicalQuestion(
-                    "¿Últimas tomas de presión y síntomas asociados (cefalea, visión)?",
+                    if (usePt) "Últimas aferições de pressão e sintomas associados (cefaleia, visão)?"
+                    else "¿Últimas tomas de presión y síntomas asociados (cefalea, visión)?",
                     "high",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Adherencia a antihipertensivos y horarios?",
+                    if (usePt) "Adesão aos anti-hipertensivos e horários?"
+                    else "¿Adherencia a antihipertensivos y horarios?",
                     "high",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Edema, disnea o dolor torácico recientes?",
+                    if (usePt) "Edema, dispneia ou dor torácica recentes?"
+                    else "¿Edema, disnea o dolor torácico recientes?",
                     "critical",
                 )
             }
-            text.contains("diabet") || text.contains("glucem") || text.contains("azúcar") ||
-                text.contains("azucar") -> {
+            text.contains("diabet") || text.contains("glucem") || text.contains("glicem") ||
+                text.contains("azúcar") || text.contains("azucar") ||
+                text.contains("açúcar") || text.contains("acucar") -> {
                 questions += SuggestedClinicalQuestion(
-                    "¿Últimas glucemias / HbA1c y síntomas de hipo o hiperglucemia?",
+                    if (usePt) "Últimas glicemias / HbA1c e sintomas de hipo ou hiperglicemia?"
+                    else "¿Últimas glucemias / HbA1c y síntomas de hipo o hiperglucemia?",
                     "high",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Adherencia a insulina/antidiabéticos orales?",
+                    if (usePt) "Adesão à insulina ou antidiabéticos orais?"
+                    else "¿Adherencia a insulina/antidiabéticos orales?",
                     "high",
                 )
                 questions += SuggestedClinicalQuestion(
-                    "¿Heridas, infecciones o cambios visuales?",
+                    if (usePt) "Feridas, infecções ou alterações visuais?"
+                    else "¿Heridas, infecciones o cambios visuales?",
                     "medium",
                 )
             }
             else -> {
                 if (!motivo.isNullOrBlank()) {
                     questions += SuggestedClinicalQuestion(
-                        "¿Desde cuándo y cómo evolucionó el síntoma principal?",
+                        if (usePt) "Desde quando e como evoluiu o sintoma principal?"
+                        else "¿Desde cuándo y cómo evolucionó el síntoma principal?",
                         "high",
                     )
                     questions += SuggestedClinicalQuestion(
-                        "¿Qué lo agrava y qué lo alivia?",
+                        if (usePt) "O que piora e o que alivia o sintoma?"
+                        else "¿Qué lo agrava y qué lo alivia?",
                         "medium",
                     )
                     questions += SuggestedClinicalQuestion(
-                        "¿Hubo tratamientos previos y qué respuesta tuvieron?",
+                        if (usePt) "Houve tratamentos prévios e qual foi a resposta?"
+                        else "¿Hubo tratamientos previos y qué respuesta tuvieron?",
                         "medium",
                     )
                     questions += SuggestedClinicalQuestion(
-                        "¿Signos de alarma que te preocupen ahora mismo?",
+                        if (usePt) "Há sinais de alerta que preocupam neste momento?"
+                        else "¿Signos de alarma que te preocupen ahora mismo?",
                         "high",
                     )
                 }
@@ -231,7 +293,8 @@ object CallClinicalGuidanceBuilder {
             questions.add(
                 0,
                 SuggestedClinicalQuestion(
-                    "Antes de indicar fármacos: confirmar alergias y reacciones previas",
+                    if (usePt) "Antes de prescrever medicamentos: confirmar alergias e reações prévias"
+                    else "Antes de indicar fármacos: confirmar alergias y reacciones previas",
                     "critical",
                 ),
             )

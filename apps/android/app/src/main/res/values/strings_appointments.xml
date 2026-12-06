@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <string name="appointments_title_doctor">Agenda médica</string>
     <string name="appointments_title_patient">Agenda</string>
     <string name="appointments_portal_doctor">Portal médico</string>
@@ -165,4 +165,50 @@
     <string name="videocall_reason_control">Control</string>
     <string name="videocall_reason_prescription">Receta</string>
     <string name="videocall_reason_tests">Estudios</string>
+    <string name="videocall_guide_default_complaint">Consulta médica en curso</string>
+    <string name="videocall_guide_title">GUÍA CLÍNICA</string>
+    <string name="videocall_guide_view_chart">Ver ficha ↗</string>
+    <string name="videocall_guide_expand_cd">Mostrar guía clínica</string>
+    <string name="videocall_guide_collapse_cd">Minimizar guía</string>
+    <string name="videocall_guide_completed">Guía completada (%1$d/%2$d)</string>
+    <string name="videocall_guide_reset">Reiniciar</string>
+    <string name="videocall_guide_step_progress">Paso %1$d de %2$d</string>
+    <string name="videocall_guide_prev_question_cd">Pregunta anterior</string>
+    <string name="videocall_guide_next_question_cd">Siguiente pregunta</string>
+    <string name="videocall_guide_mark_question_cd">Marcar pregunta y avanzar</string>
+    <string name="videocall_guide_next_action">Siguiente →</string>
+    <string name="videocall_guide_action_prescription">+ Receta</string>
+    <string name="videocall_guide_action_prescription_br">+ Receita</string>
+    <string name="videocall_guide_action_certificate_ar">+ Certificado</string>
+    <string name="videocall_guide_action_certificate_br">+ Atestado</string>
+    <string name="videocall_guide_action_dictate_note">Dictar Nota</string>
+    <string name="videocall_guide_action_dictate_short">Dictar</string>
+    <string name="videocall_hud_consultation_guide_title">GUÍA DE CONSULTA</string>
+    <string name="videocall_hud_patient_fallback">Paciente</string>
+    <string name="videocall_hud_age_years">%1$d años</string>
+    <string name="videocall_hud_anamnesis_pct">Anamnesis %1$d%%</string>
+    <string name="videocall_hud_collapse_cd">Contraer</string>
+    <string name="videocall_hud_expand_cd">Expandir</string>
+    <string name="videocall_hud_back_to_compact_cd">Volver a la guía compacta</string>
+    <string name="videocall_hud_tab_summary">Resumen</string>
+    <string name="videocall_hud_tab_questions">Preguntas</string>
+    <string name="videocall_hud_tab_notes">Notas</string>
+    <string name="videocall_hud_section_present_illness">RELATO DE LA ENFERMEDAD ACTUAL</string>
+    <string name="videocall_hud_empty_present_illness">Sin relato de la enfermedad actual cargado</string>
+    <string name="videocall_hud_section_physiological">ANTECEDENTES FISIOLÓGICOS</string>
+    <string name="videocall_hud_section_pathological">ANTECEDENTES PATOLÓGICOS</string>
+    <string name="videocall_hud_section_family">ANTECEDENTES FAMILIARES</string>
+    <string name="videocall_hud_section_medications">MEDICACIÓN ACTUAL</string>
+    <string name="videocall_hud_empty_medications">Sin medicación registrada</string>
+    <string name="videocall_hud_empty_anamnesis">Sin anamnesis compartida</string>
+    <string name="videocall_hud_section_allergies">ALERGIAS</string>
+    <string name="videocall_hud_empty_allergies">Sin alergias registradas</string>
+    <string name="videocall_hud_empty_history">Sin antecedentes registrados</string>
+    <string name="videocall_hud_empty_questions">Sin preguntas sugeridas aún. Siga el relato y las alertas de la guía.</string>
+    <string name="videocall_hud_dictation_stop_cd">Detener dictado</string>
+    <string name="videocall_hud_dictation_start_cd">Dictar notas por voz</string>
+    <string name="videocall_hud_dictation_listening">Escuchando...</string>
+    <string name="videocall_hud_dictation_live_title">Dictado en vivo</string>
+    <string name="videocall_hud_dictation_unavailable">No disponible en esta llamada: escriba la evolución.</string>
+    <string name="videocall_hud_dictation_speak_hint">Hable con naturalidad...</string>
 </resources>
