@@ -3,6 +3,7 @@ package com.autamedica.android.presentation.dashboard
 import android.content.Context
 import com.autamedica.android.domain.repository.NotificationRepository
 import com.autamedica.android.service.DoctorDutyHeartbeatService
+import com.autamedica.android.service.IncomingCallNotificationManager
 import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.tasks.await
@@ -376,6 +377,7 @@ class DoctorDashboardViewModel @Inject constructor(
             _uiState.update { it.copy(claimErrorMessage = "Esta oferta ya no está disponible.") }
             return
         }
+        applicationContext?.let { IncomingCallNotificationManager.dismissDispatchAlert(it) }
         viewModelScope.launch {
             pharmacyDispatchRepository.declinePharmacyOffer(requireNotNull(offer.offerId))
                 .onSuccess { declined ->
@@ -514,6 +516,7 @@ class DoctorDashboardViewModel @Inject constructor(
 
         val traceId = "trace-" + java.util.UUID.randomUUID().toString().substring(0, 8)
         com.autamedica.android.telemetry.CallTelemetry.recordMilestone(traceId, "T0_TAP_INGRESAR")
+        applicationContext?.let { IncomingCallNotificationManager.dismissDispatchAlert(it) }
         _uiState.update { it.copy(claimingPharmacyRequestId = requestId, claimErrorMessage = null) }
 
         // Claim atomically first. Never open a call for unconfirmed/synthetic offers.
