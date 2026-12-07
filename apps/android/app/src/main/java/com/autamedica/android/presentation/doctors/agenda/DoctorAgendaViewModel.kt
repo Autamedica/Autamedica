@@ -63,6 +63,7 @@ data class DoctorAgendaUiState(
     val isCreateSheetOpen: Boolean = false,
     val createSheetInitialTime: String = "09:00",
     val isSubmittingAppointment: Boolean = false,
+    @StringRes val createAppointmentErrorResId: Int? = null,
     val doctorPatients: List<PatientSummary> = emptyList(),
     val pharmacyOnDutyState: DoctorOnDutyPharmacyState = DoctorOnDutyPharmacyState(),
     val claimingPharmacyRequestId: String? = null,
@@ -314,13 +315,25 @@ class DoctorAgendaViewModel @Inject constructor(
             it.copy(
                 isCreateSheetOpen = true,
                 createSheetInitialTime = initialTime ?: "09:00",
+                createAppointmentErrorResId = null,
             )
         }
         loadPatients()
     }
 
     fun closeCreateAppointment() {
-        _uiState.update { it.copy(isCreateSheetOpen = false) }
+        _uiState.update {
+            it.copy(
+                isCreateSheetOpen = false,
+                createAppointmentErrorResId = null,
+            )
+        }
+    }
+
+    fun clearCreateAppointmentError() {
+        if (_uiState.value.createAppointmentErrorResId != null) {
+            _uiState.update { it.copy(createAppointmentErrorResId = null) }
+        }
     }
 
     fun createDoctorAppointment(
@@ -335,11 +348,19 @@ class DoctorAgendaViewModel @Inject constructor(
         val doctorId = _uiState.value.doctorId
         if (doctorId.isBlank()) {
             SecureLog.error("[DoctorAgenda] doctorId is blank, cannot create appointment")
+            _uiState.update {
+                it.copy(createAppointmentErrorResId = R.string.doctor_agenda_create_error_generic)
+            }
             return
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmittingAppointment = true) }
+            _uiState.update {
+                it.copy(
+                    isSubmittingAppointment = true,
+                    createAppointmentErrorResId = null,
+                )
+            }
             appointmentRepository.createDoctorAppointment(
                 doctorId = doctorId,
                 patientId = patientId,
@@ -354,12 +375,18 @@ class DoctorAgendaViewModel @Inject constructor(
                     it.copy(
                         isSubmittingAppointment = false,
                         isCreateSheetOpen = false,
+                        createAppointmentErrorResId = null,
                     )
                 }
                 loadAppointments()
             }.onFailure { err ->
                 SecureLog.error("[DoctorAgenda] Failed creating appointment", err)
-                _uiState.update { it.copy(isSubmittingAppointment = false) }
+                _uiState.update {
+                    it.copy(
+                        isSubmittingAppointment = false,
+                        createAppointmentErrorResId = mapCreateAppointmentErrorResId(err),
+                    )
+                }
             }
         }
     }
@@ -563,5 +590,22 @@ class DoctorAgendaViewModel @Inject constructor(
                     _uiState.update { it.copy(isContextLoading = false) }
                 }
         }
+    }
+}
+
+@StringRes
+internal fun mapCreateAppointmentErrorResId(error: Throwable): Int {
+    val message = error.message.orEmpty().lowercase()
+    return when {
+        message.contains("appointments_doctor_no_overlap") ||
+            message.contains("23p01") ||
+            message.contains("overlap") ||
+            message.contains("conflict") -> R.string.doctor_agenda_create_error_overlap
+        message.contains("care_country") -> R.string.doctor_agenda_create_error_country
+        message.contains("42501") ||
+            message.contains("row-level security") ||
+            message.contains("permission") ||
+            message.contains("not approved") -> R.string.doctor_agenda_create_error_permission
+        else -> R.string.doctor_agenda_create_error_generic
     }
 }

@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,8 +62,22 @@ import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalDoctors
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+internal fun buildScheduledAppointmentWindow(
+    selectedDate: LocalDate,
+    hour: Int,
+    minute: Int,
+    durationMinutes: Int,
+    zoneId: ZoneId = ZoneId.systemDefault(),
+): Pair<String, String> {
+    val startDt = selectedDate.atTime(hour, minute).atZone(zoneId).toOffsetDateTime()
+    val endDt = startDt.plusMinutes(durationMinutes.toLong())
+    return startDt.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME) to
+        endDt.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,6 +86,8 @@ fun CreateDoctorAppointmentBottomSheet(
     initialTime: String,
     patients: List<PatientSummary>,
     isSubmitting: Boolean,
+    submitError: String? = null,
+    onClearSubmitError: () -> Unit = {},
     onDismiss: () -> Unit,
     onSubmit: (
         patientId: String?,
@@ -88,6 +105,12 @@ fun CreateDoctorAppointmentBottomSheet(
     var selectedPatientId by remember { mutableStateOf(patients.firstOrNull()?.id.orEmpty()) }
     var guestName by remember { mutableStateOf("") }
     var guestPhone by remember { mutableStateOf("") }
+
+    LaunchedEffect(patients) {
+        if (patients.isNotEmpty() && patients.none { it.id == selectedPatientId }) {
+            selectedPatientId = patients.first().id
+        }
+    }
 
     var timeInput by remember(initialTime) {
         mutableStateOf(if (initialTime.isNotBlank()) initialTime else "09:00")
@@ -162,7 +185,11 @@ fun CreateDoctorAppointmentBottomSheet(
                     border = BorderStroke(1.dp, if (!isGuestMode) PortalDoctors else Color(0xFFE2E8F0)),
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { isGuestMode = false },
+                        .clickable {
+                            isGuestMode = false
+                            validationError = null
+                            onClearSubmitError()
+                        },
                 ) {
                     Row(
                         modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
@@ -191,7 +218,11 @@ fun CreateDoctorAppointmentBottomSheet(
                     border = BorderStroke(1.dp, if (isGuestMode) PortalDoctors else Color(0xFFE2E8F0)),
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { isGuestMode = true },
+                        .clickable {
+                            isGuestMode = true
+                            validationError = null
+                            onClearSubmitError()
+                        },
                 ) {
                     Row(
                         modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
@@ -410,14 +441,23 @@ fun CreateDoctorAppointmentBottomSheet(
             val emptyGuestNameError = stringResource(R.string.doctor_agenda_create_error_empty_guest_name)
             val emptyPatientSelectionError = stringResource(R.string.doctor_agenda_create_error_empty_patient_selection)
 
-            // Validation Error if any
-            validationError?.let { err ->
-                Text(
-                    text = err,
-                    color = AuDanger,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
+            // Validation or Server Error if any
+            val displayError = validationError ?: submitError
+            displayError?.let { err ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFFEF2F2),
+                    border = BorderStroke(1.dp, Color(0xFFFECACA)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = err,
+                        color = AuDanger,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    )
+                }
             }
 
             // Submit Button
@@ -440,16 +480,18 @@ fun CreateDoctorAppointmentBottomSheet(
                     }
 
                     validationError = null
+                    onClearSubmitError()
 
                     val parts = trimmedTime.split(":")
                     val hour = parts[0].toInt()
                     val minute = parts[1].toInt()
 
-                    val startDt = selectedDate.atTime(hour, minute).atOffset(java.time.ZoneOffset.UTC)
-                    val endDt = startDt.plusMinutes(durationMinutes.toLong())
-
-                    val startIso = startDt.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-                    val endIso = endDt.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+                    val (startIso, endIso) = buildScheduledAppointmentWindow(
+                        selectedDate = selectedDate,
+                        hour = hour,
+                        minute = minute,
+                        durationMinutes = durationMinutes,
+                    )
 
                     onSubmit(
                         if (!isGuestMode) selectedPatientId else null,

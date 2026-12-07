@@ -132,6 +132,10 @@
     <string name="doctor_agenda_create_error_invalid_time">Formato de hora inválido. Use HH:mm (ex: 09:30)</string>
     <string name="doctor_agenda_create_error_empty_guest_name">Insira o nome do paciente convidado</string>
     <string name="doctor_agenda_create_error_empty_patient_selection">Selecione um paciente do cadastro ou use Convidado Express</string>
+    <string name="doctor_agenda_create_error_overlap">Você já tem outra consulta nesse horário. Escolha outro horário.</string>
+    <string name="doctor_agenda_create_error_country">Não foi possível validar o país de atendimento para agendar esta consulta.</string>
+    <string name="doctor_agenda_create_error_permission">Sua conta médica não tem permissão habilitada para agendar este paciente.</string>
+    <string name="doctor_agenda_create_error_generic">Não foi possível agendar a consulta. Revise os dados e tente novamente.</string>
     <string name="doctor_agenda_create_submitting">Agendando...</string>
     <string name="doctor_agenda_create_btn_confirm">Confirmar e agendar consulta</string>
 
