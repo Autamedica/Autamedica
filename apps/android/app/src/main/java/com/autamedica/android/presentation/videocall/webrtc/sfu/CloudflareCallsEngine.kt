@@ -142,9 +142,41 @@ class CloudflareCallsEngine(
 
     lateinit var config: Config
     private var signaling: SfuSignaling? = null
-    private var session: CloudflareCallsSession? = null
+    private var session: SfuPeerSession? = null
     private var activeRoomId: String? = null
     private var observersBound = false
+
+    internal var resubscribeBackoffMs: Long = REMOTE_RESUBSCRIBE_BACKOFF_MS
+    internal var signalingFactory: (roomId: String, userId: String, userType: String) -> SfuSignaling =
+        { roomId, userId, userType ->
+            SupabaseRealtimeSignaling(
+                supabaseClient = supabaseClient,
+                json = json,
+                scope = scope,
+                roomId = roomId,
+                userId = userId,
+                userType = userType,
+            )
+        }
+    internal var sessionFactory: (
+        roomId: String,
+        iceServers: List<PeerConnection.IceServer>,
+        onTrack: (CloudflareCallsSession.RemoteTrackEvent) -> Unit,
+        onConnectionStateChange: (PeerConnection.PeerConnectionState) -> Unit,
+        onError: (Throwable) -> Unit,
+    ) -> SfuPeerSession = { roomId, iceServers, onTrack, onConnectionStateChange, onError ->
+        CloudflareCallsSession(
+            api = SupabaseCloudflareCallsApi(supabaseClient, json, roomId) {
+                guestTokenProvider(roomId)
+            },
+            factory = peerConnectionFactory,
+            scope = scope,
+            iceServers = iceServers,
+            onTrack = onTrack,
+            onConnectionStateChange = onConnectionStateChange,
+            onError = onError,
+        )
+    }
 
     private var localAudioTrack: AudioTrack? = null
     private var localVideoTrackInternal: VideoTrack? = null
@@ -175,8 +207,11 @@ class CloudflareCallsEngine(
     /** mid del transceiver remoto -> userId que lo publica. */
     private val midOwner = ConcurrentHashMap<String, String>()
 
-    /** Peers cuyo último subscribe retornó 0 tracks; permite reintentar cuando llegue otro cf-session. */
+    /** Peers cuyo último subscribe retornó 0 tracks o quedó incompleto (p. ej. falta video0); permite reintentar cuando llegue otro cf-session. */
     private val remoteSubscribeNoTracks = ConcurrentHashMap.newKeySet<String>()
+
+    /** Tracks remotos ya suscritos por peer (p. ej. audio0, video0) para su sesión SFU actual. */
+    private val subscribedTracksByPeer = ConcurrentHashMap<String, MutableSet<String>>()
 
     fun initialize(config: Config) {
         this.config = config
@@ -192,14 +227,7 @@ class CloudflareCallsEngine(
 
         if (signaling == null || activeRoomId != finalRoomId) {
             activeRoomId = finalRoomId
-            signaling = SupabaseRealtimeSignaling(
-                supabaseClient = supabaseClient,
-                json = json,
-                scope = scope,
-                roomId = finalRoomId,
-                userId = config.userId,
-                userType = config.userType,
-            )
+            signaling = signalingFactory(finalRoomId, config.userId, config.userType)
             bindSignalingObservers()
         }
 
@@ -271,6 +299,8 @@ class CloudflareCallsEngine(
         session = null
         midOwner.clear()
         userIdToSessionId.clear()
+        subscribedTracksByPeer.clear()
+        remoteSubscribeNoTracks.clear()
         pendingRemoteSessionIds.clear()
         pendingPeerAnnouncements.clear()
         setConnectionState(ConnectionState.DISCONNECTED)
@@ -621,6 +651,14 @@ class CloudflareCallsEngine(
             return
         }
 
+        if (previousSessionId == remoteSessionId && remoteSubscribeNoTracks.contains(remoteUserId)) {
+            if (isReady && activeSubscribeJobs[remoteUserId]?.isActive != true) {
+                Timber.i("[SFU] Re-anuncio cf-session para peer con tracks pendientes ($remoteUserId); re-suscribiendo tracks faltantes")
+                subscribeToSession(remoteUserId, remoteSessionId)
+            }
+            return
+        }
+
         if (previousSessionId != null && previousSessionId != remoteSessionId) {
             Timber.i("[SFU] Peer $remoteUserId re-anunció con nueva sesión ($previousSessionId -> $remoteSessionId); olvidando estado previo")
             forgetRemotePeer(remoteUserId)
@@ -650,15 +688,11 @@ class CloudflareCallsEngine(
 
     private fun launchSfuSession() {
         val roomId = activeRoomId ?: return
-        session = CloudflareCallsSession(
-            api = SupabaseCloudflareCallsApi(supabaseClient, json, roomId) {
-                guestTokenProvider(roomId)
-            },
-            factory = peerConnectionFactory,
-            scope = scope,
-            iceServers = currentIceServers,
-            onTrack = { event -> handleRemoteTrack(event) },
-            onConnectionStateChange = { state ->
+        session = sessionFactory(
+            roomId,
+            currentIceServers,
+            { event -> handleRemoteTrack(event) },
+            { state ->
                 Timber.i("[SFU] PeerConnection State: $state")
                 when (state) {
                     PeerConnection.PeerConnectionState.CONNECTED -> {
@@ -676,7 +710,7 @@ class CloudflareCallsEngine(
                     else -> {}
                 }
             },
-            onError = { err ->
+            { err ->
                 SecureLog.warn("[SFU] Session error", err)
                 (err as? CloudflareCallsApiException)?.let(onAuthorizationError)
             },
@@ -763,7 +797,7 @@ class CloudflareCallsEngine(
         }
 
         resubscribeAttempts[userId] = attempt
-        val delayMs = REMOTE_RESUBSCRIBE_BACKOFF_MS * attempt
+        val delayMs = resubscribeBackoffMs * attempt
         SecureLog.info("[SFU] Re-suscribiendo a $userId en ${delayMs}ms (intento $attempt/$REMOTE_RESUBSCRIBE_MAX_ATTEMPTS)...")
 
         val job = scope.launch {
@@ -790,20 +824,43 @@ class CloudflareCallsEngine(
         val job = scope.launch {
             try {
                 if (userIdToSessionId[userId] != remoteSessionId) return@launch
-                val result = sfu.subscribeToSession(remoteSessionId) { mid, _ ->
+                val peerTracks = subscribedTracksByPeer.computeIfAbsent(userId) {
+                    ConcurrentHashMap.newKeySet()
+                }
+                val tracksToPull = CloudflareCallsSession.DEFAULT_REMOTE_TRACK_NAMES
+                    .filterNot { it in peerTracks }
+                if (tracksToPull.isEmpty()) {
+                    remoteSubscribeNoTracks.remove(userId)
+                    resubscribeAttempts.remove(userId)
+                    resubscribeJobs.remove(userId)?.cancel()
+                    emitChatReady()
+                    return@launch
+                }
+
+                val result = sfu.subscribeToSession(
+                    remoteSessionId = remoteSessionId,
+                    trackNames = tracksToPull,
+                ) { mid, _ ->
                     midOwner[mid] = userId
                 }
                 if (userIdToSessionId[userId] != remoteSessionId) return@launch
                 val pulled = result.tracks
                 for (entry in pulled) {
                     entry.mid?.let { midOwner[it] = userId }
+                    peerTracks.add(entry.trackName)
                 }
 
-                if (pulled.isEmpty() || result.errorTracks.isNotEmpty()) {
+                val remainingTracks = CloudflareCallsSession.DEFAULT_REMOTE_TRACK_NAMES
+                    .filterNot { it in peerTracks }
+                val incomplete = remainingTracks.isNotEmpty() ||
+                    result.missingTracks.isNotEmpty() ||
+                    result.errorTracks.isNotEmpty()
+
+                if (incomplete) {
                     remoteSubscribeNoTracks.add(userId)
                     val localSess = session?.sessionId ?: "none"
                     val sfuReadyNow = userIdToSessionId[userId] == remoteSessionId
-                    SecureLog.warn("[SFU] Subscribe a $userId: remoteSessionId=$remoteSessionId, myLocalSession=$localSess, peerAnnounced=$sfuReadyNow, pulled=${pulled.size}, errors=${result.errorTracks}, tracks=${result.tracks}. Programando reintento...")
+                    SecureLog.warn("[SFU] Subscribe incompleto a $userId: remoteSessionId=$remoteSessionId, myLocalSession=$localSess, peerAnnounced=$sfuReadyNow, pulled=${pulled.map { it.trackName }}, subscribed=$peerTracks, remaining=$remainingTracks, missing=${result.missingTracks}, errors=${result.errorTracks}. Programando reintento...")
                     if (userIdToSessionId[userId] == remoteSessionId) {
                         scheduleRemoteResubscribe(userId, remoteSessionId)
                     }
@@ -811,7 +868,7 @@ class CloudflareCallsEngine(
                     remoteSubscribeNoTracks.remove(userId)
                     resubscribeAttempts.remove(userId)
                     resubscribeJobs.remove(userId)?.cancel()
-                    Timber.i("[SFU] Suscripción a $userId completada con éxito: ${pulled.size} tracks recibidos, mids=${result.tracks.mapNotNull { it.mid }}")
+                    Timber.i("[SFU] Suscripción a $userId completada con éxito: subscribed=$peerTracks, mids=${result.tracks.mapNotNull { it.mid }}")
                     for (entry in result.tracks) {
                         Timber.i("[SFU] Suscripción exitosa: userId=$userId, location=${entry.location}, mid=${entry.mid}, trackName=${entry.trackName}")
                     }
@@ -825,11 +882,10 @@ class CloudflareCallsEngine(
                 if (userIdToSessionId[userId] == remoteSessionId) {
                     scheduleRemoteResubscribe(userId, remoteSessionId)
                 }
-            } finally {
-                activeSubscribeJobs.remove(userId)
             }
         }
         activeSubscribeJobs[userId] = job
+        job.invokeOnCompletion { activeSubscribeJobs.remove(userId, job) }
     }
 
     private fun forgetRemotePeer(userId: String) {
@@ -838,6 +894,7 @@ class CloudflareCallsEngine(
         resubscribeAttempts.remove(userId)
         midOwner.entries.removeAll { it.value == userId }
         userIdToSessionId.remove(userId)
+        subscribedTracksByPeer.remove(userId)
         remoteSubscribeNoTracks.remove(userId)
         pendingRemoteSessionIds.removeAll { it.second == userId }
         pendingPeerAnnouncements.removeAll { it == userId }
@@ -863,12 +920,17 @@ class CloudflareCallsEngine(
         when (event.kind) {
             MediaStreamTrack.VIDEO_TRACK_KIND -> {
                 val video = event.videoTrack ?: return
+                runCatching { video.setEnabled(true) }
+                subscribedTracksByPeer.computeIfAbsent(ownerId) { ConcurrentHashMap.newKeySet() }
+                    .add("video0")
                 remoteVideoOwnerId = ownerId
                 _remoteVideoTrack.value = video
                 Timber.i("[SFU] Remote video track received (mid=$mid, user=$ownerId)")
             }
             else -> {
-                event.audioTrack?.setEnabled(true)
+                event.audioTrack?.let { runCatching { it.setEnabled(true) } }
+                subscribedTracksByPeer.computeIfAbsent(ownerId) { ConcurrentHashMap.newKeySet() }
+                    .add("audio0")
                 Timber.i("[SFU] Remote audio track (mid=$mid, user=$ownerId, present=${event.audioTrack != null})")
             }
         }
@@ -951,6 +1013,8 @@ class CloudflareCallsEngine(
         session = null
         midOwner.clear()
         userIdToSessionId.clear()
+        subscribedTracksByPeer.clear()
+        remoteSubscribeNoTracks.clear()
         pendingRemoteSessionIds.clear()
         pendingPeerAnnouncements.clear()
         resubscribeJobs.values.forEach { it.cancel() }

@@ -43,6 +43,7 @@ fun ManagedVideoRenderer(
     eglContext: EglBase.Context,
     modifier: Modifier = Modifier,
     mirror: Boolean = false,
+    zOrderMediaOverlay: Boolean = false,
     scalingType: RendererCommon.ScalingType = RendererCommon.ScalingType.SCALE_ASPECT_FILL,
     onFirstFrameRendered: (() -> Unit)? = null,
     currentZoomRatio: Float = 1.0f,
@@ -116,6 +117,7 @@ fun ManagedVideoRenderer(
                     init(eglContext, rendererEvents)
                     setScalingType(scalingType)
                     setMirror(mirror)
+                    setZOrderMediaOverlay(zOrderMediaOverlay)
                     setEnableHardwareScaler(true)
                 }
             },

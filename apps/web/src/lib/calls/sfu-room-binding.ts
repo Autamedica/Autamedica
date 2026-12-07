@@ -85,6 +85,16 @@ export async function handleRoomBoundCloudflareProxy(
       if (payload.path === 'sessions/new' && result.status >= 200 && result.status < 300) {
         const returned = result.body as { sessionId?: unknown } | null
         if (typeof returned?.sessionId === 'string' && SESSION_ID.test(returned.sessionId)) {
+          // Always persist the room/session binding on sessions/new so peers using
+          // Supabase Edge (Android, where SFU_SESSION_BINDINGS_ENABLED=true) can pull
+          // this web session without hitting 403 sfu_session_owner_or_room_mismatch.
+          try {
+            await admin
+              .from('sfu_room_session_bindings')
+              .insert({ session_id: returned.sessionId, room_id: roomId, principal_key: principalKey })
+          } catch {
+            // Non-blocking fallback while Web rollout flag is off.
+          }
           await recordDispatchParticipantSession(admin, roomId, principalKey, returned.sessionId, env.participantRole)
         }
       }

@@ -247,7 +247,7 @@ describe('Cloudflare Calls room-bound session gate', () => {
   })
 
   it('promotes dispatch to in_call and calls to connected only when BOTH doctor and patient CF sessions exist', async () => {
-    const { admin, rpcCalls, dispatchState } = makeDb({
+    const { admin, inserted, rpcCalls, dispatchState } = makeDb({
       jordan: false,
       dispatch: {
         id: 'req-br-2',
@@ -269,6 +269,11 @@ describe('Cloudflare Calls room-bound session gate', () => {
       })
 
     expect(result.status).toBe(201)
+    expect(inserted).toEqual([{
+      session_id: 'cf-patient-session-2',
+      room_id: 'jordan-room',
+      principal_key: 'guest:token-hash-1234',
+    }])
     expect(dispatchState?.doctor_cf_session_id).toBe('cf-doctor-session-2')
     expect(dispatchState?.patient_cf_session_id).toBe('cf-patient-session-2')
     expect(dispatchState?.status).toBe('in_call')
