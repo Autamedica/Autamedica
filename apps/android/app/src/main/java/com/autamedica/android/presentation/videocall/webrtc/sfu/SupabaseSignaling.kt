@@ -6,6 +6,7 @@ import io.github.jan.supabase.realtime.RealtimeChannel
 import io.github.jan.supabase.realtime.broadcastFlow
 import io.github.jan.supabase.realtime.channel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
@@ -73,6 +74,8 @@ class SupabaseRealtimeSignaling(
     private val pending = mutableListOf<SfuSignalingMessage>()
     private val sendQueue = Channel<SfuSignalingMessage>(Channel.UNLIMITED)
     private var sendJob: Job? = null
+    private var broadcastJob: Job? = null
+    private var presenceJob: Job? = null
 
     override fun send(message: SfuSignalingMessage) {
         when (message.type) {
@@ -143,8 +146,9 @@ class SupabaseRealtimeSignaling(
             }
         }
 
-        scope.launch {
-            rechannel.broadcastFlow<JsonObject>("signaling").collect { raw ->
+        val broadcastFlow = rechannel.broadcastFlow<JsonObject>("signaling")
+        broadcastJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            broadcastFlow.collect { raw ->
                 val msg = runCatching {
                     json.decodeFromJsonElement(SfuSignalingMessage.serializer(), raw)
                 }.onFailure { err ->
@@ -213,6 +217,10 @@ class SupabaseRealtimeSignaling(
         sendQueue.close()
         sendJob?.cancel()
         sendJob = null
+        broadcastJob?.cancel()
+        broadcastJob = null
+        presenceJob?.cancel()
+        presenceJob = null
         val rechannel = channel ?: return
         channel = null
         pending.clear()
@@ -229,9 +237,10 @@ class SupabaseRealtimeSignaling(
     }
 
     private fun observePresence(rechannel: RealtimeChannel) {
-        scope.launch {
+        val presenceFlow = rechannel.presenceChangeFlow()
+        presenceJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             var presenceSynced = false
-            rechannel.presenceChangeFlow().collect { action ->
+            presenceFlow.collect { action ->
                 val joins = action.joins.filterKeys { it != userId }
                 val leaves = action.leaves.filterKeys { it != userId }
                 SecureLog.info("[SFU-SIG] Evento de presencia: synced=$presenceSynced, joins=${joins.keys}, leaves=${leaves.keys}")

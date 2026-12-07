@@ -521,6 +521,7 @@ fun VideoCallScreen(
                             eglContext = viewModel.eglContext,
                             modifier = Modifier.fillMaxSize(),
                             mirror = uiState.isFrontCamera,
+                            zOrderMediaOverlay = true,
                             currentZoomRatio = uiState.cameraZoomRatio,
                             onTapToFocus = viewModel::focusCameraAt,
                             onZoomChange = viewModel::setCameraZoom,

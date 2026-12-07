@@ -3,6 +3,7 @@ package com.autamedica.android.presentation.videocall.webrtc.sfu
 import android.util.Log
 import com.autamedica.android.logging.SecureLog
 import timber.log.Timber
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -15,12 +16,13 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.util.concurrent.ConcurrentHashMap
 import org.webrtc.AudioTrack
 import org.webrtc.DataChannel
 import org.webrtc.IceCandidate
@@ -37,6 +39,21 @@ import org.webrtc.SessionDescription
 import org.webrtc.VideoTrack
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+
+internal interface SfuPeerSession {
+    val sessionId: String?
+    fun isReady(): Boolean
+    fun peerConnection(): PeerConnection?
+    suspend fun connect(localAudio: AudioTrack?, localVideo: VideoTrack?): String
+    suspend fun subscribeToSession(
+        remoteSessionId: String,
+        trackNames: List<String> = CloudflareCallsSession.DEFAULT_REMOTE_TRACK_NAMES,
+        onTrackMid: ((mid: String, kind: String) -> Unit)? = null,
+    ): CloudflareCallsSession.SubscriptionResult
+    suspend fun replacePublishedVideoTrack(track: VideoTrack?)
+    suspend fun replacePublishedAudioTrack(track: AudioTrack?)
+    suspend fun close()
+}
 
 /**
  * Port Kotlin de packages/telemedicine/src/cloudflare-calls/session.ts.
@@ -56,7 +73,7 @@ class CloudflareCallsSession(
     private val onTrack: (RemoteTrackEvent) -> Unit,
     private val onConnectionStateChange: (PeerConnection.PeerConnectionState) -> Unit,
     private val onError: (Throwable) -> Unit,
-) {
+) : SfuPeerSession {
 
     data class RemoteTrackEvent(
         val kind: String,
@@ -75,9 +92,10 @@ class CloudflareCallsSession(
     data class SubscriptionResult(
         val tracks: List<TrackEntry>,
         val errorTracks: List<String> = emptyList(),
+        val missingTracks: List<String> = emptyList(),
     )
 
-    var sessionId: String? = null
+    override var sessionId: String? = null
         private set
 
     /**
@@ -102,12 +120,15 @@ class CloudflareCallsSession(
     /** Invocados antes que onTrack para propagar mid → userId antes del handler de app de forma concurrente y segura. */
     private val trackMidListeners = java.util.concurrent.CopyOnWriteArrayList<(mid: String, kind: String) -> Unit>()
 
-    fun isReady(): Boolean = ready && !closed && pc != null && sessionId != null
+    /** Deduplica entregas de tracks remotos entre onAddTrack, onTrack y backstop de pullRemoteTrack. */
+    private val deliveredRemoteTrackKeys = ConcurrentHashMap.newKeySet<String>()
+
+    override fun isReady(): Boolean = ready && !closed && pc != null && sessionId != null
 
     /** Dentro del paquete, para el monitor de calidad. */
-    internal fun peerConnection(): PeerConnection? = pc
+    override fun peerConnection(): PeerConnection? = pc
 
-    suspend fun connect(localAudio: AudioTrack?, localVideo: VideoTrack?): String {
+    override suspend fun connect(localAudio: AudioTrack?, localVideo: VideoTrack?): String {
         val effectiveIceServers = if (iceServers.isNotEmpty()) {
             iceServers
         } else {
@@ -261,20 +282,21 @@ class CloudflareCallsSession(
 
         // Configure RtpSender parameters after tracks are set up
         localVideoSender?.let { sender ->
-            runCatching { sender.parameters }.onSuccess { params ->
-                if (params != null) {
-                    params.degradationPreference = RtpParameters.DegradationPreference.MAINTAIN_RESOLUTION
-                    if (params.encodings.isEmpty()) {
-                        params.encodings.add(RtpParameters.Encoding(null, true, null))
+            runCatching {
+                val params = sender.parameters ?: return@runCatching
+                params.degradationPreference = RtpParameters.DegradationPreference.MAINTAIN_RESOLUTION
+                val encodings = params.encodings
+                if (encodings != null) {
+                    if (encodings.isEmpty()) {
+                        encodings.add(RtpParameters.Encoding(null, true, null))
                     }
-                    params.encodings.firstOrNull()?.let { encoding ->
+                    encodings.firstOrNull()?.let { encoding ->
                         encoding.maxBitrateBps = 3_000_000
                         encoding.maxFramerate = 30
                     }
-                    runCatching { sender.parameters = params }
-                        .onFailure { Timber.d(it, "[SFU] sender.parameters set failed") }
                 }
-            }.onFailure { Timber.d(it, "[SFU] sender.parameters get failed") }
+                sender.parameters = params
+            }.onFailure { Timber.d(it, "[SFU] sender.parameters configure failed") }
         }
 
         ready = true
@@ -294,6 +316,11 @@ class CloudflareCallsSession(
                     var vFrames = 0L
                     var aBytesSent = 0L
                     var aPacketsSent = 0L
+                    var vBytesRecv = 0L
+                    var vPacketsRecv = 0L
+                    var vFramesDecoded = 0L
+                    var aBytesRecv = 0L
+                    var aPacketsRecv = 0L
                     var qLimitationReason = "none"
                     var cBytesSent = 0L
                     var cBytesRecv = 0L
@@ -304,7 +331,7 @@ class CloudflareCallsSession(
                             val kind = stat.members["kind"]?.toString()
                             val bytes = (stat.members["bytesSent"] as? Number)?.toLong() ?: (stat.members["bytesSent"] as? java.math.BigInteger)?.toLong() ?: 0L
                             val packets = (stat.members["packetsSent"] as? Number)?.toLong() ?: (stat.members["packetsSent"] as? java.math.BigInteger)?.toLong() ?: 0L
-                            
+
                             if (kind == "video") {
                                 vBytesSent = bytes
                                 vPacketsSent = packets
@@ -314,13 +341,26 @@ class CloudflareCallsSession(
                                 aBytesSent = bytes
                                 aPacketsSent = packets
                             }
+                        } else if (stat.type == "inbound-rtp") {
+                            val kind = stat.members["kind"]?.toString()
+                            val bytes = (stat.members["bytesReceived"] as? Number)?.toLong() ?: (stat.members["bytesReceived"] as? java.math.BigInteger)?.toLong() ?: 0L
+                            val packets = (stat.members["packetsReceived"] as? Number)?.toLong() ?: (stat.members["packetsReceived"] as? java.math.BigInteger)?.toLong() ?: 0L
+
+                            if (kind == "video") {
+                                vBytesRecv = bytes
+                                vPacketsRecv = packets
+                                vFramesDecoded = (stat.members["framesDecoded"] as? Number)?.toLong() ?: (stat.members["framesDecoded"] as? java.math.BigInteger)?.toLong() ?: 0L
+                            } else if (kind == "audio") {
+                                aBytesRecv = bytes
+                                aPacketsRecv = packets
+                            }
                         } else if (stat.type == "candidate-pair" && stat.members["state"] == "succeeded" && stat.members["nominated"] == true) {
                             cBytesSent = (stat.members["bytesSent"] as? Number)?.toLong() ?: (stat.members["bytesSent"] as? java.math.BigInteger)?.toLong() ?: 0L
                             cBytesRecv = (stat.members["bytesReceived"] as? Number)?.toLong() ?: (stat.members["bytesReceived"] as? java.math.BigInteger)?.toLong() ?: 0L
                             rtt = (stat.members["currentRoundTripTime"] as? Number)?.toDouble() ?: 0.0
                         }
                     }
-                    SecureLog.info("[SFU-STATS] outbound video bytesSent=$vBytesSent, packetsSent=$vPacketsSent, framesEncoded=$vFrames, qLimit=$qLimitationReason | audio bytesSent=$aBytesSent, packetsSent=$aPacketsSent | cp bytesSent=$cBytesSent, bytesReceived=$cBytesRecv, rtt=$rtt")
+                    SecureLog.info("[SFU-STATS] out video bytes=$vBytesSent pkts=$vPacketsSent enc=$vFrames qLimit=$qLimitationReason audio bytes=$aBytesSent pkts=$aPacketsSent | in video bytes=$vBytesRecv pkts=$vPacketsRecv dec=$vFramesDecoded audio bytes=$aBytesRecv pkts=$aPacketsRecv | cp sent=$cBytesSent recv=$cBytesRecv rtt=$rtt")
                 }
                 delay(3000)
             }
@@ -347,7 +387,6 @@ class CloudflareCallsSession(
         )
 
         val pcRef = pc ?: throw IllegalStateException("[SFU] Sin PeerConnection")
-        val priorMids = pcRef.getTransceivers().mapNotNull { it.mid }.toHashSet()
 
         val listener: ((mid: String, kind: String) -> Unit)? = onTrackMid?.let { handler ->
             { mid, kind -> handler(mid, kind) }
@@ -360,18 +399,18 @@ class CloudflareCallsSession(
         var errorTracks = emptyList<String>()
 
         try {
-            var attemptsUsed = 0
             for (attempt in 0 until maxAttempts) {
                 if (closed || !isReady()) break
-                attemptsUsed++
 
                 var result: NewTracksResponse? = null
                 var shouldRetry = false
-                val retryDelayMs = (attempt + 1) * 200L
+                val retryDelayMs = (attempt + 1) * PULL_RETRY_BASE_DELAY_MS
 
                 enqueueNegotiation {
                     waitForStableSignaling()
                     if (closed || !isReady()) return@enqueueNegotiation
+
+                    val priorMids = pcRef.getTransceivers().mapNotNull { it.mid }.toHashSet()
 
                     try {
                         val rawResult = api.call(
@@ -381,7 +420,11 @@ class CloudflareCallsSession(
                         ).asNewTracksResponse()
 
                         val hasNotFoundError = rawResult.errorTracks.any { it.contains("not_found_track_error") }
-                        if (hasNotFoundError && attempt < maxAttempts - 1) {
+                        if (
+                            hasNotFoundError &&
+                            !rawResult.requiresImmediateRenegotiation &&
+                            attempt < maxAttempts - 1
+                        ) {
                             SecureLog.info("[SFU] Remote track $trackName not ready on SFU yet (attempt ${attempt + 1}/$maxAttempts). Will retry in ${retryDelayMs}ms...")
                             shouldRetry = true
                             return@enqueueNegotiation
@@ -396,7 +439,7 @@ class CloudflareCallsSession(
                         throw e
                     }
 
-                    val currentResult = result ?: return@enqueueNegotiation
+                    val currentResult = result
                     errorTracks = currentResult.errorTracks
                     if (currentResult.errorTracks.isNotEmpty()) {
                         SecureLog.warn("[SFU] Cloudflare reportó track $trackName no disponible aún: ${currentResult.errorTracks}")
@@ -406,10 +449,12 @@ class CloudflareCallsSession(
                         renegotiate(currentResult.sessionDescription)
                     }
 
+                    val returnedMids = currentResult.returnedMids
                     val newTransceivers = pcRef.getTransceivers()
                         .filter { t ->
-                            t.mid != null &&
-                                t.mid !in priorMids &&
+                            val mid = t.mid
+                            mid != null &&
+                                (mid !in priorMids || mid in returnedMids) &&
                                 t.sender != localVideoSender &&
                                 t.sender != localAudioSender
                         }
@@ -421,6 +466,7 @@ class CloudflareCallsSession(
                         }
                         Timber.i("[SFU] New remote transceiver ($trackName): mid=${t.mid}, direction=${t.direction}, kind=$kind, receiverTrackId=${t.receiver.track()?.id()}")
                         t.mid?.let { onTrackMid?.invoke(it, kind) }
+                        deliverRemoteTrack(t.receiver.track(), t.mid)
                     }
 
                     pulled.addAll(
@@ -453,13 +499,19 @@ class CloudflareCallsSession(
             }
         }
 
-        SecureLog.info("[SFU] Pull $trackName result: pulled=${pulled.size}, mids=${pulled.mapNotNull { it.mid }}, errors=$errorTracks")
-        return SubscriptionResult(tracks = pulled, errorTracks = errorTracks)
+        val missingTracks = if (pulled.any { it.trackName == trackName }) {
+            emptyList()
+        } else {
+            listOf(trackName)
+        }
+        SecureLog.info("[SFU] Pull $trackName result: pulled=${pulled.size}, mids=${pulled.mapNotNull { it.mid }}, missing=$missingTracks, errors=$errorTracks")
+        return SubscriptionResult(tracks = pulled, errorTracks = errorTracks, missingTracks = missingTracks)
     }
 
-    suspend fun subscribeToSession(
+    override suspend fun subscribeToSession(
         remoteSessionId: String,
-        onTrackMid: ((mid: String, kind: String) -> Unit)? = null,
+        trackNames: List<String>,
+        onTrackMid: ((mid: String, kind: String) -> Unit)?,
     ): SubscriptionResult {
         if (closed) {
             onError(IllegalStateException("[SFU] subscribe después de close (ignorado)"))
@@ -473,48 +525,62 @@ class CloudflareCallsSession(
             throw err
         }
 
-        SecureLog.info("[SFU] Starting decoupled subscription for remoteSessionId=$remoteSessionId (immediate audio0, parallel video0)")
+        val requestedTracks = trackNames.ifEmpty { DEFAULT_REMOTE_TRACK_NAMES }.distinct()
+        SecureLog.info("[SFU] Starting structured subscription for remoteSessionId=$remoteSessionId, tracks=$requestedTracks")
 
-        // 1. Suscribir inmediatamente el canal de audio: voz bidireccional activa en < 2s
-        val audioResult = pullRemoteTrack(
-            trackName = "audio0",
-            remoteSessionId = remoteSessionId,
-            maxAttempts = 3,
-            onTrackMid = onTrackMid,
-        )
+        val pulledTracks = mutableListOf<TrackEntry>()
+        val errorTracks = mutableListOf<String>()
+        val missingTracks = mutableListOf<String>()
 
-        // 2. Paralelamente suscribir video0 con reintentos sin retardar la comunicación de voz
-        scope.launch {
+        // Pull requested tracks sequentially in the caller's structured coroutine scope:
+        // audio0 negotiates first for fast voice bring-up, and video0 is awaited and reported
+        // back to the engine so missing/late video always triggers bounded resubscribe.
+        for (trackName in requestedTracks) {
+            if (closed || !isReady()) break
+            val attempts = if (trackName == "video0") VIDEO_PULL_MAX_ATTEMPTS else AUDIO_PULL_MAX_ATTEMPTS
             try {
-                val videoResult = pullRemoteTrack(
-                    trackName = "video0",
+                val trackResult = pullRemoteTrack(
+                    trackName = trackName,
                     remoteSessionId = remoteSessionId,
-                    maxAttempts = 6,
+                    maxAttempts = attempts,
                     onTrackMid = onTrackMid,
                 )
-                Timber.i("[SFU] Parallel video0 subscription completed: pulled=${videoResult.tracks.size}, errors=${videoResult.errorTracks}")
+                pulledTracks.addAll(trackResult.tracks)
+                errorTracks.addAll(trackResult.errorTracks)
+                if (trackResult.tracks.none { it.trackName == trackName }) {
+                    missingTracks.add(trackName)
+                }
             } catch (err: Throwable) {
-                if (err is kotlinx.coroutines.CancellationException) throw err
-                SecureLog.warn("[SFU] Parallel video0 subscription error", err)
+                if (err is CancellationException) throw err
+                SecureLog.warn("[SFU] Track subscription error for $trackName", err)
+                errorTracks.add("$trackName (${err.message ?: err::class.simpleName ?: "error"})")
+                missingTracks.add(trackName)
             }
         }
 
-        return audioResult
+        val distinctMissing = missingTracks.distinct()
+        SecureLog.info("[SFU] Subscription summary for remoteSessionId=$remoteSessionId: pulled=${pulledTracks.map { it.trackName }}, missing=$distinctMissing, errors=$errorTracks")
+        return SubscriptionResult(
+            tracks = pulledTracks,
+            errorTracks = errorTracks,
+            missingTracks = distinctMissing,
+        )
     }
 
-    suspend fun replacePublishedVideoTrack(track: VideoTrack?) {
+    override suspend fun replacePublishedVideoTrack(track: VideoTrack?) {
         runCatching { localVideoSender?.setTrack(track, false) }
     }
 
-    suspend fun replacePublishedAudioTrack(track: AudioTrack?) {
+    override suspend fun replacePublishedAudioTrack(track: AudioTrack?) {
         runCatching { localAudioSender?.setTrack(track, false) }
     }
 
-    suspend fun close() {
+    override suspend fun close() {
         closed = true
         ready = false
         statsJob?.cancel()
         statsJob = null
+        deliveredRemoteTrackKeys.clear()
 
         val pcRef = pc
         val sessionRef = sessionId
@@ -610,7 +676,36 @@ class CloudflareCallsSession(
         }
     }
 
-    private val pcObserver = object : PeerConnection.Observer {
+    private fun deliverRemoteTrack(track: MediaStreamTrack?, mid: String?) {
+        if (track == null) return
+        val trackId = runCatching { track.id() }.getOrNull().orEmpty()
+        val kind = runCatching { track.kind() }.getOrNull() ?: MediaStreamTrack.AUDIO_TRACK_KIND
+
+        mid?.let { m ->
+            for (handler in trackMidListeners) {
+                runCatching { handler(m, kind) }
+            }
+        }
+
+        val dedupKey = "${mid.orEmpty()}:$trackId:$kind"
+        if (!deliveredRemoteTrackKeys.add(dedupKey)) return
+
+        val videoTrack = track as? VideoTrack
+        val audioTrack = track as? AudioTrack
+        Timber.i("[SFU] Delivering remote track: trackId=$trackId, kind=$kind, mid=$mid, hasVideo=${videoTrack != null}, hasAudio=${audioTrack != null}")
+        this@CloudflareCallsSession.onTrack(
+            RemoteTrackEvent(kind = kind, videoTrack = videoTrack, audioTrack = audioTrack, mid = mid)
+        )
+    }
+
+    internal companion object {
+        val DEFAULT_REMOTE_TRACK_NAMES: List<String> = listOf("audio0", "video0")
+        private const val AUDIO_PULL_MAX_ATTEMPTS = 3
+        private const val VIDEO_PULL_MAX_ATTEMPTS = 4
+        private const val PULL_RETRY_BASE_DELAY_MS = 350L
+    }
+
+    internal val pcObserver = object : PeerConnection.Observer {
         override fun onAddTrack(receiver: RtpReceiver, streams: Array<out MediaStream>) {
             val receiverId = runCatching { receiver.id() }.getOrNull()
             val track = receiver.track()
@@ -624,27 +719,21 @@ class CloudflareCallsSession(
                 (trackId != null && tTrackId == trackId)
             }?.mid
 
-            mid?.let { m ->
-                for (handler in trackMidListeners) {
-                    runCatching { handler(m, kind) }
-                }
-            }
-
-            val videoTrack = track as? VideoTrack
-            val audioTrack = track as? AudioTrack
             val transceiverCount = pc?.getTransceivers()?.size ?: 0
             val signalingState = pc?.signalingState()
-            Timber.i("[SFU] onAddTrack: receiverId=$receiverId, trackId=$trackId, kind=$kind, mid=$mid, transceivers=$transceiverCount, signalingState=$signalingState, hasVideo=${videoTrack != null}, hasAudio=${audioTrack != null}")
-            this@CloudflareCallsSession.onTrack(RemoteTrackEvent(kind = kind, videoTrack = videoTrack, audioTrack = audioTrack, mid = mid))
+            Timber.i("[SFU] onAddTrack: receiverId=$receiverId, trackId=$trackId, kind=$kind, mid=$mid, transceivers=$transceiverCount, signalingState=$signalingState")
+            deliverRemoteTrack(track, mid)
         }
 
         override fun onTrack(transceiver: RtpTransceiver) {
-            val kind = transceiver.receiver.track()?.kind() ?: when (transceiver.mediaType) {
+            val track = transceiver.receiver.track()
+            val kind = track?.kind() ?: when (transceiver.mediaType) {
                 MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO -> "video"
                 MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO -> "audio"
                 else -> "unknown"
             }
-            Timber.i("[SFU] onTrack(transceiver): mid=${transceiver.mid}, direction=${transceiver.direction}, kind=$kind, receiverTrackId=${transceiver.receiver.track()?.id()}, signalingState=${pc?.signalingState()}")
+            Timber.i("[SFU] onTrack(transceiver): mid=${transceiver.mid}, direction=${transceiver.direction}, kind=$kind, receiverTrackId=${track?.id()}, signalingState=${pc?.signalingState()}")
+            deliverRemoteTrack(track, transceiver.mid)
         }
 
         override fun onConnectionChange(state: PeerConnection.PeerConnectionState) {
@@ -692,20 +781,21 @@ class CloudflareCallsSession(
     }
 }
 
-private data class CFSessionDescription(
+internal data class CFSessionDescription(
     val type: String,
     val sdp: String,
 )
 
-private data class NewSessionResponse(
+internal data class NewSessionResponse(
     val sessionId: String,
     val sessionDescription: CFSessionDescription?,
 )
 
-private data class NewTracksResponse(
+internal data class NewTracksResponse(
     val requiresImmediateRenegotiation: Boolean,
     val sessionDescription: CFSessionDescription?,
     val errorTracks: List<String> = emptyList(),
+    val returnedMids: Set<String> = emptySet(),
 )
 
 /** Wrappers suspend de las callbacks SDP de org.webrtc. */
@@ -813,42 +903,51 @@ private fun encodeTrackList(tracks: List<CloudflareCallsSession.TrackEntry>): Js
         }
     )
 
-private fun JsonElement.asSessionResponse(): NewSessionResponse {
+internal fun JsonElement.asSessionResponse(): NewSessionResponse {
     val obj = this.jsonObject
-    val sessionId = obj["sessionId"]?.jsonPrimitive?.contentOrNull.orEmpty()
-    val sd = obj["sessionDescription"]?.jsonObject
+    val sessionId = (obj["sessionId"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+    val sd = obj["sessionDescription"] as? JsonObject
     val sessionDescription = sd?.let {
         CFSessionDescription(
-            type = it["type"]?.jsonPrimitive?.contentOrNull ?: "answer",
-            sdp = it["sdp"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            type = (it["type"] as? JsonPrimitive)?.contentOrNull ?: "answer",
+            sdp = (it["sdp"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
         )
     }
     return NewSessionResponse(sessionId, sessionDescription)
 }
 
-private fun JsonElement.asNewTracksResponse(): NewTracksResponse {
+internal fun JsonElement.asNewTracksResponse(): NewTracksResponse {
     val obj = this.jsonObject
-    val sd = obj["sessionDescription"]?.jsonObject
+    val sd = obj["sessionDescription"] as? JsonObject
     val sessionDescription = sd?.let {
         CFSessionDescription(
-            type = it["type"]?.jsonPrimitive?.contentOrNull ?: "offer",
-            sdp = it["sdp"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            type = (it["type"] as? JsonPrimitive)?.contentOrNull ?: "offer",
+            sdp = (it["sdp"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
         )
     }
     val requiresImmediateRenegotiation =
-        obj["requiresImmediateRenegotiation"]?.jsonPrimitive?.booleanOrNull ?: false
+        (obj["requiresImmediateRenegotiation"] as? JsonPrimitive)?.booleanOrNull ?: false
 
     val errorTracks = mutableListOf<String>()
-    val tracksArray = obj["tracks"]?.let { runCatching { it as? JsonArray }.getOrNull() }
+    val returnedMids = mutableSetOf<String>()
+    val tracksArray = obj["tracks"] as? JsonArray
     tracksArray?.forEach { el ->
-        val trackObj = runCatching { el.jsonObject }.getOrNull() ?: return@forEach
-        val errCode = trackObj["errorCode"]?.jsonPrimitive?.contentOrNull
-        val tName = trackObj["trackName"]?.jsonPrimitive?.contentOrNull ?: "track"
+        val trackObj = el as? JsonObject ?: return@forEach
+        val errCode = (trackObj["errorCode"] as? JsonPrimitive)?.contentOrNull
+        val tName = (trackObj["trackName"] as? JsonPrimitive)?.contentOrNull ?: "track"
         if (!errCode.isNullOrBlank()) {
-            val desc = trackObj["errorDescription"]?.jsonPrimitive?.contentOrNull ?: errCode
+            val desc = (trackObj["errorDescription"] as? JsonPrimitive)?.contentOrNull ?: errCode
             errorTracks.add("$tName ($errCode: $desc)")
+        } else {
+            val mid = (trackObj["mid"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+            if (mid != null) returnedMids.add(mid)
         }
     }
 
-    return NewTracksResponse(requiresImmediateRenegotiation, sessionDescription, errorTracks)
+    return NewTracksResponse(
+        requiresImmediateRenegotiation = requiresImmediateRenegotiation,
+        sessionDescription = sessionDescription,
+        errorTracks = errorTracks,
+        returnedMids = returnedMids,
+    )
 }
