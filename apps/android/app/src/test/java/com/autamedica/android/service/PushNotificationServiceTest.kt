@@ -11,11 +11,10 @@ import com.autamedica.android.domain.repository.NotificationRepository
 import com.autamedica.android.domain.repository.PharmacyDispatchRepository
 import com.google.firebase.messaging.RemoteMessage
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -62,7 +61,6 @@ class PushNotificationServiceTest {
         service.pharmacyDispatchRepository = dispatchRepo
         service.ioDispatcher = Dispatchers.Unconfined
         service.nowProvider = { fixedNow }
-        service.retryDelayMs = 0L
         return service
     }
 
@@ -84,118 +82,134 @@ class PushNotificationServiceTest {
         createdAt = "2026-12-06T20:59:55Z",
     )
 
-    private fun buildDispatchRemoteMessage(offerId: String = "offer-live-1"): RemoteMessage =
+    private fun buildDispatchRemoteMessage(offerId: String? = "offer-live-1"): RemoteMessage =
         RemoteMessage.Builder("autamedica-test-sender")
             .addData("event_type", "pharmacy_dispatch_incoming")
-            .addData("entity_id", offerId)
+            .apply {
+                if (offerId != null) {
+                    addData("entity_id", offerId)
+                }
+            }
             .addData("title", "Nueva oferta de guardia")
             .addData("body", "Tenés una oferta disponible.")
             .build()
 
     @Test
-    fun onMessageReceivedVerifiesDispatchOfferSynchronouslyBeforeReturningAndReleasesVerifyWakeLock() {
-        var wakeLockHeldDuringRpc = false
-        val dispatchRepo = FakePendingOfferRepository { offerId ->
-            // Confirm PARTIAL_WAKE_LOCK is held while verifying the offer on IO
-            wakeLockHeldDuringRpc = ShadowPowerManager.getLatestWakeLock()?.isHeld == true
-            delay(25L)
-            Result.success(dispatchOffer(offerId = offerId, expiresAt = "2026-12-06T21:00:25Z"))
-        }
+    fun onMessageReceivedPresentsDispatchAlertImmediatelyWithoutBlockingOnSessionOrRpc() {
+        val hungRpc = CompletableDeferred<Result<PharmacyDispatchRequest?>>()
+        val dispatchRepo = FakePendingOfferRepository { hungRpc.await() }
 
         val presented = mutableListOf<Triple<Context, PushPayload, Long>>()
+        var dismissedCount = 0
         val service = createService(dispatchRepo)
         service.dispatchAlertPresenter = { ctx, payload, remainingMs ->
             presented += Triple(ctx, payload, remainingMs)
         }
+        service.dispatchAlertDismisser = { dismissedCount++ }
 
-        // Must block synchronously until verification + alert presentation complete (no 8ms race)
-        service.onMessageReceived(buildDispatchRemoteMessage("offer-live-1"))
+        // Must return immediately with alert presented even while the background RPC is still suspended
+        service.onMessageReceived(buildDispatchRemoteMessage("offer-hung-bg"))
 
-        assertTrue("Verification WakeLock must be held during RPC", wakeLockHeldDuringRpc)
-        assertEquals(listOf("offer-live-1"), dispatchRepo.requestedOfferIds)
         assertEquals(1, presented.size)
         assertEquals(appContext, presented[0].first)
         assertEquals(NotificationType.PHARMACY_DISPATCH_INCOMING, presented[0].second.type)
-        assertEquals("offer-live-1", presented[0].second.offerId)
-        assertEquals(25_000L, presented[0].third)
+        assertEquals("offer-hung-bg", presented[0].second.offerId)
+        assertEquals(PushNotificationService.DISPATCH_MAX_ALERT_WINDOW_MS, presented[0].third)
+        assertEquals(listOf("offer-hung-bg"), dispatchRepo.requestedOfferIds)
+        assertEquals(0, dismissedCount)
 
-        val verifyWakeLock: PowerManager.WakeLock? = ShadowPowerManager.getLatestWakeLock()
-        assertNotNull(verifyWakeLock)
-        assertFalse("Verification WakeLock must always be released in finally", verifyWakeLock!!.isHeld)
+        hungRpc.cancel()
     }
 
     @Test
-    fun onMessageReceivedPostsRealFullScreenDispatchNotificationSynchronously() {
-        val dispatchRepo = FakePendingOfferRepository { offerId ->
-            Result.success(dispatchOffer(offerId = offerId, expiresAt = "2026-12-06T21:00:45Z"))
-        }
+    fun onMessageReceivedPostsRealFullScreenNotificationAndWakeLockWhenBackgroundSessionMissing() {
+        // Reproduces QA4 Novo 6: background/Doze auth returns null from getMyPendingOffer
+        val dispatchRepo = FakePendingOfferRepository { Result.success(null) }
 
         val service = createService(dispatchRepo)
-        service.onMessageReceived(buildDispatchRemoteMessage("offer-e2e-1"))
+        service.onMessageReceived(buildDispatchRemoteMessage("offer-no-session-bg"))
 
         val manager = appContext.getSystemService(NotificationManager::class.java)
         val posted = shadowOf(manager)
             .getNotification(IncomingCallNotificationManager.NOTIFICATION_ID_DISPATCH)
-        assertNotNull("Dispatch notification id=2002 must be posted before onMessageReceived returns", posted)
+        assertNotNull("Dispatch notification id=2002 must be posted immediately without auth RPC", posted)
         assertNotNull("Dispatch notification must carry a fullScreenIntent", posted.fullScreenIntent)
-        assertEquals(30_000L, posted.timeoutAfter)
+        assertEquals(PushNotificationService.DISPATCH_MAX_ALERT_WINDOW_MS, posted.timeoutAfter)
 
-        // Screen WakeLock from IncomingCallNotificationManager must remain held for the offer window
-        val screenWakeLock = ShadowPowerManager.getLatestWakeLock()
-        assertNotNull(screenWakeLock)
-        assertTrue("Screen WakeLock must stay held to wake locked display", screenWakeLock!!.isHeld)
+        val screenWakeLock: PowerManager.WakeLock? = ShadowPowerManager.getLatestWakeLock()
+        assertNotNull("Screen WakeLock must be acquired to wake locked display", screenWakeLock)
+        assertTrue("Screen WakeLock must stay held when background session is unavailable", screenWakeLock!!.isHeld)
+        assertEquals(listOf("offer-no-session-bg"), dispatchRepo.requestedOfferIds)
     }
 
     @Test
-    fun onMessageReceivedRetriesOnceAfterTransientNetworkErrorAndPostsAlert() {
-        var attempt = 0
-        val dispatchRepo = FakePendingOfferRepository { offerId ->
-            attempt++
-            if (attempt == 1) {
-                Result.failure(IOException("Doze socket reset"))
-            } else {
-                Result.success(dispatchOffer(offerId = offerId, expiresAt = "2026-12-06T21:00:18Z"))
-            }
+    fun onMessageReceivedKeepsAlertActiveWhenBackgroundWarmUpFailsWithNetworkError() {
+        val dispatchRepo = FakePendingOfferRepository {
+            Result.failure(IOException("Doze socket reset"))
         }
 
         val presented = mutableListOf<Long>()
+        var dismissedCount = 0
         val service = createService(dispatchRepo)
         service.dispatchAlertPresenter = { _, _, remainingMs -> presented += remainingMs }
+        service.dispatchAlertDismisser = { dismissedCount++ }
 
-        service.onMessageReceived(buildDispatchRemoteMessage("offer-retry-1"))
+        service.onMessageReceived(buildDispatchRemoteMessage("offer-net-err"))
 
-        assertEquals(listOf("offer-retry-1", "offer-retry-1"), dispatchRepo.requestedOfferIds)
-        assertEquals(listOf(18_000L), presented)
-        assertFalse(ShadowPowerManager.getLatestWakeLock()!!.isHeld)
+        assertEquals(listOf(PushNotificationService.DISPATCH_MAX_ALERT_WINDOW_MS), presented)
+        assertEquals(0, dismissedCount)
+        assertEquals(listOf("offer-net-err"), dispatchRepo.requestedOfferIds)
     }
 
     @Test
-    fun onMessageReceivedStaysSilentWhenOfferExpiredOrMissingAndReleasesWakeLock() {
+    fun onMessageReceivedDismissesAlertOnlyWhenServerPositivelyConfirmsOfferExpired() {
         val dispatchRepo = FakePendingOfferRepository { offerId ->
-            when (offerId) {
-                "offer-expired" -> Result.success(
-                    dispatchOffer(offerId = offerId, expiresAt = "2026-12-06T20:59:59Z"),
-                )
-                else -> Result.success(null)
-            }
+            Result.success(dispatchOffer(offerId = offerId, expiresAt = "2026-12-06T20:59:59Z"))
         }
+
+        val presented = mutableListOf<String>()
+        var dismissedCount = 0
+        val service = createService(dispatchRepo)
+        service.dispatchAlertPresenter = { _, payload, _ -> presented += payload.offerId.orEmpty() }
+        service.dispatchAlertDismisser = { dismissedCount++ }
+
+        service.onMessageReceived(buildDispatchRemoteMessage("offer-expired"))
+
+        assertEquals(listOf("offer-expired"), presented)
+        assertEquals(1, dismissedCount)
+        assertEquals(listOf("offer-expired"), dispatchRepo.requestedOfferIds)
+    }
+
+    @Test
+    fun onMessageReceivedKeepsAlertActiveWhenServerConfirmsOfferStillLive() {
+        val dispatchRepo = FakePendingOfferRepository { offerId ->
+            Result.success(dispatchOffer(offerId = offerId, expiresAt = "2026-12-06T21:00:25Z"))
+        }
+
+        val presented = mutableListOf<String>()
+        var dismissedCount = 0
+        val service = createService(dispatchRepo)
+        service.dispatchAlertPresenter = { _, payload, _ -> presented += payload.offerId.orEmpty() }
+        service.dispatchAlertDismisser = { dismissedCount++ }
+
+        service.onMessageReceived(buildDispatchRemoteMessage("offer-live-1"))
+
+        assertEquals(listOf("offer-live-1"), presented)
+        assertEquals(0, dismissedCount)
+    }
+
+    @Test
+    fun onMessageReceivedStaysSilentWhenPayloadLacksOfferId() {
+        val dispatchRepo = FakePendingOfferRepository { Result.success(dispatchOffer()) }
 
         val presented = mutableListOf<String>()
         val service = createService(dispatchRepo)
         service.dispatchAlertPresenter = { _, payload, _ -> presented += payload.offerId.orEmpty() }
 
-        service.onMessageReceived(buildDispatchRemoteMessage("offer-expired"))
-        assertTrue("Expired offer must stay silent", presented.isEmpty())
-        assertFalse(ShadowPowerManager.getLatestWakeLock()!!.isHeld)
+        service.onMessageReceived(buildDispatchRemoteMessage(offerId = null))
 
-        service.onMessageReceived(buildDispatchRemoteMessage("offer-missing"))
-        assertTrue("Unowned/revoked offer must stay silent", presented.isEmpty())
-        assertEquals(
-            listOf("offer-expired", "offer-missing", "offer-missing"),
-            dispatchRepo.requestedOfferIds,
-        )
-        assertFalse(ShadowPowerManager.getLatestWakeLock()!!.isHeld)
-
+        assertTrue("Dispatch payload without offerId must stay silent", presented.isEmpty())
+        assertTrue(dispatchRepo.requestedOfferIds.isEmpty())
         val manager = appContext.getSystemService(NotificationManager::class.java)
         assertNull(
             shadowOf(manager)
