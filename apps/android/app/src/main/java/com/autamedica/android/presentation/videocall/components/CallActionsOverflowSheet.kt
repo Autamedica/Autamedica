@@ -81,7 +81,13 @@ fun CallActionsOverflowSheet(
                 OverflowActionRow(
                     icon = Icons.Filled.Refresh,
                     title = stringResource(R.string.videocall_switch_camera),
-                    subtitle = if (isFrontCamera) "Cámara frontal activa (tocar para cámara trasera)" else "Cámara trasera de inspección activa (sin espejo)",
+                    subtitle = stringResource(
+                        if (isFrontCamera) {
+                            R.string.videocall_camera_front_active_hint
+                        } else {
+                            R.string.videocall_camera_back_active_hint
+                        },
+                    ),
                     accent = Color(0xFF38BDF8),
                     onClick = onSwitchCamera,
                 )
@@ -89,8 +95,10 @@ fun CallActionsOverflowSheet(
                 if (!isFrontCamera && onToggleTorch != null) {
                     OverflowActionRow(
                         icon = if (isTorchEnabled) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
-                        title = if (isTorchEnabled) "Linterna clínica encendida" else "Encender linterna (Flash)",
-                        subtitle = "Iluminar garganta, piel o documento médico",
+                        title = stringResource(
+                            if (isTorchEnabled) R.string.videocall_torch_on else R.string.videocall_torch_off,
+                        ),
+                        subtitle = stringResource(R.string.videocall_torch_hint),
                         accent = if (isTorchEnabled) Color(0xFF06B6D4) else Color(0xFF94A3B8),
                         onClick = onToggleTorch,
                     )
@@ -100,7 +108,7 @@ fun CallActionsOverflowSheet(
             OverflowActionRow(
                 icon = if (isAudioEnabled) Icons.Filled.Mic else Icons.Filled.MicOff,
                 title = if (isAudioEnabled) stringResource(R.string.videocall_mute) else stringResource(R.string.videocall_unmute_mic),
-                subtitle = "DSP con supresión de ruido y cancelación de eco activa",
+                subtitle = stringResource(R.string.videocall_mic_dsp_active),
                 accent = if (isAudioEnabled) Color(0xFF94A3B8) else Color(0xFFEF4444),
                 onClick = onToggleAudio,
             )
@@ -115,8 +123,10 @@ fun CallActionsOverflowSheet(
 
             OverflowActionRow(
                 icon = if (isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                title = if (isSpeakerOn) "Altavoz activo" else "Auricular / Bluetooth activo",
-                subtitle = "Ruteo inteligente de audio",
+                title = stringResource(
+                    if (isSpeakerOn) R.string.videocall_speaker_active else R.string.videocall_earpiece_active,
+                ),
+                subtitle = stringResource(R.string.videocall_audio_routing_hint),
                 accent = Color(0xFF94A3B8),
                 onClick = onToggleSpeaker,
             )
@@ -125,7 +135,7 @@ fun CallActionsOverflowSheet(
                 icon = Icons.AutoMirrored.Filled.Chat,
                 title = stringResource(R.string.videocall_chat),
                 subtitle = if (unreadMessages > 0) {
-                    "$unreadMessages sin leer"
+                    stringResource(R.string.videocall_unread_messages_count, unreadMessages)
                 } else {
                     stringResource(R.string.videocall_clinical_notes)
                 },

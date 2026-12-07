@@ -246,7 +246,9 @@ fun RemoteAvatarFallback(
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Text(
-                        text = if (isFailed) "Finalizar consulta" else "Salir de la llamada",
+                        text = stringResource(
+                            if (isFailed) R.string.videocall_finish_consultation else R.string.videocall_leave_call,
+                        ),
                         color = Color.White,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,

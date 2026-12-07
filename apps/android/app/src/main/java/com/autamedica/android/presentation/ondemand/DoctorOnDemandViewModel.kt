@@ -13,6 +13,7 @@ import com.autamedica.android.logging.SecureLog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.autamedica.android.service.DoctorDutyHeartbeatService
+import com.autamedica.android.service.IncomingCallNotificationManager
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -218,6 +219,7 @@ class DoctorOnDemandViewModel @Inject constructor(
         if (doctorId.isBlank() || !_uiState.value.isOnDuty || request.offerId.isNullOrBlank()
             || _uiState.value.claimingId != null) return
 
+        applicationContext?.let { IncomingCallNotificationManager.dismissDispatchAlert(it) }
         _uiState.update { it.copy(claimingId = request.id) }
 
         viewModelScope.launch {
@@ -337,6 +339,7 @@ class DoctorOnDemandViewModel @Inject constructor(
             _uiState.update { it.copy(error = "Oferta sin identificador válido. Actualizá la lista.") }
             return
         }
+        applicationContext?.let { IncomingCallNotificationManager.dismissDispatchAlert(it) }
         viewModelScope.launch {
             pharmacyDispatchRepository.declinePharmacyOffer(offerId)
                 .onSuccess { declined ->

@@ -41,4 +41,17 @@
     <string name="doctor_agenda_create_error_country">No se pudo validar el país de atención para agendar esta consulta.</string>
     <string name="doctor_agenda_create_error_permission">Tu cuenta médica no tiene permisos habilitados para agendar este paciente.</string>
     <string name="doctor_agenda_create_error_generic">No pudimos agendar la consulta. Revisá los datos e intentá nuevamente.</string>
+    <string name="videocall_camera_front_active_hint">Cámara frontal activa (tocar para cámara trasera)</string>
+    <string name="videocall_camera_back_active_hint">Cámara trasera de inspección activa (sin espejo)</string>
+    <string name="videocall_torch_on">Linterna clínica encendida</string>
+    <string name="videocall_torch_off">Encender linterna (Flash)</string>
+    <string name="videocall_torch_hint">Iluminar garganta, piel o documento médico</string>
+    <string name="videocall_mic_dsp_active">DSP con supresión de ruido y cancelación de eco activa</string>
+    <string name="videocall_speaker_active">Altavoz activo</string>
+    <string name="videocall_earpiece_active">Auricular / Bluetooth activo</string>
+    <string name="videocall_audio_routing_hint">Ruteo inteligente de audio</string>
+    <string name="videocall_unread_messages_count">%1$d sin leer</string>
+    <string name="videocall_finish_consultation">Finalizar consulta</string>
+    <string name="videocall_leave_call">Salir de la llamada</string>
+    <string name="soap_cie10_code_label">CIE-10</string>
 </resources>

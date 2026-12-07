@@ -380,7 +380,7 @@ fun VideoCallScreen(
                 val isPatientWaitingForDoctor = !uiState.isDoctor && isOnDemandRoom && (uiState.doctorName.isBlank() || uiState.doctorName == stringResource(R.string.video_doctor_name_fallback) || uiState.doctorName == stringResource(R.string.video_professional_name_fallback))
                 val remoteDisplayName = when {
                     uiState.isDoctor -> uiState.patientName.ifBlank { "Paciente" }
-                    isPatientWaitingForDoctor -> "Médico de Guardia"
+                    isPatientWaitingForDoctor -> stringResource(R.string.video_guard_doctor_name)
                     else -> uiState.doctorName.ifBlank { stringResource(R.string.video_guard_doctor_name) }
                 }
                 val subtitleText = when {
@@ -408,7 +408,7 @@ fun VideoCallScreen(
             if (!isInPipMode) {
                 val participantLabel = when {
                     uiState.isDoctor -> uiState.patientName.ifBlank { "Paciente" }
-                    else -> uiState.doctorName.ifBlank { "Profesional" }
+                    else -> uiState.doctorName.ifBlank { stringResource(R.string.video_professional_name_fallback) }
                 }
                 AnimatedVisibility(
                     visible = uiState.showControls,

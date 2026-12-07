@@ -1,7 +1,9 @@
 package com.autamedica.android.presentation.videocall.components
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
+import java.util.Locale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -102,6 +104,38 @@ val COMMON_CIE10_DIAGNOSES = listOf(
     Cie10Diagnosis("T78.4", "Alergia no especificada"),
 )
 
+private val COMMON_CID10_DIAGNOSES_PT = listOf(
+    Cie10Diagnosis("I10", "Hipertensão essencial"),
+    Cie10Diagnosis("J00", "Nasofaringite aguda"),
+    Cie10Diagnosis("E11", "Diabetes mellitus tipo 2"),
+    Cie10Diagnosis("G43", "Enxaqueca"),
+    Cie10Diagnosis("F41.1", "Transtorno de ansiedade generalizada"),
+    Cie10Diagnosis("K21", "DRGE"),
+    Cie10Diagnosis("J02.9", "Faringite aguda não especificada"),
+    Cie10Diagnosis("J06.9", "Infecção aguda das vias aéreas superiores"),
+    Cie10Diagnosis("M54.5", "Dor lombar baixa"),
+    Cie10Diagnosis("R51", "Cefaleia"),
+    Cie10Diagnosis("K29.7", "Gastrite não especificada"),
+    Cie10Diagnosis("B34.9", "Infecção viral não especificada"),
+    Cie10Diagnosis("N39.0", "Infecção do trato urinário"),
+    Cie10Diagnosis("E78.5", "Hiperlipidemia não especificada"),
+    Cie10Diagnosis("J45", "Asma não especificada"),
+    Cie10Diagnosis("R05", "Tosse"),
+    Cie10Diagnosis("R50.9", "Febre não especificada"),
+    Cie10Diagnosis("A09", "Gastroenterite e colite infecciosas"),
+    Cie10Diagnosis("L30.9", "Dermatite não especificada"),
+    Cie10Diagnosis("T78.4", "Alergia não especificada"),
+)
+
+internal fun localizedCommonCie10Diagnoses(
+    locale: Locale = Locale.getDefault(),
+): List<Cie10Diagnosis> =
+    if (locale.language.equals("pt", ignoreCase = true)) {
+        COMMON_CID10_DIAGNOSES_PT
+    } else {
+        COMMON_CIE10_DIAGNOSES
+    }
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SoapEvolutionSheet(
@@ -116,12 +150,14 @@ fun SoapEvolutionSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var cie10SearchQuery by remember { mutableStateOf("") }
+    val activeLocale = LocalConfiguration.current.locales.get(0) ?: Locale.getDefault()
+    val commonDiagnoses = remember(activeLocale) { localizedCommonCie10Diagnoses(activeLocale) }
 
-    val filteredDiagnoses = remember(cie10SearchQuery) {
+    val filteredDiagnoses = remember(cie10SearchQuery, commonDiagnoses) {
         if (cie10SearchQuery.isBlank()) {
-            COMMON_CIE10_DIAGNOSES.take(8)
+            commonDiagnoses.take(8)
         } else {
-            COMMON_CIE10_DIAGNOSES.filter {
+            commonDiagnoses.filter {
                 it.code.contains(cie10SearchQuery, ignoreCase = true) ||
                     it.description.contains(cie10SearchQuery, ignoreCase = true)
             }
@@ -423,7 +459,7 @@ fun SoapEvolutionSheet(
                             value = soapData.cie10Code,
                             onValueChange = { onSoapDataChange(soapData.copy(cie10Code = it.uppercase())) },
                             modifier = Modifier.weight(0.35f),
-                            label = { Text("CIE-10") },
+                            label = { Text(stringResource(R.string.soap_cie10_code_label)) },
                             placeholder = { Text("I10") },
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = AuTextPrimary,
