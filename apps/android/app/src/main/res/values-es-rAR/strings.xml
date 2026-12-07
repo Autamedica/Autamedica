@@ -37,4 +37,8 @@
     <string name="memed_webview_error_generic">Ocurrió un problema de conexión con el portal de prescripción. Reintentá en unos segundos.</string>
     <string name="memed_webview_diagnostic_code">Código de diagnóstico: %1$s</string>
     <string name="memed_webview_retry">Reintentar conexión</string>
+    <string name="doctor_agenda_create_error_overlap">Ya tenés otra consulta en ese horario. Elegí otro turno.</string>
+    <string name="doctor_agenda_create_error_country">No se pudo validar el país de atención para agendar esta consulta.</string>
+    <string name="doctor_agenda_create_error_permission">Tu cuenta médica no tiene permisos habilitados para agendar este paciente.</string>
+    <string name="doctor_agenda_create_error_generic">No pudimos agendar la consulta. Revisá los datos e intentá nuevamente.</string>
 </resources>
