@@ -477,6 +477,8 @@ fun DoctorAgendaScreen(
             initialTime = uiState.createSheetInitialTime,
             patients = uiState.doctorPatients,
             isSubmitting = uiState.isSubmittingAppointment,
+            submitError = uiState.createAppointmentErrorResId?.let { stringResource(it) },
+            onClearSubmitError = viewModel::clearCreateAppointmentError,
             onDismiss = viewModel::closeCreateAppointment,
             onSubmit = { patientId, guestName, guestPhone, startTime, endTime, type, reason ->
                 viewModel.createDoctorAppointment(

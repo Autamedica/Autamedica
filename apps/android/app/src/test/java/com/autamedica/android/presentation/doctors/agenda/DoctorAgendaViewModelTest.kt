@@ -1,6 +1,8 @@
 package com.autamedica.android.presentation.doctors.agenda
 
+import com.autamedica.android.R
 import com.autamedica.android.data.local.SecurePreferences
+import com.autamedica.android.presentation.doctors.agenda.components.buildScheduledAppointmentWindow
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentType
@@ -38,6 +40,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DoctorAgendaViewModelTest {
@@ -47,6 +50,7 @@ class DoctorAgendaViewModelTest {
     private val appointmentRepository = object : AppointmentRepository {
         var createDoctorAppointmentCalled = false
         var lastCreatedNotes: String? = null
+        var createDoctorAppointmentError: Throwable? = null
         val appointments = mutableListOf<Appointment>()
 
         override suspend fun getUpcomingAppointments(): Result<List<Appointment>> = Result.success(appointments)
@@ -82,6 +86,7 @@ class DoctorAgendaViewModelTest {
         ): Result<Appointment> {
             createDoctorAppointmentCalled = true
             lastCreatedNotes = notes
+            createDoctorAppointmentError?.let { return Result.failure(it) }
             val created = Appointment(
                 id = "created-appt-1",
                 patientId = patientId,
@@ -314,6 +319,73 @@ class DoctorAgendaViewModelTest {
 
         assertThat(approvedRepo.toggleCalls).containsExactly(true)
         assertThat(viewModel.uiState.value.error).contains("no confirmó")
+    }
+
+    @Test
+    fun `createDoctorAppointment surfaces localized error instead of failing silently`() = runTest {
+        appointmentRepository.createDoctorAppointmentError =
+            IllegalStateException("23P01: conflicting key value violates exclusion constraint appointments_doctor_no_overlap")
+
+        val viewModel = DoctorAgendaViewModel(
+            appointmentRepository = appointmentRepository,
+            doctorRepository = doctorRepository,
+            authRepository = authRepository,
+            securePreferences = securePreferences,
+            pharmacyOnDemandRepository = pharmacyOnDemandRepository,
+        )
+        advanceUntilIdle()
+
+        viewModel.openCreateAppointment("17:00")
+        advanceUntilIdle()
+
+        viewModel.createDoctorAppointment(
+            patientId = null,
+            guestName = "Paciente Convidado",
+            guestPhone = "+5511999990000",
+            startTime = "2026-12-07T17:00:00-03:00",
+            endTime = "2026-12-07T17:30:00-03:00",
+            type = "telemedicine",
+            reason = "Retorno",
+        )
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.isSubmittingAppointment).isFalse()
+        assertThat(viewModel.uiState.value.isCreateSheetOpen).isTrue()
+        assertThat(viewModel.uiState.value.createAppointmentErrorResId)
+            .isEqualTo(R.string.doctor_agenda_create_error_overlap)
+
+        viewModel.clearCreateAppointmentError()
+        assertThat(viewModel.uiState.value.createAppointmentErrorResId).isNull()
+
+        assertThat(mapCreateAppointmentErrorResId(IllegalStateException("42501 care_country_mismatch_or_unset")))
+            .isEqualTo(R.string.doctor_agenda_create_error_country)
+        assertThat(mapCreateAppointmentErrorResId(IllegalStateException("42501 new row violates row-level security policy")))
+            .isEqualTo(R.string.doctor_agenda_create_error_permission)
+        assertThat(mapCreateAppointmentErrorResId(IllegalStateException("unexpected failure")))
+            .isEqualTo(R.string.doctor_agenda_create_error_generic)
+    }
+
+    @Test
+    fun `buildScheduledAppointmentWindow uses local timezone offset instead of UTC`() {
+        val (spStart, spEnd) = buildScheduledAppointmentWindow(
+            selectedDate = LocalDate.of(2026, 12, 7),
+            hour = 17,
+            minute = 0,
+            durationMinutes = 30,
+            zoneId = ZoneId.of("America/Sao_Paulo"),
+        )
+        assertThat(spStart).isEqualTo("2026-12-07T17:00:00-03:00")
+        assertThat(spEnd).isEqualTo("2026-12-07T17:30:00-03:00")
+
+        val (arStart, arEnd) = buildScheduledAppointmentWindow(
+            selectedDate = LocalDate.of(2026, 12, 7),
+            hour = 14,
+            minute = 15,
+            durationMinutes = 45,
+            zoneId = ZoneId.of("America/Argentina/Buenos_Aires"),
+        )
+        assertThat(arStart).isEqualTo("2026-12-07T14:15:00-03:00")
+        assertThat(arEnd).isEqualTo("2026-12-07T15:00:00-03:00")
     }
 }
 

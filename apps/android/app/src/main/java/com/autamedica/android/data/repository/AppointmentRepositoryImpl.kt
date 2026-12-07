@@ -1,6 +1,7 @@
 package com.autamedica.android.data.repository
 
 import com.autamedica.android.data.local.SecurePreferences
+import com.autamedica.android.data.remote.awaitAuthenticatedUserIdOrNull
 import com.autamedica.android.data.remote.invokeEdgeFunctionJson
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
@@ -456,6 +457,8 @@ class AppointmentRepositoryImpl @Inject constructor(
         paymentRequired: Boolean,
     ): Result<Appointment> = runCatching {
         val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
+            ?.takeIf { it.isNotBlank() }
+            ?: supabaseClient.awaitAuthenticatedUserIdOrNull()
             ?: throw IllegalStateException("No authenticated user found")
 
         var patientId = runCatching {
@@ -544,6 +547,8 @@ class AppointmentRepositoryImpl @Inject constructor(
         guestPhone: String?,
     ): Result<Appointment> = runCatching {
         val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
+            ?.takeIf { it.isNotBlank() }
+            ?: supabaseClient.awaitAuthenticatedUserIdOrNull()
             ?: throw IllegalStateException("No authenticated user found")
 
         val formattedNotes = buildString {
