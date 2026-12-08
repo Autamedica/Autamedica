@@ -1204,7 +1204,7 @@ class DoctorPrescriptionsViewModel private constructor(
                             current.copy(
                                 isEvaluatingRegimen = false,
                                 regimenEvaluation = null,
-                                regimenEvaluationError = err.message ?: "No se pudo consultar el motor clínico Vademécum",
+                                regimenEvaluationError = err.message?.takeIf { it.isNotBlank() }.orEmpty(),
                             )
                         }
                     }

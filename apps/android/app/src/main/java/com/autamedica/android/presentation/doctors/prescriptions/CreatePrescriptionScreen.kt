@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -62,6 +63,7 @@ import com.autamedica.android.domain.model.PrescriptionPatientItem
 import com.autamedica.android.domain.model.RegimenDrugInput
 import com.autamedica.android.domain.model.RegimenEvaluationResult
 import com.autamedica.android.domain.model.VademecumCatalogItem
+import com.autamedica.android.domain.model.VademecumGuardiaLocalizer
 import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.model.resolveClinicalJurisdictionState
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
@@ -70,6 +72,7 @@ import com.autamedica.android.presentation.doctors.components.MemedPrescriberWeb
 import com.autamedica.android.presentation.doctors.components.ShareDocumentToPatientButton
 import com.autamedica.android.presentation.theme.*
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -386,6 +389,7 @@ fun CreatePrescriptionScreen(
 
                 FullTreatmentSafetySection(
                     uiState = uiState,
+                    isBrazil = isBrazil,
                     onComedicationQueryChange = viewModel::onManualComedicationQueryChanged,
                     onAddComedication = viewModel::onAddManualComedication,
                     onRemoveManualComedication = viewModel::onRemoveManualComedication,
@@ -484,6 +488,7 @@ fun CreatePrescriptionScreen(
                 // 4. Full-Treatment Clinical Safety Review (active prescriptions + anamnesis + computable context)
                 FullTreatmentSafetySection(
                     uiState = uiState,
+                    isBrazil = isBrazil,
                     onComedicationQueryChange = viewModel::onManualComedicationQueryChanged,
                     onAddComedication = viewModel::onAddManualComedication,
                     onRemoveManualComedication = viewModel::onRemoveManualComedication,
@@ -1326,6 +1331,7 @@ private fun SelectablePresetChip(
 @Composable
 private fun FullTreatmentSafetySection(
     uiState: DoctorPrescriptionsUiState,
+    isBrazil: Boolean = false,
     onComedicationQueryChange: (String) -> Unit,
     onAddComedication: (String, String?) -> Unit,
     onRemoveManualComedication: (Int) -> Unit,
@@ -1333,6 +1339,14 @@ private fun FullTreatmentSafetySection(
     onOverrideReasonChange: (String) -> Unit,
     onApplyAlternative: ((drugId: String, innEs: String) -> Unit)?,
 ) {
+    val configuration = LocalConfiguration.current
+    val displayLocale = remember(isBrazil, configuration) {
+        if (isBrazil) {
+            Locale.forLanguageTag("pt-BR")
+        } else {
+            configuration.locales.takeIf { it.size() > 0 }?.get(0) ?: Locale.getDefault()
+        }
+    }
     var egfrText by remember(uiState.patientSafetyContext.egfrMlMin) {
         mutableStateOf(uiState.patientSafetyContext.egfrMlMin?.toInt()?.toString().orEmpty())
     }
@@ -1456,13 +1470,18 @@ private fun FullTreatmentSafetySection(
             if (uiState.comedicationSuggestions.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     uiState.comedicationSuggestions.take(4).forEach { sug ->
+                        val localizedName = VademecumGuardiaLocalizer.drugName(
+                            innEs = sug.innEs,
+                            dcbPt = sug.dcbPt,
+                            locale = displayLocale,
+                        )
                         TextButton(
-                            onClick = { onAddComedication(sug.innEs, sug.id) },
+                            onClick = { onAddComedication(localizedName, sug.id) },
                             modifier = Modifier.fillMaxWidth(),
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             Text(
-                                text = "+ ${sug.innEs} (${sug.category})",
+                                text = VademecumGuardiaLocalizer.suggestionLabel(sug, displayLocale),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = PrimaryDark,
                                 modifier = Modifier.fillMaxWidth(),
@@ -1520,8 +1539,13 @@ private fun FullTreatmentSafetySection(
 
             // 3. Full-Treatment Evaluation Result Rendering
             if (uiState.regimenEvaluationError != null) {
+                val errorText = if (uiState.regimenEvaluationError.isBlank()) {
+                    stringResource(R.string.doctor_create_rx_safety_eval_failed)
+                } else {
+                    stringResource(R.string.doctor_create_rx_safety_offline_error, uiState.regimenEvaluationError)
+                }
                 Text(
-                    text = "Evaluación Vademécum no disponible offline: ${uiState.regimenEvaluationError}",
+                    text = errorText,
                     style = MaterialTheme.typography.bodySmall,
                     color = AuTextSecondary,
                 )
@@ -1529,7 +1553,10 @@ private fun FullTreatmentSafetySection(
                 when (eval.overallDecision) {
                     GuardiaDecisionTier.PENDING_CLINICAL_APPROVAL -> {
                         Text(
-                            text = "Contenido clínico aún en revisión/aprobación (${eval.pendingApprovalCount} pendientes); no se marca como seguro hasta ser publicado.",
+                            text = stringResource(
+                                R.string.doctor_create_rx_safety_pending_approval,
+                                eval.pendingApprovalCount,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = AuTextSecondary,
@@ -1538,7 +1565,10 @@ private fun FullTreatmentSafetySection(
                     GuardiaDecisionTier.INCOMPLETE_COVERAGE -> {
                         val missing = eval.unresolvedItems.joinToString(", ") { it.rawName }
                         Text(
-                            text = "Cobertura incompleta para: $missing. Validá manualmente antes de emitir.",
+                            text = stringResource(
+                                R.string.doctor_create_rx_safety_incomplete_coverage,
+                                missing,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = AuTextSecondary,
                         )
@@ -1546,7 +1576,10 @@ private fun FullTreatmentSafetySection(
                     GuardiaDecisionTier.CLEAR -> {
                         if (eval.resolvedCount > 0) {
                             Text(
-                                text = "Tratamiento completo verificado (${eval.resolvedCount} fármacos evaluados): sin interacciones ni alertas críticas detectadas.",
+                                text = stringResource(
+                                    R.string.doctor_create_rx_safety_verified_clear,
+                                    eval.resolvedCount,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AuSuccessText,
                                 fontWeight = FontWeight.Medium,
@@ -1557,6 +1590,7 @@ private fun FullTreatmentSafetySection(
                 }
 
                 eval.interactions.forEach { inter ->
+                    val localizedInter = VademecumGuardiaLocalizer.localizeInteraction(inter, displayLocale)
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = AuSurface,
@@ -1568,20 +1602,28 @@ private fun FullTreatmentSafetySection(
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                text = "[${inter.severityTier.uppercase()}] ${inter.leftInnEs} + ${inter.rightInnEs} (${inter.scope})",
+                                text = localizedInter.header,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = if (inter.severityTier in setOf("contraindicated", "major_action_required")) AuDangerText else AuTextPrimary,
                             )
-                            Text(text = inter.clinicalConsequence, style = MaterialTheme.typography.bodySmall, color = AuTextPrimary)
-                            Text(text = "Conducta: ${inter.actionNow}", style = MaterialTheme.typography.labelSmall, color = AuTextSecondary)
+                            Text(text = localizedInter.consequence, style = MaterialTheme.typography.bodySmall, color = AuTextPrimary)
+                            Text(
+                                text = stringResource(
+                                    R.string.doctor_create_rx_safety_conduct_label,
+                                    localizedInter.actionNow,
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AuTextSecondary,
+                            )
                         }
                     }
                 }
 
                 eval.duplicationAlerts.forEach { dup ->
+                    val localizedDup = VademecumGuardiaLocalizer.localizeDuplication(dup, displayLocale)
                     Text(
-                        text = "• [${dup.sharedLabel}] ${dup.clinicalMessage}",
+                        text = "• ${localizedDup.label}: ${localizedDup.message}",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = AuDangerText,
@@ -1589,6 +1631,7 @@ private fun FullTreatmentSafetySection(
                 }
 
                 eval.patientContextAlerts.forEach { ctx ->
+                    val localizedCtx = VademecumGuardiaLocalizer.localizeContextAlert(ctx, displayLocale)
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = AuSurface,
@@ -1597,20 +1640,34 @@ private fun FullTreatmentSafetySection(
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                text = "[${ctx.severityTier.uppercase()}] ${ctx.targetInnEs} · ${ctx.conditionLabelEs}",
+                                text = localizedCtx.header,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = AuDangerText,
                             )
-                            Text(text = ctx.clinicalConsequence, style = MaterialTheme.typography.bodySmall, color = AuTextPrimary)
-                            Text(text = "Ajuste: ${ctx.doseAdjustmentRule} · Acción: ${ctx.actionNow}", style = MaterialTheme.typography.labelSmall, color = AuTextSecondary)
+                            Text(text = localizedCtx.consequence, style = MaterialTheme.typography.bodySmall, color = AuTextPrimary)
+                            Text(
+                                text = stringResource(
+                                    R.string.doctor_create_rx_safety_adjustment_action,
+                                    localizedCtx.doseAdjustmentRule,
+                                    localizedCtx.actionNow,
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AuTextSecondary,
+                            )
                         }
                     }
                 }
 
                 eval.guardiaRedFlagAdrs.take(3).forEach { adr ->
+                    val localizedAdr = VademecumGuardiaLocalizer.localizeAdr(adr, displayLocale)
                     Text(
-                        text = "⚠ Vigilar RAM (${adr.targetInnEs}): ${adr.reactionNameEs} — ${adr.actionNow}",
+                        text = stringResource(
+                            R.string.doctor_create_rx_safety_ram_watch,
+                            localizedAdr.drugName,
+                            localizedAdr.reactionName,
+                            localizedAdr.actionNow,
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = AuTextSecondary,
                     )
@@ -1618,7 +1675,7 @@ private fun FullTreatmentSafetySection(
 
                 if (eval.justifiedAlternatives.isNotEmpty() && onApplyAlternative != null) {
                     Text(
-                        text = "Alternativas terapéuticas justificadas:",
+                        text = stringResource(R.string.doctor_create_rx_safety_alternatives_title),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = PrimaryDark,
@@ -1628,9 +1685,20 @@ private fun FullTreatmentSafetySection(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         eval.justifiedAlternatives.take(4).forEach { alt ->
+                            val altName = VademecumGuardiaLocalizer.drugName(
+                                innEs = alt.alternativeInnEs,
+                                locale = displayLocale,
+                            )
                             AssistChip(
                                 onClick = { onApplyAlternative(alt.alternativeDrugId, alt.alternativeInnEs) },
-                                label = { Text("Usar ${alt.alternativeInnEs}") },
+                                label = {
+                                    Text(
+                                        stringResource(
+                                            R.string.doctor_create_rx_safety_use_alternative,
+                                            altName,
+                                        ),
+                                    )
+                                },
                             )
                         }
                     }
