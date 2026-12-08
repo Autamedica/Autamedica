@@ -40,6 +40,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -697,9 +698,13 @@ class DoctorDashboardViewModel @Inject constructor(
         }
     }
 
-    private fun appointmentUrgencyBucket(appointment: Appointment, now: OffsetDateTime): Int {
+    private fun appointmentUrgencyBucket(
+        appointment: Appointment,
+        now: OffsetDateTime,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): Int {
         val start = runCatching { OffsetDateTime.parse(appointment.startTime) }.getOrNull()
-        val isToday = start?.toLocalDate() == now.toLocalDate()
+        val isToday = start?.atZoneSameInstant(zone)?.toLocalDate() == now.atZoneSameInstant(zone).toLocalDate()
         if (!isToday) return 9
 
         val isScheduled = appointment.status == AppointmentStatus.SCHEDULED ||

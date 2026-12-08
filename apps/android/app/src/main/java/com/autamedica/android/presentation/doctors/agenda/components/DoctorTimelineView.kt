@@ -50,6 +50,9 @@ import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentType
+import com.autamedica.android.presentation.doctors.agenda.agendaLocalDate
+import com.autamedica.android.presentation.doctors.agenda.agendaLocalHour
+import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
 import com.autamedica.android.presentation.theme.AuSurface
@@ -60,8 +63,16 @@ import com.autamedica.android.presentation.theme.PortalDoctors
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+
+internal fun groupTimelineAppointmentsByHour(
+    appointments: List<Appointment>,
+    selectedDate: LocalDate,
+    zone: ZoneId = ZoneId.systemDefault(),
+): Map<Int, List<Appointment>> = appointments
+    .filter { appt -> agendaLocalDate(appt.startTime, zone) == selectedDate }
+    .groupBy { appt -> agendaLocalHour(appt.startTime, zone) }
 
 @Composable
 fun DoctorTimelineView(
@@ -90,16 +101,7 @@ fun DoctorTimelineView(
     val hours = remember { (8..20).toList() }
 
     val appointmentsByHour = remember(appointments, selectedDate) {
-        val filtered = appointments.filter { appt ->
-            runCatching {
-                OffsetDateTime.parse(appt.startTime).toLocalDate() == selectedDate
-            }.getOrDefault(false)
-        }
-        filtered.groupBy { appt ->
-            runCatching {
-                OffsetDateTime.parse(appt.startTime).hour
-            }.getOrDefault(-1)
-        }
+        groupTimelineAppointmentsByHour(appointments, selectedDate)
     }
 
     Surface(
@@ -252,13 +254,8 @@ private fun TimelineAppointmentCard(
     onClick: () -> Unit,
     onStartCall: () -> Unit,
 ) {
-    val startTime = runCatching {
-        OffsetDateTime.parse(appointment.startTime).format(DateTimeFormatter.ofPattern("HH:mm"))
-    }.getOrDefault("--:--")
-
-    val endTime = runCatching {
-        OffsetDateTime.parse(appointment.endTime).format(DateTimeFormatter.ofPattern("HH:mm"))
-    }.getOrDefault("--:--")
+    val startTime = formatAgendaTime(appointment.startTime, fallback = "--:--")
+    val endTime = formatAgendaTime(appointment.endTime, fallback = "--:--")
 
     val isInProgress = appointment.status == AppointmentStatus.IN_PROGRESS
     val isConfirmed = appointment.status == AppointmentStatus.CONFIRMED

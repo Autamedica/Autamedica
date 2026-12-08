@@ -37,15 +37,14 @@ import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.PatientClinicalContext
+import com.autamedica.android.presentation.doctors.agenda.formatAgendaFullDate
+import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalDoctors
-import java.time.LocalDate
-import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
@@ -61,10 +60,8 @@ fun TurnoActualHeroCard(
 ) {
     val locale = Locale.getDefault()
     val isTelemed = appointment.type == AppointmentType.TELEMEDICINE || appointment.meetingUrl != null
-    val startDt = runCatching { OffsetDateTime.parse(appointment.startTime) }.getOrNull()
-    val timeStr = startDt?.format(DateTimeFormatter.ofPattern("HH:mm", locale)) ?: ""
-    val dateStr = startDt?.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", locale))
-        ?.replaceFirstChar { it.uppercase() }
+    val timeStr = formatAgendaTime(appointment.startTime, locale = locale)
+    val dateStr = formatAgendaFullDate(appointment.startTime, locale = locale)
         ?: stringResource(R.string.doctor_agenda_filter_today)
 
     val rawNotes = appointment.notes?.replace(Regex("\\[INVITADO:[^\\]]+\\]"), "")?.trim()

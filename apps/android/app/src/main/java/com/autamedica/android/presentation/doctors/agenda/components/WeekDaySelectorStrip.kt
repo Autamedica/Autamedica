@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
+import com.autamedica.android.presentation.doctors.agenda.agendaLocalDate
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuSurface
@@ -50,7 +51,6 @@ import com.autamedica.android.presentation.theme.PortalDoctors
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.OffsetDateTime
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -70,9 +70,7 @@ fun WeekDaySelectorStrip(
 
     val appointmentsByDate = remember(appointments) {
         appointments.groupBy { appt ->
-            runCatching {
-                OffsetDateTime.parse(appt.startTime).toLocalDate()
-            }.getOrNull()
+            agendaLocalDate(appt.startTime)
         }
     }
 
