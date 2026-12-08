@@ -41,4 +41,35 @@ class AppointmentTransitionRulesTest {
         assertFalse(AppointmentTransitionRules.isReschedulable(AppointmentStatus.COMPLETED))
         assertFalse(AppointmentTransitionRules.isReschedulable(AppointmentStatus.CANCELLED))
     }
+
+    @Test
+    fun `canDoctorStartConsultation only allows scheduled and confirmed`() {
+        assertTrue(AppointmentTransitionRules.canDoctorStartConsultation(AppointmentStatus.SCHEDULED))
+        assertTrue(AppointmentTransitionRules.canDoctorStartConsultation(AppointmentStatus.CONFIRMED))
+        assertFalse(AppointmentTransitionRules.canDoctorStartConsultation(AppointmentStatus.PAYMENT_PENDING))
+        assertFalse(AppointmentTransitionRules.canDoctorStartConsultation(AppointmentStatus.IN_PROGRESS))
+        assertFalse(AppointmentTransitionRules.canDoctorStartConsultation(AppointmentStatus.COMPLETED))
+        assertFalse(AppointmentTransitionRules.canDoctorStartConsultation(AppointmentStatus.CANCELLED))
+        assertFalse(AppointmentTransitionRules.canDoctorStartConsultation(AppointmentStatus.NO_SHOW))
+    }
+
+    @Test
+    fun `doctorCompletionSteps walks through in progress before completed`() {
+        assertEquals(
+            listOf(AppointmentStatus.IN_PROGRESS, AppointmentStatus.COMPLETED),
+            AppointmentTransitionRules.doctorCompletionSteps(AppointmentStatus.SCHEDULED),
+        )
+        assertEquals(
+            listOf(AppointmentStatus.IN_PROGRESS, AppointmentStatus.COMPLETED),
+            AppointmentTransitionRules.doctorCompletionSteps(AppointmentStatus.CONFIRMED),
+        )
+        assertEquals(
+            listOf(AppointmentStatus.COMPLETED),
+            AppointmentTransitionRules.doctorCompletionSteps(AppointmentStatus.IN_PROGRESS),
+        )
+        assertTrue(AppointmentTransitionRules.doctorCompletionSteps(AppointmentStatus.COMPLETED).isEmpty())
+        assertTrue(AppointmentTransitionRules.doctorCompletionSteps(AppointmentStatus.CANCELLED).isEmpty())
+        assertTrue(AppointmentTransitionRules.doctorCompletionSteps(AppointmentStatus.NO_SHOW).isEmpty())
+        assertTrue(AppointmentTransitionRules.doctorCompletionSteps(AppointmentStatus.PAYMENT_PENDING).isEmpty())
+    }
 }

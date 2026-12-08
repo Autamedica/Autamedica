@@ -11,6 +11,7 @@ interface AppointmentRepository {
     suspend fun getAppointmentById(id: String): Result<Appointment>
     suspend fun updateAppointmentNotes(id: String, notes: String): Result<Unit>
     suspend fun updateAppointmentStatus(id: String, status: AppointmentStatus): Result<Unit> = Result.success(Unit)
+    suspend fun completeAppointmentForDoctor(id: String): Result<Unit> = Result.success(Unit)
     suspend fun clearCachedAppointmentsForCurrentUser(): Result<Unit>
     suspend fun getAvailableDoctors(specialty: String? = null): Result<List<DoctorBookingInfo>>
     suspend fun bookAppointment(
