@@ -30,14 +30,12 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentType
+import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalDoctors
-import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun AppointmentListItem(
@@ -49,8 +47,7 @@ fun AppointmentListItem(
     modifier: Modifier = Modifier,
 ) {
     val isTelemed = appointment.type == AppointmentType.TELEMEDICINE || appointment.meetingUrl != null
-    val startDt = runCatching { OffsetDateTime.parse(appointment.startTime) }.getOrNull()
-    val timeStr = startDt?.format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())) ?: ""
+    val timeStr = formatAgendaTime(appointment.startTime)
 
     val cleanNotes = appointment.notes?.let { notes ->
         val cleaned = notes

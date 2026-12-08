@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import javax.inject.Inject
 
 enum class AgendaFilter(@StringRes val labelResId: Int, val label: String) {
@@ -70,45 +71,61 @@ data class DoctorAgendaUiState(
     val error: String? = null,
 ) {
     val currentTurno: Appointment?
-        get() {
-            val today = LocalDate.now()
-            val todayAppointments = appointments.filter { appt ->
-                runCatching {
-                    OffsetDateTime.parse(appt.startTime).toLocalDate() == today
-                }.getOrDefault(false) &&
-                    appt.status != AppointmentStatus.CANCELLED &&
-                    appt.status != AppointmentStatus.COMPLETED &&
-                    appt.status != AppointmentStatus.NO_SHOW
-            }.sortedBy { it.startTime }
+        get() = currentTurnoFor(
+            today = LocalDate.now(ZoneId.systemDefault()),
+            nowDt = OffsetDateTime.now(),
+            zone = ZoneId.systemDefault(),
+        )
 
-            val inProgress = todayAppointments.find { it.status == AppointmentStatus.IN_PROGRESS }
-            if (inProgress != null) return inProgress
+    internal fun currentTurnoFor(
+        today: LocalDate,
+        nowDt: OffsetDateTime,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): Appointment? {
+        val todayAppointments = appointments.filter { appt ->
+            agendaLocalDate(appt.startTime, zone) == today &&
+                appt.status != AppointmentStatus.CANCELLED &&
+                appt.status != AppointmentStatus.COMPLETED &&
+                appt.status != AppointmentStatus.NO_SHOW
+        }.sortedBy { parseAgendaLocalDateTime(it.startTime, zone)?.toInstant()?.toEpochMilli() ?: Long.MAX_VALUE }
 
-            val nowDt = OffsetDateTime.now()
-            val upcoming = todayAppointments.find {
-                runCatching {
-                    OffsetDateTime.parse(it.startTime).isAfter(nowDt.minusMinutes(30))
-                }.getOrDefault(false)
-            }
-            return upcoming ?: todayAppointments.firstOrNull()
+        val inProgress = todayAppointments.find { it.status == AppointmentStatus.IN_PROGRESS }
+        if (inProgress != null) return inProgress
+
+        val upcoming = todayAppointments.find {
+            runCatching {
+                OffsetDateTime.parse(it.startTime).isAfter(nowDt.minusMinutes(30))
+            }.getOrDefault(false)
         }
+        return upcoming ?: todayAppointments.firstOrNull()
+    }
 
     val filteredAppointments: List<Appointment>
-        get() {
-            val nowDt = OffsetDateTime.now()
-            val list = appointments.filter { appt ->
-                runCatching {
-                    OffsetDateTime.parse(appt.startTime).toLocalDate() == selectedDate
-                }.getOrDefault(false)
-            }
+        get() = filteredAppointmentsFor(
+            nowDt = OffsetDateTime.now(),
+            zone = ZoneId.systemDefault(),
+        )
 
-            return list.sortedWith { a, b ->
-                val aSort = getAppointmentSortBucket(a, nowDt)
-                val bSort = getAppointmentSortBucket(b, nowDt)
-                if (aSort != bSort) aSort - bSort
+    internal fun filteredAppointmentsFor(
+        nowDt: OffsetDateTime,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): List<Appointment> {
+        val list = appointments.filter { appt ->
+            agendaLocalDate(appt.startTime, zone) == selectedDate
+        }
+
+        return list.sortedWith { a, b ->
+            val aSort = getAppointmentSortBucket(a, nowDt)
+            val bSort = getAppointmentSortBucket(b, nowDt)
+            if (aSort != bSort) aSort - bSort
+            else {
+                val aInstant = parseAgendaLocalDateTime(a.startTime, zone)?.toInstant()
+                val bInstant = parseAgendaLocalDateTime(b.startTime, zone)?.toInstant()
+                if (aInstant != null && bInstant != null) aInstant.compareTo(bInstant)
                 else a.startTime.compareTo(b.startTime)
             }
         }
+    }
 
     private fun getAppointmentSortBucket(appt: Appointment, nowDt: OffsetDateTime): Int {
         val startDt = runCatching { OffsetDateTime.parse(appt.startTime) }.getOrNull()

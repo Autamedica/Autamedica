@@ -41,13 +41,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
+import com.autamedica.android.presentation.doctors.agenda.agendaLocalDate
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import java.time.LocalDate
-import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -73,9 +73,7 @@ fun ThirtyDayWaffleCalendar(
         (0 until 30).map { offset ->
             val currentDate = today.plusDays(offset.toLong())
             val count = appointments.count { appt ->
-                runCatching {
-                    OffsetDateTime.parse(appt.startTime).toLocalDate() == currentDate
-                }.getOrDefault(false)
+                agendaLocalDate(appt.startTime) == currentDate
             }
             val formatter = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale.getDefault())
             WaffleDay(
