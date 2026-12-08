@@ -28,10 +28,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -108,95 +108,52 @@ class DoctorRepositoryImpl @Inject constructor(
     override suspend fun getDoctorStats(doctorId: String): Result<DoctorStats> = runCatching {
         // The clinic's local calendar day, not midnight UTC.
         val localZone = ZoneId.systemDefault()
-        val todayStart = LocalDate.now(localZone).atStartOfDay(localZone).toOffsetDateTime()
+        val today = LocalDate.now(localZone)
+        val todayStartIso = today.atStartOfDay(localZone).toOffsetDateTime()
             .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-        val todayEnd = LocalDate.now(localZone).plusDays(1).atStartOfDay(localZone).toOffsetDateTime()
+        val weekStartIso = today.minusDays(6).atStartOfDay(localZone).toOffsetDateTime()
             .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-        val weekStart = LocalDate.now(localZone).minusDays(6).atStartOfDay(localZone).toOffsetDateTime()
-            .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+        val now = Instant.now()
 
-        // Today's appointments (all statuses except cancelled)
-        val todayAppointments = supabaseClient.postgrest
+        // Use a single lower-bound filter per column so supabase-kt never drops an upper-bound
+        // filter on the same column; exact [todayStart, todayEnd) and [weekStart, todayEnd)
+        // windows are enforced locally in computeDoctorStats().
+        val appointmentsFromWeekStart = supabaseClient.postgrest
             .from("appointments")
-            .select(Columns.list("id", "status")) {
+            .select(Columns.list("id", "status", "start_time")) {
                 filter {
                     eq("doctor_id", doctorId)
-                    gte("start_time", todayStart)
-                    lt("start_time", todayEnd)
-                    neq("status", "cancelled")
+                    gte("start_time", weekStartIso)
                 }
             }
-            .decodeList<AppointmentStatusDto>()
+            .decodeList<DoctorStatsAppointmentDto>()
+            .map { DoctorStatsAppointmentSample(id = it.id, status = it.status, startTime = it.startTime) }
 
-        val completedPharmacyDispatchesToday = supabaseClient.postgrest
+        val completedDispatchesFromToday = supabaseClient.postgrest
             .from("pharmacy_dispatch_requests")
-            .select(Columns.list("id")) {
+            .select(Columns.list("id", "call_ended_at")) {
                 filter {
                     eq("assigned_doctor_id", doctorId)
                     eq("status", "completed")
-                    gte("call_ended_at", todayStart)
-                    lt("call_ended_at", todayEnd)
+                    gte("call_ended_at", todayStartIso)
                 }
             }
-            .decodeList<IdDto>()
-            .size
-
-        val completedToday = todayAppointments.count { it.status == "completed" } +
-            completedPharmacyDispatchesToday
-        val cancelledToday = supabaseClient.postgrest
-            .from("appointments")
-            .select(Columns.list("id")) {
-                filter {
-                    eq("doctor_id", doctorId)
-                    gte("start_time", todayStart)
-                    lt("start_time", todayEnd)
-                    eq("status", "cancelled")
-                }
-            }
-            .decodeList<IdDto>()
-            .size
-
-        // Pending (scheduled or confirmed, future)
-        val now = OffsetDateTime.now(ZoneOffset.UTC)
-            .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-        val pendingAppointments = supabaseClient.postgrest
-            .from("appointments")
-            .select(Columns.list("id")) {
-                filter {
-                    eq("doctor_id", doctorId)
-                    gte("start_time", now)
-                    isIn("status", listOf("scheduled", "confirmed"))
-                }
-            }
-            .decodeList<IdDto>()
-            .size
-
-        // Weekly appointments
-        val weeklyAppointments = supabaseClient.postgrest
-            .from("appointments")
-            .select(Columns.list("id")) {
-                filter {
-                    eq("doctor_id", doctorId)
-                    gte("start_time", weekStart)
-                    lt("start_time", todayEnd)
-                    neq("status", "cancelled")
-                }
-            }
-            .decodeList<IdDto>()
-            .size
+            .decodeList<DoctorStatsDispatchDto>()
+            .map { DoctorStatsDispatchSample(id = it.id, callEndedAt = it.callEndedAt) }
 
         // Total unique patients across doctor_patient, active patient_care_team, and appointments
         val totalPatients = resolveDoctorPatientIds(doctorId).size
 
-        DoctorStats(
-            todayAppointments = todayAppointments.size,
-            pendingAppointments = pendingAppointments,
-            completedToday = completedToday,
+        computeDoctorStats(
+            appointments = appointmentsFromWeekStart,
+            completedDispatches = completedDispatchesFromToday,
             totalPatients = totalPatients,
-            weeklyAppointments = weeklyAppointments,
-            cancelledToday = cancelledToday,
+            today = today,
+            now = now,
+            zone = localZone,
         )
     }.onFailure {
+        if (it is CancellationException) throw it
         SecureLog.error("[DoctorRepo] Failed fetching doctor stats", it)
     }
 
@@ -801,13 +758,17 @@ private data class DoctorCfmLicenseDto(
 )
 
 @Serializable
-private data class AppointmentStatusDto(
+private data class DoctorStatsAppointmentDto(
     val id: String,
     val status: String,
+    @SerialName("start_time") val startTime: String? = null,
 )
 
 @Serializable
-private data class IdDto(val id: String)
+private data class DoctorStatsDispatchDto(
+    val id: String,
+    @SerialName("call_ended_at") val callEndedAt: String? = null,
+)
 
 @Serializable
 private data class NullablePatientIdDto(
