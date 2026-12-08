@@ -9,6 +9,8 @@ import android.os.Build
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.autamedica.android.domain.model.AppointmentStatus
+import com.autamedica.android.domain.model.AppointmentTransitionRules
 import com.autamedica.android.domain.model.VideoCallStateHolder
 import com.autamedica.android.domain.model.CallClinicalGuidance
 import com.autamedica.android.domain.model.CallClinicalGuidanceBuilder
@@ -407,6 +409,15 @@ class VideoCallViewModel @Inject constructor(
                     if (!appt.notes.isNullOrBlank()) {
                         preReason = appt.notes
                         preSaved = true
+                    }
+                    if (isDoc && AppointmentTransitionRules.canDoctorStartConsultation(appt.status)) {
+                        appointmentRepository.updateAppointmentStatus(appt.id, AppointmentStatus.IN_PROGRESS)
+                            .onFailure { transitionErr ->
+                                SecureLog.warn(
+                                    "[VideoCallVM] Deferred transition to in_progress for appointment=${appt.id}",
+                                    transitionErr,
+                                )
+                            }
                     }
                 }
             }
@@ -865,11 +876,9 @@ class VideoCallViewModel @Inject constructor(
                     runCatching { java.util.UUID.fromString(it) }.isSuccess
                 }
                 if (finalAppointmentIdToComplete != null) {
-                    supabaseClient.postgrest
-                        .from("appointments")
-                        .update(mapOf("status" to "completed")) {
-                            filter { eq("id", finalAppointmentIdToComplete) }
-                        }
+                    appointmentRepository
+                        .completeAppointmentForDoctor(finalAppointmentIdToComplete)
+                        .getOrThrow()
                 }
 
                 val callId = _uiState.value.activeCallId ?: targetAppointmentId

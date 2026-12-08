@@ -27,6 +27,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.firstOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -196,7 +197,30 @@ class AppointmentRepositoryImpl @Inject constructor(
             }
         Unit
     }.onFailure {
+        if (it is CancellationException) throw it
         SecureLog.error("[Appointments] Failed updating appointment status", it)
+    }
+
+    override suspend fun completeAppointmentForDoctor(id: String): Result<Unit> {
+        return completeDoctorAppointment(
+            fetchCurrentStatus = { fetchAppointmentStatusOrNull(id) },
+            applyStatus = { targetStatus -> updateAppointmentStatus(id, targetStatus) },
+        ).onFailure { error ->
+            if (error is CancellationException) throw error
+            SecureLog.error("[Appointments] Failed completing appointment for doctor", error)
+        }
+    }
+
+    private suspend fun fetchAppointmentStatusOrNull(id: String): AppointmentStatus? {
+        val row = supabaseClient.postgrest
+            .from("appointments")
+            .select(Columns.list("status")) {
+                filter { eq("id", id) }
+                limit(1)
+            }
+            .decodeSingleOrNull<AppointmentStatusOnlyDto>()
+            ?: return null
+        return parseKnownAppointmentStatus(row.status)
     }
 
     override suspend fun cancelAppointment(id: String): Result<Unit> = runCatching {
@@ -960,6 +984,11 @@ private data class AppointmentDto(
         else -> AppointmentStatus.SCHEDULED
     }
 }
+
+@Serializable
+private data class AppointmentStatusOnlyDto(
+    val status: String? = null,
+)
 
 @Serializable
 private data class AppointmentPaymentResponseDto(
