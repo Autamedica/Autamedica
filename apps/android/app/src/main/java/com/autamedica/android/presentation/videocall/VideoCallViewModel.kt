@@ -1941,11 +1941,14 @@ class VideoCallViewModel @Inject constructor(
                 }.getOrNull()
 
                 if (treatmentEval != null && treatmentEval.second.overallDecision.isBlockingOrRequiresOverride) {
-                    val firstSummary = treatmentEval.second.interactions.firstOrNull()?.clinicalConsequence
-                        ?: treatmentEval.second.patientContextAlerts.firstOrNull()?.clinicalConsequence
-                        ?: treatmentEval.second.duplicationAlerts.firstOrNull()?.clinicalMessage
-                        ?: "Interacción o contraindicación mayor en el tratamiento completo del paciente"
-                    throw IllegalStateException("Alerta Vademécum Guardia: $firstSummary")
+                    val blockingLocale = if (country.equals("BR", ignoreCase = true)) {
+                        java.util.Locale.forLanguageTag("pt-BR")
+                    } else {
+                        java.util.Locale.getDefault()
+                    }
+                    val blockingMessage = com.autamedica.android.domain.model.VademecumGuardiaLocalizer
+                        .localizeBlockingSummary(treatmentEval.second, blockingLocale)
+                    throw IllegalStateException(blockingMessage)
                 }
 
                 val request = CreatePrescriptionRequest(

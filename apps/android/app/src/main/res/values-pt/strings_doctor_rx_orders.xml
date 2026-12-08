@@ -294,6 +294,16 @@
     <string name="doctor_create_rx_safety_hepatic_label">Insuf. Hepática</string>
     <string name="doctor_create_rx_safety_override_label">Justificativa clínica obrigatória *</string>
     <string name="doctor_create_rx_safety_override_placeholder">Documente a decisão clínica ou selecione uma alternativa justificada...</string>
+    <string name="doctor_create_rx_safety_offline_error">Avaliação do Vademécum indisponível no momento: %1$s</string>
+    <string name="doctor_create_rx_safety_eval_failed">Não foi possível consultar o motor clínico do Vademécum.</string>
+    <string name="doctor_create_rx_safety_pending_approval">Conteúdo clínico ainda em revisão/aprovação (%1$d pendentes); não é marcado como seguro até ser publicado.</string>
+    <string name="doctor_create_rx_safety_incomplete_coverage">Cobertura incompleta para: %1$s. Valide manualmente antes de emitir.</string>
+    <string name="doctor_create_rx_safety_verified_clear">Tratamento completo verificado (%1$d medicamentos avaliados): sem interações nem alertas críticos detetados.</string>
+    <string name="doctor_create_rx_safety_conduct_label">Conduta: %1$s</string>
+    <string name="doctor_create_rx_safety_adjustment_action">Ajuste: %1$s · Conduta: %2$s</string>
+    <string name="doctor_create_rx_safety_ram_watch">⚠ Atenção a RAM (%1$s): %2$s — %3$s</string>
+    <string name="doctor_create_rx_safety_alternatives_title">Alternativas terapêuticas justificadas:</string>
+    <string name="doctor_create_rx_safety_use_alternative">Usar %1$s</string>
     <string name="doctor_create_rx_no_med_selected">Nenhum medicamento selecionado</string>
     <string name="doctor_create_rx_vademecum_validated">Validado no Vademécum clínico</string>
     <string name="doctor_create_rx_vademecum_hint">Pesquise e valide o medicamento no painel Vademécum clínico acima.</string>
