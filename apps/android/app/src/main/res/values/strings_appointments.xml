@@ -172,6 +172,10 @@
     <string name="videocall_soap_saving">Guardando...</string>
     <string name="videocall_soap_saved">Guardado</string>
     <string name="videocall_soap_save_button">Finalizar y Guardar Evolución</string>
+    <string name="videocall_soap_error_clinical_link_missing">No se pudo identificar el vínculo clínico entre médico y paciente para registrar la evolución.</string>
+    <string name="videocall_soap_error_authorization">No se pudo autorizar el guardado de la evolución SOAP. Verificá tu habilitación clínica (CFM/SISA) y el vínculo con el paciente.</string>
+    <string name="videocall_soap_error_retry">Intente nuevamente</string>
+    <string name="videocall_soap_error_save_failed">Error al guardar evolución: %1$s</string>
     <string name="videocall_preconsultation_ready_reason">Ficha lista: %s</string>
     <string name="videocall_preconsultation_ready">Ficha previa lista</string>
     <string name="videocall_reason_pain">Dolor</string>

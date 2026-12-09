@@ -172,6 +172,10 @@
     <string name="videocall_soap_saving">Salvando...</string>
     <string name="videocall_soap_saved">Salvo</string>
     <string name="videocall_soap_save_button">Finalizar e Salvar Evolução</string>
+    <string name="videocall_soap_error_clinical_link_missing">Não foi possível identificar o vínculo clínico entre médico e paciente para registrar a evolução.</string>
+    <string name="videocall_soap_error_authorization">Não foi possível autorizar o salvamento da evolução SOAP. Verifique sua habilitação clínica (CRM/CFM) e o vínculo com o paciente.</string>
+    <string name="videocall_soap_error_retry">Tente novamente</string>
+    <string name="videocall_soap_error_save_failed">Erro ao salvar evolução: %1$s</string>
     <string name="videocall_preconsultation_ready_reason">Ficha pronta: %s</string>
     <string name="videocall_preconsultation_ready">Ficha prévia pronta</string>
     <string name="videocall_reason_pain">Dor</string>

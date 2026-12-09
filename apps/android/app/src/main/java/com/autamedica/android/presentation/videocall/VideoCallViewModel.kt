@@ -902,11 +902,14 @@ class VideoCallViewModel @Inject constructor(
                 val rawMsg = error.message.orEmpty().lowercase(java.util.Locale.ROOT)
                 val friendlyError = when {
                     "soap_clinical_link_missing" in rawMsg ->
-                        "No se pudo identificar el vínculo clínico entre médico y paciente para registrar la evolución."
+                        context.getString(R.string.videocall_soap_error_clinical_link_missing)
                     "row-level security" in rawMsg || "42501" in rawMsg || "permission denied" in rawMsg ->
-                        "No se pudo autorizar el guardado de la evolución SOAP. Verificá tu habilitación clínica (CFM/SISA) y el vínculo con el paciente."
+                        context.getString(R.string.videocall_soap_error_authorization)
                     else ->
-                        "Error al guardar evolución: ${UiErrorMapper.map(error, "Intente nuevamente")}"
+                        context.getString(
+                            R.string.videocall_soap_error_save_failed,
+                            UiErrorMapper.map(error, context.getString(R.string.videocall_soap_error_retry)),
+                        )
                 }
                 _uiState.update {
                     it.copy(

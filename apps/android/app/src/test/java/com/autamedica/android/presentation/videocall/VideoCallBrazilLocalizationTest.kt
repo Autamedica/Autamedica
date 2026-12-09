@@ -48,6 +48,20 @@ class VideoCallBrazilLocalizationTest {
     }
 
     @Test
+    fun soapErrorStringsResolveToBrazilianPortugueseWithoutSpanishLeaks() {
+        val retry = context.getString(R.string.videocall_soap_error_retry)
+        val saveFailed = context.getString(R.string.videocall_soap_error_save_failed, retry)
+        val missingLink = context.getString(R.string.videocall_soap_error_clinical_link_missing)
+        val authError = context.getString(R.string.videocall_soap_error_authorization)
+
+        assertEquals("Tente novamente", retry)
+        assertEquals("Erro ao salvar evolução: Tente novamente", saveFailed)
+        assertTrue(missingLink.contains("Não foi possível identificar o vínculo clínico"))
+        assertTrue(authError.contains("Não foi possível autorizar o salvamento da evolução SOAP"))
+        assertTrue(authError.contains("CRM/CFM"))
+    }
+
+    @Test
     fun dismissDispatchAlertCancelsActiveHeadsUpNotificationImmediately() {
         IncomingCallNotificationManager.showDispatchIncoming(
             context,
