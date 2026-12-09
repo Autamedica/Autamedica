@@ -496,6 +496,66 @@ class DoctorPrescriptionsViewModelTest {
         assertThat(viewModel.uiState.value.items.first().vademecumDrugId).isEqualTo("DRG-ENALAPRIL")
         assertThat(viewModel.uiState.value.evaluationGeneration).isGreaterThan(genBefore)
     }
+
+    @Test
+    fun applyDrugReplacementSwapsOnlyTheDrugKeepsDoseAndCanBeUndone() = runTest {
+        fakeRepository.searchResults = listOf(
+            VademecumIngredientSuggestion(id = "DRG-IBUPROFENO", innEs = "Ibuprofeno"),
+        )
+        val pat = samplePatients.first()
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+        viewModel.onMedicationNameChanged(0, "Ibu")
+        val suggestion = viewModel.uiState.value.ingredientSuggestionsByIndex[0]!!.first()
+        viewModel.onSelectVademecumIngredient(0, suggestion)
+        viewModel.onDosageChanged(0, "400 mg")
+        viewModel.onFrequencyChanged(0, "Cada 8 horas")
+        val replacement = SafetyAlertSuggestion(
+            problematicDrugId = suggestion.id,
+            problematicName = suggestion.innEs,
+            problematicInnEs = suggestion.innEs,
+            alternativeDrugId = "DRG-PARACETAMOL",
+            alternativeInnEs = "Paracetamol",
+            alternativeName = "Paracetamol",
+        )
+        val itemsBefore = viewModel.uiState.value.items
+
+        assertThat(viewModel.uiState.value.canReplaceDrug(replacement)).isTrue()
+        assertThat(viewModel.onApplyDrugReplacement(replacement)).isTrue()
+
+        val applied = viewModel.uiState.value
+        assertThat(applied.items).hasSize(itemsBefore.size)
+        assertThat(applied.items.first().vademecumDrugId).isEqualTo("DRG-PARACETAMOL")
+        assertThat(applied.items.first().genericName).isEqualTo("Paracetamol")
+        assertThat(applied.items.first().dosage).isEqualTo("400 mg")
+        assertThat(applied.items.first().frequency).isEqualTo("Cada 8 horas")
+        assertThat(applied.lastDrugReplacement).isNotNull()
+
+        viewModel.onUndoDrugReplacement()
+
+        assertThat(viewModel.uiState.value.items).isEqualTo(itemsBefore)
+        assertThat(viewModel.uiState.value.lastDrugReplacement).isNull()
+    }
+
+    @Test
+    fun applyDrugReplacementDoesNothingWhenProblematicDrugIsNotEditable() = runTest {
+        val pat = samplePatients.first()
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+        val replacement = SafetyAlertSuggestion(
+            problematicDrugId = "DRG-NOT-IN-REGIMEN",
+            problematicName = "Nadaquimico",
+            problematicInnEs = "Nadaquimico",
+            alternativeDrugId = "DRG-PARACETAMOL",
+            alternativeInnEs = "Paracetamol",
+            alternativeName = "Paracetamol",
+        )
+        val before = viewModel.uiState.value.items
+
+        assertThat(viewModel.uiState.value.canReplaceDrug(replacement)).isFalse()
+        assertThat(viewModel.onApplyDrugReplacement(replacement)).isFalse()
+        assertThat(viewModel.uiState.value.items).isEqualTo(before)
+    }
 }
 
 private class FakeDoctorPrescriptionRepository(

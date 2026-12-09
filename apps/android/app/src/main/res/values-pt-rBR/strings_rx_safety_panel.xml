@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Safety alerts panel on the prescription issuing screen -->
+    <string name="rx_alerts_title">Alertas de segurança</string>
+    <string name="rx_alerts_chip_all">Todos</string>
+    <string name="rx_alerts_show_detail">Ver detalhe</string>
+    <string name="rx_alerts_hide_detail">Ocultar detalhe</string>
+    <string name="rx_alerts_action_prefix">Conduta: %1$s</string>
+    <string name="rx_alerts_detail_adjustment">Ajuste: %1$s</string>
+    <string name="rx_alerts_source">Fonte: %1$s</string>
+    <string name="rx_alerts_apply_button">Aplicar: trocar %1$s por %2$s</string>
+    <string name="rx_alerts_confirm_title">Trocar medicamento?</string>
+    <string name="rx_alerts_confirm_body">Trocar %1$s por %2$s na receita? Dose, frequência e duração não serão alteradas: revise antes de emitir.</string>
+    <string name="rx_alerts_confirm_yes">Confirmar troca</string>
+    <string name="rx_alerts_confirm_no">Cancelar</string>
+    <string name="rx_alerts_applied">Trocado: %1$s por %2$s</string>
+    <string name="rx_alerts_undo">Desfazer</string>
+    <string name="rx_alerts_status_evaluating">Avaliando a segurança do tratamento…</string>
+    <string name="rx_alerts_status_clear">Sem alertas graves — pronto para emitir</string>
+    <string name="rx_alerts_status_review">Há alertas para revisar antes de emitir</string>
+    <string name="rx_alerts_status_blocked">%1$s — justifique para emitir</string>
+    <string name="rx_alerts_status_justified">%1$s — justificativa informada</string>
+    <string name="rx_alerts_cta_blocked">Justifique para emitir</string>
+    <string name="rx_alerts_required_by">Exigida por: %1$s</string>
+    <string name="rx_alerts_duplication_tag">Duplicidade</string>
+    <string name="rx_alerts_tag_contraindicated">Contraindicado</string>
+    <string name="rx_alerts_tag_major">Grave</string>
+    <string name="rx_alerts_tag_moderate">Atenção</string>
+    <string name="rx_alerts_tag_duplication">Duplicidade</string>
+    <string name="rx_alerts_tag_adr">RAM</string>
+    <string name="rx_alerts_context_toggle">Comedicação e contexto clínico</string>
+    <string name="rx_alerts_dismiss_notice">Fechar aviso</string>
+    <string name="rx_summary_title">Receita a assinar</string>
+    <string name="rx_summary_diagnosis">Diagnóstico: %1$s</string>
+    <string name="rx_summary_expand">Mostrar resumo da receita</string>
+    <string name="rx_summary_collapse">Ocultar resumo da receita</string>
+    <string name="rx_summary_empty">Nenhum medicamento preenchido</string>
+    <string name="rx_summary_br_memed_note">Prescrição e assinatura digital no emissor Memed</string>
+    <plurals name="rx_alerts_chip_major">
+        <item quantity="one">%1$d grave</item>
+        <item quantity="other">%1$d graves</item>
+    </plurals>
+    <plurals name="rx_alerts_chip_contraindicated">
+        <item quantity="one">%1$d contraindicado</item>
+        <item quantity="other">%1$d contraindicados</item>
+    </plurals>
+    <plurals name="rx_alerts_chip_moderate">
+        <item quantity="one">%1$d atenção</item>
+        <item quantity="other">%1$d de atenção</item>
+    </plurals>
+    <plurals name="rx_alerts_chip_duplication">
+        <item quantity="one">%1$d duplicidade</item>
+        <item quantity="other">%1$d duplicidades</item>
+    </plurals>
+    <plurals name="rx_alerts_chip_adr">
+        <item quantity="one">%1$d RAM</item>
+        <item quantity="other">%1$d RAM</item>
+    </plurals>
+    <plurals name="rx_alerts_part_major">
+        <item quantity="one">%1$d interação grave</item>
+        <item quantity="other">%1$d interações graves</item>
+    </plurals>
+    <plurals name="rx_alerts_part_contraindicated">
+        <item quantity="one">%1$d contraindicação</item>
+        <item quantity="other">%1$d contraindicações</item>
+    </plurals>
+    <plurals name="rx_summary_count">
+        <item quantity="one">%1$d medicamento</item>
+        <item quantity="other">%1$d medicamentos</item>
+    </plurals>
+</resources>
