@@ -286,7 +286,6 @@
 
     <!-- Clinical Vademecum Guardia Full-Treatment Safety -->
     <string name="doctor_rx_val_safety_override_required">O tratamento completo apresenta alertas graves ou contraindicações. Revise as interações ou informe uma justificativa clínica antes de emitir.</string>
-    <string name="doctor_create_rx_safety_panel_title">Segurança do tratamento completo</string>
     <string name="doctor_create_rx_safety_comed_label">Medicações ativas e concomitantes</string>
     <string name="doctor_create_rx_safety_comed_placeholder">Adicionar medicamento em uso (ex. Enalapril, Furosemida)...</string>
     <string name="doctor_create_rx_safety_add_comed">Adicionar</string>
@@ -301,11 +300,6 @@
     <string name="doctor_create_rx_safety_pending_approval">Conteúdo clínico ainda em revisão/aprovação (%1$d pendentes); não é marcado como seguro até ser publicado.</string>
     <string name="doctor_create_rx_safety_incomplete_coverage">Cobertura incompleta para: %1$s. Valide manualmente antes de emitir.</string>
     <string name="doctor_create_rx_safety_verified_clear">Tratamento completo verificado (%1$d medicamentos avaliados): sem interações nem alertas críticos detectados.</string>
-    <string name="doctor_create_rx_safety_conduct_label">Conduta: %1$s</string>
-    <string name="doctor_create_rx_safety_adjustment_action">Ajuste: %1$s · Conduta: %2$s</string>
-    <string name="doctor_create_rx_safety_ram_watch">⚠ Atenção a RAM (%1$s): %2$s — %3$s</string>
-    <string name="doctor_create_rx_safety_alternatives_title">Alternativas terapêuticas justificadas:</string>
-    <string name="doctor_create_rx_safety_use_alternative">Usar %1$s</string>
     <string name="doctor_create_rx_no_med_selected">Nenhum medicamento selecionado</string>
     <string name="doctor_create_rx_vademecum_validated">Validado no Vademécum clínico</string>
     <string name="doctor_create_rx_vademecum_hint">Busque e valide o medicamento no painel Vademécum clínico acima.</string>

@@ -23,6 +23,7 @@ import com.autamedica.android.domain.model.VademecumCatalogItem
 import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.model.canAddClinicalMedication
 import com.autamedica.android.domain.repository.PrescriptionRepository
+import com.autamedica.android.logging.SecureLog
 import com.autamedica.android.presentation.common.UiErrorMapper
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
 import com.autamedica.android.presentation.doctors.common.PatientSelectorController
@@ -45,6 +46,19 @@ data class PrescriptionItemFormState(
     val duration: String = "",
     val instructions: String = "",
     val vademecumDrugId: String? = null,
+)
+
+/**
+ * Record of a one-tap drug replacement applied from the safety panel. Keeps the previous lists so the
+ * physician can undo it; dose, frequency and duration are never touched by the replacement.
+ */
+data class AppliedDrugReplacement(
+    val fromDrugId: String,
+    val fromName: String,
+    val toDrugId: String,
+    val toName: String,
+    val previousItems: List<PrescriptionItemFormState>,
+    val previousManualComedications: List<RegimenDrugInput>,
 )
 
 data class DoctorPrescriptionsUiState(
@@ -107,6 +121,8 @@ data class DoctorPrescriptionsUiState(
     val regimenEvaluationError: String? = null,
     val safetyOverrideReason: String = "",
     val evaluationGeneration: Long = 0L,
+    val lastDrugReplacement: AppliedDrugReplacement? = null,
+    val drugReplacementLog: List<String> = emptyList(),
 ) {
     val allComedications: List<RegimenDrugInput>
         get() = baselineComedications + manualComedications
@@ -325,6 +341,8 @@ class DoctorPrescriptionsViewModel private constructor(
                     isEvaluatingRegimen = false,
                     regimenEvaluationError = null,
                     safetyOverrideReason = "",
+                    lastDrugReplacement = null,
+                    drugReplacementLog = emptyList(),
                     evaluationGeneration = it.evaluationGeneration + 1,
                 )
             }
@@ -740,6 +758,86 @@ class DoctorPrescriptionsViewModel private constructor(
         triggerFullTreatmentEvaluation()
     }
 
+    /**
+     * One-tap replacement of the drug suggested by the engine. Only swaps the drug identity in the
+     * prescription item and/or manual co-medication that matches the problematic drug: dose,
+     * frequency, duration and instructions are left as typed, and no drug is ever added.
+     * Baseline medications from other prescribers are not editable here. Returns false when nothing matched.
+     */
+    fun onApplyDrugReplacement(suggestion: SafetyAlertSuggestion): Boolean {
+        val current = _uiState.value
+        if (suggestion.alternativeDrugId.isBlank() || suggestion.alternativeInnEs.isBlank()) return false
+        var replaced = false
+        val newItems = current.items.map { item ->
+            if (item.matchesDrug(suggestion)) {
+                replaced = true
+                item.copy(
+                    medicationName = suggestion.alternativeInnEs,
+                    genericName = suggestion.alternativeInnEs,
+                    vademecumDrugId = suggestion.alternativeDrugId,
+                )
+            } else item
+        }
+        val newManual = current.manualComedications.map { med ->
+            if (med.matchesDrug(suggestion)) {
+                replaced = true
+                med.copy(drugId = suggestion.alternativeDrugId, rawName = suggestion.alternativeInnEs)
+            } else med
+        }
+        if (!replaced) return false
+        val note = "${suggestion.problematicInnEs} -> ${suggestion.alternativeInnEs}"
+        _uiState.update {
+            it.copy(
+                items = newItems,
+                manualComedications = newManual,
+                regimenEvaluation = null,
+                evaluationGeneration = it.evaluationGeneration + 1,
+                lastDrugReplacement = AppliedDrugReplacement(
+                    fromDrugId = suggestion.problematicDrugId,
+                    fromName = suggestion.problematicName,
+                    toDrugId = suggestion.alternativeDrugId,
+                    toName = suggestion.alternativeName,
+                    previousItems = current.items,
+                    previousManualComedications = current.manualComedications,
+                ),
+                drugReplacementLog = it.drugReplacementLog + note,
+                createError = null,
+                createErrorResId = null,
+                createErrorArgs = emptyList(),
+                createErrorAction = ClinicalErrorAction.NONE,
+            )
+        }
+        SecureLog.info("[Vademecum] Drug replacement applied from safety panel: $note")
+        triggerFullTreatmentEvaluation()
+        return true
+    }
+
+    fun onUndoDrugReplacement() {
+        val last = _uiState.value.lastDrugReplacement ?: return
+        _uiState.update {
+            it.copy(
+                items = last.previousItems,
+                manualComedications = last.previousManualComedications,
+                regimenEvaluation = null,
+                evaluationGeneration = it.evaluationGeneration + 1,
+                lastDrugReplacement = null,
+                drugReplacementLog = it.drugReplacementLog + "undo: ${last.toName} -> ${last.fromName}",
+            )
+        }
+        SecureLog.info("[Vademecum] Drug replacement undone from safety panel")
+        triggerFullTreatmentEvaluation()
+    }
+
+    fun onDismissDrugReplacementNotice() {
+        _uiState.update { it.copy(lastDrugReplacement = null) }
+    }
+
+    private fun auditOverrideReason(state: DoctorPrescriptionsUiState): String {
+        val reason = state.safetyOverrideReason
+        if (reason.isBlank() || state.drugReplacementLog.isEmpty()) return reason
+        return reason.trim() + " [replacements: " + state.drugReplacementLog.joinToString("; ") + "]"
+    }
+
     fun onNotesChanged(notes: String) {
         _uiState.update { it.copy(notes = notes) }
     }
@@ -911,7 +1009,7 @@ class DoctorPrescriptionsViewModel private constructor(
                                 patientId = effectivePatientId,
                                 request = latestRequest,
                                 evaluation = latestEval,
-                                overrideReason = _uiState.value.safetyOverrideReason,
+                                overrideReason = auditOverrideReason(_uiState.value),
                                 prescriptionId = created.id,
                             )
                         }
@@ -992,7 +1090,7 @@ class DoctorPrescriptionsViewModel private constructor(
                         patientId = patientId,
                         request = preMemedReq,
                         evaluation = preMemedEval,
-                        overrideReason = _uiState.value.safetyOverrideReason,
+                        overrideReason = auditOverrideReason(_uiState.value),
                         prescriptionId = null,
                     )
                 }
@@ -1260,3 +1358,22 @@ class DoctorPrescriptionsViewModel private constructor(
         }
     }
 }
+
+private fun String?.sameDrugName(other: String): Boolean =
+    this != null && isNotBlank() && trim().equals(other.trim(), ignoreCase = true)
+
+private fun PrescriptionItemFormState.matchesDrug(s: SafetyAlertSuggestion): Boolean =
+    (!vademecumDrugId.isNullOrBlank() && vademecumDrugId == s.problematicDrugId) ||
+        genericName.sameDrugName(s.problematicInnEs) || medicationName.sameDrugName(s.problematicInnEs) ||
+        genericName.sameDrugName(s.problematicName) || medicationName.sameDrugName(s.problematicName)
+
+private fun RegimenDrugInput.matchesDrug(s: SafetyAlertSuggestion): Boolean =
+    (!drugId.isNullOrBlank() && drugId == s.problematicDrugId) ||
+        rawName.sameDrugName(s.problematicInnEs) || rawName.sameDrugName(s.problematicName)
+
+/**
+ * True when the problematic drug of [suggestion] sits in an editable part of the regimen (the
+ * prescription items or manual co-medications). Baseline medications from other prescribers are not.
+ */
+fun DoctorPrescriptionsUiState.canReplaceDrug(suggestion: SafetyAlertSuggestion): Boolean =
+    items.any { it.matchesDrug(suggestion) } || manualComedications.any { it.matchesDrug(suggestion) }
