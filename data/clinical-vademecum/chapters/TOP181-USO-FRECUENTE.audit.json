@@ -1,0 +1,402 @@
+{
+  "audit_id": "TOP181-USO-FRECUENTE",
+  "generated_at": "2026-12-09T07:52:15.372136+00:00",
+  "source": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+  "before_counts": {
+    "chapters_total": 78,
+    "chapters_completed": 6,
+    "chapters_in_progress": 0,
+    "active_ingredients_total": 247,
+    "validated_monographs": 152,
+    "validated_with_adult_dosing": 144,
+    "validated_without_adult_dosing": 8,
+    "cross_ref_stubs": 91,
+    "extracted_pending_review": 4,
+    "dosing_source_counts": {
+      "Goodman 14e": 121,
+      "null": 101,
+      "FDA label": 21,
+      "DailyMed": 4
+    },
+    "families_total": 57,
+    "families_stubs": 15,
+    "interactions": 263,
+    "patient_context_rules": 121,
+    "adverse_reactions": 73,
+    "therapeutic_alternatives": 56,
+    "presentations": 171,
+    "approved_published_in_migration": 0
+  },
+  "after_counts": {
+    "chapters_total": 78,
+    "chapters_completed": 6,
+    "chapters_in_progress": 47,
+    "active_ingredients_total": 335,
+    "validated_monographs": 331,
+    "validated_with_adult_dosing": 292,
+    "validated_without_adult_dosing": 39,
+    "cross_ref_stubs": 0,
+    "extracted_pending_review": 4,
+    "dosing_source_counts": {
+      "Goodman 14e": 269,
+      "null": 41,
+      "FDA label": 21,
+      "DailyMed": 4
+    },
+    "families_total": 114,
+    "families_stubs": 0,
+    "interactions": 520,
+    "patient_context_rules": 309,
+    "adverse_reactions": 189,
+    "therapeutic_alternatives": 118,
+    "presentations": 171,
+    "approved_published_in_migration": 0
+  },
+  "upgraded_or_added_drugs_count": 179,
+  "upgraded_or_added_families_count": 72,
+  "added_interactions_count": 257,
+  "added_context_rules_count": 188,
+  "added_adverse_reactions_count": 116,
+  "added_alternatives_count": 62,
+  "dropped_duplicate_pairs_or_keys": [
+    {
+      "table": "interactions",
+      "id": "INT-T181-A5-008",
+      "key": [
+        "drug",
+        "DRG-ERITROMICINA",
+        "DRG-SIMVASTATINA",
+        "pharmacokinetic"
+      ]
+    },
+    {
+      "table": "interactions",
+      "id": "INT-T181-A5-014",
+      "key": [
+        "drug",
+        "DRG-ERITROMICINA",
+        "DRG-TEOFILINA",
+        "pharmacokinetic"
+      ]
+    },
+    {
+      "table": "interactions",
+      "id": "INT-T181-A5-020",
+      "key": [
+        "drug",
+        "DRG-ITRACONAZOL",
+        "DRG-SIMVASTATINA",
+        "pharmacokinetic"
+      ]
+    }
+  ],
+  "touched_partial_chapters": [
+    "CH-05",
+    "CH-11",
+    "CH-13",
+    "CH-14",
+    "CH-15",
+    "CH-18",
+    "CH-19",
+    "CH-20",
+    "CH-21",
+    "CH-22",
+    "CH-23",
+    "CH-24",
+    "CH-25",
+    "CH-27",
+    "CH-29",
+    "CH-31",
+    "CH-32",
+    "CH-33",
+    "CH-34",
+    "CH-35",
+    "CH-37",
+    "CH-39",
+    "CH-43",
+    "CH-44",
+    "CH-45",
+    "CH-46",
+    "CH-47",
+    "CH-48",
+    "CH-49",
+    "CH-50",
+    "CH-51",
+    "CH-52",
+    "CH-53",
+    "CH-54",
+    "CH-55",
+    "CH-59",
+    "CH-60",
+    "CH-61",
+    "CH-62",
+    "CH-63",
+    "CH-64",
+    "CH-65",
+    "CH-67",
+    "CH-68",
+    "CH-70",
+    "CH-71",
+    "CH-76"
+  ],
+  "known_source_gaps": [
+    {
+      "drug": "Dipirona / Metamizol",
+      "status": "excluded_not_in_goodman_14e",
+      "reason": "Verificado ausente en las 2.983 páginas del PDF de Goodman & Gilman 14ª ed. (búsqueda de dipirona, metamizol, pirazolonas). Excluido sin inventar datos."
+    },
+    {
+      "drug_id": "DRG-PRIDOPIDINA",
+      "status": "upgraded_from_app02_no_chapter_monograph_no_dosing",
+      "reason": "Solo aparece en Apéndice II (Cuadro AII-1, pp. 2977, 2981: inhibidor CYP2D6 con metoprolol AUCR 5.1x); sin desarrollo monográfico ni dosis adulta en Cap. 21."
+    },
+    {
+      "drug_id": "DRG-DASABUVIR",
+      "status": "upgraded_from_app02_no_chapter_monograph_no_dosing",
+      "reason": "Solo aparece en Apéndice II (Cuadro AII-2, pp. 2979, 2982: sustrato CYP2C8 con gemfibrozilo AUCR 11.3x); sin desarrollo monográfico ni dosis adulta en Cap. 63."
+    },
+    {
+      "drug_id": "DRG-TELAPREVIR",
+      "status": "upgraded_from_app02_no_chapter_monograph_no_dosing",
+      "reason": "Solo aparece en Apéndice II (Cuadro AII-1, pp. 2978, 2981: inhibidor CYP3A con tacrolimús AUCR 78.0x); sin desarrollo monográfico ni dosis adulta en Cap. 63."
+    }
+  ],
+  "validated_drugs_without_numeric_adult_dosing_count": 39,
+  "validated_drugs_without_numeric_adult_dosing": [
+    {
+      "id": "DRG-ACIDO-NALIDIXICO",
+      "inn_es": "Ácido nalidíxico",
+      "primary_chapter_id": "CH-57",
+      "source_pages": "p. 2134 (Cuadro 57-1)"
+    },
+    {
+      "id": "DRG-AMLODIPINO",
+      "inn_es": "Amlodipino",
+      "primary_chapter_id": "CH-31",
+      "source_pages": "pp. 1136, 1140–1143, 1152; CH-32 pp. 1171, 1194; CH-35 pp. 1306, 1311; CH-37 p. 1372; Ap. I p. 2885"
+    },
+    {
+      "id": "DRG-BACITRACINA",
+      "inn_es": "Bacitracina",
+      "primary_chapter_id": "CH-58",
+      "source_pages": "pp. 2143, 2172"
+    },
+    {
+      "id": "DRG-BALSALAZIDA",
+      "inn_es": "Balsalazida",
+      "primary_chapter_id": "CH-55",
+      "source_pages": "CH-55 pp. 2089-2090, 2102"
+    },
+    {
+      "id": "DRG-BETRIXABAN",
+      "inn_es": "Betrixabán",
+      "primary_chapter_id": "CH-36",
+      "source_pages": "p. 1334"
+    },
+    {
+      "id": "DRG-BUSPIRONA",
+      "inn_es": "Buspirona",
+      "primary_chapter_id": "CH-18",
+      "source_pages": "pp. 625-627, 632; APP-01 p. 2890"
+    },
+    {
+      "id": "DRG-CICLOFOSFAMIDA",
+      "inn_es": "Ciclofosfamida",
+      "primary_chapter_id": "CH-70",
+      "source_pages": "2520, 2523-2526, 2574-2575, 2591, 2894-2895"
+    },
+    {
+      "id": "DRG-CIRAPARANTAG",
+      "inn_es": "Ciraparantag",
+      "primary_chapter_id": "CH-36",
+      "source_pages": "pp. 1337, 1350"
+    },
+    {
+      "id": "DRG-CLORURO-POTASIO",
+      "inn_es": "Suplementos de potasio (KCl)",
+      "primary_chapter_id": "CH-29",
+      "source_pages": "p. 1049; CH-32 pp. 1168, 1173; CH-33 pp. 1210, 1225; CH-54 p. 2044; CH-70 p. 2574"
+    },
+    {
+      "id": "DRG-CLOXACILINA",
+      "inn_es": "Cloxacilina",
+      "primary_chapter_id": "CH-58",
+      "source_pages": "pp. 2148-2149, 2153"
+    },
+    {
+      "id": "DRG-DASABUVIR",
+      "inn_es": "Dasabuvir",
+      "primary_chapter_id": "CH-63",
+      "source_pages": "2979, 2982"
+    },
+    {
+      "id": "DRG-ELETRIPTAN",
+      "inn_es": "Eletriptán",
+      "primary_chapter_id": "CH-15",
+      "source_pages": "pp. 527-530, 547; APP-01 p. 2908"
+    },
+    {
+      "id": "DRG-ETANOL",
+      "inn_es": "Etanol",
+      "primary_chapter_id": "CH-27",
+      "source_pages": "pp. 961-981; CH-09 p. 296"
+    },
+    {
+      "id": "DRG-FENITOINA",
+      "inn_es": "Fenitoína",
+      "primary_chapter_id": "CH-20",
+      "source_pages": "pp. 706-710, 736-740; APP-01 pp. 2902-2903"
+    },
+    {
+      "id": "DRG-FENOBARBITAL",
+      "inn_es": "Fenobarbital",
+      "primary_chapter_id": "CH-20",
+      "source_pages": "pp. 712-713, 735-740; CH-22 pp. 794-798; APP-01 pp. 2912-2913"
+    },
+    {
+      "id": "DRG-FINASTERIDA",
+      "inn_es": "Finasterida",
+      "primary_chapter_id": "CH-49",
+      "source_pages": "pp. 1867, 1871; CH-14 p. 487; CH-48 p. 1842; Ap. I p. 2914"
+    },
+    {
+      "id": "DRG-HIDROXIDO-AL-MG",
+      "inn_es": "Hidróxido de aluminio y magnesio",
+      "primary_chapter_id": "CH-53",
+      "source_pages": "CH-53 pp. 2013-2015, 2024"
+    },
+    {
+      "id": "DRG-JUGO-TORONJA",
+      "inn_es": "Jugo de toronja (pomelo)",
+      "primary_chapter_id": "CH-05",
+      "source_pages": "188, 206, 2978, 2981"
+    },
+    {
+      "id": "DRG-KETOCONAZOL",
+      "inn_es": "Ketoconazol",
+      "primary_chapter_id": "CH-61",
+      "source_pages": "2242, 2256, 2259, 2977-2978, 2981"
+    },
+    {
+      "id": "DRG-MIDOSTAURINA",
+      "inn_es": "Midostaurina",
+      "primary_chapter_id": "CH-71",
+      "source_pages": "2624, 2934, 2977"
+    },
+    {
+      "id": "DRG-N-ACETILCISTEINA",
+      "inn_es": "N-acetilcisteína",
+      "primary_chapter_id": "CH-76",
+      "source_pages": "298, 1545, 1564-1565, 1663-1665, 2834, 2855"
+    },
+    {
+      "id": "DRG-NELFINAVIR",
+      "inn_es": "Nelfinavir",
+      "primary_chapter_id": "CH-64",
+      "source_pages": "2337, 2351, 2353, 2355-2356, 2613, 2979, 2982"
+    },
+    {
+      "id": "DRG-NISOLDIPINO",
+      "inn_es": "Nisoldipino",
+      "primary_chapter_id": "CH-31",
+      "source_pages": "pp. 1136, 1140; CH-32 p. 1166; CH-61 p. 2241; Ap. II p. 2980"
+    },
+    {
+      "id": "DRG-NISTATINA",
+      "inn_es": "Nistatina",
+      "primary_chapter_id": "CH-61",
+      "source_pages": "2233-2235, 2257"
+    },
+    {
+      "id": "DRG-NORFLOXACINA",
+      "inn_es": "Norfloxacina",
+      "primary_chapter_id": "CH-57",
+      "source_pages": "pp. 2134-2137, 2140"
+    },
+    {
+      "id": "DRG-OLSALAZINA",
+      "inn_es": "Olsalazina",
+      "primary_chapter_id": "CH-55",
+      "source_pages": "CH-55 pp. 2089-2090, 2102"
+    },
+    {
+      "id": "DRG-PRAMIPEXOL",
+      "inn_es": "Pramipexol",
+      "primary_chapter_id": "CH-21",
+      "source_pages": "pp. 761-763; APP-01 p. 2943"
+    },
+    {
+      "id": "DRG-PREGABALINA",
+      "inn_es": "Pregabalina",
+      "primary_chapter_id": "CH-20",
+      "source_pages": "pp. 722-723, 738; CH-23 pp. 838, 847; APP-01 p. 2945"
+    },
+    {
+      "id": "DRG-PRIDOPIDINA",
+      "inn_es": "Pridopidina",
+      "primary_chapter_id": "CH-21",
+      "source_pages": "APP-02 pp. 2977, 2981 (ausente de Cap. 21)"
+    },
+    {
+      "id": "DRG-RIBOCICLIB",
+      "inn_es": "Ribociclib",
+      "primary_chapter_id": "CH-71",
+      "source_pages": "2612-2614, 2642, 2951, 2979, 2982"
+    },
+    {
+      "id": "DRG-SIROLIMUS",
+      "inn_es": "Sirolimús",
+      "primary_chapter_id": "CH-39",
+      "source_pages": "1426, 1433-1434, 1458, 2245, 2956, 2978, 2981"
+    },
+    {
+      "id": "DRG-SULFAMETOXAZOL",
+      "inn_es": "Sulfametoxazol",
+      "primary_chapter_id": "CH-57",
+      "source_pages": "pp. 2127-2129, 2131-2134"
+    },
+    {
+      "id": "DRG-TADALAFILO",
+      "inn_es": "Tadalafilo",
+      "primary_chapter_id": "CH-49",
+      "source_pages": "pp. 1868–1871; CH-35 pp. 1300, 1310; Ap. I p. 2959"
+    },
+    {
+      "id": "DRG-TEICOPLANINA",
+      "inn_es": "Teicoplanina",
+      "primary_chapter_id": "CH-58",
+      "source_pages": "pp. 2167-2170"
+    },
+    {
+      "id": "DRG-TELAPREVIR",
+      "inn_es": "Telaprevir",
+      "primary_chapter_id": "CH-63",
+      "source_pages": "2613, 2978, 2981"
+    },
+    {
+      "id": "DRG-TELITROMICINA",
+      "inn_es": "Telitromicina",
+      "primary_chapter_id": "CH-60",
+      "source_pages": "2207-2212, 2222, 2960-2961, 2979"
+    },
+    {
+      "id": "DRG-TOLTERODINA",
+      "inn_es": "Tolterodina",
+      "primary_chapter_id": "CH-11",
+      "source_pages": "pp. 376, 381, 387; APP-01 p. 2962"
+    },
+    {
+      "id": "DRG-VARDENAFIL",
+      "inn_es": "Vardenafil",
+      "primary_chapter_id": "CH-49",
+      "source_pages": "pp. 1868–1871; CH-35 pp. 1300, 1310; CH-61 p. 2239; Ap. I p. 2965; Ap. II p. 2978"
+    },
+    {
+      "id": "DRG-VENETOCLAX",
+      "inn_es": "Venetoclax",
+      "primary_chapter_id": "CH-71",
+      "source_pages": "2639-2640, 2647, 2966, 2978, 2982"
+    }
+  ],
+  "migration_file": "supabase/migrations/20261209090000_seed_vademecum_181_uso_frecuente.sql"
+}

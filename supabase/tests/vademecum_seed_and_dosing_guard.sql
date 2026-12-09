@@ -1,26 +1,26 @@
 -- Disposable local DB ONLY (QA2 C15 vademecum seed + dosing guard contract).
 -- Verifies that:
 --   1. The seed migrations load 78 chapters (6 completed_validated: APP-02, CH-30,
---      CH-36, CH-42, CH-57, CH-58) and 247 active ingredients (152 validated: 144
---      with adult dosing [119 Goodman 14e + 21 FDA label + 4 DailyMed] and 8 NULL;
---      91 cross-ref stubs; 4 extracted_pending_review) with 0 rows published
---      (publication_status = 'pending_clinical_approval').
---   2. Upgraded CH-58/CH-57 stubs retain zero placeholder text and dosing_source
---      backfill tracks 'Goodman 14e' (121 total incl. 2 pending), 'FDA label' (21),
---      'DailyMed' (4), and NULL (101).
---   3. approve_vademecum_publication() rejects non-admin authenticated callers (42501)
---      and is not executable by anon.
+--      CH-36, CH-42, CH-57, CH-58; 47 in_progress partial chapters) and 335 active
+--      ingredients (331 validated: 292 with adult dosing [267 Goodman 14e + 21 FDA label
+--      + 4 DailyMed] and 39 NULL; 0 cross-ref stubs; 4 extracted_pending_review) with
+--      0 rows published (publication_status = 'pending_clinical_approval').
+--   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs) and
+--      dosing_source tracks 'Goodman 14e' (269 incl. 2 pending), 'FDA label' (21),
+--      'DailyMed' (4), and NULL (41).
+--   3. approve_vademecum_publication() rejects non-admin authenticated callers (42501),
+--      is not executable by anon, and rejects partial 'in_progress' chapters (23514).
 --   4. Approving CH-30, CH-36, and CH-42 publishes EXACTLY 88 monographs
 --      (21 + 34 + 33, including DailyMed Ticlopidina), excluding Betrixaban and
---      Ciraparantag (NULL), all unapproved CH-58/CH-57 rows, all 91 stubs, and APP-02.
+--      Ciraparantag (NULL), all unapproved CH-58/CH-57/in_progress rows, and APP-02.
 --   5. Approving CH-58 publishes EXACTLY 42 monographs (total 130; excluding 3 NULL:
 --      Bacitracina, Cloxacilina, Teicoplanina), and approving CH-57 publishes EXACTLY
 --      14 monographs (total 144; excluding 3 NULL: Acido nalidixico, Norfloxacina,
 --      Sulfametoxazol monotherapy).
 --   6. Authenticated search_vademecum_ingredients(..., p_include_unapproved => false)
---      keeps unapproved monographs hidden before approval and returns FDA/DailyMed-
---      completed and Goodman monographs only after approval without leaking remaining
---      NULL-dosing rows or stubs.
+--      keeps unapproved monographs (including Top-181 in_progress chapters) hidden before
+--      approval and returns FDA/DailyMed-completed and Goodman monographs only after
+--      approval without leaking remaining NULL-dosing rows.
 -- All mutations roll back cleanly at the end of the transaction.
 
 BEGIN;
@@ -37,6 +37,7 @@ DO $seed_counts$
 DECLARE
   v_chapters_total int;
   v_chapters_completed int;
+  v_chapters_in_progress int;
   v_chapters_published int;
   v_ing_total int;
   v_ing_val int;
@@ -45,6 +46,7 @@ DECLARE
   v_ing_stubs int;
   v_ing_pending int;
   v_ing_published int;
+  v_fam_stubs int;
   v_src_goodman int;
   v_src_fda int;
   v_src_dailymed int;
@@ -59,13 +61,14 @@ BEGIN
   SELECT
     count(*),
     count(*) FILTER (WHERE status = 'completed_validated'),
+    count(*) FILTER (WHERE status = 'in_progress'),
     count(*) FILTER (WHERE publication_status = 'approved_published')
-  INTO v_chapters_total, v_chapters_completed, v_chapters_published
+  INTO v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published
   FROM public.vademecum_chapters;
 
-  IF v_chapters_total <> 78 OR v_chapters_completed <> 6 OR v_chapters_published <> 0 THEN
-    RAISE EXCEPTION 'FAIL: unexpected chapter counts total=%, completed=%, published=%',
-      v_chapters_total, v_chapters_completed, v_chapters_published;
+  IF v_chapters_total <> 78 OR v_chapters_completed <> 6 OR v_chapters_in_progress <> 47 OR v_chapters_published <> 0 THEN
+    RAISE EXCEPTION 'FAIL: unexpected chapter counts total=%, completed=%, in_progress=%, published=%',
+      v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published;
   END IF;
 
   SELECT
@@ -81,22 +84,30 @@ BEGIN
         AND validation_status = 'validated'
         AND NULLIF(btrim(guardia_adult_dosing), '') IS NULL
     ),
-    count(*) FILTER (WHERE monograph_status = 'stub_from_cross_reference' AND validation_status = 'cross_ref_stub'),
+    count(*) FILTER (WHERE monograph_status = 'stub_from_cross_reference' OR validation_status = 'cross_ref_stub'),
     count(*) FILTER (WHERE monograph_status = 'validated_monograph' AND validation_status = 'extracted_pending_review'),
     count(*) FILTER (WHERE publication_status = 'approved_published')
   INTO v_ing_total, v_ing_val, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published
   FROM public.vademecum_active_ingredients;
 
-  IF v_ing_total <> 247
-     OR v_ing_val <> 152
-     OR v_ing_with_dosing <> 144
-     OR v_ing_no_dosing <> 8
-     OR v_ing_stubs <> 91
+  IF v_ing_total <> 335
+     OR v_ing_val <> 331
+     OR v_ing_with_dosing <> 292
+     OR v_ing_no_dosing <> 39
+     OR v_ing_stubs <> 0
      OR v_ing_pending <> 4
      OR v_ing_published <> 0
   THEN
     RAISE EXCEPTION 'FAIL: unexpected ingredient counts total=%, val=%, with_dosing=%, no_dosing=%, stubs=%, pending=%, published=%',
       v_ing_total, v_ing_val, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published;
+  END IF;
+
+  SELECT count(*) INTO v_fam_stubs
+  FROM public.vademecum_drug_families
+  WHERE validation_status = 'cross_ref_stub';
+
+  IF v_fam_stubs <> 0 THEN
+    RAISE EXCEPTION 'FAIL: expected 0 family cross_ref_stubs, got %', v_fam_stubs;
   END IF;
 
   SELECT
@@ -107,26 +118,29 @@ BEGIN
   INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_null
   FROM public.vademecum_active_ingredients;
 
-  IF v_src_goodman <> 121 OR v_src_fda <> 21 OR v_src_dailymed <> 4 OR v_src_null <> 101 THEN
+  IF v_src_goodman <> 269 OR v_src_fda <> 21 OR v_src_dailymed <> 4 OR v_src_null <> 41 THEN
     RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, null=%',
       v_src_goodman, v_src_fda, v_src_dailymed, v_src_null;
   END IF;
 
   SELECT count(*) INTO v_stale_stub_count
   FROM public.vademecum_active_ingredients
-  WHERE id IN ('DRG-AMPICILINA', 'DRG-PENICILINA-G', 'DRG-COTRIMOXAZOL', 'DRG-CIPROFLOXACINA', 'DRG-METRONIDAZOL')
-    AND (
-      monograph_status <> 'validated_monograph'
-      OR validation_status <> 'validated'
-      OR source_pages LIKE '%Pendiente%'
-      OR source_pages LIKE '%Referencia cruzada%'
-      OR EXISTS (
-        SELECT 1 FROM unnest(guardia_clinical_indications) g WHERE g LIKE '%Pendiente%'
+  WHERE (
+      id IN (
+        'DRG-AMPICILINA', 'DRG-PENICILINA-G', 'DRG-COTRIMOXAZOL', 'DRG-CIPROFLOXACINA',
+        'DRG-METRONIDAZOL', 'DRG-OMEPRAZOL', 'DRG-FLUOXETINA', 'DRG-METOPROLOL',
+        'DRG-AZITROMICINA', 'DRG-FLUCONAZOL', 'DRG-RIFAMPICINA', 'DRG-DIGOXINA', 'DRG-INSULINA-NPH'
       )
+      AND (monograph_status <> 'validated_monograph' OR validation_status <> 'validated')
+    )
+    OR source_pages LIKE '%Pendiente%'
+    OR source_pages LIKE '%Referencia cruzada%'
+    OR EXISTS (
+      SELECT 1 FROM unnest(guardia_clinical_indications) g WHERE g LIKE '%Pendiente%'
     );
 
   IF v_stale_stub_count <> 0 THEN
-    RAISE EXCEPTION 'FAIL: upgraded CH-57/CH-58 stubs retained placeholder fields (count=%)', v_stale_stub_count;
+    RAISE EXCEPTION 'FAIL: upgraded stubs retained placeholder fields (count=%)', v_stale_stub_count;
   END IF;
 END $seed_counts$;
 
@@ -275,6 +289,14 @@ BEGIN
     RAISE EXCEPTION 'FAIL: post-approval invariant violated total=%, no_dosing=%, stubs=%, pending=%, ch58=%, app02=%',
       v_published_total, v_no_dosing_published, v_stubs_published, v_pending_published, v_ch58_published, v_app02_interactions_published;
   END IF;
+
+  -- Partial in_progress chapters from Top-181 must NOT be approvable until completed_validated.
+  BEGIN
+    PERFORM public.approve_vademecum_publication('CH-51', 'approved_published', 'should reject partial chapter', NULL);
+    RAISE EXCEPTION 'FAIL: approve_vademecum_publication must reject in_progress chapter CH-51';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
 END $approve_87$;
 
 -- 4. Verify authenticated search_vademecum_ingredients(..., p_include_unapproved => false) before CH-58 approval.
@@ -479,8 +501,19 @@ BEGIN
     SELECT * FROM public.search_vademecum_ingredients('norfloxacina', 20, false)
     UNION ALL
     SELECT * FROM public.search_vademecum_ingredients('tinidazol', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('metformina', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('salbutamol', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('omeprazol', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('diazepam', 20, false)
   ) s
-  WHERE s.id IN ('DRG-TEICOPLANINA', 'DRG-CLOXACILINA', 'DRG-NORFLOXACINA', 'DRG-TINIDAZOL')
+  WHERE s.id IN (
+      'DRG-TEICOPLANINA', 'DRG-CLOXACILINA', 'DRG-NORFLOXACINA', 'DRG-TINIDAZOL',
+      'DRG-METFORMINA', 'DRG-SALBUTAMOL', 'DRG-OMEPRAZOL', 'DRG-DIAZEPAM'
+    )
      OR NULLIF(btrim(s.guardia_adult_dosing), '') IS NULL
      OR s.publication_status <> 'approved_published';
 
@@ -495,6 +528,6 @@ END $search_checks_post_ch57$;
 
 RESET ROLE;
 
-SELECT 'PASS: vademecum seed counts, dosing_source provenance (119 Goodman + 21 FDA + 4 DailyMed = 144), BR presentations Batch 1 (171/45 pending), dosing guard, and search visibility verified' AS result;
+SELECT 'PASS: vademecum seed counts (335 drugs, 0 stubs, 292 dosed / 39 NULL, 47 in_progress partial chapters), dosing_source (269 Goodman + 21 FDA + 4 DailyMed), BR presentations Batch 1 (171/45 pending), dosing & partial-chapter guards verified' AS result;
 
 ROLLBACK;

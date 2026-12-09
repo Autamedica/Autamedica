@@ -18,14 +18,14 @@
     "page_coverage_pct": 6.61,
     "wave_1_completed": 5,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 152,
+    "validated_monograph_drugs": 331,
     "extracted_pending_review_drugs": 4,
-    "cross_ref_stub_drugs": 91,
-    "families_count": 57,
-    "interactions_count": 263,
-    "patient_context_rules_count": 121,
-    "adverse_reactions_count": 73,
-    "therapeutic_alternatives_count": 56,
+    "cross_ref_stub_drugs": 0,
+    "families_count": 114,
+    "interactions_count": 520,
+    "patient_context_rules_count": 309,
+    "adverse_reactions_count": 189,
+    "therapeutic_alternatives_count": 118,
     "presentations_count": 171
   },
   "generated_at": "2026-12-02T15:38:21.378679+00:00",
@@ -126,13 +126,13 @@
       "guardia_domains": [
         "fundamentos_y_toxicología_o_onco_general"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
+      "status": "in_progress",
+      "drugs_extracted": 1,
+      "interactions_count": 1,
       "context_rules_count": 0,
       "adverse_rx_count": 0,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 1 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 5: Metabolismo de los fármacos, pp. PDF 177–212."
     },
     {
@@ -252,13 +252,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
+      "status": "in_progress",
+      "drugs_extracted": 2,
+      "interactions_count": 1,
+      "context_rules_count": 3,
       "adverse_rx_count": 0,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 2 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 11: Agonistas y antagonistas de los receptores muscarínicos, pp. PDF 364–391."
     },
     {
@@ -294,13 +294,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 3,
+      "interactions_count": 2,
+      "context_rules_count": 1,
+      "adverse_rx_count": 1,
+      "alternatives_count": 1,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 3 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 13: Unión neuromuscular y ganglios del sistema nervioso autónomo; nicotina, relajantes musculares y espasmolíticos, pp. PDF 416–445."
     },
     {
@@ -316,13 +316,13 @@
         "guardia_cardiovascular_urgencias",
         "adrenérgicos_vasopresores_betabloqueantes"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 7,
+      "interactions_count": 8,
+      "context_rules_count": 3,
+      "adverse_rx_count": 4,
+      "alternatives_count": 1,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 7 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 14: Agonistas y antagonistas adrenérgicos, pp. PDF 446–512."
     },
     {
@@ -337,13 +337,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
+      "status": "in_progress",
+      "drugs_extracted": 1,
+      "interactions_count": 2,
+      "context_rules_count": 2,
       "adverse_rx_count": 0,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 1 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 15: 5-hidroxitriptamina (serotonina) y dopamina, pp. PDF 513–552."
     },
     {
@@ -401,13 +401,13 @@
         "salud_mental_guardia",
         "depresión_ansiedad_riesgo_serotoninérgico"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 9,
+      "interactions_count": 6,
+      "context_rules_count": 5,
+      "adverse_rx_count": 5,
+      "alternatives_count": 3,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 9 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 18: Farmacoterapia de la depresión y trastornos por ansiedad, pp. PDF 620–641."
     },
     {
@@ -423,13 +423,13 @@
         "salud_mental_guardia",
         "psicosis_manía_litio_qt"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 5,
+      "interactions_count": 6,
+      "context_rules_count": 5,
+      "adverse_rx_count": 5,
+      "alternatives_count": 2,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 5 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 19: Farmacoterapia de la psicosis y la manía, pp. PDF 642–693."
     },
     {
@@ -445,13 +445,13 @@
         "neurología_guardia",
         "epilepsia_anticonvulsivantes_inductores"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 8,
+      "interactions_count": 12,
+      "context_rules_count": 7,
+      "adverse_rx_count": 5,
+      "alternatives_count": 4,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 8 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 20: Farmacoterapia de las epilepsias, pp. PDF 694–749."
     },
     {
@@ -466,13 +466,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "status": "in_progress",
+      "drugs_extracted": 3,
+      "interactions_count": 1,
+      "context_rules_count": 1,
+      "adverse_rx_count": 3,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 3 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 21: Tratamiento de los trastornos degenerativos del sistema nervioso central, pp. PDF 750–778."
     },
     {
@@ -488,13 +488,13 @@
         "guardia_urgencias",
         "hipnóticos_sedantes_benzodiacepinas"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 5,
+      "interactions_count": 3,
+      "context_rules_count": 3,
+      "adverse_rx_count": 1,
+      "alternatives_count": 2,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 5 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 22: Hipnóticos y sedantes, pp. PDF 779–807."
     },
     {
@@ -510,13 +510,13 @@
         "dolor_guardia",
         "opioides_depresión_respiratoria_naloxona"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 6,
+      "interactions_count": 8,
+      "context_rules_count": 5,
+      "adverse_rx_count": 2,
+      "alternatives_count": 4,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 6 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 23: Analgésicos opioides, pp. PDF 808–863."
     },
     {
@@ -531,13 +531,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 2,
+      "interactions_count": 2,
+      "context_rules_count": 1,
+      "adverse_rx_count": 1,
+      "alternatives_count": 1,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 2 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 24: Anestésicos generales y gases terapéuticos, pp. PDF 864–904."
     },
     {
@@ -553,13 +553,13 @@
         "procedimientos_guardia",
         "anestésicos_locales_toxicidad_sistémica"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 2,
+      "interactions_count": 2,
+      "context_rules_count": 2,
+      "adverse_rx_count": 1,
+      "alternatives_count": 1,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 2 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 25: Anestésicos locales, pp. PDF 905–933."
     },
     {
@@ -595,13 +595,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
+      "status": "in_progress",
+      "drugs_extracted": 1,
+      "interactions_count": 1,
+      "context_rules_count": 2,
       "adverse_rx_count": 0,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 1 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 27: Etanol, pp. PDF 961–983."
     },
     {
@@ -638,13 +638,13 @@
         "cardiorenal_guardia",
         "diuréticos_electrolitos_triple_whammy"
       ],
-      "status": "pending",
-      "drugs_extracted": 1,
-      "interactions_count": 4,
-      "context_rules_count": 1,
-      "adverse_rx_count": 1,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 5,
+      "interactions_count": 14,
+      "context_rules_count": 4,
+      "adverse_rx_count": 5,
+      "alternatives_count": 1,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 5 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 29: Fármacos que afectan la función excretora renal, pp. PDF 1028–1081."
     },
     {
@@ -682,13 +682,13 @@
         "cardiovascular_guardia",
         "cardiopatía_isquémica_nitratos_antianginosos"
       ],
-      "status": "pending",
-      "drugs_extracted": 2,
-      "interactions_count": 2,
-      "context_rules_count": 2,
-      "adverse_rx_count": 1,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 6,
+      "interactions_count": 5,
+      "context_rules_count": 4,
+      "adverse_rx_count": 4,
+      "alternatives_count": 1,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 6 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 31: Tratamiento de la cardiopatía isquémica, pp. PDF 1124–1158."
     },
     {
@@ -704,13 +704,13 @@
         "cardiovascular_guardia",
         "hipertensión_crisis_hipertensivas"
       ],
-      "status": "pending",
+      "status": "in_progress",
       "drugs_extracted": 0,
       "interactions_count": 1,
-      "context_rules_count": 0,
+      "context_rules_count": 4,
       "adverse_rx_count": 0,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 0 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 32: Tratamiento de la hipertensión, pp. PDF 1159–1198."
     },
     {
@@ -726,13 +726,13 @@
         "cardiovascular_guardia",
         "insuficiencia_cardiaca"
       ],
-      "status": "pending",
-      "drugs_extracted": 1,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 1,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 2,
+      "interactions_count": 2,
+      "context_rules_count": 7,
+      "adverse_rx_count": 2,
+      "alternatives_count": 2,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 2 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 33: Tratamiento de la insuficiencia cardiaca, pp. PDF 1199–1239."
     },
     {
@@ -748,13 +748,13 @@
         "cardiovascular_guardia",
         "antiarrítmicos_prolongación_qt_amiodarona"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 1,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 3,
+      "interactions_count": 12,
+      "context_rules_count": 5,
+      "adverse_rx_count": 5,
+      "alternatives_count": 1,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 3 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 34: Fármacos antiarrítmicos, pp. PDF 1240–1288."
     },
     {
@@ -769,13 +769,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 1,
+      "interactions_count": 4,
+      "context_rules_count": 3,
+      "adverse_rx_count": 1,
+      "alternatives_count": 1,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 1 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 35: Tratamiento de la hipertensión arterial pulmonar, pp. PDF 1289–1315."
     },
     {
@@ -812,13 +812,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 9,
+      "interactions_count": 20,
+      "context_rules_count": 11,
+      "adverse_rx_count": 4,
+      "alternatives_count": 4,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 9 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 37: Tratamiento farmacológico para dislipidemias, pp. PDF 1355–1389."
     },
     {
@@ -854,13 +854,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "status": "in_progress",
+      "drugs_extracted": 5,
+      "interactions_count": 7,
+      "context_rules_count": 1,
+      "adverse_rx_count": 2,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 5 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 39: Inmunodepresores, inmunomodulación y tolerancia, pp. PDF 1423–1468."
     },
     {
@@ -940,13 +940,13 @@
         "alergia_urgencias",
         "antihistamínicos_anafilaxia_bradicinina"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 6,
+      "interactions_count": 2,
+      "context_rules_count": 4,
+      "adverse_rx_count": 1,
+      "alternatives_count": 2,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 6 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 43: Histamina, bradicinina y sus antagonistas, pp. PDF 1594–1629."
     },
     {
@@ -962,13 +962,13 @@
         "respiratorio_guardia",
         "asma_epoc_broncodilatadores_corticoides_inhalados"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 9,
+      "interactions_count": 14,
+      "context_rules_count": 6,
+      "adverse_rx_count": 5,
+      "alternatives_count": 2,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 9 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 44: Farmacología pulmonar, pp. PDF 1630–1679."
     },
     {
@@ -983,13 +983,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
+      "status": "in_progress",
+      "drugs_extracted": 2,
+      "interactions_count": 2,
+      "context_rules_count": 2,
       "adverse_rx_count": 0,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 2 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 45: Fármacos hematopoyéticos,  factores de crecimiento, minerales y vitaminas, pp. PDF 1680–1722."
     },
     {
@@ -1004,13 +1004,13 @@
       "guardia_domains": [
         "fundamentos_y_toxicología_o_onco_general"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
+      "status": "in_progress",
+      "drugs_extracted": 1,
       "interactions_count": 0,
       "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "adverse_rx_count": 1,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 1 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 46: Introducción a la endocrinología,  el eje hipotálamo-hipófisis, pp. PDF 1723–1758."
     },
     {
@@ -1025,13 +1025,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 3,
+      "interactions_count": 11,
+      "context_rules_count": 10,
+      "adverse_rx_count": 4,
+      "alternatives_count": 3,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 3 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 47: Fármacos tiroideos y antitiroideos, pp. PDF 1759–1794."
     },
     {
@@ -1046,13 +1046,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
+      "status": "in_progress",
+      "drugs_extracted": 1,
       "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "context_rules_count": 5,
+      "adverse_rx_count": 1,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 1 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 48: Estrógenos, progestágenos y el aparato reproductor femenino, pp. PDF 1795–1853."
     },
     {
@@ -1067,13 +1067,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 3,
+      "interactions_count": 2,
+      "context_rules_count": 1,
+      "adverse_rx_count": 2,
+      "alternatives_count": 1,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 3 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 49: Andrógenos y aparato reproductor masculino, pp. PDF 1854–1873."
     },
     {
@@ -1089,13 +1089,13 @@
         "endocrino_guardia",
         "corticoides_sistémicos_insuficiencia_suprarrenal"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 4,
+      "interactions_count": 8,
+      "context_rules_count": 5,
+      "adverse_rx_count": 2,
+      "alternatives_count": 3,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 4 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 50: Hormona adrenocorticotrópica, esteroides suprarrenales y corteza suprarrenal, pp. PDF 1874–1911."
     },
     {
@@ -1111,13 +1111,13 @@
         "metabolismo_guardia",
         "insulinas_antidiabéticos_hipoglucemia_cetoacidosis"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 10,
+      "interactions_count": 21,
+      "context_rules_count": 24,
+      "adverse_rx_count": 12,
+      "alternatives_count": 6,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 10 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 51: Páncreas endocrino y farmacoterapia de la diabetes mellitus y la hipoglucemia, pp. PDF 1912–1959."
     },
     {
@@ -1132,13 +1132,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "status": "in_progress",
+      "drugs_extracted": 1,
+      "interactions_count": 2,
+      "context_rules_count": 3,
+      "adverse_rx_count": 1,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 1 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 52: Fármacos que modifican la homeostasis de iones minerales y el recambio óseo, pp. PDF 1960–2002."
     },
     {
@@ -1154,13 +1154,13 @@
         "gastroenterología_guardia",
         "ibp_antiácidos_gastroprotección_hda"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 8,
+      "interactions_count": 17,
+      "context_rules_count": 5,
+      "adverse_rx_count": 3,
+      "alternatives_count": 4,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 8 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 53: Farmacología del tubo digestivo, pp. PDF 2003–2027."
     },
     {
@@ -1176,13 +1176,13 @@
         "gastroenterología_guardia",
         "antieméticos_procinéticos_antidiarreicos_qt"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 5,
+      "interactions_count": 5,
+      "context_rules_count": 9,
+      "adverse_rx_count": 6,
+      "alternatives_count": 1,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 5 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 54: Motilidad gastrointestinal y flujo del agua, vómito y enfermedad biliar y pancreática, pp. PDF 2028–2084."
     },
     {
@@ -1197,13 +1197,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 4,
+      "interactions_count": 4,
+      "context_rules_count": 4,
+      "adverse_rx_count": 2,
+      "alternatives_count": 2,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 4 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 55: Farmacoterapia de las enfermedades inflamatorias del intestino, pp. PDF 2085–2109."
     },
     {
@@ -1284,13 +1284,13 @@
         "infectología_guardia",
         "aminoglucósidos_nefrotoxicidad_antisépticos_itu"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 3,
+      "interactions_count": 3,
+      "context_rules_count": 8,
+      "adverse_rx_count": 4,
+      "alternatives_count": 1,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 3 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 59: Antibacterianos diversos,  aminoglucósidos, polimixinas, antisépticos urinarios, bacteriófagos, pp. PDF 2179–2200."
     },
     {
@@ -1306,13 +1306,13 @@
         "infectología_guardia",
         "macrólidos_tetraciclinas_clindamicina_linezolid"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 6,
+      "interactions_count": 9,
+      "context_rules_count": 5,
+      "adverse_rx_count": 4,
+      "alternatives_count": 3,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 6 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 60: Inhibidores de la síntesis de proteínas, pp. PDF 2201–2226."
     },
     {
@@ -1327,13 +1327,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 7,
+      "interactions_count": 17,
+      "context_rules_count": 7,
+      "adverse_rx_count": 3,
+      "alternatives_count": 2,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 7 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 61: Fármacos antimicóticos, pp. PDF 2227–2264."
     },
     {
@@ -1348,13 +1348,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 3,
+      "interactions_count": 4,
+      "context_rules_count": 2,
+      "adverse_rx_count": 2,
+      "alternatives_count": 1,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 3 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 62: Fármacos antivirales (no retrovirales), pp. PDF 2265–2296."
     },
     {
@@ -1369,13 +1369,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
+      "status": "in_progress",
+      "drugs_extracted": 2,
       "interactions_count": 0,
       "context_rules_count": 0,
       "adverse_rx_count": 0,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 2 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 63: Tratamiento de la hepatitis viral (HBV, HCV), pp. PDF 2297–2330."
     },
     {
@@ -1390,13 +1390,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
+      "status": "in_progress",
+      "drugs_extracted": 4,
+      "interactions_count": 6,
       "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "adverse_rx_count": 2,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 4 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 64: Fármacos antirretrovirales y tratamiento de la infección por VIH, pp. PDF 2331–2371."
     },
     {
@@ -1411,13 +1411,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "status": "in_progress",
+      "drugs_extracted": 4,
+      "interactions_count": 8,
+      "context_rules_count": 6,
+      "adverse_rx_count": 5,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 4 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 65: Quimioterapia de la tuberculosis y de las micobacterias no tuberculosas, incluida la lepra, pp. PDF 2372–2419."
     },
     {
@@ -1453,13 +1453,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
+      "status": "in_progress",
+      "drugs_extracted": 1,
+      "interactions_count": 1,
       "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "adverse_rx_count": 1,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 1 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 67: Quimioterapia de las infecciones por protozoarios,  Amebiasis, giardiasis, tricomoniasis, tripanosomiasis, leishmaniosis y otras infecciones por protozoarios, pp. PDF 2454–2482."
     },
     {
@@ -1474,13 +1474,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "in_progress",
+      "drugs_extracted": 3,
+      "interactions_count": 2,
+      "context_rules_count": 3,
+      "adverse_rx_count": 2,
+      "alternatives_count": 2,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 3 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 68: Quimioterapia de las infecciones por helmintos, pp. PDF 2483–2502."
     },
     {
@@ -1516,13 +1516,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
+      "status": "in_progress",
+      "drugs_extracted": 3,
       "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "context_rules_count": 2,
+      "adverse_rx_count": 2,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 3 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 70: Citotóxicos y antimetabolitos, pp. PDF 2515–2586."
     },
     {
@@ -1537,13 +1537,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
+      "status": "in_progress",
+      "drugs_extracted": 3,
+      "interactions_count": 5,
+      "context_rules_count": 1,
+      "adverse_rx_count": 3,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 3 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 71: Inhibidores de la proteína cinasa y moléculas pequeñas dirigidas a esta vía, pp. PDF 2587–2651."
     },
     {
@@ -1642,13 +1642,13 @@
       "guardia_domains": [
         "farmacoterapia_clínica_especialidad"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
+      "status": "in_progress",
+      "drugs_extracted": 1,
       "interactions_count": 0,
       "context_rules_count": 0,
       "adverse_rx_count": 0,
       "alternatives_count": 0,
-      "validation_notes": null,
+      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 1 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 76: Toxicología ambiental, pp. PDF 2822–2880."
     },
     {
@@ -1686,7 +1686,7 @@
       ],
       "status": "completed_validated",
       "drugs_extracted": 0,
-      "interactions_count": 46,
+      "interactions_count": 48,
       "context_rules_count": 2,
       "adverse_rx_count": 0,
       "alternatives_count": 0,
@@ -1694,5 +1694,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-09T06:43:09.049485+00:00"
+  "validated_at": "2026-12-09T07:55:38.592666+00:00"
 }
