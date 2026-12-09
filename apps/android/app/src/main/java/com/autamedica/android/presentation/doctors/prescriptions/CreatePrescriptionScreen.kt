@@ -176,6 +176,9 @@ fun CreatePrescriptionScreen(
                 canIssue = canIssue,
                 isBrazil = isBrazil,
                 createErrorText = createErrorText,
+                contentModifier = Modifier
+                    .navigationBarsPadding()
+                    .imePadding(),
                 onErrorActionClick = { action ->
                     when (action) {
                         ClinicalErrorAction.ACTIVATE_CERTIFICATE -> onOpenCertificateSetup()
