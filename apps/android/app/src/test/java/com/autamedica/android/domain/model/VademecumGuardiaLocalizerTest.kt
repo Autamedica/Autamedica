@@ -201,4 +201,31 @@ class VademecumGuardiaLocalizerTest {
         assertThat(GuardiaDecisionTier.MODERATE_MONITOR.isBlockingOrRequiresOverride).isFalse()
         assertThat(GuardiaDecisionTier.CLEAR.isBlockingOrRequiresOverride).isFalse()
     }
+
+    @Test
+    fun `hepatic contraindication context alert translates cleanly to pt BR`() {
+        val ctx = GuardiaContextAlert(
+            ruleId = "CTX-CH42-008",
+            regimenRole = "candidate",
+            targetDrugId = "DRG-ACIDO-ACETILSALICILICO",
+            targetInnEs = "Ácido acetilsalicílico",
+            contextDomain = "hepatic",
+            conditionKey = "severe_chronic_liver_disease",
+            conditionLabelEs = "Hepatopatía crónica grave",
+            thresholdSpec = "child_pugh_c",
+            severityTier = "contraindicated",
+            clinicalConsequence = "Lesión hepática adicional, coagulopatía y hemorragia digestiva variceal o mucosa severa.",
+            doseAdjustmentRule = "Evitar ácido acetilsalicílico en hepatopatía crónica grave según Cuadro 42-2 (p. 1539).",
+            actionNow = "Evitar ASA analgésica/antiinflamatoria; evaluar analgesia segura acorde a reserva hepática.",
+        )
+
+        val localized = VademecumGuardiaLocalizer.localizeContextAlert(ctx, ptBr)
+
+        assertThat(localized.conditionLabel).isEqualTo("Hepatopatia crônica grave")
+        assertThat(localized.consequence).contains("Lesão hepática adicional, coagulopatia e hemorragia digestiva varicosa ou mucosa grave")
+        assertThat(localized.actionNow).contains("Evitar AAS")
+        assertThat(localized.actionNow).contains("avaliar")
+        assertThat(localized.actionNow).doesNotContain("evaluar")
+        assertThat(localized.actionNow).doesNotContain("acorde")
+    }
 }
