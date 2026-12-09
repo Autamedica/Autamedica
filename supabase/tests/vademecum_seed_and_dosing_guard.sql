@@ -130,6 +130,57 @@ BEGIN
   END IF;
 END $seed_counts$;
 
+-- 1b. Verify vademecum_presentations table schema, ACLs, and BR Batch 1 seeded counts (0 published).
+DO $presentations_contract$
+DECLARE
+  v_pres_total int;
+  v_pres_drugs int;
+  v_pres_br int;
+  v_pres_val int;
+  v_pres_pub int;
+  v_pres_src int;
+  v_rls_enabled boolean;
+BEGIN
+  IF to_regclass('public.vademecum_presentations') IS NULL THEN
+    RAISE EXCEPTION 'FAIL: public.vademecum_presentations table missing';
+  END IF;
+
+  SELECT relrowsecurity INTO v_rls_enabled
+  FROM pg_class
+  WHERE oid = 'public.vademecum_presentations'::regclass;
+
+  IF v_rls_enabled IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'FAIL: RLS must be enabled on public.vademecum_presentations';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.vademecum_presentations'::regclass, 'SELECT')
+     OR has_table_privilege('authenticated', 'public.vademecum_presentations'::regclass, 'INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')
+  THEN
+    RAISE EXCEPTION 'FAIL: excessive ACL privilege granted on public.vademecum_presentations';
+  END IF;
+
+  SELECT
+    count(*),
+    count(DISTINCT drug_id),
+    count(*) FILTER (WHERE country = 'BR'),
+    count(*) FILTER (WHERE validation_status = 'validated'),
+    count(*) FILTER (WHERE publication_status = 'approved_published'),
+    count(*) FILTER (WHERE source = 'medicamentos.api.br')
+  INTO v_pres_total, v_pres_drugs, v_pres_br, v_pres_val, v_pres_pub, v_pres_src
+  FROM public.vademecum_presentations;
+
+  IF v_pres_total <> 171
+     OR v_pres_drugs <> 45
+     OR v_pres_br <> 171
+     OR v_pres_val <> 171
+     OR v_pres_pub <> 0
+     OR v_pres_src <> 171
+  THEN
+    RAISE EXCEPTION 'FAIL: unexpected presentations counts total=%, drugs=%, br=%, val=%, pub=%, src=%',
+      v_pres_total, v_pres_drugs, v_pres_br, v_pres_val, v_pres_pub, v_pres_src;
+  END IF;
+END $presentations_contract$;
+
 -- 2. Verify non-admin authenticated user (including NULL profile lookup) is rejected (42501).
 DO $auth_reject$
 DECLARE
@@ -387,6 +438,7 @@ DECLARE
   v_dela_n int;
   v_cipro_n int;
   v_null_dosing_leak int;
+  v_pres_leak int;
 BEGIN
   PERFORM set_config(
     'request.jwt.claims',
@@ -432,14 +484,17 @@ BEGIN
      OR NULLIF(btrim(s.guardia_adult_dosing), '') IS NULL
      OR s.publication_status <> 'approved_published';
 
-  IF v_amox_n <> 1 OR v_amox_clav_n <> 1 OR v_cefepima_n <> 1 OR v_ticlo_n <> 1 OR v_dela_n <> 1 OR v_cipro_n <> 1 OR v_null_dosing_leak <> 0 THEN
-    RAISE EXCEPTION 'FAIL: post-FDA search check failed amox=%, amox_clav=%, cefepima=%, ticlo=%, dela=%, cipro=%, leak=%',
-      v_amox_n, v_amox_clav_n, v_cefepima_n, v_ticlo_n, v_dela_n, v_cipro_n, v_null_dosing_leak;
+  SELECT count(*) INTO v_pres_leak
+  FROM public.vademecum_presentations;
+
+  IF v_amox_n <> 1 OR v_amox_clav_n <> 1 OR v_cefepima_n <> 1 OR v_ticlo_n <> 1 OR v_dela_n <> 1 OR v_cipro_n <> 1 OR v_null_dosing_leak <> 0 OR v_pres_leak <> 0 THEN
+    RAISE EXCEPTION 'FAIL: post-FDA search check failed amox=%, amox_clav=%, cefepima=%, ticlo=%, dela=%, cipro=%, leak=%, pres_leak=%',
+      v_amox_n, v_amox_clav_n, v_cefepima_n, v_ticlo_n, v_dela_n, v_cipro_n, v_null_dosing_leak, v_pres_leak;
   END IF;
 END $search_checks_post_ch57$;
 
 RESET ROLE;
 
-SELECT 'PASS: vademecum seed counts, dosing_source provenance (119 Goodman + 21 FDA + 4 DailyMed = 144), dosing guard, and search visibility verified' AS result;
+SELECT 'PASS: vademecum seed counts, dosing_source provenance (119 Goodman + 21 FDA + 4 DailyMed = 144), BR presentations Batch 1 (171/45 pending), dosing guard, and search visibility verified' AS result;
 
 ROLLBACK;

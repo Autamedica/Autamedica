@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -79,6 +80,8 @@ VALID_CROSS_RX = {
     "cross_reactivity_not_ruled_out_in_source",
     "not_applicable_non_allergic",
 }
+VALID_PRESENTATION_COUNTRIES = {"AR", "BR"}
+VALID_PRICE_CURRENCIES = {"ARS", "BRL"}
 
 FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-AHORRADORES-POTASIO": "cardiovascular",
@@ -334,6 +337,7 @@ def validate_and_export() -> int:
     context_rules = load_json(TABLES_DIR / "patient_context_rules.json", [])
     adrs = load_json(TABLES_DIR / "adverse_reactions.json", [])
     alternatives = load_json(TABLES_DIR / "therapeutic_alternatives.json", [])
+    presentations = load_json(TABLES_DIR / "presentations.json", [])
 
     family_ids = check_unique_ids(families, "families", errors)
     ingredient_ids = check_unique_ids(ingredients, "active_ingredients", errors)
@@ -341,6 +345,7 @@ def validate_and_export() -> int:
     _ = check_unique_ids(context_rules, "patient_context_rules", errors)
     _ = check_unique_ids(adrs, "adverse_reactions", errors)
     _ = check_unique_ids(alternatives, "therapeutic_alternatives", errors)
+    _ = check_unique_ids(presentations, "presentations", errors)
 
     inn_counts = Counter(r["inn_es"].strip().lower() for r in ingredients)
     for k, v in inn_counts.items():
@@ -509,6 +514,44 @@ def validate_and_export() -> int:
             if not str(alt.get(req, "")).strip():
                 errors.append(f"[alt:{alt['id']}] Missing required field {req}")
 
+    seen_pres_nat: set[tuple[str, str, str, str | None]] = set()
+    for pres in presentations:
+        pid = pres.get("id", "?")
+        if pres.get("drug_id") not in ingredient_ids:
+            errors.append(f"[pres:{pid}] Invalid drug_id {pres.get('drug_id')}")
+        country = pres.get("country")
+        if country not in VALID_PRESENTATION_COUNTRIES:
+            errors.append(f"[pres:{pid}] Invalid country {country}")
+        if pres.get("validation_status") not in VALID_VALIDATION_STATUS_NO_STUB:
+            errors.append(f"[pres:{pid}] Invalid validation_status {pres.get('validation_status')}")
+        if pres.get("publication_status") != "pending_clinical_approval":
+            errors.append(f"[pres:{pid}] Seed publication_status must be pending_clinical_approval")
+        for req in ("brand_name", "form", "presentation_raw", "registration", "source", "source_url"):
+            if not str(pres.get(req, "")).strip():
+                errors.append(f"[pres:{pid}] Empty required field {req}")
+        nat_key = (str(pres.get("drug_id")), str(country), str(pres.get("registration")), pres.get("package_code"))
+        if nat_key in seen_pres_nat:
+            errors.append(f"[pres:{pid}] Duplicate presentation natural key {nat_key}")
+        seen_pres_nat.add(nat_key)
+        if country == "BR":
+            if not re.fullmatch(r"\d{9}", str(pres.get("registration", ""))):
+                errors.append(f"[pres:{pid}] BR registration must be 9 digits: {pres.get('registration')}")
+            if pres.get("package_code") and not re.fullmatch(r"\d{15}", str(pres.get("package_code"))):
+                errors.append(f"[pres:{pid}] BR package_code must be 15 digits: {pres.get('package_code')}")
+            if pres.get("price_currency") != "BRL":
+                errors.append(f"[pres:{pid}] BR presentation price_currency must be BRL")
+            if pres.get("source") != "medicamentos.api.br" or not str(pres.get("source_url", "")).startswith("https://medicamentos.api.br/api/v1/medicamentos/"):
+                errors.append(f"[pres:{pid}] Unexpected BR source metadata")
+        elif pres.get("price_currency") is not None and pres.get("price_currency") not in VALID_PRICE_CURRENCIES:
+            errors.append(f"[pres:{pid}] Invalid price_currency {pres.get('price_currency')}")
+        for price_col in ("price_pf", "price_pmc", "price_pmvg"):
+            pv = pres.get(price_col)
+            if pv is not None and (not isinstance(pv, (int, float)) or pv < 0):
+                errors.append(f"[pres:{pid}] Invalid {price_col}: {pv}")
+        for ean in pres.get("ean_codes") or []:
+            if not re.fullmatch(r"\d{8,14}", str(ean)):
+                errors.append(f"[pres:{pid}] Invalid EAN code {ean}")
+
     if errors:
         print(f"VALIDATION FAILED ({len(errors)} errors):")
         for e in errors:
@@ -554,6 +597,7 @@ def validate_and_export() -> int:
         "patient_context_rules_count": len(context_rules),
         "adverse_reactions_count": len(adrs),
         "therapeutic_alternatives_count": len(alternatives),
+        "presentations_count": len(presentations),
     }
     inventory["validated_at"] = datetime.now(timezone.utc).isoformat()
     INVENTORY_JSON.write_text(json.dumps(inventory, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -568,7 +612,7 @@ def validate_and_export() -> int:
         f"- **Cobertura real por páginas:** `{cov['completed_pages']} / {cov['indexed_chapter_pages']}` págs (`{cov['page_coverage_pct']}%`)",
         f"- **Oleada 1 (Guardia Crítica):** `{cov['wave_1_completed']} / {cov['wave_1_total']}` capítulos",
         f"- **Principios activos:** `{cov['validated_monograph_drugs']}` completos + `{cov['extracted_pending_review_drugs']}` extraídos pendientes de revisión + `{cov['cross_ref_stub_drugs']}` stubs de referencia cruzada",
-        f"- **Registros clínicos activos:** `{cov['families_count']}` familias · `{cov['interactions_count']}` interacciones · `{cov['patient_context_rules_count']}` reglas de contexto paciente · `{cov['adverse_reactions_count']}` RAM · `{cov['therapeutic_alternatives_count']}` alternativas justificadas",
+        f"- **Registros clínicos activos:** `{cov['families_count']}` familias · `{cov['interactions_count']}` interacciones · `{cov['patient_context_rules_count']}` reglas de contexto paciente · `{cov['adverse_reactions_count']}` RAM · `{cov['therapeutic_alternatives_count']}` alternativas justificadas · `{cov['presentations_count']}` presentaciones comerciales",
         "",
         "## Estado por Oleada y Capítulo",
         "",
@@ -803,6 +847,35 @@ def validate_and_export() -> int:
             f"validation_status = EXCLUDED.validation_status, {sql_pub_guard('vademecum_therapeutic_alternatives')}, updated_at = now();"
         )
 
+    for pres in presentations:
+        pres_hash = compute_content_hash({
+            "drug_id": pres["drug_id"], "country": pres["country"], "brand": pres["brand_name"],
+            "form": pres["form"], "strength": pres.get("strength"), "raw": pres["presentation_raw"],
+            "reg": pres["registration"], "pkg": pres.get("package_code"), "pf": pres.get("price_pf"),
+            "pmc": pres.get("price_pmc"), "pmvg": pres.get("price_pmvg"), "val": pres["validation_status"],
+        })
+        sql_lines.append(
+            "INSERT INTO public.vademecum_presentations "
+            "(id, drug_id, country, brand_name, manufacturer, classification, form, strength, presentation_raw, "
+            "registration, package_code, ean_codes, cmed_vigencia, price_currency, price_regime, price_pf, price_pmc, "
+            "price_pmvg, source, source_url, validation_status, publication_status, content_hash) VALUES ("
+            f"{sql_str(pres['id'])}, {sql_str(pres['drug_id'])}, {sql_str(pres['country'])}, {sql_str(pres['brand_name'])}, "
+            f"{sql_str(pres.get('manufacturer'))}, {sql_str(pres.get('classification'))}, {sql_str(pres['form'])}, "
+            f"{sql_str(pres.get('strength'))}, {sql_str(pres['presentation_raw'])}, {sql_str(pres['registration'])}, "
+            f"{sql_str(pres.get('package_code'))}, {sql_text_array(pres.get('ean_codes'))}, "
+            f"{sql_str(pres.get('cmed_vigencia'))}, {sql_str(pres.get('price_currency'))}, {sql_str(pres.get('price_regime'))}, "
+            f"{sql_num(pres.get('price_pf'))}, {sql_num(pres.get('price_pmc'))}, {sql_num(pres.get('price_pmvg'))}, "
+            f"{sql_str(pres['source'])}, {sql_str(pres['source_url'])}, {sql_str(pres['validation_status'])}, "
+            f"'pending_clinical_approval', {sql_str(pres_hash)}) "
+            "ON CONFLICT (id) DO UPDATE SET brand_name = EXCLUDED.brand_name, manufacturer = EXCLUDED.manufacturer, "
+            "classification = EXCLUDED.classification, form = EXCLUDED.form, strength = EXCLUDED.strength, "
+            "presentation_raw = EXCLUDED.presentation_raw, ean_codes = EXCLUDED.ean_codes, "
+            "cmed_vigencia = EXCLUDED.cmed_vigencia, price_regime = EXCLUDED.price_regime, "
+            "price_pf = EXCLUDED.price_pf, price_pmc = EXCLUDED.price_pmc, price_pmvg = EXCLUDED.price_pmvg, "
+            f"source = EXCLUDED.source, source_url = EXCLUDED.source_url, validation_status = EXCLUDED.validation_status, "
+            f"{sql_pub_guard('vademecum_presentations')}, updated_at = now();"
+        )
+
     sql_lines.extend(["", "COMMIT;", ""])
     SEED_SQL.write_text("\n".join(sql_lines), encoding="utf-8")
     print(
@@ -810,7 +883,8 @@ def validate_and_export() -> int:
         f"({cov['page_coverage_pct']}% pages), {cov['validated_monograph_drugs']} drugs "
         f"(+{cov['extracted_pending_review_drugs']} pending review, +{cov['cross_ref_stub_drugs']} stubs), "
         f"{cov['interactions_count']} interactions, {cov['patient_context_rules_count']} context rules, "
-        f"{cov['adverse_reactions_count']} ADRs, {cov['therapeutic_alternatives_count']} alternatives. "
+        f"{cov['adverse_reactions_count']} ADRs, {cov['therapeutic_alternatives_count']} alternatives, "
+        f"{cov['presentations_count']} presentations. "
         "Seed exported with publication_status='pending_clinical_approval'."
     )
     return 0
