@@ -20,6 +20,7 @@ INVENTORY_JSON = DATA_DIR / "master_inventory.json"
 INVENTORY_MD = DATA_DIR / "MASTER_INVENTORY.md"
 
 VALID_EVIDENCE = {"clinical", "pharmacological", "theoretical"}
+VALID_DOSING_SOURCES = {"Goodman 14e", "FDA label", "DailyMed"}
 VALID_CHAPTER_STATUS = {"pending", "in_progress", "completed_validated", "incomplete"}
 VALID_GUARDIA_WAVE = {
     "wave_0_appendices",
@@ -379,6 +380,14 @@ def validate_and_export() -> int:
             errors.append(f"[ingredients:{d['id']}] Validated/extracted monograph cannot have validation_status='cross_ref_stub'")
         if is_stub and (d.get("guardia_adult_dosing") or "").strip():
             errors.append(f"[ingredients:{d['id']}] Stub monograph must not define guardia_adult_dosing")
+        has_dose = bool((d.get("guardia_adult_dosing") or "").strip())
+        dsrc = d.get("dosing_source")
+        if has_dose:
+            eff_dsrc = dsrc or "Goodman 14e"
+            if eff_dsrc not in VALID_DOSING_SOURCES:
+                errors.append(f"[ingredients:{d['id']}] Invalid dosing_source {eff_dsrc}")
+        elif dsrc is not None:
+            errors.append(f"[ingredients:{d['id']}] dosing_source must be NULL when guardia_adult_dosing is empty")
         if d["evidence_level"] not in VALID_EVIDENCE:
             errors.append(f"[ingredients:{d['id']}] Invalid evidence_level {d['evidence_level']}")
         if not d.get("source_pages") or not d.get("bibliographic_ref"):
@@ -651,6 +660,8 @@ def validate_and_export() -> int:
         )
 
     for d in ingredients:
+        d_has_dose = bool((d.get("guardia_adult_dosing") or "").strip())
+        d_dosing_src = (d.get("dosing_source") or "Goodman 14e") if d_has_dose else None
         ing_hash = compute_content_hash({
             "inn_es": d["inn_es"], "dcb_pt": d.get("dcb_pt"), "family": d.get("family_id"),
             "status": d["monograph_status"], "moa": d["mechanism_of_action"],
@@ -663,7 +674,7 @@ def validate_and_export() -> int:
             "(id, inn_es, inn_en, dcb_pt, synonyms, family_id, category, primary_chapter_id, source_pages, "
             "monograph_status, guardia_priority, guardia_clinical_indications, mechanism_of_action, "
             "atc_code, snomed_concept_id, pk_oral_bioavailability, pk_half_life, pk_protein_binding, metabolism_pathway, elimination_route, "
-            "guardia_adult_dosing, renal_adjustment_summary, hepatic_adjustment_summary, pregnancy_lactation_summary, "
+            "guardia_adult_dosing, dosing_source, renal_adjustment_summary, hepatic_adjustment_summary, pregnancy_lactation_summary, "
             "evidence_level, bibliographic_ref, validation_status, publication_status, content_hash) VALUES ("
             f"{sql_str(d['id'])}, {sql_str(d['inn_es'])}, {sql_str(d['inn_en'])}, {sql_str(d.get('dcb_pt'))}, "
             f"{sql_text_array(d.get('synonyms'))}, {sql_str(d.get('family_id'))}, {sql_str(d['category'])}, "
@@ -672,7 +683,7 @@ def validate_and_export() -> int:
             f"{sql_str(d['mechanism_of_action'])}, {sql_str(d.get('atc_code'))}, {sql_str(d.get('snomed_concept_id'))}, "
             f"{sql_str(d.get('pk_oral_bioavailability'))}, {sql_str(d.get('pk_half_life'))}, "
             f"{sql_str(d.get('pk_protein_binding'))}, {sql_str(d['metabolism_pathway'])}, {sql_str(d['elimination_route'])}, "
-            f"{sql_str(d.get('guardia_adult_dosing'))}, {sql_str(d['renal_adjustment_summary'])}, "
+            f"{sql_str(d.get('guardia_adult_dosing'))}, {sql_str(d_dosing_src)}, {sql_str(d['renal_adjustment_summary'])}, "
             f"{sql_str(d['hepatic_adjustment_summary'])}, {sql_str(d['pregnancy_lactation_summary'])}, "
             f"{sql_str(d['evidence_level'])}, {sql_str(d['bibliographic_ref'])}, {sql_str(d['validation_status'])}, "
             f"'pending_clinical_approval', {sql_str(ing_hash)}) "
@@ -685,7 +696,9 @@ def validate_and_export() -> int:
             "mechanism_of_action = EXCLUDED.mechanism_of_action, pk_oral_bioavailability = EXCLUDED.pk_oral_bioavailability, "
             "pk_half_life = EXCLUDED.pk_half_life, pk_protein_binding = EXCLUDED.pk_protein_binding, "
             "metabolism_pathway = EXCLUDED.metabolism_pathway, elimination_route = EXCLUDED.elimination_route, "
-            "guardia_adult_dosing = EXCLUDED.guardia_adult_dosing, renal_adjustment_summary = EXCLUDED.renal_adjustment_summary, "
+            "guardia_adult_dosing = EXCLUDED.guardia_adult_dosing, "
+            "dosing_source = COALESCE(EXCLUDED.dosing_source, public.vademecum_active_ingredients.dosing_source), "
+            "renal_adjustment_summary = EXCLUDED.renal_adjustment_summary, "
             "hepatic_adjustment_summary = EXCLUDED.hepatic_adjustment_summary, pregnancy_lactation_summary = EXCLUDED.pregnancy_lactation_summary, "
             "evidence_level = EXCLUDED.evidence_level, bibliographic_ref = EXCLUDED.bibliographic_ref, "
             f"validation_status = EXCLUDED.validation_status, {sql_pub_guard('vademecum_active_ingredients')}, updated_at = now();"
