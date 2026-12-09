@@ -1,0 +1,410 @@
+package com.autamedica.android.presentation.theme
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * Centralized Design System foundation for the AutaMedica Android UI redesign (Phase 0).
+ *
+ * Non-negotiable brand & visual hierarchy contracts:
+ * - Pure white app canvas ([Colors.Background]) with mostly neutral grays so semantic colors read clearly.
+ * - Electric cyan ([Colors.BrandCyan], calibrated from the luminous cross in `logo_autamedica.png`)
+ *   is reserved strictly for the single primary CTA per screen. Nothing else uses cyan.
+ * - Deep logo navy ([BrandIdentity.DeepNavy], `#001B61`) is isolated to logo, splash, and brand
+ *   identity only — NEVER as a screen background or interactive button.
+ * - Green ([Colors.Success]) is strictly affirmative / success.
+ * - Red ([Colors.Danger]) is strictly negative / destructive / danger (hangup is filled red, largest).
+ * - Warning / pending carries NO amber or custom warning color: neutral light surface + bold dark ink
+ *   + warning icon ([Colors.WarningSurface], [Colors.WarningBorder], [Colors.WarningContent]).
+ * - No UI gradients and no decorative per-screen accent colors. Color is meaning, not decoration.
+ * - Every status pairs icon + text label (never color-only).
+ * - Pill-shaped buttons ([Shapes.Pill]), >= 48 dp touch target ([Sizing.MinTouchTarget]), strictly
+ *   3 tiers ([ButtonTier.PRIMARY], [ButtonTier.SECONDARY], [ButtonTier.TEXT]).
+ * - Single rounded icon family: `Icons.Rounded.*` / `Icons.AutoMirrored.Rounded.*` (active filled)
+ *   and `Icons.Outlined.*` / `Icons.AutoMirrored.Outlined.*` (inactive line). Never mix `Default`,
+ *   `Filled`, `Sharp`, or `TwoTone`.
+ *
+ * Phase 0 introduces this foundation and its legacy-to-brand inventory without altering the visual
+ * appearance of existing screens. Screens adopt [AutamedicaTokens] progressively in Phases 1–5.
+ */
+@Immutable
+object AutamedicaTokens {
+
+    /**
+     * Brand identity colors intentionally excluded from UI surface/button palettes.
+     */
+    @Immutable
+    object BrandIdentity {
+        /** Deep navy from the official AutaMedica logo (`#001B61`). Logo, splash, and identity ONLY. */
+        val DeepNavy: Color = Color(0xFF001B61)
+    }
+
+    /**
+     * Semantic UI color tokens for light-canvas screens.
+     * Every foreground/background pair satisfies WCAG 2.1 AA (>= 4.5:1 text, >= 3.0:1 UI components).
+     */
+    @Immutable
+    object Colors {
+        // ── Brand Primary Accent (Electric Cyan — strictly 1 primary CTA per screen) ──
+        /** Electric cyan calibrated from the logo cross (`3.11:1` vs white, `6.55:1` with [OnBrandCyan]). */
+        val BrandCyan: Color = Color(0xFF009CD8)
+
+        /** Pressed state for the primary electric cyan CTA (`4.33:1` vs white, `4.71:1` with [OnBrandCyan]). */
+        val BrandCyanPressed: Color = Color(0xFF0082B4)
+
+        /** High-contrast ink label & icon placed on [BrandCyan] (`6.55:1` WCAG AA). */
+        val OnBrandCyan: Color = Color(0xFF050505)
+
+        // ── Semantic: Affirmative / Success (confirm, accept, save, available, paid, created) ──
+        /** Filled affirmative action & strong indicator (`5.02:1` with [OnSuccess]). */
+        val Success: Color = Color(0xFF15803D)
+
+        /** Label & icon on [Success]. */
+        val OnSuccess: Color = Color(0xFFFFFFFF)
+
+        /** Subtle green container for confirmed chips/status pills. */
+        val SuccessSurface: Color = Color(0xFFF0FDF4)
+
+        /** Subtle green border for confirmed chips/status pills. */
+        val SuccessBorder: Color = Color(0xFFBBF7D0)
+
+        /** High-contrast green label & icon on white (`5.02:1`) and [SuccessSurface] (`4.79:1`). */
+        val SuccessText: Color = Color(0xFF15803D)
+
+        // ── Semantic: Negative / Danger (cancel, delete, hangup, error, unavailable) ──
+        /** Filled destructive / danger action (`4.83:1` with [OnDanger]). */
+        val Danger: Color = Color(0xFFDC2626)
+
+        /** Label & icon on [Danger]. */
+        val OnDanger: Color = Color(0xFFFFFFFF)
+
+        /** Subtle red container for error banners/chips. */
+        val DangerSurface: Color = Color(0xFFFEF2F2)
+
+        /** Subtle red border for error banners/chips. */
+        val DangerBorder: Color = Color(0xFFFECACA)
+
+        /** High-contrast red label & icon on white (`6.47:1`) and [DangerSurface] (`5.91:1`). */
+        val DangerText: Color = Color(0xFFB91C1C)
+
+        // ── Neutrals (majority of every screen) ──
+        /** Pure white app canvas. */
+        val Background: Color = Color(0xFFFFFFFF)
+
+        /** Elevated cards & sheets on white canvas (differentiated by [Border]). */
+        val Surface: Color = Color(0xFFFFFFFF)
+
+        /** Soft neutral fill for subtle cards, neutral chips, and warning banners. */
+        val SurfaceSubtle: Color = Color(0xFFF8FAFC)
+
+        /** Recessed neutral fill for inactive pills and disabled containers. */
+        val SurfaceMuted: Color = Color(0xFFF1F5F9)
+
+        /** Hairline divider and resting card border. */
+        val Border: Color = Color(0xFFE2E8F0)
+
+        /** Emphasized neutral border for banners and secondary containers. */
+        val BorderStrong: Color = Color(0xFFCBD5E1)
+
+        /** Interactive outline for secondary pill buttons & inputs (`4.76:1` on white, >= 3:1 WCAG 1.4.11). */
+        val BorderInteractive: Color = Color(0xFF64748B)
+
+        /** Primary dark ink (`20.38:1` on white). */
+        val TextPrimary: Color = Color(0xFF050505)
+
+        /** Secondary body ink (`10.35:1` on white). */
+        val TextSecondary: Color = Color(0xFF334155)
+
+        /** Muted caption & inactive icon/label ink (`4.76:1` on white, `4.55:1` on [SurfaceSubtle]). */
+        val TextMuted: Color = Color(0xFF64748B)
+
+        /** Disabled pill fill (tapping a disabled control still explains why it is unavailable). */
+        val DisabledSurface: Color = Color(0xFFF1F5F9)
+
+        /** Disabled pill border. */
+        val DisabledBorder: Color = Color(0xFFE2E8F0)
+
+        /** Disabled pill content ink (`6.92:1` on [DisabledSurface] so labels stay legible). */
+        val DisabledContent: Color = Color(0xFF475569)
+
+        // ── Semantic: Warning / Pending (ZERO AMBER — neutral surface + warning icon + bold dark text) ──
+        val WarningSurface: Color = SurfaceSubtle
+        val WarningBorder: Color = BorderStrong
+        val WarningContent: Color = TextPrimary
+        val WarningSecondaryText: Color = TextSecondary
+    }
+
+    /**
+     * Translucent neutral scrim & glass tokens strictly for live video call overlays (Phase 2).
+     * Never use for app screen backgrounds or long-form text — icons and short labels only.
+     */
+    @Immutable
+    object VideoOverlay {
+        /** Neutral 50% black scrim behind frosted floating controls (zero navy). */
+        val Scrim: Color = Color(0x80000000)
+
+        /** Stronger 65% black scrim for active controls & guaranteed legibility on bright video. */
+        val ScrimStrong: Color = Color(0xA6000000)
+
+        /** Subtle 24% white glass rim around frosted controls. */
+        val GlassBorder: Color = Color(0x3DFFFFFF)
+
+        /** Active icon & short label ink on video scrim. */
+        val OnScrim: Color = Color(0xFFFFFFFF)
+
+        /** Inactive translucent icon & short label ink on video mode carousel. */
+        val OnScrimMuted: Color = Color(0xB8FFFFFF)
+    }
+
+    /**
+     * Strict 4 dp spacing grid.
+     */
+    @Immutable
+    object Spacing {
+        val Xxs: Dp = 4.dp
+        val Xs: Dp = 8.dp
+        val Sm: Dp = 12.dp
+        val Md: Dp = 16.dp
+        val Lg: Dp = 24.dp
+        val Xl: Dp = 32.dp
+        val Xxl: Dp = 48.dp
+    }
+
+    /**
+     * Consolidated corner-radius scale replacing ad-hoc `RoundedCornerShape(...)` literals.
+     */
+    @Immutable
+    object Radius {
+        val Sm: Dp = 8.dp
+        val Md: Dp = 12.dp
+        val Lg: Dp = 16.dp
+        val Sheet: Dp = 24.dp
+        val Pill: Dp = 999.dp
+    }
+
+    /**
+     * Canonical shapes derived from [Radius].
+     */
+    @Immutable
+    object Shapes {
+        val Tag: RoundedCornerShape = RoundedCornerShape(Radius.Sm)
+        val Card: RoundedCornerShape = RoundedCornerShape(Radius.Md)
+        val Dialog: RoundedCornerShape = RoundedCornerShape(Radius.Lg)
+        val SheetTop: RoundedCornerShape = RoundedCornerShape(topStart = Radius.Sheet, topEnd = Radius.Sheet)
+        val Pill: RoundedCornerShape = RoundedCornerShape(Radius.Pill)
+    }
+
+    /**
+     * Touch-target, button, icon, and behavioral timing invariants.
+     */
+    @Immutable
+    object Sizing {
+        /** Mandatory minimum interactive touch target across the entire app. */
+        val MinTouchTarget: Dp = 48.dp
+
+        /** Standard pill button height (>= [MinTouchTarget]). */
+        val ButtonHeight: Dp = 48.dp
+
+        /** Floating frosted controls in video call (mic, camera, chat) — >= [MinTouchTarget]. */
+        val CallControlSize: Dp = 52.dp
+
+        /** Filled red hangup button in video call — always visible and larger than every other control. */
+        val HangupButtonSize: Dp = 64.dp
+
+        /** Inline icon size paired with button/chip labels. */
+        val IconInline: Dp = 20.dp
+
+        /** Navigation bar and top bar icon size. */
+        val IconNav: Dp = 24.dp
+
+        /** Resting hairline border width. */
+        val BorderHairline: Dp = 1.dp
+
+        /** Interactive outline width (secondary pill buttons and focused inputs). */
+        val BorderInteractive: Dp = 1.5.dp
+
+        /** Frosted glass blur radius for live video controls (API 31+, scrim fallback on older APIs). */
+        val VideoGlassBlur: Dp = 16.dp
+
+        /** Maximum lines allowed for an informational block on a primary screen. */
+        const val MaxPrimaryInfoLines: Int = 2
+
+        /** Inactivity delay before floating video controls auto-hide (hangup remains visible). */
+        const val CallControlsAutoHideMs: Long = 3_000L
+    }
+
+    /**
+     * Real 3-size typographic scale on [InterFont]:
+     * 1 title size (22 sp), 1 body size (15 sp, regular or semibold), 1 caption size (12 sp).
+     */
+    @Immutable
+    object Typography {
+        val Title: TextStyle = TextStyle(
+            fontFamily = InterFont,
+            fontWeight = FontWeight.Bold,
+            fontSize = 22.sp,
+            lineHeight = 28.sp,
+            letterSpacing = (-0.25).sp,
+        )
+
+        val Body: TextStyle = TextStyle(
+            fontFamily = InterFont,
+            fontWeight = FontWeight.Normal,
+            fontSize = 15.sp,
+            lineHeight = 22.sp,
+            letterSpacing = 0.sp,
+        )
+
+        /** Same font size as [Body] with semibold weight for numbers-first states, CTA labels, and neutral warnings. */
+        val BodyStrong: TextStyle = Body.copy(fontWeight = FontWeight.SemiBold)
+
+        val Caption: TextStyle = TextStyle(
+            fontFamily = InterFont,
+            fontWeight = FontWeight.Medium,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            letterSpacing = 0.2.sp,
+        )
+    }
+
+    /**
+     * Strict 3-level button hierarchy. Every button is pill-shaped, >= 48 dp tall, with icon + label.
+     */
+    enum class ButtonTier {
+        /** Filled pill: electric cyan (1 per screen), green (affirmative), or red (destructive). */
+        PRIMARY,
+
+        /** Bordered neutral pill on white surface ([Colors.BorderInteractive]). */
+        SECONDARY,
+
+        /** Borderless text pill with icon + label. */
+        TEXT,
+    }
+
+    /**
+     * Semantic palette bucket used in the Phase 0 legacy color mapping.
+     */
+    enum class SemanticRole {
+        BRAND_CYAN_PRIMARY_ONLY,
+        BRAND_IDENTITY_ONLY,
+        SUCCESS,
+        DANGER,
+        WARNING_NEUTRAL,
+        NEUTRAL,
+    }
+
+    /**
+     * Traceable mapping entry from a legacy `Color.kt` token to its redesign target in [AutamedicaTokens].
+     */
+    @Immutable
+    data class LegacyColorMapEntry(
+        val legacyTokenName: String,
+        val legacyColor: Color,
+        val targetTokenName: String,
+        val targetColor: Color,
+        val semanticRole: SemanticRole,
+        val notes: String,
+    )
+
+    /**
+     * Exhaustive mapping of all 56 legacy `Color.kt` tokens to the brand-compliant palette
+     * (cyan, green, red, neutrals; zero navy in UI, zero amber).
+     */
+    val legacyColorMapping: List<LegacyColorMapEntry> = listOf(
+        // Surfaces
+        LegacyColorMapEntry("AuBackground", AuBackground, "Colors.Background", Colors.Background, SemanticRole.NEUTRAL, "Pure white app canvas"),
+        LegacyColorMapEntry("AuSurface", AuSurface, "Colors.Surface", Colors.Surface, SemanticRole.NEUTRAL, "Remove blue tint (#F8FBFF -> #FFFFFF)"),
+        LegacyColorMapEntry("AuSurfaceHover", AuSurfaceHover, "Colors.SurfaceSubtle", Colors.SurfaceSubtle, SemanticRole.NEUTRAL, "Replace blue hover tint with neutral SurfaceSubtle"),
+        LegacyColorMapEntry("AuHover", AuHover, "Colors.SurfaceSubtle", Colors.SurfaceSubtle, SemanticRole.NEUTRAL, "Replace blue hover tint with neutral SurfaceSubtle"),
+        LegacyColorMapEntry("LightBackground", LightBackground, "Colors.Background", Colors.Background, SemanticRole.NEUTRAL, "Consolidate to pure white Background"),
+        LegacyColorMapEntry("LightSurface", LightSurface, "Colors.Surface", Colors.Surface, SemanticRole.NEUTRAL, "Consolidate to pure white Surface"),
+        LegacyColorMapEntry("LightOnBackground", LightOnBackground, "Colors.TextPrimary", Colors.TextPrimary, SemanticRole.NEUTRAL, "Consolidate to TextPrimary"),
+        LegacyColorMapEntry("LightOnSurface", LightOnSurface, "Colors.TextSecondary", Colors.TextSecondary, SemanticRole.NEUTRAL, "Consolidate to TextSecondary"),
+
+        // Borders
+        LegacyColorMapEntry("AuBorder", AuBorder, "Colors.Border", Colors.Border, SemanticRole.NEUTRAL, "Replace translucent sky border with neutral hairline"),
+        LegacyColorMapEntry("AuBorderHover", AuBorderHover, "Colors.BorderStrong", Colors.BorderStrong, SemanticRole.NEUTRAL, "Replace translucent sky border with neutral BorderStrong"),
+        LegacyColorMapEntry("AuInputBorder", AuInputBorder, "Colors.BorderInteractive", Colors.BorderInteractive, SemanticRole.NEUTRAL, "Accessible >= 3:1 interactive outline"),
+
+        // Text hierarchy
+        LegacyColorMapEntry("AuTextPrimary", AuTextPrimary, "Colors.TextPrimary", Colors.TextPrimary, SemanticRole.NEUTRAL, "Primary near-black ink"),
+        LegacyColorMapEntry("AuTextSecondary", AuTextSecondary, "Colors.TextSecondary", Colors.TextSecondary, SemanticRole.NEUTRAL, "Secondary body ink"),
+        LegacyColorMapEntry("AuTextTertiary", AuTextTertiary, "Colors.TextMuted", Colors.TextMuted, SemanticRole.NEUTRAL, "Caption & inactive label ink"),
+
+        // Brand cyan & redundant portal sky aliases
+        LegacyColorMapEntry("AuAccent", AuAccent, "Colors.BrandCyan", Colors.BrandCyan, SemanticRole.BRAND_CYAN_PRIMARY_ONLY, "Single primary CTA only; non-primary uses migrate to neutral"),
+        LegacyColorMapEntry("AuAccentSoft", AuAccentSoft, "Colors.SurfaceSubtle", Colors.SurfaceSubtle, SemanticRole.NEUTRAL, "No decorative cyan fills outside primary CTA"),
+        LegacyColorMapEntry("AuCyan", AuCyan, "Colors.BrandCyan", Colors.BrandCyan, SemanticRole.BRAND_CYAN_PRIMARY_ONLY, "Single primary CTA only"),
+        LegacyColorMapEntry("AuCyanDeep", AuCyanDeep, "Colors.BrandCyanPressed", Colors.BrandCyanPressed, SemanticRole.BRAND_CYAN_PRIMARY_ONLY, "Primary CTA pressed state only"),
+        LegacyColorMapEntry("AuCyanSoft", AuCyanSoft, "Colors.SurfaceSubtle", Colors.SurfaceSubtle, SemanticRole.NEUTRAL, "No decorative cyan fills outside primary CTA"),
+        LegacyColorMapEntry("Primary", Primary, "Colors.BrandCyan", Colors.BrandCyan, SemanticRole.BRAND_CYAN_PRIMARY_ONLY, "Single primary CTA only"),
+        LegacyColorMapEntry("PrimaryDark", PrimaryDark, "Colors.BrandCyanPressed", Colors.BrandCyanPressed, SemanticRole.BRAND_CYAN_PRIMARY_ONLY, "Primary CTA pressed state; migrate misapplied dark text to TextPrimary"),
+        LegacyColorMapEntry("PrimaryLight", PrimaryLight, "Colors.BrandCyan", Colors.BrandCyan, SemanticRole.BRAND_CYAN_PRIMARY_ONLY, "Remove decorative sky-400 glows"),
+        LegacyColorMapEntry("PrimaryContainer", PrimaryContainer, "Colors.SurfaceSubtle", Colors.SurfaceSubtle, SemanticRole.NEUTRAL, "Replace blue decorative containers with neutral SurfaceSubtle"),
+        LegacyColorMapEntry("Secondary", Secondary, "Colors.BorderInteractive", Colors.BorderInteractive, SemanticRole.NEUTRAL, "Secondary actions use neutral outlined pills"),
+        LegacyColorMapEntry("SecondaryDark", SecondaryDark, "Colors.TextPrimary", Colors.TextPrimary, SemanticRole.NEUTRAL, "Secondary labels use neutral dark ink"),
+        LegacyColorMapEntry("SecondaryContainer", SecondaryContainer, "Colors.SurfaceSubtle", Colors.SurfaceSubtle, SemanticRole.NEUTRAL, "Replace blue container with neutral SurfaceSubtle"),
+        LegacyColorMapEntry("Tertiary", Tertiary, "Colors.TextSecondary", Colors.TextSecondary, SemanticRole.NEUTRAL, "Remove redundant role accent"),
+        LegacyColorMapEntry("TertiaryContainer", TertiaryContainer, "Colors.SurfaceSubtle", Colors.SurfaceSubtle, SemanticRole.NEUTRAL, "Replace blue container with neutral SurfaceSubtle"),
+        LegacyColorMapEntry("OnPrimary", OnPrimary, "Colors.OnBrandCyan", Colors.OnBrandCyan, SemanticRole.NEUTRAL, "Electric cyan CTA uses dark ink (#050505); green/red fills use white"),
+        LegacyColorMapEntry("PortalPatients", PortalPatients, "Colors.BrandCyan", Colors.BrandCyan, SemanticRole.BRAND_CYAN_PRIMARY_ONLY, "Single primary CTA only; non-primary uses migrate to neutral"),
+        LegacyColorMapEntry("PortalPatientsAction", PortalPatientsAction, "Colors.BrandCyan", Colors.BrandCyan, SemanticRole.BRAND_CYAN_PRIMARY_ONLY, "Single primary CTA"),
+        LegacyColorMapEntry("PortalPatientsSoft", PortalPatientsSoft, "Colors.SurfaceSubtle", Colors.SurfaceSubtle, SemanticRole.NEUTRAL, "Neutral container"),
+        LegacyColorMapEntry("PortalDoctors", PortalDoctors, "Colors.BrandCyan", Colors.BrandCyan, SemanticRole.BRAND_CYAN_PRIMARY_ONLY, "Single primary CTA only; non-primary uses migrate to neutral"),
+        LegacyColorMapEntry("PortalDoctor", PortalDoctor, "Colors.BrandCyan", Colors.BrandCyan, SemanticRole.BRAND_CYAN_PRIMARY_ONLY, "Duplicate alias of PortalDoctors; primary CTA only"),
+        LegacyColorMapEntry("PortalDoctorsAction", PortalDoctorsAction, "Colors.BrandCyan", Colors.BrandCyan, SemanticRole.BRAND_CYAN_PRIMARY_ONLY, "Single primary CTA"),
+        LegacyColorMapEntry("PortalDoctorsSoft", PortalDoctorsSoft, "Colors.SurfaceSubtle", Colors.SurfaceSubtle, SemanticRole.NEUTRAL, "Neutral container"),
+        LegacyColorMapEntry("PortalDoctorSoft", PortalDoctorSoft, "Colors.SurfaceSubtle", Colors.SurfaceSubtle, SemanticRole.NEUTRAL, "Duplicate alias of PortalDoctorsSoft; neutral container"),
+        LegacyColorMapEntry("PortalCompanies", PortalCompanies, "Colors.TextSecondary", Colors.TextSecondary, SemanticRole.NEUTRAL, "Neutral ink"),
+        LegacyColorMapEntry("PortalCompaniesSoft", PortalCompaniesSoft, "Colors.SurfaceMuted", Colors.SurfaceMuted, SemanticRole.NEUTRAL, "Neutral surface"),
+
+        // Affirmative / Success
+        LegacyColorMapEntry("PortalPharmacists", PortalPharmacists, "Colors.Success", Colors.Success, SemanticRole.SUCCESS, "Affirmative/success semantic only"),
+        LegacyColorMapEntry("PortalPharmacistsAction", PortalPharmacistsAction, "Colors.Success", Colors.Success, SemanticRole.SUCCESS, "Affirmative filled CTA"),
+        LegacyColorMapEntry("PortalPharmacistsSoft", PortalPharmacistsSoft, "Colors.SuccessSurface", Colors.SuccessSurface, SemanticRole.SUCCESS, "Success chip surface"),
+        LegacyColorMapEntry("AuEmerald", AuEmerald, "Colors.Success", Colors.Success, SemanticRole.SUCCESS, "Consolidate emerald into Success"),
+        LegacyColorMapEntry("AuSuccess", AuSuccess, "Colors.Success", Colors.Success, SemanticRole.SUCCESS, "WCAG AA filled green (5.02:1 with white)"),
+        LegacyColorMapEntry("AuSuccessText", AuSuccessText, "Colors.SuccessText", Colors.SuccessText, SemanticRole.SUCCESS, "WCAG AA success ink on white & SuccessSurface"),
+        LegacyColorMapEntry("SuccessContainer", SuccessContainer, "Colors.SuccessSurface", Colors.SuccessSurface, SemanticRole.SUCCESS, "Light green semantic container"),
+
+        // Negative / Danger
+        LegacyColorMapEntry("AuCrimson", AuCrimson, "Colors.Danger", Colors.Danger, SemanticRole.DANGER, "Consolidate crimson into WCAG AA Danger"),
+        LegacyColorMapEntry("AuDanger", AuDanger, "Colors.Danger", Colors.Danger, SemanticRole.DANGER, "WCAG AA filled red (4.83:1 with white)"),
+        LegacyColorMapEntry("AuDangerText", AuDangerText, "Colors.DangerText", Colors.DangerText, SemanticRole.DANGER, "WCAG AA error ink on white & DangerSurface"),
+        LegacyColorMapEntry("ErrorContainer", ErrorContainer, "Colors.DangerSurface", Colors.DangerSurface, SemanticRole.DANGER, "Light red error container"),
+
+        // Warning / Pending (ZERO AMBER, ZERO CYAN-AS-WARNING)
+        LegacyColorMapEntry("AuWarning", AuWarning, "Colors.WarningContent", Colors.WarningContent, SemanticRole.WARNING_NEUTRAL, "No amber and no cyan for warnings: dark bold ink + warning icon"),
+        LegacyColorMapEntry("WarningContainer", WarningContainer, "Colors.WarningSurface", Colors.WarningSurface, SemanticRole.WARNING_NEUTRAL, "Neutral light surface (#F8FAFC) instead of cyan/amber tint"),
+
+        // Deprecated dark/navy UI surfaces & identity-only logo tokens
+        LegacyColorMapEntry("AuNavy", AuNavy, "Colors.Background", Colors.Background, SemanticRole.NEUTRAL, "FORBIDDEN as UI screen/button background; migrate surfaces to white and dark ink to TextPrimary"),
+        LegacyColorMapEntry("AuNavySurface", AuNavySurface, "Colors.SurfaceSubtle", Colors.SurfaceSubtle, SemanticRole.NEUTRAL, "FORBIDDEN as app card/sheet background; migrate to light SurfaceSubtle (or VideoOverlay.Scrim over live video only)"),
+        LegacyColorMapEntry("LogoObsidianBg", LogoObsidianBg, "BrandIdentity.DeepNavy", BrandIdentity.DeepNavy, SemanticRole.BRAND_IDENTITY_ONLY, "Logo/splash identity only; remove from in-app UI cards"),
+        LegacyColorMapEntry("LogoRingBorder", LogoRingBorder, "Colors.Border", Colors.Border, SemanticRole.NEUTRAL, "Neutral hairline border on white app surfaces"),
+    )
+}
+
+/**
+ * CompositionLocal providing [AutamedicaTokens] throughout [AutamedicaTheme].
+ */
+val LocalAutamedicaTokens = staticCompositionLocalOf { AutamedicaTokens }
+
+/**
+ * Convenience accessor for [AutamedicaTokens] inside Compose UI trees.
+ */
+object AutamedicaDesign {
+    val tokens: AutamedicaTokens
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalAutamedicaTokens.current
+}
