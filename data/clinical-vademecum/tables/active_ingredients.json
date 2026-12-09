@@ -28,7 +28,8 @@
     "pregnancy_lactation_summary": "Hemorragia mayor hasta 10%; trombocitopenia grave (<50,000/µL) en 2% (corregible con transfusión plaquetaria) y seudotrombocitopenia en tubo EDTA.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1344, 1352.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ACIDO-ACETILSALICILICO",
@@ -65,7 +66,8 @@
     "pregnancy_lactation_summary": "Dosis bajas (81-100 mg) útiles en preeclampsia bajo indicación temprana; EVITAR en 3er trimestre por cierre del conducto arterioso, hemorragia materna/perinatal y parto prolongado.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539, 1551, 1558-1563, 1584.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ACIDO-AMINOCAPROICO",
@@ -98,7 +100,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 36.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1338, 1351.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ACIDO-MEFENAMICO",
@@ -131,7 +134,8 @@
     "pregnancy_lactation_summary": "NO recomendado en embarazo ni en niños (<14 años); se excreta en leche materna.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-3, pp. 1541, 1570, 1586.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ACIDO-NALIDIXICO",
@@ -163,7 +167,8 @@
     "pregnancy_lactation_summary": "Precauciones de clase quinolona en embarazo, lactancia y pediatría (pp. 2135, 2138, 2140).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2134 (Cuadro 57-1).",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": null
   },
   {
     "id": "DRG-ACIDO-SALICILICO",
@@ -195,7 +200,8 @@
     "pregnancy_lactation_summary": "Evitar exposición sistémica significativa en 3er trimestre y riesgo de síndrome de Reye en niños/jóvenes febriles.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1557-1560, 1562.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ACIDO-TRANEXAMICO",
@@ -231,7 +237,8 @@
     "pregnancy_lactation_summary": "Utilizado IV activamente en hemorragia puerperal (p. 1338).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1338, 1351.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ACIDO-VALPROICO",
@@ -264,7 +271,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-20",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), p. 2166 (cruce hacia CH-20).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-ALISKIREN",
@@ -296,7 +304,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo; CONTRAINDICADO con IECA o ARA2 en diabetes o nefropatía diabética.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1115-1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ALOPURINOL",
@@ -330,7 +339,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en madres lactantes y niños (excepto neoplasias o metabolopatías congénitas de purinas como Lesch-Nyhan).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1577-1579, 1588.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ALOSETRON",
@@ -363,7 +373,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-54",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2977 (cruce hacia CH-54).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-ALTEPLASA",
@@ -398,7 +409,8 @@
     "pregnancy_lactation_summary": "Embarazo constituye contraindicación relativa en Cuadro 36-3.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1337-1338, 1350.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-AMIODARONA",
@@ -431,7 +443,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-34",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), p. 1332 (cruce hacia CH-34).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-AMLODIPINO",
@@ -464,7 +477,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-31",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), p. 1114 (cruce hacia CH-31).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-AMOXICILINA",
@@ -499,7 +513,8 @@
     "pregnancy_lactation_summary": "Preferida por vía oral sobre ampicilina por mejor absorción y menor incidencia de diarrea; embarazo/lactancia sin alertas específicas añadidas en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2147-2149, 2154-2155, 2164, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-AMOXICILINA-CLAVULANATO",
@@ -529,13 +544,14 @@
     "pk_protein_binding": "~20% para amoxicilina.",
     "metabolism_pathway": "Clavulanato parcialmente metabolizado; amoxicilina mínima.",
     "elimination_route": "Excreción predominantemente renal de amoxicilina activa.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (>40 kg): infecciones graves o respiratorias 875/125 mg VO cada 12 h o 500/125 mg VO cada 8 h | infecciones menos graves 500/125 mg VO cada 12 h o 250/125 mg VO cada 8 h (al inicio de las comidas) [FDA label: Amoxicillin and Clavulanate Potassium oral, setid 00cf4429-e37c-4490-b22d-3cd796124296, pub. 2024-04-30].",
     "renal_adjustment_summary": "Requiere ajuste renal igual que amoxicilina por excreción urinaria activa (p. 2154).",
     "hepatic_adjustment_summary": "Sin ajuste hepático específico detallado en Cap. 58.",
     "pregnancy_lactation_summary": "Mayor incidencia de efectos adversos gastrointestinales (diarrea) que la amoxicilina sola (p. 2173).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2147, 2149, 2154-2155, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-AMPICILINA",
@@ -570,7 +586,8 @@
     "pregnancy_lactation_summary": "Penicilina de uso establecido; evitar riesgo de exantema no alérgico en mononucleosis infecciosa (~9% exantema general, p. 2157).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2148-2149, 2154-2155, 2157, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-AMPICILINA-SULBACTAM",
@@ -599,13 +616,14 @@
     "pk_protein_binding": "~20% para ampicilina.",
     "metabolism_pathway": "Metabolismo limitado.",
     "elimination_route": "Excreción predominantemente renal.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos: 1.5 g (1 g ampicilina / 0.5 g sulbactam) a 3 g (2 g ampicilina / 1 g sulbactam) IV o IM cada 6 h (máx. 4 g/día de sulbactam) [FDA label: Ampicillin and Sulbactam IV/IM, setid 35606b43-5914-423c-9bc7-fa3957eb2563, pub. 2024-11-18].",
     "renal_adjustment_summary": "Requiere ajuste de dosis en disfunción renal similar a ampicilina (p. 2154).",
     "hepatic_adjustment_summary": "Sin ajuste hepático específico detallado en Cap. 58.",
     "pregnancy_lactation_summary": "No especificado detalladamente en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2147, 2149, 2154-2155, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-ANDEXANET-ALFA",
@@ -638,7 +656,8 @@
     "pregnancy_lactation_summary": "Reservado para hemorragias potencialmente mortales; si no disponible usar CPP 4 factores.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1336-1337, 1350.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-APIXABAN",
@@ -673,7 +692,8 @@
     "pregnancy_lactation_summary": "Evitar anticoagulantes orales en embarazo (preferir HNF/HBPM).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1335-1336, 1350.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ARGATROBAN",
@@ -706,7 +726,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 36.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1328-1329, 1348.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ATAZANAVIR",
@@ -739,7 +760,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-64",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2977 (cruce hacia CH-64).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-ATORVASTATINA",
@@ -772,7 +794,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-37",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977, 2979 (cruce hacia CH-37).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-AZATIOPRINA",
@@ -805,7 +828,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-70",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1574, 1579, 1580 (cruce hacia CH-70).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-AZILSARTAN",
@@ -837,7 +861,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1113, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-AZITROMICINA",
@@ -869,7 +894,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-60",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2137 (cruce hacia CH-60).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-AZTREONAM",
@@ -896,13 +922,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "Mínimo metabolismo; mayor parte recuperada sin cambios.",
     "elimination_route": "Excretado mayoritariamente sin alteraciones en la orina.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (máx. 8 g/día): ITU 500 mg a 1 g IV/IM cada 8-12 h | infecciones sistémicas moderadas 1 a 2 g IV/IM cada 8-12 h | infecciones graves/Pseudomonas aeruginosa 2 g IV cada 6-8 h [FDA label: Aztreonam for Injection IV/IM, setid 302fd27d-0a22-44ea-91fb-1b1ffcf17a1f, pub. 2022-04-30].",
     "renal_adjustment_summary": "t1/2 se prolonga de ~100 min hasta ~6 h en pacientes anéfricos; ajustar en disfunción renal (p. 2167).",
     "hepatic_adjustment_summary": "Posible hepatotoxicidad, sobre todo en lactantes y niños pequeños (p. 2167).",
     "pregnancy_lactation_summary": "Sin reactividad alérgica cruzada con penicilinas/carbapenémicos, EXCEPTO posible reactividad cruzada con ceftazidima, ceftolozano y cefiderocol (pp. 2167, 2175).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2166-2167, 2174-2175.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-BACITRACINA",
@@ -934,7 +961,8 @@
     "pregnancy_lactation_summary": "Rara vez causa hipersensibilidad tópica.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2143, 2172.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": null
   },
   {
     "id": "DRG-BALSALAZIDA",
@@ -967,7 +995,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-55",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1560, 1585 (cruce hacia CH-55).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-BENAZEPRIL",
@@ -999,7 +1028,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1105-1106, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-BENZBROMARONA",
@@ -1031,7 +1061,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 42.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1584.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-BETRIXABAN",
@@ -1063,7 +1094,8 @@
     "pregnancy_lactation_summary": "Discontinuado.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), p. 1334.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": null
   },
   {
     "id": "DRG-BIVALIRUDINA",
@@ -1096,7 +1128,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 36.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1328, 1348.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-BUDESONIDA",
@@ -1129,7 +1162,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-44",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2980 (cruce hacia CH-44).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-BUPROPION",
@@ -1162,7 +1196,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-18",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-18).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-BUSPIRONA",
@@ -1195,7 +1230,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-18",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2977 (cruce hacia CH-18).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-CANDESARTAN",
@@ -1228,7 +1264,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1112-1113, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CANGRELOR",
@@ -1259,7 +1296,8 @@
     "pregnancy_lactation_summary": "Mayor riesgo hemorrágico vs clopidogrel periprocedimiento.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1342, 1352.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CAPTOPRIL",
@@ -1293,7 +1331,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo (fetopatía renal/oligohidramnios).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1105-1106, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CARBAMAZEPINA",
@@ -1326,7 +1365,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-20",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-20).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-CARVEDILOL",
@@ -1357,7 +1397,8 @@
     "pregnancy_lactation_summary": "Pendiente de revisión clínica específica en embarazo y lactancia.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 33, pp. PDF 1213, 1214 (evidencias: GG14-CH33-PDF1213-E030, GG14-CH33-PDF1214-E032) [Windows pilot: EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "validation_status": "extracted_pending_review",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CEFACLOR",
@@ -1382,13 +1423,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "No especificado en Cap. 58.",
     "elimination_route": "Excreción predominantemente renal.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos: 250 mg VO cada 8 h (puede duplicarse hasta 500 mg cada 8 h en infecciones más graves como neumonía) [FDA label: Cefaclor oral, setid 224af904-38f3-4210-a750-e21006db4c66, pub. 2022-11-01].",
     "renal_adjustment_summary": "Reducir dosis en insuficiencia renal (p. 2161).",
     "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 58.",
     "pregnancy_lactation_summary": "Cruza la placenta; desplazado en gran parte por cefalosporinas de 3ª generación o amoxicilina.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2158, 2161-2162, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CEFADROXILO",
@@ -1416,13 +1458,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "No sufre metabolismo apreciable.",
     "elimination_route": "Excreción renal predominante.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos: cistitis no complicada 1 a 2 g/día VO (en 1 o 2 tomas) | otras ITU 2 g/día VO divididos cada 12 h | infecciones de piel/estructuras cutáneas y faringitis/amigdalitis estreptocócica (10 d) 1 g/día VO en 1 o 2 tomas [FDA label: Cefadroxil oral, setid 02566385-46f3-255a-e063-6294a90a1d1c, pub. 2024-06-26].",
     "renal_adjustment_summary": "Excreción renal predominante; reducir dosis en insuficiencia renal (p. 2161).",
     "hepatic_adjustment_summary": "Sin metabolismo hepático apreciable.",
     "pregnancy_lactation_summary": "Cruza la placenta; lactancia no especificada en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2160-2161, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CEFALEXINA",
@@ -1457,7 +1500,8 @@
     "pregnancy_lactation_summary": "Cefalosporinas cruzan la placenta; seguridad en lactancia no detallada en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2158, 2160-2161, 2164, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CEFAZOLINA",
@@ -1491,7 +1535,8 @@
     "pregnancy_lactation_summary": "Cefalosporinas cruzan la placenta; contiene grupo tiotetrazol capaz de prolongar tiempo de protrombina en déficit de vitamina K o anticoagulados (p. 2164).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2160-2161, 2164, 2170, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CEFDINIR",
@@ -1516,13 +1561,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "Sin metabolismo apreciable.",
     "elimination_route": "Excreción renal predominante.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (>=13 años, máx. 600 mg/día): NAC o infección no complicada de piel 300 mg VO cada 12 h por 10 días | exacerbación de bronquitis crónica, sinusitis maxilar o faringitis 300 mg VO cada 12 h o 600 mg cada 24 h por 5-10 días [FDA label: Cefdinir cápsulas orales, setid 10bf69e7-5f7e-4448-9f22-777f137d9666, pub. 2023-12-25].",
     "renal_adjustment_summary": "Reducir dosis en insuficiencia renal (p. 2161).",
     "hepatic_adjustment_summary": "Sin metabolismo hepático apreciable.",
     "pregnancy_lactation_summary": "Cruza la placenta; lactancia no especificada en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2158, 2160-2162, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CEFDITOREN",
@@ -1550,13 +1596,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "Hidrólisis por esterasas a cefditorén activo.",
     "elimination_route": "Eliminación renal sin cambios.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (>=12 años, con comidas): NAC (14 días) o exacerbación de bronquitis crónica (10 días) 400 mg VO cada 12 h | faringitis/amigdalitis o infección cutánea no complicada 200 mg VO cada 12 h [DailyMed: SPECTRACEF (cefditoren pivoxilo), setid 1c90b649-5536-417c-82cb-89663137f14f, pub. 2013-06-06].",
     "renal_adjustment_summary": "Reducir dosis en insuficiencia renal (pp. 2161-2162).",
     "hepatic_adjustment_summary": "Sin metabolismo posterior apreciable.",
     "pregnancy_lactation_summary": "Cruza la placenta; lactancia no especificada en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2160-2162, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "DailyMed"
   },
   {
     "id": "DRG-CEFEPIMA",
@@ -1583,13 +1630,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "Sin metabolismo apreciable.",
     "elimination_route": "Excreción renal.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (CrCl >60 mL/min): neumonía moderada-grave 1-2 g IV cada 8-12 h (2 g IV c/8 h si P. aeruginosa) | neutropenia febril empírica 2 g IV cada 8 h | ITU grave, infección de piel o intraabdominal (con metronidazol) 2 g IV cada 12 h | ITU leve-moderada 0.5-1 g IV/IM cada 12 h [FDA label: Cefepime IV/IM, setid 02aa374f-37b4-456a-b5de-cfd3bbb6ce6e, pub. 2023-05-10].",
     "renal_adjustment_summary": "AJUSTE OBLIGATORIO en insuficiencia renal: dosis altas o falta de ajuste en disfunción renal causan ENCEFALOPATÍA y estado epiléptico no convulsivo (pp. 2163, 2164, 2174).",
     "hepatic_adjustment_summary": "Sin metabolismo hepático apreciable.",
     "pregnancy_lactation_summary": "Cruza la placenta; precaución extrema en lesión cerebral preexistente por riesgo de encefalopatía.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2159-2164, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CEFIDEROCOL",
@@ -1614,13 +1662,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "No especificado metabolismo apreciable.",
     "elimination_route": "Excreción predominantemente renal.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (CrCl 60-119 mL/min): 2 g IV en infusión de 3 h cada 8 h durante 7 a 14 días (requiere ajuste renal si CrCl <60 o >=120 mL/min) [FDA label: Fetroja (cefiderocol sulfato tosilato), setid 75c0c785-38e0-4049-a6fb-b77581f5b35c, pub. 2026-02-24].",
     "renal_adjustment_summary": "Ajustar en disfunción renal según perfil de cefalosporinas parenterales (pp. 2161, 2163).",
     "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 58.",
     "pregnancy_lactation_summary": "Posible reactividad cruzada con aztreonam por cadena lateral similar o idéntica (pp. 2167, 2175).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2160, 2163-2165, 2167, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CEFIXIMA",
@@ -1654,7 +1703,8 @@
     "pregnancy_lactation_summary": "Cruza la placenta; preferir ceftriaxona IM para gonorrea.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2160, 2162, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CEFOTAXIMA",
@@ -1688,7 +1738,8 @@
     "pregnancy_lactation_summary": "Fármaco PREFERIDO en recién nacidos cuando se requiere cefalosporina de 3ª generación (no desplaza bilirrubina como ceftriaxona, p. 2164).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2160-2162, 2164, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CEFOTETAN",
@@ -1716,13 +1767,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "Sin metabolismo apreciable.",
     "elimination_route": "Excreción predominantemente renal.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (máx. 6 g/día): régimen habitual 1 a 2 g IV o IM cada 12 h (ITU: 500 mg a 2 g cada 12 h o 1-2 g cada 24 h | infecciones graves 2 g IV cada 12 h | riesgo vital 3 g IV cada 12 h | profilaxis quirúrgica 1-2 g IV dosis única preoperatoria) [FDA label: Cefotetan IV/IM, setid 33b13b93-58ce-44c7-b9a2-af3b3a333f80, pub. 2024-04-11].",
     "renal_adjustment_summary": "Excreción renal; reducir dosis en insuficiencia renal (p. 2161).",
     "hepatic_adjustment_summary": "Sin metabolismo hepático apreciable.",
     "pregnancy_lactation_summary": "Grupo tiotetrazol puede prolongar el tiempo de protrombina y provocar hemorragia clínica en anticoagulados o con déficit de vitamina K (p. 2164).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2160-2161, 2164, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CEFOXITINA",
@@ -1749,13 +1801,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "Sin metabolismo apreciable.",
     "elimination_route": "Excreción predominantemente renal.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos: 1 a 2 g IV cada 6 a 8 h según gravedad y susceptibilidad (ajustar mantenimiento en insuficiencia renal tras dosis de carga de 1-2 g) [FDA label: Cefoxitin Sodium IV, setid 2a9d1e7b-96ee-4e6c-a1e8-47b76b924422, pub. 2023-07-10].",
     "renal_adjustment_summary": "Excreción renal; reducir dosis en insuficiencia renal (p. 2161).",
     "hepatic_adjustment_summary": "Sin metabolismo hepático apreciable.",
     "pregnancy_lactation_summary": "Cruza la placenta; uso preferible en infecciones leves a moderadas por resistencia creciente de B. fragilis.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2158-2161, 2164, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CEFPODOXIMA",
@@ -1783,13 +1836,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "Hidrólisis de profármaco a cefpodoxima activa.",
     "elimination_route": "Eliminación en la orina sin cambios.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (>=12 años, con alimento): NAC, bronquitis crónica o sinusitis maxilar 200 mg VO cada 12 h (10-14 d) | faringitis o ITU no complicada 100 mg VO cada 12 h | infección piel/partes blandas 400 mg VO cada 12 h | gonorrea no complicada 200 mg VO dosis única [FDA label: Cefpodoxime Proxetil oral, setid 1b405104-650b-c8e3-e063-6294a90a9e8a, pub. 2024-06-19].",
     "renal_adjustment_summary": "Eliminación urinaria sin cambios; reducir dosis en insuficiencia renal (pp. 2161-2162).",
     "hepatic_adjustment_summary": "Sin metabolismo hepático posterior.",
     "pregnancy_lactation_summary": "Cruza la placenta; lactancia no especificada en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2160-2162, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CEFPROZILO",
@@ -1816,13 +1870,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "Sin metabolismo apreciable.",
     "elimination_route": "Excreción predominantemente renal.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (>=13 años, por 10 días): faringitis/amigdalitis 500 mg VO cada 24 h | bronquitis crónica 500 mg VO cada 12 h | sinusitis aguda 250-500 mg VO cada 12 h | infección piel/estructuras cutáneas no complicada 250 mg c/12 h, 500 mg c/24 h o 500 mg c/12 h [FDA label: Cefprozil oral, setid 14527f4a-ce99-449d-a5a5-9edd7fb28dee, pub. 2025-10-10].",
     "renal_adjustment_summary": "Reducir dosis en insuficiencia renal (p. 2161).",
     "hepatic_adjustment_summary": "Sin metabolismo hepático apreciable.",
     "pregnancy_lactation_summary": "Cruza la placenta; lactancia no especificada en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2160-2162, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CEFTAROLINA",
@@ -1857,7 +1912,8 @@
     "pregnancy_lactation_summary": "Cruza la placenta (clase cefalosporinas); lactancia no detallada en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2153, 2158-2160, 2163, 2165, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CEFTAZIDIMA",
@@ -1884,13 +1940,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "No se metaboliza apreciablemente.",
     "elimination_route": "Eliminación por vía renal.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos: dosis habitual 1 g IV o IM cada 8 a 12 h (ITU no complicada 250 mg c/12 h | infección ósea/articular 2 g IV c/12 h | meningitis, infección intraabdominal/ginecológica grave o infección vital en inmunocomprometido 2 g IV cada 8 h) [FDA label: Ceftazidime IV/IM, setid 112c5457-8d71-49f5-b531-9761d7d38c93, pub. 2026-08-03].",
     "renal_adjustment_summary": "Requiere ajuste obligatorio de dosis en disfunción renal (p. 2163).",
     "hepatic_adjustment_summary": "Sin metabolismo hepático apreciable.",
     "pregnancy_lactation_summary": "ATENCIÓN reactividad cruzada: comparte cadena lateral idéntica/similar con AZTREONAM (pp. 2167, 2175).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2158-2164, 2167, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CEFTAZIDIMA-AVIBACTAM",
@@ -1919,13 +1976,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "Sin metabolismo apreciable.",
     "elimination_route": "Excreción renal.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (CrCl >50 mL/min): 2.5 g (2 g ceftazidima + 0.5 g avibactam) IV en infusión de 2 h cada 8 h para cIAI (asociado a metronidazol 500 mg IV c/8 h), cUTI/pielonefritis y HABP/VABP [FDA label: AVYCAZ (ceftazidima y avibactam), setid d9c2803f-dc9c-4b19-b4a3-8303bc8c15fd, pub. 2025-04-30].",
     "renal_adjustment_summary": "Excreción renal; requiere ajuste en disfunción renal.",
     "hepatic_adjustment_summary": "Sin metabolismo hepático apreciable.",
     "pregnancy_lactation_summary": "Comparte cadena lateral con aztreonam; usar metronidazol en infección intraabdominal (p. 2174).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2147, 2160, 2163-2164, 2167, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CEFTIBUTENO",
@@ -1951,13 +2009,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "Sin metabolismo apreciable.",
     "elimination_route": "Excreción renal.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (>=12 años): 400 mg VO cada 24 h durante 10 días (exacerbación bacteriana de bronquitis crónica, faringitis/amigdalitis o otitis media aguda) [DailyMed: CEDAX (ceftibuteno dihidrato), setid 2dd58c88-142f-41ad-bc31-0a4fff074970, pub. 2010-01-15].",
     "renal_adjustment_summary": "Reducir dosis en insuficiencia renal (p. 2161).",
     "hepatic_adjustment_summary": "Sin metabolismo hepático apreciable.",
     "pregnancy_lactation_summary": "Cruza la placenta; lactancia no especificada en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2160-2162, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "DailyMed"
   },
   {
     "id": "DRG-CEFTOLOZANO-TAZOBACTAM",
@@ -1985,13 +2044,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "No especificado metabolismo apreciable.",
     "elimination_route": "Excreción renal.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (infusión IV de 1 h cada 8 h): cIAI (con metronidazol 500 mg IV c/8 h, 4-14 días) y cUTI/pielonefritis (7 días): 1.5 g (1 g ceftolozano + 0.5 g tazobactam) IV cada 8 h | HABP/VABP (8-14 días): 3 g (2 g + 1 g) IV cada 8 h [FDA label: ZERBAXA (ceftolozano y tazobactam), setid 70ac1d90-eff3-4f0b-9f46-5846c571b32f, pub. 2026-05-12].",
     "renal_adjustment_summary": "Excreción renal; ajustar dosis en disfunción renal (pp. 2161, 2163).",
     "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 58.",
     "pregnancy_lactation_summary": "Comparte cadena colateral similar con aztreonam (p. 2167).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2147, 2160, 2163-2164, 2167, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CEFTRIAXONA",
@@ -2027,7 +2087,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADA/EVITAR en recién nacidos con hiperbilirrubinemia (desplaza bilirrubina y causa encefalopatía bilirrubínica neonatal -> usar cefotaxima, pp. 2164, 2174).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2155, 2160-2162, 2164, 2173-2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CEFUROXIMA",
@@ -2056,13 +2117,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "Profármaco axetilo hidrolizado a cefuroxima activa; sin metabolismo adicional apreciable.",
     "elimination_route": "Excreción predominantemente renal (retrasada por probenecid).",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos IV: 750 mg a 1.5 g IV cada 8 h por 5-10 días (hasta 1.5 g c/6 h en infecciones vitales, máx. 3 g c/8 h en meningitis, profilaxis quirúrgica 1.5 g IV pre-incisión) [FDA label, setid 07170ee3-1a24-424f-a2a2-00bc92e98f85, pub. 2020-12-05] | VO (cefuroxima axetilo): 250-500 mg VO cada 12 h por 7-10 días (Lyme temprano 500 mg c/12 h × 20 d, gonorrea no complicada 1 g dosis única) [FDA label, setid 119c4d09-2324-498f-9318-1f8db49ad4b6, pub. 2025-10-08].",
     "renal_adjustment_summary": "Excreción renal; reducir dosis en insuficiencia renal (p. 2161).",
     "hepatic_adjustment_summary": "Sin metabolismo hepático apreciable tras hidrólisis del éster.",
     "pregnancy_lactation_summary": "Cruza la placenta; inferior a ceftriaxona en meningitis y subóptima frente a amoxicilina en neumococo no susceptible.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2159-2162, 2164, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-CELECOXIB",
@@ -2094,7 +2156,8 @@
     "pregnancy_lactation_summary": "Se excreta en leche materna; evitar en 3er trimestre de embarazo por riesgo de estenosis del conducto arterioso y oligohidramnios.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-4, pp. 1571-1573, 1587.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CICLOFOSFAMIDA",
@@ -2127,7 +2190,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-70",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1574, 1579 (cruce hacia CH-70).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-CICLOSPORINA",
@@ -2160,7 +2224,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-39",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-39).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-CIMETIDINA",
@@ -2193,7 +2258,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-53",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), p. 1332 (cruce hacia CH-53).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-CIPROFLOXACINA",
@@ -2230,7 +2296,8 @@
     "pregnancy_lactation_summary": "Evitar en embarazo salvo falta de alternativas; se excreta en leche materna con exposición sustancial del lactante; en niños limitar a opciones terapéuticas reducidas (pp. 2135, 2138, 2140). Menor riesgo de QT que otras fluoroquinolonas (p. 2138).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2134-2140.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CIRAPARANTAG",
@@ -2261,7 +2328,8 @@
     "pregnancy_lactation_summary": "En evaluación clínica.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1337, 1350.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": null
   },
   {
     "id": "DRG-CLARITROMICINA",
@@ -2294,7 +2362,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-60",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-60).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-CLINDAMICINA",
@@ -2327,7 +2396,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-60",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2151-2152 (cruce hacia CH-60).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-CLOPIDOGREL",
@@ -2360,7 +2430,8 @@
     "pregnancy_lactation_summary": "Precaución en embarazo; suspender 5-7 días pre-cirugía electiva si hemostasia lo exige (consenso cardio-quirúrgico).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1339-1341, 1351; APP-02 p. 2979.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-CLORURO-POTASIO",
@@ -2393,7 +2464,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-29",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1110-1111 (cruce hacia CH-29).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-CLOXACILINA",
@@ -2425,7 +2497,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2148-2149, 2153.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": null
   },
   {
     "id": "DRG-COLCHICINA",
@@ -2459,7 +2532,8 @@
     "pregnancy_lactation_summary": "Índice terapéutico estrecho y actividad antimitótica; datos específicos de embarazo/lactancia no detallados en Cap. 42.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1575-1577, 1588.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-COLESTIRAMINA",
@@ -2492,7 +2566,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-37",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), p. 1332 (cruce hacia CH-37).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-COTRIMOXAZOL",
@@ -2531,7 +2606,8 @@
     "pregnancy_lactation_summary": "No administrar cerca del término del embarazo (cruce placentario y desplazamiento de bilirrubina fetal/kernícterus neonatal); se secreta en leche materna y debe evitarse en neonatos y prematuros (pp. 2129, 2131).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2127-2129, 2131-2134, 2139-2140.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-DABIGATRAN",
@@ -2566,7 +2642,8 @@
     "pregnancy_lactation_summary": "Contraindicado/evitar en embarazo según Cap. 36 (anticoagulantes orales cruzan placenta; usar heparina/HBPM).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1333-1334, 1336, 1349; APP-02 p. 2979.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-DALBAVANCINA",
@@ -2598,7 +2675,8 @@
     "pregnancy_lactation_summary": "Vigilar reacciones de hipersensibilidad prolongadas debido a su semivida terminal de ~10 días (p. 2171).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2167-2171, 2175.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-DALTEPARINA",
@@ -2634,7 +2712,8 @@
     "pregnancy_lactation_summary": "Compatible con embarazo (no cruza placenta; suspender 24 h antes del parto).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1323-1328, 1335, 1348.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-DAPTOMICINA",
@@ -2668,7 +2747,8 @@
     "pregnancy_lactation_summary": "NO usar en neumonía (inactivada por surfactante pulmonar). Vigilar CK (suspender si >10× LSN o miopatía) y neumonía eosinofílica rara.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2153, 2171-2172, 2175.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-DASABUVIR",
@@ -2701,7 +2781,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-63",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-63).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-DELAFLOXACINA",
@@ -2728,13 +2809,14 @@
     "pk_protein_binding": "No especificado en Cap. 57.",
     "metabolism_pathway": "Metabolismo no renal parcial.",
     "elimination_route": "Eliminación mixta renal y no renal (p. 2136).",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Infecciones agudas de piel/tejidos blandos (ABSSSI, 5-14 días) o NAC (CABP, 5-10 días): 300 mg IV en infusión de 60 min cada 12 h o 450 mg VO cada 12 h [FDA label: BAXDELA (delafloxacina meglumina), setid fb77637a-88d9-4aea-958f-e270030ce30d, pub. 2025-08-01].",
     "renal_adjustment_summary": "Valorar ajuste según función renal por componente de eliminación renal (pp. 2135-2136).",
     "hepatic_adjustment_summary": "Posee vía de eliminación no renal además de renal (p. 2136).",
     "pregnancy_lactation_summary": "Aplican las advertencias de clase fluoroquinolona en embarazo, lactancia, pediatría, tendinopatía y neuropatía (pp. 2135, 2138).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2135-2137.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-DESIRUDINA",
@@ -2767,7 +2849,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 36.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1328, 1348.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-DEXAMETASONA",
@@ -2800,7 +2883,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-50",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2151, 2170 (cruce hacia CH-50).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-DEXTROMETORFANO",
@@ -2833,7 +2917,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-23",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-23).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-DICLOFENACO",
@@ -2867,7 +2952,8 @@
     "pregnancy_lactation_summary": "No recomendado en mujeres embarazadas, madres lactantes ni niños (p. 1566).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1540, 1565-1566, 1586.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-DICLOXACILINA",
@@ -2899,7 +2985,8 @@
     "pregnancy_lactation_summary": "No especificado detalladamente en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2148-2149, 2153, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-DIFLUNISAL",
@@ -2932,7 +3019,8 @@
     "pregnancy_lactation_summary": "Se excreta en leche materna; evitar en 3er trimestre de embarazo como clase NSAID.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539, 1559, 1585.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-DIGOXINA",
@@ -2965,7 +3053,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-33",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), p. 1342 (cruce hacia CH-33).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-DILTIAZEM",
@@ -2998,7 +3087,8 @@
     "pregnancy_lactation_summary": "Pendiente de revisión clínica específica en embarazo y lactancia.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31–34, pp. PDF 1136, 1142, 1143, 1194, 1272 (evidencias: GG14-CH31-PDF1136-E056, GG14-CH31-PDF1142-E060, GG14-CH31-PDF1143-E061, GG14-CH31-PDF1143-E062, GG14-CH32-PDF1194-E064, GG14-CH34-PDF1272-E069) [Windows pilot: EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "validation_status": "extracted_pending_review",
+    "dosing_source": null
   },
   {
     "id": "DRG-DIPIRIDAMOL",
@@ -3031,7 +3121,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 36.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1340, 1351.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-DOTINURAD",
@@ -3062,7 +3153,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 42.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1583.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-DOXICICLINA",
@@ -3094,7 +3186,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-60",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2133, 2137 (cruce hacia CH-60).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-DRONEDARONA",
@@ -3127,7 +3220,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-34",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1334-1336 (cruce hacia CH-34).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-DULOXETINA",
@@ -3160,7 +3254,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-18",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2977 (cruce hacia CH-18).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-EDOXABAN",
@@ -3194,7 +3289,8 @@
     "pregnancy_lactation_summary": "Evitar en embarazo (preferir heparina/HBPM).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1335-1336, 1350.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ELETRIPTAN",
@@ -3227,7 +3323,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-15",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2977 (cruce hacia CH-15).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-ENALAPRIL",
@@ -3262,7 +3359,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo (suspender inmediatamente si se diagnostica gestación).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1105-1106, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ENALAPRILATO",
@@ -3294,7 +3392,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1106, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ENOXAPARINA",
@@ -3330,7 +3429,8 @@
     "pregnancy_lactation_summary": "Puede usarse en el embarazo (no cruza placenta); considerar monitoreo anti-Xa en gestantes y suspender ~24 h pre-parto.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1323-1328, 1348.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-EPLERENONA",
@@ -3364,7 +3464,8 @@
     "pregnancy_lactation_summary": "Pendiente de revisión clínica específica en embarazo y lactancia; no extrapolar sin aprobación médica.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29, pp. PDF 1050, 1052, 1053 (evidencias: GG14-CH29-PDF1050-E012, GG14-CH29-PDF1052-E014, GG14-CH29-PDF1053-E015, GG14-CH29-PDF1053-E016, GG14-CH29-PDF1053-E017) [Windows pilot: EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "validation_status": "extracted_pending_review",
+    "dosing_source": null
   },
   {
     "id": "DRG-EPROSARTAN",
@@ -3396,7 +3497,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1112, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-EPTIFIBATIDA",
@@ -3428,7 +3530,8 @@
     "pregnancy_lactation_summary": "Hemorragia mayor; trombocitopenia en 0.5-1%.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1344-1345, 1352.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ERITROMICINA",
@@ -3461,7 +3564,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-60",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1335-1336 (cruce hacia CH-60).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-ERTAPENEM",
@@ -3494,7 +3598,8 @@
     "pregnancy_lactation_summary": "Menor riesgo de convulsión que imipenem; evitar con ácido valproico por efecto de clase carbapenémica (p. 2166).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2166, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ESPIRONOLACTONA",
@@ -3527,7 +3632,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-29",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1563 (cruce hacia CH-29).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-ESTREPTOCINASA",
@@ -3559,7 +3665,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADA si exposición previa >5 días o reacción alérgica previa a estreptocinasa; embarazo contraindicación relativa.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1337-1338.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ETANOL",
@@ -3592,7 +3699,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-27",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1564, 1565, 1585 (cruce hacia CH-27).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-ETODOLACO",
@@ -3627,7 +3735,8 @@
     "pregnancy_lactation_summary": "Evitar en 3er trimestre de embarazo como clase NSAID.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1540, 1567, 1586.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ETORICOXIB",
@@ -3659,7 +3768,8 @@
     "pregnancy_lactation_summary": "Evitar en embarazo (>32 semanas) como inhibidor selectivo de COX-2.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1572-1573.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-EVEROLIMUS",
@@ -3692,7 +3802,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-39",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), p. 1111 (cruce hacia CH-39).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-FEBUXOSTAT",
@@ -3724,7 +3835,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 42.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1579-1580, 1588.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-FENITOINA",
@@ -3757,7 +3869,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-20",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2980 (cruce hacia CH-20).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-FENOBARBITAL",
@@ -3790,7 +3903,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-20",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1332, 1342 (cruce hacia CH-20).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-FENOPROFENO",
@@ -3824,7 +3938,8 @@
     "pregnancy_lactation_summary": "Se excreta en leche materna; evitar en 3er trimestre de embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-3, pp. 1542, 1587.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-FITOMENADIONA",
@@ -3860,7 +3975,8 @@
     "pregnancy_lactation_summary": "Segura (profilaxis neonatal obligatoria); precaución con infusión IV rápida por reacciones anafilactoides graves.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1332-1333, 1345-1347, 1352.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-FLUCONAZOL",
@@ -3893,7 +4009,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-61",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-61).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-FLUOXETINA",
@@ -3926,7 +4043,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-18",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2978-2979 (cruce hacia CH-18).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-FLURBIPROFENO",
@@ -3960,7 +4078,8 @@
     "pregnancy_lactation_summary": "Se excreta en leche materna; evitar en 3er trimestre de embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-3, pp. 1543, 1587.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-FLUVOXAMINA",
@@ -3993,7 +4112,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-18",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2978 (cruce hacia CH-18).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-FONDAPARINUX",
@@ -4027,7 +4147,8 @@
     "pregnancy_lactation_summary": "No cruza placenta pero uso menos establecido en embarazo que HBPM; también CONTRAINDICADO si peso <50 kg en cirugía mayor/ortopédica abdominal.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1323-1328, 1348.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-FOSINOPRIL",
@@ -4059,7 +4180,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1106-1107, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-FUROSEMIDA",
@@ -4092,7 +4214,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-29",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1567 (cruce hacia CH-29).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-GATIFLOXACINA",
@@ -4119,13 +4242,14 @@
     "pk_protein_binding": "No especificado en Cap. 57.",
     "metabolism_pathway": "No especificado en Cap. 57.",
     "elimination_route": "Eliminación renal elevada.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Uso oftálmico exclusivo (conjuntivitis bacteriana): día 1 instilar 1 gota cada 2 h despierto (máx. 8 veces) | días 2 a 7 instilar 1 gota de 2 a 4 veces al día despierto [FDA label: Gatifloxacin Ophthalmic Solution 0.5%, setid 2dc44fc5-b7fc-40ec-8e9b-d86fae1fc523, pub. 2025-06-06].",
     "renal_adjustment_summary": "Eliminación renal elevada (uso sistémico retirado).",
     "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 57.",
     "pregnancy_lactation_summary": "Uso sistémico RETIRADO en EE.UU. por riesgo de hipoglucemia e hiperglucemia grave, especialmente en adultos de edad avanzada (pp. 2134, 2136, 2138).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2134, 2136, 2138.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-GEMFIBROZILO",
@@ -4158,7 +4282,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-37",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2978-2979 (cruce hacia CH-37).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-GEMIFLOXACINA",
@@ -4185,13 +4310,14 @@
     "pk_protein_binding": "No especificado en Cap. 57.",
     "metabolism_pathway": "No especificado en Cap. 57.",
     "elimination_route": "Eliminación renal elevada.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Exacerbación bacteriana de bronquitis crónica (5 días) o NAC leve a moderada (5-7 días): 320 mg VO cada 24 h [DailyMed: FACTIVE (gemifloxacina mesilato, tableta 320 mg), setid 63f60426-e27f-4258-9bfc-b4a15ebdca83, pub. 2016-08-10].",
     "renal_adjustment_summary": "Requiere ajuste en insuficiencia renal por eliminación renal elevada (pp. 2135-2136).",
     "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 57.",
     "pregnancy_lactation_summary": "Evitar en embarazo/lactancia/pediatría salvo falta de alternativas; menor riesgo de prolongación del QT que moxifloxacina (p. 2138).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2135-2138.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "DailyMed"
   },
   {
     "id": "DRG-GENTAMICINA",
@@ -4224,7 +4350,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-59",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2152, 2155, 2170 (cruce hacia CH-59).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-HEPARINA",
@@ -4262,7 +4389,8 @@
     "pregnancy_lactation_summary": "Anticoagulante de elección en embarazo (no cruza placenta); suspender 24 h antes del parto.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1322-1328, 1348.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-HIDROCLOROTIAZIDA",
@@ -4295,7 +4423,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-29",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1108, 1114 (cruce hacia CH-29).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-HIDROXIDO-AL-MG",
@@ -4328,7 +4457,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-53",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1563, 1579 (cruce hacia CH-53).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-IBUPROFENO",
@@ -4362,7 +4492,8 @@
     "pregnancy_lactation_summary": "Uso ocasional posible antes del 3er trimestre; EVITAR en 3er trimestre (retraso de parto, cierre prematuro del conducto arterioso). Excreción mínima en leche materna (precaución en lactancia).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-3, pp. 1542, 1550, 1568-1569, 1586.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-IDARUCIZUMAB",
@@ -4393,7 +4524,8 @@
     "pregnancy_lactation_summary": "Uso reservado a urgencia vital; sin datos específicos en Cap. 36.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1336, 1350.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-IMIPENEM-CILASTATINA",
@@ -4428,7 +4560,8 @@
     "pregnancy_lactation_summary": "Evitar junto con ácido valproico (reduce niveles séricos de valproato); mayor riesgo convulsivo que meropenem en meningitis/lesión SNC.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2165, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-IMIPENEM-CILASTATINA-RELEBACTAM",
@@ -4455,13 +4588,14 @@
     "pk_protein_binding": "No especificado en Cap. 58.",
     "metabolism_pathway": "Cilastatina protege a imipenem de dipeptidasa renal.",
     "elimination_route": "Excreción urinaria (imipenem y relebactam).",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Adultos (CrCl >=90 mL/min): 1.25 g (imipenem 500 mg, cilastatina 500 mg, relebactam 250 mg) IV en infusión de 30 min cada 6 h (ajustar en insuficiencia renal, contraindicado si CrCl <15 mL/min sin hemodiálisis en <48 h) [FDA label: RECARBRIO (imipenem, cilastatina y relebactam), setid be32f468-738b-40df-a425-591e12f65159, pub. 2025-12-09].",
     "renal_adjustment_summary": "Excreción renal; modificar dosis en insuficiencia renal (p. 2165).",
     "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 58.",
     "pregnancy_lactation_summary": "Comparte alertas de imipenem (náusea/vómito 1-20%, convulsiones, evitar con ácido valproico).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2147, 2165, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-INDOMETACINA",
@@ -4497,7 +4631,8 @@
     "pregnancy_lactation_summary": "Evitar en embarazo (>32 semanas cierra conducto arterioso fetal in utero y causa oligohidramnios).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539, 1566-1567, 1585.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-INSULINA-NPH",
@@ -4530,7 +4665,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-51",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), p. 1327 (cruce hacia CH-51).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-IRBESARTAN",
@@ -4563,7 +4699,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1112, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ITRACONAZOL",
@@ -4596,7 +4733,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-61",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2979 (cruce hacia CH-61).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-JUGO-TORONJA",
@@ -4629,7 +4767,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-05",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-05).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-KETOCONAZOL",
@@ -4662,7 +4801,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-61",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2978 (cruce hacia CH-61).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-KETOPROFENO",
@@ -4695,7 +4835,8 @@
     "pregnancy_lactation_summary": "Se excreta en leche materna; evitar en 3er trimestre de embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-3, pp. 1542-1543, 1587.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-KETOROLACO",
@@ -4730,7 +4871,8 @@
     "pregnancy_lactation_summary": "NO emplear para analgesia obstétrica rutinaria; evitar en 3er trimestre de embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1540, 1568, 1586.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-LANSOPRAZOL",
@@ -4763,7 +4905,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-53",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), p. 1341 (cruce hacia CH-53).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-LEPIRUDINA",
@@ -4795,7 +4938,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 36.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), p. 1328.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-LESINURAD",
@@ -4826,7 +4970,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 42.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1583-1584.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-LEVOFLOXACINA",
@@ -4863,7 +5008,8 @@
     "pregnancy_lactation_summary": "Evitar en embarazo y niños salvo ausencia de alternativas; pasa a leche humana; raro riesgo de disglucemia y riesgo bajo-moderado de QT (menor que moxifloxacina) (pp. 2135, 2138, 2140).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2134-2138, 2140.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-LISINOPRIL",
@@ -4897,7 +5043,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1106, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-LITIO",
@@ -4930,7 +5077,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-19",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1556 (cruce hacia CH-19).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-LOPINAVIR",
@@ -4963,7 +5111,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-64",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2977 (cruce hacia CH-64).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-LOSARTAN",
@@ -4999,7 +5148,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo (teratógeno / fetopatía renal).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1112-1113, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-LOVASTATINA",
@@ -5032,7 +5182,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-37",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2977 (cruce hacia CH-37).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-MECLOFENAMATO",
@@ -5064,7 +5215,8 @@
     "pregnancy_lactation_summary": "NO recomendado en embarazo ni en niños (<14 años).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-3, pp. 1541, 1570, 1586.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-MELOXICAM",
@@ -5095,7 +5247,8 @@
     "pregnancy_lactation_summary": "Excreción en leche materna desconocida según fuente; evitar en 3er trimestre de embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-4, pp. 1571-1572, 1587.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-MERCAPTOPURINA",
@@ -5128,7 +5281,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-70",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1579, 1580 (cruce hacia CH-70).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-MEROPENEM",
@@ -5162,7 +5316,8 @@
     "pregnancy_lactation_summary": "NO administrar junto con ÁCIDO VALPROICO (meropenem reduce significativamente las concentraciones séricas de valproato; p. 2166).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2156, 2166, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-MEROPENEM-VABORBACTAM",
@@ -5194,7 +5349,8 @@
     "pregnancy_lactation_summary": "Mismas precauciones de meropenem: NO coadministrar con ácido valproico (p. 2166).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2147, 2166, 2174.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-MESALAMINA",
@@ -5227,7 +5383,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-55",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1559-1560, 1585 (cruce hacia CH-55).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-METOPROLOL",
@@ -5260,7 +5417,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-14",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2977 (cruce hacia CH-14).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-METOTREXATO",
@@ -5293,7 +5451,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-70",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1556, 1563, 1574, 1582 (cruce hacia CH-70).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-METRONIDAZOL",
@@ -5328,7 +5487,8 @@
     "pregnancy_lactation_summary": "Uso tópico, oral e IV disponible; neuropatía periférica con uso prolongado; detalle gestacional/PK completo en Cap. 67 (pp. 2138-2141).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2138-2141.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-MIDAZOLAM",
@@ -5361,7 +5521,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-22",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-22).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-MIDOSTAURINA",
@@ -5394,7 +5555,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-71",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2977 (cruce hacia CH-71).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-MOEXIPRIL",
@@ -5425,7 +5587,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1107, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-MOXIFLOXACINA",
@@ -5461,7 +5624,8 @@
     "pregnancy_lactation_summary": "Conlleva el MAYOR riesgo de prolongación de QT y taquicardia ventricular polimorfa entre las fluoroquinolonas de EE.UU. (pp. 2138, 2140); evitar en embarazo/lactancia/pediatría salvo falta de alternativas.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2135-2138, 2140.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-NABUMETONA",
@@ -5494,7 +5658,8 @@
     "pregnancy_lactation_summary": "Evitar en 3er trimestre de embarazo como clase NSAID.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1541, 1568, 1586.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-NAFCILINA",
@@ -5527,7 +5692,8 @@
     "pregnancy_lactation_summary": "No especificado detalladamente en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2149, 2153, 2157, 2170, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-NAPROXENO",
@@ -5560,7 +5726,8 @@
     "pregnancy_lactation_summary": "Atraviesa placenta (evitar en 3er trimestre); aparece en leche materna (~1% concentración plasmática materna).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-3, pp. 1542, 1557, 1569-1570, 1587.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-NELFINAVIR",
@@ -5593,7 +5760,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-64",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-64).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-NIACINA",
@@ -5626,7 +5794,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-37",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1551, 1581 (cruce hacia CH-37).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-NISOLDIPINO",
@@ -5659,7 +5828,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-32",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2980 (cruce hacia CH-32).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-NITROGLICERINA",
@@ -5693,7 +5863,8 @@
     "pregnancy_lactation_summary": "Pendiente de revisión clínica específica en embarazo y lactancia.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31, pp. PDF 1130, 1134, 1135 (evidencias: GG14-CH31-PDF1130-E082, GG14-CH31-PDF1134-E084, GG14-CH31-PDF1135-E083, GG14-CH31-PDF1135-E085) [Windows pilot: EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "validation_status": "extracted_pending_review",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-NORFLOXACINA",
@@ -5727,7 +5898,8 @@
     "pregnancy_lactation_summary": "Suelen evitarse fluoroquinolonas en embarazo y niños salvo indicaciones contundentes; pasa a leche humana (pp. 2135, 2138, 2140).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2134-2137, 2140.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": null
   },
   {
     "id": "DRG-OFLOXACINA",
@@ -5762,7 +5934,8 @@
     "pregnancy_lactation_summary": "Evitar en embarazo y niños salvo falta de alternativas; detectada en leche humana; conlleva menor riesgo relativo de QT que moxifloxacina (pp. 2135, 2138, 2140).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2135-2137.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-OLMESARTAN",
@@ -5794,7 +5967,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1113, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-OLSALAZINA",
@@ -5827,7 +6001,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-55",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1560, 1585 (cruce hacia CH-55).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-OMEPRAZOL",
@@ -5860,7 +6035,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-53",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2979-2980 (cruce hacia CH-53).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-ORITAVANCINA",
@@ -5892,7 +6068,8 @@
     "pregnancy_lactation_summary": "Vigilar hipersensibilidad prolongada por semivida de ~10 días.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2167-2171, 2175.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-OXACILINA",
@@ -5925,7 +6102,8 @@
     "pregnancy_lactation_summary": "No especificado detalladamente en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2148-2149, 2153, 2157, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-OXAPROZINA",
@@ -5957,7 +6135,8 @@
     "pregnancy_lactation_summary": "Se espera excreción en leche materna; evitar en 3er trimestre de embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-3, pp. 1543, 1587.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-PANTOPRAZOL",
@@ -5990,7 +6169,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-53",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1341, 1343 (cruce hacia CH-53).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-PARACETAMOL",
@@ -6026,7 +6206,8 @@
     "pregnancy_lactation_summary": "Preferido frente a NSAID cuando está indicado por dolor/fiebre; neonatos prematuros requieren ampliar intervalo a 8-12 h o reducir dosis diaria.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539, 1557, 1563-1565, 1585.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-PAROXETINA",
@@ -6059,7 +6240,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-18",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-18).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-PEGLOTICASA",
@@ -6091,7 +6273,8 @@
     "pregnancy_lactation_summary": "No especificado en fuente.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1580, 1588.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-PENICILINA-G",
@@ -6131,7 +6314,8 @@
     "pregnancy_lactation_summary": "Sin alternativas comprobadas para sífilis en el embarazo: en embarazadas alérgicas a penicilina se exige desensibilización aguda (p. 2152). Lactancia no detallada específicamente en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2148-2153, 2157, 2172-2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-PENICILINA-V",
@@ -6168,7 +6352,8 @@
     "pregnancy_lactation_summary": "Uso general de penicilinas aceptado en indicaciones susceptibles; lactancia no especificada en Cap. 58.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2149-2153, 2172-2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-PERINDOPRIL",
@@ -6202,7 +6387,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1107-1109, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-PIPERACILINA-TAZOBACTAM",
@@ -6238,7 +6424,8 @@
     "pregnancy_lactation_summary": "Vigilar nefritis intersticial y defecto en agregación plaquetaria con piperacilina (p. 2157); evitar en bacteriemias por ESBL (preferir meropenem).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2147-2149, 2155-2157, 2173.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-PIROXICAM",
@@ -6269,7 +6456,8 @@
     "pregnancy_lactation_summary": "Se excreta en leche materna; evitar en 3er trimestre de embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-4, pp. 1571-1572, 1587.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-POSACONAZOL",
@@ -6302,7 +6490,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-61",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-61).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-PRASUGREL",
@@ -6333,7 +6522,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en antecedente de ACV o AIT; EVITAR en >75 años por alto riesgo de hemorragia fatal/HIC.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1341, 1351.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-PREGABALINA",
@@ -6366,7 +6556,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-20",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), p. 1111 (cruce hacia CH-20).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-PRIDOPIDINA",
@@ -6399,7 +6590,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-21",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2977 (cruce hacia CH-21).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-PROBENECID",
@@ -6432,7 +6624,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 42.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1581-1583, 1588.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-QUETIAPINA",
@@ -6465,7 +6658,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-19",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2978-2979 (cruce hacia CH-19).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-QUINAPRIL",
@@ -6497,7 +6691,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1106-1107, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-QUINIDINA",
@@ -6530,7 +6725,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-34",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-34).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-RAMELTEON",
@@ -6563,7 +6759,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-22",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-22).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-RAMIPRIL",
@@ -6596,7 +6793,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1107, 1109, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-RASBURICASA",
@@ -6628,7 +6826,8 @@
     "pregnancy_lactation_summary": "No especificado en Cap. 42.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1580, 1588.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-REPAGLINIDA",
@@ -6661,7 +6860,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-51",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2978-2979 (cruce hacia CH-51).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-RETEPLASA",
@@ -6693,7 +6893,8 @@
     "pregnancy_lactation_summary": "Embarazo: contraindicación relativa (Cuadro 36-3).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1337, 1350.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-RIBOCICLIB",
@@ -6726,7 +6927,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-71",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-71).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-RIFAMPICINA",
@@ -6759,7 +6961,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-65",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2980 (cruce hacia CH-65).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-RITONAVIR",
@@ -6792,7 +6995,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-64",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2980 (cruce hacia CH-64).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-RIVAROXABAN",
@@ -6828,7 +7032,8 @@
     "pregnancy_lactation_summary": "Evitar anticoagulantes orales en embarazo (preferir HNF/HBPM).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1334-1336, 1349.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-ROSUVASTATINA",
@@ -6861,7 +7066,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-37",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-37).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-SACUBITRIL-VALSARTAN",
@@ -6896,7 +7102,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo y en antecedente de angioedema con IECA o ARA2.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1113-1114, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-SALICILATO-METILO",
@@ -6928,7 +7135,8 @@
     "pregnancy_lactation_summary": "Evitar absorción sistémica en embarazo tardío y mantener fuera del alcance de niños.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1558, 1560, 1562.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-SILDENAFIL",
@@ -6961,7 +7169,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-35",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-35).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-SIMVASTATINA",
@@ -6994,7 +7203,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-37",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-37).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-SIROLIMUS",
@@ -7027,7 +7237,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-39",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-39).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-SITAGLIPTINA",
@@ -7060,7 +7271,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-51",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), p. 1111 (cruce hacia CH-51).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-SULFACETAMIDA",
@@ -7086,13 +7298,14 @@
     "pk_protein_binding": "No especificado en uso tópico.",
     "metabolism_pathway": "No aplicable en uso tópico oftálmico.",
     "elimination_route": "No especificado en uso tópico oftálmico.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Uso oftálmico (conjuntivitis e infecciones oculares superficiales): instilar 1 a 2 gotas en el ojo afectado cada 2 a 3 h al inicio (espaciando según respuesta) por 7 a 10 días [FDA label: Sulfacetamide Sodium Ophthalmic Solution 10%, setid 129d5dd9-32a4-4398-862d-820cd4468448, pub. 2020-10-24].",
     "renal_adjustment_summary": "Sin ajuste renal descrito en uso tópico oftálmico.",
     "hepatic_adjustment_summary": "Sin ajuste hepático descrito en uso tópico oftálmico.",
     "pregnancy_lactation_summary": "Reacciones de sensibilidad infrecuentes, pero contraindicada en pacientes con hipersensibilidad conocida a las sulfonamidas (p. 2130).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2130.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-SULFADIAZINA",
@@ -7125,7 +7338,8 @@
     "pregnancy_lactation_summary": "Cruza placenta y pasa a leche materna; evitar cerca del término y en neonatos/prematuros por desplazamiento de bilirrubina/kernícterus (p. 2131).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2128-2131, 2139.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-SULFADOXINA",
@@ -7157,7 +7371,8 @@
     "pregnancy_lactation_summary": "Riesgo de reacciones cutáneas graves/letales (Stevens-Johnson); evitar en embarazo cercano al término, lactancia y recién nacidos/prematuros por kernícterus (pp. 2130-2131).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2128, 2130, 2139.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-SULFAMETOXAZOL",
@@ -7190,7 +7405,8 @@
     "pregnancy_lactation_summary": "Cruza placenta y se excreta en leche; evitar cerca del término del embarazo y en neonatos/prematuros por kernícterus (p. 2131).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2127-2129, 2131-2134.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": null
   },
   {
     "id": "DRG-SULFASALAZINA",
@@ -7223,7 +7439,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-55",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1560, 1574, 1585 (cruce hacia CH-55).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-SULFATO-PROTAMINA",
@@ -7256,7 +7473,8 @@
     "pregnancy_lactation_summary": "Precaución extrema: hipotensión, vasoconstricción pulmonar catastrófica y edema pulmonar no cardiógeno; alto riesgo en alergia al pescado o exposición previa a insulina NPH.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1323, 1327.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-SULFISOXAZOL",
@@ -7291,7 +7509,8 @@
     "pregnancy_lactation_summary": "Cruza la placenta y pasa a la leche materna; contraindicada cerca del término y en recién nacidos/prematuros por riesgo de kernícterus (pp. 2129, 2131).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2129-2131.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-SULINDACO",
@@ -7323,7 +7542,8 @@
     "pregnancy_lactation_summary": "Evitar en 3er trimestre de embarazo como clase NSAID.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539-1540, 1567, 1586.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-TACROLIMUS",
@@ -7356,7 +7576,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-39",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-39).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-TEICOPLANINA",
@@ -7388,7 +7609,8 @@
     "pregnancy_lactation_summary": "No suele causar reacción de liberación histamínica por infusión rápida como la vancomicina (p. 2170).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2167-2170.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": null
   },
   {
     "id": "DRG-TELAPREVIR",
@@ -7421,7 +7643,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-63",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-63).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-TELAVANCINA",
@@ -7453,7 +7676,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADA / evitar en el embarazo por teratogenicidad observada en estudios con animales (pp. 2171, 2175); prolonga el intervalo QT.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2167-2171, 2175.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-TELITROMICINA",
@@ -7486,7 +7710,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-60",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-60).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-TELMISARTAN",
@@ -7519,7 +7744,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1113, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-TENECTEPLASA",
@@ -7552,7 +7778,8 @@
     "pregnancy_lactation_summary": "Embarazo: contraindicación relativa (Cuadro 36-3).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1337-1338, 1350-1351.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-TEOFILINA",
@@ -7585,7 +7812,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-44",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1579, 1580 (cruce hacia CH-44).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-TICAGRELOR",
@@ -7617,7 +7845,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en antecedente de hemorragia intracraneal; disnea en 17%; transfusión plaquetaria inefectiva en sangrado grave.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1341-1342, 1351-1352.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-TICLOPIDINA",
@@ -7643,13 +7872,14 @@
     "pk_protein_binding": "Alta",
     "metabolism_pathway": "Hepático",
     "elimination_route": "Renal/fecal",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "Prevención de ACV en adultos: 250 mg VO cada 12 h administrados con alimentos [DailyMed: TICLOPIDINE HYDROCHLORIDE (tableta 250 mg), setid 77d619f8-05a3-408a-a6f8-1511694b6a24, pub. 2016-08-08].",
     "renal_adjustment_summary": "Evitar frente a clopidogrel por mayor riesgo de leucopenia y trombocitopenia.",
     "hepatic_adjustment_summary": "Metabolismo hepático.",
     "pregnancy_lactation_summary": "No especificado.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1339-1340.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "DailyMed"
   },
   {
     "id": "DRG-TINIDAZOL",
@@ -7681,7 +7911,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-67",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2138 (Cap. 57 remite farmacocinética, efectos adversos y dosis de tinidazol al Cap. 67) (cruce hacia CH-67).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-TINZAPARINA",
@@ -7715,7 +7946,8 @@
     "pregnancy_lactation_summary": "Clase HBPM utilizable en embarazo (no cruza placenta).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1323-1328, 1348.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-TIROFIBAN",
@@ -7747,7 +7979,8 @@
     "pregnancy_lactation_summary": "Principal toxicidad: hemorragia y trombocitopenia.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1344-1345, 1352.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-TIZANIDINA",
@@ -7780,7 +8013,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-14",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-14).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-TOLMETINA",
@@ -7815,7 +8049,8 @@
     "pregnancy_lactation_summary": "Evitar en 3er trimestre de embarazo como clase NSAID.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1540, 1567-1568, 1586.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-TOLTERODINA",
@@ -7848,7 +8083,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-11",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-11).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-TRANDOLAPRIL",
@@ -7880,7 +8116,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1106-1107, 1117.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-TRIMETOPRIMA",
@@ -7908,13 +8145,14 @@
     "pk_protein_binding": "~40% unido a proteínas plasmáticas en presencia de SMX.",
     "metabolism_pathway": "Excreción parcial como metabolitos de TMP.",
     "elimination_route": "Alrededor de 60% excretado por orina en 24 h.",
-    "guardia_adult_dosing": null,
+    "guardia_adult_dosing": "ITU en adultos: 100 mg VO cada 12 h o 200 mg VO cada 24 h durante 10 días (CrCl 15-30 mL/min: 50 mg cada 12 h) [FDA label: Trimethoprim oral, setid 5eb9dc80-229b-3581-e063-6394a90aa244, pub. 2026-11-17].",
     "renal_adjustment_summary": "Excreción urinaria reducida en uremia; inhibe la secreción tubular de creatinina (elevación de creatinina sin caída de FG) y causa hiperpotasemia por similitud estructural con triamtereno (pp. 2132-2133).",
     "hepatic_adjustment_summary": "Sin ajuste hepático aislado detallado en Cap. 57.",
     "pregnancy_lactation_summary": "Antagonista de folato; valorar déficit de folato y supresión medular dependiente de dosis en pacientes con reserva medular limitada (pp. 2131, 2140).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2127-2128, 2131-2134, 2139.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "FDA label"
   },
   {
     "id": "DRG-VALSARTAN",
@@ -7949,7 +8187,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1113, 1117; APP-02 p. 2978.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-VANCOMICINA",
@@ -7984,7 +8223,8 @@
     "pregnancy_lactation_summary": "Riesgo de nefrotoxicidad dosis-dependiente (potenciada con penicilinas/aminoglucósidos), ototoxicidad (60-100 mcg/mL) y síndrome de infusión rápida; en MSSA preferir nafcilina o cefazolina.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2155, 2167-2171, 2175.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-VARDENAFIL",
@@ -8017,7 +8257,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-32",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-32).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-VENETOCLAX",
@@ -8050,7 +8291,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-70",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-70).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-VENLAFAXINA",
@@ -8083,7 +8325,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-18",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-18).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-VERAPAMILO",
@@ -8116,7 +8359,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-31",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), p. 1334 (cruce hacia CH-31).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-VORAPAXAR",
@@ -8147,7 +8391,8 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO absolutamente en antecedente de HIC, ACV o AIT.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1343, 1352.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   },
   {
     "id": "DRG-VORICONAZOL",
@@ -8180,7 +8425,8 @@
     "pregnancy_lactation_summary": "Pendiente de extracción en CH-61",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2979-2980 (cruce hacia CH-61).",
-    "validation_status": "cross_ref_stub"
+    "validation_status": "cross_ref_stub",
+    "dosing_source": null
   },
   {
     "id": "DRG-WARFARINA",
@@ -8219,6 +8465,7 @@
     "pregnancy_lactation_summary": "CONTRAINDICADA en embarazo (embriopatía 1er trimestre, anomalías SNC 2°-3° trimestre, hemorragia/óbito fetal aún con INR en rango); preferir heparina/HBPM.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1329-1333, 1348-1349; cruce CH-42 pp. 1556, 1560, 1563, 1569, 1579.",
-    "validation_status": "validated"
+    "validation_status": "validated",
+    "dosing_source": "Goodman 14e"
   }
 ]

@@ -1,0 +1,335 @@
+{
+  "phase": "phase_a_openfda_dailymed_adult_dosing",
+  "executed_at": "2026-12-09T06:11:38.753816+00:00",
+  "before": {
+    "validated_with_dosing": 119,
+    "validated_null_dosing": 33
+  },
+  "after": {
+    "validated_with_dosing": 144,
+    "total_goodman_14e_backfilled": 0,
+    "validated_goodman_14e_count": 119,
+    "fda_label_count": 21,
+    "dailymed_count": 4,
+    "validated_null_dosing": 8
+  },
+  "completed": [
+    {
+      "drug_id": "DRG-TICLOPIDINA",
+      "inn_es": "Ticlopidina",
+      "primary_chapter_id": "CH-36",
+      "dosing_source": "DailyMed",
+      "label_drug": "TICLOPIDINE HYDROCHLORIDE (tableta 250 mg)",
+      "set_id": "77d619f8-05a3-408a-a6f8-1511694b6a24",
+      "published_date": "2016-08-08",
+      "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=77d619f8-05a3-408a-a6f8-1511694b6a24",
+      "guardia_adult_dosing": "Prevención de ACV en adultos: 250 mg VO cada 12 h administrados con alimentos [DailyMed: TICLOPIDINE HYDROCHLORIDE (tableta 250 mg), setid 77d619f8-05a3-408a-a6f8-1511694b6a24, pub. 2016-08-08]."
+    },
+    {
+      "drug_id": "DRG-DELAFLOXACINA",
+      "inn_es": "Delafloxacina",
+      "primary_chapter_id": "CH-57",
+      "dosing_source": "FDA label",
+      "label_drug": "BAXDELA (delafloxacina meglumina)",
+      "set_id": "fb77637a-88d9-4aea-958f-e270030ce30d",
+      "published_date": "2025-08-01",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:fb77637a-88d9-4aea-958f-e270030ce30d",
+      "guardia_adult_dosing": "Infecciones agudas de piel/tejidos blandos (ABSSSI, 5-14 días) o NAC (CABP, 5-10 días): 300 mg IV en infusión de 60 min cada 12 h o 450 mg VO cada 12 h [FDA label: BAXDELA (delafloxacina meglumina), setid fb77637a-88d9-4aea-958f-e270030ce30d, pub. 2025-08-01]."
+    },
+    {
+      "drug_id": "DRG-GATIFLOXACINA",
+      "inn_es": "Gatifloxacina",
+      "primary_chapter_id": "CH-57",
+      "dosing_source": "FDA label",
+      "label_drug": "Gatifloxacin Ophthalmic Solution 0.5%",
+      "set_id": "2dc44fc5-b7fc-40ec-8e9b-d86fae1fc523",
+      "published_date": "2025-06-06",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:2dc44fc5-b7fc-40ec-8e9b-d86fae1fc523",
+      "guardia_adult_dosing": "Uso oftálmico exclusivo (conjuntivitis bacteriana): día 1 instilar 1 gota cada 2 h despierto (máx. 8 veces) | días 2 a 7 instilar 1 gota de 2 a 4 veces al día despierto [FDA label: Gatifloxacin Ophthalmic Solution 0.5%, setid 2dc44fc5-b7fc-40ec-8e9b-d86fae1fc523, pub. 2025-06-06]."
+    },
+    {
+      "drug_id": "DRG-GEMIFLOXACINA",
+      "inn_es": "Gemifloxacina",
+      "primary_chapter_id": "CH-57",
+      "dosing_source": "DailyMed",
+      "label_drug": "FACTIVE (gemifloxacina mesilato, tableta 320 mg)",
+      "set_id": "63f60426-e27f-4258-9bfc-b4a15ebdca83",
+      "published_date": "2016-08-10",
+      "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=63f60426-e27f-4258-9bfc-b4a15ebdca83",
+      "guardia_adult_dosing": "Exacerbación bacteriana de bronquitis crónica (5 días) o NAC leve a moderada (5-7 días): 320 mg VO cada 24 h [DailyMed: FACTIVE (gemifloxacina mesilato, tableta 320 mg), setid 63f60426-e27f-4258-9bfc-b4a15ebdca83, pub. 2016-08-10]."
+    },
+    {
+      "drug_id": "DRG-SULFACETAMIDA",
+      "inn_es": "Sulfacetamida",
+      "primary_chapter_id": "CH-57",
+      "dosing_source": "FDA label",
+      "label_drug": "Sulfacetamide Sodium Ophthalmic Solution 10%",
+      "set_id": "129d5dd9-32a4-4398-862d-820cd4468448",
+      "published_date": "2020-10-24",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:129d5dd9-32a4-4398-862d-820cd4468448",
+      "guardia_adult_dosing": "Uso oftálmico (conjuntivitis e infecciones oculares superficiales): instilar 1 a 2 gotas en el ojo afectado cada 2 a 3 h al inicio (espaciando según respuesta) por 7 a 10 días [FDA label: Sulfacetamide Sodium Ophthalmic Solution 10%, setid 129d5dd9-32a4-4398-862d-820cd4468448, pub. 2020-10-24]."
+    },
+    {
+      "drug_id": "DRG-TRIMETOPRIMA",
+      "inn_es": "Trimetoprima",
+      "primary_chapter_id": "CH-57",
+      "dosing_source": "FDA label",
+      "label_drug": "Trimethoprim oral",
+      "set_id": "5eb9dc80-229b-3581-e063-6394a90aa244",
+      "published_date": "2026-11-17",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:5eb9dc80-229b-3581-e063-6394a90aa244",
+      "guardia_adult_dosing": "ITU en adultos: 100 mg VO cada 12 h o 200 mg VO cada 24 h durante 10 días (CrCl 15-30 mL/min: 50 mg cada 12 h) [FDA label: Trimethoprim oral, setid 5eb9dc80-229b-3581-e063-6394a90aa244, pub. 2026-11-17]."
+    },
+    {
+      "drug_id": "DRG-AMOXICILINA-CLAVULANATO",
+      "inn_es": "Amoxicilina/clavulanato",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Amoxicillin and Clavulanate Potassium oral",
+      "set_id": "00cf4429-e37c-4490-b22d-3cd796124296",
+      "published_date": "2024-04-30",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:00cf4429-e37c-4490-b22d-3cd796124296",
+      "guardia_adult_dosing": "Adultos (>40 kg): infecciones graves o respiratorias 875/125 mg VO cada 12 h o 500/125 mg VO cada 8 h | infecciones menos graves 500/125 mg VO cada 12 h o 250/125 mg VO cada 8 h (al inicio de las comidas) [FDA label: Amoxicillin and Clavulanate Potassium oral, setid 00cf4429-e37c-4490-b22d-3cd796124296, pub. 2024-04-30]."
+    },
+    {
+      "drug_id": "DRG-AMPICILINA-SULBACTAM",
+      "inn_es": "Ampicilina/sulbactam",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Ampicillin and Sulbactam IV/IM",
+      "set_id": "35606b43-5914-423c-9bc7-fa3957eb2563",
+      "published_date": "2024-11-18",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:35606b43-5914-423c-9bc7-fa3957eb2563",
+      "guardia_adult_dosing": "Adultos: 1.5 g (1 g ampicilina / 0.5 g sulbactam) a 3 g (2 g ampicilina / 1 g sulbactam) IV o IM cada 6 h (máx. 4 g/día de sulbactam) [FDA label: Ampicillin and Sulbactam IV/IM, setid 35606b43-5914-423c-9bc7-fa3957eb2563, pub. 2024-11-18]."
+    },
+    {
+      "drug_id": "DRG-AZTREONAM",
+      "inn_es": "Aztreonam",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Aztreonam for Injection IV/IM",
+      "set_id": "302fd27d-0a22-44ea-91fb-1b1ffcf17a1f",
+      "published_date": "2022-04-30",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:302fd27d-0a22-44ea-91fb-1b1ffcf17a1f",
+      "guardia_adult_dosing": "Adultos (máx. 8 g/día): ITU 500 mg a 1 g IV/IM cada 8-12 h | infecciones sistémicas moderadas 1 a 2 g IV/IM cada 8-12 h | infecciones graves/Pseudomonas aeruginosa 2 g IV cada 6-8 h [FDA label: Aztreonam for Injection IV/IM, setid 302fd27d-0a22-44ea-91fb-1b1ffcf17a1f, pub. 2022-04-30]."
+    },
+    {
+      "drug_id": "DRG-CEFACLOR",
+      "inn_es": "Cefaclor",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Cefaclor oral",
+      "set_id": "224af904-38f3-4210-a750-e21006db4c66",
+      "published_date": "2022-11-01",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:224af904-38f3-4210-a750-e21006db4c66",
+      "guardia_adult_dosing": "Adultos: 250 mg VO cada 8 h (puede duplicarse hasta 500 mg cada 8 h en infecciones más graves como neumonía) [FDA label: Cefaclor oral, setid 224af904-38f3-4210-a750-e21006db4c66, pub. 2022-11-01]."
+    },
+    {
+      "drug_id": "DRG-CEFADROXILO",
+      "inn_es": "Cefadroxilo",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Cefadroxil oral",
+      "set_id": "02566385-46f3-255a-e063-6294a90a1d1c",
+      "published_date": "2024-06-26",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:02566385-46f3-255a-e063-6294a90a1d1c",
+      "guardia_adult_dosing": "Adultos: cistitis no complicada 1 a 2 g/día VO (en 1 o 2 tomas) | otras ITU 2 g/día VO divididos cada 12 h | infecciones de piel/estructuras cutáneas y faringitis/amigdalitis estreptocócica (10 d) 1 g/día VO en 1 o 2 tomas [FDA label: Cefadroxil oral, setid 02566385-46f3-255a-e063-6294a90a1d1c, pub. 2024-06-26]."
+    },
+    {
+      "drug_id": "DRG-CEFDINIR",
+      "inn_es": "Cefdinir",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Cefdinir cápsulas orales",
+      "set_id": "10bf69e7-5f7e-4448-9f22-777f137d9666",
+      "published_date": "2023-12-25",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:10bf69e7-5f7e-4448-9f22-777f137d9666",
+      "guardia_adult_dosing": "Adultos (>=13 años, máx. 600 mg/día): NAC o infección no complicada de piel 300 mg VO cada 12 h por 10 días | exacerbación de bronquitis crónica, sinusitis maxilar o faringitis 300 mg VO cada 12 h o 600 mg cada 24 h por 5-10 días [FDA label: Cefdinir cápsulas orales, setid 10bf69e7-5f7e-4448-9f22-777f137d9666, pub. 2023-12-25]."
+    },
+    {
+      "drug_id": "DRG-CEFDITOREN",
+      "inn_es": "Cefditorén pivoxilo",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "DailyMed",
+      "label_drug": "SPECTRACEF (cefditoren pivoxilo)",
+      "set_id": "1c90b649-5536-417c-82cb-89663137f14f",
+      "published_date": "2013-06-06",
+      "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1c90b649-5536-417c-82cb-89663137f14f",
+      "guardia_adult_dosing": "Adultos (>=12 años, con comidas): NAC (14 días) o exacerbación de bronquitis crónica (10 días) 400 mg VO cada 12 h | faringitis/amigdalitis o infección cutánea no complicada 200 mg VO cada 12 h [DailyMed: SPECTRACEF (cefditoren pivoxilo), setid 1c90b649-5536-417c-82cb-89663137f14f, pub. 2013-06-06]."
+    },
+    {
+      "drug_id": "DRG-CEFEPIMA",
+      "inn_es": "Cefepima",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Cefepime IV/IM",
+      "set_id": "02aa374f-37b4-456a-b5de-cfd3bbb6ce6e",
+      "published_date": "2023-05-10",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:02aa374f-37b4-456a-b5de-cfd3bbb6ce6e",
+      "guardia_adult_dosing": "Adultos (CrCl >60 mL/min): neumonía moderada-grave 1-2 g IV cada 8-12 h (2 g IV c/8 h si P. aeruginosa) | neutropenia febril empírica 2 g IV cada 8 h | ITU grave, infección de piel o intraabdominal (con metronidazol) 2 g IV cada 12 h | ITU leve-moderada 0.5-1 g IV/IM cada 12 h [FDA label: Cefepime IV/IM, setid 02aa374f-37b4-456a-b5de-cfd3bbb6ce6e, pub. 2023-05-10]."
+    },
+    {
+      "drug_id": "DRG-CEFIDEROCOL",
+      "inn_es": "Cefiderocol",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Fetroja (cefiderocol sulfato tosilato)",
+      "set_id": "75c0c785-38e0-4049-a6fb-b77581f5b35c",
+      "published_date": "2026-02-24",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:75c0c785-38e0-4049-a6fb-b77581f5b35c",
+      "guardia_adult_dosing": "Adultos (CrCl 60-119 mL/min): 2 g IV en infusión de 3 h cada 8 h durante 7 a 14 días (requiere ajuste renal si CrCl <60 o >=120 mL/min) [FDA label: Fetroja (cefiderocol sulfato tosilato), setid 75c0c785-38e0-4049-a6fb-b77581f5b35c, pub. 2026-02-24]."
+    },
+    {
+      "drug_id": "DRG-CEFOTETAN",
+      "inn_es": "Cefotetán",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Cefotetan IV/IM",
+      "set_id": "33b13b93-58ce-44c7-b9a2-af3b3a333f80",
+      "published_date": "2024-04-11",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:33b13b93-58ce-44c7-b9a2-af3b3a333f80",
+      "guardia_adult_dosing": "Adultos (máx. 6 g/día): régimen habitual 1 a 2 g IV o IM cada 12 h (ITU: 500 mg a 2 g cada 12 h o 1-2 g cada 24 h | infecciones graves 2 g IV cada 12 h | riesgo vital 3 g IV cada 12 h | profilaxis quirúrgica 1-2 g IV dosis única preoperatoria) [FDA label: Cefotetan IV/IM, setid 33b13b93-58ce-44c7-b9a2-af3b3a333f80, pub. 2024-04-11]."
+    },
+    {
+      "drug_id": "DRG-CEFOXITINA",
+      "inn_es": "Cefoxitina",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Cefoxitin Sodium IV",
+      "set_id": "2a9d1e7b-96ee-4e6c-a1e8-47b76b924422",
+      "published_date": "2023-07-10",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:2a9d1e7b-96ee-4e6c-a1e8-47b76b924422",
+      "guardia_adult_dosing": "Adultos: 1 a 2 g IV cada 6 a 8 h según gravedad y susceptibilidad (ajustar mantenimiento en insuficiencia renal tras dosis de carga de 1-2 g) [FDA label: Cefoxitin Sodium IV, setid 2a9d1e7b-96ee-4e6c-a1e8-47b76b924422, pub. 2023-07-10]."
+    },
+    {
+      "drug_id": "DRG-CEFPODOXIMA",
+      "inn_es": "Cefpodoxima proxetilo",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Cefpodoxime Proxetil oral",
+      "set_id": "1b405104-650b-c8e3-e063-6294a90a9e8a",
+      "published_date": "2024-06-19",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:1b405104-650b-c8e3-e063-6294a90a9e8a",
+      "guardia_adult_dosing": "Adultos (>=12 años, con alimento): NAC, bronquitis crónica o sinusitis maxilar 200 mg VO cada 12 h (10-14 d) | faringitis o ITU no complicada 100 mg VO cada 12 h | infección piel/partes blandas 400 mg VO cada 12 h | gonorrea no complicada 200 mg VO dosis única [FDA label: Cefpodoxime Proxetil oral, setid 1b405104-650b-c8e3-e063-6294a90a9e8a, pub. 2024-06-19]."
+    },
+    {
+      "drug_id": "DRG-CEFPROZILO",
+      "inn_es": "Cefprozilo",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Cefprozil oral",
+      "set_id": "14527f4a-ce99-449d-a5a5-9edd7fb28dee",
+      "published_date": "2025-10-10",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:14527f4a-ce99-449d-a5a5-9edd7fb28dee",
+      "guardia_adult_dosing": "Adultos (>=13 años, por 10 días): faringitis/amigdalitis 500 mg VO cada 24 h | bronquitis crónica 500 mg VO cada 12 h | sinusitis aguda 250-500 mg VO cada 12 h | infección piel/estructuras cutáneas no complicada 250 mg c/12 h, 500 mg c/24 h o 500 mg c/12 h [FDA label: Cefprozil oral, setid 14527f4a-ce99-449d-a5a5-9edd7fb28dee, pub. 2025-10-10]."
+    },
+    {
+      "drug_id": "DRG-CEFTAZIDIMA",
+      "inn_es": "Ceftazidima",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Ceftazidime IV/IM",
+      "set_id": "112c5457-8d71-49f5-b531-9761d7d38c93",
+      "published_date": "2026-08-03",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:112c5457-8d71-49f5-b531-9761d7d38c93",
+      "guardia_adult_dosing": "Adultos: dosis habitual 1 g IV o IM cada 8 a 12 h (ITU no complicada 250 mg c/12 h | infección ósea/articular 2 g IV c/12 h | meningitis, infección intraabdominal/ginecológica grave o infección vital en inmunocomprometido 2 g IV cada 8 h) [FDA label: Ceftazidime IV/IM, setid 112c5457-8d71-49f5-b531-9761d7d38c93, pub. 2026-08-03]."
+    },
+    {
+      "drug_id": "DRG-CEFTAZIDIMA-AVIBACTAM",
+      "inn_es": "Ceftazidima/avibactam",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "AVYCAZ (ceftazidima y avibactam)",
+      "set_id": "d9c2803f-dc9c-4b19-b4a3-8303bc8c15fd",
+      "published_date": "2025-04-30",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:d9c2803f-dc9c-4b19-b4a3-8303bc8c15fd",
+      "guardia_adult_dosing": "Adultos (CrCl >50 mL/min): 2.5 g (2 g ceftazidima + 0.5 g avibactam) IV en infusión de 2 h cada 8 h para cIAI (asociado a metronidazol 500 mg IV c/8 h), cUTI/pielonefritis y HABP/VABP [FDA label: AVYCAZ (ceftazidima y avibactam), setid d9c2803f-dc9c-4b19-b4a3-8303bc8c15fd, pub. 2025-04-30]."
+    },
+    {
+      "drug_id": "DRG-CEFTIBUTENO",
+      "inn_es": "Ceftibuteno",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "DailyMed",
+      "label_drug": "CEDAX (ceftibuteno dihidrato)",
+      "set_id": "2dd58c88-142f-41ad-bc31-0a4fff074970",
+      "published_date": "2010-01-15",
+      "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=2dd58c88-142f-41ad-bc31-0a4fff074970",
+      "guardia_adult_dosing": "Adultos (>=12 años): 400 mg VO cada 24 h durante 10 días (exacerbación bacteriana de bronquitis crónica, faringitis/amigdalitis o otitis media aguda) [DailyMed: CEDAX (ceftibuteno dihidrato), setid 2dd58c88-142f-41ad-bc31-0a4fff074970, pub. 2010-01-15]."
+    },
+    {
+      "drug_id": "DRG-CEFTOLOZANO-TAZOBACTAM",
+      "inn_es": "Ceftolozano/tazobactam",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "ZERBAXA (ceftolozano y tazobactam)",
+      "set_id": "70ac1d90-eff3-4f0b-9f46-5846c571b32f",
+      "published_date": "2026-05-12",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:70ac1d90-eff3-4f0b-9f46-5846c571b32f",
+      "guardia_adult_dosing": "Adultos (infusión IV de 1 h cada 8 h): cIAI (con metronidazol 500 mg IV c/8 h, 4-14 días) y cUTI/pielonefritis (7 días): 1.5 g (1 g ceftolozano + 0.5 g tazobactam) IV cada 8 h | HABP/VABP (8-14 días): 3 g (2 g + 1 g) IV cada 8 h [FDA label: ZERBAXA (ceftolozano y tazobactam), setid 70ac1d90-eff3-4f0b-9f46-5846c571b32f, pub. 2026-05-12]."
+    },
+    {
+      "drug_id": "DRG-CEFUROXIMA",
+      "inn_es": "Cefuroxima",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "Cefuroxime Sodium IV / Cefuroxime Axetil oral",
+      "set_id": "07170ee3-1a24-424f-a2a2-00bc92e98f85",
+      "published_date": "2020-12-05",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:07170ee3-1a24-424f-a2a2-00bc92e98f85",
+      "guardia_adult_dosing": "Adultos IV: 750 mg a 1.5 g IV cada 8 h por 5-10 días (hasta 1.5 g c/6 h en infecciones vitales, máx. 3 g c/8 h en meningitis, profilaxis quirúrgica 1.5 g IV pre-incisión) [FDA label, setid 07170ee3-1a24-424f-a2a2-00bc92e98f85, pub. 2020-12-05] | VO (cefuroxima axetilo): 250-500 mg VO cada 12 h por 7-10 días (Lyme temprano 500 mg c/12 h × 20 d, gonorrea no complicada 1 g dosis única) [FDA label, setid 119c4d09-2324-498f-9318-1f8db49ad4b6, pub. 2025-10-08]."
+    },
+    {
+      "drug_id": "DRG-IMIPENEM-CILASTATINA-RELEBACTAM",
+      "inn_es": "Imipenem/cilastatina/relebactam",
+      "primary_chapter_id": "CH-58",
+      "dosing_source": "FDA label",
+      "label_drug": "RECARBRIO (imipenem, cilastatina y relebactam)",
+      "set_id": "be32f468-738b-40df-a425-591e12f65159",
+      "published_date": "2025-12-09",
+      "source_url": "https://api.fda.gov/drug/label.json?search=set_id:be32f468-738b-40df-a425-591e12f65159",
+      "guardia_adult_dosing": "Adultos (CrCl >=90 mL/min): 1.25 g (imipenem 500 mg, cilastatina 500 mg, relebactam 250 mg) IV en infusión de 30 min cada 6 h (ajustar en insuficiencia renal, contraindicado si CrCl <15 mL/min sin hemodiálisis en <48 h) [FDA label: RECARBRIO (imipenem, cilastatina y relebactam), setid be32f468-738b-40df-a425-591e12f65159, pub. 2025-12-09]."
+    }
+  ],
+  "remaining_null_huecos": [
+    {
+      "drug_id": "DRG-BETRIXABAN",
+      "chapter": "CH-36",
+      "reason": "0 resultados en openFDA y DailyMed (Bevyxxa retirado del índice SPL activo)."
+    },
+    {
+      "drug_id": "DRG-CIRAPARANTAG",
+      "chapter": "CH-36",
+      "reason": "0 resultados en openFDA y DailyMed (agente investigacional sin etiqueta FDA)."
+    },
+    {
+      "drug_id": "DRG-ACIDO-NALIDIXICO",
+      "chapter": "CH-57",
+      "reason": "Solo pólvora API en DailyMed (setid 6de887f9-a7e8-4062-abd1-5ba77960c0f8) sin sección 34068-7 ni etiqueta clínica oral."
+    },
+    {
+      "drug_id": "DRG-NORFLOXACINA",
+      "chapter": "CH-57",
+      "reason": "0 etiquetas activas de norfloxacina en openFDA y DailyMed."
+    },
+    {
+      "drug_id": "DRG-SULFAMETOXAZOL",
+      "chapter": "CH-57",
+      "reason": "Sin etiquetas de monoterapia en openFDA/DailyMed (solo combinación TMP-SMX, ya cubierta en DRG-COTRIMOXAZOL)."
+    },
+    {
+      "drug_id": "DRG-BACITRACINA",
+      "chapter": "CH-58",
+      "reason": "Solo pomada OTC tópica 500 U/g (setid 00747e3a-389c-46bc-b6b9-9b3d1d98dbcf) con indicación no numérica ('pequeña cantidad 1-3 veces/día') para cortes menores; 0 etiquetas oftálmicas/Rx sistémicas."
+    },
+    {
+      "drug_id": "DRG-CLOXACILINA",
+      "chapter": "CH-58",
+      "reason": "DailyMed solo devolvió suspensiones intramamarias veterinarias bovinas (ORBENIN-DC / DRY-CLOX); 0 etiquetas humanas."
+    },
+    {
+      "drug_id": "DRG-TEICOPLANINA",
+      "chapter": "CH-58",
+      "reason": "0 resultados en openFDA y DailyMed (no aprobada por FDA en EE.UU.)."
+    }
+  ]
+}
