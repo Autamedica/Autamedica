@@ -346,6 +346,23 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-CATIONES-ANTIACIDOS",
+    "name_es": "Cationes divalentes/trivalentes y antiácidos orales (Ca, Fe, Al)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-53",
+    "source_pages": "Referencia cruzada en Cap. 57 (p. 2138); desarrollo completo pendiente en CH-53",
+    "category": "Antiácidos y suplementos minerales quelantes",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-53; referenciada como clase interactuante desde Cap. 57.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Cap. 57 (p. 2138)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2138 (cruce hacia CH-53).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
     "id": "FAM-CEFALOSPORINAS",
     "name_es": "Cefalosporinas y cefamicinas",
     "parent_family_id": "FAM-BETALACTAMICOS",
@@ -485,6 +502,27 @@
     "cross_reactivity_notes": "Estreptocinasa (proteína bacteriana) presenta riesgo inmunológico tras exposición previa (>5 días) o alergia previa.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), Cuadro 36-3, pp. 1337-1338, 1350-1351.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-FLUOROQUINOLONAS",
+    "name_es": "Quinolonas y fluoroquinolonas",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-57",
+    "source_pages": "pp. 2134-2138, 2140",
+    "category": "Antibacterianos inhibidores de DNA girasa y topoisomerasa IV",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Antibacterianos bactericidas que forman complejos fármaco-metal e inhiben la DNA girasa (diana principal en gramnegativos) y la topoisomerasa IV (diana principal en muchas grampositivas), bloqueando la replicación y separación del DNA bacteriano (pp. 2134-2135).",
+    "class_guardia_alerts": [
+      "Desalentadas por FDA para infecciones no complicadas por toxicidades graves (rotura aórtica, tendinopatía, neuropatía).",
+      "Tendinitis y rotura del tendón de Aquiles (mayor riesgo en >60 años, corticoesteroides y trasplante sólido).",
+      "Prolongación del QT y torsades de pointes (máximo con moxifloxacina, mínimo con ciprofloxacina).",
+      "Quelación oral con cationes divalentes/trivalentes (Ca, Fe, Al): separar al menos 2 h.",
+      "Evitar en diarrea por E. coli productora de toxina shiga; riesgo de colitis por C. difficile y convulsiones con AINEs."
+    ],
+    "cross_reactivity_notes": "Clase químicamente homogénea de 4-quinolonas fluoradas; evitar exposición sistémica a la clase si existió tendinopatía, neuropatía irreversible o reacción grave previa por quinolonas.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2134-2138, 2140.",
     "validation_status": "validated"
   },
   {
@@ -735,6 +773,25 @@
     "validation_status": "extracted_pending_review"
   },
   {
+    "id": "FAM-NITROIMIDAZOLES",
+    "name_es": "Nitroimidazoles",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-57",
+    "source_pages": "pp. 2138-2141",
+    "category": "Antimicrobianos bactericidas contra anaerobios y protozoarios",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Profármacos cuyo grupo nitro es reducido dentro de bacterias anaerobias, algunas microaerófilas y protozoarios, generando compuestos reactivos que dañan la estructura del DNA e inhiben su replicación (pp. 2138-2139).",
+    "class_guardia_alerts": [
+      "Inhibición de enzimas CYP: interacción clínicamente significativa con warfarina (p. 2140).",
+      "Neuropatía periférica con el uso prolongado (p. 2141).",
+      "Actividad restringida a anaerobios obligados/microaerófilos; bacilos grampositivos anaerobios (Actinomyces, Propionibacterium, Lactobacillus) suelen ser resistentes."
+    ],
+    "cross_reactivity_notes": "Metronidazol y tinidazol comparten núcleo 5-nitroimidazol; desarrollo completo antiparasitario en Cap. 67 (p. 2138).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2138-2141.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-NSAID",
     "name_es": "Antiinflamatorios no esteroideos (NSAID / AINEs)",
     "parent_family_id": null,
@@ -878,6 +935,26 @@
     "cross_reactivity_notes": "Hipersensibilidad seudoalérgica presenta reactividad cruzada con otros NSAID COX-1; incluso dosis <80 mg de AAS pueden desencadenarla. Los pacientes con hipersensibilidad a salicilatos rara vez muestran sensibilidad al paracetamol.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539, 1555-1565.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-SULFONAMIDAS",
+    "name_es": "Sulfonamidas y combinaciones antifolato (TMP-SMX)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-57",
+    "source_pages": "pp. 2127-2134, 2139-2140",
+    "category": "Antimicrobianos antagonistas de la vía del folato",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Las sulfonamidas son análogos de PABA que inhiben competitivamente la dihidropteroato sintasa bacteriana bloqueando la síntesis de ácido fólico; trimetoprim inhibe secuencialmente la dihidrofolato reductasa (DHFR) microbiana logrando sinergia bactericida en combinación (pp. 2128, 2131).",
+    "class_guardia_alerts": [
+      "Hipersensibilidad frecuente (exantema, síndrome de Stevens-Johnson, necrólisis; riesgo mayor en VIH).",
+      "Cristaluria en orina ácida/deshidratación (especialmente sulfadiazina y SMX): asegurar hidratación adecuada.",
+      "Riesgo de kernícterus en neonatos/prematuros y embarazo cerca del término por desplazamiento de bilirrubina.",
+      "Mielotoxicidad/anemia aplásica, necrosis hepática rara e interacciones con warfarina, sulfonilureas, fenitoína y metotrexato."
+    ],
+    "cross_reactivity_notes": "Solo los compuestos con fracción sulfonamida (-SO2NH2) comparten riesgo de alergia cruzada antimicrobiana; la mayoría de los alérgicos tolera fármacos no antimicrobianos con grupo sulfa (p. ej., furosemida), aunque conviene evitarlos si existieron reacciones graves (pp. 2130-2131).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2127-2134, 2139-2140.",
     "validation_status": "validated"
   },
   {

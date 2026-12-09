@@ -20,6 +20,31 @@ INVENTORY_JSON = DATA_DIR / "master_inventory.json"
 INVENTORY_MD = DATA_DIR / "MASTER_INVENTORY.md"
 
 VALID_EVIDENCE = {"clinical", "pharmacological", "theoretical"}
+VALID_CHAPTER_STATUS = {"pending", "in_progress", "completed_validated", "incomplete"}
+VALID_GUARDIA_WAVE = {
+    "wave_0_appendices",
+    "wave_1_guardia_critical",
+    "wave_2_specialty_clinical",
+    "wave_3_foundational_pk_pd",
+}
+VALID_CLINICAL_DOMAINS = {
+    "cardiovascular",
+    "hematology",
+    "analgesia_inflammation",
+    "renal",
+    "pk_classifier",
+    "endocrine_metabolic",
+    "infectious_disease",
+    "neurology_psychiatry",
+    "immunology",
+    "general",
+}
+VALID_MONOGRAPH_STATUS = {"validated_monograph", "stub_from_cross_reference"}
+VALID_GUARDIA_PRIORITY = {"critical", "high", "medium", "low"}
+VALID_VALIDATION_STATUS_WITH_STUB = {"validated", "extracted_pending_review", "cross_ref_stub"}
+VALID_VALIDATION_STATUS_NO_STUB = {"validated", "extracted_pending_review"}
+VALID_APPLIES_TO = {"drug", "family"}
+VALID_TARGET_TYPE = {"drug", "family"}
 VALID_SEVERITY_INT = {"contraindicated", "major_action_required", "moderate_monitor", "minor"}
 VALID_SEVERITY_CTX = {"contraindicated", "major_action_required", "moderate_monitor", "precaution"}
 VALID_CONTEXT_DOMAINS = {
@@ -75,6 +100,7 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-BETABLOQUEANTES": "cardiovascular",
     "FAM-BETALACTAMICOS": "infectious_disease",
     "FAM-CARBAPENEMICOS": "infectious_disease",
+    "FAM-CATIONES-ANTIACIDOS": "general",
     "FAM-CEFALOSPORINAS": "infectious_disease",
     "FAM-CORTICOESTEROIDES": "endocrine_metabolic",
     "FAM-COXIB": "analgesia_inflammation",
@@ -83,6 +109,7 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-DOAC-ANTI-XA": "hematology",
     "FAM-ESTATINAS": "cardiovascular",
     "FAM-FIBRINOLITICOS": "hematology",
+    "FAM-FLUOROQUINOLONAS": "infectious_disease",
     "FAM-GLUCOPEPTIDOS": "infectious_disease",
     "FAM-HEPARINAS-PENTASACARIDOS": "hematology",
     "FAM-IECA": "cardiovascular",
@@ -97,6 +124,7 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-LIPOPEPTIDOS": "infectious_disease",
     "FAM-MONOBACTAMICOS": "infectious_disease",
     "FAM-NITRATOS-ORGANICOS": "cardiovascular",
+    "FAM-NITROIMIDAZOLES": "infectious_disease",
     "FAM-NSAID": "analgesia_inflammation",
     "FAM-NSAID-ACETICOS": "analgesia_inflammation",
     "FAM-NSAID-FENAMATOS": "analgesia_inflammation",
@@ -105,6 +133,7 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-PARAAMINOFENOL": "analgesia_inflammation",
     "FAM-PENICILINAS": "infectious_disease",
     "FAM-SALICILATOS": "analgesia_inflammation",
+    "FAM-SULFONAMIDAS": "infectious_disease",
     "FAM-SULFONILUREAS": "endocrine_metabolic",
     "FAM-URICASAS": "analgesia_inflammation",
     "FAM-URICOSURICOS": "analgesia_inflammation",
@@ -288,6 +317,15 @@ def validate_and_export() -> int:
     inventory = load_json(INVENTORY_JSON, {})
     units = inventory.get("units", [])
     unit_ids = check_unique_ids(units, "chapters", errors)
+    for u in units:
+        if u.get("status") not in VALID_CHAPTER_STATUS:
+            errors.append(f"[chapters:{u['id']}] Invalid status {u.get('status')}")
+        if u.get("guardia_wave") not in VALID_GUARDIA_WAVE:
+            errors.append(f"[chapters:{u['id']}] Invalid guardia_wave {u.get('guardia_wave')}")
+        if not isinstance(u.get("pdf_page_start"), int) or u["pdf_page_start"] < 1:
+            errors.append(f"[chapters:{u['id']}] Invalid pdf_page_start {u.get('pdf_page_start')}")
+        elif not isinstance(u.get("pdf_page_end"), int) or u["pdf_page_end"] < u["pdf_page_start"]:
+            errors.append(f"[chapters:{u['id']}] Invalid pdf_page_end {u.get('pdf_page_end')}")
 
     families = load_json(TABLES_DIR / "families.json", [])
     ingredients = load_json(TABLES_DIR / "active_ingredients.json", [])
@@ -313,6 +351,11 @@ def validate_and_export() -> int:
             errors.append(f"[families:{f['id']}] Invalid source_chapter_id {f['source_chapter_id']}")
         if f.get("parent_family_id") and f["parent_family_id"] not in family_ids:
             errors.append(f"[families:{f['id']}] Invalid parent_family_id {f['parent_family_id']}")
+        fam_domain = f.get("clinical_domain") or FAMILY_DOMAIN_MAP.get(f["id"])
+        if fam_domain not in VALID_CLINICAL_DOMAINS:
+            errors.append(f"[families:{f['id']}] Invalid or unmapped clinical_domain {fam_domain}")
+        if f.get("validation_status") not in VALID_VALIDATION_STATUS_WITH_STUB:
+            errors.append(f"[families:{f['id']}] Invalid validation_status {f.get('validation_status')}")
         if f["evidence_level"] not in VALID_EVIDENCE:
             errors.append(f"[families:{f['id']}] Invalid evidence_level {f['evidence_level']}")
         if not f.get("source_pages") or not f.get("bibliographic_ref"):
@@ -323,6 +366,19 @@ def validate_and_export() -> int:
             errors.append(f"[ingredients:{d['id']}] Invalid primary_chapter_id {d['primary_chapter_id']}")
         if d.get("family_id") and d["family_id"] not in family_ids:
             errors.append(f"[ingredients:{d['id']}] Invalid family_id {d['family_id']}")
+        if d.get("monograph_status") not in VALID_MONOGRAPH_STATUS:
+            errors.append(f"[ingredients:{d['id']}] Invalid monograph_status {d.get('monograph_status')}")
+        if d.get("guardia_priority") not in VALID_GUARDIA_PRIORITY:
+            errors.append(f"[ingredients:{d['id']}] Invalid guardia_priority {d.get('guardia_priority')}")
+        if d.get("validation_status") not in VALID_VALIDATION_STATUS_WITH_STUB:
+            errors.append(f"[ingredients:{d['id']}] Invalid validation_status {d.get('validation_status')}")
+        is_stub = d.get("monograph_status") == "stub_from_cross_reference"
+        if is_stub and d.get("validation_status") != "cross_ref_stub":
+            errors.append(f"[ingredients:{d['id']}] Stub monograph must have validation_status='cross_ref_stub'")
+        if not is_stub and d.get("validation_status") == "cross_ref_stub":
+            errors.append(f"[ingredients:{d['id']}] Validated/extracted monograph cannot have validation_status='cross_ref_stub'")
+        if is_stub and (d.get("guardia_adult_dosing") or "").strip():
+            errors.append(f"[ingredients:{d['id']}] Stub monograph must not define guardia_adult_dosing")
         if d["evidence_level"] not in VALID_EVIDENCE:
             errors.append(f"[ingredients:{d['id']}] Invalid evidence_level {d['evidence_level']}")
         if not d.get("source_pages") or not d.get("bibliographic_ref"):
@@ -334,7 +390,10 @@ def validate_and_export() -> int:
             errors.append(f"[interactions:{it['id']}] Invalid source_chapter_id")
         if it["drug_a_id"] not in ingredient_ids:
             errors.append(f"[interactions:{it['id']}] Missing drug_a_id {it['drug_a_id']}")
-        if it["target_type"] == "drug":
+        if it.get("target_type") not in VALID_TARGET_TYPE:
+            errors.append(f"[interactions:{it['id']}] Invalid target_type {it.get('target_type')}")
+            pair = ("", "", "")
+        elif it["target_type"] == "drug":
             if it.get("target_drug_id") not in ingredient_ids or it.get("target_family_id") is not None:
                 errors.append(f"[interactions:{it['id']}] Invalid drug target")
             if it["drug_a_id"] == it.get("target_drug_id"):
@@ -359,6 +418,8 @@ def validate_and_export() -> int:
             errors.append(f"[interactions:{it['id']}] Invalid interaction_type {it['interaction_type']}")
         if it["evidence_level"] not in VALID_EVIDENCE:
             errors.append(f"[interactions:{it['id']}] Invalid evidence_level {it['evidence_level']}")
+        if it.get("validation_status") not in VALID_VALIDATION_STATUS_NO_STUB:
+            errors.append(f"[interactions:{it['id']}] Invalid validation_status {it.get('validation_status')}")
         for req in ("clinical_consequence", "action_now", "monitoring_required", "mechanism", "source_pages", "bibliographic_ref"):
             if not str(it.get(req, "")).strip():
                 errors.append(f"[interactions:{it['id']}] Empty required field {req}")
@@ -367,7 +428,10 @@ def validate_and_export() -> int:
     for cr in context_rules:
         if cr["source_chapter_id"] not in unit_ids:
             errors.append(f"[context:{cr['id']}] Invalid source_chapter_id")
-        if cr["applies_to_type"] == "drug":
+        if cr.get("applies_to_type") not in VALID_APPLIES_TO:
+            errors.append(f"[context:{cr['id']}] Invalid applies_to_type {cr.get('applies_to_type')}")
+            tgt = ""
+        elif cr["applies_to_type"] == "drug":
             if cr.get("drug_id") not in ingredient_ids or cr.get("family_id") is not None:
                 errors.append(f"[context:{cr['id']}] Invalid drug target")
             tgt = cr["drug_id"]
@@ -388,9 +452,11 @@ def validate_and_export() -> int:
         if pred_chk["rule_operator"] not in VALID_RULE_OPERATORS:
             errors.append(f"[context:{cr['id']}] Invalid rule_operator {pred_chk['rule_operator']}")
         if cr["severity_tier"] not in VALID_SEVERITY_CTX:
-            errors.append(f"[context:{cr['id']}] Invalid severity_tier")
+            errors.append(f"[context:{cr['id']}] Invalid severity_tier {cr['severity_tier']}")
         if cr["evidence_level"] not in VALID_EVIDENCE:
             errors.append(f"[context:{cr['id']}] Invalid evidence_level")
+        if cr.get("validation_status") not in VALID_VALIDATION_STATUS_NO_STUB:
+            errors.append(f"[context:{cr['id']}] Invalid validation_status {cr.get('validation_status')}")
         if cr["context_domain"] == "allergy_cross_reactivity" and not str(cr.get("cross_reactivity_evidence", "")).strip():
             errors.append(f"[context:{cr['id']}] Missing cross_reactivity_evidence for allergy rule")
         if not str(cr.get("threshold_spec", "")).strip():
@@ -399,14 +465,18 @@ def validate_and_export() -> int:
     for adr in adrs:
         if adr["source_chapter_id"] not in unit_ids:
             errors.append(f"[adr:{adr['id']}] Invalid source_chapter_id")
-        if adr["applies_to_type"] == "drug" and adr.get("drug_id") not in ingredient_ids:
-            errors.append(f"[adr:{adr['id']}] Invalid drug_id")
-        if adr["applies_to_type"] == "family" and adr.get("family_id") not in family_ids:
-            errors.append(f"[adr:{adr['id']}] Invalid family_id")
+        if adr.get("applies_to_type") not in VALID_APPLIES_TO:
+            errors.append(f"[adr:{adr['id']}] Invalid applies_to_type {adr.get('applies_to_type')}")
+        elif adr["applies_to_type"] == "drug" and (adr.get("drug_id") not in ingredient_ids or adr.get("family_id") is not None):
+            errors.append(f"[adr:{adr['id']}] Invalid drug target")
+        elif adr["applies_to_type"] == "family" and (adr.get("family_id") not in family_ids or adr.get("drug_id") is not None):
+            errors.append(f"[adr:{adr['id']}] Invalid family target")
         if adr["guardia_alert_tier"] not in VALID_ADR_TIER:
-            errors.append(f"[adr:{adr['id']}] Invalid guardia_alert_tier")
+            errors.append(f"[adr:{adr['id']}] Invalid guardia_alert_tier {adr['guardia_alert_tier']}")
         if adr["evidence_level"] not in VALID_EVIDENCE:
             errors.append(f"[adr:{adr['id']}] Invalid evidence_level")
+        if adr.get("validation_status") not in VALID_VALIDATION_STATUS_NO_STUB:
+            errors.append(f"[adr:{adr['id']}] Invalid validation_status {adr.get('validation_status')}")
 
     seen_alt: set[tuple[str, str, str]] = set()
     for alt in alternatives:
@@ -424,6 +494,8 @@ def validate_and_export() -> int:
             errors.append(f"[alt:{alt['id']}] Invalid cross_reactivity_status")
         if alt["evidence_level"] not in VALID_EVIDENCE:
             errors.append(f"[alt:{alt['id']}] Invalid evidence_level")
+        if alt.get("validation_status") not in VALID_VALIDATION_STATUS_NO_STUB:
+            errors.append(f"[alt:{alt['id']}] Invalid validation_status {alt.get('validation_status')}")
         for req in ("clinical_justification", "metabolic_or_safety_advantage", "residual_risks_and_limits", "source_pages", "bibliographic_ref"):
             if not str(alt.get(req, "")).strip():
                 errors.append(f"[alt:{alt['id']}] Missing required field {req}")
