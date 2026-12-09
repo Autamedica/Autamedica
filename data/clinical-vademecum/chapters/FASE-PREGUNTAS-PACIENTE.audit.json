@@ -1,0 +1,486 @@
+{
+  "phase": "vademecum_patient_faq_groups_1_2",
+  "executed_at": "2026-12-09T18:45:23.287125+00:00",
+  "governance": {
+    "validation_status": "extracted_pending_review",
+    "publication_status": "pending_clinical_approval",
+    "approved_published_count": 0,
+    "anvisa_quota_spent": 0,
+    "metformin_ir_verified": {
+      "drug_id": "DRG-METFORMINA",
+      "set_id": "32d6c5f4-0116-4e38-b179-e1967ae63e66",
+      "effective_date": "2026-11-30",
+      "confirmed_immediate_release": true,
+      "evidence": "Metformin Hydrochloride Tablets, USP 500/625/750/850/1000 mg film-coated immediate release (crospovidone disintegrant, 500 mg BID or 850 mg QD up to 2550 mg/day divided TID with meals, pediatric >=10y, 0 extended-release formulations)."
+    }
+  },
+  "before": {
+    "patient_faq_rows": 0,
+    "covered_drugs": 0
+  },
+  "after": {
+    "patient_faq_rows": 80,
+    "covered_drugs": 10,
+    "total_tier_counts": {
+      "no_data": 38,
+      "caution": 20,
+      "seek_care_urgent": 9,
+      "avoid": 7,
+      "safe": 6
+    },
+    "group_1_tier_counts": {
+      "no_data": 23,
+      "caution": 7,
+      "seek_care_urgent": 4,
+      "avoid": 3,
+      "safe": 3
+    },
+    "group_2_tier_counts": {
+      "no_data": 15,
+      "caution": 13,
+      "seek_care_urgent": 5,
+      "avoid": 4,
+      "safe": 3
+    }
+  },
+  "drugs": [
+    {
+      "drug_id": "DRG-ENALAPRIL",
+      "group": "group_1",
+      "fda_set_id": "898b36d6-320f-4d6c-9734-0be8363dc3d7",
+      "effective_date": "2026-04-10",
+      "label_product": "Enalapril Maleate tablets",
+      "answered_questions": 2,
+      "no_data_questions": [
+        "alcohol",
+        "food",
+        "missed_dose",
+        "driving",
+        "sun",
+        "crush_split"
+      ],
+      "tier_counts": {
+        "no_data": 6,
+        "caution": 0,
+        "seek_care_urgent": 1,
+        "avoid": 1,
+        "safe": 0
+      }
+    },
+    {
+      "drug_id": "DRG-LOSARTAN",
+      "group": "group_1",
+      "fda_set_id": "372ba4ad-26ca-4675-8475-4b664fbecba9",
+      "effective_date": "2026-11-24",
+      "label_product": "Losartan Potassium tablets",
+      "answered_questions": 4,
+      "no_data_questions": [
+        "alcohol",
+        "driving",
+        "sun",
+        "crush_split"
+      ],
+      "tier_counts": {
+        "no_data": 4,
+        "caution": 1,
+        "seek_care_urgent": 1,
+        "avoid": 1,
+        "safe": 1
+      }
+    },
+    {
+      "drug_id": "DRG-VALSARTAN",
+      "group": "group_1",
+      "fda_set_id": "7cb9f284-8175-4679-b846-145dc604e2c0",
+      "effective_date": "2026-06-12",
+      "label_product": "Valsartan tablets",
+      "answered_questions": 4,
+      "no_data_questions": [
+        "alcohol",
+        "driving",
+        "sun",
+        "crush_split"
+      ],
+      "tier_counts": {
+        "no_data": 4,
+        "caution": 1,
+        "seek_care_urgent": 1,
+        "avoid": 1,
+        "safe": 1
+      }
+    },
+    {
+      "drug_id": "DRG-AMLODIPINO",
+      "group": "group_1",
+      "fda_set_id": "17e6d552-7528-4597-9498-104cb04f32e7",
+      "effective_date": "2017-10-25",
+      "label_product": "Amlodipine besylate tablets",
+      "answered_questions": 4,
+      "no_data_questions": [
+        "alcohol",
+        "driving",
+        "sun",
+        "crush_split"
+      ],
+      "tier_counts": {
+        "no_data": 4,
+        "caution": 2,
+        "seek_care_urgent": 1,
+        "avoid": 0,
+        "safe": 1
+      }
+    },
+    {
+      "drug_id": "DRG-HIDROCLOROTIAZIDA",
+      "group": "group_1",
+      "fda_set_id": "1dc47186-3ecf-456f-b6d6-ba0f75c2504b",
+      "effective_date": "2026-11-02",
+      "label_product": "Hydrochlorothiazide tablets",
+      "answered_questions": 3,
+      "no_data_questions": [
+        "food",
+        "missed_dose",
+        "driving",
+        "crush_split",
+        "warning_signs"
+      ],
+      "tier_counts": {
+        "no_data": 5,
+        "caution": 3,
+        "seek_care_urgent": 0,
+        "avoid": 0,
+        "safe": 0
+      }
+    },
+    {
+      "drug_id": "DRG-FUROSEMIDA",
+      "group": "group_2",
+      "fda_set_id": "12719d48-49b8-422d-a7ae-9e3a29adbb50",
+      "effective_date": "2026-11-24",
+      "label_product": "Furosemide tablets",
+      "answered_questions": 4,
+      "no_data_questions": [
+        "food",
+        "missed_dose",
+        "driving",
+        "crush_split"
+      ],
+      "tier_counts": {
+        "no_data": 4,
+        "caution": 3,
+        "seek_care_urgent": 1,
+        "avoid": 0,
+        "safe": 0
+      }
+    },
+    {
+      "drug_id": "DRG-ATENOLOL",
+      "group": "group_2",
+      "fda_set_id": "4555261d-a997-4aa5-aba8-81aac7033787",
+      "effective_date": "2026-11-10",
+      "label_product": "Atenolol tablets",
+      "answered_questions": 3,
+      "no_data_questions": [
+        "alcohol",
+        "missed_dose",
+        "driving",
+        "sun",
+        "crush_split"
+      ],
+      "tier_counts": {
+        "no_data": 5,
+        "caution": 2,
+        "seek_care_urgent": 1,
+        "avoid": 0,
+        "safe": 0
+      }
+    },
+    {
+      "drug_id": "DRG-METFORMINA",
+      "group": "group_2",
+      "fda_set_id": "32d6c5f4-0116-4e38-b179-e1967ae63e66",
+      "effective_date": "2026-11-30",
+      "label_product": "Metformin Hydrochloride tablets (immediate release)",
+      "answered_questions": 6,
+      "no_data_questions": [
+        "driving",
+        "sun"
+      ],
+      "tier_counts": {
+        "no_data": 2,
+        "caution": 2,
+        "seek_care_urgent": 1,
+        "avoid": 2,
+        "safe": 1
+      }
+    },
+    {
+      "drug_id": "DRG-GLIBENCLAMIDA",
+      "group": "group_2",
+      "fda_set_id": "524eec41-37ee-419a-b7a1-d23e888ae6ab",
+      "effective_date": "2026-06-12",
+      "label_product": "Glyburide tablets",
+      "answered_questions": 6,
+      "no_data_questions": [
+        "missed_dose",
+        "driving"
+      ],
+      "tier_counts": {
+        "no_data": 2,
+        "caution": 3,
+        "seek_care_urgent": 1,
+        "avoid": 1,
+        "safe": 1
+      }
+    },
+    {
+      "drug_id": "DRG-DAPAGLIFLOZINA",
+      "group": "group_2",
+      "fda_set_id": "308f6ae6-fab2-4052-bb63-563ac524565b",
+      "effective_date": "2026-11-16",
+      "label_product": "Dapagliflozin tablets",
+      "answered_questions": 6,
+      "no_data_questions": [
+        "driving",
+        "crush_split"
+      ],
+      "tier_counts": {
+        "no_data": 2,
+        "caution": 3,
+        "seek_care_urgent": 1,
+        "avoid": 1,
+        "safe": 1
+      }
+    }
+  ],
+  "no_data_gaps": [
+    {
+      "id": "FAQ-DRG-ENALAPRIL-alcohol",
+      "drug_id": "DRG-ENALAPRIL",
+      "question_key": "alcohol",
+      "gap_reason": "sin mención de alcohol"
+    },
+    {
+      "id": "FAQ-DRG-ENALAPRIL-food",
+      "drug_id": "DRG-ENALAPRIL",
+      "question_key": "food",
+      "gap_reason": "sin indicación sobre comida"
+    },
+    {
+      "id": "FAQ-DRG-ENALAPRIL-missed_dose",
+      "drug_id": "DRG-ENALAPRIL",
+      "question_key": "missed_dose",
+      "gap_reason": "sin indicación sobre dosis olvidada"
+    },
+    {
+      "id": "FAQ-DRG-ENALAPRIL-driving",
+      "drug_id": "DRG-ENALAPRIL",
+      "question_key": "driving",
+      "gap_reason": "sin mención de manejo (solo mareo al inicio)"
+    },
+    {
+      "id": "FAQ-DRG-ENALAPRIL-sun",
+      "drug_id": "DRG-ENALAPRIL",
+      "question_key": "sun",
+      "gap_reason": "sin mención de sol"
+    },
+    {
+      "id": "FAQ-DRG-ENALAPRIL-crush_split",
+      "drug_id": "DRG-ENALAPRIL",
+      "question_key": "crush_split",
+      "gap_reason": "sin indicación sobre partir o triturar"
+    },
+    {
+      "id": "FAQ-DRG-LOSARTAN-alcohol",
+      "drug_id": "DRG-LOSARTAN",
+      "question_key": "alcohol",
+      "gap_reason": "sin mención de alcohol"
+    },
+    {
+      "id": "FAQ-DRG-LOSARTAN-driving",
+      "drug_id": "DRG-LOSARTAN",
+      "question_key": "driving",
+      "gap_reason": "sin mención de manejo (solo mareo por presión baja)"
+    },
+    {
+      "id": "FAQ-DRG-LOSARTAN-sun",
+      "drug_id": "DRG-LOSARTAN",
+      "question_key": "sun",
+      "gap_reason": "sin mención de sol (luz solo para guardar el envase)"
+    },
+    {
+      "id": "FAQ-DRG-LOSARTAN-crush_split",
+      "drug_id": "DRG-LOSARTAN",
+      "question_key": "crush_split",
+      "gap_reason": "sin indicación sobre partir o triturar para el paciente"
+    },
+    {
+      "id": "FAQ-DRG-VALSARTAN-alcohol",
+      "drug_id": "DRG-VALSARTAN",
+      "question_key": "alcohol",
+      "gap_reason": "sin mención de alcohol"
+    },
+    {
+      "id": "FAQ-DRG-VALSARTAN-driving",
+      "drug_id": "DRG-VALSARTAN",
+      "question_key": "driving",
+      "gap_reason": "sin mención de manejo (solo mareo al inicio)"
+    },
+    {
+      "id": "FAQ-DRG-VALSARTAN-sun",
+      "drug_id": "DRG-VALSARTAN",
+      "question_key": "sun",
+      "gap_reason": "sin mención de sol"
+    },
+    {
+      "id": "FAQ-DRG-VALSARTAN-crush_split",
+      "drug_id": "DRG-VALSARTAN",
+      "question_key": "crush_split",
+      "gap_reason": "sin indicación sobre partir o triturar"
+    },
+    {
+      "id": "FAQ-DRG-AMLODIPINO-alcohol",
+      "drug_id": "DRG-AMLODIPINO",
+      "question_key": "alcohol",
+      "gap_reason": "la etiqueta solo indica que no cambia los niveles de alcohol; no responde seguridad del paciente"
+    },
+    {
+      "id": "FAQ-DRG-AMLODIPINO-driving",
+      "drug_id": "DRG-AMLODIPINO",
+      "question_key": "driving",
+      "gap_reason": "sin mención de manejo"
+    },
+    {
+      "id": "FAQ-DRG-AMLODIPINO-sun",
+      "drug_id": "DRG-AMLODIPINO",
+      "question_key": "sun",
+      "gap_reason": "sin mención de sol"
+    },
+    {
+      "id": "FAQ-DRG-AMLODIPINO-crush_split",
+      "drug_id": "DRG-AMLODIPINO",
+      "question_key": "crush_split",
+      "gap_reason": "sin indicación sobre partir o triturar"
+    },
+    {
+      "id": "FAQ-DRG-HIDROCLOROTIAZIDA-food",
+      "drug_id": "DRG-HIDROCLOROTIAZIDA",
+      "question_key": "food",
+      "gap_reason": "sin indicación sobre comida"
+    },
+    {
+      "id": "FAQ-DRG-HIDROCLOROTIAZIDA-missed_dose",
+      "drug_id": "DRG-HIDROCLOROTIAZIDA",
+      "question_key": "missed_dose",
+      "gap_reason": "sin indicación sobre dosis olvidada"
+    },
+    {
+      "id": "FAQ-DRG-HIDROCLOROTIAZIDA-driving",
+      "drug_id": "DRG-HIDROCLOROTIAZIDA",
+      "question_key": "driving",
+      "gap_reason": "sin mención de manejo"
+    },
+    {
+      "id": "FAQ-DRG-HIDROCLOROTIAZIDA-crush_split",
+      "drug_id": "DRG-HIDROCLOROTIAZIDA",
+      "question_key": "crush_split",
+      "gap_reason": "sin indicación sobre partir o triturar"
+    },
+    {
+      "id": "FAQ-DRG-HIDROCLOROTIAZIDA-warning_signs",
+      "drug_id": "DRG-HIDROCLOROTIAZIDA",
+      "question_key": "warning_signs",
+      "gap_reason": "la etiqueta no incluye sección para el paciente con señales de alarma"
+    },
+    {
+      "id": "FAQ-DRG-FUROSEMIDA-food",
+      "drug_id": "DRG-FUROSEMIDA",
+      "question_key": "food",
+      "gap_reason": "sin indicación sobre comida en la etiqueta (solo separa sucralfato >=2 h)"
+    },
+    {
+      "id": "FAQ-DRG-FUROSEMIDA-missed_dose",
+      "drug_id": "DRG-FUROSEMIDA",
+      "question_key": "missed_dose",
+      "gap_reason": "sin indicación sobre dosis olvidada"
+    },
+    {
+      "id": "FAQ-DRG-FUROSEMIDA-driving",
+      "drug_id": "DRG-FUROSEMIDA",
+      "question_key": "driving",
+      "gap_reason": "sin mención de manejo (solo mareo/hipotensión postural en precauciones)"
+    },
+    {
+      "id": "FAQ-DRG-FUROSEMIDA-crush_split",
+      "drug_id": "DRG-FUROSEMIDA",
+      "question_key": "crush_split",
+      "gap_reason": "sin indicación sobre partir o triturar comprimido (presentación sin ranura)"
+    },
+    {
+      "id": "FAQ-DRG-ATENOLOL-alcohol",
+      "drug_id": "DRG-ATENOLOL",
+      "question_key": "alcohol",
+      "gap_reason": "sin mención de alcohol"
+    },
+    {
+      "id": "FAQ-DRG-ATENOLOL-missed_dose",
+      "drug_id": "DRG-ATENOLOL",
+      "question_key": "missed_dose",
+      "gap_reason": "sin instrucción sobre dosis única olvidada (solo advierte no suspender de forma brusca)"
+    },
+    {
+      "id": "FAQ-DRG-ATENOLOL-driving",
+      "drug_id": "DRG-ATENOLOL",
+      "question_key": "driving",
+      "gap_reason": "sin mención de manejo u operación de máquinas"
+    },
+    {
+      "id": "FAQ-DRG-ATENOLOL-sun",
+      "drug_id": "DRG-ATENOLOL",
+      "question_key": "sun",
+      "gap_reason": "sin mención de exposición solar (solo conservar en envase resistente a la luz)"
+    },
+    {
+      "id": "FAQ-DRG-ATENOLOL-crush_split",
+      "drug_id": "DRG-ATENOLOL",
+      "question_key": "crush_split",
+      "gap_reason": "sin indicación sobre partir o triturar comprimido"
+    },
+    {
+      "id": "FAQ-DRG-METFORMINA-driving",
+      "drug_id": "DRG-METFORMINA",
+      "question_key": "driving",
+      "gap_reason": "sin mención de manejo u operación de máquinas"
+    },
+    {
+      "id": "FAQ-DRG-METFORMINA-sun",
+      "drug_id": "DRG-METFORMINA",
+      "question_key": "sun",
+      "gap_reason": "sin mención de exposición solar o fotosensibilidad"
+    },
+    {
+      "id": "FAQ-DRG-GLIBENCLAMIDA-missed_dose",
+      "drug_id": "DRG-GLIBENCLAMIDA",
+      "question_key": "missed_dose",
+      "gap_reason": "sin instrucción sobre dosis olvidada"
+    },
+    {
+      "id": "FAQ-DRG-GLIBENCLAMIDA-driving",
+      "drug_id": "DRG-GLIBENCLAMIDA",
+      "question_key": "driving",
+      "gap_reason": "sin mención de manejo u operación de máquinas"
+    },
+    {
+      "id": "FAQ-DRG-DAPAGLIFLOZINA-driving",
+      "drug_id": "DRG-DAPAGLIFLOZINA",
+      "question_key": "driving",
+      "gap_reason": "sin mención de manejo u operación de máquinas (solo mareo por deshidratación/hipoglucemia)"
+    },
+    {
+      "id": "FAQ-DRG-DAPAGLIFLOZINA-crush_split",
+      "drug_id": "DRG-DAPAGLIFLOZINA",
+      "question_key": "crush_split",
+      "gap_reason": "sin indicación sobre partir o triturar comprimido (comprimido recubierto sin ranura)"
+    }
+  ]
+}
