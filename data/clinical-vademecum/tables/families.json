@@ -1,19 +1,165 @@
 [
   {
+    "id": "FAM-AGONISTAS-BETA2",
+    "name_es": "Agonistas adrenergicos beta2 broncodilatadores (SABA y LABA)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1635-1641, 1668-1669",
+    "category": "respiratory_bronchodilators",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Activan receptores adrenergicos beta2 acoplados a Gs en el musculo liso de las vias respiratorias, estimulando la adenilil ciclasa y aumentando el AMP ciclico intracelular con activacion de PKA y relajacion broncodilatadora funcional independiente del estimulo constrictor (pp. 1635-1637).",
+    "class_guardia_alerts": [
+      "ALERTA CRITICA DE ASMA: los LABA nunca deben usarse en monoterapia para el asma sin un corticoesteroide inhalado concomitante (riesgo de muerte relacionada con asma y exacerbaciones graves).",
+      "El uso frecuente o creciente de SABA indica mal control inflamatorio del asma y exige evaluar corticoesteroide inhalado.",
+      "Pueden inducir hipopotasemia (activacion beta2 de Na+/K+-ATPasa en musculo esqueletico), taquicardia y temblor."
+    ],
+    "cross_reactivity_notes": "No existe reactividad alergica cruzada de clase definida; taquicardia, temblor e hipopotasemia son efectos de clase mediados por receptores beta2.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 44, pp. 1635-1641, 1668-1669",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-AGONISTAS-GLP1",
+    "name_es": "Agonistas del receptor de GLP-1 (incretinomiméticos)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1934–1935, 1941–1943, 1950, 1956",
+    "category": "Endocrino - Agonistas GLP-1",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Activación del receptor GLP-1 (GPCR clase B acoplado a cAMP-PKA, PKC, PI3K y β-arrestina) en células β pancreáticas, SNC y tubo digestivo: potencia biosíntesis y secreción de insulina dependiente de glucosa, suprime glucagón, retrasa vaciamiento gástrico e induce saciedad central.",
+    "class_guardia_alerts": [
+      "NO administrar en pacientes con carcinoma medular de tiroides (expresión de GLP-1R en células C; p. 1942).",
+      "Usar con precaución en antecedentes de pancreatitis (posible asociación en vigilancia poscomercialización) y mayor riesgo de enfermedad biliar con liraglutida/semaglutida (pp. 1942–1943).",
+      "Retraso del vaciamiento gástrico puede alterar farmacocinética de fármacos orales de absorción rápida (antibióticos, anticonceptivos orales) (p. 1942).",
+      "Escalar la dosis progresivamente para mitigar náuseas y vómitos; al combinar con sulfonilureas o insulina aumenta la tasa de hipoglucemia (p. 1942)."
+    ],
+    "cross_reactivity_notes": "Liraglutida y semaglutida presentan alta homología con GLP-1 humano (>94%), a diferencia de análogos derivados de exendina-4 (exenatida, lixisenatida) con ~53% de homología e inmunogenicidad distinta.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers, David D’Alessio), pp. 1912–1959. [Páginas PDF: 1934–1935, 1941–1943, 1950, 1956]",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-AHORRADORES-POTASIO",
-    "name_es": "Diuréticos ahorradores de potasio / antagonistas de aldosterona",
+    "name_es": "Diuréticos ahorradores de potasio (inhibidores de ENaC y antagonistas de MR)",
     "parent_family_id": null,
     "source_chapter_id": "CH-29",
-    "source_pages": "Referencia cruzada en Cap. 30 (pp. 1110-1111); desarrollo completo en CH-29",
-    "category": "Diuréticos",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-29; referenciada en Cap. 30.",
+    "source_pages": "pp. 1048–1053, 1075–1076; CH-32 pp. 1175, 1192; CH-33 pp. 1214–1215, 1218–1219",
+    "category": "Cardiorenal - Diuréticos ahorradores de potasio",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Reducen la reabsorción de Na+ en el túbulo distal terminal y túbulo colector cortical, disminuyendo el voltaje negativo luminal que impulsa la secreción de K+ y H+. Comprenden bloqueadores directos de conductos epiteliales de Na+ (ENaC: amilorida, triamtereno) y antagonistas competitivos del receptor de mineralocorticoides (MR: espironolactona, eplerenona, finerenona).",
     "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Cap. 30 (pp. 1110-1111)."
+      "Riesgo de hiperpotasemia grave: contraindicados si existe hiperpotasemia basal o suplementación concomitante con K+.",
+      "Evitar en insuficiencia renal avanzada (CrCl/TFG <30 mL/min para espironolactona/eplerenona; <25 mL/min para finerenona).",
+      "Precaución estrecha al combinar con IECA, ARA2, ciclosporina o AINE."
     ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "cross_reactivity_notes": "Eplerenona (<1% afinidad progestágeno, <0.1% androgénica) y finerenona carecen de la afinidad significativa por receptores de progesterona/andrógenos que causa ginecomastia con espironolactona.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1110-1111 (cruce hacia CH-29).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 / Cap. 33 (Edwin K. Jackson; Thomas Eschenhagen), pp. 1048–1053, 1075–1076, 1214–1215, 1218–1219.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ALQUILANTES-ONCO",
+    "name_es": "Alquilantes mostazas nitrogenadas",
+    "clinical_domain": "general",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-70",
+    "source_pages": "2519-2526, 2574-2575",
+    "category": "Antineoplásico e inmunodepresor alquilante bifuncional",
+    "mechanism_of_action": "Profármacos oxazafosforina activados en el hígado por CYP2C9/CYP hacia 4-hidroxiintermedios y mostaza fosforamida bifuncional, formando enlaces cruzados covalentes con guanina N7 del DNA que bloquean la replicación y desencadenan apoptosis (pp. 2519-2525).",
+    "class_guardia_alerts": "Mielosupresión limitante de la dosis (nadir leucocitario ~14 días), liberación de acroleína urotóxica que causa cistitis hemorrágica grave (prevenir con hidratación intensa y MESNA en dosis altas), SIADH e intoxicación hídrica (>50 mg/kg), cardiotoxicidad/VOD hepática (>200 mg/kg), fibrosis pulmonar, teratogenicidad, infertilidad/amenorrea prematura y leucemogénesis secundaria (pp. 2523-2526).",
+    "cross_reactivity_notes": "Ciclofosfamida se elimina por metabolismo hepático (no exige ajuste en disfunción renal pero sí en disfunción hepática significativa), a diferencia de ifosfamida que produce cloroacetaldehído neurotóxico y nefrotóxico (pp. 2525-2526).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 70 pp. 2519-2526, 2574-2575",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-AMINOGLUCOSIDOS",
+    "name_es": "Aminoglucósidos",
+    "clinical_domain": "infectious_disease",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-59",
+    "source_pages": "2180-2190, 2197",
+    "category": "Antibacteriano bactericida aminoglucósido",
+    "mechanism_of_action": "Inhibidores bactericidas dependientes de la concentración que se unen a la subunidad ribosómica 30S (y 16S rRNA), interfiriendo con la iniciación del complejo peptídico, provocando lectura errónea del mRNA e incorporación de aminoácidos incorrectos; requieren transporte activo dependiente de O2 y presentan efecto posantibiótico prolongado (pp. 2180-2184).",
+    "class_guardia_alerts": "Nefrotoxicidad proximal reversible (8%-26% de cursos prolongados) y ototoxicidad vestibular/coclear a menudo irreversible (hasta 25%); bloqueo neuromuscular grave en miastenia grave o con anestésicos. Excreción >90% por filtración glomerular: ajustar estrictamente según CLcr y vigilar concentraciones plasmáticas (pp. 2184-2189).",
+    "cross_reactivity_notes": "Toxicidad acumulativa y compartida entre gentamicina, tobramicina, amikacina y estreptomicina; sinergia bactericida in vitro con betalactámicos/glucopéptidos contra enterococos y S. aureus, pero incompatibles en la misma jeringa o frasco IV (pp. 2184, 2189).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 59 pp. 2180-2190, 2197",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-AMINOSALICILATOS",
+    "name_es": "Aminosalicilatos (acido 5-aminosalicilico y profarmacos azoicos para IBD)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-55",
+    "source_pages": "pp. 2088-2091, 2102",
+    "category": "gastrointestinal_ibd",
+    "clinical_domain": "analgesia_inflammation",
+    "mechanism_of_action": "Ejercen actividad antiinflamatoria topica en la mucosa colonica e intestinal por multiples mecanismos propuestos: inhibicion de la produccion de IL-1 y TNF-alfa, inhibicion de NF-kB, modulacion de lipoxigenasa/ciclooxigenasa y reduccion de radicales libres e inmunoglobulinas (pp. 2088-2089).",
+    "class_guardia_alerts": [
+      "Indicados para induccion y mantenimiento de remision en colitis ulcerosa leve a moderada; sulfasalazina conlleva alta tasa de efectos adversos por la fraccion sulfapiridina.",
+      "Aunque la nefrotoxicidad es rara, es una preocupacion importante de clase que amerita vigilar creatinina/funcion renal; sulfasalazina inhibe absorcion de folato."
+    ],
+    "cross_reactivity_notes": "Los pacientes con alergia a sulfonamidas NO deben recibir sulfasalazina (libera sulfapiridina) y pueden pasar a profarmacos sin sulfa (olsalazina, balsalazida) o mesalamina, vigilando rara intolerancia al propio salicilato.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 55, pp. 2088-2091, 2102",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANESTESICOS-GENERALES",
+    "name_es": "Anestésicos generales intravenosos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-24",
+    "source_pages": "pp. 865-875, 901-902",
+    "category": "Inductores y agentes intravenosos de anestesia general y sedación",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Producen hipnosis, amnesia e inmovilidad mediante potenciación selectiva de receptores inhibitorios GABAA (propofol) o antagonismo no competitivo de receptores glutamatérgicos NMDA con anestesia disociativa (ketamina) (pp. 867-875).",
+    "class_guardia_alerts": [
+      "Requieren monitorización continua cardiopulmonar y preparación inmediata para manejo avanzado de la vía aérea (pp. 869-874).",
+      "Propofol produce depresión respiratoria/apnea y vasodilatación con hipotensión marcada; riesgo de síndrome por infusión de propofol (PRIS) en perfusiones prolongadas a dosis altas (pp. 873-874).",
+      "Ketamina estimula descarga simpática (hipertensión, taquicardia, ↑ flujo cerebral) y causa reacciones psicotomiméticas/disociativas al despertar (p. 875)."
+    ],
+    "cross_reactivity_notes": "Sin reactividad cruzada alérgica común entre propofol y ketamina; permiten seleccionarse según perfil hemodinámico (choque/hipovolemia favorece ketamina frente a propofol).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 24 (Anestésicos generales y gases terapéuticos), pp. 865-875, 901-902.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANESTESICOS-LOCALES",
+    "name_es": "Anestésicos locales tipo amida",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-25",
+    "source_pages": "pp. 905-930",
+    "category": "Bloqueadores reversibles de canales de sodio dependientes de voltaje",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Bases débiles lipofílicas con enlace amida que atraviesan el axolema en forma neutra y bloquean en su forma catiónica el poro interno de los canales de Na+ dependientes de voltaje, impidiendo la conducción axonal (pp. 907-912).",
+    "class_guardia_alerts": [
+      "Toxicidad sistémica por anestésicos locales (LAST) tras inyección intravascular inadvertida o sobredosis: entumecimiento peribucal, acúfenos, convulsiones tónico-clónicas y colapso cardiovascular; tratamiento específico de rescate con emulsión lipídica IV al 20% (pp. 915-918, 929).",
+      "Bupivacaína posee mayor cardiotoxicidad intrínseca (disociación lenta de canales de Na+ miocárdicos y bloqueo hERG/arritmias ventriculares refractarias) que lidocaína (pp. 916-917, 925).",
+      "Dosis máximas son aditivas si se combinan múltiples anestésicos locales; aspirar siempre antes de inyectar."
+    ],
+    "cross_reactivity_notes": "La alergia verdadera mediada por IgE a anestésicos tipo AMIDA (lidocaína, bupivacaína) es sumamente rara, y NO existe reactividad cruzada con los tipo ÉSTER derivados del ácido p-aminobenzoico (PABA) (p. 918).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (Anestésicos locales), pp. 905-930.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-5HT3-INTESTINALES",
+    "name_es": "Antagonistas del receptor 5-HT3 restringidos para sindrome de colon irritable",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-54",
+    "source_pages": "pp. 2058-2059, 2078",
+    "category": "gastrointestinal_ibs",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Bloqueo selectivo de receptores 5-HT3 en neuronas sensoriales intrinsecas y plexo mienterico colonico, disminuyendo la hipersensibilidad visceral aferente, la secrecion y la motilidad del colon en sindrome de colon irritable con predominio de diarrea (p. 2058; Cap. 15, p. 525).",
+    "class_guardia_alerts": [
+      "USO RESTRINGIDO ESTRICTO: riesgo poco frecuente pero potencialmente fatal de colitis isquemica (hasta 3 por 1000 pacientes) y complicaciones graves de estrenimiento (obstruccion, perforacion).",
+      "Suspender de inmediato ante estrenimiento progresivo, dolor abdominal intenso o rectorragia; evitar inhibidores potentes de CYP1A2 (fluvoxamina aumenta AUC 6 veces)."
+    ],
+    "cross_reactivity_notes": "Comparte bloqueo del receptor 5-HT3 con antiemeticos (ondansetron), pero presenta mayor riesgo de isquemia colonica e indicacion exclusiva restringida.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 54, pp. 2058-2059, 2078; Cap. 15, p. 525",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-ANTAGONISTAS-CALCIO-NO-DHP",
@@ -32,6 +178,78 @@
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31–32 (piloto Windows EXTRACTED_REVIEW_REQUIRED).",
     "validation_status": "extracted_pending_review"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "name_es": "Antagonistas de receptores H1 de histamina de primera generacion",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1601-1609, 1624",
+    "category": "antihistamines_h1",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Agonistas inversos de los receptores H1 de histamina (Gp/Gq) que estabilizan su conformacion inactiva; cruzan con facilidad la barrera hematoencefalica y bloquean tambien receptores muscarinicos colinergicos centrales y perifericos, serotoninergicos y alfa-adrenergicos (pp. 1601-1605).",
+    "class_guardia_alerts": [
+      "Sedacion marcada, deterioro psicomotor y somnolencia potenciados por etanol y otros depresores del SNC.",
+      "Efectos anticolinergicos centrales/perifericos intensos: evitar en adultos mayores (delirio, caidas, retencion urinaria, glaucoma de angulo cerrado) y prometazina contraindicada en menores de 2 anos."
+    ],
+    "cross_reactivity_notes": "Subfamilias estructurales distintas (etanolaminas, alquilaminas, piperazinas, fenotiazinas); las fenotiazinas como prometazina comparten bloqueo D2 y riesgo de depresion respiratoria pediatrica.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 43, pp. 1601-1609, 1624",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "name_es": "Antagonistas de receptores H1 de histamina de segunda generacion",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1601-1609, 1624-1625",
+    "category": "antihistamines_h1",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Agonistas inversos selectivos perifericos del receptor H1 que son sustratos de glucoproteina P y/o anionicos zwitterionicos con penetracion minima en la barrera hematoencefalica y actividad antimuscarinica practicamente nula en dosis terapeuticas (pp. 1601-1605).",
+    "class_guardia_alerts": [
+      "Preferidos sobre los H1 de 1.a generacion en rinitis alergica y urticaria cronica por minima sedacion y ausencia de efectos anticolinergicos.",
+      "Cetirizina mantiene cierta somnolencia dependiente de dosis y requiere ajuste por via renal; loratadina presenta metabolismo hepatico via CYP3A4/CYP2D6 a desloratadina."
+    ],
+    "cross_reactivity_notes": "Hipersensibilidad al farmaco o metabolito activo (hidroxizina convierte a cetirizina; loratadina convierte a desloratadina).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 43, pp. 1601-1609, 1624-1625",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-H2",
+    "name_es": "Antagonistas de los receptores H2 de histamina",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2009-2011, 2016-2024",
+    "category": "gastrointestinal_acid_suppression",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhiben de forma competitiva y reversible la union de histamina a los receptores H2 acoplados a Gs en la membrana basolateral de las celulas parietales gastricas, reduciendo el AMP ciclico y la secrecion basal, nocturna y estimulada de acido gastrico (pp. 2009-2010).",
+    "class_guardia_alerts": [
+      "Reducir dosis en insuficiencia renal moderada a grave (eliminacion combinada renal por filtracion y secrecion tubular activa).",
+      "Desarrollo de tolerancia (taquifilaxia) con administracion continua en dias; cimetidina conlleva multiples interacciones CYP y antiandrogenicas evitables con ranitidina/IBP."
+    ],
+    "cross_reactivity_notes": "Sin alergia cruzada estructural obligada entre anillo imidazol (cimetidina) y furano (ranitidina); toxicidad CNS en ancianos/insuficiencia renal afecta a toda la clase.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 53, pp. 2009-2011, 2016-2024",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-OPIOIDES",
+    "name_es": "Antagonistas competitivos de receptores opioides",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-23",
+    "source_pages": "pp. 850-852",
+    "category": "Antídotos y antagonistas puros de receptores opioides μ, κ y δ",
+    "clinical_domain": "analgesia_inflammation",
+    "mechanism_of_action": "Antagonistas competitivos de alta afinidad por receptores opioides (máxima afinidad μ) sin actividad intrínseca; desplazan rápidamente a agonistas opioides revirtiendo depresión respiratoria, sedación y analgesia (pp. 850-852).",
+    "class_guardia_alerts": [
+      "Precipitación inmediata de síndrome de abstinencia agudo e intenso en pacientes físicamente dependientes de opioides (edema pulmonar, agitación, hipertensión, taquicardia) (pp. 851-852).",
+      "Semivida plasmática corta de naloxona (~1 h): requiere vigilancia estrecha ≥2 h por riesgo de renarcotización tras opioides de acción prolongada o lipofílicos (fentanilo, morfina SR) (p. 852)."
+    ],
+    "cross_reactivity_notes": "Comparten mecanismo de bloqueo opioide competitivo; difieren en farmacocinética y vía de rescate (parenteral/intranasal urgente vs oral).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 23 (Analgésicos opioides), pp. 850-852.",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-ANTAGONISTAS-VITAMINA-K",
@@ -121,36 +339,119 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-ANTIARRITMICOS-CLASE-IA",
+    "name_es": "Antiarrítmicos clase IA (bloqueadores de canales de Na+ con prolongación de QT)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-34",
+    "source_pages": "pp. 1265–1268, 1278–1279, 1280",
+    "category": "Cardiovascular - Antiarrítmicos",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Antagonistas en estado abierto de los canales rápidos de Na+ cardiacos con cinética de recuperación intermedia (τ ~3 s, ensanchando discretamente el QRS), combinados con bloqueo de corrientes de K+ (IKr y otras) que prolonga la repolarización y el intervalo QTc.",
+    "class_guardia_alerts": [
+      "Riesgo elevado de taquicardia ventricular en entorchado (Torsades de Pointes, 2–8% con quinidina) incluso en concentraciones plasmáticas terapéuticas o bajas.",
+      "La hipopotasemia y la bradicardia potencian la aparición de posdespolarizaciones tempranas (EAD) y Torsades de Pointes.",
+      "Inhibición potente de CYP2D6 y P-gp (quinidina) con elevación marcada de digoxina y sustratos de CYP2D6."
+    ],
+    "cross_reactivity_notes": "La quinidina es diastereoisómero de la quinina; su perfil proarrítmico dependiente del QT exige evitar asociación con otros antiarrítmicos clase IA/III o fluoroquinolonas prolongadoras de QT.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 34 (Bjorn C. Knollmann; Dan M. Roden; Katherine T. Murray), pp. 1265–1268, 1278–1279.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIARRITMICOS-CLASE-III",
+    "name_es": "Antiarrítmicos clase III (prolongadores del potencial de acción)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-34",
+    "source_pages": "pp. 1266–1274, 1280–1281",
+    "category": "Cardiovascular - Antiarrítmicos",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Prolongan la duración del potencial de acción y el periodo refractario efectivo cardiaco mediante el bloqueo de corrientes rectificadoras tardías de salida de K+ (IKr, IKs) acompañado de bloqueo multicanal (INa, ICa-L y efectos antiadrenérgicos en amiodarona y dronedarona).",
+    "class_guardia_alerts": [
+      "Prolongación del intervalo QT y potencial proarrítmico; vigilar electrolitos (K+, Mg2+) y coadministración con otros fármacos que prolongan el QT.",
+      "Potentes interacciones farmacocinéticas vía CYP3A4, CYP2C9, CYP2D6 y P-gp (especialmente digoxina, warfarina, estatinas y azoles).",
+      "Toxicidad orgánica específica: fibrosis pulmonar, disfunción tiroidea y hepática (amiodarona); lesión hepática grave y aumento de mortalidad en FA permanente o IC grave (dronedarona)."
+    ],
+    "cross_reactivity_notes": "La dronedarona es un derivado benzofuránico no yodado de la amiodarona diseñado para evitar la toxicidad tiroidea y pulmonar por yodo, pero es menos eficaz y está contraindicada en FA permanente e IC grave.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 34 (Bjorn C. Knollmann; Dan M. Roden; Katherine T. Murray), pp. 1266–1274, 1280–1281.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ANTICONVULSIVOS-INDUCTORES",
     "name_es": "Anticonvulsivos inductores enzimáticos",
-    "parent_family_id": null,
+    "parent_family_id": "FAM-INDUCTORES-FUERTES-CYP",
     "source_chapter_id": "CH-20",
-    "source_pages": "Referencia cruzada en Apéndice II (pp. 2979-2980); desarrollo completo en CH-20",
-    "category": "Anticonvulsivos",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-20; referenciada como clase en Apéndice II.",
+    "source_pages": "pp. 707-715, 735-738; APP-02 p. 2982",
+    "category": "Anticonvulsivos de primera generación / Inductores potentes CYP y UGT",
+    "clinical_domain": "pk_classifier",
+    "mechanism_of_action": "Antiepilépticos clásicos (carbamazepina, fenitoína, fenobarbital) que bloquean canales de Na+ dependientes de voltaje (carbamazepina, fenitoína) o potencian la inhibición GABAA (fenobarbital) y activan receptores nucleares PXR/CAR induciendo de forma potente CYP3A4, CYP2C9, CYP2C19, CYP2B6 y UGT hepáticas (pp. 707-715).",
     "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Apéndice II (pp. 2979-2980)."
+      "Inducción potente de CYP3A4, CYP2C y UGT: fracasa anticoncepción hormonal y disminuye drásticamente niveles de DOAC, warfarina, lamotrigina, inmunosupresores y corticoides.",
+      "Teratogenicidad documentada y riesgo de hemorragia neonatal por déficit de vitamina K al final del embarazo.",
+      "Hipersensibilidad cutánea grave cruzada (SSJ/NET/DRESS), asociada a HLA-B*1502 (carbamazepina/fenitoína).",
+      "Supresión brusca puede precipitar estado epiléptico."
     ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "cross_reactivity_notes": "Los anticonvulsivos aromáticos (carbamazepina, fenitoína y fenobarbital) presentan reactividad cruzada clínicamente relevante en reacciones de hipersensibilidad grave (exantema, DRESS, SSJ/NET); evitar sustitución entre sí ante antecedente de alergia grave y preferir agentes no aromáticos/no inductores como levetiracetam o gabapentinoides (pp. 709, 715-716).",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2979-2980 (cruce hacia CH-20).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 20 (Farmacoterapia de las epilepsias), pp. 707-715, 735-738; APP-02 p. 2982.",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-ANTIDEPRESIVOS-ISRS-IRSN",
     "name_es": "Antidepresivos ISRS / IRSN",
     "parent_family_id": null,
     "source_chapter_id": "CH-18",
-    "source_pages": "Referencia cruzada en Apéndice II (pp. 2977-2979); desarrollo completo en CH-18",
-    "category": "Antidepresivos",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-18; referenciada como clase en Apéndice II.",
+    "source_pages": "pp. 622-635",
+    "category": "Inhibidores de la recaptación de serotonina (ISRS) y de serotonina-norepinefrina (IRSN)",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Bloquean los transportadores presinápticos SERT (ISRS) o SERT y NET (IRSN: venlafaxina, duloxetina), incrementando la disponibilidad sináptica de serotonina y/o norepinefrina y desencadenando adaptaciones neuroplásticas y desensibilización de autorreceptores en 2 a 4 semanas (pp. 623-625).",
     "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Apéndice II (pp. 2977-2979)."
+      "Riesgo de síndrome serotoninérgico potencialmente letal al combinarse con IMAO, tramadol, triptanos, linezolid o dextrometorfano (pp. 632-633).",
+      "Advertencia de ideación suicida al inicio o ajuste de dosis en niños, adolescentes y adultos jóvenes <25 años (p. 633).",
+      "Síndrome de discontinuación por suspensión abrupta (particularmente marcado con paroxetina y venlafaxina) (p. 634).",
+      "Hiponatremia (SIADH) en adultos mayores y aumento de sangrado mucocutáneo/GI con AINE o antiagregantes."
     ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "cross_reactivity_notes": "No existe alergia cruzada estructural obligatoria entre distintos ISRS/IRSN; las precauciones son farmacodinámicas (toxicidad serotoninérgica) y metabólicas (CYP2D6/CYP1A2).",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2979 (cruce hacia CH-18).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (Farmacoterapia de la depresión y trastornos por ansiedad), pp. 622-635.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "name_es": "Antidepresivos tricíclicos (ATC)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-18",
+    "source_pages": "pp. 622-635",
+    "category": "Inhibidores mixtos de la recaptación de aminas con bloqueo multimodal",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Inhiben la recaptación presináptica de norepinefrina (NET) y serotonina (SERT), pero bloquean además receptores colinérgicos muscarínicos, α1-adrenérgicos, histaminérgicos H1 y canales rápidos de Na+ cardiacos (pp. 625-626, 634).",
+    "class_guardia_alerts": [
+      "Índice terapéutico estrecho y alta letalidad en sobredosis: ensanchamiento del QRS >100 ms, taquiarritmias ventriculares, hipotensión refractaria, coma y convulsiones (p. 634).",
+      "Efectos antimuscarínicos e hipotensión ortostática intensos, especialmente en adultos mayores (pp. 633-634).",
+      "Nunca usar flumazenilo en sobredosis mixta sospechada con ATC por precipitación de convulsiones refractarias (Cap. 22, pp. 792, 804)."
+    ],
+    "cross_reactivity_notes": "Los ATC comparten estructura tricíclica y toxicidad anticolinérgica/quinidina-like; la carbamazepina y ciclobenzaprina presentan similitud estructural.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (Farmacoterapia de la depresión y trastornos por ansiedad), pp. 622-635.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIDIARREICOS-OPIOIDES",
+    "name_es": "Antidiarreicos opioides de accion periferica",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-54",
+    "source_pages": "pp. 2052-2053, 2078",
+    "category": "gastrointestinal_antidiarrheals",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Activan receptores opioides mu (MOR) en el plexo mienterico y receptores delta sobre el epitelio intestinal, reduciendo la liberacion presinaptica de acetilcolina, disminuyendo las contracciones propulsivas y aumentando la absorcion de agua y electrolitos con minima penetracion al SNC en dosis terapeuticas (pp. 2052-2053).",
+    "class_guardia_alerts": [
+      "CONTRAINDICADOS en disenteria aguda febril o diarrea sanguinolenta y en sospecha de colitis por C. difficile por riesgo de megacolon toxico y prolongacion de infeccion invasora.",
+      "No recomendados en menores de 2 anos por riesgo de depresion del SNC e ileo paralitico; la sobredosis causa arritmias cardiacas graves y prolongacion del QT."
+    ],
+    "cross_reactivity_notes": "Sin reactividad alergica cruzada relevante; comparten inhibicion de motilidad propulsiva.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 54, pp. 2052-2053, 2078",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-ANTIDOTOS-ANTICOAGULANTES",
@@ -171,6 +472,43 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-ANTIEMETICOS-5HT3",
+    "name_es": "Antagonistas selectivos del receptor 5-HT3 antiemeticos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-54",
+    "source_pages": "pp. 2063-2065, 2079",
+    "category": "gastrointestinal_antiemetics",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Bloquean selectivamente los receptores ionotropicos 5-HT3 tanto en aferentes vagales del intestino delgado como en el area postrema y nucleo del tracto solitario del tronco encefalico, suprimiendo el reflejo emetico agudo inducido por quimioterapia, radioterapia y posoperatorio (pp. 2063-2064; Cap. 15, p. 522).",
+    "class_guardia_alerts": [
+      "Riesgo de prolongacion del intervalo QT y arritmias ECG con antagonistas 5-HT3 de 1.a generacion (ondansetron, dolasetron, granisetron).",
+      "Riesgo de sindrome serotoninergico al coadministrar con ISRS, IRSN u otros farmacos serotoninergicos."
+    ],
+    "cross_reactivity_notes": "La hipersensibilidad entre antagonistas 5-HT3 puede cruzarse rara vez; palonosetron muestra menor riesgo de QT.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 54, pp. 2063-2065, 2079; Cap. 15, pp. 522, 525, 527",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIEPILEPTICOS-NO-INDUCTORES",
+    "name_es": "Antiepilépticos no inductores enzimáticos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-20",
+    "source_pages": "pp. 720-732, 738-742",
+    "category": "Fármacos antiepilépticos de espectro amplio o específico sin inducción CYP potente",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Grupo mecanísticamente diverso sin inducción significativa de CYP hepáticos: bloqueo de canales de Na+ e inhibición de glutamato (lamotrigina), modulación presináptica de la proteína vesicular SV2A (levetiracetam), unión a subunidad α2δ de canales CaV (pregabalina) o bloqueo multimodal + inhibición de UGT/β-oxidación (ácido valproico) (pp. 722-731).",
+    "class_guardia_alerts": [
+      "El ácido valproico, a diferencia de lamotrigina/levetiracetam/pregabalina, es un INHIBIDOR enzimático (UGT, epóxido hidrolasa, CYP2C9) que eleva drásticamente niveles de lamotrigina y fenobarbital (pp. 724, 730).",
+      "Riesgo de teratogenicidad mayor, defectos del tubo neural y descenso cognitivo con ácido valproico en embarazo (pp. 730, 736).",
+      "Erupción cutánea grave (SSJ/NET) dependiente de velocidad de titulación con lamotrigina (p. 724)."
+    ],
+    "cross_reactivity_notes": "Al carecer de estructura aromática inductora común, levetiracetam y pregabalina presentan mínimo riesgo de hipersensibilidad cruzada con anticonvulsivos aromáticos clásicos.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 20 (Farmacoterapia de las epilepsias), pp. 720-732, 738-742.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ANTIFIBRINOLITICOS",
     "name_es": "Inhibidores de la fibrinólisis (análogos de lisina)",
     "parent_family_id": null,
@@ -185,6 +523,21 @@
     "cross_reactivity_notes": "No aplica.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1338, 1351.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIFUNGICOS-POLIENOS-ALILAMINAS",
+    "name_es": "Antifúngicos polienos y alilaminas",
+    "clinical_domain": "infectious_disease",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-61",
+    "source_pages": "2233-2235, 2252, 2257, 2262",
+    "category": "Antimicótico disruptor de membrana / inhibidor de escualeno epoxidasa",
+    "mechanism_of_action": "Los polienos (nistatina, anfotericina B) se unen al ergosterol formando poros que alteran la permeabilidad celular; las alilaminas (terbinafina) inhiben la escualeno 2,3-epoxidasa bloqueando la biosíntesis de ergosterol y acumulando escualeno tóxico (pp. 2233-2235, 2252, 2257).",
+    "class_guardia_alerts": "Nistatina no se absorbe por vía oral/tópica/vaginal y solo es útil para candidosis mucocutánea (enjuagar y deglutir en candidosis oral). Terbinafina oral se acumula en uña/tejido adiposo (t1/2 terminal 200-400 h), no se recomienda en hiperazoemia marcada o hepatopatía, puede causar hepatotoxicidad letal/neutropenia/SSJ muy raros y debe posponerse durante el embarazo en onicomicosis (pp. 2252, 2257).",
+    "cross_reactivity_notes": "Mecanismos distintos a los azoles; terbinafina presenta eficacia superior contra dermatofitos (onicomicosis) y escasa actividad frente a levaduras Candida, mientras nistatina actúa solo sobre Candida (pp. 2252, 2257).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 61 pp. 2233-2235, 2252, 2257",
     "validation_status": "validated"
   },
   {
@@ -205,20 +558,170 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-ANTIHELMINTICOS",
+    "name_es": "Antihelmínticos benzimidazoles y lactonas macrocíclicas",
+    "clinical_domain": "infectious_disease",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-68",
+    "source_pages": "2485-2491, 2497-2498",
+    "category": "Antiparasitario antihelmíntico nematocida/cestocida",
+    "mechanism_of_action": "Los benzimidazoles (albendazol, mebendazol) inhiben selectivamente la polimerización de la β-tubulina parasitaria bloqueando la captación de glucosa y microtúbulos; ivermectina activa conductos de Cl- activados por glutamato exclusivos de invertebrados causando hiperpolarización y parálisis tónica (pp. 2485-2490).",
+    "class_guardia_alerts": "Evitar benzimidazoles en el primer trimestre del embarazo (OMS avala 2.º-3.º trimestre para anquilostomiasis). Albendazol prolongado exige control de PFH y biometría hemática (contraindicado en cirrosis) y cobertura con corticoides/anticonvulsivos en neurocisticercosis. Ivermectina contraindicada en hiperinfección/carga alta de Loa loa (>=30 000 microfilarias/mL por encefalopatía grave) y uso incierto en embarazo o niños <15 kg (pp. 2486-2491, 2498).",
+    "cross_reactivity_notes": "Albendazol supera ampliamente a mebendazol en helmintiasis tisulares gracias a su metabolito activo sulfóxido de albendazol; ivermectina carece de eficacia en cestodos y trematodos (pp. 2485, 2490).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 68 pp. 2485-2491, 2497-2498",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTILEUCOTRIENOS",
+    "name_es": "Modificadores de leucotrienos (antagonistas CysLT1)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1656-1658, 1671",
+    "category": "respiratory_antileukotrienes",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Antagonizan selectivamente los receptores de cisteinil-leucotrienos tipo 1 (CysLT1), bloqueando la broncoconstriccion, secrecion mucosa, edema microvascular e infiltracion eosinofilica mediadas por LTC4, LTD4 y LTE4 (pp. 1656-1657).",
+    "class_guardia_alerts": [
+      "No sirven como broncodilatadores de rescate en crisis agudas de asma; utilidad oral de mantenimiento en asma leve-moderada, asma inducida por ejercicio o por acido acetilsalicilico.",
+      "Vigilar eventos neuropsiquiatricos graves (agitacion, depresion, ideacion suicida; advertencia FDA en recuadro negro)."
+    ],
+    "cross_reactivity_notes": "Los antagonistas CysLT1 (montelukast, zafirlukast) evitan la hepatotoxicidad directa frecuente del inhibidor de 5-LO zileuton.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 44, pp. 1656-1658, 1671",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIMETABOLITOS-ONCO",
+    "name_es": "Antimetabolitos (antifolatos y análogos de tiopurinas)",
+    "clinical_domain": "general",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-70",
+    "source_pages": "2538-2540, 2548-2550, 2577-2578",
+    "category": "Antimetabolito citotóxico e inmunomodulador",
+    "mechanism_of_action": "Análogos estructurales de folato (metotrexato: inhibe DHFR y timidilato sintasa) y de purinas (azatioprina y 6-mercaptopurina: profármacos convertidos en nucleótidos 6-tioguanina vía HGPRT) que bloquean la síntesis de novo de purinas/pirimidinas y se incorporan al DNA/RNA deteniendo la proliferación celular (pp. 2538, 2548; cap. 39 p. 1435; cap. 55 pp. 2092-2094).",
+    "class_guardia_alerts": "Mielosupresión potencialmente fatal, hepatotoxicidad y mucositis/toxicidad GI; altamente teratógenos y abortivos (evitar en embarazo). Metotrexato exige ajuste proporcional a CLcr, vigilancia de terceros espacios (ascitis/derrame pleural) e hidratación/alcalinización + rescate con ácido folínico en dosis altas; evitar AINEs, penicilinas, TMP-SMX e IBP que bloquean su eliminación renal. Tiopurinas exigen reducción del 75% (o evitación) con alopurinol (inhibición XO) y tamizaje de TPMT (pp. 2538-2540, 2549; cap. 55 pp. 2093-2094).",
+    "cross_reactivity_notes": "Azatioprina se escinde in vivo a 6-mercaptopurina por nucleófilos (glutatión), compartiendo exactamente el metabolismo por TPMT y xantina oxidasa y sus toxicidades hematológicas/hepáticas (cap. 39 p. 1435; cap. 55 p. 2092).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 70 pp. 2538-2540, 2548-2550; Cap. 39 p. 1435; Cap. 55 pp. 2092-2094",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIMUSCARINICOS",
+    "name_es": "Antagonistas de los receptores muscarínicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-11",
+    "source_pages": "pp. 375-387",
+    "category": "Anticolinérgicos / Antimuscarínicos",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Antagonistas competitivos reversibles de la acetilcolina en los receptores muscarínicos (M1–M5) de músculo liso visceral, glándulas exocrinas, corazón y SNC (pp. 375-377, 381).",
+    "class_guardia_alerts": [
+      "Precipitación de glaucoma agudo de ángulo cerrado y retención urinaria aguda en hiperplasia prostática benigna (pp. 381, 386).",
+      "Riesgo de íleo paralítico, taquicardia, hipertermia por anhidrosis y delirium anticolinérgico en adultos mayores (pp. 377-379, 386)."
+    ],
+    "cross_reactivity_notes": "Efectos antimuscarínicos aditivos con antidepresivos tricíclicos, antihistamínicos H1 sedantes y antipsicóticos de baja potencia.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 11 (Agonistas y antagonistas muscarínicos), pp. 375-387.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIPSICOTICOS",
+    "name_es": "Antipsicóticos típicos y atípicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-19",
+    "source_pages": "pp. 649-675",
+    "category": "Antagonistas dopaminérgicos D2 y serotoninérgicos 5-HT2A",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Bloquean los receptores dopaminérgicos D2 en vías mesolímbica y nigroestriada (antipsicóticos típicos como haloperidol) o combinan antagonismo D2/5-HT2A y afinidades variables por H1, α1 y M1 (atípicos como quetiapina, risperidona y olanzapina) (pp. 649, 654-662).",
+    "class_guardia_alerts": [
+      "Síndrome neuroléptico maligno (hipertermia, rigidez en tubo de plomo, disautonomía, CPK elevada): urgencia vital que exige suspensión inmediata (p. 667).",
+      "Prolongación del intervalo QTc y torsades de pointes (especialmente haloperidol y otros bloqueantes hERG) (p. 668).",
+      "Aumento de mortalidad en adultos mayores con psicosis asociada a demencia (alerta de clase) (p. 674).",
+      "Disquinesia tardía y síntomas extrapiramidales (mayores en haloperidol/risperidona) frente a síndrome metabólico/peso/diabetes (máximo en olanzapina/quetiapina) (pp. 665-670)."
+    ],
+    "cross_reactivity_notes": "La sensibilidad extrapiramidal puede sustituirse por agentes de menor bloqueo D2 estriatal (p. ej. quetiapina), mientras que el síndrome neuroléptico maligno obliga a evitar reexposición precipitada.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 19 (Farmacoterapia de la psicosis y la manía), pp. 649-675.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ANTIRRETROVIRALES-IP",
-    "name_es": "Inhibidores de proteasa del VIH",
+    "name_es": "Inhibidores de la proteasa del VIH",
+    "clinical_domain": "infectious_disease",
     "parent_family_id": null,
     "source_chapter_id": "CH-64",
-    "source_pages": "Referencia cruzada en Apéndice II (pp. 2977-2980); desarrollo completo en CH-64",
-    "category": "Antirretrovirales",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-64; referenciada como clase en Apéndice II.",
-    "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Apéndice II (pp. 2977-2980)."
-    ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "source_pages": "2350-2356, 2367-2368",
+    "category": "Antirretroviral inhibidor de proteasa viral VIH-1/VIH-2",
+    "mechanism_of_action": "Inhibidores peptidomiméticos o no peptídicos reversibles que bloquean el sitio catalítico de la proteasa del VIH, impidiendo la escisión de las poliproteínas precursoras gag y gag-pol y generando viriones inmaduros no infecciosos (pp. 2350-2353).",
+    "class_guardia_alerts": "Sustratos e inhibidores del CYP3A4 y sustratos de P-gp (el ritonavir es inhibidor mixto/irreversible potente usado como reforzador farmacocinético; efectos persisten 2-3 días tras suspender). Contraindicados con inductores fuertes de CYP3A4 (rifampicina) y con sustratos CYP3A4 de índice estrecho. Dislipidemia (hipertrigliceridemia/colesterol) y lipodistrofia; soluciones líquidas con etanol incompatibles con metronidazol/disulfiram (pp. 2351-2356).",
+    "cross_reactivity_notes": "La acumulación de mutaciones secundarias en la proteasa viral confiere resistencia cruzada de clase (p. 2353). Atazanavir inhibe UGT1A1 generando hiperbilirrubinemia no conjugada benigna.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2980 (cruce hacia CH-64).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 64 pp. 2350-2356, 2367-2368",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTISEPTICOS-URINARIOS",
+    "name_es": "Antisépticos urinarios",
+    "clinical_domain": "infectious_disease",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-59",
+    "source_pages": "2192-2193, 2198",
+    "category": "Antibacteriano exclusivo de vías urinarias bajas",
+    "mechanism_of_action": "Fármacos que alcanzan concentraciones antibacterianas útiles únicamente en la orina sin niveles plasmáticos sistémicos terapéuticos: nitrofurantoína genera intermediarios reactivos que dañan DNA/enzimas bacterianas; fosfomicina inhibe irreversiblemente la enolpiruvil transferasa (MurA) bloqueando la pared celular (pp. 2192-2193).",
+    "class_guardia_alerts": "NO indicados para pielonefritis, prostatitis ni infecciones sistémicas ni bacteriemia. Nitrofurantoína pierde eficacia y se vuelve neurotóxica si hay disfunción glomerular (CrCl <30 mL/min) y se contraindica en deficiencia de G6PD, lactantes <1 mes y embarazo (pp. 2192-2193).",
+    "cross_reactivity_notes": "Sin resistencia cruzada estructural ni alergénica cruzada entre nitrofurantoína (nitrofurano) y fosfomicina (derivado de ácido fosfónico; pp. 2192-2193).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 59 pp. 2192-2193, 2198",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTITIROIDEOS-TIONAMIDAS",
+    "name_es": "Antitiroideos tioureilenos (tionamidas)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-47",
+    "source_pages": "pp. 1780–1785, 1790",
+    "category": "Endocrino - Antitiroideos",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Inhibición de la peroxidasa tiroidea (TPO), bloqueando la oxidación/organificación del yoduro en residuos tirosilo de la tiroglobulina y el acoplamiento de yodotirosinas (MIT/DIT) para formar T4 y T3. El propiltiouracilo inhibe además la desyodasa periférica Dio1 (conversión T4→T3).",
+    "class_guardia_alerts": [
+      "Agranulocitosis (0.1–0.5%, rápida e impredecible): advertir suspender de inmediato y solicitar recuento de granulocitos ante faringodinia o fiebre (p. 1783).",
+      "Propiltiouracilo conlleva necrosis hepática fulminante (~1:10 000 adultos, ~1:2 000 niños): metimazol es de elección salvo 1er trimestre del embarazo o tormenta tiroidea (pp. 1782–1783, 1790).",
+      "Metimazol asociado a embriopatía en 1er trimestre (evitar en 1T, cambiar de PTU a metimazol en 2T-3T por hepatotoxicidad de PTU; también descritos defectos con PTU en 1T) (p. 1783).",
+      "Vigilar vasculitis ANCA+ (~50% con PTU) e hipoprotrombinemia/hemorragias con metimazol (p. 1783)."
+    ],
+    "cross_reactivity_notes": "Reacciones cruzadas cutáneas o hematológicas (agranulocitosis) entre metimazol y propiltiouracilo no están descartadas; ante agranulocitosis por una tionamida NO cambiar a otra tionamida y optar por tratamiento definitivo (131I/cirugía).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 47 (Ronald J. Koenig, Gregory A. Brent), pp. 1759–1794. [Páginas PDF: 1780–1785, 1790]",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTITUBERCULOSOS",
+    "name_es": "Antituberculosos de primera línea",
+    "clinical_domain": "infectious_disease",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-65",
+    "source_pages": "2376-2389, 2401-2409",
+    "category": "Antimicobacteriano de primera línea",
+    "mechanism_of_action": "Fármacos combinados para evitar resistencia micobacteriana (~10^-6 mutantes por bacilo): rifampicina inhibe la RNA polimerasa dependiente de DNA (rpoB); isoniazida activada por KatG bloquea síntesis de ácidos micólicos (InhA/KasA); pirazinamida en pH ácido inhibe síntesis de CoA/transtraducción (PanD/RpsA); etambutol inhibe arabinosiltransferasa III (EmbB) bloqueando el arabinogalactano de la pared (pp. 2376-2389).",
+    "class_guardia_alerts": "Hepatotoxicidad aditiva grave (isoniazida + rifampicina + pirazinamida): vigilar transaminasas basales y suspender ante lesión significativa. Rifampicina es inductor extremadamente potente de CYP, UGT y P-gp (revisar TODA la medicación y anticonceptivos antes de iniciar). Isoniazida requiere piridoxina (vitamina B6) en riesgo de neuropatía; etambutol exige tamizaje visual/rojo-verde por neuritis óptica y ajuste renal (al igual que pirazinamida; pp. 2381-2389, 2402-2409).",
+    "cross_reactivity_notes": "La resistencia cruzada a rifampicina afecta a rifapentina y parcialmente rifabutina; mutaciones en inhA confieren resistencia cruzada entre isoniazida y etionamida (pp. 2385, 2408-2409).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 65 pp. 2376-2389, 2401-2409",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIVIRALES-HERPES",
+    "name_es": "Antivirales análogos de nucleósidos antiherpéticos",
+    "clinical_domain": "infectious_disease",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-62",
+    "source_pages": "2271-2274, 2291",
+    "category": "Antiviral inhibidor de DNA polimerasa herpética",
+    "mechanism_of_action": "Análogos acíclicos de guanosina fosforilados selectivamente primero por la timidina cinasa (TK) viral (afinidad ~200x mayor que la humana) y luego por cinasas del hospedador hasta trifosfato, inhibiendo de forma competitiva e irreversible la DNA polimerasa viral y terminando la cadena del DNA viral (pp. 2271-2272).",
+    "class_guardia_alerts": "Eliminación renal predominante por filtración glomerular y secreción tubular: requieren hidratación adecuada y ajuste obligatorio en insuficiencia renal para evitar nefropatía cristalina y neurotoxicidad del SNC (confusión, alucinaciones). Síndromes trombocitopénicos graves infrecuentes en inmunodeprimidos (pp. 2273-2274).",
+    "cross_reactivity_notes": "Valaciclovir es el profármaco L-valílico de aciclovir con biodisponibilidad oral mucho mayor (55%-70% vs 10%-30%); las cepas de HSV/VZV deficientes en TK resistentes a aciclovir muestran resistencia cruzada con valaciclovir y famciclovir/penciclovir (requieren foscarnet o cidofovir; pp. 2272-2276).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 62 pp. 2271-2276, 2291",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-ARA2",
@@ -260,66 +763,246 @@
   {
     "id": "FAM-AZOLES",
     "name_es": "Antimicóticos azólicos sistémicos",
+    "clinical_domain": "infectious_disease",
     "parent_family_id": null,
     "source_chapter_id": "CH-61",
-    "source_pages": "Referencia cruzada en Apéndice II (pp. 2977-2979); desarrollo completo en CH-61",
-    "category": "Antimicóticos",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-61; referenciada como clase en Apéndice II.",
-    "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Apéndice II (pp. 2977-2979)."
-    ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "source_pages": "2237-2247, 2259",
+    "category": "Antimicótico inhibidor de lanosterol 14α-desmetilasa (CYP51)",
+    "mechanism_of_action": "Inhiben la 14α-desmetilasa de lanosterol (CYP51) fúngica bloqueando la síntesis de ergosterol en la membrana celular micótica con acumulación de 14α-metilesteroles tóxicos (pp. 2237-2238).",
+    "class_guardia_alerts": "Interacciones extensas por inhibición y metabolismo vía CYP3A4, CYP2C9 y CYP2C19 además de P-gp (cuadros 61-3 a 61-6 pp. 2238-2241). Riesgo de prolongación del intervalo QTc, hepatotoxicidad y teratogenicidad (evitar en embarazo; pp. 2241-2246).",
+    "cross_reactivity_notes": "Resistencia cruzada frecuente entre triazoles mediada por mutaciones ERG11 o bombas de expulsión MDR/CDR; difieren ampliamente en absorción dependiente de pH gástrico (itraconazol cápsulas/posaconazol suspensión requieren medio ácido) y excreción renal (fluconazol >75%; p. 2238, 2242-2246).",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2979 (cruce hacia CH-61).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 61 pp. 2237-2247, 2259",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-BENZODIACEPINAS",
+    "name_es": "Benzodiacepinas",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 780-790; CH-20 pp. 710-711",
+    "category": "Moduladores alostéricos positivos del receptor GABAA",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Se unen al sitio alostérico benzodiacepínico en la interfaz α/γ del receptor ionotrópico GABAA aumentando la FRECUENCIA de apertura del canal de Cl- inducida por GABA (hiperpolarización neuronal sin activación directa significativa en ausencia de GABA) (pp. 782-783).",
+    "class_guardia_alerts": [
+      "Depresión respiratoria grave o fatal cuando se combinan con opioides, etanol u otros depresores del SNC (pp. 784, 788).",
+      "Tolerancia, dependencia física, síndrome de abstinencia y convulsiones al suspender dosis crónicas abruptamente (pp. 787-788).",
+      "En adultos mayores: deterioro cognitivo, ataxia, caídas y fractura de cadera; en intoxicación pura, posible reversión con flumazenilo con riesgo de convulsiones y resedación (pp. 788, 792)."
+    ],
+    "cross_reactivity_notes": "Tolerancia cruzada y dependencia cruzada entre todas las benzodiacepinas, el etanol y los barbitúricos (pp. 787-788). Pacientes con hepatopatía acumulan agentes oxidativos (diazepam) frente a vías de glucuronidación directa (lorazepam).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (Hipnóticos y sedantes), pp. 780-790; CH-20 pp. 710-711.",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-BETABLOQUEANTES",
-    "name_es": "Antagonistas de los receptores β-adrenérgicos",
+    "name_es": "Antagonistas de los receptores β-adrenérgicos (betabloqueantes)",
     "parent_family_id": null,
     "source_chapter_id": "CH-14",
-    "source_pages": "Referencia cruzada en Cap. 42 (p. 1567); desarrollo completo pendiente en CH-14",
-    "category": "Cardiovascular - Adrenérgicos",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-14; referenciada como clase interactuante desde Cap. 42.",
+    "source_pages": "pp. 489–508, 513–514; CH-31 pp. 1143–1144, 1152; CH-32 pp. 1176–1177, 1193; CH-33 pp. 1212–1214",
+    "category": "Cardiovascular - Antagonistas adrenérgicos β",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Antagonismo competitivo de receptores adrenérgicos β (β1 selectivos como atenolol y metoprolol; no selectivos β1/β2 como propranolol), reduciendo frecuencia cardiaca, contractilidad, demanda miocárdica de O2, conducción nodal AV y liberación de renina en aparato yuxtaglomerular.",
     "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Cap. 42 (p. 1567)."
+      "Contraindicados en asma bronquial, bradicardia sinusal acentuada, bloqueo AV de segundo o tercer grado, choque cardiógeno e IC aguda descompensada.",
+      "No suspender bruscamente en cardiopatía isquémica por riesgo de hipertensión de rebote, angina inestable o infarto.",
+      "Evitar combinación con verapamilo o diltiazem por bloqueo AV y depresión miocárdica sinérgica."
     ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "cross_reactivity_notes": "Los fármacos cardioselectivos β1 (atenolol, metoprolol) muestran menor riesgo relativo de broncoconstricción que los no selectivos β1/β2 (propranolol), pero pierden selectividad en dosis altas y siguen contraindicados en asma.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1567 (cruce hacia CH-14).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 / Cap. 31 / Cap. 33 (Thomas C. Westfall et al.; Thomas Eschenhagen), pp. 489–508, 1143–1144, 1212–1214.",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-BETALACTAMICOS",
     "name_es": "Antibacterianos β-lactámicos",
     "parent_family_id": null,
     "source_chapter_id": "CH-58",
-    "source_pages": "Referencia cruzada en Cap. 42 (p. 1581, 1582); desarrollo completo pendiente en CH-58",
-    "category": "Antimicrobianos - β-lactámicos",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-58; referenciada como clase interactuante desde Cap. 42.",
+    "source_pages": "pp. 2143-2167, 2172-2175",
+    "category": "Antimicrobianos inhibidores de la síntesis de pared celular",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Inhibición del paso final de transpeptidación en la síntesis de peptidoglucano de la pared celular bacteriana mediante acilación covalente de proteínas transportadoras de penicilina (PBP), activando mecanismos líticos y no líticos en bacterias en crecimiento activo.",
     "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Cap. 42 (p. 1581, 1582)."
+      "Hipersensibilidad inmediata/anafilaxia (0.004-0.04% en penicilinas, ~0.001% letal), angioedema, SJS y enfermedad del suero.",
+      "Ajustar dosis en insuficiencia renal (excepto fármacos de eliminación no renal/mixta como nafcilina, oxacilina, dicloxacilina y ceftriaxona) para evitar acumulación y neurotoxicidad/convulsiones.",
+      "NUNCA administrar β-lactámicos por vía intratecal ni intraventricular (aracnoiditis o encefalopatía grave y letal).",
+      "Diarrea asociada a antibióticos y colitis seudomembranosa por Clostridioides difficile."
     ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "cross_reactivity_notes": "La reactividad cruzada entre penicilinas y cefalosporinas depende principalmente de cadenas laterales similares y no del anillo central (Chaudhry et al., 2019). >90% de pacientes rotulados como alérgicos a penicilina no presentan reacción inmediata en prueba cutánea (VPN >95%). Carbapenémicos son tolerados por la mayoría, usando protocolo con dosis de prueba si antecedente inmediato grave. Aztreonam carece de reactividad cruzada con otros β-lactámicos excepto ceftazidima, ceftolozano y cefiderocol.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1581, 1582 (cruce hacia CH-58).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2143-2167, 2172-2175.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-BIGUANIDAS",
+    "name_es": "Biguanidas hipoglucemiantes (Metformina)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1936–1939, 1949, 1955",
+    "category": "Endocrino - Antidiabéticos orales",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Activación de AMPK hepática e inhibición de respiración mitocondrial y glicerol fosfato deshidrogenasa mitocondrial, reduciendo ATP intracelular y gluconeogénesis hepática, atenuando acción del glucagón e incrementando captación intestinal/periférica de glucosa sin estimular secreción de insulina ni causar hipoglucemia en monoterapia.",
+    "class_guardia_alerts": [
+      "Alerta FDA de acidosis láctica (rara pero potencialmente letal): contraindicada si eGFR <30 mL/min/1.73 m², acidosis, hipoxemia/neumopatía grave, IC descompensada, sepsis, hepatopatía grave o abuso crónico de alcohol (pp. 1938, 1949).",
+      "Suspender preventivamente antes de estudios radiológicos con medio de contraste y durante hospitalizaciones por enfermedad grave (pp. 1938, 1949, 1955).",
+      "Vigilar función renal al menos anualmente y niveles de vitamina B12 en uso crónico."
+    ],
+    "cross_reactivity_notes": "Metformina es la única biguanida clínica vigente tras el retiro de fenformina y buformina por acidosis láctica (p. 1936). No relacionada químicamente con sulfonamidas.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers, David D’Alessio), pp. 1912–1959. [Páginas PDF: 1936–1939, 1949, 1955]",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-BLOQUEADORES-ALFA1",
+    "name_es": "Antagonistas selectivos de los receptores adrenérgicos α1",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 484–487, 511–512; CH-32 pp. 1178, 1193",
+    "category": "Cardiovascular / Urología - Antagonistas adrenérgicos α1",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Bloqueo competitivo selectivo de receptores adrenérgicos α1 en músculo liso arteriolar, venoso y prostático/cuello vesical. Los fármacos con selectividad α1A (como tamsulosina) relajan el músculo liso prostático y uretral con menor efecto hipotensor sistémico que los antagonistas α1 no selectivos de subtipo.",
+    "class_guardia_alerts": [
+      "Riesgo de hipotensión ortostática y síncope ('efecto de primera dosis' marcado en bloqueadores no selectivos de subtipo, menor con tamsulosina 0.4 mg).",
+      "Potenciación hipotensora al administrarse junto con inhibidores de la PDE5 u otros vasodilatadores.",
+      "No emplear monoterapia con bloqueadores α1 como primera elección antihipertensiva ni en monoterapia de IC (estudio ALLHAT demostró mayor incidencia de IC con doxazosina)."
+    ],
+    "cross_reactivity_notes": "Tamsulosina es una bencenosulfonamida uroseletiva α1A/α1D sin anillo quinazolínico (a diferencia de terazosina/doxazosina/alfuzosina) y se metaboliza por CYP3A4 y CYP2D6.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 / Cap. 32 (Thomas C. Westfall et al.; Thomas Eschenhagen), pp. 484–487, 1178, 1193.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-BLOQUEADORES-CALCIO-DHP",
+    "name_es": "Bloqueadores de canales de calcio dihidropiridínicos (DHP)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-31",
+    "source_pages": "pp. 1136–1143, 1152; CH-32 pp. 1171, 1194",
+    "category": "Cardiovascular - Calcioantagonistas dihidropiridínicos",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Bloquean selectivamente los canales de Ca2+ dependientes de voltaje tipo L (subunidad α1) en el músculo liso arteriolar periférico y coronario (selectividad vascular 5–12× frente a miocardio en amlodipino/nifedipino), reduciendo la resistencia vascular periférica y la poscarga sin depresión directa nodal SA/AV.",
+    "class_guardia_alerts": [
+      "Las preparaciones de liberación inmediata (p. ej. nifedipino IR) causan vasodilatación brusca, hipotensión y taquicardia refleja con riesgo de desencadenar isquemia miocárdica.",
+      "Metabolismo hepático extenso por CYP3A4: alta susceptibilidad a inhibidores e inductores de CYP3A4 (especialmente nisoldipino y nifedipino).",
+      "Efecto adverso frecuente: edema periférico maleolar por vasodilatación precapilar selectiva."
+    ],
+    "cross_reactivity_notes": "Difieren de los no-DHP (verapamilo, diltiazem) al carecer de depresión clínicamente significativa de los nodos SA y AV en dosis terapéuticas.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31 / Cap. 32 (Thomas Eschenhagen), pp. 1136–1143, 1152, 1171, 1194.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CARBAPENEMICOS",
+    "name_es": "Carbapenémicos",
+    "parent_family_id": "FAM-BETALACTAMICOS",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2165-2166, 2174",
+    "category": "Antibacterianos β-lactámicos - Carbapenémicos",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "β-lactámicos bicíclicos con carbono en lugar de azufre e insaturación en el anillo de cinco miembros; amplia resistencia a la hidrólisis por la mayoría de β-lactamasas (incluidas ESBL y AmpC), inhibiendo PBP de bacterias grampositivas, gramnegativas y anaerobios.",
+    "class_guardia_alerts": [
+      "CONTRAINDICACIÓN/EVITACIÓN con ácido valproico: meropenem y otros carbapenémicos reducen drásticamente los niveles séricos de valproato.",
+      "Riesgo de convulsiones (hasta 1.5% con imipenem; menor con meropenem y ertapenem), especialmente con dosis altas, lesión SNC o falla renal.",
+      "Eliminación renal predominante: ajustar dosis en insuficiencia renal."
+    ],
+    "cross_reactivity_notes": "La mayoría de pacientes alérgicos a otros β-lactámicos tolera carbapenémicos de forma segura; ante antecedente de reacción inmediata grave considerar dosis de prueba.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2165-2166, 2174.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CATECOLAMINAS-VASOPRESORES",
+    "name_es": "Catecolaminas endógenas y vasopresores adrenérgicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 453-463, 497-500",
+    "category": "Agonistas adrenérgicos y dopaminérgicos parenterales de acción rápida",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Catecolaminas agonistas directos de receptores α1, α2, β1, β2 y/o D1/D2 cardiovasculares que incrementan presión arterial, resistencia vascular sistémica y/o gasto cardiaco; inactivas por vía oral por COMT y MAO (pp. 453-463).",
+    "class_guardia_alerts": [
+      "Inestabilidad hemodinámica aguda: hipertensión grave, hemorragia intracerebral, edema pulmonar y arritmias ventriculares (pp. 459-463).",
+      "Necrosis tisular grave por extravasación intravenosa (α1 vasoconstricción): requiere vía central/proximal y rescate local con fentolamina (p. 461).",
+      "Contraindicada epinefrina en dedos, pies, nariz, orejas y pene con anestésicos locales por necrosis isquémica (pp. 459, 922)."
+    ],
+    "cross_reactivity_notes": "Inestabilidad química en soluciones alcalinas; hipersensibilidad rara atribuible a excipientes sulfitos en viales de catecolaminas.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Agonistas y antagonistas adrenérgicos), pp. 453-463, 497-500.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CATIONES-ANTIACIDOS",
+    "name_es": "Cationes divalentes/trivalentes y antiacidos orales (Ca, Fe, Al, Mg)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2013-2015, 2024",
+    "category": "gastrointestinal_antacids",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Bases debiles que neutralizan directamente el HCl intraluminal elevando el pH gastrico (alrededor de pH 5 en presencia de alimentos) y reduciendo la actividad peptica; los compuestos con Al3+, Ca2+ y Mg2+ se absorben mal y quelan o alteran la disolucion de multiples farmacos (pp. 2013-2014).",
+    "class_guardia_alerts": [
+      "Separar al menos 2 h la toma de antiacidos con Al3+/Mg2+ respecto a fluoroquinolonas, azoles, tiroxina, alopurinol, IECA o antiagregantes.",
+      "Evitar sales de Mg2+ y sobrecarga de Al3+ en insuficiencia renal cronica (riesgo de hipermagnesemia, neurotoxicidad y osteomalacia por aluminio)."
+    ],
+    "cross_reactivity_notes": "Interacciones por quelacion y alteracion del pH gastrico/urinario son de clase entre sales cationicas polivalentes.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 53, pp. 2013-2015, 2024",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CEFALOSPORINAS",
+    "name_es": "Cefalosporinas y cefamicinas",
+    "parent_family_id": "FAM-BETALACTAMICOS",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2158-2165, 2173-2174",
+    "category": "Antibacterianos β-lactámicos - Cefalosporinas",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Núcleo cephem (ácido 7-aminocefalosporánico) que inhibe la transpeptidación del peptidoglucano mediada por PBP. Carecen de actividad clínica útil contra Enterococcus, Listeria monocytogenes, patógenos atípicos, C. difficile y Campylobacter jejuni (MRSA solo responde a ceftarolina/ceftobiprol).",
+    "class_guardia_alerts": [
+      "Cefalosporinas con grupo tiotetrazol (cefazolina, cefotetán) pueden prolongar el TP con sangrado significativo en anticoagulados o déficit de vitamina K.",
+      "Ceftriaxona: evitar en neonatos hiperbilirrubinémicos (usar cefotaxima) y vigilar seudolitiasis biliar.",
+      "Cefepima: riesgo de encefalopatía y estado epiléptico no convulsivo en dosis altas, disfunción renal o lesión cerebral.",
+      "Excreción predominantemente renal (ajustar dosis en falla renal excepto ceftriaxona con eliminación mixta renal/biliar)."
+    ],
+    "cross_reactivity_notes": "La reactividad alérgica cruzada con penicilinas se relaciona con similitud de cadenas laterales más que con el anillo central (Chaudhry et al., 2019). En antecedentes de reacción grave inmediata a penicilina, realizar prueba cutánea previa o protocolo con dosis de prueba.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), Cuadros 58-2 y 58-3, pp. 2158-2165, 2173-2174.",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-CORTICOESTEROIDES",
     "name_es": "Corticoesteroides sistémicos / Glucocorticoides",
     "parent_family_id": null,
     "source_chapter_id": "CH-50",
-    "source_pages": "Referencia cruzada en Cap. 42 (p. 1552, 1556, 1576); desarrollo completo pendiente en CH-50",
+    "source_pages": "pp. 1882–1908",
     "category": "Endocrino - Corticoides",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-50; referenciada como clase interactuante desde Cap. 42.",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Unión al receptor citosólico de glucocorticoides (GR), disociación de proteínas de choque térmico y translocación nuclear para regular transcripción genética (transactivación en GRE de lipocortina-1/anexina-A1, enzimas gluconeogénicas y genes antiinflamatorios; transrepresión de NF-κB, AP-1, COX-2 y citocinas proinflamatorias).",
     "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Cap. 42 (p. 1552, 1556, 1576)."
+      "Supresión del eje hipotálamo-hipófisis-suprarrenal (HPA) tras tratamiento >2–4 semanas o dosis suprafisiológicas: NUNCA suspender bruscamente por riesgo de insuficiencia suprarrenal aguda mortal (pp. 1895, 1898).",
+      "Sinergismo ulcerogénico y de hemorragia GI grave al combinar con AINE (p. 1896; Cap. 42) y riesgo de tendinopatía/rotura tendinosa con fluoroquinolonas (Cap. 57).",
+      "Hiperglucemia/diabetes esteroidea, susceptibilidad a infecciones (enmascaramiento de sepsis y perforación GI), osteoporosis (indicar calcio 1 200 mg + vitamina D 800 UI/día si ≥5 mg prednisona ≥3 meses), osteonecrosis, miopatía proximal, psicosis, hipertensión y alcalosis hipopotasémica (pp. 1896–1897).",
+      "Prednisona es profármaco hepático (11β-HSD1): evitar en insuficiencia hepática grave (p. 1892, 1901–1903)."
     ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "cross_reactivity_notes": "Comparten metabolismo predominante vía CYP3A4 y unión a CBG/albúmina (dexametasona/metilprednisolona sin efecto mineralocorticoide relevante frente a hidrocortisona). En alergia medicamentosa sistémica grave, diferenciar reactividad a ésteres succinato sódico.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1552, 1556, 1576 (cruce hacia CH-50).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld, Jorge A. Iñiguez-Lluhí), pp. 1874–1911. [Páginas PDF: 1882–1908]",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CORTICOIDES-INHALADOS",
+    "name_es": "Corticoesteroides inhalados (ICS)",
+    "parent_family_id": "FAM-CORTICOESTEROIDES",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1650-1655, 1669-1671",
+    "category": "respiratory_corticosteroids",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Se unen a receptores citoplasmaticos de glucocorticoides (GR) en celulas epiteliales e inmunitarias de la via aerea para inhibir la transcripcion de citocinas, quimiocinas y enzimas inflamatorias (histona desacetilasa 2, represion de NF-kB/AP-1) y aumentar la transcripcion de genes antiinflamatorios y receptores beta2 (pp. 1650-1652).",
+    "class_guardia_alerts": [
+      "Primera linea antiinflamatoria de mantenimiento en asma persistente; enjuagar boca y usar espaciador para reducir disfonia y candidiasis bucofaringea.",
+      "La fraccion deglutida (~80-90%) sufre metabolismo hepatico de primer paso por CYP3A4; inhibidores potentes de CYP3A4 (ritonavir, ketoconazol) pueden precipitar supresion del eje HPA y sindrome de Cushing."
+    ],
+    "cross_reactivity_notes": "Comparten supresion local y metabolica CYP3A4 (menor exposicion sistemica con fluticasona/budesonida respecto a beclometasona oralmente bioactiva).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 44, pp. 1650-1655, 1669-1671; Cap. 50, pp. 1892-1894, 1908",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-COXIB",
@@ -345,16 +1028,19 @@
     "name_es": "Diuréticos de asa y tiazídicos",
     "parent_family_id": null,
     "source_chapter_id": "CH-29",
-    "source_pages": "Referencia cruzada en Cap. 42 (p. 1554, 1556, 1567, 1579); desarrollo completo pendiente en CH-29",
-    "category": "Cardiorenal - Diuréticos",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-29; referenciada como clase interactuante desde Cap. 42.",
+    "source_pages": "pp. 1041–1048, 1075; CH-32 pp. 1172–1175, 1193; CH-33 pp. 1217–1219, 1233–1234",
+    "category": "Cardiorenal - Diuréticos natriuréticos",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Los diuréticos de asa (furosemida, bumetanida, torsemida, ácido etacrínico) inhiben el cotransportador Na+-K+-2Cl- (NKCC2) en la rama ascendente gruesa del asa de Henle (~25% de Na+ filtrado). Las tiazidas y análogos (hidroclorotiazida, clortalidona, indapamida, metolazona) inhiben el cotransportador Na+-Cl- (NCC) en el túbulo contorneado distal.",
     "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Cap. 42 (p. 1554, 1556, 1567, 1579)."
+      "Depleción de K+ y Mg2+ con riesgo de arritmias (especialmente con glucósidos cardiacos o fármacos que prolongan el QT).",
+      "Aumentan la concentración sérica de litio al incrementar su reabsorción proximal; los AINE atenúan su efecto diurético.",
+      "Hidroclorotiazida pierde eficacia con TFG <30 mL/min; los diuréticos de asa mantienen respuesta pero requieren dosis mayores."
     ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "cross_reactivity_notes": "Furosemida, hidroclorotiazida y la mayoría de diuréticos de asa/tiazidas son derivados de sulfonamida; sin embargo, la mayoría de pacientes con alergia a sulfonamidas antimicrobianas tolera diuréticos no arilamina salvo reacciones previas graves (Cap. 57 p. 2131). El ácido etacrínico no es sulfonamida.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1554, 1556, 1567, 1579 (cruce hacia CH-29).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 / Cap. 32 / Cap. 33 (Edwin K. Jackson; Thomas Eschenhagen), pp. 1041–1048, 1172–1175, 1217–1219.",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-DOAC-ANTI-IIA",
@@ -395,20 +1081,80 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-DOPAMINERGICOS-PARKINSON",
+    "name_es": "Fármacos dopaminérgicos antiparkinsonianos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-21",
+    "source_pages": "pp. 758-767",
+    "category": "Precursores de dopamina y agonistas de receptores dopaminérgicos",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Restauran la transmisión dopaminérgica en la vía nigroestriada mediante aporte de precursor metabólico que atraviesa la barrera hematoencefálica (levodopa + inhibidor periférico de DDC) o estimulación directa de receptores D2/D3 estriatales (pramipexol) (pp. 758-763).",
+    "class_guardia_alerts": [
+      "Hipotensión ortostática, náuseas/vómitos, alucinaciones visuales y psicosis (pp. 760-763).",
+      "Ataques súbitos de sueño diurno y trastornos del control de impulsos (ludopatía, hipersexualidad, compras compulsivas), particularmente notables con agonistas D2/D3 como pramipexol (p. 763).",
+      "Riesgo de síndrome hiperpirético similar al neuroléptico maligno ante suspensión abrupta de terapia dopaminérgica (p. 761)."
+    ],
+    "cross_reactivity_notes": "Antagonistas D2 centrales o periféricos (haloperidol, risperidona, metoclopramida) bloquean su eficacia terapéutica (p. 761).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 21 (Tratamiento de los trastornos degenerativos del SNC), pp. 758-767.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ESTABILIZADORES-ANIMO",
+    "name_es": "Estabilizadores del ánimo (Litio)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-19",
+    "source_pages": "pp. 676-682, 688",
+    "category": "Fármacos antimaniacos y estabilizadores afectivos",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Catión monovalente que modula las vías de segundos mensajeros intracelulares inhibiendo la inositol monofosfatasa (depleción de IP3/DAG) y la glucógeno sintasa cinasa-3β (GSK-3β) sin metabolizarse (pp. 677-678).",
+    "class_guardia_alerts": [
+      "Ventana terapéutica sumamente estrecha (0.6–1.5 mEq/L); toxicidad neurocerebelosa grave >1.5–2.0 mEq/L que exige monitoreo de litemia a las 12 h post-dosis (pp. 679-681).",
+      "Depleción de Na+, deshidratación, tiazidas, AINE, IECA o ARA2 disminuyen el aclaramiento renal de litio precipitando intoxicación (pp. 679, 681).",
+      "Toxicidad tiroidea, diabetes insípida nefrogénica y teratogenicidad cardiaca (anomalía de Ebstein) (pp. 680-681)."
+    ],
+    "cross_reactivity_notes": "No aplicable (catión inorgánico monovalente; interacciones iónicas dependientes del manejo tubular proximal de Na+).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 19 (Farmacoterapia de la psicosis y la manía), pp. 676-682, 688.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ESTATINAS",
-    "name_es": "Estatinas (inhibidores de HMG-CoA reductasa)",
+    "name_es": "Estatinas (inhibidores de la HMG-CoA reductasa)",
     "parent_family_id": null,
     "source_chapter_id": "CH-37",
-    "source_pages": "Referencia cruzada en Apéndice II (pp. 2977-2978); desarrollo completo en CH-37",
-    "category": "Hipolipemiantes",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-37; referenciada como clase en Apéndice II.",
+    "source_pages": "pp. 1370–1373, 1385",
+    "category": "Cardiovascular - Hipolipemiantes",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Inhibición competitiva reversible de la 3-hidroxi-3-metilglutaril-coenzima A (HMG-CoA) reductasa hepática, disminuyendo la síntesis intracelular de colesterol y activando SREBP para aumentar la expresión de receptores de LDL hepáticos y la depuración plasmática de LDL-C y remanentes.",
     "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Apéndice II (pp. 2977-2978)."
+      "Miopatía y rabdomiólisis dosis-dependientes: riesgo muy elevado con gemfibrozilo (38% de notificaciones), ciclosporina, macrólidos, azoles o inhibidores de proteasa HIV.",
+      "Contraindicadas en embarazo, lactancia y enfermedad hepática activa.",
+      "La hepatotoxicidad grave es rara (~1/millón pacientes-año); valorar transaminasas ante síntomas de lesión hepática."
     ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "cross_reactivity_notes": "Las estatinas metabolizadas extensamente por CYP3A4 (simvastatina, lovastatina y en menor grado atorvastatina) presentan mayor vulnerabilidad a interacciones CYP3A4 que rosuvastatina o pravastatina.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977-2978 (cruce hacia CH-37).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 37 (Natalia Ruiz-Negrón; Donald K. Blumenthal), pp. 1370–1373, 1385.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-FIBRATOS",
+    "name_es": "Derivados del ácido fíbrico (fibratos, agonistas PPARα)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-37",
+    "source_pages": "pp. 1377–1379, 1386",
+    "category": "Cardiovascular - Hipolipemiantes",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Agonistas de receptores nucleares activados por proliferadores de peroxisomas tipo α (PPARα): inducen la síntesis de lipoproteín lipasa (LPL), reducen la expresión hepática de apo C-III (acelerando depuración de VLDL y quilomicrones) y estimulan la síntesis de apo A-I y apo A-II (elevando HDL-C).",
+    "class_guardia_alerts": [
+      "Riesgo de miopatía y rabdomiólisis al combinarse con estatinas (especialmente alto con gemfibrozilo por inhibición de OATP1B1 y glucuronidación).",
+      "Contraindicados en embarazo y en pacientes pediátricos; contraindicación relativa en insuficiencia renal, disfunción hepática y colelitiasis.",
+      "Aumentan la litogenicidad biliar y pueden potenciar el efecto anticoagulante de warfarina."
+    ],
+    "cross_reactivity_notes": "El fenofibrato se glucuronida por vías UGT distintas a las de las estatinas, presentando menor riesgo farmacocinético de miopatía que gemfibrozilo cuando se requiere combinación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 37 (Natalia Ruiz-Negrón; Donald K. Blumenthal), pp. 1377–1379, 1386.",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-FIBRINOLITICOS",
@@ -428,6 +1174,46 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-FLUOROQUINOLONAS",
+    "name_es": "Quinolonas y fluoroquinolonas",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-57",
+    "source_pages": "pp. 2134-2138, 2140",
+    "category": "Antibacterianos inhibidores de DNA girasa y topoisomerasa IV",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Antibacterianos bactericidas que forman complejos fármaco-metal e inhiben la DNA girasa (diana principal en gramnegativos) y la topoisomerasa IV (diana principal en muchas grampositivas), bloqueando la replicación y separación del DNA bacteriano (pp. 2134-2135).",
+    "class_guardia_alerts": [
+      "Desalentadas por FDA para infecciones no complicadas por toxicidades graves (rotura aórtica, tendinopatía, neuropatía).",
+      "Tendinitis y rotura del tendón de Aquiles (mayor riesgo en >60 años, corticoesteroides y trasplante sólido).",
+      "Prolongación del QT y torsades de pointes (máximo con moxifloxacina, mínimo con ciprofloxacina).",
+      "Quelación oral con cationes divalentes/trivalentes (Ca, Fe, Al): separar al menos 2 h.",
+      "Evitar en diarrea por E. coli productora de toxina shiga; riesgo de colitis por C. difficile y convulsiones con AINEs."
+    ],
+    "cross_reactivity_notes": "Clase químicamente homogénea de 4-quinolonas fluoradas; evitar exposición sistémica a la clase si existió tendinopatía, neuropatía irreversible o reacción grave previa por quinolonas.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2134-2138, 2140.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-GLUCOPEPTIDOS",
+    "name_es": "Glucopéptidos y lipoglucopéptidos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2167-2171, 2175",
+    "category": "Inhibidores no β-lactámicos de la pared celular bacteriana",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Unión no covalente de alta afinidad al extremo D-alanil-D-alanina de los precursores del peptidoglucano, bloqueando estéricamente transglucosilasa y transpeptidasa (PBP); telavancina y oritavancina agregan disrupción directa de la membrana bacteriana. Inactivos frente a bacterias gramnegativas por tamaño molecular.",
+    "class_guardia_alerts": [
+      "Reacción relacionada con infusión rápida (liberación directa de histamina de mastocitos: rubor, eritema, taquicardia, hipotensión); infundir vancomicina ≤1 g/h.",
+      "Nefrotoxicidad dependiente de exposición (mayor con telavancina que con vancomicina) y ototoxicidad potencial con concentraciones plasmáticas excesivas de vancomicina.",
+      "Telavancina prolonga QT y está CONTRAINDICADA en embarazo; dalbavancina/oritavancina poseen semividas de ~10 días."
+    ],
+    "cross_reactivity_notes": "Sin reactividad cruzada inmunitaria con antibióticos β-lactámicos; alternativa estándar para infecciones graves por grampositivos/MRSA en alergia grave a penicilina.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), Fig. 58-5, pp. 2167-2171, 2175.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-HEPARINAS-PENTASACARIDOS",
     "name_es": "Anticoagulantes parenterales activadores de antitrombina (HNF, HBPM y fondaparinux)",
     "parent_family_id": null,
@@ -444,6 +1230,45 @@
     "cross_reactivity_notes": "En trombocitopenia inducida por heparina (TIH), las HBPM presentan frecuente reactividad cruzada con anticuerpos anti-heparina/PF4 y NO deben usarse; preferir bivalirudina, argatrobán o rivaroxabán (fondaparinux tiene reactividad mucho menor pero existen reportes raros postcomercialización).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), Cuadro 36-1, pp. 1322-1328, 1348.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-HORMONAS-TIROIDEAS",
+    "name_es": "Hormonas tiroideas sintéticas",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-47",
+    "source_pages": "pp. 1766–1768, 1774–1779, 1790",
+    "category": "Endocrino - Terapia tiroidea sustitutiva",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Unión a receptores nucleares de hormona tiroidea (TRα y TRβ) formando heterodímeros con RXR en elementos de respuesta tiroidea del DNA, regulando transcripción génica de metabolismo basal, termogénesis, expresión de receptores β-adrenérgicos, Ca2+-ATPasa miocárdica y desarrollo neurocognitivo fetal/infantil.",
+    "class_guardia_alerts": [
+      "En >60 años o cardiopatía conocida/sospechada iniciar con dosis bajas (12.5–50 mcg/día) para evitar angina, arritmias o fibrilación auricular (pp. 1776, 1790).",
+      "Si coexiste insuficiencia suprarrenal o panhipopituitarismo, administrar glucocorticoides ANTES de iniciar levotiroxina para evitar crisis suprarrenal (p. 1777; Cap. 50 p. 1899).",
+      "Múltiples fármacos deterioran absorción GI de T4 (antiácidos con Al, IBP, sucralfato, colestiramina, CaCO3, sales de Fe, sevelamer) o inducen su depuración (rifampicina, carbamazepina, fenitoína, fenobarbital) (p. 1779).",
+      "En embarazo aumentar ~30% la dosis al confirmarse (p. 1776); exceso crónico provoca fibrilación auricular y osteoporosis (p. 1790)."
+    ],
+    "cross_reactivity_notes": "Isómeros sintéticos idénticos a hormonas endógenas T4/T3; posibles variaciones de absorción o excipientes entre formulaciones de patente y genéricas (p. 1777).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 47 (Ronald J. Koenig, Gregory A. Brent), pp. 1759–1794. [Páginas PDF: 1766–1768, 1774–1779, 1790]",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-IBP",
+    "name_es": "Inhibidores de la bomba de protones (IBP / PPI)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2006-2009, 2016-2024",
+    "category": "gastrointestinal_acid_suppression",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Profarmacos bases debiles con cubierta enterica que se concentran en los canaliculos secretores acidos de la celula parietal, se protonan a sulfenamida activa y forman enlaces disulfuro covalentes irreversibles con la H+,K+-ATPasa gastrica, suprimiendo la secrecion acida basal y estimulada hasta nueva sintesis enzimatica (pp. 2006-2007).",
+    "class_guardia_alerts": [
+      "Administrar ~30 min antes de la primera comida del dia para maxima activacion de bombas de protones; el efecto pleno tarda 3-5 dias.",
+      "Uso cronico asociado a infeccion por Clostridioides difficile, hipomagnesemia, fracturas, nefritis intersticial aguda y malabsorcion de vitamina B12.",
+      "Evaluar interaccion por pH gastrico (atazanavir, nelfinavir, ketoconazol, digoxina), retencion de metotrexato y grados variables de inhibicion CYP2C19 (mayor con omeprazol/esomeprazol)."
+    ],
+    "cross_reactivity_notes": "Pueden presentar sensibilidad cruzada rara dentro de los benzimidazoles sustituidos (en erupciones o nefritis intersticial aguda).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 53, pp. 2006-2009, 2016-2024",
     "validation_status": "validated"
   },
   {
@@ -485,6 +1310,58 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-INHIBIDORES-5ALFA-REDUCTASA",
+    "name_es": "Inhibidores de la 5α-reductasa",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-49",
+    "source_pages": "pp. 1867, 1871; CH-14 p. 487; CH-48 p. 1842",
+    "category": "Endocrinología / Urología - Antiandrógenos",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Bloquean la enzima 5α-reductasa responsable de convertir la testosterona en dihidrotestosterona (DHT) en próstata, folículos pilosos y genitales externos masculinos, disminuyendo el volumen prostático, mejorando el flujo urinario en HPB y frenando la alopecia androgenética.",
+    "class_guardia_alerts": [
+      "CONTRAINDICACIÓN ABSOLUTA EN EL EMBARAZO: la supresión de DHT altera la virilización de fetos varones (riesgo teratogénico).",
+      "Efecto clínico lento sobre el tamaño prostático (meses, a diferencia del alivio rápido con bloqueadores α1).",
+      "Posible disfunción eréctil/impotencia y ginecomastia infrecuente."
+    ],
+    "cross_reactivity_notes": "Finasterida inhibe selectivamente la isoenzima tipo 2 de 5α-reductasa; dutasterida inhibe los tipos 1 y 2.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 49 / Cap. 48 (Peter J. Snyder; Ellis R. Levin et al.), pp. 1842, 1867, 1871.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-ABSORCION-COLESTEROL",
+    "name_es": "Inhibidores selectivos de la absorción intestinal de colesterol",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-37",
+    "source_pages": "pp. 1374, 1385",
+    "category": "Cardiovascular - Hipolipemiantes",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Inhiben la proteína transportadora similar a Niemann-Pick C1 (NPC1L1) en el borde en cepillo de los enterocitos yeyunales, reduciendo ~54% la absorción intestinal de colesterol biliar y dietético y regulando al alza los receptores hepáticos de LDL (~15–20% de reducción de LDL-C en monoterapia).",
+    "class_guardia_alerts": [
+      "Las resinas fijadoras de ácidos biliares (colestiramina) inhiben la absorción de ezetimiba y no deben administrarse juntas.",
+      "Cuando se prescribe en combinación fija con una estatina, rige la contraindicación absoluta en embarazo y lactancia."
+    ],
+    "cross_reactivity_notes": "Mecanismo luminal enterohepático independiente de las estatinas y complementario con ellas o con ácido bempedoico.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 37 (Natalia Ruiz-Negrón; Donald K. Blumenthal), pp. 1374, 1385.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-CINASA-ONCO",
+    "name_es": "Inhibidores de proteínas cinasas antineoplásicos",
+    "clinical_domain": "general",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-71",
+    "source_pages": "2592-2593, 2612-2614, 2624, 2642-2644",
+    "category": "Antineoplásico dirigido inhibidor de cinasas (CDK4/6, FLT3/multicinasa)",
+    "mechanism_of_action": "Moléculas pequeñas orales que inhiben selectivamente dominios cinasa de señalización proliferativa: ribociclib inhibe las cinasas dependientes de ciclina CDK4/6 bloqueando la fosforilación de Rb y deteniendo el ciclo en G1; midostaurina inhibe múltiples cinasas incluyendo FLT3 mutante, KIT, PDGFR y PKC (pp. 2612-2614, 2624).",
+    "class_guardia_alerts": "Mielosupresión frecuente (neutropenia/leucopenia/trombocitopenia graves), prolongación del intervalo QTc dependiente de concentración (vigilar ECG y electrolitos), neumonitis intersticial (ribociclib) y toxicidad cutánea grave (SSJ/NET). Metabolizados extensamente por CYP3A: evitar inhibidores e inductores fuertes de CYP3A y jugo de toronja; ribociclib también inhibe CYP3A (pp. 2613-2614, 2624).",
+    "cross_reactivity_notes": "Comparten metabolismo CYP3A4 e inhibición/interacciones con sustratos de índice estrecho; toxicidad fetal y contraindicación de lactancia durante el tratamiento (pp. 2613-2614).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 71 pp. 2592-2593, 2612-2614, 2624",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-INHIBIDORES-CYP3A4",
     "name_es": "Inhibidores fuertes de CYP3A4",
     "parent_family_id": null,
@@ -503,19 +1380,57 @@
   },
   {
     "id": "FAM-INHIBIDORES-DPP4",
-    "name_es": "Inhibidores de dipeptidil peptidasa IV (DPP-4)",
+    "name_es": "Inhibidores de la dipeptidil peptidasa 4 (DPP-4)",
     "parent_family_id": null,
     "source_chapter_id": "CH-51",
-    "source_pages": "Referencia cruzada en Cap. 30 (p. 1111); desarrollo completo en CH-51",
-    "category": "Antidiabéticos incretínicos",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-51; referenciada en Cap. 30.",
+    "source_pages": "pp. 1934, 1943–1944, 1949, 1955",
+    "category": "Endocrino - Incretinas orales",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Inhibición selectiva (>95% durante 12 h) de la serina proteasa DPP-4 (CD26), evitando la escisión N-terminal de las incretinas endógenas GLP-1 y GIP, duplicando sus concentraciones activas para estimular insulina dependiente de glucosa y suprimir glucagón sin modificar motilidad gástrica ni peso.",
     "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Cap. 30 (p. 1111)."
+      "Bajo riesgo de hipoglucemia en monoterapia; la adición a sulfonilurea o insulina aumenta riesgo de hipoglucemia.",
+      "Requieren reducción de dosis en insuficiencia renal (sitagliptina, alogliptina, saxagliptina, vildagliptina), salvo linagliptina (eliminación biliar) (p. 1944).",
+      "Alerta FDA de artralgias graves infrecuentes; saxagliptina aumentó hospitalización por insuficiencia cardiaca (no observado con sitagliptina ni alogliptina) (p. 1944).",
+      "Cruce con IECA documentado en Cap. 30 (p. 1111): mayor riesgo de angioedema por disminución conjunta del catabolismo de bradicinina/sustancia P."
     ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "cross_reactivity_notes": "Grupo heterogéneo no peptídico; inhibidores competitivos (sitagliptina, alogliptina, linagliptina) frente a unión covalente (saxagliptina, vildagliptina).",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), p. 1111 (cruce hacia CH-51).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers, David D’Alessio), pp. 1912–1959. [Páginas PDF: 1934, 1943–1944, 1949, 1955]",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-NEURAMINIDASA",
+    "name_es": "Inhibidores de la neuraminidasa viral (influenza)",
+    "clinical_domain": "infectious_disease",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-62",
+    "source_pages": "2282-2285, 2292",
+    "category": "Antiviral antigripal inhibidor de neuraminidasa",
+    "mechanism_of_action": "Análogos en estado de transición del ácido siálico que inhiben selectivamente las neuraminidasas de los virus influenza A y B, bloqueando la escisión de residuos de ácido siálico terminal y provocando agregación viral que impide la liberación y diseminación respiratoria de la progenie viral (p. 2284).",
+    "class_guardia_alerts": "Iniciar preferentemente dentro de las primeras 48 h del inicio de síntomas. Excreción renal >90% del carboxilato activo: oseltamivir exige ajuste de dosis cuando CLcr <=30 mL/min y probenecid duplica su t1/2. Sin interacciones significativas sobre CYP450 (pp. 2283-2285).",
+    "cross_reactivity_notes": "Activos contra cepas A resistentes a adamantanos; cepas estacionales H1N1 antiguas adquirieron resistencia a oseltamivir reteniendo sensibilidad frecuente a zanamivir (pp. 2284-2285).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 62 pp. 2282-2285, 2292",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-PDE5",
+    "name_es": "Inhibidores de la fosfodiesterasa tipo 5 (PDE5)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-49",
+    "source_pages": "pp. 1868–1871; CH-35 pp. 1299–1300, 1310",
+    "category": "Cardiovascular / Urología - Vasodilatadores dependientes de GMPc",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Inhibición competitiva y selectiva de la fosfodiesterasa tipo 5 (PDE5), impidiendo la hidrólisis del GMP cíclico (cGMP) generado por la guanilil ciclasa soluble en músculo liso cavernoso y vascular pulmonar, lo que potencia la vía NO–cGMP–PKG y promueve la vasodilatación.",
+    "class_guardia_alerts": [
+      "CONTRAINDICACIÓN ABSOLUTA con nitratos orgánicos o estimulantes de la guanilato ciclasa soluble (riociguat) por riesgo de hipotensión profunda potencialmente mortal.",
+      "Precaución estrecha con bloqueadores adrenérgicos α1 por riesgo de hipotensión sistémica/ortostática aditiva.",
+      "Sustrato de CYP3A4: los inhibidores potentes (ritonavir, itraconazol, ketoconazol, claritromicina) elevan drásticamente su exposición."
+    ],
+    "cross_reactivity_notes": "Sildenafilo y vardenafilo inhiben también la PDE6 retiniana causando alteración visual azul-verdosa; tadalafilo carece de inhibición relevante sobre PDE6 pero tiene semivida muy prolongada (17.5 h).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 49 / Cap. 35 (Peter J. Snyder; Dustin R. Fraidenburg et al.), pp. 1299–1300, 1310, 1868–1871.",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-INHIBIDORES-PGP",
@@ -551,6 +1466,26 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-INHIBIDORES-SGLT2",
+    "name_es": "Inhibidores del cotransportador sodio-glucosa 2 (SGLT2)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1945–1946, 1949, 1955–1956",
+    "category": "Endocrino - Gliflozinas",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Inhibición selectiva de SGLT2 en el túbulo contorneado proximal renal (responsable del 80–90% de reabsorción renal de glucosa), reduciendo el umbral renal de excreción de glucosa de ~180 a 50 mg/100 mL y promoviendo glucosuria, natriuresis leve, pérdida de peso (2–4 kg) y descenso tensional (2–4 mmHg).",
+    "class_guardia_alerts": [
+      "Cetoacidosis diabética (a menudo con glucemia casi normal / euglucémica), especialmente durante enfermedad aguda intercurrente, ayuno o reducción excesiva de insulina (pp. 1946, 1949, 1956).",
+      "Infecciones micóticas genitales (+3–5%) e infecciones de vías urinarias bajas (+~2%) (p. 1946).",
+      "Diuresis osmótica con riesgo de hipotensión y depleción de volumen, sobre todo en ancianos o junto con diuréticos (p. 1946).",
+      "Eficacia glucémica disminuye 40–80% en ERC estadio 3 (GFR 30–60 mL/min); empeoramiento leve transitorio inicial de creatinina e incremento de tendencia a hiperpotasemia (pp. 1946, 1949)."
+    ],
+    "cross_reactivity_notes": "Glucósidos C-arílicos metabólicamente glucuronidados; sin reactividad cruzada conocida con antimicrobianos sulfonamidas.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers, David D’Alessio), pp. 1912–1959. [Páginas PDF: 1945–1946, 1949, 1955–1956]",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-INHIBIDORES-TROMBINA-PARENTERALES",
     "name_es": "Inhibidores directos parenterales de la trombina",
     "parent_family_id": null,
@@ -569,35 +1504,158 @@
   },
   {
     "id": "FAM-INMUNOSUPRESORES-CNI-MTOR",
-    "name_es": "Inmunosupresores (inhibidores de calcineurina y mTOR)",
+    "name_es": "Inmunosupresores inhibidores de calcineurina y mTOR",
+    "clinical_domain": "immunology",
     "parent_family_id": null,
     "source_chapter_id": "CH-39",
-    "source_pages": "Referencia cruzada en Apéndice II (p. 2978); desarrollo completo en CH-39",
-    "category": "Inmunosupresores",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-39; referenciada como clase en Apéndice II.",
-    "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Apéndice II (p. 2978)."
-    ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "source_pages": "1426, 1430-1435, 1457-1458",
+    "category": "Inmunodepresor inhibidor de calcineurina (CNI) o mTOR",
+    "mechanism_of_action": "Se unen a inmunofilinas intracelulares (ciclofilina para ciclosporina; FKBP-12 para tacrolimús, sirolimús y everolimús). Los CNI bloquean la fosfatasa calcineurina impidiendo la translocación nuclear de NFAT y la transcripción de IL-2; los inhibidores de mTOR bloquean mTOR deteniendo el ciclo celular G1->S (pp. 1430-1435).",
+    "class_guardia_alerts": "Índice terapéutico estrecho con requerimiento obligatorio de monitorización terapéutica (sangre entera). Metabolismo extenso por CYP3A4/5 y transporte por P-gp: altamente sensibles a inhibidores fuertes (azoles, macrólidos, IP/ritonavir, telaprevir, jugo de toronja) e inductores (rifampicina, anticonvulsivos). Nefrotoxicidad sinergizada entre CNI y mTOR; hipertensión, hiperpotasemia, dislipidemia/diabetes postrasplante e infecciones oportunistas (pp. 1431-1435).",
+    "cross_reactivity_notes": "Tacrolimús y ciclosporina jamás deben combinarse (nefrotoxicidad sinérgica; esperar >=24 h al rotar, p. 1431). Formulaciones de ciclosporina (Neoral vs Sandimmune) e IR/ER de tacrolimús no son intercambiables sin monitoreo.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978 (cruce hacia CH-39).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 39 pp. 1426, 1430-1435, 1457-1458",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INSULINAS",
+    "name_es": "Insulinas y análogos de insulina",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1917–1933, 1949, 1954",
+    "category": "Endocrino - Insulinas",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Hormona polipeptídica de 51 aminoácidos (cadenas A y B unidas por puentes disulfuro) que activa el receptor de insulina tirosina cinasa heterotetramérico (α2β2), fosforila IRS y activa PI3K-Akt (translocación de GLUT4 en músculo estriado y tejido adiposo, glucogenogénesis) y vías MAPK; suprime producción hepática de glucosa, lipólisis y proteólisis.",
+    "class_guardia_alerts": [
+      "Hipoglucemia (riesgo principal y potencialmente mortal; vigilar neuroglucopenia).",
+      "Insulinas de acción prolongada (NPH, glargina) NUNCA deben administrarse por vía IV, IM ni en bomba CSII (p. 1931).",
+      "En cetoacidosis diabética/estado hiperosmolar, reponer líquidos y K+ activamente al administrar insulina IV; administrar insulina basal SC antes de suspender la infusión IV (p. 1932).",
+      "Insulina glargina (pH 4) NO debe mezclarse en jeringa con otras insulinas de pH neutro (p. 1930)."
+    ],
+    "cross_reactivity_notes": "Reacciones alérgicas poco frecuentes con insulina humana recombinante pueden deberse a pequeños agregados/desnaturalización de insulina o a excipientes añadidos como protamina y Zn2+ (NPH) (p. 1932).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers, David D’Alessio), pp. 1912–1959. [Páginas PDF: 1917–1933, 1949, 1954]",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-ISRS",
     "name_es": "Inhibidores selectivos de la recaptación de serotonina (ISRS)",
-    "parent_family_id": null,
+    "parent_family_id": "FAM-ANTIDEPRESIVOS-ISRS-IRSN",
     "source_chapter_id": "CH-18",
-    "source_pages": "Referencia cruzada en Cap. 42 (p. 1556); desarrollo completo pendiente en CH-18",
-    "category": "SNC - Antidepresivos",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-18; referenciada como clase interactuante desde Cap. 42.",
+    "source_pages": "pp. 622-634",
+    "category": "Antidepresivos y ansiolíticos inhibidores selectivos de SERT",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Inhiben de forma potente y selectiva el transportador de recaptación de serotonina (SERT) con mínima afinidad directa por receptores muscarínicos, histaminérgicos H1 o α1-adrenérgicos, mejorando el margen de seguridad cardiovascular respecto a los ATC (pp. 623-624, 626).",
     "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Cap. 42 (p. 1556)."
+      "Inhibición enzimática clínicamente crítica: fluoxetina y paroxetina inhiben fuertemente CYP2D6 (y fluoxetina CYP2C19); fluvoxamina inhibe fuertemente CYP1A2 y CYP2C19; sertralina posee perfil de menor inhibición CYP (p. 632).",
+      "Depleción de serotonina intraplaquetaria: potencia hemorragia GI con AINE, AAS y clopidogrel.",
+      "Síndrome serotoninérgico fatal con IMAO (requiere lavado ≥14 días, y ≥5 semanas tras suspender fluoxetina por norfluoxetina) (pp. 628, 633)."
     ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "cross_reactivity_notes": "Las diferencias en perfiles de inhibición CYP (p. ej. cambiar paroxetina/fluoxetina/fluvoxamina por sertralina) permiten mitigar interacciones metabólicas manteniendo eficacia terapéutica.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1556 (cruce hacia CH-18).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (Farmacoterapia de la depresión y trastornos por ansiedad), pp. 622-634.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-LINCOSAMIDAS",
+    "name_es": "Lincosamidas",
+    "clinical_domain": "infectious_disease",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-60",
+    "source_pages": "2212-2214, 2223",
+    "category": "Antibacteriano lincosamida anti-anaerobio y cocos grampositivos",
+    "mechanism_of_action": "Se unen exclusivamente a la subunidad ribosómica 50S (rRNA 23S) en un sitio superpuesto al de macrólidos y cloranfenicol, inhibiendo la reacción de peptidiltransferasa y la síntesis proteica bacteriana (p. 2212).",
+    "class_guardia_alerts": "Advertencia de recuadro negro de la FDA por diarrea grave y colitis seudomembranosa asociada a Clostridioides difficile (riesgo relativo muy elevado, OR ~16). Ajuste de dosis solo en disfunción hepática grave; potencia el bloqueo neuromuscular (pp. 2213-2214).",
+    "cross_reactivity_notes": "Resistencia cruzada constitutiva o inducible con macrólidos (fenotipo MLSB por metilación ribosómica erm; pp. 2209, 2212).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 60 pp. 2212-2214, 2223",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-LIPOPEPTIDOS",
+    "name_es": "Lipopéptidos cíclicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2171-2172, 2175",
+    "category": "Antibacterianos disruptores de membrana celular",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Unión a la membrana citoplasmática de bacterias grampositivas provocando despolarización, pérdida del potencial de membrana y muerte celular dependiente de la concentración.",
+    "class_guardia_alerts": [
+      "DESACTIVADA por el factor tensioactivo pulmonar: NO es efectiva ni debe usarse para neumonía.",
+      "Toxicidad muscular (elevación de CK, miositis, rabdomiólisis rara; suspender si CK >10× LSN o miopatía clínica) y neumonía eosinofílica rara.",
+      "NO administrar por vía IM; ajustar a cada 48 h si CrCl <30 mL/min."
+    ],
+    "cross_reactivity_notes": "Sin reactividad cruzada inmunitaria con β-lactámicos ni glucopéptidos.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2171-2172, 2175.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-MACROLIDOS",
+    "name_es": "Macrólidos y cetólidos",
+    "clinical_domain": "infectious_disease",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-60",
+    "source_pages": "2207-2212, 2222-2223",
+    "category": "Antibacteriano inhibidor de síntesis proteica ribosómica 50S",
+    "mechanism_of_action": "Antibióticos bacteriostáticos (bactericidas a altas concentraciones) que se unen reversiblemente al rRNA 23S de la subunidad ribosómica 50S bloqueando la translocación peptidílica y la salida del péptido naciente (eritromicina, claritromicina, azitromicina y el cetólido telitromicina; pp. 2207-2208).",
+    "class_guardia_alerts": "Prolongación del intervalo QTc y riesgo de taquicardia ventricular polimorfa/muerte súbita. Eritromicina, claritromicina y telitromicina son inhibidores potentes de CYP3A4 y P-gp (a diferencia de azitromicina, que no inhibe CYP de forma relevante). Telitromicina retirada en EE. UU. por hepatotoxicidad letal y exacerbación de miastenia grave (pp. 2208-2212).",
+    "cross_reactivity_notes": "Resistencia cruzada completa entre macrólidos por metilación erm(B) del rRNA 23S (fenotipo MLSB compartiendo resistencia con clindamicina y estreptograminas B); las bombas de expulsión mef preservan actividad de clindamicina y cetólidos (pp. 2208-2209).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 60 pp. 2207-2212, 2222-2223",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-METILXANTINAS",
+    "name_es": "Metilxantinas broncodilatadoras (teofilina y aminofilina)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1646-1650, 1669",
+    "category": "respiratory_bronchodilators",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhibicion no selectiva de fosfodiesterasas (PDE3/PDE4, elevando AMPc y GMPc), antagonismo de receptores de adenosina (A1 y A2B) y activacion de histona desacetilasa 2 (HDAC2) que restaura la sensibilidad a corticoesteroides en inflamacion bronquial (pp. 1646-1648).",
+    "class_guardia_alerts": [
+      "ESTRECHO MARGEN TERAPEUTICO (5-15 mg/L): riesgo de arritmias graves, convulsiones resistentes y toxicidad digestiva cuando se superan 20 mg/L.",
+      "Eliminacion altamente vulnerable a inhibidores CYP1A2 (ciprofloxacino, eritromicina, cimetidina, fluvoxamina) e inductores (tabaquismo, rifampicina, fenobarbital, carbamazepina)."
+    ],
+    "cross_reactivity_notes": "Aminofilina es sal de etilendiamina de la teofilina; el componente etilendiamina puede causar dermatitis o hipersensibilidad alergica.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 44, pp. 1646-1650, 1669",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-MODULADORES-UTERINOS-PROGESTAGENOS",
+    "name_es": "Moduladores uterinos y progestágenos",
+    "clinical_domain": "endocrine_metabolic",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-48",
+    "source_pages": "1751-1754, 1815-1829, 1836-1837",
+    "category": "Hormona neurohipofisaria uterotónica / progestágeno sintético 19-nor",
+    "mechanism_of_action": "Oxitocina activa receptores OXTR acoplados a Gq en miometrio y células mioepiteliales mamarias aumentando Ca2+ intracelular y contracciones uterinas/eyección láctea (cap. 46 pp. 1751-1753); levonorgestrel activa receptores nucleares de progesterona (PR-A/PR-B) suprimiendo GnRH/pico de LH, espesando el moco cervical y produciendo decidualización endometrial no receptiva (cap. 48 pp. 1815-1825).",
+    "class_guardia_alerts": "Oxitocina es fármaco de alto riesgo: hiperestimulación uterina (>5 contracciones/10 min), rotura uterina, sufrimiento fetal, hipotensión con taquicardia refleja (agravada en anestesia profunda) e intoxicación hídrica por activación del receptor V2 cuando se infunde en grandes volúmenes hipotónicos (pp. 1753-1754, 1836-1837). Progestágenos: los inductores enzimáticos CYP3A4 (rifampicina, fenitoína, carbamazepina, hierba de San Juan) aceleran el catabolismo de esteroides anticonceptivos con riesgo de falla anticonceptiva (cap. 05 p. 208; cap. 65 p. 2408).",
+    "cross_reactivity_notes": "Anticonceptivos con solo progestágeno (como levonorgestrel en SIU o urgencia) no aumentan el riesgo tromboembólico atribuido al estrógeno ni suprimen la lactancia materna (cap. 48 pp. 1827-1829).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 46 pp. 1751-1754; Cap. 48 pp. 1815-1829, 1836-1837",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-MONOBACTAMICOS",
+    "name_es": "Monobactámicos",
+    "parent_family_id": "FAM-BETALACTAMICOS",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2166-2167, 2174-2175",
+    "category": "Antibacterianos β-lactámicos - Monobactámicos",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Anillo β-lactámico monocíclico sin anillo tiazolidina ni dihidrotiazina; inhibe PBP exclusivamente de bacilos gramnegativos aerobios. Estable frente a metalo-β-lactamasas y muchas β-lactamasas de espectro reducido, pero hidrolizado por ESBL y KPC.",
+    "class_guardia_alerts": [
+      "Espectro exclusivamente gramnegativo aerobio (nula actividad contra grampositivos o anaerobios).",
+      "Posible hepatotoxicidad, especialmente en lactantes y niños pequeños.",
+      "Excreción renal predominante (t1/2 ~100 min; ~6 h en anéfricos)."
+    ],
+    "cross_reactivity_notes": "Ausencia notable de reactividad alérgica cruzada con penicilinas y otros β-lactámicos, con la posible excepción de ceftazidima, ceftolozano y cefiderocol por cadenas colaterales similares o idénticas.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2166-2167, 2174-2175.",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-NITRATOS-ORGANICOS",
@@ -616,6 +1674,25 @@
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31 (piloto Windows EXTRACTED_REVIEW_REQUIRED).",
     "validation_status": "extracted_pending_review"
+  },
+  {
+    "id": "FAM-NITROIMIDAZOLES",
+    "name_es": "Nitroimidazoles",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-57",
+    "source_pages": "pp. 2138-2141",
+    "category": "Antimicrobianos bactericidas contra anaerobios y protozoarios",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Profármacos cuyo grupo nitro es reducido dentro de bacterias anaerobias, algunas microaerófilas y protozoarios, generando compuestos reactivos que dañan la estructura del DNA e inhiben su replicación (pp. 2138-2139).",
+    "class_guardia_alerts": [
+      "Inhibición de enzimas CYP: interacción clínicamente significativa con warfarina (p. 2140).",
+      "Neuropatía periférica con el uso prolongado (p. 2141).",
+      "Actividad restringida a anaerobios obligados/microaerófilos; bacilos grampositivos anaerobios (Actinomyces, Propionibacterium, Lactobacillus) suelen ser resistentes."
+    ],
+    "cross_reactivity_notes": "Metronidazol y tinidazol comparten núcleo 5-nitroimidazol; desarrollo completo antiparasitario en Cap. 67 (p. 2138).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2138-2141.",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-NSAID",
@@ -708,6 +1785,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-OPIOIDES",
+    "name_es": "Analgésicos opioides",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-23",
+    "source_pages": "pp. 808-849",
+    "category": "Agonistas de receptores opioides μ (MOR), κ y δ",
+    "clinical_domain": "analgesia_inflammation",
+    "mechanism_of_action": "Agonistas de receptores acoplados a proteína Gi/o (principalmente MOR presinápticos y postsinápticos) que cierran canales de Ca2+ activados por voltaje, abren canales de K+ GIRK hiperpolarizantes e inhiben la transmisión nociceptiva espinal y supraespinal (pp. 812-818).",
+    "class_guardia_alerts": [
+      "Depresión respiratoria dosis-dependiente mediada por reducción de respuesta bulbar al CO2 (primera causa de muerte en sobredosis); sinergia letal con benzodiacepinas, gabapentinoides y etanol (pp. 823-825, 840).",
+      "Trastorno por uso de opioides, tolerancia analgésica (sin tolerancia a miosis ni estreñimiento) y síndrome de abstinencia (pp. 830-838).",
+      "Profármacos dependientes de CYP2D6 (codeína, tramadol): ineficaces en metabolizadores lentos y toxicidad neonatal/pediátrica mortal en metabolizadores ultrarrápidos (pp. 845-846)."
+    ],
+    "cross_reactivity_notes": "La intolerancia pseudoalérgica por liberación de histamina mastocitaria típica de morfina/codeína (prurito, urticaria, hipotensión sin IgE) suele tolerarse rotando a fenilpiperidinas sintéticas como fentanilo, que provocan mínima liberación de histamina (pp. 827, 847).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 23 (Analgésicos opioides), pp. 808-849.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-PARAAMINOFENOL",
     "name_es": "Derivados del paraaminofenol (Paracetamol)",
     "parent_family_id": null,
@@ -723,6 +1819,81 @@
     "cross_reactivity_notes": "Pacientes con hipersensibilidad a salicilatos rara vez muestran sensibilidad al paracetamol (p. 1565), aunque no se descarta alergia individual o tolerancia dependiente de dosis en casos graves.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539, 1548, 1563-1565.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-PENICILINAS",
+    "name_es": "Penicilinas y combinaciones con inhibidor de β-lactamasa",
+    "parent_family_id": "FAM-BETALACTAMICOS",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2147-2158, 2172-2173",
+    "category": "Antibacterianos β-lactámicos - Penicilinas",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Ácido 6-aminopenicilánico (anillo tiazolidina unido a anillo β-lactámico) que acila PBP bacterianas bloqueando la transpeptidación. La coadministración de inhibidores de β-lactamasa (clavulanato, sulbactam, tazobactam) protege frente a β-lactamasas plasmídicas.",
+    "class_guardia_alerts": [
+      "Reacciones de hipersensibilidad inmediatas (anafilaxia, angioedema) y exantemas (~9% con ampicilina, frecuente en mononucleosis infecciosa).",
+      "NUNCA inyectar formulaciones de depósito (penicilina G benzatínica o procaínica) por vía IV (paro cardiorrespiratorio/muerte o toxicidad por procaína).",
+      "Excreción tubular renal rápida (t1/2 30-90 min) retrasada por probenecid; sin ajuste renal, concentraciones altas en LCR causan convulsiones.",
+      "Riesgo de nefritis intersticial (mayor con antiestafilocócicas y piperacilina), neutropenia reversible, hepatitis rara (oxacilina/nafcilina) y disfunción plaquetaria (penicilina G, piperacilina)."
+    ],
+    "cross_reactivity_notes": "Sensibilidad cruzada entre penicilinas por determinante mayor (peniciloílo) y determinantes menores. En embarazadas con sífilis alérgicas a penicilina no existen alternativas comprobadas y se requiere desensibilización aguda en UCI.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), Cuadro 58-1, pp. 2147-2158, 2172-2173.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-PROCINETICOS-DOPAMINERGICOS",
+    "name_es": "Procineticos y antiemeticos antagonistas dopaminergicos D2",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-54",
+    "source_pages": "pp. 2032-2034, 2065, 2077",
+    "category": "gastrointestinal_prokinetics",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Antagonizan receptores D2 de dopamina en el tubo digestivo (y en el area postrema), aumentando la presion del esfinter esofagico inferior y coordinando el vaciamiento gastrico; metoclopramida agrega agonismo 5-HT4 colinergico mienterico y antagonismo 5-HT3 central en dosis altas (pp. 2032-2033).",
+    "class_guardia_alerts": [
+      "Metoclopramida: riesgo de sintomas extrapiramidales agudos (jovenes/ninos) y discinesia tardia potencialmente irreversible (evitar uso >12 semanas).",
+      "Domperidona: aunque no cruza con facilidad la BHE, conlleva riesgo serio de prolongacion QT, arritmias ventriculares y muerte subita (>30 mg/dia o >60 anos; sustrato CYP3A4)."
+    ],
+    "cross_reactivity_notes": "Contraindicados en obstruccion mecanica GI, perforacion o hemorragia digestiva; interaccion aditiva con antagonistas D2 centrales y farmacos que prolongan el QT.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 54, pp. 2032-2034, 2065, 2077; Cap. 15, p. 544",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-RELAJANTES-MUSCULARES",
+    "name_es": "Relajantes musculares y espasmolíticos de acción central",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-13",
+    "source_pages": "pp. 430-431, 442; CH-21 pp. 771-772",
+    "category": "Espasmolíticos y relajantes del músculo estriado de acción central",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Grupo heterogéneo de acción en SNC o médula espinal: agonistas GABAB presinápticos (baclofeno), agonistas α2-adrenérgicos centrales (tizanidina) y antagonistas 5-HT2 relacionados con ATC (ciclobenzaprina) (pp. 430-431, 771-772).",
+    "class_guardia_alerts": [
+      "Depresión aditiva del SNC, sedación marcada e hipotensión con etanol, benzodiacepinas y opioides (p. 431).",
+      "Síndrome de abstinencia grave por retiro brusco: baclofeno (alucinaciones, convulsiones, hipertermia) y tizanidina (hipertensión, taquicardia e hipertonía de rebote) (pp. 431, 771)."
+    ],
+    "cross_reactivity_notes": "Sin alergia cruzada estructural común entre baclofeno, tizanidina y ciclobenzaprina; ciclobenzaprina comparte similitud farmacológica con antidepresivos tricíclicos.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 13 (Unión neuromuscular, relajantes musculares y espasmolíticos), pp. 430-431, 442; CH-21 pp. 771-772.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-RESINAS-ACIDOS-BILIARES",
+    "name_es": "Resinas fijadoras (secuestradoras) de ácidos biliares",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-37",
+    "source_pages": "pp. 1374–1376, 1385",
+    "category": "Cardiovascular - Hipolipemiantes",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Resinas poliméricas de intercambio aniónico no absorbibles con carga positiva que se unen a los ácidos biliares de carga negativa en la luz intestinal, impidiendo su reabsorción enterohepática (>95% en condiciones normales) y forzando al hígado a convertir más colesterol en ácidos biliares y expresar más receptores de LDL.",
+    "class_guardia_alerts": [
+      "Interfieren con la absorción intestinal de múltiples fármacos (warfarina, digoxina, tiazidas, furosemida, propranolol, L-tiroxina, ezetimiba, vitaminas liposolubles); espaciar administraciones.",
+      "Contraindicadas en hipertrigliceridemia grave porque aumentan la síntesis hepática de triglicéridos.",
+      "Baja tolerabilidad GI dosis-dependiente (distensión, dispepsia, estreñimiento) y rara acidosis hiperclorémica con sales de cloruro."
+    ],
+    "cross_reactivity_notes": "No tienen absorción sistémica, lo que las sitúa entre los hipolipemiantes más seguros desde el punto de vista sistémico.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 37 (Natalia Ruiz-Negrón; Donald K. Blumenthal), pp. 1374–1376, 1385.",
     "validation_status": "validated"
   },
   {
@@ -744,20 +1915,78 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-SULFONAMIDAS",
+    "name_es": "Sulfonamidas y combinaciones antifolato (TMP-SMX)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-57",
+    "source_pages": "pp. 2127-2134, 2139-2140",
+    "category": "Antimicrobianos antagonistas de la vía del folato",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Las sulfonamidas son análogos de PABA que inhiben competitivamente la dihidropteroato sintasa bacteriana bloqueando la síntesis de ácido fólico; trimetoprim inhibe secuencialmente la dihidrofolato reductasa (DHFR) microbiana logrando sinergia bactericida en combinación (pp. 2128, 2131).",
+    "class_guardia_alerts": [
+      "Hipersensibilidad frecuente (exantema, síndrome de Stevens-Johnson, necrólisis; riesgo mayor en VIH).",
+      "Cristaluria en orina ácida/deshidratación (especialmente sulfadiazina y SMX): asegurar hidratación adecuada.",
+      "Riesgo de kernícterus en neonatos/prematuros y embarazo cerca del término por desplazamiento de bilirrubina.",
+      "Mielotoxicidad/anemia aplásica, necrosis hepática rara e interacciones con warfarina, sulfonilureas, fenitoína y metotrexato."
+    ],
+    "cross_reactivity_notes": "Solo los compuestos con fracción sulfonamida (-SO2NH2) comparten riesgo de alergia cruzada antimicrobiana; la mayoría de los alérgicos tolera fármacos no antimicrobianos con grupo sulfa (p. ej., furosemida), aunque conviene evitarlos si existieron reacciones graves (pp. 2130-2131).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2127-2134, 2139-2140.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-SULFONILUREAS",
-    "name_es": "Hipoglucemiantes sulfonilureas",
+    "name_es": "Sulfonilureas (moduladores de conductos KATP)",
     "parent_family_id": null,
     "source_chapter_id": "CH-51",
-    "source_pages": "Referencia cruzada en Cap. 42 (p. 1556, 1563); desarrollo completo pendiente en CH-51",
-    "category": "Endocrino - Antidiabéticos",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-51; referenciada como clase interactuante desde Cap. 42.",
+    "source_pages": "pp. 1934–1936, 1949, 1955",
+    "category": "Endocrino - Secretagogos de insulina",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Se unen al receptor de sulfonilureas (subunidad SUR1) del complejo de conductos KATP en la célula β pancreática, inhibiendo su apertura, despolarizando la membrana, abriendo canales de Ca2+ dependientes de voltaje y estimulando la exocitosis de insulina de manera independiente de la glucemia.",
     "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Cap. 42 (p. 1556, 1563)."
+      "Hipoglucemia grave y prolongada, incluso coma hipoglucémico (mayor riesgo con glibenclamida y en ancianos o insuficiencia renal/hepática).",
+      "Glibenclamida generalmente NO recomendada por perfil de hipoglucemia y posibles efectos adversos durante isquemia cardiaca (pp. 1934–1935).",
+      "Contraindicadas en diabetes tipo 1, embarazo, lactancia e insuficiencia hepática o renal significativa (p. 1935).",
+      "Múltiples interacciones medicamentosas que potencian hipoglucemia (azoles, sulfonamidas/cotrimoxazol, gemfibrozilo, salicilatos, etanol)."
     ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "cross_reactivity_notes": "Contienen resto sulfonilo/arilamida; en pacientes con hipersensibilidad previa a sulfonamidas o reacciones de hipersensibilidad generalizada (p. 1935), preferir secretagogos no sulfonilureas o clases no relacionadas (iDPP-4, iSGLT2, AR-GLP1).",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1556, 1563 (cruce hacia CH-51).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers, David D’Alessio), pp. 1912–1959. [Páginas PDF: 1934–1936, 1949, 1955]",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-TETRACICLINAS",
+    "name_es": "Tetraciclinas",
+    "clinical_domain": "infectious_disease",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-60",
+    "source_pages": "2201-2207, 2222",
+    "category": "Antibacteriano de amplio espectro inhibidor 30S",
+    "mechanism_of_action": "Antibióticos bacteriostáticos de amplio espectro que se unen reversiblemente a la subunidad ribosómica 30S bacteriana bloqueando la unión del aminoacil-tRNA al sitio aceptor (A) e impidiendo la elongación peptídica (pp. 2201-2202).",
+    "class_guardia_alerts": "Evitar en embarazo y menores de 8 años (pigmentación dental permanente, hipoplasia del esmalte e inhibición del crecimiento óseo; excepción rickettsiosis letales). Esofagitis/úlcera esofágica si se ingieren sin agua o al acostarse; fotosensibilidad. Quelación intestinal por cationes Ca2+, Mg2+, Al3+, Fe2+/3+ y Zn2+ (doxiciclina tolera mejor alimentos/lácteos pero los cationes y antiácidos reducen absorción de la clase; pp. 2204-2207).",
+    "cross_reactivity_notes": "Resistencia cruzada frecuente mediada por bombas de expulsión tet o protección ribosómica; doxiciclina se elimina por vía no renal (biliar/intestinal) y NO requiere ajuste en insuficiencia renal (pp. 2204-2205).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 60 pp. 2201-2207, 2222",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-TRIPTANOS",
+    "name_es": "Triptanos (agonistas 5-HT1B/1D antimigrañosos)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-15",
+    "source_pages": "pp. 527-530, 547",
+    "category": "Agonistas selectivos de receptores serotoninérgicos 5-HT1B/1D",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Agonistas selectivos de receptores 5-HT1B en músculo liso vascular meníngeo (vasoconstricción craneal) y 5-HT1D en terminales trigeminales presinápticos (inhibición de liberación de CGRP y neuropéptidos vasoactivos) (pp. 527-528).",
+    "class_guardia_alerts": [
+      "Contraindicados en cardiopatía isquémica, angina de Prinzmetal, ACV/AIT, enfermedad vascular periférica e hipertensión no controlada por riesgo de vasoespasmo coronario (pp. 529, 547).",
+      "No combinar en un intervalo <24 h con alcaloides ergotamínicos ni con otro triptano (p. 528).",
+      "Riesgo de síndrome serotoninérgico con ISRS/IRSN y precaución con inhibidores potentes de CYP3A4 (eletriptán) o MAO (p. 529)."
+    ],
+    "cross_reactivity_notes": "Vasoconstricción coronaria de clase compartida; si falla o se contraindica por vía metabólica (p. ej. eletriptán por CYP3A4), algunos triptanos difieren en dependencia de CYP3A4 vs MAO-A/renal.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 15 (5-hidroxitriptamina y dopamina), pp. 527-530, 547.",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-URICASAS",
@@ -792,6 +2021,40 @@
     "cross_reactivity_notes": "No aplica como reactividad cruzada de clase única; benzbromarona conlleva hepatotoxicidad específica.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1580-1584, 1588.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-VITAMINA-D",
+    "name_es": "Vitamina D y análogos (homeostasis mineral ósea)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-52",
+    "source_pages": "pp. 1964, 1971–1973, 1977–1983, 1993–1995",
+    "category": "Endocrino - Metabolismo mineral y óseo",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Prohormonas activadas por 25-hidroxilación hepática a calcidiol [25(OH)D] y 1α-hidroxilación renal (CYP27B1) a calcitriol [1,25(OH)2D], ligando del receptor nuclear VDR que induce TRPV6, CaV1.3 y calbindina-D9K incrementando absorción intestinal y retención renal de Ca2+ y fosfato, además de suprimir PTH.",
+    "class_guardia_alerts": [
+      "Hipervitaminosis D (ingestión continuada ≥50 000 UI/día): hipercalcemia, hiperfosfatemia, nefrocalcinosis e insuficiencia renal (pp. 1977, 1982).",
+      "En CKD avanzada disminuye 1α-hidroxilación renal (CYP27B1): colecalciferol/ergocalciferol pueden resultar insuficientes para controlar hiperparatiroidismo secundario, requiriendo análogos activos (calcitriol, paricalcitol) (pp. 1973, 1980–1983).",
+      "Absorción dependiente de bilis: reducida en colestasis, malabsorción/esteatorrea y cirugía bariátrica/derivación intestinal (p. 1980)."
+    ],
+    "cross_reactivity_notes": "Colecalciferol (vitamina D3) posee potencia ~10 veces mayor y t1/2 más larga (25-OHD3 19 días vs 25-OHD2 13 días) que ergocalciferol (vitamina D2) (pp. 1971–1972).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 52 (Thomas D. Nolin, Peter A. Friedman), pp. 1960–2002. [Páginas PDF: 1964, 1971–1973, 1977–1983, 1993–1995]",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-VITAMINAS-HEMATOPOYETICAS",
+    "name_es": "Vitaminas hematopoyéticas (folatos y cobalaminas)",
+    "clinical_domain": "hematology",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-45",
+    "source_pages": "1704-1715, 1717-1718",
+    "category": "Vitamina esencial para síntesis de DNA y eritropoyesis",
+    "mechanism_of_action": "Cofactores metabólicos interdependientes para el metabolismo de un carbono, conversión de homocisteína a metionina (metilcobalamina + CH3H4folato) y síntesis de timidilato/purinas para replicación del DNA; la vitamina B12 también actúa como desoxiadenosilcobalamina en metilmalonil-CoA mutasa (pp. 1704-1711).",
+    "class_guardia_alerts": "Trampa del metilfolato: la administración aislada de dosis altas de ácido fólico (>1 mg) en pacientes con deficiencia no diagnosticada de vitamina B12 corrige engañosamente la anemia megaloblástica mientras permite la progresión irreversible del daño neurológico (desmielinización; pp. 1710, 1714-1715). Cianocobalamina NUNCA debe administrarse por vía intravenosa (p. 1709).",
+    "cross_reactivity_notes": "Las presentaciones multivitamínicas con factor intrínseco oral no son fiables en anemia perniciosa grave; el ácido folínico (leucovorina) rescata antagonistas DHFR (metotrexato) y no aporta ventaja frente a ácido fólico en deficiencia nutricional común (pp. 1709, 1714).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman 14e, Cap. 45 pp. 1704-1715, 1717-1718",
     "validation_status": "validated"
   }
 ]

@@ -1,17 +1,26 @@
 -- Disposable local DB ONLY (QA2 C15 vademecum seed + dosing guard contract).
 -- Verifies that:
---   1. The seed migration loads 78 chapters and 183 active ingredients
---      (90 validated, 89 cross-ref stubs, 4 extracted_pending_review) with
+--   1. The seed migrations load 78 chapters (6 completed_validated: APP-02, CH-30,
+--      CH-36, CH-42, CH-57, CH-58; 47 in_progress partial chapters) and 335 active
+--      ingredients (331 validated: 292 with adult dosing [267 Goodman 14e + 21 FDA label
+--      + 4 DailyMed] and 39 NULL; 0 cross-ref stubs; 4 extracted_pending_review) with
 --      0 rows published (publication_status = 'pending_clinical_approval').
---   2. approve_vademecum_publication() rejects non-admin authenticated callers (42501)
---      and is not executable by anon.
---   3. Approving CH-30, CH-36, and CH-42 publishes EXACTLY 87 monographs
---      (21 + 33 + 33), excluding the 3 validated CH-36 rows without adult dosing
---      (DRG-BETRIXABAN, DRG-CIRAPARANTAG, DRG-TICLOPIDINA), all 89 stubs,
---      all 4 pending extractions, and APP-02 (46 interactions).
---   4. Authenticated search_vademecum_ingredients(..., p_include_unapproved => false)
---      returns enalapril, ibuprofeno, and paracetamol, while hiding DRG-BETRIXABAN,
---      DRG-AMPICILINA (stub), and DRG-CARVEDILOL (pending extraction).
+--   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs) and
+--      dosing_source tracks 'Goodman 14e' (269 incl. 2 pending), 'FDA label' (21),
+--      'DailyMed' (4), and NULL (41).
+--   3. approve_vademecum_publication() rejects non-admin authenticated callers (42501),
+--      is not executable by anon, and rejects partial 'in_progress' chapters (23514).
+--   4. Approving CH-30, CH-36, and CH-42 publishes EXACTLY 88 monographs
+--      (21 + 34 + 33, including DailyMed Ticlopidina), excluding Betrixaban and
+--      Ciraparantag (NULL), all unapproved CH-58/CH-57/in_progress rows, and APP-02.
+--   5. Approving CH-58 publishes EXACTLY 42 monographs (total 130; excluding 3 NULL:
+--      Bacitracina, Cloxacilina, Teicoplanina), and approving CH-57 publishes EXACTLY
+--      14 monographs (total 144; excluding 3 NULL: Acido nalidixico, Norfloxacina,
+--      Sulfametoxazol monotherapy).
+--   6. Authenticated search_vademecum_ingredients(..., p_include_unapproved => false)
+--      keeps unapproved monographs (including Top-181 in_progress chapters) hidden before
+--      approval and returns FDA/DailyMed-completed and Goodman monographs only after
+--      approval without leaking remaining NULL-dosing rows.
 -- All mutations roll back cleanly at the end of the transaction.
 
 BEGIN;
@@ -28,14 +37,21 @@ DO $seed_counts$
 DECLARE
   v_chapters_total int;
   v_chapters_completed int;
+  v_chapters_in_progress int;
   v_chapters_published int;
   v_ing_total int;
-  v_ing_val90 int;
-  v_ing_val87 int;
+  v_ing_val int;
+  v_ing_with_dosing int;
   v_ing_no_dosing int;
   v_ing_stubs int;
   v_ing_pending int;
   v_ing_published int;
+  v_fam_stubs int;
+  v_src_goodman int;
+  v_src_fda int;
+  v_src_dailymed int;
+  v_src_null int;
+  v_stale_stub_count int;
   v_fn regprocedure := 'public.approve_vademecum_publication(text,text,text,uuid)'::regprocedure;
 BEGIN
   IF has_function_privilege('anon', v_fn, 'EXECUTE') THEN
@@ -45,13 +61,14 @@ BEGIN
   SELECT
     count(*),
     count(*) FILTER (WHERE status = 'completed_validated'),
+    count(*) FILTER (WHERE status = 'in_progress'),
     count(*) FILTER (WHERE publication_status = 'approved_published')
-  INTO v_chapters_total, v_chapters_completed, v_chapters_published
+  INTO v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published
   FROM public.vademecum_chapters;
 
-  IF v_chapters_total <> 78 OR v_chapters_completed <> 4 OR v_chapters_published <> 0 THEN
-    RAISE EXCEPTION 'FAIL: unexpected chapter counts total=%, completed=%, published=%',
-      v_chapters_total, v_chapters_completed, v_chapters_published;
+  IF v_chapters_total <> 78 OR v_chapters_completed <> 6 OR v_chapters_in_progress <> 47 OR v_chapters_published <> 0 THEN
+    RAISE EXCEPTION 'FAIL: unexpected chapter counts total=%, completed=%, in_progress=%, published=%',
+      v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published;
   END IF;
 
   SELECT
@@ -67,24 +84,116 @@ BEGIN
         AND validation_status = 'validated'
         AND NULLIF(btrim(guardia_adult_dosing), '') IS NULL
     ),
-    count(*) FILTER (WHERE monograph_status = 'stub_from_cross_reference' AND validation_status = 'cross_ref_stub'),
+    count(*) FILTER (WHERE monograph_status = 'stub_from_cross_reference' OR validation_status = 'cross_ref_stub'),
     count(*) FILTER (WHERE monograph_status = 'validated_monograph' AND validation_status = 'extracted_pending_review'),
     count(*) FILTER (WHERE publication_status = 'approved_published')
-  INTO v_ing_total, v_ing_val90, v_ing_val87, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published
+  INTO v_ing_total, v_ing_val, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published
   FROM public.vademecum_active_ingredients;
 
-  IF v_ing_total <> 183
-     OR v_ing_val90 <> 90
-     OR v_ing_val87 <> 87
-     OR v_ing_no_dosing <> 3
-     OR v_ing_stubs <> 89
+  IF v_ing_total <> 335
+     OR v_ing_val <> 331
+     OR v_ing_with_dosing <> 292
+     OR v_ing_no_dosing <> 39
+     OR v_ing_stubs <> 0
      OR v_ing_pending <> 4
      OR v_ing_published <> 0
   THEN
-    RAISE EXCEPTION 'FAIL: unexpected ingredient counts total=%, val90=%, val87=%, no_dosing=%, stubs=%, pending=%, published=%',
-      v_ing_total, v_ing_val90, v_ing_val87, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published;
+    RAISE EXCEPTION 'FAIL: unexpected ingredient counts total=%, val=%, with_dosing=%, no_dosing=%, stubs=%, pending=%, published=%',
+      v_ing_total, v_ing_val, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published;
+  END IF;
+
+  SELECT count(*) INTO v_fam_stubs
+  FROM public.vademecum_drug_families
+  WHERE validation_status = 'cross_ref_stub';
+
+  IF v_fam_stubs <> 0 THEN
+    RAISE EXCEPTION 'FAIL: expected 0 family cross_ref_stubs, got %', v_fam_stubs;
+  END IF;
+
+  SELECT
+    count(*) FILTER (WHERE dosing_source = 'Goodman 14e'),
+    count(*) FILTER (WHERE dosing_source = 'FDA label'),
+    count(*) FILTER (WHERE dosing_source = 'DailyMed'),
+    count(*) FILTER (WHERE dosing_source IS NULL)
+  INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_null
+  FROM public.vademecum_active_ingredients;
+
+  IF v_src_goodman <> 269 OR v_src_fda <> 21 OR v_src_dailymed <> 4 OR v_src_null <> 41 THEN
+    RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, null=%',
+      v_src_goodman, v_src_fda, v_src_dailymed, v_src_null;
+  END IF;
+
+  SELECT count(*) INTO v_stale_stub_count
+  FROM public.vademecum_active_ingredients
+  WHERE (
+      id IN (
+        'DRG-AMPICILINA', 'DRG-PENICILINA-G', 'DRG-COTRIMOXAZOL', 'DRG-CIPROFLOXACINA',
+        'DRG-METRONIDAZOL', 'DRG-OMEPRAZOL', 'DRG-FLUOXETINA', 'DRG-METOPROLOL',
+        'DRG-AZITROMICINA', 'DRG-FLUCONAZOL', 'DRG-RIFAMPICINA', 'DRG-DIGOXINA', 'DRG-INSULINA-NPH'
+      )
+      AND (monograph_status <> 'validated_monograph' OR validation_status <> 'validated')
+    )
+    OR source_pages LIKE '%Pendiente%'
+    OR source_pages LIKE '%Referencia cruzada%'
+    OR EXISTS (
+      SELECT 1 FROM unnest(guardia_clinical_indications) g WHERE g LIKE '%Pendiente%'
+    );
+
+  IF v_stale_stub_count <> 0 THEN
+    RAISE EXCEPTION 'FAIL: upgraded stubs retained placeholder fields (count=%)', v_stale_stub_count;
   END IF;
 END $seed_counts$;
+
+-- 1b. Verify vademecum_presentations table schema, ACLs, and BR Batch 1 seeded counts (0 published).
+DO $presentations_contract$
+DECLARE
+  v_pres_total int;
+  v_pres_drugs int;
+  v_pres_br int;
+  v_pres_val int;
+  v_pres_pub int;
+  v_pres_src int;
+  v_rls_enabled boolean;
+BEGIN
+  IF to_regclass('public.vademecum_presentations') IS NULL THEN
+    RAISE EXCEPTION 'FAIL: public.vademecum_presentations table missing';
+  END IF;
+
+  SELECT relrowsecurity INTO v_rls_enabled
+  FROM pg_class
+  WHERE oid = 'public.vademecum_presentations'::regclass;
+
+  IF v_rls_enabled IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'FAIL: RLS must be enabled on public.vademecum_presentations';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.vademecum_presentations'::regclass, 'SELECT')
+     OR has_table_privilege('authenticated', 'public.vademecum_presentations'::regclass, 'INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')
+  THEN
+    RAISE EXCEPTION 'FAIL: excessive ACL privilege granted on public.vademecum_presentations';
+  END IF;
+
+  SELECT
+    count(*),
+    count(DISTINCT drug_id),
+    count(*) FILTER (WHERE country = 'BR'),
+    count(*) FILTER (WHERE validation_status = 'validated'),
+    count(*) FILTER (WHERE publication_status = 'approved_published'),
+    count(*) FILTER (WHERE source = 'medicamentos.api.br')
+  INTO v_pres_total, v_pres_drugs, v_pres_br, v_pres_val, v_pres_pub, v_pres_src
+  FROM public.vademecum_presentations;
+
+  IF v_pres_total <> 171
+     OR v_pres_drugs <> 45
+     OR v_pres_br <> 171
+     OR v_pres_val <> 171
+     OR v_pres_pub <> 0
+     OR v_pres_src <> 171
+  THEN
+    RAISE EXCEPTION 'FAIL: unexpected presentations counts total=%, drugs=%, br=%, val=%, pub=%, src=%',
+      v_pres_total, v_pres_drugs, v_pres_br, v_pres_val, v_pres_pub, v_pres_src;
+  END IF;
+END $presentations_contract$;
 
 -- 2. Verify non-admin authenticated user (including NULL profile lookup) is rejected (42501).
 DO $auth_reject$
@@ -110,7 +219,7 @@ BEGIN
   END IF;
 END $auth_reject$;
 
--- 3. Approve CH-30, CH-36, CH-42 as service_role and verify exact 87 published.
+-- 3. Approve CH-30, CH-36, CH-42 as service_role and verify exact 87 published (CH-58 still pending).
 DO $approve_87$
 DECLARE
   v_r30 jsonb;
@@ -120,6 +229,7 @@ DECLARE
   v_no_dosing_published int;
   v_stubs_published int;
   v_pending_published int;
+  v_ch58_published int;
   v_app02_interactions_published int;
 BEGIN
   PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
@@ -133,8 +243,8 @@ BEGIN
   IF (v_r30 -> 'updated_counts' ->> 'active_ingredients')::int <> 21 THEN
     RAISE EXCEPTION 'FAIL: CH-30 expected 21 published ingredients, got %', v_r30;
   END IF;
-  IF (v_r36 -> 'updated_counts' ->> 'active_ingredients')::int <> 33 THEN
-    RAISE EXCEPTION 'FAIL: CH-36 expected 33 published ingredients (excluding 3 without adult dosing), got %', v_r36;
+  IF (v_r36 -> 'updated_counts' ->> 'active_ingredients')::int <> 34 THEN
+    RAISE EXCEPTION 'FAIL: CH-36 expected 34 published ingredients (incl. DailyMed Ticlopidina, excl. 2 NULL), got %', v_r36;
   END IF;
   IF (v_r42 -> 'updated_counts' ->> 'active_ingredients')::int <> 33 THEN
     RAISE EXCEPTION 'FAIL: CH-42 expected 33 published ingredients, got %', v_r42;
@@ -146,7 +256,7 @@ BEGIN
 
   SELECT count(*) INTO v_no_dosing_published
   FROM public.vademecum_active_ingredients
-  WHERE id IN ('DRG-BETRIXABAN', 'DRG-CIRAPARANTAG', 'DRG-TICLOPIDINA')
+  WHERE NULLIF(btrim(guardia_adult_dosing), '') IS NULL
     AND publication_status = 'approved_published';
 
   SELECT count(*) INTO v_stubs_published
@@ -159,32 +269,47 @@ BEGIN
   WHERE validation_status = 'extracted_pending_review'
     AND publication_status = 'approved_published';
 
+  SELECT count(*) INTO v_ch58_published
+  FROM public.vademecum_active_ingredients
+  WHERE primary_chapter_id = 'CH-58'
+    AND publication_status = 'approved_published';
+
   SELECT count(*) INTO v_app02_interactions_published
   FROM public.vademecum_drug_interactions
   WHERE source_chapter_id = 'APP-02'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 87
+  IF v_published_total <> 88
      OR v_no_dosing_published <> 0
      OR v_stubs_published <> 0
      OR v_pending_published <> 0
+     OR v_ch58_published <> 0
      OR v_app02_interactions_published <> 0
   THEN
-    RAISE EXCEPTION 'FAIL: post-approval invariant violated total=%, no_dosing=%, stubs=%, pending=%, app02=%',
-      v_published_total, v_no_dosing_published, v_stubs_published, v_pending_published, v_app02_interactions_published;
+    RAISE EXCEPTION 'FAIL: post-approval invariant violated total=%, no_dosing=%, stubs=%, pending=%, ch58=%, app02=%',
+      v_published_total, v_no_dosing_published, v_stubs_published, v_pending_published, v_ch58_published, v_app02_interactions_published;
   END IF;
+
+  -- Partial in_progress chapters from Top-181 must NOT be approvable until completed_validated.
+  BEGIN
+    PERFORM public.approve_vademecum_publication('CH-51', 'approved_published', 'should reject partial chapter', NULL);
+    RAISE EXCEPTION 'FAIL: approve_vademecum_publication must reject in_progress chapter CH-51';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
 END $approve_87$;
 
--- 4. Verify authenticated search_vademecum_ingredients(..., p_include_unapproved => false).
+-- 4. Verify authenticated search_vademecum_ingredients(..., p_include_unapproved => false) before CH-58 approval.
 SET LOCAL ROLE authenticated;
 
-DO $search_checks$
+DO $search_checks_pre_ch58$
 DECLARE
   v_enalapril_n int;
   v_ibuprofeno_n int;
   v_paracetamol_n int;
   v_betrixaban_n int;
-  v_stub_n int;
+  v_amox_n int;
+  v_amp_n int;
   v_pending_n int;
 BEGIN
   PERFORM set_config(
@@ -211,10 +336,11 @@ BEGIN
      OR publication_status <> 'approved_published'
      OR NULLIF(btrim(guardia_adult_dosing), '') IS NULL;
 
-  SELECT count(*) INTO v_stub_n
-  FROM public.search_vademecum_ingredients('ampicilina', 10, false)
-  WHERE id = 'DRG-AMPICILINA'
-     OR publication_status <> 'approved_published';
+  SELECT count(*) INTO v_amox_n
+  FROM public.search_vademecum_ingredients('amoxicilina', 10, false);
+
+  SELECT count(*) INTO v_amp_n
+  FROM public.search_vademecum_ingredients('ampicilina', 10, false);
 
   SELECT count(*) INTO v_pending_n
   FROM public.search_vademecum_ingredients('carvedilol', 10, false)
@@ -226,14 +352,182 @@ BEGIN
       v_enalapril_n, v_ibuprofeno_n, v_paracetamol_n;
   END IF;
 
-  IF v_betrixaban_n <> 0 OR v_stub_n <> 0 OR v_pending_n <> 0 THEN
-    RAISE EXCEPTION 'FAIL: unapproved monographs leaked into search betrixaban=%, stub=%, pending=%',
-      v_betrixaban_n, v_stub_n, v_pending_n;
+  IF v_betrixaban_n <> 0 OR v_amox_n <> 0 OR v_amp_n <> 0 OR v_pending_n <> 0 THEN
+    RAISE EXCEPTION 'FAIL: unapproved monographs leaked into search betrixaban=%, amox=%, amp=%, pending=%',
+      v_betrixaban_n, v_amox_n, v_amp_n, v_pending_n;
   END IF;
-END $search_checks$;
+END $search_checks_pre_ch58$;
 
 RESET ROLE;
 
-SELECT 'PASS: vademecum seed counts, 87-only dosing guard, fail-closed auth, and search visibility verified' AS result;
+-- 5. Approve CH-58 as service_role and verify exact 42 published (23 Goodman + 19 FDA/DailyMed; excluding 3 NULL + stubs).
+DO $approve_ch58$
+DECLARE
+  v_r58 jsonb;
+  v_published_total int;
+  v_no_dosing_published int;
+  v_stubs_published int;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  v_r58 := public.approve_vademecum_publication('CH-58', 'approved_published', 'CI contract test CH-58', NULL);
+
+  IF (v_r58 -> 'updated_counts' ->> 'families')::int <> 7
+     OR (v_r58 -> 'updated_counts' ->> 'active_ingredients')::int <> 42
+     OR (v_r58 -> 'updated_counts' ->> 'interactions')::int <> 27
+     OR (v_r58 -> 'updated_counts' ->> 'patient_context_rules')::int <> 23
+     OR (v_r58 -> 'updated_counts' ->> 'adverse_reactions')::int <> 17
+     OR (v_r58 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 15
+  THEN
+    RAISE EXCEPTION 'FAIL: CH-58 unexpected approval counts: %', v_r58;
+  END IF;
+
+  SELECT count(*) INTO v_published_total
+  FROM public.vademecum_active_ingredients
+  WHERE publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_no_dosing_published
+  FROM public.vademecum_active_ingredients
+  WHERE NULLIF(btrim(guardia_adult_dosing), '') IS NULL
+    AND publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_stubs_published
+  FROM public.vademecum_active_ingredients
+  WHERE monograph_status = 'stub_from_cross_reference'
+    AND publication_status = 'approved_published';
+
+  IF v_published_total <> 130 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+    RAISE EXCEPTION 'FAIL: CH-58 post-approval invariant violated total=%, no_dosing=%, stubs=%',
+      v_published_total, v_no_dosing_published, v_stubs_published;
+  END IF;
+END $approve_ch58$;
+
+-- 6. Approve CH-57 as service_role and verify exact 14 published (9 Goodman + 5 FDA/DailyMed; excluding 3 NULL + stubs).
+DO $approve_ch57$
+DECLARE
+  v_r57 jsonb;
+  v_published_total int;
+  v_no_dosing_published int;
+  v_stubs_published int;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  v_r57 := public.approve_vademecum_publication('CH-57', 'approved_published', 'CI contract test CH-57', NULL);
+
+  IF (v_r57 -> 'updated_counts' ->> 'families')::int <> 3
+     OR (v_r57 -> 'updated_counts' ->> 'active_ingredients')::int <> 14
+     OR (v_r57 -> 'updated_counts' ->> 'interactions')::int <> 29
+     OR (v_r57 -> 'updated_counts' ->> 'patient_context_rules')::int <> 21
+     OR (v_r57 -> 'updated_counts' ->> 'adverse_reactions')::int <> 16
+     OR (v_r57 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 10
+  THEN
+    RAISE EXCEPTION 'FAIL: CH-57 unexpected approval counts: %', v_r57;
+  END IF;
+
+  SELECT count(*) INTO v_published_total
+  FROM public.vademecum_active_ingredients
+  WHERE publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_no_dosing_published
+  FROM public.vademecum_active_ingredients
+  WHERE NULLIF(btrim(guardia_adult_dosing), '') IS NULL
+    AND publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_stubs_published
+  FROM public.vademecum_active_ingredients
+  WHERE monograph_status = 'stub_from_cross_reference'
+    AND publication_status = 'approved_published';
+
+  IF v_published_total <> 144 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+    RAISE EXCEPTION 'FAIL: CH-57 post-approval invariant violated total=%, no_dosing=%, stubs=%',
+      v_published_total, v_no_dosing_published, v_stubs_published;
+  END IF;
+END $approve_ch57$;
+
+-- 7. Verify authenticated search returns Goodman + FDA/DailyMed approved monographs while excluding remaining NULL-dosing & stub rows.
+SET LOCAL ROLE authenticated;
+
+DO $search_checks_post_ch57$
+DECLARE
+  v_amox_n int;
+  v_amox_clav_n int;
+  v_cefepima_n int;
+  v_ticlo_n int;
+  v_dela_n int;
+  v_cipro_n int;
+  v_null_dosing_leak int;
+  v_pres_leak int;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
+    true
+  );
+
+  SELECT count(*) INTO v_amox_n
+  FROM public.search_vademecum_ingredients('amoxicilina', 10, false)
+  WHERE id = 'DRG-AMOXICILINA';
+
+  SELECT count(*) INTO v_amox_clav_n
+  FROM public.search_vademecum_ingredients('amoxicilina', 20, false)
+  WHERE id = 'DRG-AMOXICILINA-CLAVULANATO' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_cefepima_n
+  FROM public.search_vademecum_ingredients('cefepima', 10, false)
+  WHERE id = 'DRG-CEFEPIMA' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_ticlo_n
+  FROM public.search_vademecum_ingredients('ticlopidina', 10, false)
+  WHERE id = 'DRG-TICLOPIDINA' AND dosing_source = 'DailyMed';
+
+  SELECT count(*) INTO v_dela_n
+  FROM public.search_vademecum_ingredients('delafloxacina', 10, false)
+  WHERE id = 'DRG-DELAFLOXACINA' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_cipro_n
+  FROM public.search_vademecum_ingredients('ciprofloxacina', 10, false)
+  WHERE id = 'DRG-CIPROFLOXACINA' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_null_dosing_leak
+  FROM (
+    SELECT * FROM public.search_vademecum_ingredients('teicoplanina', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('cloxacilina', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('norfloxacina', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('tinidazol', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('metformina', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('salbutamol', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('omeprazol', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('diazepam', 20, false)
+  ) s
+  WHERE s.id IN (
+      'DRG-TEICOPLANINA', 'DRG-CLOXACILINA', 'DRG-NORFLOXACINA', 'DRG-TINIDAZOL',
+      'DRG-METFORMINA', 'DRG-SALBUTAMOL', 'DRG-OMEPRAZOL', 'DRG-DIAZEPAM'
+    )
+     OR NULLIF(btrim(s.guardia_adult_dosing), '') IS NULL
+     OR s.publication_status <> 'approved_published';
+
+  SELECT count(*) INTO v_pres_leak
+  FROM public.vademecum_presentations;
+
+  IF v_amox_n <> 1 OR v_amox_clav_n <> 1 OR v_cefepima_n <> 1 OR v_ticlo_n <> 1 OR v_dela_n <> 1 OR v_cipro_n <> 1 OR v_null_dosing_leak <> 0 OR v_pres_leak <> 0 THEN
+    RAISE EXCEPTION 'FAIL: post-FDA search check failed amox=%, amox_clav=%, cefepima=%, ticlo=%, dela=%, cipro=%, leak=%, pres_leak=%',
+      v_amox_n, v_amox_clav_n, v_cefepima_n, v_ticlo_n, v_dela_n, v_cipro_n, v_null_dosing_leak, v_pres_leak;
+  END IF;
+END $search_checks_post_ch57$;
+
+RESET ROLE;
+
+SELECT 'PASS: vademecum seed counts (335 drugs, 0 stubs, 292 dosed / 39 NULL, 47 in_progress partial chapters), dosing_source (269 Goodman + 21 FDA + 4 DailyMed), BR presentations Batch 1 (171/45 pending), dosing & partial-chapter guards verified' AS result;
 
 ROLLBACK;

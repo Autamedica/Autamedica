@@ -1,0 +1,37 @@
+{
+  "chapter_id": "CH-57",
+  "completed_at": "2026-12-09T05:28:08.606015+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 57 (pp. 2127-2142, Conan MacDougall): 17 principios activos con monografía validada (completando DRG-COTRIMOXAZOL, DRG-CIPROFLOXACINA y DRG-METRONIDAZOL desde stubs + 14 nuevos cubriendo sulfonamidas, trimetoprima y quinolonas/fluoroquinolonas; 9 con dosis adulto explícita en Goodman 14e y 8 sin dosis numérica adulto dejadas en NULL para respeto estricto del guard de dosis), 3 familias nuevas de Cap. 57 (FAM-SULFONAMIDAS, FAM-FLUOROQUINOLONAS, FAM-NITROIMIDAZOLES) + 1 familia stub (FAM-CATIONES-ANTIACIDOS en CH-53) + 3 stubs de cruce (tinidazol CH-67, doxiciclina CH-60, azitromicina CH-60); 29 interacciones verificadas sin duplicar pares de APP-02 ni Cap. 36 (incluyendo cruces con CH-30 IECA/ARA2, CH-36 warfarina, CH-42 AINEs y CH-50 corticoesteroides), 21 reglas de contexto, 16 RAM y 10 alternativas terapéuticas justificadas.",
+  "merge_stats": {
+    "families.json": {
+      "added": 4,
+      "updated": 0,
+      "total_in_table": 57
+    },
+    "active_ingredients.json": {
+      "added": 17,
+      "updated": 3,
+      "total_in_table": 247
+    },
+    "interactions.json": {
+      "added": 29,
+      "updated": 0,
+      "total_in_table": 263
+    },
+    "patient_context_rules.json": {
+      "added": 21,
+      "updated": 0,
+      "total_in_table": 121
+    },
+    "adverse_reactions.json": {
+      "added": 16,
+      "updated": 0,
+      "total_in_table": 73
+    },
+    "therapeutic_alternatives.json": {
+      "added": 10,
+      "updated": 0,
+      "total_in_table": 56
+    }
+  }
+}
