@@ -1,11 +1,11 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-09T04:55:53.980996+00:00`
-- **Unidades completadas y validadas:** `5 / 78` (`6.41%`)
-- **Cobertura real por páginas:** `181 / 2982` págs (`6.07%`)
-- **Oleada 1 (Guardia Crítica):** `4 / 25` capítulos
-- **Principios activos:** `135` completos + `4` extraídos pendientes de revisión + `91` stubs de referencia cruzada
-- **Registros clínicos activos:** `53` familias · `234` interacciones · `100` reglas de contexto paciente · `57` RAM · `46` alternativas justificadas
+- **Última validación:** `2026-12-09T05:29:05.972520+00:00`
+- **Unidades completadas y validadas:** `6 / 78` (`7.69%`)
+- **Cobertura real por páginas:** `197 / 2982` págs (`6.61%`)
+- **Oleada 1 (Guardia Crítica):** `5 / 25` capítulos
+- **Principios activos:** `152` completos + `4` extraídos pendientes de revisión + `91` stubs de referencia cruzada
+- **Registros clínicos activos:** `57` familias · `263` interacciones · `121` reglas de contexto paciente · `73` RAM · `56` alternativas justificadas
 
 ## Estado por Oleada y Capítulo
 
@@ -34,7 +34,7 @@
 | `CH-51` | `wave_1_guardia_critical` | 1912–1959 (48p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 51: Páncreas endocrino y farmacoterapia de la diabetes mellitus y la hipoglucemia |
 | `CH-53` | `wave_1_guardia_critical` | 2003–2027 (25p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 53: Farmacología del tubo digestivo |
 | `CH-54` | `wave_1_guardia_critical` | 2028–2084 (57p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 54: Motilidad gastrointestinal y flujo del agua, vómito y enfermedad biliar y pancreática |
-| `CH-57` | `wave_1_guardia_critical` | 2127–2142 (16p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 57: Fármacos que alteran el DNA,  sulfonamidas, quinolonas y nitroimidazoles |
+| `CH-57` | `wave_1_guardia_critical` | 2127–2142 (16p) | `completed_validated` | 17 | 29 | 21 | 16 | 10 | CAPÍTULO 57: Fármacos que alteran el DNA,  sulfonamidas, quinolonas y nitroimidazoles |
 | `CH-58` | `wave_1_guardia_critical` | 2143–2178 (36p) | `completed_validated` | 45 | 27 | 23 | 17 | 15 | CAPÍTULO 58: Fármacos que alteran la envoltura celular,  antibacterianos β-lactámicos, glucopéptidos y lipopéptidos |
 | `CH-59` | `wave_1_guardia_critical` | 2179–2200 (22p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 59: Antibacterianos diversos,  aminoglucósidos, polimixinas, antisépticos urinarios, bacteriófagos |
 | `CH-60` | `wave_1_guardia_critical` | 2201–2226 (26p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 60: Inhibidores de la síntesis de proteínas |

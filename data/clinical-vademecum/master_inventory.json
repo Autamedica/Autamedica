@@ -10,22 +10,22 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 5,
-    "pending_units": 73,
-    "completed_pages": 181,
+    "completed_units": 6,
+    "pending_units": 72,
+    "completed_pages": 197,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 6.41,
-    "page_coverage_pct": 6.07,
-    "wave_1_completed": 4,
+    "unit_coverage_pct": 7.69,
+    "page_coverage_pct": 6.61,
+    "wave_1_completed": 5,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 135,
+    "validated_monograph_drugs": 152,
     "extracted_pending_review_drugs": 4,
     "cross_ref_stub_drugs": 91,
-    "families_count": 53,
-    "interactions_count": 234,
-    "patient_context_rules_count": 100,
-    "adverse_reactions_count": 57,
-    "therapeutic_alternatives_count": 46
+    "families_count": 57,
+    "interactions_count": 263,
+    "patient_context_rules_count": 121,
+    "adverse_reactions_count": 73,
+    "therapeutic_alternatives_count": 56
   },
   "generated_at": "2026-12-02T15:38:21.378679+00:00",
   "units": [
@@ -1239,13 +1239,13 @@
         "infectología_guardia",
         "fluoroquinolonas_tmpsmx_metronidazol"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "completed_validated",
+      "drugs_extracted": 17,
+      "interactions_count": 29,
+      "context_rules_count": 21,
+      "adverse_rx_count": 16,
+      "alternatives_count": 10,
+      "validation_notes": "Extracción completa verificada de Cap. 57 (pp. 2127-2142, Conan MacDougall): 17 principios activos con monografía validada (completando DRG-COTRIMOXAZOL, DRG-CIPROFLOXACINA y DRG-METRONIDAZOL desde stubs + 14 nuevos cubriendo sulfonamidas, trimetoprima y quinolonas/fluoroquinolonas; 9 con dosis adulto explícita en Goodman 14e y 8 sin dosis numérica adulto dejadas en NULL para respeto estricto del guard de dosis), 3 familias nuevas de Cap. 57 (FAM-SULFONAMIDAS, FAM-FLUOROQUINOLONAS, FAM-NITROIMIDAZOLES) + 1 familia stub (FAM-CATIONES-ANTIACIDOS en CH-53) + 3 stubs de cruce (tinidazol CH-67, doxiciclina CH-60, azitromicina CH-60); 29 interacciones verificadas sin duplicar pares de APP-02 ni Cap. 36 (incluyendo cruces con CH-30 IECA/ARA2, CH-36 warfarina, CH-42 AINEs y CH-50 corticoesteroides), 21 reglas de contexto, 16 RAM y 10 alternativas terapéuticas justificadas.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 57: Fármacos que alteran el DNA,  sulfonamidas, quinolonas y nitroimidazoles, pp. PDF 2127–2142."
     },
     {
@@ -1693,5 +1693,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-09T04:55:53.980996+00:00"
+  "validated_at": "2026-12-09T05:29:05.972520+00:00"
 }

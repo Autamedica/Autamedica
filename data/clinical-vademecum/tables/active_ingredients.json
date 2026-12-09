@@ -134,6 +134,38 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-ACIDO-NALIDIXICO",
+    "inn_es": "Ácido nalidíxico",
+    "inn_en": "Nalidixic acid",
+    "dcb_pt": "Ácido nalidíxico",
+    "synonyms": [
+      "Ácido nalidíxico",
+      "Nalidixic acid"
+    ],
+    "family_id": "FAM-FLUOROQUINOLONAS",
+    "category": "Quinolona de primera generación (no fluorada)",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "p. 2134 (Cuadro 57-1)",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Primera quinolona autorizada históricamente para el tratamiento de infecciones de vías urinarias"
+    ],
+    "mechanism_of_action": "Quinolona pionera (producto colateral de la síntesis de cloroquina) inhibidora de la DNA girasa bacteriana (p. 2134).",
+    "pk_oral_bioavailability": "Administración oral histórica (no fluorada; reemplazada clínicamente por fluoroquinolonas).",
+    "pk_half_life": "No especificado en Cap. 57.",
+    "pk_protein_binding": "No especificado en Cap. 57.",
+    "metabolism_pathway": "No especificado en Cap. 57.",
+    "elimination_route": "Eliminación urinaria histórica en ITU.",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "Ajuste requerido en insuficiencia renal según perfil general de quinolonas (p. 2135).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 57.",
+    "pregnancy_lactation_summary": "Precauciones de clase quinolona en embarazo, lactancia y pediatría (pp. 2135, 2138, 2140).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2134 (Cuadro 57-1).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ACIDO-SALICILICO",
     "inn_es": "Ácido salicílico",
     "inn_en": "Salicylic acid",
@@ -806,6 +838,38 @@
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1113, 1117.",
     "validation_status": "validated"
+  },
+  {
+    "id": "DRG-AZITROMICINA",
+    "inn_es": "Azitromicina",
+    "inn_en": "Azithromycin",
+    "dcb_pt": "Azitromicina",
+    "synonyms": [
+      "Azitromicina",
+      "Azithromycin"
+    ],
+    "family_id": null,
+    "category": "Antibacteriano macrólido (inhibidor de síntesis proteica)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "Referencia cruzada Cap. 57 (p. 2137); monografía pendiente en CH-60",
+    "monograph_status": "stub_from_cross_reference",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Pendiente de extracción en CH-60"
+    ],
+    "mechanism_of_action": "Pendiente de extracción completa en CH-60 (referencia cruzada desde Cap. 57).",
+    "pk_oral_bioavailability": null,
+    "pk_half_life": null,
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Pendiente de extracción en CH-60",
+    "elimination_route": "Pendiente de extracción en CH-60",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "Pendiente de extracción en CH-60",
+    "hepatic_adjustment_summary": "Pendiente de extracción en CH-60",
+    "pregnancy_lactation_summary": "Pendiente de extracción en CH-60",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2137 (cruce hacia CH-60).",
+    "validation_status": "cross_ref_stub"
   },
   {
     "id": "DRG-AZTREONAM",
@@ -2138,31 +2202,35 @@
     "dcb_pt": "Ciprofloxacino",
     "synonyms": [
       "Ciprofloxacina",
-      "Ciprofloxacin",
-      "Ciprofloxacino"
+      "Ciprofloxacino",
+      "Ciprofloxacin"
     ],
-    "family_id": null,
-    "category": "Fluoroquinolona / Inhibidor fuerte CYP1A2",
+    "family_id": "FAM-FLUOROQUINOLONAS",
+    "category": "Fluoroquinolona sistémica antipseudomónica",
     "primary_chapter_id": "CH-57",
-    "source_pages": "Referencia cruzada Apéndice II (p. 2979); monografía pendiente en CH-57",
-    "monograph_status": "stub_from_cross_reference",
+    "source_pages": "pp. 2134-2140",
+    "monograph_status": "validated_monograph",
     "guardia_priority": "critical",
     "guardia_clinical_indications": [
-      "Pendiente de extracción en CH-57"
+      "Infecciones de vías urinarias complicadas/pielonefritis y prostatitis bacteriana (4-6 semanas en prostatitis)",
+      "Infecciones por Pseudomonas aeruginosa (incluidas exacerbaciones en fibrosis quística y neumonía intrahospitalaria combinada con β-lactámico)",
+      "Infecciones intraabdominales (combinada con metronidazol)",
+      "Fiebre entérica por Salmonella typhi, diarrea del viajero (1-3 días; no en E. coli toxina shiga) y chancroide (3 días; ya NO empírica en gonorrea)",
+      "Profilaxis de carbunco, tularemia y peste (Yersinia pestis); osteomielitis crónica / prótesis articular (con rifampicina)"
     ],
-    "mechanism_of_action": "Pendiente de extracción completa en CH-57 (referenciada en Apéndice II).",
-    "pk_oral_bioavailability": null,
-    "pk_half_life": null,
-    "pk_protein_binding": null,
-    "metabolism_pathway": "Pendiente de extracción en CH-57",
-    "elimination_route": "Pendiente de extracción en CH-57",
-    "guardia_adult_dosing": null,
-    "renal_adjustment_summary": "Pendiente de extracción en CH-57",
-    "hepatic_adjustment_summary": "Pendiente de extracción en CH-57",
-    "pregnancy_lactation_summary": "Pendiente de extracción en CH-57",
+    "mechanism_of_action": "Fluoroquinolona bactericida que inhibe la DNA girasa (gramnegativos) y la topoisomerasa IV (grampositivos); excelente actividad frente a Enterobacterales y actividad útil sistémica frente a Pseudomonas aeruginosa (pp. 2134-2135, 2140).",
+    "pk_oral_bioavailability": "Biodisponibilidad ~70% VO; Tmax 1-3 h (el alimento prolonga Tmax; cationes Ca/Fe/Al reducen absorción). Excelente distribución en orina, riñón, pulmón, próstata, heces, bilis y fagocitos.",
+    "pk_half_life": "~5 h (permite administración cada 12 h; liberación prolongada cada 24 h)",
+    "pk_protein_binding": "No especificado en Cap. 57.",
+    "metabolism_pathway": "Inhibe el metabolismo de la teofilina (y de tizanidina, App. 02).",
+    "elimination_route": "Eliminación mixta renal y no renal.",
+    "guardia_adult_dosing": "Dosis oral típica: 250 a 750 mg c/12 h (máximo 1.5 g/día VO; liberación prolongada 1 vez/día); dosis IV: 200 a 400 mg c/12 h (p. 2136).",
+    "renal_adjustment_summary": "Requiere ajuste de dosis en insuficiencia renal (eliminación predominantemente/parcialmente renal, pp. 2135, 2140).",
+    "hepatic_adjustment_summary": "Posee componente de eliminación no renal e inhibe metabolismo hepático de fármacos como teofilina (pp. 2138, 2140).",
+    "pregnancy_lactation_summary": "Evitar en embarazo salvo falta de alternativas; se excreta en leche materna con exposición sustancial del lactante; en niños limitar a opciones terapéuticas reducidas (pp. 2135, 2138, 2140). Menor riesgo de QT que otras fluoroquinolonas (p. 2138).",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-57).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2134-2140.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-CIRAPARANTAG",
@@ -2433,31 +2501,37 @@
     "dcb_pt": "Sulfametoxazol + trimetoprima",
     "synonyms": [
       "Trimetoprima-sulfametoxazol (cotrimoxazol)",
-      "Trimethoprim-sulfamethoxazole",
-      "Sulfametoxazol + trimetoprima"
+      "TMP-SMX",
+      "Cotrimoxazol",
+      "Trimethoprim-sulfamethoxazole"
     ],
-    "family_id": null,
-    "category": "Antibacteriano inhibidor CYP2C9",
+    "family_id": "FAM-SULFONAMIDAS",
+    "category": "Combinación fija antifolato sinérgica (SMX 5 : TMP 1)",
     "primary_chapter_id": "CH-57",
-    "source_pages": "Referencia cruzada Cap. 36 (p. 1332); monografía pendiente en CH-57",
-    "monograph_status": "stub_from_cross_reference",
+    "source_pages": "pp. 2127-2129, 2131-2134, 2139-2140",
+    "monograph_status": "validated_monograph",
     "guardia_priority": "critical",
     "guardia_clinical_indications": [
-      "Pendiente de extracción en CH-57"
+      "Infecciones de vías urinarias (evitar uso empírico si resistencia local de E. coli >20% o uso reciente)",
+      "Prostatitis bacteriana aguda o crónica",
+      "Exacerbaciones agudas leves de bronquitis crónica, otitis media aguda pediátrica y sinusitis maxilar aguda por H. influenzae/S. pneumoniae sensibles",
+      "Neumonía por Pneumocystis jirovecii (tratamiento y profilaxis en VIH/inmunodeprimidos)",
+      "Nocardia sp., Stenotrophomonas maltophilia, shigelosis confirmada, Cyclospora, Isospora y profilaxis/alternativa en Toxoplasma gondii",
+      "Coadyuvante tras incisión y drenaje de abscesos cutáneos complicados por MRSA extrahospitalario"
     ],
-    "mechanism_of_action": "Pendiente de extracción completa en CH-57 (referenciada en Cap. 36).",
-    "pk_oral_bioavailability": null,
-    "pk_half_life": null,
-    "pk_protein_binding": null,
-    "metabolism_pathway": "Pendiente de extracción en CH-57",
-    "elimination_route": "Pendiente de extracción en CH-57",
-    "guardia_adult_dosing": null,
-    "renal_adjustment_summary": "Pendiente de extracción en CH-57",
-    "hepatic_adjustment_summary": "Pendiente de extracción en CH-57",
-    "pregnancy_lactation_summary": "Pendiente de extracción en CH-57",
+    "mechanism_of_action": "Bloqueo secuencial de la síntesis bacteriana de tetrahidrofolato: sulfametoxazol inhibe la dihidropteroato sintasa (PABA) y trimetoprim inhibe selectivamente la DHFR bacteriana (~100 000× sobre la enzima humana) logrando actividad bactericida sinérgica en proporción sérica 20:1 (pp. 2128, 2131).",
+    "pk_oral_bioavailability": "Buena absorción oral (Tmax TMP ~2 h, SMX ~4 h). 800/160 mg VO c/12 h genera Cpmax ~40/2 mcg/mL (similar a 800/160 mg IV en 1 h: 46/3.4 mcg/mL). Buena penetración a LCR, esputo, bilis y secreciones prostáticas.",
+    "pk_half_life": "TMP ~11 h; SMX ~10 h",
+    "pk_protein_binding": "TMP ~40% unido a proteínas en presencia de SMX; SMX ~65%.",
+    "metabolism_pathway": "Acetilación hepática N4 de SMX y metabolismo parcial de TMP; TMP se concentra en tejidos (Vd ~9× SMX).",
+    "elimination_route": "Excreción renal (~60% TMP y 25-50% SMX en 24 h; ~65% de la sulfonamida excretada sin conjugar).",
+    "guardia_adult_dosing": "ITU no complicada: 160 mg TMP / 800 mg SMX VO c/12 h por 3 días; ITU complicada/pielonefritis: 160/800 mg c/12 h por 10-14 días (o 800 mg SMX / 160 mg TMP IV en 1 h); Pneumocystis jirovecii: 15-20 mg/kg/día TMP + 75-100 mg/kg/día SMX en 3-4 dosis (máx. típico TMP 20 mg/kg/día) (pp. 2132-2133, 2139).",
+    "renal_adjustment_summary": "Excreción urinaria reducida en uremia; riesgo de daño renal permanente por cristaluria de SMX si deshidratación (alentar ingesta líquida). Dosis altas de TMP inhiben secreción tubular de creatinina (aumentan Cr sérica sin bajar FG) e inducen hiperpotasemia (pp. 2132-2133).",
+    "hepatic_adjustment_summary": "Se ha descrito ictericia leve y transitoria con rasgos de hepatitis colestásica alérgica; posible necrosis hepática rara (<0.1%) de clase sulfonamida (pp. 2131, 2133).",
+    "pregnancy_lactation_summary": "No administrar cerca del término del embarazo (cruce placentario y desplazamiento de bilirrubina fetal/kernícterus neonatal); se secreta en leche materna y debe evitarse en neonatos y prematuros (pp. 2129, 2131).",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), p. 1332 (cruce hacia CH-57).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2127-2129, 2131-2134, 2139-2140.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-DABIGATRAN",
@@ -2628,6 +2702,39 @@
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979 (cruce hacia CH-63).",
     "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "DRG-DELAFLOXACINA",
+    "inn_es": "Delafloxacina",
+    "inn_en": "Delafloxacin",
+    "dcb_pt": "Delafloxacino",
+    "synonyms": [
+      "Delafloxacina",
+      "Delafloxacino",
+      "Delafloxacin"
+    ],
+    "family_id": "FAM-FLUOROQUINOLONAS",
+    "category": "Fluoroquinolona antiestafilocócica de amplio espectro (IV/VO)",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "pp. 2135-2137",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Infecciones agudas de la piel y tejidos blandos (incluidas por S. aureus y pie diabético); actividad in vitro contra Pseudomonas y estreptococos"
+    ],
+    "mechanism_of_action": "Fluoroquinolona recientemente aprobada con potencia antiestafilocócica superior (CIM >=6× menor frente a la mayoría de S. aureus que levofloxacina) y actividad frente a gramnegativos similar a levofloxacina; fracasó como dosis única en gonorrea (pp. 2135-2137).",
+    "pk_oral_bioavailability": "Disponible para administración intravenosa y oral.",
+    "pk_half_life": "No especificado en Cap. 57.",
+    "pk_protein_binding": "No especificado en Cap. 57.",
+    "metabolism_pathway": "Metabolismo no renal parcial.",
+    "elimination_route": "Eliminación mixta renal y no renal (p. 2136).",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "Valorar ajuste según función renal por componente de eliminación renal (pp. 2135-2136).",
+    "hepatic_adjustment_summary": "Posee vía de eliminación no renal además de renal (p. 2136).",
+    "pregnancy_lactation_summary": "Aplican las advertencias de clase fluoroquinolona en embarazo, lactancia, pediatría, tendinopatía y neuropatía (pp. 2135, 2138).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2135-2137.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-DESIRUDINA",
@@ -2956,6 +3063,38 @@
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1583.",
     "validation_status": "validated"
+  },
+  {
+    "id": "DRG-DOXICICLINA",
+    "inn_es": "Doxiciclina",
+    "inn_en": "Doxycycline",
+    "dcb_pt": "Doxiciclina",
+    "synonyms": [
+      "Doxiciclina",
+      "Doxycycline"
+    ],
+    "family_id": null,
+    "category": "Antibacteriano tetraciclina (inhibidor de síntesis proteica)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "Referencia cruzada Cap. 57 (pp. 2133, 2137); monografía pendiente en CH-60",
+    "monograph_status": "stub_from_cross_reference",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Pendiente de extracción en CH-60"
+    ],
+    "mechanism_of_action": "Pendiente de extracción completa en CH-60 (referencia cruzada desde Cap. 57).",
+    "pk_oral_bioavailability": null,
+    "pk_half_life": null,
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Pendiente de extracción en CH-60",
+    "elimination_route": "Pendiente de extracción en CH-60",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "Pendiente de extracción en CH-60",
+    "hepatic_adjustment_summary": "Pendiente de extracción en CH-60",
+    "pregnancy_lactation_summary": "Pendiente de extracción en CH-60",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2133, 2137 (cruce hacia CH-60).",
+    "validation_status": "cross_ref_stub"
   },
   {
     "id": "DRG-DRONEDARONA",
@@ -3956,6 +4095,39 @@
     "validation_status": "cross_ref_stub"
   },
   {
+    "id": "DRG-GATIFLOXACINA",
+    "inn_es": "Gatifloxacina",
+    "inn_en": "Gatifloxacin",
+    "dcb_pt": "Gatifloxacino",
+    "synonyms": [
+      "Gatifloxacina",
+      "Gatifloxacino",
+      "Gatifloxacin"
+    ],
+    "family_id": "FAM-FLUOROQUINOLONAS",
+    "category": "Fluoroquinolona retirada de uso sistémico (uso oftálmico vigente)",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "pp. 2134, 2136, 2138",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Preparación oftálmica autorizada para el tratamiento de la conjuntivitis bacteriana (uso sistémico retirado en EE.UU. por disglucemia)"
+    ],
+    "mechanism_of_action": "Fluoroquinolona inhibidora de DNA girasa/topoisomerasa IV con espectro similar a moxifloxacina frente a grampositivos pero menor frente a Pseudomonas y B. fragilis (p. 2136).",
+    "pk_oral_bioavailability": "Alta biodisponibilidad sistémica (uso sistémico retirado; solo preparación oftálmica disponible en EE.UU.).",
+    "pk_half_life": "No especificado en Cap. 57.",
+    "pk_protein_binding": "No especificado en Cap. 57.",
+    "metabolism_pathway": "No especificado en Cap. 57.",
+    "elimination_route": "Eliminación renal elevada.",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "Eliminación renal elevada (uso sistémico retirado).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 57.",
+    "pregnancy_lactation_summary": "Uso sistémico RETIRADO en EE.UU. por riesgo de hipoglucemia e hiperglucemia grave, especialmente en adultos de edad avanzada (pp. 2134, 2136, 2138).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2134, 2136, 2138.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-GEMFIBROZILO",
     "inn_es": "Gemfibrozilo",
     "inn_en": "Gemfibrozil",
@@ -3987,6 +4159,39 @@
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2978-2979 (cruce hacia CH-37).",
     "validation_status": "cross_ref_stub"
+  },
+  {
+    "id": "DRG-GEMIFLOXACINA",
+    "inn_es": "Gemifloxacina",
+    "inn_en": "Gemifloxacin",
+    "dcb_pt": "Gemifloxacino",
+    "synonyms": [
+      "Gemifloxacina",
+      "Gemifloxacino",
+      "Gemifloxacin"
+    ],
+    "family_id": "FAM-FLUOROQUINOLONAS",
+    "category": "Fluoroquinolona respiratoria",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "pp. 2135-2138",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Neumonía adquirida en la comunidad y patógenos respiratorios (alta actividad frente a estreptococos, S. pneumoniae, H. influenzae y atípicos)"
+    ],
+    "mechanism_of_action": "Fluoroquinolona bactericida inhibidora de DNA girasa y topoisomerasa IV con potencia elevada contra grampositivos similar a moxifloxacina, deficiente contra Pseudomonas y menor contra B. fragilis (pp. 2135-2136).",
+    "pk_oral_bioavailability": "Biodisponibilidad elevada (p. 2136).",
+    "pk_half_life": "No especificado en Cap. 57.",
+    "pk_protein_binding": "No especificado en Cap. 57.",
+    "metabolism_pathway": "No especificado en Cap. 57.",
+    "elimination_route": "Eliminación renal elevada.",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "Requiere ajuste en insuficiencia renal por eliminación renal elevada (pp. 2135-2136).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 57.",
+    "pregnancy_lactation_summary": "Evitar en embarazo/lactancia/pediatría salvo falta de alternativas; menor riesgo de prolongación del QT que moxifloxacina (p. 2138).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2135-2138.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-GENTAMICINA",
@@ -4624,6 +4829,43 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-LEVOFLOXACINA",
+    "inn_es": "Levofloxacina",
+    "inn_en": "Levofloxacin",
+    "dcb_pt": "Levofloxacino",
+    "synonyms": [
+      "Levofloxacina",
+      "Levofloxacino",
+      "Levofloxacin"
+    ],
+    "family_id": "FAM-FLUOROQUINOLONAS",
+    "category": "Fluoroquinolona respiratoria y sistémica (isómero S)",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "pp. 2134-2138, 2140",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Neumonía adquirida en la comunidad (excelente actividad frente a S. pneumoniae, H. influenzae y atípicos como Legionella/Chlamydia)",
+      "Infecciones de vías urinarias complicadas/pielonefritis y prostatitis",
+      "Infecciones por P. aeruginosa (exacerbaciones en fibrosis quística y neumonía intrahospitalaria combinada con β-lactámico)",
+      "Infecciones intraabdominales (combinada con metronidazol) e infecciones de piel/tejidos blandos (pie diabético)",
+      "Alternativa 7 días en Chlamydia trachomatis, profilaxis de carbunco, tularemia, peste y tuberculosis multidrogorresistente (Cap. 65)"
+    ],
+    "mechanism_of_action": "Isómero S (levógiro) de ofloxacina; inhibidor bactericida de DNA girasa y topoisomerasa IV con actividad antiestreptocócica notablemente superior a ciprofloxacina conservando cobertura antipseudomónica (pp. 2135-2136, 2140).",
+    "pk_oral_bioavailability": "Biodisponibilidad excelente: las dosis oral e intravenosa son idénticas (p. 2136); distribución hística y pulmonar amplia.",
+    "pk_half_life": "Permite administración 1 vez/día (t1/2 numérica no detallada en Cap. 57).",
+    "pk_protein_binding": "No especificado en Cap. 57.",
+    "metabolism_pathway": "Metabolismo mínimo.",
+    "elimination_route": "Eliminación renal predominante (pp. 2135, 2140).",
+    "guardia_adult_dosing": "250 a 750 mg VO o IV una vez al día (dosis IV = VO) (p. 2136).",
+    "renal_adjustment_summary": "Requiere ajuste de dosis en insuficiencia renal por eliminación renal predominante (pp. 2135, 2140).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático específico detallado en Cap. 57.",
+    "pregnancy_lactation_summary": "Evitar en embarazo y niños salvo ausencia de alternativas; pasa a leche humana; raro riesgo de disglucemia y riesgo bajo-moderado de QT (menor que moxifloxacina) (pp. 2135, 2138, 2140).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2134-2138, 2140.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-LISINOPRIL",
     "inn_es": "Lisinopril",
     "inn_en": "Lisinopril",
@@ -5060,31 +5302,33 @@
     "dcb_pt": "Metronidazol",
     "synonyms": [
       "Metronidazol",
-      "Metronidazole",
-      "Metronidazol"
+      "Metronidazole"
     ],
-    "family_id": null,
-    "category": "Nitroimidazol / Inhibidor CYP2C9",
+    "family_id": "FAM-NITROIMIDAZOLES",
+    "category": "Nitroimidazol bactericida contra bacterias anaerobias",
     "primary_chapter_id": "CH-57",
-    "source_pages": "Referencia cruzada Cap. 36 (p. 1332); monografía pendiente en CH-57",
-    "monograph_status": "stub_from_cross_reference",
+    "source_pages": "pp. 2138-2141",
+    "monograph_status": "validated_monograph",
     "guardia_priority": "critical",
     "guardia_clinical_indications": [
-      "Pendiente de extracción en CH-57"
+      "Cobertura empírica contra anaerobios (Bacteroides fragilis, Clostridium, Fusobacterium, Peptococcus, Peptostreptococcus) en infecciones intraabdominales, de piel y tejidos blandos",
+      "Infección fulminante por Clostridioides (Clostridium) difficile (metronidazol IV combinado con vancomicina oral; para no grave se prefieren vancomicina o fidaxomicina)",
+      "Vaginosis bacteriana (monoterapia) y profilaxis en cirugía colorrectal",
+      "Erradicación de Helicobacter pylori en combinación con otros antibióticos e inhibidor de bomba de protones (Cap. 53)"
     ],
-    "mechanism_of_action": "Pendiente de extracción completa en CH-57 (referenciada en Cap. 36).",
-    "pk_oral_bioavailability": null,
-    "pk_half_life": null,
-    "pk_protein_binding": null,
-    "metabolism_pathway": "Pendiente de extracción en CH-57",
-    "elimination_route": "Pendiente de extracción en CH-57",
-    "guardia_adult_dosing": null,
-    "renal_adjustment_summary": "Pendiente de extracción en CH-57",
-    "hepatic_adjustment_summary": "Pendiente de extracción en CH-57",
-    "pregnancy_lactation_summary": "Pendiente de extracción en CH-57",
+    "mechanism_of_action": "Profármaco cuyo grupo nitro es reducido en anaerobios/microaerófilos generando especies reactivas que dañan el DNA e inhiben su replicación; resistencia por genes nim (nitroimidazol reductasa) en Bacteroides. Descripción profunda de PK, RAM y usos antiparasitarios en Cap. 67 (pp. 2138-2140).",
+    "pk_oral_bioavailability": "Excelente absorción oral; amplia distribución hística incluido el SNC (p. 2140).",
+    "pk_half_life": "Reservado para Cap. 67 (p. 2138).",
+    "pk_protein_binding": "Reservado para Cap. 67 (p. 2138).",
+    "metabolism_pathway": "Eliminación hepática e inhibidor de enzimas CYP (p. 2140).",
+    "elimination_route": "Eliminación predominantemente hepática (p. 2140).",
+    "guardia_adult_dosing": "Infecciones bacterianas anaerobias: 250 a 500 mg dos o tres veces al día (c/8-12 h) por vía oral o intravenosa (p. 2139).",
+    "renal_adjustment_summary": "Eliminación principalmente hepática (Cap. 67 para ajuste renal específico, pp. 2138, 2140).",
+    "hepatic_adjustment_summary": "Eliminación hepática e inhibidor de CYP450: ajustar/vigilar en hepatopatía y ante sustratos como warfarina (p. 2140).",
+    "pregnancy_lactation_summary": "Uso tópico, oral e IV disponible; neuropatía periférica con uso prolongado; detalle gestacional/PK completo en Cap. 67 (pp. 2138-2141).",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), p. 1332 (cruce hacia CH-57).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2138-2141.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-MIDAZOLAM",
@@ -5181,6 +5425,42 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1107, 1117.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-MOXIFLOXACINA",
+    "inn_es": "Moxifloxacina",
+    "inn_en": "Moxifloxacin",
+    "dcb_pt": "Moxifloxacino",
+    "synonyms": [
+      "Moxifloxacina",
+      "Moxifloxacino",
+      "Moxifloxacin"
+    ],
+    "family_id": "FAM-FLUOROQUINOLONAS",
+    "category": "Fluoroquinolona respiratoria y antianaeróbica (no urinaria)",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "pp. 2135-2138, 2140",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Neumonía adquirida en la comunidad (CIM 1-2 diluciones menor frente a S. pneumoniae que levofloxacina; cubre atípicos)",
+      "Infecciones intraabdominales (actividad útil contra anaerobios intestinales incluido Bacteroides fragilis)",
+      "Infecciones de piel y tejidos blandos (p. ej., pie diabético)",
+      "Regímenes combinados para tuberculosis multidrogorresistente y micobacterias atípicas (Cap. 65)"
+    ],
+    "mechanism_of_action": "Fluoroquinolona bactericida inhibidora de DNA girasa y topoisomerasa IV con potencia mejorada frente a grampositivos y anaerobios (B. fragilis), aunque con actividad mucho menor frente a P. aeruginosa que ciprofloxacina o levofloxacina (p. 2136).",
+    "pk_oral_bioavailability": "Buena absorción oral con dosis oral e intravenosa equivalentes (p. 2136).",
+    "pk_half_life": "~12 h (permite administración una vez al día)",
+    "pk_protein_binding": "No especificado en Cap. 57.",
+    "metabolism_pathway": "Sulfatación y glucuronidación en el hígado (p. 2136).",
+    "elimination_route": "Eliminación mixta no renal y renal (<25% excretada sin cambios por riñón; NO alcanza niveles urinarios altos: NO usar para ITU) (pp. 2135-2136, 2140).",
+    "guardia_adult_dosing": "400 mg VO o IV una vez al día (dosis IV = VO) (p. 2136).",
+    "renal_adjustment_summary": "CONTRAINDICADA/NO recomendada en ITU (<25% sin cambios en orina); es la excepción entre las quinolonas respecto al ajuste renal rutinario (pp. 2135-2136, 2140).",
+    "hepatic_adjustment_summary": "Metabolismo hepático por sulfatación y glucuronidación (p. 2136); usar con cautela clínica en hepatopatía avanzada.",
+    "pregnancy_lactation_summary": "Conlleva el MAYOR riesgo de prolongación de QT y taquicardia ventricular polimorfa entre las fluoroquinolonas de EE.UU. (pp. 2138, 2140); evitar en embarazo/lactancia/pediatría salvo falta de alternativas.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2135-2138, 2140.",
     "validation_status": "validated"
   },
   {
@@ -5414,6 +5694,75 @@
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 31, pp. PDF 1130, 1134, 1135 (evidencias: GG14-CH31-PDF1130-E082, GG14-CH31-PDF1134-E084, GG14-CH31-PDF1135-E083, GG14-CH31-PDF1135-E085) [Windows pilot: EXTRACTED_REVIEW_REQUIRED].",
     "validation_status": "extracted_pending_review"
+  },
+  {
+    "id": "DRG-NORFLOXACINA",
+    "inn_es": "Norfloxacina",
+    "inn_en": "Norfloxacin",
+    "dcb_pt": "Norfloxacina",
+    "synonyms": [
+      "Norfloxacina",
+      "Norfloxacin",
+      "Norfloxacino"
+    ],
+    "family_id": "FAM-FLUOROQUINOLONAS",
+    "category": "Fluoroquinolona urinaria y gastrointestinal",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "pp. 2134-2137, 2140",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Infecciones de vías urinarias y prostatitis por gramnegativos susceptibles",
+      "Diarrea del viajero e infecciones gastrointestinales (1 a 3 días; concentraciones efectivas solo en tubo digestivo y vía urinaria)"
+    ],
+    "mechanism_of_action": "4-quinolona fluorada bactericida inhibidora de DNA girasa y topoisomerasa IV bacterianas; actividad frente a gramnegativos ligeramente menos potente que ciprofloxacina pero con bajas concentraciones séricas sistémicas (pp. 2134-2135, 2140).",
+    "pk_oral_bioavailability": "Concentración sérica relativamente baja tras administración oral (útil solo en tracto urinario y GI; no disponible en EE.UU.).",
+    "pk_half_life": "3 a 5 h (sérica)",
+    "pk_protein_binding": "No especificado en Cap. 57.",
+    "metabolism_pathway": "Sometida a metabolismo hepático.",
+    "elimination_route": "~25% eliminado sin cambios en orina + metabolismo hepático.",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "Ajustar dosis en insuficiencia renal según regla general de quinolonas de excreción renal (p. 2135).",
+    "hepatic_adjustment_summary": "Tiene metabolismo hepático además de excreción renal (~25%); considerar ambas vías en disfunción combinada (p. 2135).",
+    "pregnancy_lactation_summary": "Suelen evitarse fluoroquinolonas en embarazo y niños salvo indicaciones contundentes; pasa a leche humana (pp. 2135, 2138, 2140).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2134-2137, 2140.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-OFLOXACINA",
+    "inn_es": "Ofloxacina",
+    "inn_en": "Ofloxacin",
+    "dcb_pt": "Ofloxacino",
+    "synonyms": [
+      "Ofloxacina",
+      "Ofloxacino",
+      "Ofloxacin"
+    ],
+    "family_id": "FAM-FLUOROQUINOLONAS",
+    "category": "Fluoroquinolona sistémica racémica (D/L)",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "pp. 2135-2137",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Infecciones de vías urinarias y prostatitis bacteriana",
+      "Alternativa de 7 días para uretritis/cervicitis por Chlamydia trachomatis",
+      "Fiebre entérica por Salmonella typhi, diarrea del viajero (1-3 días) y actividad frente a M. tuberculosis / M. fortuitum / M. kansasii"
+    ],
+    "mechanism_of_action": "4-quinolona fluorada bactericida inhibidora de DNA girasa y topoisomerasa IV con actividad ligeramente superior a ciprofloxacina frente a grampositivos; mezcla racémica cuyo isómero S activo es levofloxacina (pp. 2134-2136).",
+    "pk_oral_bioavailability": "Biodisponibilidad excelente: las dosis intravenosa y oral son equivalentes (p. 2136).",
+    "pk_half_life": "No especificada en Cap. 57 (requiere administración c/12 h).",
+    "pk_protein_binding": "No especificado en Cap. 57.",
+    "metabolism_pathway": "Metabolismo limitado (eliminación predominantemente renal como clase).",
+    "elimination_route": "Eliminación predominantemente renal (ajustar en insuficiencia renal, p. 2135).",
+    "guardia_adult_dosing": "200 a 400 mg/día VO o IV divididos cada 12 h (dosis IV = VO) (p. 2136; ciclo de 7 días en Chlamydia, p. 2137).",
+    "renal_adjustment_summary": "Requiere ajuste de dosis en insuficiencia renal (p. 2135).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático específico detallado en Cap. 57.",
+    "pregnancy_lactation_summary": "Evitar en embarazo y niños salvo falta de alternativas; detectada en leche humana; conlleva menor riesgo relativo de QT que moxifloxacina (pp. 2135, 2138, 2140).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2135-2137.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-OLMESARTAN",
@@ -6714,6 +7063,136 @@
     "validation_status": "cross_ref_stub"
   },
   {
+    "id": "DRG-SULFACETAMIDA",
+    "inn_es": "Sulfacetamida",
+    "inn_en": "Sulfacetamide",
+    "dcb_pt": "Sulfacetamida",
+    "synonyms": [
+      "Sulfacetamida",
+      "Sulfacetamide"
+    ],
+    "family_id": "FAM-SULFONAMIDAS",
+    "category": "Sulfonamida hidrosoluble para uso oftálmico tópico",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "p. 2130",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Infecciones oftálmicas por microorganismos susceptibles (solución de sal sódica al 30%, pH 7.4; detalle oftalmológico en Cap. 74)"
+    ],
+    "mechanism_of_action": "Derivado N1-acetilado de sulfanilamida con solubilidad en agua ~90 veces mayor que sulfadiazina, que inhibe competitivamente la dihidropteroato sintasa alcanzando altas concentraciones en tejidos y líquidos oculares sin irritar a pH 7.4 (p. 2130).",
+    "pk_oral_bioavailability": "Aplicación tópica oftálmica (alta penetración en líquidos y tejidos oculares; no detallada absorción sistémica en Cap. 57).",
+    "pk_half_life": "No especificado (uso tópico oftálmico; detalle en Cap. 74).",
+    "pk_protein_binding": "No especificado en uso tópico.",
+    "metabolism_pathway": "No aplicable en uso tópico oftálmico.",
+    "elimination_route": "No especificado en uso tópico oftálmico.",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "Sin ajuste renal descrito en uso tópico oftálmico.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático descrito en uso tópico oftálmico.",
+    "pregnancy_lactation_summary": "Reacciones de sensibilidad infrecuentes, pero contraindicada en pacientes con hipersensibilidad conocida a las sulfonamidas (p. 2130).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2130.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-SULFADIAZINA",
+    "inn_es": "Sulfadiazina",
+    "inn_en": "Sulfadiazine",
+    "dcb_pt": "Sulfadiazina",
+    "synonyms": [
+      "Sulfadiazina",
+      "Sulfadiazine"
+    ],
+    "family_id": "FAM-SULFONAMIDAS",
+    "category": "Sulfonamida sistémica con penetración en LCR",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "pp. 2128-2131, 2139",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Toxoplasmosis (tratamiento preferido en combinación con pirimetamina y ácido folínico, Cap. 67)",
+      "Alternativa en infecciones por Nocardia sp. (con imipenem, amikacina o linezolid si es grave)"
+    ],
+    "mechanism_of_action": "Inhibidor competitivo de la dihidropteroato sintasa bacteriana y de la síntesis de folato en Toxoplasma gondii y bacterias sensibles (pp. 2128, 2130, 2139).",
+    "pk_oral_bioavailability": "Absorción digestiva rápida VO (Tmax 3 a 6 h); alcanza concentraciones terapéuticas en LCR en 4 h tras 60 mg/kg VO.",
+    "pk_half_life": "10 h",
+    "pk_protein_binding": "~55% unido a proteínas plasmáticas.",
+    "metabolism_pathway": "Metabolismo hepático a forma N4-acetilada.",
+    "elimination_route": "Excreción renal fácil en forma libre y acetilada (15-40% acetilada); la alcalinización urinaria acelera su eliminación.",
+    "guardia_adult_dosing": "Toxoplasmosis: 1 a 1.5 g VO c/6 h (con pirimetamina 200 mg carga luego 50-75 mg/día + ácido folínico 10-25 mg/día) por >=6 semanas; Nocardia sp.: 6 a 8 g/día (p. 2130).",
+    "renal_adjustment_summary": "ALTO RIESGO DE CRISTALURIA (especialmente deshidratados/VIH): asegurar ingesta >=2 L/día, gasto urinario >=1 200 mL/día en adultos o bicarbonato sódico para alcalinizar la orina (pp. 2130-2131).",
+    "hepatic_adjustment_summary": "Metabolismo hepático (acetilación); vigilar hepatotoxicidad/necrosis hepática rara (<0.1% de clase) (pp. 2129, 2131).",
+    "pregnancy_lactation_summary": "Cruza placenta y pasa a leche materna; evitar cerca del término y en neonatos/prematuros por desplazamiento de bilirrubina/kernícterus (p. 2131).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2128-2131, 2139.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-SULFADOXINA",
+    "inn_es": "Sulfadoxina",
+    "inn_en": "Sulfadoxine",
+    "dcb_pt": "Sulfadoxina",
+    "synonyms": [
+      "Sulfadoxina",
+      "Sulfadoxine"
+    ],
+    "family_id": "FAM-SULFONAMIDAS",
+    "category": "Sulfonamida de acción ultraprolongada (combinada con pirimetamina)",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "pp. 2128, 2130, 2139",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Profilaxis y tratamiento del paludismo por Plasmodium falciparum resistente a mefloquina (en combinación fija con pirimetamina, Cap. 66)"
+    ],
+    "mechanism_of_action": "Sulfonamida de vida media muy larga que bloquea la dihidropteroato sintasa en sinergia secuencial con pirimetamina (inhibidor de DHFR); retirada de EE.UU. pero lista OMS esencial (pp. 2128, 2130, 2139).",
+    "pk_oral_bioavailability": "Administración oral en combinación fija (no comercializada actualmente en EE.UU.).",
+    "pk_half_life": "7 a 9 días (semivida plasmática muy prolongada)",
+    "pk_protein_binding": "Unión variable a albúmina plasmática (clase sulfonamida).",
+    "metabolism_pathway": "Acetilación hepática N4.",
+    "elimination_route": "Excreción renal lenta acorde con su semivida de 7-9 días.",
+    "guardia_adult_dosing": "Combinación fija OMS: 500 mg de sulfadoxina más 25 mg de pirimetamina VO (p. 2130).",
+    "renal_adjustment_summary": "Semivida dependiente de función renal; riesgo de cristaluria y toxicidad sostenida ante disfunción renal por t1/2 de 7-9 días (pp. 2129-2130).",
+    "hepatic_adjustment_summary": "Metabolismo hepático por acetilación; vigilar necrosis hepática rara de clase sulfonamida (p. 2131).",
+    "pregnancy_lactation_summary": "Riesgo de reacciones cutáneas graves/letales (Stevens-Johnson); evitar en embarazo cercano al término, lactancia y recién nacidos/prematuros por kernícterus (pp. 2130-2131).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2128, 2130, 2139.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-SULFAMETOXAZOL",
+    "inn_es": "Sulfametoxazol",
+    "inn_en": "Sulfamethoxazole",
+    "dcb_pt": "Sulfametoxazol",
+    "synonyms": [
+      "Sulfametoxazol",
+      "Sulfamethoxazole",
+      "SMX"
+    ],
+    "family_id": "FAM-SULFONAMIDAS",
+    "category": "Sulfonamida sistémica de absorción y excreción intermedias",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "pp. 2127-2129, 2131-2134",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "En EE.UU. se comercializa únicamente en combinación fija con trimetoprim (TMP-SMX); usos en monoterapia equivalentes a sulfisoxazol en ITU o infecciones sistémicas sensibles"
+    ],
+    "mechanism_of_action": "Inhibidor competitivo de la dihidropteroato sintasa bacteriana (bloqueo de síntesis de folato); cinética pareada con trimetoprim para mantener proporción constante 20:1 (pp. 2128-2129, 2131).",
+    "pk_oral_bioavailability": "Absorción entérica más lenta que sulfisoxazol; Tmax oral ~4 h cuando se administra con TMP.",
+    "pk_half_life": "11 h (10 h junto con TMP)",
+    "pk_protein_binding": "~65% unido a proteínas plasmáticas.",
+    "metabolism_pathway": "Acetilación hepática N4 con alto porcentaje de metabolito acetilado relativamente insoluble.",
+    "elimination_route": "Excreción urinaria (más lenta que sulfisoxazol; riesgo de cristaluria).",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "Alta proporción de forma acetilada poco soluble en orina exige hidratación para prevenir cristaluria; excreción reducida en uremia (pp. 2129, 2132).",
+    "hepatic_adjustment_summary": "Acetilación hepática; riesgo de clase de necrosis hepática (<0.1%) o hepatitis colestásica alérgica (p. 2131).",
+    "pregnancy_lactation_summary": "Cruza placenta y se excreta en leche; evitar cerca del término del embarazo y en neonatos/prematuros por kernícterus (p. 2131).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2127-2129, 2131-2134.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-SULFASALAZINA",
     "inn_es": "Sulfasalazina",
     "inn_en": "Sulfasalazine",
@@ -6777,6 +7256,41 @@
     "pregnancy_lactation_summary": "Precaución extrema: hipotensión, vasoconstricción pulmonar catastrófica y edema pulmonar no cardiógeno; alto riesgo en alergia al pescado o exposición previa a insulina NPH.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1323, 1327.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-SULFISOXAZOL",
+    "inn_es": "Sulfisoxazol",
+    "inn_en": "Sulfisoxazole",
+    "dcb_pt": "Sulfisoxazol",
+    "synonyms": [
+      "Sulfisoxazol",
+      "Sulfisoxazole",
+      "Acetilo de sulfisoxazol"
+    ],
+    "family_id": "FAM-SULFONAMIDAS",
+    "category": "Sulfonamida sistémica de absorción y excreción rápidas",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "pp. 2129-2131",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Cistitis aguda en áreas con baja prevalencia de resistencia",
+      "Alternativa en infecciones por Nocardia sp. (con un segundo fármaco como imipenem, amikacina o linezolid si es grave)",
+      "Otitis media pediátrica (acetilo de sulfisoxazol combinado con etilsuccinato de eritromicina)"
+    ],
+    "mechanism_of_action": "Inhibidor competitivo de la dihidropteroato sintasa bacteriana que bloquea la incorporación de PABA en el ácido dihidropteroico; alcanza concentraciones urinarias muy superiores a las plasmáticas donde puede actuar como bactericida (pp. 2128-2129).",
+    "pk_oral_bioavailability": "Absorción digestiva rápida; tras 2-4 g VO alcanza Cpmax de 110-250 mcg/mL en 2-4 h.",
+    "pk_half_life": "No especificada en Cap. 57 (excreción rápida: ~95% de dosis única en 24 h).",
+    "pk_protein_binding": "Alto porcentaje de unión a proteínas plasmáticas.",
+    "metabolism_pathway": "Acetilación hepática N4 (~30% en sangre y ~30% en orina).",
+    "elimination_route": "Excreción renal rápida (~95% de una dosis única eliminada en 24 h).",
+    "guardia_adult_dosing": "Cistitis: dosis inicial 2 a 4 g VO, seguida por 1 a 2 g VO cuatro veces al día durante 5 a 10 días; Nocardia sp.: 6 a 8 g/día (p. 2130).",
+    "renal_adjustment_summary": "La t1/2 depende de la función renal; en orina ácida las sulfonamidas pueden precipitar cristales (mantener hidratación adecuada) (pp. 2129, 2131).",
+    "hepatic_adjustment_summary": "Metabolismo hepático por N4-acetilación; vigilar signos de necrosis hepática idiosincrásica (<0.1% de clase) (pp. 2129, 2131).",
+    "pregnancy_lactation_summary": "Cruza la placenta y pasa a la leche materna; contraindicada cerca del término y en recién nacidos/prematuros por riesgo de kernícterus (pp. 2129, 2131).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2129-2131.",
     "validation_status": "validated"
   },
   {
@@ -7138,6 +7652,38 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-TINIDAZOL",
+    "inn_es": "Tinidazol",
+    "inn_en": "Tinidazole",
+    "dcb_pt": "Tinidazol",
+    "synonyms": [
+      "Tinidazol",
+      "Tinidazole"
+    ],
+    "family_id": "FAM-NITROIMIDAZOLES",
+    "category": "Nitroimidazol antibacteriano y antiprotozoario",
+    "primary_chapter_id": "CH-67",
+    "source_pages": "Referencia cruzada Cap. 57 (p. 2138 (Cap. 57 remite farmacocinética, efectos adversos y dosis de tinidazol al Cap. 67)); monografía pendiente en CH-67",
+    "monograph_status": "stub_from_cross_reference",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Pendiente de extracción en CH-67"
+    ],
+    "mechanism_of_action": "Pendiente de extracción completa en CH-67 (referencia cruzada desde Cap. 57).",
+    "pk_oral_bioavailability": null,
+    "pk_half_life": null,
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Pendiente de extracción en CH-67",
+    "elimination_route": "Pendiente de extracción en CH-67",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "Pendiente de extracción en CH-67",
+    "hepatic_adjustment_summary": "Pendiente de extracción en CH-67",
+    "pregnancy_lactation_summary": "Pendiente de extracción en CH-67",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2138 (Cap. 57 remite farmacocinética, efectos adversos y dosis de tinidazol al Cap. 67) (cruce hacia CH-67).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
     "id": "DRG-TINZAPARINA",
     "inn_es": "Tinzaparina",
     "inn_en": "Tinzaparin",
@@ -7334,6 +7880,40 @@
     "pregnancy_lactation_summary": "CONTRAINDICADO en embarazo.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1106-1107, 1117.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-TRIMETOPRIMA",
+    "inn_es": "Trimetoprima",
+    "inn_en": "Trimethoprim",
+    "dcb_pt": "Trimetoprima",
+    "synonyms": [
+      "Trimetoprima",
+      "Trimetoprim",
+      "Trimethoprim",
+      "TMP"
+    ],
+    "family_id": "FAM-SULFONAMIDAS",
+    "category": "Inhibidor selectivo de dihidrofolato reductasa microbiana",
+    "primary_chapter_id": "CH-57",
+    "source_pages": "pp. 2127-2128, 2131-2134, 2139",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Componente antifolato de TMP-SMX o preparación individual (en algunos países) frente a uropatógenos y prostatitis sensibles"
+    ],
+    "mechanism_of_action": "Inhibidor competitivo potente y selectivo (~100 000×) de la dihidrofolato reductasa (DHFR) bacteriana respecto a la enzima humana; bacteriostático en monoterapia y sinérgico con sulfonamidas (pp. 2128, 2131-2132).",
+    "pk_oral_bioavailability": "Absorción oral rápida (Tmax ~2 h, más veloz que SMX); entra con facilidad en LCR, esputo, bilis y secreciones prostáticas; Vd ~9× mayor que SMX.",
+    "pk_half_life": "11 h",
+    "pk_protein_binding": "~40% unido a proteínas plasmáticas en presencia de SMX.",
+    "metabolism_pathway": "Excreción parcial como metabolitos de TMP.",
+    "elimination_route": "Alrededor de 60% excretado por orina en 24 h.",
+    "guardia_adult_dosing": null,
+    "renal_adjustment_summary": "Excreción urinaria reducida en uremia; inhibe la secreción tubular de creatinina (elevación de creatinina sin caída de FG) y causa hiperpotasemia por similitud estructural con triamtereno (pp. 2132-2133).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático aislado detallado en Cap. 57.",
+    "pregnancy_lactation_summary": "Antagonista de folato; valorar déficit de folato y supresión medular dependiente de dosis en pacientes con reserva medular limitada (pp. 2131, 2140).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), pp. 2127-2128, 2131-2134, 2139.",
     "validation_status": "validated"
   },
   {
