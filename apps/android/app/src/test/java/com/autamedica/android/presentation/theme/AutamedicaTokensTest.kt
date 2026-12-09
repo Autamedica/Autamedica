@@ -49,6 +49,10 @@ class AutamedicaTokensTest {
 
     @Test
     fun `all semantic foreground and interactive pairs satisfy WCAG 2_1 AA contrast`() {
+        // Sanity check WCAG 2.1 luminance formula bounds (0.2126 + 0.7152 + 0.0722 == 1.0)
+        assertThat(relativeLuminance(Color.White)).isWithin(1e-6).of(1.0)
+        assertThat(relativeLuminance(Color.Black)).isWithin(1e-6).of(0.0)
+
         // Primary electric cyan CTA: >= 4.5:1 text contrast and >= 3.0:1 boundary contrast on white
         assertThat(contrastRatio(AutamedicaTokens.Colors.OnBrandCyan, AutamedicaTokens.Colors.BrandCyan))
             .isAtLeast(4.5)
@@ -207,7 +211,7 @@ class AutamedicaTokensTest {
         }
         return 0.2126 * linearize(color.red) +
             0.7152 * linearize(color.green) +
-            0.722 * linearize(color.blue)
+            0.0722 * linearize(color.blue)
     }
 
     private fun contrastRatio(foreground: Color, background: Color): Double {
