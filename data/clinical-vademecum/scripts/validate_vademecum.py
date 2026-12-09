@@ -82,6 +82,18 @@ VALID_CROSS_RX = {
 }
 VALID_PRESENTATION_COUNTRIES = {"AR", "BR"}
 VALID_PRICE_CURRENCIES = {"ARS", "BRL"}
+VALID_FAQ_QUESTION_KEYS = {
+    "alcohol",
+    "food",
+    "missed_dose",
+    "pregnancy_lactation",
+    "driving",
+    "sun",
+    "crush_split",
+    "warning_signs",
+}
+VALID_FAQ_TIERS = {"avoid", "caution", "safe", "seek_care_urgent", "no_data"}
+VALID_FAQ_SOURCES = {"Goodman 14e", "FDA label", "DailyMed", "ANVISA bula", "ANMAT prospecto"}
 
 FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-AHORRADORES-POTASIO": "cardiovascular",
@@ -266,6 +278,22 @@ def compute_content_hash(payload: dict) -> str:
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()[:16]
 
 
+def compute_patient_faq_hash(faq: dict) -> str:
+    """Compute a deterministic content hash for a patient FAQ row."""
+    return compute_content_hash({
+        "drug_id": faq["drug_id"],
+        "question_key": faq["question_key"],
+        "question_es": faq["question_es"],
+        "question_pt": faq["question_pt"],
+        "answer_es": faq.get("answer_es"),
+        "answer_pt": faq.get("answer_pt"),
+        "action_tier": faq["action_tier"],
+        "source": faq.get("source"),
+        "source_ref": faq.get("source_ref"),
+        "val": faq["validation_status"],
+    })
+
+
 def sql_pub_guard(tbl: str) -> str:
     return (
         f"publication_status = CASE "
@@ -327,6 +355,53 @@ def _check_pub_status(row: dict, label: str, errors: list[str]) -> None:
         )
 
 
+def _validate_patient_faq(faq_rows: list[dict], ingredient_ids: set[str], errors: list[str]) -> None:
+    """Validate schema, bilingual coverage, tier values, and source attribution on FAQ rows."""
+    _ = check_unique_ids(faq_rows, "patient_faq", errors)
+    seen_pairs: set[tuple[str, str]] = set()
+    for faq in faq_rows:
+        fid = faq.get("id", "?")
+        drug_id = faq.get("drug_id")
+        qkey = faq.get("question_key")
+        tier = faq.get("action_tier")
+        src = faq.get("source")
+        src_ref = faq.get("source_ref")
+        ans_es = faq.get("answer_es")
+        ans_pt = faq.get("answer_pt")
+
+        if drug_id not in ingredient_ids:
+            errors.append(f"[patient_faq:{fid}] Invalid drug_id {drug_id}")
+        if qkey not in VALID_FAQ_QUESTION_KEYS:
+            errors.append(f"[patient_faq:{fid}] Invalid question_key {qkey}")
+        if tier not in VALID_FAQ_TIERS:
+            errors.append(f"[patient_faq:{fid}] Invalid action_tier {tier}")
+        if faq.get("validation_status") not in VALID_VALIDATION_STATUS_NO_STUB:
+            errors.append(f"[patient_faq:{fid}] Invalid validation_status {faq.get('validation_status')}")
+        if faq.get("publication_status") != "pending_clinical_approval":
+            errors.append(f"[patient_faq:{fid}] Seed publication_status must be pending_clinical_approval")
+
+        for req in ("question_es", "question_pt"):
+            if not str(faq.get(req, "")).strip():
+                errors.append(f"[patient_faq:{fid}] Empty required field {req}")
+
+        pair = (str(drug_id), str(qkey))
+        if pair in seen_pairs:
+            errors.append(f"[patient_faq:{fid}] Duplicate FAQ pair {pair}")
+        seen_pairs.add(pair)
+
+        if src is not None and src not in VALID_FAQ_SOURCES:
+            errors.append(f"[patient_faq:{fid}] Invalid source {src}")
+
+        if tier == "no_data":
+            if ans_es is not None or ans_pt is not None:
+                errors.append(f"[patient_faq:{fid}] no_data FAQ row must keep answer_es and answer_pt NULL")
+        elif tier in VALID_FAQ_TIERS:
+            if not str(ans_es or "").strip() or not str(ans_pt or "").strip():
+                errors.append(f"[patient_faq:{fid}] Non-empty answer_es and answer_pt required for tier {tier}")
+            if not str(src or "").strip() or not str(src_ref or "").strip():
+                errors.append(f"[patient_faq:{fid}] Non-empty source and source_ref required for tier {tier}")
+
+
 def validate_records(
     inventory: dict,
     families: list[dict],
@@ -336,6 +411,7 @@ def validate_records(
     adrs: list[dict],
     alternatives: list[dict],
     presentations: list[dict],
+    patient_faq: list[dict] | None = None,
 ) -> list[str]:
     errors: list[str] = []
     units = inventory.get("units", [])
@@ -582,6 +658,7 @@ def validate_records(
         for ean in pres.get("ean_codes") or []:
             if not re.fullmatch(r"\d{8,14}", str(ean)):
                 errors.append(f"[pres:{pid}] Invalid EAN code {ean}")
+    _validate_patient_faq(patient_faq or [], ingredient_ids, errors)
     return errors
 
 
@@ -662,6 +739,36 @@ def _make_baseline_fixture() -> dict:
             "bibliographic_ref": "GG14", "validation_status": "validated",
         }],
         "presentations": [],
+        "patient_faq": [
+            {
+                "id": "FAQ-DRG-TEST-A-alcohol",
+                "drug_id": "DRG-TEST-A",
+                "question_key": "alcohol",
+                "question_es": "¿Puedo tomar alcohol con este fármaco?",
+                "question_pt": "Posso tomar álcool com este medicamento?",
+                "answer_es": "Evitá el alcohol durante el tratamiento.",
+                "answer_pt": "Evite álcool durante o tratamento.",
+                "action_tier": "caution",
+                "source": "FDA label",
+                "source_ref": "FDA label: Test (setid 00000000-0000-0000-0000-000000000001)",
+                "validation_status": "extracted_pending_review",
+                "publication_status": "pending_clinical_approval",
+            },
+            {
+                "id": "FAQ-DRG-TEST-A-driving",
+                "drug_id": "DRG-TEST-A",
+                "question_key": "driving",
+                "question_es": "¿Puedo manejar u operar máquinas?",
+                "question_pt": "Posso dirigir ou operar máquinas?",
+                "answer_es": None,
+                "answer_pt": None,
+                "action_tier": "no_data",
+                "source": "FDA label",
+                "source_ref": "FDA label: Test (setid 00000000-0000-0000-0000-000000000001)",
+                "validation_status": "extracted_pending_review",
+                "publication_status": "pending_clinical_approval",
+            },
+        ],
     }
 
 
@@ -708,6 +815,15 @@ def run_negative_schema_tests() -> list[str]:
     _expect_rejected("bad_evidence_level", lambda x: x["ingredients"][0].__setitem__("evidence_level", "anecdotal"), "Invalid evidence_level anecdotal")
     _expect_rejected("approved_in_seed_ing", lambda x: x["ingredients"][0].__setitem__("publication_status", "approved_published"), "Seed publication_status must be 'pending_clinical_approval'")
     _expect_rejected("approved_in_seed_ctx", lambda x: x["context_rules"][0].__setitem__("publication_status", "approved_published"), "Seed publication_status must be 'pending_clinical_approval'")
+    _expect_rejected("faq_bad_tier", lambda x: x["patient_faq"][0].__setitem__("action_tier", "maybe"), "Invalid action_tier maybe")
+    _expect_rejected("faq_bad_key", lambda x: x["patient_faq"][0].__setitem__("question_key", "coffee"), "Invalid question_key coffee")
+    _expect_rejected("faq_bad_drug", lambda x: x["patient_faq"][0].__setitem__("drug_id", "DRG-MISSING"), "Invalid drug_id DRG-MISSING")
+    _expect_rejected("faq_missing_source", lambda x: x["patient_faq"][0].__setitem__("source", None), "Non-empty source and source_ref required")
+    _expect_rejected("faq_missing_source_ref", lambda x: x["patient_faq"][0].__setitem__("source_ref", "  "), "Non-empty source and source_ref required")
+    _expect_rejected("faq_bad_source", lambda x: x["patient_faq"][0].__setitem__("source", "Wikipedia"), "Invalid source Wikipedia")
+    _expect_rejected("faq_missing_pt", lambda x: x["patient_faq"][0].__setitem__("answer_pt", None), "Non-empty answer_es and answer_pt required")
+    _expect_rejected("faq_no_data_non_null", lambda x: x["patient_faq"][1].__setitem__("answer_es", "algo"), "no_data FAQ row must keep answer_es and answer_pt NULL")
+    _expect_rejected("faq_approved_in_seed", lambda x: x["patient_faq"][0].__setitem__("publication_status", "approved_published"), "Seed publication_status must be pending_clinical_approval")
     return failures
 
 
@@ -728,10 +844,11 @@ def validate_and_export() -> int:
     adrs = load_json(TABLES_DIR / "adverse_reactions.json", [])
     alternatives = load_json(TABLES_DIR / "therapeutic_alternatives.json", [])
     presentations = load_json(TABLES_DIR / "presentations.json", [])
+    patient_faq = load_json(TABLES_DIR / "patient_faq.json", [])
 
     errors = validate_records(
         inventory, families, ingredients, interactions,
-        context_rules, adrs, alternatives, presentations,
+        context_rules, adrs, alternatives, presentations, patient_faq,
     )
 
     if errors:
@@ -780,6 +897,7 @@ def validate_and_export() -> int:
         "adverse_reactions_count": len(adrs),
         "therapeutic_alternatives_count": len(alternatives),
         "presentations_count": len(presentations),
+        "patient_faq_count": len(patient_faq),
     }
     inventory["validated_at"] = datetime.now(timezone.utc).isoformat()
     INVENTORY_JSON.write_text(json.dumps(inventory, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -794,7 +912,7 @@ def validate_and_export() -> int:
         f"- **Cobertura real por páginas:** `{cov['completed_pages']} / {cov['indexed_chapter_pages']}` págs (`{cov['page_coverage_pct']}%`)",
         f"- **Oleada 1 (Guardia Crítica):** `{cov['wave_1_completed']} / {cov['wave_1_total']}` capítulos",
         f"- **Principios activos:** `{cov['validated_monograph_drugs']}` completos + `{cov['extracted_pending_review_drugs']}` extraídos pendientes de revisión + `{cov['cross_ref_stub_drugs']}` stubs de referencia cruzada",
-        f"- **Registros clínicos activos:** `{cov['families_count']}` familias · `{cov['interactions_count']}` interacciones · `{cov['patient_context_rules_count']}` reglas de contexto paciente · `{cov['adverse_reactions_count']}` RAM · `{cov['therapeutic_alternatives_count']}` alternativas justificadas · `{cov['presentations_count']}` presentaciones comerciales",
+        f"- **Registros clínicos activos:** `{cov['families_count']}` familias · `{cov['interactions_count']}` interacciones · `{cov['patient_context_rules_count']}` reglas de contexto paciente · `{cov['adverse_reactions_count']}` RAM · `{cov['therapeutic_alternatives_count']}` alternativas justificadas · `{cov['presentations_count']}` presentaciones comerciales · `{cov['patient_faq_count']}` preguntas frecuentes paciente",
         "",
         "## Estado por Oleada y Capítulo",
         "",
@@ -1058,6 +1176,24 @@ def validate_and_export() -> int:
             f"{sql_pub_guard('vademecum_presentations')}, updated_at = now();"
         )
 
+    for faq in patient_faq:
+        faq_hash = compute_patient_faq_hash(faq)
+        sql_lines.append(
+            "INSERT INTO public.vademecum_patient_faq "
+            "(id, drug_id, question_key, question_es, question_pt, answer_es, answer_pt, "
+            "action_tier, source, source_ref, validation_status, publication_status, content_hash) VALUES ("
+            f"{sql_str(faq['id'])}, {sql_str(faq['drug_id'])}, {sql_str(faq['question_key'])}, "
+            f"{sql_str(faq['question_es'])}, {sql_str(faq['question_pt'])}, "
+            f"{sql_str(faq.get('answer_es'))}, {sql_str(faq.get('answer_pt'))}, "
+            f"{sql_str(faq['action_tier'])}, {sql_str(faq.get('source'))}, {sql_str(faq.get('source_ref'))}, "
+            f"{sql_str(faq['validation_status'])}, 'pending_clinical_approval', {sql_str(faq_hash)}) "
+            "ON CONFLICT (id) DO UPDATE SET drug_id = EXCLUDED.drug_id, question_key = EXCLUDED.question_key, "
+            "question_es = EXCLUDED.question_es, question_pt = EXCLUDED.question_pt, "
+            "answer_es = EXCLUDED.answer_es, answer_pt = EXCLUDED.answer_pt, "
+            "action_tier = EXCLUDED.action_tier, source = EXCLUDED.source, source_ref = EXCLUDED.source_ref, "
+            f"validation_status = EXCLUDED.validation_status, {sql_pub_guard('vademecum_patient_faq')}, updated_at = now();"
+        )
+
     sql_lines.extend(["", "COMMIT;", ""])
     SEED_SQL.write_text("\n".join(sql_lines), encoding="utf-8")
     print(
@@ -1066,7 +1202,7 @@ def validate_and_export() -> int:
         f"(+{cov['extracted_pending_review_drugs']} pending review, +{cov['cross_ref_stub_drugs']} stubs), "
         f"{cov['interactions_count']} interactions, {cov['patient_context_rules_count']} context rules, "
         f"{cov['adverse_reactions_count']} ADRs, {cov['therapeutic_alternatives_count']} alternatives, "
-        f"{cov['presentations_count']} presentations. "
+        f"{cov['presentations_count']} presentations, {cov['patient_faq_count']} patient FAQ rows. "
         "Seed exported with publication_status='pending_clinical_approval'."
     )
     return 0

@@ -526,8 +526,85 @@ BEGIN
   END IF;
 END $search_checks_post_ch57$;
 
+DO $faq_auth_leak$
+DECLARE
+  v_faq_leak int;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
+    true
+  );
+  SELECT count(*) INTO v_faq_leak FROM public.vademecum_patient_faq;
+  IF v_faq_leak <> 0 THEN
+    RAISE EXCEPTION 'FAIL: unapproved patient_faq rows leaked to non-admin authenticated caller: %', v_faq_leak;
+  END IF;
+END $faq_auth_leak$;
+
 RESET ROLE;
 
-SELECT 'PASS: vademecum seed counts (335 drugs, 0 stubs, 292 dosed / 39 NULL, 47 in_progress partial chapters), dosing_source (269 Goodman + 21 FDA + 4 DailyMed), BR presentations Batch 1 (171/45 pending), dosing & partial-chapter guards verified' AS result;
+-- 8. Verify patient FAQ seed invariants, privileges, and CHECK consistency guard.
+DO $patient_faq_checks$
+DECLARE
+  v_total int;
+  v_drugs int;
+  v_pending_rev int;
+  v_published int;
+  v_no_data int;
+  v_caution int;
+  v_urgent int;
+  v_avoid int;
+  v_safe int;
+  v_bad_no_data int;
+  v_bad_answered int;
+BEGIN
+  IF has_table_privilege('anon', 'public.vademecum_patient_faq', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.vademecum_patient_faq', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.vademecum_patient_faq', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.vademecum_patient_faq', 'DELETE')
+  THEN
+    RAISE EXCEPTION 'FAIL: unexpected write or anon privilege on public.vademecum_patient_faq';
+  END IF;
+
+  SELECT
+    count(*),
+    count(DISTINCT drug_id),
+    count(*) FILTER (WHERE validation_status = 'extracted_pending_review'),
+    count(*) FILTER (WHERE publication_status = 'approved_published'),
+    count(*) FILTER (WHERE action_tier = 'no_data'),
+    count(*) FILTER (WHERE action_tier = 'caution'),
+    count(*) FILTER (WHERE action_tier = 'seek_care_urgent'),
+    count(*) FILTER (WHERE action_tier = 'avoid'),
+    count(*) FILTER (WHERE action_tier = 'safe'),
+    count(*) FILTER (WHERE action_tier = 'no_data' AND (answer_es IS NOT NULL OR answer_pt IS NOT NULL)),
+    count(*) FILTER (
+      WHERE action_tier <> 'no_data'
+        AND (NULLIF(btrim(answer_es), '') IS NULL OR NULLIF(btrim(answer_pt), '') IS NULL OR NULLIF(btrim(source), '') IS NULL OR NULLIF(btrim(source_ref), '') IS NULL)
+    )
+  INTO v_total, v_drugs, v_pending_rev, v_published, v_no_data, v_caution, v_urgent, v_avoid, v_safe, v_bad_no_data, v_bad_answered
+  FROM public.vademecum_patient_faq;
+
+  IF v_total <> 80 OR v_drugs <> 10 OR v_pending_rev <> 80 OR v_published <> 0
+     OR v_no_data <> 38 OR v_caution <> 20 OR v_urgent <> 9 OR v_avoid <> 7 OR v_safe <> 6
+     OR v_bad_no_data <> 0 OR v_bad_answered <> 0
+  THEN
+    RAISE EXCEPTION 'FAIL: unexpected vademecum_patient_faq counts total=%, drugs=%, pending=%, pub=%, tiers=%/%/%/%/%, bad=%/%',
+      v_total, v_drugs, v_pending_rev, v_published, v_no_data, v_caution, v_urgent, v_avoid, v_safe, v_bad_no_data, v_bad_answered;
+  END IF;
+
+  BEGIN
+    INSERT INTO public.vademecum_patient_faq (
+      id, drug_id, question_key, question_es, question_pt, answer_es, answer_pt, action_tier, source, source_ref
+    ) VALUES (
+      'FAQ-TEST-INVALID', 'DRG-ENALAPRIL', 'alcohol', 'Q ES', 'Q PT', NULL, 'PT', 'caution', 'FDA label', 'setid test'
+    );
+    RAISE EXCEPTION 'FAIL: chk_vademecum_patient_faq_answer_consistency did not reject NULL answer on non-no_data row';
+  EXCEPTION
+    WHEN check_violation THEN
+      NULL;
+  END;
+END $patient_faq_checks$;
+
+SELECT 'PASS: vademecum seed counts (335 drugs, 0 stubs, 292 dosed / 39 NULL, 47 in_progress partial chapters), dosing_source (269 Goodman + 21 FDA + 4 DailyMed), BR presentations Batch 1 (171/45 pending), patient FAQ (80 rows / 10 drugs pending), dosing & partial-chapter guards verified' AS result;
 
 ROLLBACK;
