@@ -2034,6 +2034,953 @@
     "validation_status": "validated"
   },
   {
+    "id": "CTX-CH58-001",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2156-2157, 2172",
+    "source_section": "Penicilinas - Reacciones de hipersensibilidad",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-PENICILINAS",
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "penicillin_or_beta_lactam_allergy",
+    "condition_label_es": "Antecedente de alergia a penicilinas (reacción inmediata IgE / anafilaxia / SJS / angioedema)",
+    "threshold_spec": "Historia clínica de hipersensibilidad inmediata (anafilaxia 0.004-0.04%), angioedema, broncoespasmo o síndrome de Stevens-Johnson",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de anafilaxia fulminante potencialmente letal (0.001% mortalidad), angioedema grave o farmacodermia severa.",
+    "mechanism": "Sensibilización mediada por IgE contra determinante mayor (peniciloílo) y determinantes menores (pp. 2156-2157).",
+    "dose_adjustment_rule": "NO administrar penicilinas. En antecedente dudoso/no grave >90% tolera tras prueba cutánea (VPN >95%). Si indicación vital sin alternativa (sífilis en embarazo), desensibilización en UCI.",
+    "action_now": "Suspender o evitar todas las penicilinas; evaluar prueba cutánea o elegir alternativa sin reactividad cruzada (vancomicina/daptomicina en G+; aztreonam en G-; cefalosporinas evaluando cadenas laterales).",
+    "monitoring_required": "Vigilancia estrecha ante cualquier exposición previa o protocolo de desensibilización en UCI.",
+    "cross_reactivity_evidence": "Cap. 58 (pp. 2156-2157, 2163-2164): >90% de pacientes rotulados como alérgicos a penicilina no presentan reacción inmediata en prueba inmunitaria (VPN >95% con bencilpeniciloíl polilisina). Si reacción grave inmediata, CONTRAINDICAR penicilina; evaluar cadenas laterales para cefalosporinas.",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-VANCOMICINA",
+        "reason": "Alternativa sin reactividad cruzada para grampositivos graves/MRSA"
+      },
+      {
+        "drug_id": "DRG-AZTREONAM",
+        "reason": "Alternativa sin reactividad cruzada para gramnegativos aerobios"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "allergy_class",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "penicillin_allergy",
+      "beta_lactam_allergy"
+    ],
+    "match_allergy_classes": [
+      "penicillin",
+      "penicilina",
+      "amoxicillin",
+      "amoxicilina",
+      "ampicillin",
+      "ampicilina",
+      "beta_lactam",
+      "betalactamico"
+    ],
+    "cie10_codes": [
+      "Z88.0"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2156-2157, 2172.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-002",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2163-2164",
+    "source_section": "Cefalosporinas - Reacciones adversas",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CEFALOSPORINAS",
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "penicillin_allergy_cephalosporin_side_chain",
+    "condition_label_es": "Alergia a penicilina con indicación de cefalosporina (evaluación por cadenas laterales)",
+    "threshold_spec": "Antecedente de reacción grave e inmediata a penicilina (anafilaxia/angioedema) vs reacción leve o distante",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Posible reactividad alérgica cruzada si comparten cadenas laterales similares (no atribuible al anillo central β-lactámico).",
+    "mechanism": "Reactividad cruzada determinada en mayor medida por similitud estructural de las cadenas laterales R1/R2 entre penicilinas y cefalosporinas (Chaudhry et al., 2019, pp. 2163-2164).",
+    "dose_adjustment_rule": "Reacción leve/distante a penicilina: bajo riesgo. Antecedente de reacción grave inmediata: realizar prueba cutánea de penicilina antes o iniciar cefalosporina mediante protocolo con dosis de prueba.",
+    "action_now": "Verificar gravedad de alergia previa y similitud de cadenas laterales; no administrar cefalosporina directamente ante anafilaxia reciente a penicilina sin prueba cutánea o dosis de prueba.",
+    "monitoring_required": "Observación clínica tras dosis de prueba; disponibilidad de adrenalina.",
+    "cross_reactivity_evidence": "Cap. 58 (pp. 2163-2164): la reactividad cruzada depende de las cadenas laterales más que del anillo central β-lactámico (Chaudhry et al., 2019); reacción grave inmediata requiere prueba cutánea previa o protocolo con dosis de prueba.",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZTREONAM",
+        "reason": "Alternativa para gramnegativos (evitar solo ceftazidima/ceftolozano/cefiderocol)"
+      },
+      {
+        "drug_id": "DRG-VANCOMICINA",
+        "reason": "Alternativa para grampositivos si alergia grave inmediata"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "allergy_class",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "penicillin_allergy",
+      "beta_lactam_allergy"
+    ],
+    "match_allergy_classes": [
+      "penicillin",
+      "penicilina",
+      "cephalosporin",
+      "cefalosporina",
+      "beta_lactam",
+      "betalactamico"
+    ],
+    "cie10_codes": [
+      "Z88.0",
+      "Z88.1"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2163-2164.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-003",
+    "source_chapter_id": "CH-58",
+    "source_pages": "p. 2165",
+    "source_section": "Carbapenémicos - Reacciones adversas",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CARBAPENEMICOS",
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "beta_lactam_allergy_carbapenem_protocol",
+    "condition_label_es": "Alergia a penicilinas u otros β-lactámicos con indicación de carbapenémico",
+    "threshold_spec": "Antecedente de reacción grave e inmediata a otros β-lactámicos",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Baja tasa de reactividad cruzada en la mayoría de los pacientes; cautela solo ante reacciones inmediatas graves.",
+    "mechanism": "Estructura bicíclica diferenciada; la mayoría de alérgicos a otros β-lactámicos toleran carbapenémicos de forma segura (p. 2165).",
+    "dose_adjustment_rule": "Sin ajuste de dosis; si el antecedente fue una reacción grave inmediata, considerar exposición inicial bajo protocolo con dosis de prueba.",
+    "action_now": "Evaluar severidad de reacción previa; aplicar protocolo con dosis de prueba si hubo anafilaxia/reacción inmediata grave a β-lactámicos.",
+    "monitoring_required": "Monitorización durante administración inicial.",
+    "cross_reactivity_evidence": "Cap. 58 (p. 2165): la mayoría de las personas alérgicas a otros antibióticos β-lactámicos puede recibir carbapenémicos de forma segura; considerar dosis de prueba solo ante reacciones inmediatas graves.",
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "allergy_class",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "penicillin_allergy",
+      "beta_lactam_allergy"
+    ],
+    "match_allergy_classes": [
+      "penicillin",
+      "penicilina",
+      "beta_lactam",
+      "betalactamico",
+      "carbapenem"
+    ],
+    "cie10_codes": [
+      "Z88.0",
+      "Z88.1"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), p. 2165.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-004",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2167, 2175",
+    "source_section": "Monobactámicos - Aztreonam",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-AZTREONAM",
+    "family_id": null,
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "aztreonam_ceftazidime_side_chain_cross_reactivity",
+    "condition_label_es": "Alergia a ceftazidima, ceftolozano o cefiderocol (excepción de reactividad cruzada de aztreonam)",
+    "threshold_spec": "Alergia documentada a ceftazidima, ceftolozano o cefiderocol (cadenas laterales similares/idénticas)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo de reacción alérgica cruzada específica con ceftazidima, ceftolozano o cefiderocol, pese a su seguridad general en alergia a penicilinas.",
+    "mechanism": "Aztreonam comparte cadenas colaterales similares o idénticas con ceftazidima, ceftolozano y cefiderocol (pp. 2167, 2175).",
+    "dose_adjustment_rule": "Evitar aztreonam si el paciente presentó hipersensibilidad específica a ceftazidima, ceftolozano o cefiderocol; en alergia exclusiva a penicilinas es seguro.",
+    "action_now": "Verificar qué β-lactámico causó la alergia previa antes de indicar aztreonam.",
+    "monitoring_required": "Vigilancia en primera administración.",
+    "cross_reactivity_evidence": "Cap. 58 (pp. 2167, 2175): aztreonam carece de alergenia cruzada con otros β-lactámicos EXCEPTO ceftazidima, ceftolozano y cefiderocol por cadenas laterales similares o idénticas.",
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "allergy_class",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ceftazidime_allergy"
+    ],
+    "match_allergy_classes": [
+      "ceftazidime",
+      "ceftazidima",
+      "ceftolozane",
+      "ceftolozano",
+      "cefiderocol",
+      "aztreonam"
+    ],
+    "cie10_codes": [
+      "Z88.1"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2167, 2175.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-005",
+    "source_chapter_id": "CH-58",
+    "source_pages": "p. 2152",
+    "source_section": "Penicilina G - Sífilis en embarazo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PENICILINA-G",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "pregnancy_syphilis_allergy_desensitization",
+    "condition_label_es": "Embarazo con sífilis y alergia a penicilina",
+    "threshold_spec": "Embarazo confirmado con sífilis en paciente alérgica a penicilina",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "No existen alternativas terapéuticas comprobadas para prevenir sífilis congénita/materna en el embarazo; riesgo de anafilaxia si no se desensibiliza.",
+    "mechanism": "Único régimen con eficacia probada transplacentaria para sífilis gestacional es penicilina G (p. 2152).",
+    "dose_adjustment_rule": "Realizar desensibilización aguda controlada (en unidad de cuidados intensivos) y administrar penicilina G según estadio de sífilis.",
+    "action_now": "NO sustituir por otro antibiótico; derivar urgentemente para desensibilización aguda a penicilina.",
+    "monitoring_required": "Monitorización intensiva durante desensibilización y tratamiento posterior (incluyendo vigilancia de reacción de Jarisch-Herxheimer).",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy",
+      "syphilis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O98.1",
+      "A53"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), p. 2152.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-006",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2164, 2174",
+    "source_section": "Cefalosporinas - Reacciones adversas neonatales",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CEFTRIAXONA",
+    "family_id": null,
+    "context_domain": "age_pediatric",
+    "condition_key": "neonate_hyperbilirubinemia_kernicterus",
+    "condition_label_es": "Recién nacido (<28 días / neonato) o hiperbilirrubinemia neonatal",
+    "threshold_spec": "Edad <0.1 años (recién nacido) / hiperbilirrubinemia neonatal",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de ictericia grave y encefalopatía bilirrubínica neonatal (kernícterus).",
+    "mechanism": "Elevada afinidad de unión de ceftriaxona con albúmina sérica desplaza la bilirrubina de sus sitios de unión plasmática (pp. 2164, 2174).",
+    "dose_adjustment_rule": "CONTRAINDICADA en neonatos con riesgo de hiperbilirrubinemia: sustituir por CEFOTAXIMA.",
+    "action_now": "Suspender o evitar ceftriaxona en recién nacidos y cambiar a cefotaxima (pp. 2164, 2174).",
+    "monitoring_required": "Bilirrubina sérica y signos neurológicos neonatales si hubo exposición.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CEFOTAXIMA",
+        "reason": "Cefalosporina de 3ª generación preferida en recién nacidos sin desplazamiento significativo de bilirrubina (p. 2164)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": "<",
+    "rule_min_value": 0.1,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "neonate",
+      "hyperbilirubinemia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "P59",
+      "P57"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2164, 2174.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-007",
+    "source_chapter_id": "CH-58",
+    "source_pages": "p. 2150",
+    "source_section": "Penicilina G - Excreción en recién nacidos y prematuros",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PENICILINA-G",
+    "family_id": null,
+    "context_domain": "age_pediatric",
+    "condition_key": "neonates_penicillin_reduced_clearance",
+    "condition_label_es": "Recién nacidos (<1 mes) y lactantes prematuros — depuración renal reducida",
+    "threshold_spec": "Edad <1 semana (t1/2 ~3 h) y hasta 14 días de vida (t1/2 ~1.4 h vs 30 min adulto)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Persistencia sanguínea varias veces mayor que en niños mayores y adultos por inmadurez tubular renal.",
+    "mechanism": "Filtración glomerular y secreción tubular renal inmaduras en prematuros y neonatos (p. 2150).",
+    "dose_adjustment_rule": "Espaciar intervalos posológicos según edad posnatal (<1 semana vs ≥14 días) y peso neonatal.",
+    "action_now": "Ajustar intervalo de dosificación neonatal según edad posnatal y función renal.",
+    "monitoring_required": "Función renal, diuresis y signos neurológicos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": "<",
+    "rule_min_value": 0.1,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "neonate",
+      "premature"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "P07"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), p. 2150.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-008",
+    "source_chapter_id": "CH-58",
+    "source_pages": "p. 2167",
+    "source_section": "Monobactámicos - Aztreonam",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-AZTREONAM",
+    "family_id": null,
+    "context_domain": "age_pediatric",
+    "condition_key": "infant_young_child_hepatotoxicity",
+    "condition_label_es": "Lactantes y niños pequeños (<5 años): riesgo de hepatotoxicidad por aztreonam",
+    "threshold_spec": "Lactantes y niños pequeños (threshold_not_specified_in_source)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Posible hepatotoxicidad con elevación enzimática, observada sobre todo en lactantes y niños pequeños (p. 2167).",
+    "mechanism": "Toxicidad hepatocelular idiosincrásica/relacionada con edad pediátrica temprana descrita en Cap. 58.",
+    "dose_adjustment_rule": "Monitorizar transaminasas durante el tratamiento; suspender si hepatotoxicidad progresiva.",
+    "action_now": "Solicitar hepatograma basal y de control en lactantes/niños pequeños tratados con aztreonam.",
+    "monitoring_required": "AST, ALT y bilirrubina.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": "<",
+    "rule_min_value": 5.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "infant",
+      "pediatric"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K71"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), p. 2167.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-009",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2171, 2175",
+    "source_section": "Glucopéptidos - Telavancina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TELAVANCINA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "pregnancy_teratogenic_avoid",
+    "condition_label_es": "Embarazo (telavancina contraindicada por teratogenicidad)",
+    "threshold_spec": "Cualquier trimestre de embarazo confirmado o sospechado",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo teratogénico fetal demostrado en estudios con animales.",
+    "mechanism": "Efectos teratógenos observados en modelos animales (p. 2171).",
+    "dose_adjustment_rule": "CONTRAINDICADA / evitar en el embarazo; utilizar vancomicina o daptomicina según indicación.",
+    "action_now": "Suspender o no prescribir telavancina en gestantes; verificar prueba de embarazo antes de iniciar en edad fértil.",
+    "monitoring_required": "Prueba de embarazo previa en mujeres en edad fértil.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-VANCOMICINA",
+        "reason": "Glucopéptido de elección cuando se requiere cobertura anti-MRSA en embarazo"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O09",
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2171, 2175.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-010",
+    "source_chapter_id": "CH-58",
+    "source_pages": "p. 2171",
+    "source_section": "Lipopéptidos - Daptomicina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DAPTOMICINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "crcl_lt_30_extend_48h",
+    "condition_label_es": "Insuficiencia renal con CrCl <30 mL/min o hemodiálisis",
+    "threshold_spec": "Depuración de creatinina (CrCl) <30 mL/min -> administrar cada 48 h; en hemodiálisis dar al finalizar la diálisis",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación sistémica de daptomicina (~80% eliminación urinaria) con mayor riesgo de elevación de CK, miositis y rabdomiólisis.",
+    "mechanism": "Excreción urinaria predominante (~80%) prolonga la depuración cuando CrCl <30 mL/min (p. 2171).",
+    "dose_adjustment_rule": "Si CrCl <30 mL/min: administrar la dosis SOLO cada 48 h (en lugar de cada 24 h). En hemodiálisis: administrar inmediatamente al terminar la sesión.",
+    "action_now": "Extender el intervalo a cada 48 h si CrCl <30 mL/min y monitorizar CK estrechamente.",
+    "monitoring_required": "Creatinina/CrCl y CK sérica frecuente.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd",
+      "hemodialysis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.4",
+      "N18.5",
+      "Z99.2"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), p. 2171.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-011",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2169-2170, 2175",
+    "source_section": "Glucopéptidos - Vancomicina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-VANCOMICINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "renal_impairment_vanc_trough_auc",
+    "condition_label_es": "Insuficiencia renal o diálisis (acumulación y nefrotoxicidad/ototoxicidad de vancomicina)",
+    "threshold_spec": "Alteración renal / CrCl <60 mL/min; anúricos/diálisis no alto flujo: 1 g (15 mg/kg) cada 5-7 días",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación plasmática rápida con riesgo aumentado de nefrotoxicidad y ototoxicidad permanente (concentraciones >60-100 mcg/mL).",
+    "mechanism": "~90% de vancomicina se excreta por filtración glomerular; t1/2 normal ~6 h se prolonga severamente en disfunción renal (p. 2169).",
+    "dose_adjustment_rule": "Modificar dosis y guiar por AUC (400-600 mg*h/L en MRSA grave) o valle; en ausencia de función renal o diálisis de bajo flujo usar 1 g (15 mg/kg) c/5-7 días; en alto flujo dar mantenimiento post-diálisis.",
+    "action_now": "Ajustar pauta renal y solicitar monitorización terapéutica (AUC o valle pre-4ª dosis) + creatinina seriada.",
+    "monitoring_required": "Creatinina sérica diaria, AUC/valle de vancomicina y vigilancia auditiva.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DAPTOMICINA",
+        "reason": "Alternativa en bacteriemia/piel por MRSA si nefrotoxicidad (ajustando c/48 h si CrCl <30 mL/min; NO usar en neumonía)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 60.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd",
+      "hemodialysis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N17",
+      "N18"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2169-2170, 2175.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-012",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2150, 2154, 2156-2157",
+    "source_section": "Penicilinas - Excreción y neurotoxicidad",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-PENICILINAS",
+    "context_domain": "renal",
+    "condition_key": "renal_impairment_penicillin_cns_toxicity",
+    "condition_label_es": "Insuficiencia renal o uremia con penicilinas de eliminación renal (riesgo de convulsiones)",
+    "threshold_spec": "Disfunción renal / uremia (anuria prolonga t1/2 penicilina G de 30 min a ~10 h; excepción oxacilina/nafcilina/dicloxacilina)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación sistémica y en LCR (competencia de ácidos orgánicos urémicos por transporte activo en LCR) provocando disfunción del SNC, mioclonías y convulsiones.",
+    "mechanism": "90% secreción tubular renal y 10% filtración glomerular; los ácidos orgánicos en uremia compiten con la salida de penicilina desde LCR (pp. 2150, 2157).",
+    "dose_adjustment_rule": "Ajustar obligatoriamente dosis/intervalos de penicilina G, ampicilina, amoxicilina y piperacilina/tazobactam en insuficiencia renal (oxacilina, nafcilina y dicloxacilina NO requieren ajuste renal).",
+    "action_now": "Calcular CrCl y ajustar dosis de penicilinas de aclaramiento renal; en MSSA recordar que nafcilina/oxacilina/dicloxacilina no requieren ajuste renal.",
+    "monitoring_required": "Estado neurológico (signos de excitabilidad del SNC) y función renal.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-NAFCILINA",
+        "reason": "En MSSA, nafcilina tiene eliminación no renal sin ajuste por CrCl"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd",
+      "uremia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N17",
+      "N18"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2150, 2154, 2156-2157.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-013",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2163-2164, 2174",
+    "source_section": "Cefepima - Reacciones adversas y excreción renal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CEFEPIMA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "renal_impairment_cefepime_encephalopathy",
+    "condition_label_es": "Insuficiencia renal o lesión cerebral preexistente con cefepima (encefalopatía)",
+    "threshold_spec": "Disfunción renal / dosis altas / lesión cerebral previa (threshold_not_specified_in_source)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo grave de encefalopatía metabólica/neurotóxica y estado epiléptico no convulsivo.",
+    "mechanism": "Excreción exclusivamente renal de cefepima con penetración en LCR y antagonismo GABAérgico en concentraciones elevadas (pp. 2163-2164).",
+    "dose_adjustment_rule": "Ajustar obligatoriamente dosis según función renal y evitar dosis máximas innecesarias en pacientes con lesión cerebral previa.",
+    "action_now": "Ajustar dosis renal de cefepima; ante confusión, mioclonías o deterioro del sensorio sospechar encefalopatía por cefepima y suspender/solicitar EEG.",
+    "monitoring_required": "Creatinina/CrCl y estado de conciencia diario.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 60.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd",
+      "brain_injury"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N17",
+      "N18",
+      "G93.4"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2163-2164, 2174.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-014",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2161, 2163, 2173",
+    "source_section": "Cefalosporinas - Farmacocinética general",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CEFALOSPORINAS",
+    "context_domain": "renal",
+    "condition_key": "renal_impairment_cephalosporins_adjust",
+    "condition_label_es": "Insuficiencia renal con cefalosporinas (excepto ceftriaxona)",
+    "threshold_spec": "Disfunción renal (threshold_not_specified_in_source; excepción ceftriaxona ~50% biliar)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Reducción de aclaramiento renal con acumulación sistémica (especialmente cefepima, ceftazidima y cefazolina).",
+    "mechanism": "Excreción renal predominante (filtración glomerular y secreción tubular, excepto ceftriaxona con eliminación mixta renal y biliar, p. 2161).",
+    "dose_adjustment_rule": "Reducir dosis en insuficiencia renal en cefalosporinas renales; ceftriaxona conserva vía biliar compensatoria.",
+    "action_now": "Verificar ajuste renal específico para cada cefalosporina o valorar ceftriaxona si coincide con espectro indicado.",
+    "monitoring_required": "Creatinina sérica periódica.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CEFTRIAXONA",
+        "reason": "Eliminación mixta renal/no renal cuando el espectro es adecuado"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2161, 2163, 2173.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-015",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2169-2170, 2175",
+    "source_section": "Glucopéptidos - Telavancina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TELAVANCINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "renal_impairment_telavancin_adjust",
+    "condition_label_es": "Insuficiencia renal con telavancina (nefrotoxicidad superior a vancomicina)",
+    "threshold_spec": "Disfunción renal (70-80% eliminación renal; threshold_not_specified_in_source)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Mayor incidencia de nefrotoxicidad que con vancomicina y acumulación del fármaco.",
+    "mechanism": "70-80% eliminado por vía renal con toxicidad tubular renal directa (pp. 2169-2170).",
+    "dose_adjustment_rule": "Ajustar dosis en disfunción renal o preferir alternativas con menor nefrotoxicidad si CrCl está comprometida.",
+    "action_now": "Evaluar función renal antes y durante telavancina; considerar daptomicina o vancomicina monitorizada si empeora creatinina.",
+    "monitoring_required": "Creatinina sérica diaria.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N17",
+      "N18"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2169-2170, 2175.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-016",
+    "source_chapter_id": "CH-58",
+    "source_pages": "p. 2169",
+    "source_section": "Glucopéptidos - Dalbavancina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DALBAVANCINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "renal_impairment_dalbavancin_adjust",
+    "condition_label_es": "Disfunción renal con dalbavancina (semivida ~10 días)",
+    "threshold_spec": "Disfunción renal (33-50% eliminado sin cambios en orina; threshold_not_specified_in_source)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Prolongación adicional de una semivida terminal ya cercana a 10 días.",
+    "mechanism": "33-50% excreción urinaria inalterada (p. 2169).",
+    "dose_adjustment_rule": "Ajustar dosis en disfunción renal significativa (o considerar oritavancina en falla renal leve-moderada sin ajuste).",
+    "action_now": "Verificar función renal antes de administrar dosis única/semanal de dalbavancina.",
+    "monitoring_required": "Creatinina basal.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ORITAVANCINA",
+        "reason": "No requiere ajuste en disfunción renal leve a moderada (p. 2169)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), p. 2169.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-017",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2150, 2153, 2157",
+    "source_section": "Penicilinas - Nafcilina / Oxacilina / Penicilina G",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-NAFCILINA",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "hepatic_impairment_and_cholestatic_hepatitis",
+    "condition_label_es": "Hepatopatía o insuficiencia hepática + renal concomitante (nafcilina/oxacilina)",
+    "threshold_spec": "Insuficiencia hepática significativa o combinación con falla renal (threshold_not_specified_in_source)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Degradación hepática y eliminación biliar predominante de nafcilina; riesgo raro de hepatitis colestásica/farmacológica (más común con oxacilina y nafcilina).",
+    "mechanism": "Isoxazolil penicilinas sufren degradación hepática significativa y eliminación biliar (pp. 2153, 2157).",
+    "dose_adjustment_rule": "Vigilar función hepática y recuento leucocitario en tratamientos prolongados; en falla renal + hepática combinada ajustar intervalo.",
+    "action_now": "Solicitar hepatograma y hemograma periódicos (vigilar neutropenia si >21 días a dosis altas).",
+    "monitoring_required": "AST, ALT, bilirrubina y hemograma con neutrófilos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CEFAZOLINA",
+        "reason": "Alternativa anti-MSSA sin degradación hepática relevante"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K71",
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2150, 2153, 2157.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-018",
+    "source_chapter_id": "CH-58",
+    "source_pages": "p. 2150",
+    "source_section": "Penicilina G - Insuficiencia renal y hepática combinada",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PENICILINA-G",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "combined_renal_hepatic_prolonged_t12",
+    "condition_label_es": "Insuficiencia hepática concomitante con disfunción renal en tratamiento con penicilina G",
+    "threshold_spec": "Disfunción renal + insuficiencia hepática coexistentes (threshold_not_specified_in_source)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "La t1/2 ya prolongada por falla renal (~10 h en anuria) se alarga aún más al perderse la inactivación hepática compensatoria (7-10%/h).",
+    "mechanism": "En falla renal, 7-10%/h de penicilina G se desactiva en el hígado; si también hay hepatopatía falla la vía de escape (p. 2150).",
+    "dose_adjustment_rule": "Reducir dosis de forma estricta y espaciar intervalos para prevenir neurotoxicidad del SNC.",
+    "action_now": "Ajustar posología y vigilar neurotoxicidad (mioclonías, confusión, convulsiones).",
+    "monitoring_required": "Función renal, hepatograma y estado neurológico.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "ckd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "N18"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), p. 2150.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-019",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2165-2166, 2174",
+    "source_section": "Carbapenémicos - Convulsiones",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-IMIPENEM-CILASTATINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "seizure_history_or_cns_lesion_imipenem",
+    "condition_label_es": "Antecedente de convulsiones o lesión del SNC (riesgo convulsivo con imipenem)",
+    "threshold_spec": "Antecedente de epilepsia/convulsión, lesión del SNC o insuficiencia renal (incidencia hasta 1.5% con imipenem)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo elevado de crisis convulsivas (hasta 1.5% con imipenem, especialmente en dosis altas, lesión SNC o falla renal).",
+    "mechanism": "Antagonismo GABAérgico en SNC favorecido por dosis altas o acumulación renal (imipenem > meropenem, pp. 2165-2166, 2174).",
+    "dose_adjustment_rule": "Preferir MEROPENEM cuando se requiera carbapenémico en meningitis o antecedente convulsivo, o ajustar estrictamente dosis renal.",
+    "action_now": "Cambiar a meropenem si es apropiado o ajustar estrictamente imipenem por CrCl evitando dosis máximas.",
+    "monitoring_required": "Vigilancia neurológica y función renal.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MEROPENEM",
+        "reason": "Menor probabilidad de causar convulsiones que imipenem; carbapenémico preferido en meningitis (p. 2166)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "seizure_history",
+      "epilepsy",
+      "cns_lesion",
+      "meningitis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "G40",
+      "R56"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2165-2166, 2174.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-020",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2171, 2175",
+    "source_section": "Lipopéptidos - Daptomicina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DAPTOMICINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "pneumonia_surfactant_inactivation",
+    "condition_label_es": "Neumonía (daptomicina inefectiva por inactivación por surfactante pulmonar)",
+    "threshold_spec": "Infección pulmonar parenquimatosa / neumonía",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Fracaso terapéutico asegurado en neumonía porque daptomicina es desactivada por el surfactante pulmonar.",
+    "mechanism": "Inactivación directa de daptomicina por el factor tensioactivo pulmonar a pesar de su penetración tisular (Silverman et al., 2005, p. 2171).",
+    "dose_adjustment_rule": "CONTRAINDICADA para neumonía: utilizar vancomicina o ceftarolina para MRSA pulmonar.",
+    "action_now": "NO prescribir daptomicina en neumonía; sustituir inmediatamente por vancomicina o ceftarolina.",
+    "monitoring_required": "Confirmar foco infeccioso antes de prescribir daptomicina.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-VANCOMICINA",
+        "reason": "Estándar parenteral en neumonía por MRSA"
+      },
+      {
+        "drug_id": "DRG-CEFTAROLINA",
+        "reason": "Cefalosporina anti-MRSA aprobada en neumonía (p. 2165)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pneumonia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J15",
+      "J18"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2171, 2175.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-021",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2171, 2175",
+    "source_section": "Glucopéptidos - Telavancina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TELAVANCINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "qt_prolongation_risk",
+    "condition_label_es": "Síndrome de QT largo o factores de riesgo de prolongación QT (telavancina)",
+    "threshold_spec": "Antecedente de QT prolongado o fármacos que prolongan QT",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo de prolongación del intervalo QT y arritmias ventriculares.",
+    "mechanism": "Efecto electrofisiológico directo de telavancina sobre la repolarización ventricular (p. 2171, 2175).",
+    "dose_adjustment_rule": "Evitar telavancina en QT prolongado; preferir vancomicina o daptomicina.",
+    "action_now": "Realizar ECG basal o elegir glucopéptido/lipopéptido sin prolongación QT.",
+    "monitoring_required": "ECG (QTc) y electrólitos (K+, Mg2+).",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-VANCOMICINA",
+        "reason": "No prolonga el intervalo QT"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "qt_prolongation",
+      "long_qt_syndrome"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I45.81"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2171, 2175.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-022",
+    "source_chapter_id": "CH-58",
+    "source_pages": "p. 2164",
+    "source_section": "Cefalosporinas - Grupo tiotetrazol y coagulación",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CEFOTETAN",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "vitamin_k_deficiency_bleeding",
+    "condition_label_es": "Déficit de vitamina K o coagulopatía con cefalosporinas tiotetrazol (cefotetán/cefazolina)",
+    "threshold_spec": "Deficiencia de vitamina K, desnutrición o coagulopatía (threshold_not_specified_in_source)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación del tiempo de protrombina con hemorragia clínica significativa.",
+    "mechanism": "Grupo tiotetrazol interfiere con factores dependientes de vitamina K prolongando TP (p. 2164).",
+    "dose_adjustment_rule": "Administrar vitamina K o elegir cefalosporina sin grupo tiotetrazol (p. ej. cefoxitina en infecciones anaerobias mixtas).",
+    "action_now": "Controlar TP/INR y considerar suplemento de vitamina K1 o cambio a cefoxitina.",
+    "monitoring_required": "TP/INR y signos de sangrado.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CEFOXITINA",
+        "reason": "Cefamicina sin grupo tiotetrazol"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "vitamin_k_deficiency",
+      "coagulopathy",
+      "active_bleeding"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E56.1",
+      "D68"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), p. 2164.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH58-023",
+    "source_chapter_id": "CH-58",
+    "source_pages": "p. 2157",
+    "source_section": "Penicilinas - Exantema en mononucleosis infecciosa",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-AMPICILINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "infectious_mononucleosis_rash",
+    "condition_label_es": "Mononucleosis infecciosa: exantema muy frecuente con aminopenicilinas",
+    "threshold_spec": "Sospecha o diagnóstico de mononucleosis infecciosa",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Exantema cutáneo muy frecuente tras ampicilina en mononucleosis infecciosa (no implica necesariamente alergia IgE permanente en ciclos futuros).",
+    "mechanism": "Reacción inmunitaria transitoria no mediada por IgE clásica durante infección aguda por VEB (Kerns et al., 1973, p. 2157).",
+    "dose_adjustment_rule": "Evitar aminopenicilinas empíricas si se sospecha mononucleosis infecciosa (faringitis viral); si aparece exantema, documentar contexto clínico para no etiquetar erróneamente alergia permanente.",
+    "action_now": "Evitar prescripción innecesaria de ampicilina/amoxicilina en cuadros compatibles con mononucleosis.",
+    "monitoring_required": "Evaluación clínica de faringitis y linfadenopatía.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "infectious_mononucleosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "B27"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), p. 2157.",
+    "validation_status": "validated"
+  },
+  {
     "id": "CTX-WIN-001",
     "source_chapter_id": "CH-29",
     "source_pages": "pp. PDF 1053 (evidencias: GG14-CH29-PDF1053-E015, GG14-CH29-PDF1053-E016)",

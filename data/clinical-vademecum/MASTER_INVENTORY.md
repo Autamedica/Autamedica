@@ -1,11 +1,11 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-02T19:38:45.169455+00:00`
-- **Unidades completadas y validadas:** `4 / 78` (`5.13%`)
-- **Cobertura real por páginas:** `145 / 2982` págs (`4.86%`)
-- **Oleada 1 (Guardia Crítica):** `3 / 25` capítulos
-- **Principios activos:** `90` completos + `4` extraídos pendientes de revisión + `89` stubs de referencia cruzada
-- **Registros clínicos activos:** `46` familias · `207` interacciones · `77` reglas de contexto paciente · `40` RAM · `31` alternativas justificadas
+- **Última validación:** `2026-12-09T04:55:53.980996+00:00`
+- **Unidades completadas y validadas:** `5 / 78` (`6.41%`)
+- **Cobertura real por páginas:** `181 / 2982` págs (`6.07%`)
+- **Oleada 1 (Guardia Crítica):** `4 / 25` capítulos
+- **Principios activos:** `135` completos + `4` extraídos pendientes de revisión + `91` stubs de referencia cruzada
+- **Registros clínicos activos:** `53` familias · `234` interacciones · `100` reglas de contexto paciente · `57` RAM · `46` alternativas justificadas
 
 ## Estado por Oleada y Capítulo
 
@@ -35,7 +35,7 @@
 | `CH-53` | `wave_1_guardia_critical` | 2003–2027 (25p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 53: Farmacología del tubo digestivo |
 | `CH-54` | `wave_1_guardia_critical` | 2028–2084 (57p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 54: Motilidad gastrointestinal y flujo del agua, vómito y enfermedad biliar y pancreática |
 | `CH-57` | `wave_1_guardia_critical` | 2127–2142 (16p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 57: Fármacos que alteran el DNA,  sulfonamidas, quinolonas y nitroimidazoles |
-| `CH-58` | `wave_1_guardia_critical` | 2143–2178 (36p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 58: Fármacos que alteran la envoltura celular,  antibacterianos β-lactámicos, glucopéptidos y lipopéptidos |
+| `CH-58` | `wave_1_guardia_critical` | 2143–2178 (36p) | `completed_validated` | 45 | 27 | 23 | 17 | 15 | CAPÍTULO 58: Fármacos que alteran la envoltura celular,  antibacterianos β-lactámicos, glucopéptidos y lipopéptidos |
 | `CH-59` | `wave_1_guardia_critical` | 2179–2200 (22p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 59: Antibacterianos diversos,  aminoglucósidos, polimixinas, antisépticos urinarios, bacteriófagos |
 | `CH-60` | `wave_1_guardia_critical` | 2201–2226 (26p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 60: Inhibidores de la síntesis de proteínas |
 | `CH-11` | `wave_2_specialty_clinical` | 364–391 (28p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 11: Agonistas y antagonistas de los receptores muscarínicos |

@@ -10,22 +10,22 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 4,
-    "pending_units": 74,
-    "completed_pages": 145,
+    "completed_units": 5,
+    "pending_units": 73,
+    "completed_pages": 181,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 5.13,
-    "page_coverage_pct": 4.86,
-    "wave_1_completed": 3,
+    "unit_coverage_pct": 6.41,
+    "page_coverage_pct": 6.07,
+    "wave_1_completed": 4,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 90,
+    "validated_monograph_drugs": 135,
     "extracted_pending_review_drugs": 4,
-    "cross_ref_stub_drugs": 89,
-    "families_count": 46,
-    "interactions_count": 207,
-    "patient_context_rules_count": 77,
-    "adverse_reactions_count": 40,
-    "therapeutic_alternatives_count": 31
+    "cross_ref_stub_drugs": 91,
+    "families_count": 53,
+    "interactions_count": 234,
+    "patient_context_rules_count": 100,
+    "adverse_reactions_count": 57,
+    "therapeutic_alternatives_count": 46
   },
   "generated_at": "2026-12-02T15:38:21.378679+00:00",
   "units": [
@@ -1261,13 +1261,13 @@
         "infectología_guardia",
         "betalactámicos_alergia_cruzada_vancomicina"
       ],
-      "status": "pending",
-      "drugs_extracted": 0,
-      "interactions_count": 0,
-      "context_rules_count": 0,
-      "adverse_rx_count": 0,
-      "alternatives_count": 0,
-      "validation_notes": null,
+      "status": "completed_validated",
+      "drugs_extracted": 45,
+      "interactions_count": 27,
+      "context_rules_count": 23,
+      "adverse_rx_count": 17,
+      "alternatives_count": 15,
+      "validation_notes": "Extracción completa verificada de Cap. 58 (pp. 2143-2178, Conan MacDougall): 45 principios activos con monografía validada (completando DRG-AMPICILINA y DRG-PENICILINA-G desde stubs + 43 nuevos cubriendo penicilinas, cefalosporinas, carbapenémicos, aztreonam, glucopéptidos/lipoglucopéptidos, daptomicina y bacitracina; 23 con dosis adulto explícita en Goodman 14e y 22 sin dosis numérica adulto dejadas en NULL para respeto estricto del guard de dosis), actualizando FAM-BETALACTAMICOS + 6 familias de Cap. 58 + 1 familia stub (FAM-AMINOGLUCOSIDOS) y 4 stubs de cruce (ácido valproico, gentamicina, clindamicina, dexametasona); 27 interacciones verificadas sin duplicar pares de Cap. 42, 23 reglas de contexto (alergia/cadenas laterales, neonatos/bilirrubina, CrCl <30 daptomicina, nefropatía/convulsiones, neumonía/surfactante), 17 RAM y 15 alternativas terapéuticas justificadas.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 58: Fármacos que alteran la envoltura celular,  antibacterianos β-lactámicos, glucopéptidos y lipopéptidos, pp. PDF 2143–2178."
     },
     {
@@ -1693,5 +1693,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-02T19:38:45.169455+00:00"
+  "validated_at": "2026-12-09T04:55:53.980996+00:00"
 }

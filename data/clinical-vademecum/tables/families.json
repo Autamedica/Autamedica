@@ -16,6 +16,23 @@
     "validation_status": "cross_ref_stub"
   },
   {
+    "id": "FAM-AMINOGLUCOSIDOS",
+    "name_es": "Aminoglucósidos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-59",
+    "source_pages": "Referencia cruzada en Cap. 58 (pp. 2152, 2155, 2170, 2172); desarrollo completo pendiente en CH-59",
+    "category": "Antimicrobianos diversos - Aminoglucósidos",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Pendiente de extracción completa en CH-59; referenciada como clase interactuante desde Cap. 58.",
+    "class_guardia_alerts": [
+      "Stub de referencia cruzada desde Cap. 58 (pp. 2152, 2155, 2170, 2172)."
+    ],
+    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2152, 2155, 2170, 2172 (cruce hacia CH-59).",
+    "validation_status": "cross_ref_stub"
+  },
+  {
     "id": "FAM-ANTAGONISTAS-CALCIO-NO-DHP",
     "name_es": "Antagonistas de canales de calcio no dihidropiridínicos",
     "parent_family_id": null,
@@ -294,16 +311,59 @@
     "name_es": "Antibacterianos β-lactámicos",
     "parent_family_id": null,
     "source_chapter_id": "CH-58",
-    "source_pages": "Referencia cruzada en Cap. 42 (p. 1581, 1582); desarrollo completo pendiente en CH-58",
-    "category": "Antimicrobianos - β-lactámicos",
-    "mechanism_of_action": "Pendiente de extracción completa en CH-58; referenciada como clase interactuante desde Cap. 42.",
+    "source_pages": "pp. 2143-2167, 2172-2175",
+    "category": "Antimicrobianos inhibidores de la síntesis de pared celular",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Inhibición del paso final de transpeptidación en la síntesis de peptidoglucano de la pared celular bacteriana mediante acilación covalente de proteínas transportadoras de penicilina (PBP), activando mecanismos líticos y no líticos en bacterias en crecimiento activo.",
     "class_guardia_alerts": [
-      "Stub de referencia cruzada desde Cap. 42 (p. 1581, 1582)."
+      "Hipersensibilidad inmediata/anafilaxia (0.004-0.04% en penicilinas, ~0.001% letal), angioedema, SJS y enfermedad del suero.",
+      "Ajustar dosis en insuficiencia renal (excepto fármacos de eliminación no renal/mixta como nafcilina, oxacilina, dicloxacilina y ceftriaxona) para evitar acumulación y neurotoxicidad/convulsiones.",
+      "NUNCA administrar β-lactámicos por vía intratecal ni intraventricular (aracnoiditis o encefalopatía grave y letal).",
+      "Diarrea asociada a antibióticos y colitis seudomembranosa por Clostridioides difficile."
     ],
-    "cross_reactivity_notes": "Pendiente de extracción en capítulo primario.",
+    "cross_reactivity_notes": "La reactividad cruzada entre penicilinas y cefalosporinas depende principalmente de cadenas laterales similares y no del anillo central (Chaudhry et al., 2019). >90% de pacientes rotulados como alérgicos a penicilina no presentan reacción inmediata en prueba cutánea (VPN >95%). Carbapenémicos son tolerados por la mayoría, usando protocolo con dosis de prueba si antecedente inmediato grave. Aztreonam carece de reactividad cruzada con otros β-lactámicos excepto ceftazidima, ceftolozano y cefiderocol.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1581, 1582 (cruce hacia CH-58).",
-    "validation_status": "cross_ref_stub"
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2143-2167, 2172-2175.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CARBAPENEMICOS",
+    "name_es": "Carbapenémicos",
+    "parent_family_id": "FAM-BETALACTAMICOS",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2165-2166, 2174",
+    "category": "Antibacterianos β-lactámicos - Carbapenémicos",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "β-lactámicos bicíclicos con carbono en lugar de azufre e insaturación en el anillo de cinco miembros; amplia resistencia a la hidrólisis por la mayoría de β-lactamasas (incluidas ESBL y AmpC), inhibiendo PBP de bacterias grampositivas, gramnegativas y anaerobios.",
+    "class_guardia_alerts": [
+      "CONTRAINDICACIÓN/EVITACIÓN con ácido valproico: meropenem y otros carbapenémicos reducen drásticamente los niveles séricos de valproato.",
+      "Riesgo de convulsiones (hasta 1.5% con imipenem; menor con meropenem y ertapenem), especialmente con dosis altas, lesión SNC o falla renal.",
+      "Eliminación renal predominante: ajustar dosis en insuficiencia renal."
+    ],
+    "cross_reactivity_notes": "La mayoría de pacientes alérgicos a otros β-lactámicos tolera carbapenémicos de forma segura; ante antecedente de reacción inmediata grave considerar dosis de prueba.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2165-2166, 2174.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-CEFALOSPORINAS",
+    "name_es": "Cefalosporinas y cefamicinas",
+    "parent_family_id": "FAM-BETALACTAMICOS",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2158-2165, 2173-2174",
+    "category": "Antibacterianos β-lactámicos - Cefalosporinas",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Núcleo cephem (ácido 7-aminocefalosporánico) que inhibe la transpeptidación del peptidoglucano mediada por PBP. Carecen de actividad clínica útil contra Enterococcus, Listeria monocytogenes, patógenos atípicos, C. difficile y Campylobacter jejuni (MRSA solo responde a ceftarolina/ceftobiprol).",
+    "class_guardia_alerts": [
+      "Cefalosporinas con grupo tiotetrazol (cefazolina, cefotetán) pueden prolongar el TP con sangrado significativo en anticoagulados o déficit de vitamina K.",
+      "Ceftriaxona: evitar en neonatos hiperbilirrubinémicos (usar cefotaxima) y vigilar seudolitiasis biliar.",
+      "Cefepima: riesgo de encefalopatía y estado epiléptico no convulsivo en dosis altas, disfunción renal o lesión cerebral.",
+      "Excreción predominantemente renal (ajustar dosis en falla renal excepto ceftriaxona con eliminación mixta renal/biliar)."
+    ],
+    "cross_reactivity_notes": "La reactividad alérgica cruzada con penicilinas se relaciona con similitud de cadenas laterales más que con el anillo central (Chaudhry et al., 2019). En antecedentes de reacción grave inmediata a penicilina, realizar prueba cutánea previa o protocolo con dosis de prueba.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), Cuadros 58-2 y 58-3, pp. 2158-2165, 2173-2174.",
+    "validation_status": "validated"
   },
   {
     "id": "FAM-CORTICOESTEROIDES",
@@ -425,6 +485,25 @@
     "cross_reactivity_notes": "Estreptocinasa (proteína bacteriana) presenta riesgo inmunológico tras exposición previa (>5 días) o alergia previa.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), Cuadro 36-3, pp. 1337-1338, 1350-1351.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-GLUCOPEPTIDOS",
+    "name_es": "Glucopéptidos y lipoglucopéptidos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2167-2171, 2175",
+    "category": "Inhibidores no β-lactámicos de la pared celular bacteriana",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Unión no covalente de alta afinidad al extremo D-alanil-D-alanina de los precursores del peptidoglucano, bloqueando estéricamente transglucosilasa y transpeptidasa (PBP); telavancina y oritavancina agregan disrupción directa de la membrana bacteriana. Inactivos frente a bacterias gramnegativas por tamaño molecular.",
+    "class_guardia_alerts": [
+      "Reacción relacionada con infusión rápida (liberación directa de histamina de mastocitos: rubor, eritema, taquicardia, hipotensión); infundir vancomicina ≤1 g/h.",
+      "Nefrotoxicidad dependiente de exposición (mayor con telavancina que con vancomicina) y ototoxicidad potencial con concentraciones plasmáticas excesivas de vancomicina.",
+      "Telavancina prolonga QT y está CONTRAINDICADA en embarazo; dalbavancina/oritavancina poseen semividas de ~10 días."
+    ],
+    "cross_reactivity_notes": "Sin reactividad cruzada inmunitaria con antibióticos β-lactámicos; alternativa estándar para infecciones graves por grampositivos/MRSA en alergia grave a penicilina.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), Fig. 58-5, pp. 2167-2171, 2175.",
     "validation_status": "validated"
   },
   {
@@ -600,6 +679,44 @@
     "validation_status": "cross_ref_stub"
   },
   {
+    "id": "FAM-LIPOPEPTIDOS",
+    "name_es": "Lipopéptidos cíclicos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2171-2172, 2175",
+    "category": "Antibacterianos disruptores de membrana celular",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Unión a la membrana citoplasmática de bacterias grampositivas provocando despolarización, pérdida del potencial de membrana y muerte celular dependiente de la concentración.",
+    "class_guardia_alerts": [
+      "DESACTIVADA por el factor tensioactivo pulmonar: NO es efectiva ni debe usarse para neumonía.",
+      "Toxicidad muscular (elevación de CK, miositis, rabdomiólisis rara; suspender si CK >10× LSN o miopatía clínica) y neumonía eosinofílica rara.",
+      "NO administrar por vía IM; ajustar a cada 48 h si CrCl <30 mL/min."
+    ],
+    "cross_reactivity_notes": "Sin reactividad cruzada inmunitaria con β-lactámicos ni glucopéptidos.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2171-2172, 2175.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-MONOBACTAMICOS",
+    "name_es": "Monobactámicos",
+    "parent_family_id": "FAM-BETALACTAMICOS",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2166-2167, 2174-2175",
+    "category": "Antibacterianos β-lactámicos - Monobactámicos",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Anillo β-lactámico monocíclico sin anillo tiazolidina ni dihidrotiazina; inhibe PBP exclusivamente de bacilos gramnegativos aerobios. Estable frente a metalo-β-lactamasas y muchas β-lactamasas de espectro reducido, pero hidrolizado por ESBL y KPC.",
+    "class_guardia_alerts": [
+      "Espectro exclusivamente gramnegativo aerobio (nula actividad contra grampositivos o anaerobios).",
+      "Posible hepatotoxicidad, especialmente en lactantes y niños pequeños.",
+      "Excreción renal predominante (t1/2 ~100 min; ~6 h en anéfricos)."
+    ],
+    "cross_reactivity_notes": "Ausencia notable de reactividad alérgica cruzada con penicilinas y otros β-lactámicos, con la posible excepción de ceftazidima, ceftolozano y cefiderocol por cadenas colaterales similares o idénticas.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2166-2167, 2174-2175.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-NITRATOS-ORGANICOS",
     "name_es": "Nitratos orgánicos vasodilatadores",
     "parent_family_id": null,
@@ -723,6 +840,26 @@
     "cross_reactivity_notes": "Pacientes con hipersensibilidad a salicilatos rara vez muestran sensibilidad al paracetamol (p. 1565), aunque no se descarta alergia individual o tolerancia dependiente de dosis en casos graves.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539, 1548, 1563-1565.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-PENICILINAS",
+    "name_es": "Penicilinas y combinaciones con inhibidor de β-lactamasa",
+    "parent_family_id": "FAM-BETALACTAMICOS",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2147-2158, 2172-2173",
+    "category": "Antibacterianos β-lactámicos - Penicilinas",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Ácido 6-aminopenicilánico (anillo tiazolidina unido a anillo β-lactámico) que acila PBP bacterianas bloqueando la transpeptidación. La coadministración de inhibidores de β-lactamasa (clavulanato, sulbactam, tazobactam) protege frente a β-lactamasas plasmídicas.",
+    "class_guardia_alerts": [
+      "Reacciones de hipersensibilidad inmediatas (anafilaxia, angioedema) y exantemas (~9% con ampicilina, frecuente en mononucleosis infecciosa).",
+      "NUNCA inyectar formulaciones de depósito (penicilina G benzatínica o procaínica) por vía IV (paro cardiorrespiratorio/muerte o toxicidad por procaína).",
+      "Excreción tubular renal rápida (t1/2 30-90 min) retrasada por probenecid; sin ajuste renal, concentraciones altas en LCR causan convulsiones.",
+      "Riesgo de nefritis intersticial (mayor con antiestafilocócicas y piperacilina), neutropenia reversible, hepatitis rara (oxacilina/nafcilina) y disfunción plaquetaria (penicilina G, piperacilina)."
+    ],
+    "cross_reactivity_notes": "Sensibilidad cruzada entre penicilinas por determinante mayor (peniciloílo) y determinantes menores. En embarazadas con sífilis alérgicas a penicilina no existen alternativas comprobadas y se requiere desensibilización aguda en UCI.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), Cuadro 58-1, pp. 2147-2158, 2172-2173.",
     "validation_status": "validated"
   },
   {

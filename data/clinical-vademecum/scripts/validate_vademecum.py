@@ -22,6 +22,29 @@ INVENTORY_MD = DATA_DIR / "MASTER_INVENTORY.md"
 VALID_EVIDENCE = {"clinical", "pharmacological", "theoretical"}
 VALID_SEVERITY_INT = {"contraindicated", "major_action_required", "moderate_monitor", "minor"}
 VALID_SEVERITY_CTX = {"contraindicated", "major_action_required", "moderate_monitor", "precaution"}
+VALID_CONTEXT_DOMAINS = {
+    "renal",
+    "hepatic",
+    "pregnancy",
+    "lactation",
+    "age_elderly",
+    "age_pediatric",
+    "allergy_cross_reactivity",
+    "comorbidity",
+}
+VALID_RULE_METRICS = {
+    "egfr_ml_min",
+    "crcl_ml_min",
+    "age_years",
+    "weight_kg",
+    "gestational_weeks",
+    "hepatic_child_pugh",
+    "boolean_flag",
+    "allergy_class",
+    "cie10_prefix",
+    "manual_key",
+}
+VALID_RULE_OPERATORS = {"<", "<=", ">", ">=", "between", "equals", "any_match", "manual_key"}
 VALID_INT_TYPE = {"pharmacodynamic", "pharmacokinetic", "mixed"}
 VALID_ADR_TIER = {"red_flag_stop_immediately", "serious_monitor", "common_manageable"}
 VALID_CROSS_RX = {
@@ -33,6 +56,7 @@ VALID_CROSS_RX = {
 
 FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-AHORRADORES-POTASIO": "cardiovascular",
+    "FAM-AMINOGLUCOSIDOS": "infectious_disease",
     "FAM-ANTAGONISTAS-CALCIO-NO-DHP": "cardiovascular",
     "FAM-ANTAGONISTAS-VITAMINA-K": "hematology",
     "FAM-ANTIAGREGANTES-GPIIB-IIIA": "hematology",
@@ -50,6 +74,8 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-AZOLES": "infectious_disease",
     "FAM-BETABLOQUEANTES": "cardiovascular",
     "FAM-BETALACTAMICOS": "infectious_disease",
+    "FAM-CARBAPENEMICOS": "infectious_disease",
+    "FAM-CEFALOSPORINAS": "infectious_disease",
     "FAM-CORTICOESTEROIDES": "endocrine_metabolic",
     "FAM-COXIB": "analgesia_inflammation",
     "FAM-DIURETICOS-ASA-TIAZIDA": "cardiovascular",
@@ -57,6 +83,7 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-DOAC-ANTI-XA": "hematology",
     "FAM-ESTATINAS": "cardiovascular",
     "FAM-FIBRINOLITICOS": "hematology",
+    "FAM-GLUCOPEPTIDOS": "infectious_disease",
     "FAM-HEPARINAS-PENTASACARIDOS": "hematology",
     "FAM-IECA": "cardiovascular",
     "FAM-INDUCTORES-FUERTES-CYP": "pk_classifier",
@@ -67,6 +94,8 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-INHIBIDORES-TROMBINA-PARENTERALES": "hematology",
     "FAM-INMUNOSUPRESORES-CNI-MTOR": "immunology",
     "FAM-ISRS": "neurology_psychiatry",
+    "FAM-LIPOPEPTIDOS": "infectious_disease",
+    "FAM-MONOBACTAMICOS": "infectious_disease",
     "FAM-NITRATOS-ORGANICOS": "cardiovascular",
     "FAM-NSAID": "analgesia_inflammation",
     "FAM-NSAID-ACETICOS": "analgesia_inflammation",
@@ -74,6 +103,7 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-NSAID-OXICAMS": "analgesia_inflammation",
     "FAM-NSAID-PROPIONICOS": "analgesia_inflammation",
     "FAM-PARAAMINOFENOL": "analgesia_inflammation",
+    "FAM-PENICILINAS": "infectious_disease",
     "FAM-SALICILATOS": "analgesia_inflammation",
     "FAM-SULFONILUREAS": "endocrine_metabolic",
     "FAM-URICASAS": "analgesia_inflammation",
@@ -350,6 +380,13 @@ def validate_and_export() -> int:
             errors.append(f"[context:{cr['id']}] Duplicate context rule {ck}")
         seen_ctx.add(ck)
 
+        if cr["context_domain"] not in VALID_CONTEXT_DOMAINS:
+            errors.append(f"[context:{cr['id']}] Invalid context_domain {cr['context_domain']}")
+        pred_chk = derive_context_predicate(cr)
+        if pred_chk["rule_metric"] not in VALID_RULE_METRICS:
+            errors.append(f"[context:{cr['id']}] Invalid rule_metric {pred_chk['rule_metric']}")
+        if pred_chk["rule_operator"] not in VALID_RULE_OPERATORS:
+            errors.append(f"[context:{cr['id']}] Invalid rule_operator {pred_chk['rule_operator']}")
         if cr["severity_tier"] not in VALID_SEVERITY_CTX:
             errors.append(f"[context:{cr['id']}] Invalid severity_tier")
         if cr["evidence_level"] not in VALID_EVIDENCE:
@@ -534,8 +571,10 @@ def validate_and_export() -> int:
             f"{sql_str(f['cross_reactivity_notes'])}, {sql_str(f['evidence_level'])}, "
             f"{sql_str(f['bibliographic_ref'])}, {sql_str(f['validation_status'])}, 'pending_clinical_approval', {sql_str(fam_hash)}) "
             "ON CONFLICT (id) DO UPDATE SET name_es = EXCLUDED.name_es, parent_family_id = EXCLUDED.parent_family_id, "
+            "source_pages = EXCLUDED.source_pages, category = EXCLUDED.category, "
             "clinical_domain = EXCLUDED.clinical_domain, mechanism_of_action = EXCLUDED.mechanism_of_action, "
             "class_guardia_alerts = EXCLUDED.class_guardia_alerts, cross_reactivity_notes = EXCLUDED.cross_reactivity_notes, "
+            "evidence_level = EXCLUDED.evidence_level, bibliographic_ref = EXCLUDED.bibliographic_ref, "
             f"validation_status = EXCLUDED.validation_status, {sql_pub_guard('vademecum_drug_families')}, updated_at = now();"
         )
 
@@ -565,14 +604,18 @@ def validate_and_export() -> int:
             f"{sql_str(d['hepatic_adjustment_summary'])}, {sql_str(d['pregnancy_lactation_summary'])}, "
             f"{sql_str(d['evidence_level'])}, {sql_str(d['bibliographic_ref'])}, {sql_str(d['validation_status'])}, "
             f"'pending_clinical_approval', {sql_str(ing_hash)}) "
-            "ON CONFLICT (id) DO UPDATE SET dcb_pt = EXCLUDED.dcb_pt, synonyms = EXCLUDED.synonyms, "
+            "ON CONFLICT (id) DO UPDATE SET inn_es = EXCLUDED.inn_es, inn_en = EXCLUDED.inn_en, "
+            "dcb_pt = EXCLUDED.dcb_pt, synonyms = EXCLUDED.synonyms, "
             "monograph_status = EXCLUDED.monograph_status, family_id = EXCLUDED.family_id, "
+            "category = EXCLUDED.category, source_pages = EXCLUDED.source_pages, "
+            "guardia_priority = EXCLUDED.guardia_priority, guardia_clinical_indications = EXCLUDED.guardia_clinical_indications, "
             "atc_code = EXCLUDED.atc_code, snomed_concept_id = EXCLUDED.snomed_concept_id, "
             "mechanism_of_action = EXCLUDED.mechanism_of_action, pk_oral_bioavailability = EXCLUDED.pk_oral_bioavailability, "
             "pk_half_life = EXCLUDED.pk_half_life, pk_protein_binding = EXCLUDED.pk_protein_binding, "
             "metabolism_pathway = EXCLUDED.metabolism_pathway, elimination_route = EXCLUDED.elimination_route, "
             "guardia_adult_dosing = EXCLUDED.guardia_adult_dosing, renal_adjustment_summary = EXCLUDED.renal_adjustment_summary, "
             "hepatic_adjustment_summary = EXCLUDED.hepatic_adjustment_summary, pregnancy_lactation_summary = EXCLUDED.pregnancy_lactation_summary, "
+            "evidence_level = EXCLUDED.evidence_level, bibliographic_ref = EXCLUDED.bibliographic_ref, "
             f"validation_status = EXCLUDED.validation_status, {sql_pub_guard('vademecum_active_ingredients')}, updated_at = now();"
         )
 

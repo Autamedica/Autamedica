@@ -1,0 +1,37 @@
+{
+  "chapter_id": "CH-58",
+  "completed_at": "2026-12-09T04:54:24.496079+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 58 (pp. 2143-2178, Conan MacDougall): 45 principios activos con monografía validada (completando DRG-AMPICILINA y DRG-PENICILINA-G desde stubs + 43 nuevos cubriendo penicilinas, cefalosporinas, carbapenémicos, aztreonam, glucopéptidos/lipoglucopéptidos, daptomicina y bacitracina; 23 con dosis adulto explícita en Goodman 14e y 22 sin dosis numérica adulto dejadas en NULL para respeto estricto del guard de dosis), actualizando FAM-BETALACTAMICOS + 6 familias de Cap. 58 + 1 familia stub (FAM-AMINOGLUCOSIDOS) y 4 stubs de cruce (ácido valproico, gentamicina, clindamicina, dexametasona); 27 interacciones verificadas sin duplicar pares de Cap. 42, 23 reglas de contexto (alergia/cadenas laterales, neonatos/bilirrubina, CrCl <30 daptomicina, nefropatía/convulsiones, neumonía/surfactante), 17 RAM y 15 alternativas terapéuticas justificadas.",
+  "merge_stats": {
+    "families.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 53
+    },
+    "active_ingredients.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 230
+    },
+    "interactions.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 234
+    },
+    "patient_context_rules.json": {
+      "added": 0,
+      "updated": 3,
+      "total_in_table": 100
+    },
+    "adverse_reactions.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 57
+    },
+    "therapeutic_alternatives.json": {
+      "added": 0,
+      "updated": 0,
+      "total_in_table": 46
+    }
+  }
+}
