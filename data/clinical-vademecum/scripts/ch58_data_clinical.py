@@ -690,7 +690,7 @@ CONTEXT_RULES: list[dict] = [
     ),
     _ctx(
         "CTX-CH58-006", "pp. 2164, 2174", "Cefalosporinas - Reacciones adversas neonatales",
-        "drug", "DRG-CEFTRIAXONA", "pediatric",
+        "drug", "DRG-CEFTRIAXONA", "age_pediatric",
         "neonate_hyperbilirubinemia_kernicterus",
         "Recién nacido (<28 días / neonato) o hiperbilirrubinemia neonatal",
         "Edad <0.1 años (recién nacido) / hiperbilirrubinemia neonatal",
@@ -709,7 +709,7 @@ CONTEXT_RULES: list[dict] = [
     ),
     _ctx(
         "CTX-CH58-007", "p. 2150", "Penicilina G - Excreción en recién nacidos y prematuros",
-        "drug", "DRG-PENICILINA-G", "pediatric",
+        "drug", "DRG-PENICILINA-G", "age_pediatric",
         "neonates_penicillin_reduced_clearance",
         "Recién nacidos (<1 mes) y lactantes prematuros — depuración renal reducida",
         "Edad <1 semana (t1/2 ~3 h) y hasta 14 días de vida (t1/2 ~1.4 h vs 30 min adulto)",
@@ -728,7 +728,7 @@ CONTEXT_RULES: list[dict] = [
     ),
     _ctx(
         "CTX-CH58-008", "p. 2167", "Monobactámicos - Aztreonam",
-        "drug", "DRG-AZTREONAM", "pediatric",
+        "drug", "DRG-AZTREONAM", "age_pediatric",
         "infant_young_child_hepatotoxicity",
         "Lactantes y niños pequeños (<5 años): riesgo de hepatotoxicidad por aztreonam",
         "Lactantes y niños pequeños (threshold_not_specified_in_source)",

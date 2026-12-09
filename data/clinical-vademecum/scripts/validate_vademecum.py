@@ -22,6 +22,29 @@ INVENTORY_MD = DATA_DIR / "MASTER_INVENTORY.md"
 VALID_EVIDENCE = {"clinical", "pharmacological", "theoretical"}
 VALID_SEVERITY_INT = {"contraindicated", "major_action_required", "moderate_monitor", "minor"}
 VALID_SEVERITY_CTX = {"contraindicated", "major_action_required", "moderate_monitor", "precaution"}
+VALID_CONTEXT_DOMAINS = {
+    "renal",
+    "hepatic",
+    "pregnancy",
+    "lactation",
+    "age_elderly",
+    "age_pediatric",
+    "allergy_cross_reactivity",
+    "comorbidity",
+}
+VALID_RULE_METRICS = {
+    "egfr_ml_min",
+    "crcl_ml_min",
+    "age_years",
+    "weight_kg",
+    "gestational_weeks",
+    "hepatic_child_pugh",
+    "boolean_flag",
+    "allergy_class",
+    "cie10_prefix",
+    "manual_key",
+}
+VALID_RULE_OPERATORS = {"<", "<=", ">", ">=", "between", "equals", "any_match", "manual_key"}
 VALID_INT_TYPE = {"pharmacodynamic", "pharmacokinetic", "mixed"}
 VALID_ADR_TIER = {"red_flag_stop_immediately", "serious_monitor", "common_manageable"}
 VALID_CROSS_RX = {
@@ -357,6 +380,13 @@ def validate_and_export() -> int:
             errors.append(f"[context:{cr['id']}] Duplicate context rule {ck}")
         seen_ctx.add(ck)
 
+        if cr["context_domain"] not in VALID_CONTEXT_DOMAINS:
+            errors.append(f"[context:{cr['id']}] Invalid context_domain {cr['context_domain']}")
+        pred_chk = derive_context_predicate(cr)
+        if pred_chk["rule_metric"] not in VALID_RULE_METRICS:
+            errors.append(f"[context:{cr['id']}] Invalid rule_metric {pred_chk['rule_metric']}")
+        if pred_chk["rule_operator"] not in VALID_RULE_OPERATORS:
+            errors.append(f"[context:{cr['id']}] Invalid rule_operator {pred_chk['rule_operator']}")
         if cr["severity_tier"] not in VALID_SEVERITY_CTX:
             errors.append(f"[context:{cr['id']}] Invalid severity_tier")
         if cr["evidence_level"] not in VALID_EVIDENCE:

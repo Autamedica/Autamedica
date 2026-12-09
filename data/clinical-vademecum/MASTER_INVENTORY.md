@@ -1,6 +1,6 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-09T04:42:20.528937+00:00`
+- **Última validación:** `2026-12-09T04:55:53.980996+00:00`
 - **Unidades completadas y validadas:** `5 / 78` (`6.41%`)
 - **Cobertura real por páginas:** `181 / 2982` págs (`6.07%`)
 - **Oleada 1 (Guardia Crítica):** `4 / 25` capítulos
