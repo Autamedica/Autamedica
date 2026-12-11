@@ -22,6 +22,25 @@ OUT = ROOT / "supabase" / "migrations" / "20261210150000_vademecum_publicacion.s
 CURATOR = "Eduardo Marques"
 APPROVED_STATUS = "approved_published"
 DOSE_SQL_PATTERN = r"[0-9]+([.,][0-9]+)?[[:space:]]*(mcg|µg|μg|ug|mg|g|kg|ml|l|ui|iu|u|meq|mmol|mui|inhalaciones|comprimidos|gotas?|tabletas|unidades)([^[:alpha:]]|$)"
+LEGACY_APPROVALS_WITHOUT_ADULT_DOSE = [
+    "DRG-ACIDO-SALICILICO",
+    "DRG-ANDEXANET-ALFA",
+    "DRG-ARGATROBAN",
+    "DRG-BIVALIRUDINA",
+    "DRG-DALTEPARINA",
+    "DRG-DESIRUDINA",
+    "DRG-DIPIRIDAMOL",
+    "DRG-ENOXAPARINA",
+    "DRG-ESTREPTOCINASA",
+    "DRG-ETORICOXIB",
+    "DRG-LEPIRUDINA",
+    "DRG-PEGLOTICASA",
+    "DRG-RASBURICASA",
+    "DRG-RETEPLASA",
+    "DRG-TENECTEPLASA",
+    "DRG-TINZAPARINA",
+    "DRG-VORAPAXAR",
+]
 CATALOG_TABLES = [
     "vademecum_chapters",
     "vademecum_drug_families",
@@ -76,7 +95,33 @@ def transform(name: str, body: str) -> str:
 def main() -> int:
     base = BASE.read_text(encoding="utf-8").replace("\r\n", "\n")
     tables_sql = ",\n        ".join(f"'{t}'" for t in CATALOG_TABLES)
-    child_updates = f"""WITH RECURSIVE published_family_ids(id, parent_family_id) AS (
+    legacy_approval_ids_sql = ", ".join(
+        "'" + drug_id.replace("'", "''") + "'"
+        for drug_id in LEGACY_APPROVALS_WITHOUT_ADULT_DOSE
+    )
+    child_updates = f"""-- Recompute child publication from the approved ingredient cohort. This also
+-- retracts legacy child approvals that point only to monographs without adult doses.
+UPDATE public.vademecum_drug_families
+SET publication_status = 'pending_clinical_approval'
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_drug_interactions
+SET publication_status = 'pending_clinical_approval'
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_patient_context_rules
+SET publication_status = 'pending_clinical_approval'
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_adverse_reactions
+SET publication_status = 'pending_clinical_approval'
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_therapeutic_alternatives
+SET publication_status = 'pending_clinical_approval'
+WHERE publication_status = 'approved_published';
+
+WITH RECURSIVE published_family_ids(id, parent_family_id) AS (
     SELECT f.id, f.parent_family_id
     FROM public.vademecum_drug_families f
     WHERE f.id IN (
@@ -277,12 +322,24 @@ END $$;
 
 -- 5) RPCs (derived from 20261202153500; visibility via public._vademecum_row_visible).
 {rpcs_sql}
--- 6) Publish and approve monographs with an actual numeric adult dose.
+-- 6) Reconcile legacy approvals that do not meet the adult-dose publication gate.
+-- Keep approval metadata and notes as history while changing current publication status.
+UPDATE public.vademecum_active_ingredients
+SET publication_status = 'pending_clinical_approval',
+    curated_by = NULL
+WHERE publication_status = 'approved_published'
+  AND (
+      validation_status IS DISTINCT FROM 'validated'
+      OR monograph_status IS DISTINCT FROM 'validated_monograph'
+      OR guardia_adult_dosing IS NULL
+      OR guardia_adult_dosing !~* '{DOSE_SQL_PATTERN}'
+  );
+
+-- Publish the complete qualifying cohort, including rows approved before this migration.
 UPDATE public.vademecum_active_ingredients
 SET publication_status = '{APPROVED_STATUS}',
     curated_by = '{CURATOR}'
-WHERE publication_status = 'pending_clinical_approval'
-  AND validation_status = 'validated'
+WHERE validation_status = 'validated'
   AND monograph_status = 'validated_monograph'
   AND guardia_adult_dosing ~* '{DOSE_SQL_PATTERN}';
 
@@ -335,6 +392,18 @@ BEGIN
         RAISE EXCEPTION 'vademecum_publicacion: all 4 extracted_pending_review monographs must remain pending';
     END IF;
 
+    IF (
+        SELECT count(*) FROM public.vademecum_active_ingredients
+        WHERE id IN ({legacy_approval_ids_sql})
+          AND publication_status = 'pending_clinical_approval'
+    ) <> {len(LEGACY_APPROVALS_WITHOUT_ADULT_DOSE)} OR EXISTS (
+        SELECT 1 FROM public.vademecum_active_ingredients
+        WHERE id IN ({legacy_approval_ids_sql})
+          AND publication_status <> 'pending_clinical_approval'
+    ) THEN
+        RAISE EXCEPTION 'vademecum_publicacion: all 17 legacy approvals without numeric adult doses must be pending';
+    END IF;
+
     IF EXISTS (
         SELECT 1 FROM public.vademecum_active_ingredients
         WHERE publication_status = 'approved_published'
@@ -343,13 +412,6 @@ BEGIN
         RAISE EXCEPTION 'vademecum_publicacion: approved monographs must have a numeric adult dose and unit';
     END IF;
 
-    IF EXISTS (
-        SELECT 1 FROM public.vademecum_active_ingredients
-        WHERE id IN ('DRG-ESTREPTOCINASA', 'DRG-LEPIRUDINA')
-          AND publication_status <> 'pending_clinical_approval'
-    ) THEN
-        RAISE EXCEPTION 'vademecum_publicacion: streptokinase and lepirudin without doses must remain pending';
-    END IF;
 END $$;
 
 COMMIT;

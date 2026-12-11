@@ -88,10 +88,44 @@ BEGIN
 
   IF EXISTS (
     SELECT 1 FROM public.vademecum_active_ingredients
+    WHERE id IN (
+      'DRG-ACIDO-SALICILICO', 'DRG-ANDEXANET-ALFA', 'DRG-ARGATROBAN',
+      'DRG-BIVALIRUDINA', 'DRG-DALTEPARINA', 'DRG-DESIRUDINA',
+      'DRG-DIPIRIDAMOL', 'DRG-ENOXAPARINA', 'DRG-ESTREPTOCINASA',
+      'DRG-ETORICOXIB', 'DRG-LEPIRUDINA', 'DRG-PEGLOTICASA',
+      'DRG-RASBURICASA', 'DRG-RETEPLASA', 'DRG-TENECTEPLASA',
+      'DRG-TINZAPARINA', 'DRG-VORAPAXAR'
+    )
+      AND publication_status <> 'pending_clinical_approval'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: 17 legacy approvals without numeric adult doses must be pending';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.vademecum_active_ingredients
     WHERE publication_status = 'approved_published'
       AND COALESCE(guardia_adult_dosing, '') !~* '[0-9]+([.,][0-9]+)?[[:space:]]*(mcg|µg|μg|ug|mg|g|kg|ml|l|ui|iu|u|meq|mmol|mui|inhalaciones|comprimidos|gotas?|tabletas|unidades)([^[:alpha:]]|$)'
   ) THEN
     RAISE EXCEPTION 'FAIL: approved drugs must have a numeric adult dose and unit';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.vademecum_drug_families
+    WHERE publication_status = 'approved_published' AND validation_status IS DISTINCT FROM 'validated'
+  ) OR EXISTS (
+    SELECT 1 FROM public.vademecum_drug_interactions
+    WHERE publication_status = 'approved_published' AND validation_status IS DISTINCT FROM 'validated'
+  ) OR EXISTS (
+    SELECT 1 FROM public.vademecum_patient_context_rules
+    WHERE publication_status = 'approved_published' AND validation_status IS DISTINCT FROM 'validated'
+  ) OR EXISTS (
+    SELECT 1 FROM public.vademecum_adverse_reactions
+    WHERE publication_status = 'approved_published' AND validation_status IS DISTINCT FROM 'validated'
+  ) OR EXISTS (
+    SELECT 1 FROM public.vademecum_therapeutic_alternatives
+    WHERE publication_status = 'approved_published' AND validation_status IS DISTINCT FROM 'validated'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: every published child row must have validated status';
   END IF;
 
   IF EXISTS (

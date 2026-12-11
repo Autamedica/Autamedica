@@ -368,6 +368,30 @@
     "DRG-EPLERENONA",
     "DRG-NITROGLICERINA"
   ],
+  "production_legacy_approval_reconciliation": {
+    "preexisting_approved": 87,
+    "retained_in_dose_qualified_cohort": 70,
+    "returned_to_pending_without_numeric_adult_dose": 17,
+    "returned_to_pending_drug_ids": [
+      "DRG-ACIDO-SALICILICO",
+      "DRG-ANDEXANET-ALFA",
+      "DRG-ARGATROBAN",
+      "DRG-BIVALIRUDINA",
+      "DRG-DALTEPARINA",
+      "DRG-DESIRUDINA",
+      "DRG-DIPIRIDAMOL",
+      "DRG-ENOXAPARINA",
+      "DRG-ESTREPTOCINASA",
+      "DRG-ETORICOXIB",
+      "DRG-LEPIRUDINA",
+      "DRG-PEGLOTICASA",
+      "DRG-RASBURICASA",
+      "DRG-RETEPLASA",
+      "DRG-TENECTEPLASA",
+      "DRG-TINZAPARINA",
+      "DRG-VORAPAXAR"
+    ]
+  },
   "unchanged_and_not_published_in_this_batch": {
     "patient_faq_rows": 80,
     "brazilian_presentation_rows": 171,
@@ -378,6 +402,7 @@
   "notes": [
     "The three appendix-only drugs are included among the 56 validated monographs without a numeric adult dose.",
     "The four extracted_pending_review rows remain pending.",
+    "Seventeen preexisting production approvals lack a numeric dose and unit; these rows and child approvals linked only to them are returned to pending.",
     "Only 275 rows receive approved_published status and curator credit; no pending-validation publication state is used."
   ]
 }

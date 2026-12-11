@@ -891,16 +891,50 @@ $$;
 REVOKE ALL ON FUNCTION public.evaluate_treatment_guardia(jsonb, jsonb, jsonb, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.evaluate_treatment_guardia(jsonb, jsonb, jsonb, boolean) TO authenticated, service_role;
 
--- 6) Publish and approve monographs with an actual numeric adult dose.
+-- 6) Reconcile legacy approvals that do not meet the adult-dose publication gate.
+-- Keep approval metadata and notes as history while changing current publication status.
+UPDATE public.vademecum_active_ingredients
+SET publication_status = 'pending_clinical_approval',
+    curated_by = NULL
+WHERE publication_status = 'approved_published'
+  AND (
+      validation_status IS DISTINCT FROM 'validated'
+      OR monograph_status IS DISTINCT FROM 'validated_monograph'
+      OR guardia_adult_dosing IS NULL
+      OR guardia_adult_dosing !~* '[0-9]+([.,][0-9]+)?[[:space:]]*(mcg|µg|μg|ug|mg|g|kg|ml|l|ui|iu|u|meq|mmol|mui|inhalaciones|comprimidos|gotas?|tabletas|unidades)([^[:alpha:]]|$)'
+  );
+
+-- Publish the complete qualifying cohort, including rows approved before this migration.
 UPDATE public.vademecum_active_ingredients
 SET publication_status = 'approved_published',
     curated_by = 'Eduardo Marques'
-WHERE publication_status = 'pending_clinical_approval'
-  AND validation_status = 'validated'
+WHERE validation_status = 'validated'
   AND monograph_status = 'validated_monograph'
   AND guardia_adult_dosing ~* '[0-9]+([.,][0-9]+)?[[:space:]]*(mcg|µg|μg|ug|mg|g|kg|ml|l|ui|iu|u|meq|mmol|mui|inhalaciones|comprimidos|gotas?|tabletas|unidades)([^[:alpha:]]|$)';
 
 -- Child rows: validated and linked to this approved monograph cohort only.
+-- Recompute child publication from the approved ingredient cohort. This also
+-- retracts legacy child approvals that point only to monographs without adult doses.
+UPDATE public.vademecum_drug_families
+SET publication_status = 'pending_clinical_approval'
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_drug_interactions
+SET publication_status = 'pending_clinical_approval'
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_patient_context_rules
+SET publication_status = 'pending_clinical_approval'
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_adverse_reactions
+SET publication_status = 'pending_clinical_approval'
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_therapeutic_alternatives
+SET publication_status = 'pending_clinical_approval'
+WHERE publication_status = 'approved_published';
+
 WITH RECURSIVE published_family_ids(id, parent_family_id) AS (
     SELECT f.id, f.parent_family_id
     FROM public.vademecum_drug_families f
@@ -1054,6 +1088,18 @@ BEGIN
         RAISE EXCEPTION 'vademecum_publicacion: all 4 extracted_pending_review monographs must remain pending';
     END IF;
 
+    IF (
+        SELECT count(*) FROM public.vademecum_active_ingredients
+        WHERE id IN ('DRG-ACIDO-SALICILICO', 'DRG-ANDEXANET-ALFA', 'DRG-ARGATROBAN', 'DRG-BIVALIRUDINA', 'DRG-DALTEPARINA', 'DRG-DESIRUDINA', 'DRG-DIPIRIDAMOL', 'DRG-ENOXAPARINA', 'DRG-ESTREPTOCINASA', 'DRG-ETORICOXIB', 'DRG-LEPIRUDINA', 'DRG-PEGLOTICASA', 'DRG-RASBURICASA', 'DRG-RETEPLASA', 'DRG-TENECTEPLASA', 'DRG-TINZAPARINA', 'DRG-VORAPAXAR')
+          AND publication_status = 'pending_clinical_approval'
+    ) <> 17 OR EXISTS (
+        SELECT 1 FROM public.vademecum_active_ingredients
+        WHERE id IN ('DRG-ACIDO-SALICILICO', 'DRG-ANDEXANET-ALFA', 'DRG-ARGATROBAN', 'DRG-BIVALIRUDINA', 'DRG-DALTEPARINA', 'DRG-DESIRUDINA', 'DRG-DIPIRIDAMOL', 'DRG-ENOXAPARINA', 'DRG-ESTREPTOCINASA', 'DRG-ETORICOXIB', 'DRG-LEPIRUDINA', 'DRG-PEGLOTICASA', 'DRG-RASBURICASA', 'DRG-RETEPLASA', 'DRG-TENECTEPLASA', 'DRG-TINZAPARINA', 'DRG-VORAPAXAR')
+          AND publication_status <> 'pending_clinical_approval'
+    ) THEN
+        RAISE EXCEPTION 'vademecum_publicacion: all 17 legacy approvals without numeric adult doses must be pending';
+    END IF;
+
     IF EXISTS (
         SELECT 1 FROM public.vademecum_active_ingredients
         WHERE publication_status = 'approved_published'
@@ -1062,13 +1108,6 @@ BEGIN
         RAISE EXCEPTION 'vademecum_publicacion: approved monographs must have a numeric adult dose and unit';
     END IF;
 
-    IF EXISTS (
-        SELECT 1 FROM public.vademecum_active_ingredients
-        WHERE id IN ('DRG-ESTREPTOCINASA', 'DRG-LEPIRUDINA')
-          AND publication_status <> 'pending_clinical_approval'
-    ) THEN
-        RAISE EXCEPTION 'vademecum_publicacion: streptokinase and lepirudin without doses must remain pending';
-    END IF;
 END $$;
 
 COMMIT;
