@@ -2,9 +2,9 @@
 -- Verifies that:
 --   1. The seed migrations load 78 chapters (6 completed_validated: APP-02, CH-30,
 --      CH-36, CH-42, CH-57, CH-58; 47 in_progress partial chapters) and 335 active
---      ingredients (331 validated: 292 with adult dosing [267 Goodman 14e + 21 FDA label
---      + 4 DailyMed] and 39 NULL; 0 cross-ref stubs; 4 extracted_pending_review) with
---      0 rows published (publication_status = 'pending_clinical_approval').
+--      ingredients (331 validated: 292 with nonblank dosing text [267 Goodman 14e + 21 FDA label
+--      + 4 DailyMed] and 39 NULL; 0 cross-ref stubs; 4 extracted_pending_review). The publication
+--      migration approves 275 entries with an actual numeric dose and unit; 60 remain pending.
 --   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs) and
 --      dosing_source tracks 'Goodman 14e' (269 incl. 2 pending), 'FDA label' (21),
 --      'DailyMed' (4), and NULL (41).
@@ -96,7 +96,7 @@ BEGIN
      OR v_ing_no_dosing <> 39
      OR v_ing_stubs <> 0
      OR v_ing_pending <> 4
-     OR v_ing_published <> 0
+     OR v_ing_published <> 275
   THEN
     RAISE EXCEPTION 'FAIL: unexpected ingredient counts total=%, val=%, with_dosing=%, no_dosing=%, stubs=%, pending=%, published=%',
       v_ing_total, v_ing_val, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published;
@@ -143,6 +143,33 @@ BEGIN
     RAISE EXCEPTION 'FAIL: upgraded stubs retained placeholder fields (count=%)', v_stale_stub_count;
   END IF;
 END $seed_counts$;
+
+-- This suite exercises the approval RPC from an unpublished seed baseline. The preceding guard
+-- verifies the new PR's 275-row approved cohort; reset that cohort inside this rollback-only
+-- transaction so the legacy chapter-by-chapter approval scenarios remain isolated.
+UPDATE public.vademecum_active_ingredients
+SET publication_status = 'pending_clinical_approval', approved_by = NULL, approved_at = NULL, curated_by = NULL
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_drug_families
+SET publication_status = 'pending_clinical_approval', approved_by = NULL, approved_at = NULL
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_drug_interactions
+SET publication_status = 'pending_clinical_approval', approved_by = NULL, approved_at = NULL
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_patient_context_rules
+SET publication_status = 'pending_clinical_approval', approved_by = NULL, approved_at = NULL
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_adverse_reactions
+SET publication_status = 'pending_clinical_approval', approved_by = NULL, approved_at = NULL
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_therapeutic_alternatives
+SET publication_status = 'pending_clinical_approval', approved_by = NULL, approved_at = NULL
+WHERE publication_status = 'approved_published';
 
 -- 1b. Verify vademecum_presentations table schema, ACLs, and BR Batch 1 seeded counts (0 published).
 DO $presentations_contract$
@@ -605,6 +632,6 @@ BEGIN
   END;
 END $patient_faq_checks$;
 
-SELECT 'PASS: vademecum seed counts (335 drugs, 0 stubs, 292 dosed / 39 NULL, 47 in_progress partial chapters), dosing_source (269 Goodman + 21 FDA + 4 DailyMed), BR presentations Batch 1 (171/45 pending), patient FAQ (80 rows / 10 drugs pending), dosing & partial-chapter guards verified' AS result;
+SELECT 'PASS: vademecum seed counts (335 drugs, 0 stubs, 275 approved / 60 pending; 292 nonblank dosing strings / 39 NULL; 47 in_progress partial chapters), dosing_source (269 Goodman + 21 FDA + 4 DailyMed), BR presentations Batch 1 (171/45 pending), patient FAQ (80 rows / 10 drugs pending), dosing & partial-chapter guards verified' AS result;
 
 ROLLBACK;

@@ -1,10 +1,12 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-09T18:45:23.957780+00:00`
+- **Última validación:** `2026-12-11T03:58:26.424305+00:00`
 - **Unidades completadas y validadas:** `6 / 78` (`7.69%`)
 - **Cobertura real por páginas:** `197 / 2982` págs (`6.61%`)
 - **Oleada 1 (Guardia Crítica):** `5 / 25` capítulos
 - **Principios activos:** `331` completos + `4` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `275` aprobados por curaduría + `60` pendientes (`56` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `4` en revisión)
+- **Curador de la publicación:** `Eduardo Marques`
 - **Registros clínicos activos:** `114` familias · `520` interacciones · `309` reglas de contexto paciente · `189` RAM · `118` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo

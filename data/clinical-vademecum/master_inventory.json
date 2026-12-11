@@ -21,6 +21,12 @@
     "validated_monograph_drugs": 331,
     "extracted_pending_review_drugs": 4,
     "cross_ref_stub_drugs": 0,
+    "publication_pending_no_adult_dosing": 56,
+    "publication_pending_extracted_review": 4,
+    "publication_pending_total": 60,
+    "publication_approved_published": 275,
+    "publication_appendix_only_pending": 3,
+    "publication_curator": "Eduardo Marques",
     "families_count": 114,
     "interactions_count": 520,
     "patient_context_rules_count": 309,
@@ -1695,5 +1701,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-09T18:45:23.957780+00:00"
+  "validated_at": "2026-12-11T03:58:26.424305+00:00"
 }
