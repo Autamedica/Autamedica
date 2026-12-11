@@ -1,3 +1,6 @@
+> **© 2025-2026 AUTAMEDICA TECNOLOGIA SAUDE DIGITAL LTDA. Todos los derechos reservados.**
+> Este repositorio es propietario. No se permite copiar, usar, modificar ni distribuir su código o sus datos (incluido el vademécum) sin autorización previa y por escrito. Ver [LICENSE](LICENSE).
+
 # 🏥 AutaMedica - Sistema de Roles Operativo
 
 > **Plataforma médica integral** con **sistema de roles normalizado** y arquitectura multi-app completamente operativa.
