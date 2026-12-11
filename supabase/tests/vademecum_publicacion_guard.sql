@@ -37,18 +37,19 @@ BEGIN
       FROM pg_catalog.pg_constraint c
       WHERE c.conrelid = pg_catalog.to_regclass('public.' || expected.table_name)
         AND c.contype = 'c'
-        AND pg_catalog.pg_get_constraintdef(c.oid) LIKE '%published_pending_validation%'
+        AND pg_catalog.pg_get_constraintdef(c.oid) LIKE '%approved_published%'
+        AND pg_catalog.pg_get_constraintdef(c.oid) NOT LIKE '%published_pending_validation%'
     )
   ) THEN
-    RAISE EXCEPTION 'FAIL: all seven catalog tables must allow published_pending_validation';
+    RAISE EXCEPTION 'FAIL: all seven catalog tables must retain approved_published and omit pending-validation status';
   END IF;
 
   SELECT
     count(*),
-    count(*) FILTER (WHERE publication_status = 'published_pending_validation'),
+    count(*) FILTER (WHERE publication_status = 'approved_published'),
     count(*) FILTER (
       WHERE validation_status = 'validated'
-        AND NULLIF(btrim(guardia_adult_dosing), '') IS NULL
+        AND COALESCE(guardia_adult_dosing, '') !~* '[0-9]+([.,][0-9]+)?[[:space:]]*(mcg|µg|μg|ug|mg|g|kg|ml|l|ui|iu|u|meq|mmol|mui|inhalaciones|comprimidos|gotas?|tabletas|unidades)([^[:alpha:]]|$)'
         AND publication_status = 'pending_clinical_approval'
     ),
     count(*) FILTER (
@@ -61,8 +62,8 @@ BEGIN
   INTO v_total, v_published, v_pending_no_dose, v_pending_review, v_pending, v_approved, v_curated
   FROM public.vademecum_active_ingredients;
 
-  IF v_total <> 335 OR v_published <> 292 OR v_pending_no_dose <> 39
-     OR v_pending_review <> 4 OR v_pending <> 43 OR v_approved <> 0 OR v_curated <> 292
+  IF v_total <> 335 OR v_published <> 275 OR v_pending_no_dose <> 56
+     OR v_pending_review <> 4 OR v_pending <> 60 OR v_approved <> 275 OR v_curated <> 275
   THEN
     RAISE EXCEPTION 'FAIL: publication counts total/published/no-dose/review/pending/approved/curated=%/%/%/%/%/%/%',
       v_total, v_published, v_pending_no_dose, v_pending_review, v_pending, v_approved, v_curated;
@@ -83,6 +84,22 @@ BEGIN
         OR publication_status <> 'pending_clinical_approval')
   ) THEN
     RAISE EXCEPTION 'FAIL: extracted_pending_review drugs must remain pending and match the four expected IDs';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.vademecum_active_ingredients
+    WHERE publication_status = 'approved_published'
+      AND COALESCE(guardia_adult_dosing, '') !~* '[0-9]+([.,][0-9]+)?[[:space:]]*(mcg|µg|μg|ug|mg|g|kg|ml|l|ui|iu|u|meq|mmol|mui|inhalaciones|comprimidos|gotas?|tabletas|unidades)([^[:alpha:]]|$)'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: approved drugs must have a numeric adult dose and unit';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-ESTREPTOCINASA', 'DRG-LEPIRUDINA')
+      AND publication_status <> 'pending_clinical_approval'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: streptokinase and lepirudin without doses must remain pending';
   END IF;
 
   IF EXISTS (

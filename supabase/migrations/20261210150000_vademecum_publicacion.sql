@@ -1,17 +1,11 @@
 -- ============================================================================
 -- Migration: 20261210150000_vademecum_publicacion.sql
--- Purpose: PUBLISH the clinical vademecum (curation), WITHOUT a clinical approval mechanism.
--- Decision of Eduardo (2026-12-10): what he built is published first; whether it needs clinical
--- approval is decided afterwards. This migration is PUBLICATION ONLY:
---   * new state 'published_pending_validation' (CHECK widened on the 7 catalog tables)
---   * validated monographs WITH adult dosing -> 'published_pending_validation', credited to the curator
---     ('Eduardo Marques', no license number, NOT a clinical approver)
---   * validated child rows linked only to this 292-monograph cohort published the same way
---   * RPCs + RLS let prescribing doctors (profiles.role = 'doctor'), platform admins and service_role
---     see 'published_pending_validation' rows, never confusing them with 'approved_published'
--- GOVERNANCE: 0 rows are set to 'approved_published' here. No approvals table, no approve function.
--- NOT published: 39 validated monographs without numeric adult dosing (includes the 3 appendix-only:
--- pridopidina, dasabuvir, telaprevir), plus 4 extracted_pending_review monographs (43 pending total),
+-- Purpose: publish and approve the curated cohort with numeric adult dosing.
+--   * validated monographs with an actual numeric adult dose -> 'approved_published'
+--   * validated child rows linked only to that approved cohort receive the same status
+--   * the existing clinical API exposes approved rows to prescribing doctors
+-- NOT published: validated monographs without a numeric adult dose (includes the 3 appendix-only:
+-- pridopidina, dasabuvir, telaprevir), plus 4 extracted_pending_review monographs,
 -- chapters, presentations,
 -- patient FAQ rows (each batch is published separately, later).
 -- RPC bodies are generated from 20261202153500 by scripts/build_publicacion_migration.py.
@@ -27,9 +21,9 @@ ALTER TABLE public.vademecum_active_ingredients
     ADD COLUMN IF NOT EXISTS curated_by text;
 
 COMMENT ON COLUMN public.vademecum_active_ingredients.curated_by IS
-    'Curator credited for the publication. Not a clinical approver; carries no license number.';
+    'Curator credited for the publication cohort; approved_published is the approval state. No license number is stored.';
 
--- 2) Widen publication_status CHECK on the 7 catalog tables (adds 'published_pending_validation').
+-- 2) Keep the existing publication status set; no pending-validation state is introduced.
 DO $$
 DECLARE
     tbl text;
@@ -55,36 +49,15 @@ BEGIN
             EXECUTE format('ALTER TABLE public.%I DROP CONSTRAINT %I', tbl, con.conname);
         END LOOP;
         EXECUTE format(
-            'ALTER TABLE public.%I ADD CONSTRAINT %I CHECK (publication_status IN (%L, %L, %L, %L, %L))',
+            'ALTER TABLE public.%I ADD CONSTRAINT %I CHECK (publication_status IN (%L, %L, %L, %L))',
             tbl,
             'chk_' || tbl || '_publication_status',
-            'draft_extracted', 'pending_clinical_approval', 'published_pending_validation', 'approved_published', 'archived'
+            'draft_extracted', 'pending_clinical_approval', 'approved_published', 'archived'
         );
     END LOOP;
 END $$;
 
--- 3) Visibility helpers.
-CREATE OR REPLACE FUNCTION public._vademecum_viewer_is_prescriber()
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-    SELECT COALESCE((auth.jwt() ->> 'role') = 'service_role', false)
-        OR public.is_platform_or_org_admin(auth.uid())
-        OR EXISTS (
-            SELECT 1
-            FROM public.profiles p
-            WHERE p.user_id = auth.uid()
-              AND p.role::text = 'doctor'
-              AND p.active
-        );
-$$;
-
-REVOKE ALL ON FUNCTION public._vademecum_viewer_is_prescriber() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public._vademecum_viewer_is_prescriber() TO authenticated, service_role;
-
+-- 3) Visibility helper.
 CREATE OR REPLACE FUNCTION public._vademecum_row_visible(p_status text, p_allow_unapproved boolean)
 RETURNS boolean
 LANGUAGE sql
@@ -93,14 +66,13 @@ SECURITY INVOKER
 SET search_path = public, pg_temp
 AS $$
     SELECT p_status = 'approved_published'
-        OR COALESCE(p_allow_unapproved, false)
-        OR (p_status = 'published_pending_validation' AND public._vademecum_viewer_is_prescriber());
+        OR COALESCE(p_allow_unapproved, false);
 $$;
 
 REVOKE ALL ON FUNCTION public._vademecum_row_visible(text, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public._vademecum_row_visible(text, boolean) TO authenticated, service_role;
 
--- 4) RLS: 'published_pending_validation' rows are readable by prescribing doctors/admins; patients see only approved rows.
+-- 4) RLS: approved rows are readable by authenticated catalog consumers; admins may review pending rows.
 DO $$
 DECLARE
     tbl text;
@@ -117,7 +89,7 @@ BEGIN
     FOREACH tbl IN ARRAY tbls LOOP
         EXECUTE format('DROP POLICY IF EXISTS "%s_select_published_or_admin" ON public.%I;', tbl, tbl);
         EXECUTE format(
-            'CREATE POLICY "%s_select_published_or_admin" ON public.%I FOR SELECT TO authenticated USING ((publication_status = ''approved_published'') OR (publication_status = ''published_pending_validation'' AND (SELECT public._vademecum_viewer_is_prescriber())) OR (SELECT public.is_platform_or_org_admin((SELECT auth.uid()))));',
+            'CREATE POLICY "%s_select_published_or_admin" ON public.%I FOR SELECT TO authenticated USING ((publication_status = ''approved_published'') OR (SELECT public.is_platform_or_org_admin((SELECT auth.uid()))));',
             tbl, tbl
         );
     END LOOP;
@@ -894,10 +866,6 @@ BEGIN
     RETURN jsonb_build_object(
         'published_only', NOT v_allow_unapproved,
         'pending_approval_count', v_pending_approval_count,
-        'pending_validation_count', (
-            SELECT count(*)::int FROM jsonb_array_elements(v_resolved_regimen) rr
-            WHERE rr ->> 'publication_status' = 'published_pending_validation'
-        ),
         'overall_decision', v_overall_decision,
         'requires_override_reason', v_requires_override,
         'summary', jsonb_build_object(
@@ -923,22 +891,22 @@ $$;
 REVOKE ALL ON FUNCTION public.evaluate_treatment_guardia(jsonb, jsonb, jsonb, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.evaluate_treatment_guardia(jsonb, jsonb, jsonb, boolean) TO authenticated, service_role;
 
--- 6) Publish. Monographs: validated + numeric adult dosing only.
+-- 6) Publish and approve monographs with an actual numeric adult dose.
 UPDATE public.vademecum_active_ingredients
-SET publication_status = 'published_pending_validation',
+SET publication_status = 'approved_published',
     curated_by = 'Eduardo Marques'
 WHERE publication_status = 'pending_clinical_approval'
   AND validation_status = 'validated'
   AND monograph_status = 'validated_monograph'
-  AND NULLIF(pg_catalog.btrim(guardia_adult_dosing), '') IS NOT NULL;
+  AND guardia_adult_dosing ~* '[0-9]+([.,][0-9]+)?[[:space:]]*(mcg|µg|μg|ug|mg|g|kg|ml|l|ui|iu|u|meq|mmol|mui|inhalaciones|comprimidos|gotas?|tabletas|unidades)([^[:alpha:]]|$)';
 
--- Child rows: validated and linked to this 292-monograph cohort only.
+-- Child rows: validated and linked to this approved monograph cohort only.
 WITH RECURSIVE published_family_ids(id, parent_family_id) AS (
     SELECT f.id, f.parent_family_id
     FROM public.vademecum_drug_families f
     WHERE f.id IN (
         SELECT DISTINCT family_id FROM public.vademecum_active_ingredients
-        WHERE publication_status = 'published_pending_validation' AND family_id IS NOT NULL
+        WHERE publication_status = 'approved_published' AND family_id IS NOT NULL
     )
     UNION
     SELECT parent.id, parent.parent_family_id
@@ -946,21 +914,21 @@ WITH RECURSIVE published_family_ids(id, parent_family_id) AS (
     JOIN published_family_ids child ON child.parent_family_id = parent.id
 )
 UPDATE public.vademecum_drug_families f
-SET publication_status = 'published_pending_validation'
+SET publication_status = 'approved_published'
 WHERE f.publication_status = 'pending_clinical_approval'
   AND f.validation_status = 'validated'
   AND f.id IN (SELECT id FROM published_family_ids);
 
 UPDATE public.vademecum_drug_interactions
-SET publication_status = 'published_pending_validation'
+SET publication_status = 'approved_published'
 WHERE publication_status = 'pending_clinical_approval'
   AND validation_status = 'validated'
   AND drug_a_id IN (
-      SELECT id FROM public.vademecum_active_ingredients WHERE publication_status = 'published_pending_validation'
+      SELECT id FROM public.vademecum_active_ingredients WHERE publication_status = 'approved_published'
   )
   AND (
       target_drug_id IN (
-          SELECT id FROM public.vademecum_active_ingredients WHERE publication_status = 'published_pending_validation'
+          SELECT id FROM public.vademecum_active_ingredients WHERE publication_status = 'approved_published'
       )
       OR target_family_id IN (
           WITH RECURSIVE family_ids(id, parent_family_id) AS (
@@ -968,7 +936,7 @@ WHERE publication_status = 'pending_clinical_approval'
               FROM public.vademecum_drug_families f
               WHERE f.id IN (
                   SELECT DISTINCT family_id FROM public.vademecum_active_ingredients
-                  WHERE publication_status = 'published_pending_validation' AND family_id IS NOT NULL
+                  WHERE publication_status = 'approved_published' AND family_id IS NOT NULL
               )
               UNION
               SELECT parent.id, parent.parent_family_id
@@ -980,12 +948,12 @@ WHERE publication_status = 'pending_clinical_approval'
   );
 
 UPDATE public.vademecum_patient_context_rules
-SET publication_status = 'published_pending_validation'
+SET publication_status = 'approved_published'
 WHERE publication_status = 'pending_clinical_approval'
   AND validation_status = 'validated'
   AND (
       drug_id IN (
-          SELECT id FROM public.vademecum_active_ingredients WHERE publication_status = 'published_pending_validation'
+          SELECT id FROM public.vademecum_active_ingredients WHERE publication_status = 'approved_published'
       )
       OR family_id IN (
           WITH RECURSIVE family_ids(id, parent_family_id) AS (
@@ -993,7 +961,7 @@ WHERE publication_status = 'pending_clinical_approval'
               FROM public.vademecum_drug_families f
               WHERE f.id IN (
                   SELECT DISTINCT family_id FROM public.vademecum_active_ingredients
-                  WHERE publication_status = 'published_pending_validation' AND family_id IS NOT NULL
+                  WHERE publication_status = 'approved_published' AND family_id IS NOT NULL
               )
               UNION
               SELECT parent.id, parent.parent_family_id
@@ -1005,12 +973,12 @@ WHERE publication_status = 'pending_clinical_approval'
   );
 
 UPDATE public.vademecum_adverse_reactions
-SET publication_status = 'published_pending_validation'
+SET publication_status = 'approved_published'
 WHERE publication_status = 'pending_clinical_approval'
   AND validation_status = 'validated'
   AND (
       drug_id IN (
-          SELECT id FROM public.vademecum_active_ingredients WHERE publication_status = 'published_pending_validation'
+          SELECT id FROM public.vademecum_active_ingredients WHERE publication_status = 'approved_published'
       )
       OR family_id IN (
           WITH RECURSIVE family_ids(id, parent_family_id) AS (
@@ -1018,7 +986,7 @@ WHERE publication_status = 'pending_clinical_approval'
               FROM public.vademecum_drug_families f
               WHERE f.id IN (
                   SELECT DISTINCT family_id FROM public.vademecum_active_ingredients
-                  WHERE publication_status = 'published_pending_validation' AND family_id IS NOT NULL
+                  WHERE publication_status = 'approved_published' AND family_id IS NOT NULL
               )
               UNION
               SELECT parent.id, parent.parent_family_id
@@ -1030,16 +998,16 @@ WHERE publication_status = 'pending_clinical_approval'
   );
 
 UPDATE public.vademecum_therapeutic_alternatives
-SET publication_status = 'published_pending_validation'
+SET publication_status = 'approved_published'
 WHERE publication_status = 'pending_clinical_approval'
   AND validation_status = 'validated'
   AND problematic_drug_id IN (
-      SELECT id FROM public.vademecum_active_ingredients WHERE publication_status = 'published_pending_validation'
+      SELECT id FROM public.vademecum_active_ingredients WHERE publication_status = 'approved_published'
   )
   AND alternative_drug_id IN (
-      SELECT id FROM public.vademecum_active_ingredients WHERE publication_status = 'published_pending_validation'
+      SELECT id FROM public.vademecum_active_ingredients WHERE publication_status = 'approved_published'
   );
--- 7) Safety net: 292 published, 43 pending, and zero approved monographs.
+-- 7) Safety net: require the audited cohort and dose gate.
 DO $$
 DECLARE
     v_total int;
@@ -1050,15 +1018,15 @@ DECLARE
 BEGIN
     SELECT
         count(*),
-        count(*) FILTER (WHERE publication_status = 'published_pending_validation'),
+        count(*) FILTER (WHERE publication_status = 'approved_published'),
         count(*) FILTER (WHERE publication_status = 'pending_clinical_approval'),
         count(*) FILTER (WHERE publication_status = 'approved_published'),
         count(*) FILTER (WHERE curated_by = 'Eduardo Marques')
     INTO v_total, v_published, v_pending, v_approved, v_curated
     FROM public.vademecum_active_ingredients
     WHERE monograph_status = 'validated_monograph';
-    IF v_total <> 335 OR v_published <> 292 OR v_pending <> 43 OR v_approved <> 0 OR v_curated <> 292 THEN
-        RAISE EXCEPTION 'vademecum_publicacion: expected total/published/pending/approved/curated=335/292/43/0/292, found %/%/%/%/%',
+    IF v_total <> 335 OR v_published <> 275 OR v_pending <> 60 OR v_approved <> 275 OR v_curated <> 275 THEN
+        RAISE EXCEPTION 'vademecum_publicacion: expected total/published/pending/approved/curated=335/275/60/275/275, found %/%/%/%/%',
             v_total, v_published, v_pending, v_approved, v_curated;
     END IF;
 
@@ -1084,6 +1052,22 @@ BEGIN
           AND id NOT IN ('DRG-CARVEDILOL', 'DRG-DILTIAZEM', 'DRG-EPLERENONA', 'DRG-NITROGLICERINA')
     ) THEN
         RAISE EXCEPTION 'vademecum_publicacion: all 4 extracted_pending_review monographs must remain pending';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM public.vademecum_active_ingredients
+        WHERE publication_status = 'approved_published'
+          AND COALESCE(guardia_adult_dosing, '') !~* '[0-9]+([.,][0-9]+)?[[:space:]]*(mcg|µg|μg|ug|mg|g|kg|ml|l|ui|iu|u|meq|mmol|mui|inhalaciones|comprimidos|gotas?|tabletas|unidades)([^[:alpha:]]|$)'
+    ) THEN
+        RAISE EXCEPTION 'vademecum_publicacion: approved monographs must have a numeric adult dose and unit';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM public.vademecum_active_ingredients
+        WHERE id IN ('DRG-ESTREPTOCINASA', 'DRG-LEPIRUDINA')
+          AND publication_status <> 'pending_clinical_approval'
+    ) THEN
+        RAISE EXCEPTION 'vademecum_publicacion: streptokinase and lepirudin without doses must remain pending';
     END IF;
 END $$;
 

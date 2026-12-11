@@ -94,6 +94,15 @@ VALID_FAQ_QUESTION_KEYS = {
 }
 VALID_FAQ_TIERS = {"avoid", "caution", "safe", "seek_care_urgent", "no_data"}
 VALID_FAQ_SOURCES = {"Goodman 14e", "FDA label", "DailyMed", "ANVISA bula", "ANMAT prospecto"}
+ACTUAL_ADULT_DOSE_RE = re.compile(
+    r"\b\d+(?:[.,]\d+)?\s*(?:mcg|µg|μg|ug|mg|g|kg|ml|l|ui|iu|u|meq|mmol|mui|"
+    r"inhalaciones|comprimidos|gotas?|tabletas|unidades)\b",
+    re.IGNORECASE,
+)
+
+
+def has_actual_adult_dose(value: object) -> bool:
+    return isinstance(value, str) and ACTUAL_ADULT_DOSE_RE.search(value) is not None
 
 FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-AHORRADORES-POTASIO": "cardiovascular",
@@ -347,7 +356,6 @@ def check_unique_ids(rows: list[dict], label: str, errors: list[str]) -> set[str
 VALID_PUBLICATION_STATUSES = {
     "draft_extracted",
     "pending_clinical_approval",
-    "published_pending_validation",
     "approved_published",
     "archived",
 }
@@ -829,7 +837,7 @@ def run_negative_schema_tests() -> list[str]:
     _expect_rejected("approved_in_seed_ing", lambda x: x["ingredients"][0].__setitem__("publication_status", "approved_published"), "Seed publication_status must be 'pending_clinical_approval'")
     _expect_rejected("approved_in_seed_ctx", lambda x: x["context_rules"][0].__setitem__("publication_status", "approved_published"), "Seed publication_status must be 'pending_clinical_approval'")
     _expect_rejected("publication_status_outside_enum", lambda x: x["ingredients"][0].__setitem__("publication_status", "published_unverified"), "Invalid publication_status published_unverified")
-    _expect_rejected("published_status_in_seed", lambda x: x["ingredients"][0].__setitem__("publication_status", "published_pending_validation"), "Seed publication_status must be 'pending_clinical_approval'")
+    _expect_rejected("removed_pending_validation_status", lambda x: x["ingredients"][0].__setitem__("publication_status", "published_pending_validation"), "Invalid publication_status published_pending_validation")
     _expect_rejected("faq_bad_tier", lambda x: x["patient_faq"][0].__setitem__("action_tier", "maybe"), "Invalid action_tier maybe")
     _expect_rejected("faq_bad_key", lambda x: x["patient_faq"][0].__setitem__("question_key", "coffee"), "Invalid question_key coffee")
     _expect_rejected("faq_bad_drug", lambda x: x["patient_faq"][0].__setitem__("drug_id", "DRG-MISSING"), "Invalid drug_id DRG-MISSING")
@@ -906,17 +914,17 @@ def validate_and_export() -> int:
             1 for d in ingredients if d["validation_status"] == "extracted_pending_review"
         ),
         "cross_ref_stub_drugs": sum(1 for d in ingredients if d["monograph_status"] == "stub_from_cross_reference"),
-        "publication_published_pending_validation": sum(
+        "publication_approved_published": sum(
             1 for d in ingredients
             if d["monograph_status"] == "validated_monograph"
             and d["validation_status"] == "validated"
-            and bool((d.get("guardia_adult_dosing") or "").strip())
+            and has_actual_adult_dose(d.get("guardia_adult_dosing"))
         ),
         "publication_pending_no_adult_dosing": sum(
             1 for d in ingredients
             if d["monograph_status"] == "validated_monograph"
             and d["validation_status"] == "validated"
-            and not bool((d.get("guardia_adult_dosing") or "").strip())
+            and not has_actual_adult_dose(d.get("guardia_adult_dosing"))
         ),
         "publication_pending_extracted_review": sum(
             1 for d in ingredients if d["validation_status"] == "extracted_pending_review"
@@ -927,10 +935,9 @@ def validate_and_export() -> int:
             or (
                 d["monograph_status"] == "validated_monograph"
                 and d["validation_status"] == "validated"
-                and not bool((d.get("guardia_adult_dosing") or "").strip())
+                and not has_actual_adult_dose(d.get("guardia_adult_dosing"))
             )
         ),
-        "publication_approved_published": 0,
         "publication_appendix_only_pending": sum(
             1 for d in ingredients
             if d["id"] in {"DRG-PRIDOPIDINA", "DRG-DASABUVIR", "DRG-TELAPREVIR"}
@@ -957,7 +964,7 @@ def validate_and_export() -> int:
         f"- **Cobertura real por páginas:** `{cov['completed_pages']} / {cov['indexed_chapter_pages']}` págs (`{cov['page_coverage_pct']}%`)",
         f"- **Oleada 1 (Guardia Crítica):** `{cov['wave_1_completed']} / {cov['wave_1_total']}` capítulos",
         f"- **Principios activos:** `{cov['validated_monograph_drugs']}` completos + `{cov['extracted_pending_review_drugs']}` extraídos pendientes de revisión + `{cov['cross_ref_stub_drugs']}` stubs de referencia cruzada",
-        f"- **Publicación:** `{cov['publication_published_pending_validation']}` por curaduría y pendientes de validación clínica + `{cov['publication_pending_total']}` pendientes (`{cov['publication_pending_no_adult_dosing']}` sin dosis adulta, incluidos `{cov['publication_appendix_only_pending']}` solo de apéndice; `{cov['publication_pending_extracted_review']}` en revisión) + `{cov['publication_approved_published']}` aprobados clínicamente",
+        f"- **Publicación:** `{cov['publication_approved_published']}` aprobados por curaduría + `{cov['publication_pending_total']}` pendientes (`{cov['publication_pending_no_adult_dosing']}` sin dosis adulta cuantificada, incluidos `{cov['publication_appendix_only_pending']}` solo de apéndice; `{cov['publication_pending_extracted_review']}` en revisión)",
         f"- **Curador de la publicación:** `{cov['publication_curator']}`",
         f"- **Registros clínicos activos:** `{cov['families_count']}` familias · `{cov['interactions_count']}` interacciones · `{cov['patient_context_rules_count']}` reglas de contexto paciente · `{cov['adverse_reactions_count']}` RAM · `{cov['therapeutic_alternatives_count']}` alternativas justificadas · `{cov['presentations_count']}` presentaciones comerciales · `{cov['patient_faq_count']}` preguntas frecuentes paciente",
         "",
