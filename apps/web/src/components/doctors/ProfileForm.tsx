@@ -157,7 +157,7 @@ type VerifyDoctorLicenseResponse = {
 
 export function ProfileForm() {
   const { user } = useAuthenticatedUser()
-  const { doctor, loading: doctorLoading, refetch: refetchDoctor } = useCurrentDoctor(user?.id)
+  const { doctor, loading: doctorLoading, error: doctorError, refetch: refetchDoctor } = useCurrentDoctor(user?.id)
 
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -449,6 +449,18 @@ export function ProfileForm() {
           {(doctorLoading && !doctor) ? (
             <div className="mt-8 flex justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-am-doctor-500" />
+            </div>
+          ) : (doctorError && !doctor) ? (
+            <div role="alert" data-testid="profile-load-error" className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-700">
+              <p className="font-medium">No pudimos cargar tu perfil profesional.</p>
+              <p className="mt-1">Revisá tu conexión e intentá de nuevo. Tus datos guardados no se modificaron.</p>
+              <button
+                type="button"
+                onClick={() => void refetchDoctor()}
+                className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#0EA5E9] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0284C7]"
+              >
+                Reintentar
+              </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="mt-6 space-y-5">

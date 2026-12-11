@@ -134,4 +134,81 @@ describe('DoctorsProfilePage with an incomplete doctor profile', () => {
     expect(container.querySelector('a[href*="/medicos/"]')).toBeNull()
     expect(container.querySelector('[data-testid="profile-section-error"]')).toBeNull()
   })
+
+  it('builds the public preview link once the credential country exists', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(
+        publicProfilePayload({ id: 'doc-br-1', care_country: 'BR', public_profile_enabled: true }),
+      ),
+    )
+    await act(async () => {
+      root.render(React.createElement(DoctorsProfilePage))
+    })
+    await flush()
+
+    expect(container.querySelector('a[href="/br/medicos/matheus-teste-doc-br-1"]')).not.toBeNull()
+  })
+
+  it('shows a visible error with retry when the doctor profile fails to load', async () => {
+    const refetch = vi.fn(async () => {})
+    mockUseCurrentDoctor.mockReturnValue({
+      doctor: null,
+      loading: false,
+      error: 'Error al cargar doctor',
+      refetch,
+    })
+    await act(async () => {
+      root.render(React.createElement(DoctorsProfilePage))
+    })
+    await flush()
+
+    const errorBox = container.querySelector('[data-testid="profile-load-error"]')
+    expect(errorBox).not.toBeNull()
+    expect(container.querySelector('#firstName')).toBeNull()
+    const button = errorBox?.querySelector('button')
+    expect(button).not.toBeNull()
+    await act(async () => {
+      button?.click()
+    })
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('public profile editor shows retry when its load fails and recovers', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'internal_error' }, false, 500))
+    await act(async () => {
+      root.render(React.createElement(DoctorsProfilePage))
+    })
+    await flush()
+
+    const errorBox = container.querySelector('[data-testid="public-profile-load-error"]')
+    expect(errorBox).not.toBeNull()
+    const button = errorBox?.querySelector('button')
+    expect(button).not.toBeNull()
+    await act(async () => {
+      button?.click()
+    })
+    await flush()
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(container.querySelector('[data-testid="public-profile-load-error"]')).toBeNull()
+    expect(container.textContent).toContain('Guardar cambios')
+  })
+
+  it('unexpected render errors show a visible fallback instead of a blank page', async () => {
+    signaturePadState.shouldThrow = true
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await act(async () => {
+        root.render(React.createElement(DoctorsProfilePage))
+      })
+      await flush()
+
+      const fallback = container.querySelector('[data-testid="profile-section-error"]')
+      expect(fallback).not.toBeNull()
+      expect(fallback?.textContent).toContain('Reintentar')
+      expect(container.textContent).toContain('Guardar cambios')
+    } finally {
+      consoleSpy.mockRestore()
+    }
+  })
 })
