@@ -144,6 +144,33 @@ BEGIN
   END IF;
 END $seed_counts$;
 
+-- This suite exercises the approval RPC from an unpublished seed baseline. The preceding guard
+-- verifies the new PR's 275-row approved cohort; reset that cohort inside this rollback-only
+-- transaction so the legacy chapter-by-chapter approval scenarios remain isolated.
+UPDATE public.vademecum_active_ingredients
+SET publication_status = 'pending_clinical_approval', approved_by = NULL, approved_at = NULL, curated_by = NULL
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_drug_families
+SET publication_status = 'pending_clinical_approval', approved_by = NULL, approved_at = NULL
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_drug_interactions
+SET publication_status = 'pending_clinical_approval', approved_by = NULL, approved_at = NULL
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_patient_context_rules
+SET publication_status = 'pending_clinical_approval', approved_by = NULL, approved_at = NULL
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_adverse_reactions
+SET publication_status = 'pending_clinical_approval', approved_by = NULL, approved_at = NULL
+WHERE publication_status = 'approved_published';
+
+UPDATE public.vademecum_therapeutic_alternatives
+SET publication_status = 'pending_clinical_approval', approved_by = NULL, approved_at = NULL
+WHERE publication_status = 'approved_published';
+
 -- 1b. Verify vademecum_presentations table schema, ACLs, and BR Batch 1 seeded counts (0 published).
 DO $presentations_contract$
 DECLARE
