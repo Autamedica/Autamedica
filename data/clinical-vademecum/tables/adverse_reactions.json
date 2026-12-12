@@ -3956,8 +3956,8 @@
     ],
     "action_now": "Controlar K+ sérico antes de iniciar y periódicamente; suspender si hiperpotasemia significativa.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 p. 1053 (GG14-CH29-PDF1053-E015) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 p. 1053 (GG14-CH29-PDF1053-E015).",
+    "validation_status": "validated"
   },
   {
     "id": "ADR-WIN-002",
@@ -3977,8 +3977,8 @@
     ],
     "action_now": "Iniciar a dosis bajas con titulación gradual y vigilar peso, presión arterial y signos congestivos.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 33 p. 1214 (GG14-CH33-PDF1214-E032) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 33 p. 1214 (GG14-CH33-PDF1214-E032).",
+    "validation_status": "validated"
   },
   {
     "id": "ADR-WIN-003",
@@ -3999,7 +3999,51 @@
     ],
     "action_now": "Indicar administración sentado/en reposo y descartar uso reciente de inhibidores PDE5.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1134 (GG14-CH31-PDF1134-E084) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1134 (GG14-CH31-PDF1134-E084).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "ADR-FASEA-DIP-001",
+    "source_chapter_id": "CH-42",
+    "source_pages": "ANVISA Bula Profissional Novalgina (Advertências e precauções) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DIPIRONA",
+    "family_id": null,
+    "organ_system": "Hematológico",
+    "reaction_name_es": "Agranulocitosis y pancitopenia inducida por dipirona",
+    "guardia_alert_tier": "red_flag_stop_immediately",
+    "clinical_presentation": "Fiebre persistente o de nueva aparición, escalofríos, odinofagia, úlceras orofaríngeas o infecciones graves con neutropenia profunda (<500/mm3), independiente de la dosis o duración.",
+    "mechanism": "Reacción inmunoalérgica idiosincrática contra granulocitos y precursores medulares.",
+    "predisposing_factors": [
+      "Antecedente de agranulocitosis por pirazolonas",
+      "Alteración previa de médula ósea",
+      "Uso concomitante con metotrexato"
+    ],
+    "action_now": "Suspender dipirona de inmediato y solicitar hemograma con fórmula leucocitaria urgente sin esperar resultados para interrumpir el fármaco.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "ANVISA Bula Profissional Novalgina ? ANMAT Prospecto Novemina (IF-2026-53815523-APN-DERM#ANMAT).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "ADR-FASEA-DIP-002",
+    "source_chapter_id": "CH-42",
+    "source_pages": "ANVISA Bula Profissional Novalgina (Advertências e precauções) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DIPIRONA",
+    "family_id": null,
+    "organ_system": "Cardiovascular / Inmunológico",
+    "reaction_name_es": "Hipotensión grave y shock anafiláctico (mayor riesgo en vía IV rápida)",
+    "guardia_alert_tier": "red_flag_stop_immediately",
+    "clinical_presentation": "Caída brusca de presión arterial, disnea, urticaria generalizada, broncoespasmo o colapso circulatorio durante o poco después de la administración.",
+    "mechanism": "Reacción anafiláctica/anafilactoide y efecto vasodilatador dependiente de velocidad de inyección IV.",
+    "predisposing_factors": [
+      "Infusión IV >1 mL (500 mg)/min",
+      "Hipotensión previa o hipovolemia",
+      "Asma o atopia grave"
+    ],
+    "action_now": "Interrumpir administración de inmediato, colocar en decúbito, expandir volumen y aplicar protocolo de anafilaxia (adrenalina IM) si hay compromiso respiratorio o shock.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "ANVISA Bula Profissional Novalgina ? ANMAT Prospecto Novemina (IF-2026-53815523-APN-DERM#ANMAT).",
+    "validation_status": "validated"
   }
 ]

@@ -1,0 +1,96 @@
+{
+  "phase": "fase_a_triage_and_review_closure",
+  "executed_at": "2026-12-12T12:20:21.783576+00:00",
+  "migration": "supabase/migrations/20261212120000_vademecum_fase_a_triage_and_review_closure.sql",
+  "counts": {
+    "total_active_ingredients": 336,
+    "validated_monographs": 336,
+    "extracted_pending_review": 0,
+    "with_nonblank_dosing": 299,
+    "with_null_dosing": 37,
+    "approved_published": 282,
+    "pending_total": 54,
+    "dosing_source_distribution": {
+      "Goodman 14e": 269,
+      "FDA label": 23,
+      "DailyMed": 4,
+      "ANVISA bula": 3,
+      "ANMAT prospecto": 0,
+      "EMA SmPC": 0,
+      "NULL": 37
+    }
+  },
+  "added_real_use": [
+    "DRG-DIPIRONA"
+  ],
+  "fase_a_completed_and_published": [
+    "DRG-TEICOPLANINA",
+    "DRG-NORFLOXACINA"
+  ],
+  "fase_a_closed_without_dosing": [
+    {
+      "drug_id": "DRG-SULFAMETOXAZOL",
+      "category_triage": "1_no_aplica",
+      "source_checked": "Goodman 14e Cap. 57 pp. 2127-2129, 2131-2134 ? openFDA/DailyMed",
+      "approval_notes": "Cerrado Fase A (no aplica monoterapia): sin uso clínico vigente como monoterapia ? el uso real corresponde a la combinación fija trimetoprima-sulfametoxazol ya publicada y completa en DRG-COTRIMOXAZOL (dosis adulta Goodman 14e pp. 2132-2133, 2139 + 7 interacciones validadas)."
+    },
+    {
+      "drug_id": "DRG-CLOXACILINA",
+      "category_triage": "1_no_aplica",
+      "source_checked": "Goodman 14e Cap. 58 pp. 2148-2149, 2153 ? DailyMed ? ANVISA",
+      "approval_notes": "Cerrado Fase A (no aplica / veterinaria en fuentes consultadas): no comercializada en EE. UU. (Goodman 14e p. 2153) ? DailyMed solo retorna suspensiones intramamarias veterinarias bovinas (ORBENIN-DC / DRY-CLOX) y ANVISA solo límites de residuos veterinarios. Cobertura antiestafilocócica vigente en DRG-DICLOXACILINA, DRG-OXACILINA y DRG-CEFAZOLINA."
+    },
+    {
+      "drug_id": "DRG-ACIDO-NALIDIXICO",
+      "category_triage": "2_uso_real_retirado_regulatorio",
+      "source_checked": "Goodman 14e Cap. 57 p. 2134 ? openFDA (404) ? DailyMed API powder (6de887f9-a7e8-4062-abd1-5ba77960c0f8) ? ANVISA cancelamiento 27/12/2017 ? EMA/175398/2019",
+      "approval_notes": "Cerrado Fase A (fuera de publicación por retiro regulatorio): registro cancelado definitivamente por ANVISA (27/12/2017, Wintomylon) y suspendido en la UE por EMA (EMA/175398/2019, 11/03/2019) por RAM incapacitantes/permanentes ? reemplazado por fluoroquinolonas. Sin etiqueta clínica activa en FDA/DailyMed."
+    },
+    {
+      "drug_id": "DRG-BETRIXABAN",
+      "category_triage": "3_nicho_hospitalario",
+      "source_checked": "Goodman 14e Cap. 36 p. 1334 ? openFDA (404) ? DailyMed (0)",
+      "approval_notes": "Cerrado Fase A (nicho hospitalario / discontinuado): fabricación detenida en 2020 (Goodman 14e Cap. 36 p. 1334), Bevyxxa retirado del índice SPL activo en openFDA/DailyMed y sin registro comercial AR/BR. No expuesto a prescripción."
+    },
+    {
+      "drug_id": "DRG-CIRAPARANTAG",
+      "category_triage": "3_nicho_hospitalario",
+      "source_checked": "Goodman 14e Cap. 36 pp. 1337, 1350 ? openFDA (404) ? DailyMed (0)",
+      "approval_notes": "Cerrado Fase A (nicho hospitalario / investigacional): agente reversor en ensayos clínicos fase III (Goodman 14e Cap. 36 pp. 1337, 1350), sin aprobación regulatoria ni posología clínica autorizada en FDA/EMA/ANVISA/ANMAT."
+    },
+    {
+      "drug_id": "DRG-BACITRACINA",
+      "category_triage": "4_topico_menor",
+      "source_checked": "Goodman 14e Cap. 58 pp. 2143, 2172 ? openFDA OTC pomada 500 U/g (setid 00747e3a-389c-46bc-b6b9-9b3d1d98dbcf) y oftálmica combinada (setid 19b4cfab-5927-47c5-a032-58ab2998d9c7) ? ANVISA Nebacetin",
+      "approval_notes": "Cerrado Fase A (tópico menor fuera de publicación): uso tópico exclusivo (parenteral contraindicado por nefrotoxicidad, Goodman 14e p. 2172). Etiquetas vigentes OTC/ANVISA (pomada 500 U/g y asociación neomicina 5 mg/g + bacitracina zíncica 250 UI/g) indican aplicación cualitativa ('pequeña cantidad / fina camada 1-3 veces/día') sin dosis numérica por aplicación ? queda fuera para no aflojar la puerta de dosis."
+    }
+  ],
+  "review_resolved_and_published": [
+    "DRG-CARVEDILOL",
+    "DRG-DILTIAZEM",
+    "DRG-EPLERENONA",
+    "DRG-NITROGLICERINA"
+  ],
+  "validated_child_rows": {
+    "interactions": [
+      "INT-WIN-001",
+      "INT-WIN-002",
+      "INT-WIN-003",
+      "INT-WIN-004",
+      "INT-WIN-005",
+      "INT-WIN-006",
+      "INT-WIN-007",
+      "INT-WIN-008"
+    ],
+    "context_rules": [
+      "CTX-WIN-001",
+      "CTX-WIN-002",
+      "CTX-WIN-003"
+    ],
+    "adverse_reactions": [
+      "ADR-WIN-001",
+      "ADR-WIN-002",
+      "ADR-WIN-003"
+    ]
+  }
+}

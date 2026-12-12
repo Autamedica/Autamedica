@@ -1,6 +1,8 @@
--- Disposable local DB ONLY. Run after the base vademecum seeds and
--- 20261210150000_vademecum_publicacion.sql have been applied.
--- Confirms the publication cohort, honest curator metadata, and excluded batches.
+-- Disposable local DB ONLY. Run after the base vademecum seeds,
+-- 20261210150000_vademecum_publicacion.sql, and
+-- 20261212120000_vademecum_fase_a_triage_and_review_closure.sql have been applied.
+-- Confirms the publication cohort, honest curator metadata, Fase A closures,
+-- resolved cardiovascular review drugs, and excluded batches.
 
 BEGIN;
 
@@ -20,6 +22,9 @@ DECLARE
   v_pending int;
   v_approved int;
   v_curated int;
+  v_resolved_published int;
+  v_closed_pending int;
+  v_cotrim_ints int;
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -62,8 +67,8 @@ BEGIN
   INTO v_total, v_published, v_pending_no_dose, v_pending_review, v_pending, v_approved, v_curated
   FROM public.vademecum_active_ingredients;
 
-  IF v_total <> 335 OR v_published <> 275 OR v_pending_no_dose <> 56
-     OR v_pending_review <> 4 OR v_pending <> 60 OR v_approved <> 275 OR v_curated <> 275
+  IF v_total <> 336 OR v_published <> 282 OR v_pending_no_dose <> 54
+     OR v_pending_review <> 0 OR v_pending <> 54 OR v_approved <> 282 OR v_curated <> 282
   THEN
     RAISE EXCEPTION 'FAIL: publication counts total/published/no-dose/review/pending/approved/curated=%/%/%/%/%/%/%',
       v_total, v_published, v_pending_no_dose, v_pending_review, v_pending, v_approved, v_curated;
@@ -80,10 +85,50 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM public.vademecum_active_ingredients
     WHERE validation_status = 'extracted_pending_review'
-      AND (id NOT IN ('DRG-CARVEDILOL', 'DRG-DILTIAZEM', 'DRG-EPLERENONA', 'DRG-NITROGLICERINA')
-        OR publication_status <> 'pending_clinical_approval')
   ) THEN
-    RAISE EXCEPTION 'FAIL: extracted_pending_review drugs must remain pending and match the four expected IDs';
+    RAISE EXCEPTION 'FAIL: zero extracted_pending_review monographs should remain after Fase A closure';
+  END IF;
+
+  SELECT count(*) INTO v_resolved_published
+  FROM public.vademecum_active_ingredients
+  WHERE id IN (
+      'DRG-DIPIRONA', 'DRG-TEICOPLANINA', 'DRG-NORFLOXACINA',
+      'DRG-CARVEDILOL', 'DRG-DILTIAZEM', 'DRG-EPLERENONA', 'DRG-NITROGLICERINA'
+    )
+    AND validation_status = 'validated'
+    AND publication_status = 'approved_published'
+    AND curated_by = 'Eduardo Marques';
+
+  IF v_resolved_published <> 7 THEN
+    RAISE EXCEPTION 'FAIL: expected all 7 Fase A + review resolved drugs published, got %', v_resolved_published;
+  END IF;
+
+  SELECT count(*) INTO v_closed_pending
+  FROM public.vademecum_active_ingredients
+  WHERE id IN (
+      'DRG-SULFAMETOXAZOL', 'DRG-CLOXACILINA', 'DRG-ACIDO-NALIDIXICO',
+      'DRG-BETRIXABAN', 'DRG-CIRAPARANTAG', 'DRG-BACITRACINA'
+    )
+    AND publication_status = 'pending_clinical_approval'
+    AND NULLIF(btrim(guardia_adult_dosing), '') IS NULL
+    AND NULLIF(btrim(approval_notes), '') IS NOT NULL;
+
+  IF v_closed_pending <> 6 THEN
+    RAISE EXCEPTION 'FAIL: expected all 6 closed Fase A huecos pending with written notes, got %', v_closed_pending;
+  END IF;
+
+  SELECT count(*) INTO v_cotrim_ints
+  FROM public.vademecum_drug_interactions
+  WHERE (drug_a_id = 'DRG-COTRIMOXAZOL' OR target_drug_id = 'DRG-COTRIMOXAZOL')
+    AND validation_status = 'validated';
+
+  IF v_cotrim_ints < 7 OR NOT EXISTS (
+    SELECT 1 FROM public.vademecum_active_ingredients
+    WHERE id = 'DRG-COTRIMOXAZOL'
+      AND publication_status = 'approved_published'
+      AND guardia_adult_dosing ~* '[0-9]+([.,][0-9]+)?[[:space:]]*(mg|g)'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: DRG-COTRIMOXAZOL must be published with numeric dosing and >=7 validated interactions (got %)', v_cotrim_ints;
   END IF;
 
   IF EXISTS (

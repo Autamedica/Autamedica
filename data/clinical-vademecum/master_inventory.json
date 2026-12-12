@@ -18,19 +18,19 @@
     "page_coverage_pct": 6.61,
     "wave_1_completed": 5,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 331,
-    "extracted_pending_review_drugs": 4,
+    "validated_monograph_drugs": 336,
+    "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_pending_no_adult_dosing": 56,
-    "publication_pending_extracted_review": 4,
-    "publication_pending_total": 60,
-    "publication_approved_published": 275,
+    "publication_approved_published": 282,
+    "publication_pending_no_adult_dosing": 54,
+    "publication_pending_extracted_review": 0,
+    "publication_pending_total": 54,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
     "families_count": 114,
-    "interactions_count": 520,
-    "patient_context_rules_count": 309,
-    "adverse_reactions_count": 189,
+    "interactions_count": 523,
+    "patient_context_rules_count": 311,
+    "adverse_reactions_count": 191,
     "therapeutic_alternatives_count": 118,
     "presentations_count": 171,
     "patient_faq_count": 80
@@ -926,10 +926,10 @@
         "aines_paracetamol_gota_colchicina"
       ],
       "status": "completed_validated",
-      "drugs_extracted": 33,
-      "interactions_count": 74,
-      "context_rules_count": 42,
-      "adverse_rx_count": 20,
+      "drugs_extracted": 34,
+      "interactions_count": 77,
+      "context_rules_count": 44,
+      "adverse_rx_count": 22,
       "alternatives_count": 13,
       "validation_notes": "Extracción completa verificada de Cap. 42 (pp. 1537-1593): 33 principios activos con monografía completa (salicilatos, paracetamol, acéticos, fenamatos, propiónicos, oxicams, coxibs y antigotosos/uricosúricos/uricasas), 11 familias primarias (+10 stubs de cruce), 19 stubs de fármacos interactuantes diferidos a sus capítulos primarios, 74 interacciones PK/PD/mixtas con capa de guardia <5s, 42 reglas de contexto renal/hepático/pediátrico/embarazo/alergia/comorbilidad, 20 reacciones adversas relevantes y 13 alternativas terapéuticas justificadas con evidencia explícita sin inferencias no sustentadas.",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 42: Farmacoterapia de la inflamación, fiebre, dolor y gota, pp. PDF 1537–1593."
@@ -1701,5 +1701,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-11T03:58:26.424305+00:00"
+  "validated_at": "2026-12-12T12:21:42.411761+00:00"
 }

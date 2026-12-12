@@ -1,25 +1,26 @@
 -- Disposable local DB ONLY (QA2 C15 vademecum seed + dosing guard contract).
 -- Verifies that:
 --   1. The seed migrations load 78 chapters (6 completed_validated: APP-02, CH-30,
---      CH-36, CH-42, CH-57, CH-58; 47 in_progress partial chapters) and 335 active
---      ingredients (331 validated: 292 with nonblank dosing text [267 Goodman 14e + 21 FDA label
---      + 4 DailyMed] and 39 NULL; 0 cross-ref stubs; 4 extracted_pending_review). The publication
---      migration approves 275 entries with an actual numeric dose and unit; 60 remain pending.
+--      CH-36, CH-42, CH-57, CH-58; 47 in_progress partial chapters) and 336 active
+--      ingredients (336 validated: 299 with nonblank dosing text [269 Goodman 14e + 23 FDA label
+--      + 4 DailyMed + 3 ANVISA bula] and 37 NULL; 0 cross-ref stubs; 0 extracted_pending_review).
+--      The publication + Fase A closure migrations approve 282 entries with an actual numeric dose
+--      and unit; 54 remain pending.
 --   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs) and
---      dosing_source tracks 'Goodman 14e' (269 incl. 2 pending), 'FDA label' (21),
---      'DailyMed' (4), and NULL (41).
+--      dosing_source tracks 'Goodman 14e' (269), 'FDA label' (23), 'DailyMed' (4),
+--      'ANVISA bula' (3), and NULL (37).
 --   3. approve_vademecum_publication() rejects non-admin authenticated callers (42501),
 --      is not executable by anon, and rejects partial 'in_progress' chapters (23514).
---   4. Approving CH-30, CH-36, and CH-42 publishes EXACTLY 88 monographs
---      (21 + 34 + 33, including DailyMed Ticlopidina), excluding Betrixaban and
---      Ciraparantag (NULL), all unapproved CH-58/CH-57/in_progress rows, and APP-02.
---   5. Approving CH-58 publishes EXACTLY 42 monographs (total 130; excluding 3 NULL:
---      Bacitracina, Cloxacilina, Teicoplanina), and approving CH-57 publishes EXACTLY
---      14 monographs (total 144; excluding 3 NULL: Acido nalidixico, Norfloxacina,
---      Sulfametoxazol monotherapy).
+--   4. Approving CH-30, CH-36, and CH-42 publishes EXACTLY 89 monographs
+--      (21 + 34 + 34, including DailyMed Ticlopidina and ANVISA bula Dipirona), excluding
+--      Betrixaban and Ciraparantag (NULL), all unapproved CH-58/CH-57/in_progress rows, and APP-02.
+--   5. Approving CH-58 publishes EXACTLY 43 monographs (total 132; including ANVISA bula
+--      Teicoplanina, excluding 2 NULL: Bacitracina, Cloxacilina), and approving CH-57 publishes
+--      EXACTLY 15 monographs (total 147; including ANVISA bula Norfloxacina, excluding 2 NULL:
+--      Acido nalidixico, Sulfametoxazol monotherapy).
 --   6. Authenticated search_vademecum_ingredients(..., p_include_unapproved => false)
 --      keeps unapproved monographs (including Top-181 in_progress chapters) hidden before
---      approval and returns FDA/DailyMed-completed and Goodman monographs only after
+--      approval and returns FDA/DailyMed/ANVISA-completed and Goodman monographs only after
 --      approval without leaking remaining NULL-dosing rows.
 -- All mutations roll back cleanly at the end of the transaction.
 
@@ -50,6 +51,7 @@ DECLARE
   v_src_goodman int;
   v_src_fda int;
   v_src_dailymed int;
+  v_src_anvisa int;
   v_src_null int;
   v_stale_stub_count int;
   v_fn regprocedure := 'public.approve_vademecum_publication(text,text,text,uuid)'::regprocedure;
@@ -90,13 +92,13 @@ BEGIN
   INTO v_ing_total, v_ing_val, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published
   FROM public.vademecum_active_ingredients;
 
-  IF v_ing_total <> 335
-     OR v_ing_val <> 331
-     OR v_ing_with_dosing <> 292
-     OR v_ing_no_dosing <> 39
+  IF v_ing_total <> 336
+     OR v_ing_val <> 336
+     OR v_ing_with_dosing <> 299
+     OR v_ing_no_dosing <> 37
      OR v_ing_stubs <> 0
-     OR v_ing_pending <> 4
-     OR v_ing_published <> 275
+     OR v_ing_pending <> 0
+     OR v_ing_published <> 282
   THEN
     RAISE EXCEPTION 'FAIL: unexpected ingredient counts total=%, val=%, with_dosing=%, no_dosing=%, stubs=%, pending=%, published=%',
       v_ing_total, v_ing_val, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published;
@@ -114,13 +116,14 @@ BEGIN
     count(*) FILTER (WHERE dosing_source = 'Goodman 14e'),
     count(*) FILTER (WHERE dosing_source = 'FDA label'),
     count(*) FILTER (WHERE dosing_source = 'DailyMed'),
+    count(*) FILTER (WHERE dosing_source = 'ANVISA bula'),
     count(*) FILTER (WHERE dosing_source IS NULL)
-  INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_null
+  INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null
   FROM public.vademecum_active_ingredients;
 
-  IF v_src_goodman <> 269 OR v_src_fda <> 21 OR v_src_dailymed <> 4 OR v_src_null <> 41 THEN
-    RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, null=%',
-      v_src_goodman, v_src_fda, v_src_dailymed, v_src_null;
+  IF v_src_goodman <> 269 OR v_src_fda <> 23 OR v_src_dailymed <> 4 OR v_src_anvisa <> 3 OR v_src_null <> 37 THEN
+    RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, anvisa=%, null=%',
+      v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null;
   END IF;
 
   SELECT count(*) INTO v_stale_stub_count
@@ -273,8 +276,8 @@ BEGIN
   IF (v_r36 -> 'updated_counts' ->> 'active_ingredients')::int <> 34 THEN
     RAISE EXCEPTION 'FAIL: CH-36 expected 34 published ingredients (incl. DailyMed Ticlopidina, excl. 2 NULL), got %', v_r36;
   END IF;
-  IF (v_r42 -> 'updated_counts' ->> 'active_ingredients')::int <> 33 THEN
-    RAISE EXCEPTION 'FAIL: CH-42 expected 33 published ingredients, got %', v_r42;
+  IF (v_r42 -> 'updated_counts' ->> 'active_ingredients')::int <> 34 THEN
+    RAISE EXCEPTION 'FAIL: CH-42 expected 34 published ingredients (incl. ANVISA bula Dipirona), got %', v_r42;
   END IF;
 
   SELECT count(*) INTO v_published_total
@@ -306,7 +309,7 @@ BEGIN
   WHERE source_chapter_id = 'APP-02'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 88
+  IF v_published_total <> 89
      OR v_no_dosing_published <> 0
      OR v_stubs_published <> 0
      OR v_pending_published <> 0
@@ -387,7 +390,7 @@ END $search_checks_pre_ch58$;
 
 RESET ROLE;
 
--- 5. Approve CH-58 as service_role and verify exact 42 published (23 Goodman + 19 FDA/DailyMed; excluding 3 NULL + stubs).
+-- 5. Approve CH-58 as service_role and verify exact 43 published (23 Goodman + 19 FDA/DailyMed + 1 ANVISA bula; excluding 2 NULL + stubs).
 DO $approve_ch58$
 DECLARE
   v_r58 jsonb;
@@ -402,7 +405,7 @@ BEGIN
   v_r58 := public.approve_vademecum_publication('CH-58', 'approved_published', 'CI contract test CH-58', NULL);
 
   IF (v_r58 -> 'updated_counts' ->> 'families')::int <> 7
-     OR (v_r58 -> 'updated_counts' ->> 'active_ingredients')::int <> 42
+     OR (v_r58 -> 'updated_counts' ->> 'active_ingredients')::int <> 43
      OR (v_r58 -> 'updated_counts' ->> 'interactions')::int <> 27
      OR (v_r58 -> 'updated_counts' ->> 'patient_context_rules')::int <> 23
      OR (v_r58 -> 'updated_counts' ->> 'adverse_reactions')::int <> 17
@@ -425,13 +428,13 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 130 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 132 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-58 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
 END $approve_ch58$;
 
--- 6. Approve CH-57 as service_role and verify exact 14 published (9 Goodman + 5 FDA/DailyMed; excluding 3 NULL + stubs).
+-- 6. Approve CH-57 as service_role and verify exact 15 published (9 Goodman + 5 FDA/DailyMed + 1 ANVISA bula; excluding 2 NULL + stubs).
 DO $approve_ch57$
 DECLARE
   v_r57 jsonb;
@@ -446,7 +449,7 @@ BEGIN
   v_r57 := public.approve_vademecum_publication('CH-57', 'approved_published', 'CI contract test CH-57', NULL);
 
   IF (v_r57 -> 'updated_counts' ->> 'families')::int <> 3
-     OR (v_r57 -> 'updated_counts' ->> 'active_ingredients')::int <> 14
+     OR (v_r57 -> 'updated_counts' ->> 'active_ingredients')::int <> 15
      OR (v_r57 -> 'updated_counts' ->> 'interactions')::int <> 29
      OR (v_r57 -> 'updated_counts' ->> 'patient_context_rules')::int <> 21
      OR (v_r57 -> 'updated_counts' ->> 'adverse_reactions')::int <> 16
@@ -469,13 +472,13 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 144 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 147 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-57 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
 END $approve_ch57$;
 
--- 7. Verify authenticated search returns Goodman + FDA/DailyMed approved monographs while excluding remaining NULL-dosing & stub rows.
+-- 7. Verify authenticated search returns Goodman + FDA/DailyMed/ANVISA approved monographs while excluding remaining NULL-dosing & stub rows.
 SET LOCAL ROLE authenticated;
 
 DO $search_checks_post_ch57$
@@ -486,6 +489,9 @@ DECLARE
   v_ticlo_n int;
   v_dela_n int;
   v_cipro_n int;
+  v_dipirona_n int;
+  v_teico_n int;
+  v_norflox_n int;
   v_null_dosing_leak int;
   v_pres_leak int;
 BEGIN
@@ -519,13 +525,27 @@ BEGIN
   FROM public.search_vademecum_ingredients('ciprofloxacina', 10, false)
   WHERE id = 'DRG-CIPROFLOXACINA' AND dosing_source = 'Goodman 14e';
 
+  SELECT count(*) INTO v_dipirona_n
+  FROM public.search_vademecum_ingredients('dipirona', 10, false)
+  WHERE id = 'DRG-DIPIRONA' AND dosing_source = 'ANVISA bula';
+
+  SELECT count(*) INTO v_teico_n
+  FROM public.search_vademecum_ingredients('teicoplanina', 10, false)
+  WHERE id = 'DRG-TEICOPLANINA' AND dosing_source = 'ANVISA bula';
+
+  SELECT count(*) INTO v_norflox_n
+  FROM public.search_vademecum_ingredients('norfloxacina', 10, false)
+  WHERE id = 'DRG-NORFLOXACINA' AND dosing_source = 'ANVISA bula';
+
   SELECT count(*) INTO v_null_dosing_leak
   FROM (
-    SELECT * FROM public.search_vademecum_ingredients('teicoplanina', 20, false)
+    SELECT * FROM public.search_vademecum_ingredients('bacitracina', 20, false)
     UNION ALL
     SELECT * FROM public.search_vademecum_ingredients('cloxacilina', 20, false)
     UNION ALL
-    SELECT * FROM public.search_vademecum_ingredients('norfloxacina', 20, false)
+    SELECT * FROM public.search_vademecum_ingredients('nalidixico', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('sulfametoxazol', 20, false)
     UNION ALL
     SELECT * FROM public.search_vademecum_ingredients('tinidazol', 20, false)
     UNION ALL
@@ -538,8 +558,8 @@ BEGIN
     SELECT * FROM public.search_vademecum_ingredients('diazepam', 20, false)
   ) s
   WHERE s.id IN (
-      'DRG-TEICOPLANINA', 'DRG-CLOXACILINA', 'DRG-NORFLOXACINA', 'DRG-TINIDAZOL',
-      'DRG-METFORMINA', 'DRG-SALBUTAMOL', 'DRG-OMEPRAZOL', 'DRG-DIAZEPAM'
+      'DRG-BACITRACINA', 'DRG-CLOXACILINA', 'DRG-ACIDO-NALIDIXICO', 'DRG-SULFAMETOXAZOL',
+      'DRG-TINIDAZOL', 'DRG-METFORMINA', 'DRG-SALBUTAMOL', 'DRG-OMEPRAZOL', 'DRG-DIAZEPAM'
     )
      OR NULLIF(btrim(s.guardia_adult_dosing), '') IS NULL
      OR s.publication_status <> 'approved_published';
@@ -547,9 +567,12 @@ BEGIN
   SELECT count(*) INTO v_pres_leak
   FROM public.vademecum_presentations;
 
-  IF v_amox_n <> 1 OR v_amox_clav_n <> 1 OR v_cefepima_n <> 1 OR v_ticlo_n <> 1 OR v_dela_n <> 1 OR v_cipro_n <> 1 OR v_null_dosing_leak <> 0 OR v_pres_leak <> 0 THEN
-    RAISE EXCEPTION 'FAIL: post-FDA search check failed amox=%, amox_clav=%, cefepima=%, ticlo=%, dela=%, cipro=%, leak=%, pres_leak=%',
-      v_amox_n, v_amox_clav_n, v_cefepima_n, v_ticlo_n, v_dela_n, v_cipro_n, v_null_dosing_leak, v_pres_leak;
+  IF v_amox_n <> 1 OR v_amox_clav_n <> 1 OR v_cefepima_n <> 1 OR v_ticlo_n <> 1
+     OR v_dela_n <> 1 OR v_cipro_n <> 1 OR v_dipirona_n <> 1 OR v_teico_n <> 1
+     OR v_norflox_n <> 1 OR v_null_dosing_leak <> 0 OR v_pres_leak <> 0
+  THEN
+    RAISE EXCEPTION 'FAIL: post-Fase-A search check failed amox=%, amox_clav=%, cefepima=%, ticlo=%, dela=%, cipro=%, dip=%, teico=%, norflox=%, leak=%, pres_leak=%',
+      v_amox_n, v_amox_clav_n, v_cefepima_n, v_ticlo_n, v_dela_n, v_cipro_n, v_dipirona_n, v_teico_n, v_norflox_n, v_null_dosing_leak, v_pres_leak;
   END IF;
 END $search_checks_post_ch57$;
 
@@ -632,6 +655,6 @@ BEGIN
   END;
 END $patient_faq_checks$;
 
-SELECT 'PASS: vademecum seed counts (335 drugs, 0 stubs, 275 approved / 60 pending; 292 nonblank dosing strings / 39 NULL; 47 in_progress partial chapters), dosing_source (269 Goodman + 21 FDA + 4 DailyMed), BR presentations Batch 1 (171/45 pending), patient FAQ (80 rows / 10 drugs pending), dosing & partial-chapter guards verified' AS result;
+SELECT 'PASS: vademecum seed counts (336 drugs, 0 stubs, 282 approved / 54 pending; 299 nonblank dosing strings / 37 NULL; 0 pending review; 47 in_progress partial chapters), dosing_source (269 Goodman + 23 FDA + 4 DailyMed + 3 ANVISA bula), BR presentations Batch 1 (171/45 pending), patient FAQ (80 rows / 10 drugs pending), dosing & partial-chapter guards verified' AS result;
 
 ROLLBACK;
