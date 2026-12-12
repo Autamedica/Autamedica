@@ -1,5 +1,5 @@
 -- Contract: offer eligibility and public capacity share one presence predicate:
--- fresh heartbeat (<90s) OR a registered non-empty FCM destination.
+-- explicit duty AND fresh heartbeat (<=120s); an FCM token alone never qualifies.
 -- Acceptance is different: a valid, doctor-specific, unexpired offer is required;
 -- presence is not re-evaluated after an offer has already been assigned.
 BEGIN;
@@ -17,11 +17,10 @@ DECLARE
   v_cancel text := lower(pg_get_functiondef('public.cancel_my_pharmacy_dispatch_request(uuid)'::regprocedure));
 BEGIN
   IF position('last_heartbeat_at' IN v_presence) = 0
-     OR position('interval ''90 seconds''' IN v_presence) = 0
-     OR position('fcm_token' IN v_presence) = 0
-     OR position('or exists' IN v_presence) = 0
+     OR position('interval ''120 seconds''' IN v_presence) = 0
+     OR position('fcm_token' IN v_presence) > 0
      OR position('is_on_duty' IN v_presence) = 0 THEN
-    RAISE EXCEPTION 'Shared presence predicate must be on-duty AND (fresh heartbeat OR registered FCM destination)';
+    RAISE EXCEPTION 'Shared presence predicate must be on-duty AND heartbeat within 120 seconds; FCM alone never qualifies';
   END IF;
 
   IF position('has_doctor_dispatch_presence(d.id)' IN v_matcher) = 0
