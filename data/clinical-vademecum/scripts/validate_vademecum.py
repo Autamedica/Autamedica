@@ -48,7 +48,7 @@ VALID_CLINICAL_DOMAINS = {
     "immunology",
     "general",
 }
-VALID_MONOGRAPH_STATUS = {"validated_monograph", "stub_from_cross_reference"}
+VALID_MONOGRAPH_STATUS = {"validated_monograph", "stub_from_cross_reference", "interaction_trigger"}
 VALID_GUARDIA_PRIORITY = {"critical", "high", "medium", "low"}
 VALID_VALIDATION_STATUS_WITH_STUB = {"validated", "extracted_pending_review", "cross_ref_stub"}
 VALID_VALIDATION_STATUS_NO_STUB = {"validated", "extracted_pending_review"}
@@ -298,6 +298,26 @@ def compute_content_hash(payload: dict) -> str:
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()[:16]
 
 
+def compute_ingredient_hash(d: dict) -> str:
+    """Compute a deterministic content hash for an active ingredient row."""
+    payload: dict = {
+        "inn_es": d["inn_es"],
+        "dcb_pt": d.get("dcb_pt"),
+        "family": d.get("family_id"),
+        "status": d["monograph_status"],
+        "moa": d["mechanism_of_action"],
+        "dosing": d.get("guardia_adult_dosing"),
+        "renal": d["renal_adjustment_summary"],
+        "hep": d["hepatic_adjustment_summary"],
+        "preg": d["pregnancy_lactation_summary"],
+        "val": d["validation_status"],
+    }
+    pk_fams = d.get("pk_classifier_families") or []
+    if pk_fams:
+        payload["pk_fams"] = pk_fams
+    return compute_content_hash(payload)
+
+
 def compute_patient_faq_hash(faq: dict) -> str:
     """Compute a deterministic content hash for a patient FAQ row."""
     return compute_content_hash({
@@ -487,12 +507,27 @@ def validate_records(
         if not f.get("source_pages") or not f.get("bibliographic_ref"):
             errors.append(f"[families:{f['id']}] Missing source_pages or bibliographic_ref")
 
+    family_domain_by_id = {
+        f["id"]: (f.get("clinical_domain") or FAMILY_DOMAIN_MAP.get(f["id"], "general"))
+        for f in families
+    }
+
     for d in ingredients:
         _check_pub_status(d, "ingredients", errors)
         if d["primary_chapter_id"] not in unit_ids:
             errors.append(f"[ingredients:{d['id']}] Invalid primary_chapter_id {d['primary_chapter_id']}")
         if d.get("family_id") and d["family_id"] not in family_ids:
             errors.append(f"[ingredients:{d['id']}] Invalid family_id {d['family_id']}")
+        pk_fams = d.get("pk_classifier_families")
+        if pk_fams is not None:
+            if not isinstance(pk_fams, list) or any(not isinstance(x, str) or not x.strip() for x in pk_fams):
+                errors.append(f"[ingredients:{d['id']}] pk_classifier_families must be a list of non-empty family IDs")
+            else:
+                for pfid in pk_fams:
+                    if pfid not in family_ids:
+                        errors.append(f"[ingredients:{d['id']}] Invalid pk_classifier_family {pfid}")
+                    elif family_domain_by_id.get(pfid) != "pk_classifier":
+                        errors.append(f"[ingredients:{d['id']}] pk_classifier_family {pfid} must have clinical_domain='pk_classifier'")
         if d.get("monograph_status") not in VALID_MONOGRAPH_STATUS:
             errors.append(f"[ingredients:{d['id']}] Invalid monograph_status {d.get('monograph_status')}")
         if d.get("guardia_priority") not in VALID_GUARDIA_PRIORITY:
@@ -500,12 +535,20 @@ def validate_records(
         if d.get("validation_status") not in VALID_VALIDATION_STATUS_WITH_STUB:
             errors.append(f"[ingredients:{d['id']}] Invalid validation_status {d.get('validation_status')}")
         is_stub = d.get("monograph_status") == "stub_from_cross_reference"
+        is_trigger = d.get("monograph_status") == "interaction_trigger"
         if is_stub and d.get("validation_status") != "cross_ref_stub":
             errors.append(f"[ingredients:{d['id']}] Stub monograph must have validation_status='cross_ref_stub'")
         if not is_stub and d.get("validation_status") == "cross_ref_stub":
             errors.append(f"[ingredients:{d['id']}] Validated/extracted monograph cannot have validation_status='cross_ref_stub'")
         if is_stub and (d.get("guardia_adult_dosing") or "").strip():
             errors.append(f"[ingredients:{d['id']}] Stub monograph must not define guardia_adult_dosing")
+        if is_trigger:
+            if d.get("validation_status") != "validated":
+                errors.append(f"[ingredients:{d['id']}] interaction_trigger must have validation_status='validated'")
+            if (d.get("guardia_adult_dosing") or "").strip():
+                errors.append(f"[ingredients:{d['id']}] interaction_trigger must not define guardia_adult_dosing")
+            if d.get("dosing_source") is not None:
+                errors.append(f"[ingredients:{d['id']}] interaction_trigger must keep dosing_source NULL")
         if d.get("monograph_status") == "validated_monograph" and d.get("validation_status") == "validated":
             for req in (
                 "inn_es", "inn_en", "category", "mechanism_of_action",
@@ -836,6 +879,9 @@ def run_negative_schema_tests() -> list[str]:
     _expect_rejected("stub_validated_mismatch", lambda x: (x["ingredients"][0].__setitem__("monograph_status", "stub_from_cross_reference"), x["ingredients"][0].__setitem__("guardia_adult_dosing", None)), "Stub monograph must have validation_status='cross_ref_stub'")
     _expect_rejected("stub_with_dosing", lambda x: (x["ingredients"][0].__setitem__("monograph_status", "stub_from_cross_reference"), x["ingredients"][0].__setitem__("validation_status", "cross_ref_stub")), "Stub monograph must not define guardia_adult_dosing")
     _expect_rejected("monograph_with_stub_val", lambda x: x["ingredients"][0].__setitem__("validation_status", "cross_ref_stub"), "cannot have validation_status='cross_ref_stub'")
+    _expect_rejected("trigger_with_dosing", lambda x: x["ingredients"][0].__setitem__("monograph_status", "interaction_trigger"), "interaction_trigger must not define guardia_adult_dosing")
+    _expect_rejected("pk_classifier_unknown", lambda x: x["ingredients"][0].__setitem__("pk_classifier_families", ["FAM-MISSING"]), "Invalid pk_classifier_family FAM-MISSING")
+    _expect_rejected("pk_classifier_non_pk", lambda x: x["ingredients"][0].__setitem__("pk_classifier_families", ["FAM-TEST"]), "must have clinical_domain='pk_classifier'")
     _expect_rejected("ing_bad_dosing_source", lambda x: x["ingredients"][0].__setitem__("dosing_source", "Medscape"), "Invalid dosing_source Medscape")
     _expect_rejected("ing_null_dose_with_source", lambda x: x["ingredients"][0].__setitem__("guardia_adult_dosing", None), "dosing_source must be NULL")
     _expect_rejected("ing_bad_priority", lambda x: x["ingredients"][0].__setitem__("guardia_priority", "urgent"), "Invalid guardia_priority urgent")
@@ -921,15 +967,24 @@ def validate_and_export() -> int:
             1 for d in ingredients
             if d["monograph_status"] == "validated_monograph" and d["validation_status"] == "validated"
         ),
+        "interaction_trigger_drugs": sum(
+            1 for d in ingredients
+            if d["monograph_status"] == "interaction_trigger" and d["validation_status"] == "validated"
+        ),
         "extracted_pending_review_drugs": sum(
             1 for d in ingredients if d["validation_status"] == "extracted_pending_review"
         ),
         "cross_ref_stub_drugs": sum(1 for d in ingredients if d["monograph_status"] == "stub_from_cross_reference"),
         "publication_approved_published": sum(
             1 for d in ingredients
-            if d["monograph_status"] == "validated_monograph"
-            and d["validation_status"] == "validated"
-            and has_actual_adult_dose(d.get("guardia_adult_dosing"))
+            if (
+                d["monograph_status"] == "validated_monograph"
+                and d["validation_status"] == "validated"
+                and has_actual_adult_dose(d.get("guardia_adult_dosing"))
+            ) or (
+                d["monograph_status"] == "interaction_trigger"
+                and d["validation_status"] == "validated"
+            )
         ),
         "publication_pending_no_adult_dosing": sum(
             1 for d in ingredients
@@ -1071,22 +1126,16 @@ def validate_and_export() -> int:
     for d in ingredients:
         d_has_dose = bool((d.get("guardia_adult_dosing") or "").strip())
         d_dosing_src = (d.get("dosing_source") or "Goodman 14e") if d_has_dose else None
-        ing_hash = compute_content_hash({
-            "inn_es": d["inn_es"], "dcb_pt": d.get("dcb_pt"), "family": d.get("family_id"),
-            "status": d["monograph_status"], "moa": d["mechanism_of_action"],
-            "dosing": d.get("guardia_adult_dosing"), "renal": d["renal_adjustment_summary"],
-            "hep": d["hepatic_adjustment_summary"], "preg": d["pregnancy_lactation_summary"],
-            "val": d["validation_status"],
-        })
+        ing_hash = compute_ingredient_hash(d)
         sql_lines.append(
             "INSERT INTO public.vademecum_active_ingredients "
-            "(id, inn_es, inn_en, dcb_pt, synonyms, family_id, category, primary_chapter_id, source_pages, "
+            "(id, inn_es, inn_en, dcb_pt, synonyms, family_id, pk_classifier_families, category, primary_chapter_id, source_pages, "
             "monograph_status, guardia_priority, guardia_clinical_indications, mechanism_of_action, "
             "atc_code, snomed_concept_id, pk_oral_bioavailability, pk_half_life, pk_protein_binding, metabolism_pathway, elimination_route, "
             "guardia_adult_dosing, dosing_source, renal_adjustment_summary, hepatic_adjustment_summary, pregnancy_lactation_summary, "
             "evidence_level, bibliographic_ref, validation_status, publication_status, content_hash) VALUES ("
             f"{sql_str(d['id'])}, {sql_str(d['inn_es'])}, {sql_str(d['inn_en'])}, {sql_str(d.get('dcb_pt'))}, "
-            f"{sql_text_array(d.get('synonyms'))}, {sql_str(d.get('family_id'))}, {sql_str(d['category'])}, "
+            f"{sql_text_array(d.get('synonyms'))}, {sql_str(d.get('family_id'))}, {sql_text_array(d.get('pk_classifier_families'))}, {sql_str(d['category'])}, "
             f"{sql_str(d['primary_chapter_id'])}, {sql_str(d['source_pages'])}, {sql_str(d['monograph_status'])}, "
             f"{sql_str(d['guardia_priority'])}, {sql_text_array(d.get('guardia_clinical_indications'))}, "
             f"{sql_str(d['mechanism_of_action'])}, {sql_str(d.get('atc_code'))}, {sql_str(d.get('snomed_concept_id'))}, "
@@ -1099,6 +1148,7 @@ def validate_and_export() -> int:
             "ON CONFLICT (id) DO UPDATE SET inn_es = EXCLUDED.inn_es, inn_en = EXCLUDED.inn_en, "
             "dcb_pt = EXCLUDED.dcb_pt, synonyms = EXCLUDED.synonyms, "
             "monograph_status = EXCLUDED.monograph_status, family_id = EXCLUDED.family_id, "
+            "pk_classifier_families = EXCLUDED.pk_classifier_families, "
             "category = EXCLUDED.category, source_pages = EXCLUDED.source_pages, "
             "guardia_priority = EXCLUDED.guardia_priority, guardia_clinical_indications = EXCLUDED.guardia_clinical_indications, "
             "atc_code = EXCLUDED.atc_code, snomed_concept_id = EXCLUDED.snomed_concept_id, "
@@ -1106,7 +1156,7 @@ def validate_and_export() -> int:
             "pk_half_life = EXCLUDED.pk_half_life, pk_protein_binding = EXCLUDED.pk_protein_binding, "
             "metabolism_pathway = EXCLUDED.metabolism_pathway, elimination_route = EXCLUDED.elimination_route, "
             "guardia_adult_dosing = EXCLUDED.guardia_adult_dosing, "
-            "dosing_source = COALESCE(EXCLUDED.dosing_source, public.vademecum_active_ingredients.dosing_source), "
+            "dosing_source = CASE WHEN EXCLUDED.monograph_status = 'interaction_trigger' THEN NULL ELSE COALESCE(EXCLUDED.dosing_source, public.vademecum_active_ingredients.dosing_source) END, "
             "renal_adjustment_summary = EXCLUDED.renal_adjustment_summary, "
             "hepatic_adjustment_summary = EXCLUDED.hepatic_adjustment_summary, pregnancy_lactation_summary = EXCLUDED.pregnancy_lactation_summary, "
             "evidence_level = EXCLUDED.evidence_level, bibliographic_ref = EXCLUDED.bibliographic_ref, "

@@ -1,0 +1,660 @@
+{
+  "phase": "pr1_pk_engine_and_blockers",
+  "executed_at": "2026-12-12T14:20:19.685295+00:00",
+  "migration": "supabase/migrations/20261212150000_vademecum_pk_engine_and_blockers.sql",
+  "counts_before": {
+    "total_active_ingredients": 336,
+    "approved_published": 282,
+    "pending_total": 54
+  },
+  "counts_after": {
+    "total_active_ingredients": 336,
+    "validated_monographs": 334,
+    "interaction_triggers": 2,
+    "extracted_pending_review": 0,
+    "with_nonblank_dosing": 312,
+    "with_null_dosing": 24,
+    "approved_published": 299,
+    "approved_prescribable_drugs": 297,
+    "approved_interaction_triggers": 2,
+    "pending_total": 37,
+    "dosing_source_distribution": {
+      "Goodman 14e": 267,
+      "FDA label": 37,
+      "DailyMed": 4,
+      "ANVISA bula": 4,
+      "ANMAT prospecto": 0,
+      "EMA SmPC": 0,
+      "NULL": 24
+    }
+  },
+  "pk_family_published_members_before": {
+    "FAM-INHIBIDORES-CYP3A4": [],
+    "FAM-INDUCTORES-FUERTES-CYP": [
+      "DRG-CARBAMAZEPINA"
+    ],
+    "FAM-INHIBIDORES-PGP": [
+      "DRG-VERAPAMILO"
+    ],
+    "FAM-CATIONES-ANTIACIDOS": []
+  },
+  "pk_family_published_members_after": {
+    "FAM-INHIBIDORES-CYP3A4": [
+      "DRG-CLARITROMICINA",
+      "DRG-ITRACONAZOL",
+      "DRG-JUGO-TORONJA",
+      "DRG-KETOCONAZOL",
+      "DRG-POSACONAZOL",
+      "DRG-RITONAVIR",
+      "DRG-VORICONAZOL"
+    ],
+    "FAM-INDUCTORES-FUERTES-CYP": [
+      "DRG-CARBAMAZEPINA",
+      "DRG-FENITOINA",
+      "DRG-FENOBARBITAL",
+      "DRG-RIFAMPICINA"
+    ],
+    "FAM-INHIBIDORES-PGP": [
+      "DRG-ITRACONAZOL",
+      "DRG-VERAPAMILO"
+    ],
+    "FAM-CATIONES-ANTIACIDOS": [
+      "DRG-HIDROXIDO-AL-MG"
+    ]
+  },
+  "unlocked_interactions_count": 74,
+  "unlocked_interactions": [
+    {
+      "id": "INT-APP02-012",
+      "drug_a_id": "DRG-KETOCONAZOL",
+      "target": "DRG-QUETIAPINA",
+      "target_type": "drug",
+      "severity_tier": "contraindicated",
+      "source_chapter_id": "APP-02"
+    },
+    {
+      "id": "INT-APP02-017",
+      "drug_a_id": "DRG-JUGO-TORONJA",
+      "target": "DRG-SIMVASTATINA",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "APP-02"
+    },
+    {
+      "id": "INT-APP02-022",
+      "drug_a_id": "DRG-RITONAVIR",
+      "target": "DRG-VARDENAFIL",
+      "target_type": "drug",
+      "severity_tier": "contraindicated",
+      "source_chapter_id": "APP-02"
+    },
+    {
+      "id": "INT-CH30-007",
+      "drug_a_id": "DRG-ALISKIREN",
+      "target": "DRG-KETOCONAZOL",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-30"
+    },
+    {
+      "id": "INT-CH30-013",
+      "drug_a_id": "DRG-PREGABALINA",
+      "target": "FAM-IECA",
+      "target_type": "family",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-30"
+    },
+    {
+      "id": "INT-CH30-019",
+      "drug_a_id": "DRG-CLORURO-POTASIO",
+      "target": "FAM-IECA",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-30"
+    },
+    {
+      "id": "INT-CH30-020",
+      "drug_a_id": "DRG-CLORURO-POTASIO",
+      "target": "FAM-ARA2",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-30"
+    },
+    {
+      "id": "INT-CH30-022",
+      "drug_a_id": "DRG-HIDROXIDO-AL-MG",
+      "target": "FAM-IECA",
+      "target_type": "family",
+      "severity_tier": "minor",
+      "source_chapter_id": "CH-30"
+    },
+    {
+      "id": "INT-CH36-025",
+      "drug_a_id": "DRG-TICAGRELOR",
+      "target": "FAM-INHIBIDORES-CYP3A4",
+      "target_type": "family",
+      "severity_tier": "contraindicated",
+      "source_chapter_id": "CH-36"
+    },
+    {
+      "id": "INT-CH36-044",
+      "drug_a_id": "DRG-WARFARINA",
+      "target": "DRG-FENOBARBITAL",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-36"
+    },
+    {
+      "id": "INT-CH36-045",
+      "drug_a_id": "DRG-RIVAROXABAN",
+      "target": "FAM-INHIBIDORES-CYP3A4",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-36"
+    },
+    {
+      "id": "INT-CH36-049",
+      "drug_a_id": "DRG-APIXABAN",
+      "target": "FAM-INHIBIDORES-CYP3A4",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-36"
+    },
+    {
+      "id": "INT-CH42-012",
+      "drug_a_id": "DRG-ACIDO-ACETILSALICILICO",
+      "target": "DRG-HIDROXIDO-AL-MG",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-42"
+    },
+    {
+      "id": "INT-CH42-018",
+      "drug_a_id": "DRG-PARACETAMOL",
+      "target": "DRG-ETANOL",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-42"
+    },
+    {
+      "id": "INT-CH42-023",
+      "drug_a_id": "DRG-COLCHICINA",
+      "target": "FAM-INHIBIDORES-CYP3A4",
+      "target_type": "family",
+      "severity_tier": "contraindicated",
+      "source_chapter_id": "CH-42"
+    },
+    {
+      "id": "INT-CH42-036",
+      "drug_a_id": "DRG-FEBUXOSTAT",
+      "target": "DRG-HIDROXIDO-AL-MG",
+      "target_type": "drug",
+      "severity_tier": "minor",
+      "source_chapter_id": "CH-42"
+    },
+    {
+      "id": "INT-CH42-071",
+      "drug_a_id": "DRG-ETORICOXIB",
+      "target": "FAM-IECA",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-42"
+    },
+    {
+      "id": "INT-CH42-072",
+      "drug_a_id": "DRG-ETORICOXIB",
+      "target": "FAM-ARA2",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-42"
+    },
+    {
+      "id": "INT-CH42-073",
+      "drug_a_id": "DRG-ETORICOXIB",
+      "target": "FAM-CORTICOESTEROIDES",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-42"
+    },
+    {
+      "id": "INT-CH42-074",
+      "drug_a_id": "DRG-ETORICOXIB",
+      "target": "FAM-ISRS",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-42"
+    },
+    {
+      "id": "INT-CH57-006",
+      "drug_a_id": "DRG-COTRIMOXAZOL",
+      "target": "DRG-FENITOINA",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-57"
+    },
+    {
+      "id": "INT-CH57-007",
+      "drug_a_id": "DRG-SULFADIAZINA",
+      "target": "DRG-FENITOINA",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-57"
+    },
+    {
+      "id": "INT-CH57-013",
+      "drug_a_id": "DRG-CIPROFLOXACINA",
+      "target": "FAM-CATIONES-ANTIACIDOS",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-57"
+    },
+    {
+      "id": "INT-CH57-014",
+      "drug_a_id": "DRG-LEVOFLOXACINA",
+      "target": "FAM-CATIONES-ANTIACIDOS",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-57"
+    },
+    {
+      "id": "INT-CH57-015",
+      "drug_a_id": "DRG-MOXIFLOXACINA",
+      "target": "FAM-CATIONES-ANTIACIDOS",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-57"
+    },
+    {
+      "id": "INT-CH57-016",
+      "drug_a_id": "DRG-OFLOXACINA",
+      "target": "FAM-CATIONES-ANTIACIDOS",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-57"
+    },
+    {
+      "id": "INT-CH57-017",
+      "drug_a_id": "DRG-NORFLOXACINA",
+      "target": "FAM-CATIONES-ANTIACIDOS",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-57"
+    },
+    {
+      "id": "INT-T181-A1-003",
+      "drug_a_id": "DRG-METFORMINA",
+      "target": "DRG-ETANOL",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-51"
+    },
+    {
+      "id": "INT-T181-A1-007",
+      "drug_a_id": "DRG-GLIBENCLAMIDA",
+      "target": "DRG-ETANOL",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-51"
+    },
+    {
+      "id": "INT-T181-A1-023",
+      "drug_a_id": "DRG-LEVOTIROXINA",
+      "target": "DRG-HIDROXIDO-AL-MG",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-47"
+    },
+    {
+      "id": "INT-T181-A1-027",
+      "drug_a_id": "DRG-LEVOTIROXINA",
+      "target": "DRG-FENITOINA",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-47"
+    },
+    {
+      "id": "INT-T181-A1-029",
+      "drug_a_id": "DRG-LEVOTIROXINA",
+      "target": "DRG-FENOBARBITAL",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-47"
+    },
+    {
+      "id": "INT-T181-A1-038",
+      "drug_a_id": "DRG-METILPREDNISOLONA",
+      "target": "DRG-KETOCONAZOL",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-50"
+    },
+    {
+      "id": "INT-T181-A1-042",
+      "drug_a_id": "DRG-COLECALCIFEROL",
+      "target": "DRG-FENITOINA",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-52"
+    },
+    {
+      "id": "INT-T181-A2-010",
+      "drug_a_id": "DRG-SIMVASTATINA",
+      "target": "DRG-AMLODIPINO",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-37"
+    },
+    {
+      "id": "INT-T181-A2-024",
+      "drug_a_id": "DRG-DRONEDARONA",
+      "target": "DRG-KETOCONAZOL",
+      "target_type": "drug",
+      "severity_tier": "contraindicated",
+      "source_chapter_id": "CH-34"
+    },
+    {
+      "id": "INT-T181-A2-045",
+      "drug_a_id": "DRG-ESPIRONOLACTONA",
+      "target": "DRG-CLORURO-POTASIO",
+      "target_type": "drug",
+      "severity_tier": "contraindicated",
+      "source_chapter_id": "CH-29"
+    },
+    {
+      "id": "INT-T181-A2-053",
+      "drug_a_id": "DRG-TAMSULOSINA",
+      "target": "FAM-INHIBIDORES-CYP3A4",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-14"
+    },
+    {
+      "id": "INT-T181-A2-054",
+      "drug_a_id": "DRG-TADALAFILO",
+      "target": "DRG-NITROGLICERINA",
+      "target_type": "drug",
+      "severity_tier": "contraindicated",
+      "source_chapter_id": "CH-49"
+    },
+    {
+      "id": "INT-T181-A2-056",
+      "drug_a_id": "DRG-TADALAFILO",
+      "target": "FAM-BLOQUEADORES-ALFA1",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-35"
+    },
+    {
+      "id": "INT-T181-A2-057",
+      "drug_a_id": "DRG-VARDENAFIL",
+      "target": "FAM-BLOQUEADORES-ALFA1",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-35"
+    },
+    {
+      "id": "INT-T181-A2-059",
+      "drug_a_id": "DRG-TADALAFILO",
+      "target": "DRG-RITONAVIR",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-49"
+    },
+    {
+      "id": "INT-T181-A3-006",
+      "drug_a_id": "DRG-KETOCONAZOL",
+      "target": "FAM-IBP",
+      "target_type": "family",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-53"
+    },
+    {
+      "id": "INT-T181-A3-009",
+      "drug_a_id": "DRG-OMEPRAZOL",
+      "target": "DRG-FENITOINA",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-53"
+    },
+    {
+      "id": "INT-T181-A3-012",
+      "drug_a_id": "DRG-CIMETIDINA",
+      "target": "DRG-FENITOINA",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-53"
+    },
+    {
+      "id": "INT-T181-A3-016",
+      "drug_a_id": "DRG-CIMETIDINA",
+      "target": "DRG-ETANOL",
+      "target_type": "drug",
+      "severity_tier": "minor",
+      "source_chapter_id": "CH-53"
+    },
+    {
+      "id": "INT-T181-A3-017",
+      "drug_a_id": "DRG-HIDROXIDO-AL-MG",
+      "target": "DRG-MISOPROSTOL",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-53"
+    },
+    {
+      "id": "INT-T181-A3-018",
+      "drug_a_id": "DRG-HIDROXIDO-AL-MG",
+      "target": "DRG-KETOCONAZOL",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-53"
+    },
+    {
+      "id": "INT-T181-A3-019",
+      "drug_a_id": "DRG-HIDROXIDO-AL-MG",
+      "target": "DRG-ALOPURINOL",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-53"
+    },
+    {
+      "id": "INT-T181-A3-024",
+      "drug_a_id": "DRG-TEOFILINA",
+      "target": "DRG-ETANOL",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-44"
+    },
+    {
+      "id": "INT-T181-A3-030",
+      "drug_a_id": "DRG-BUDESONIDA",
+      "target": "FAM-INHIBIDORES-CYP3A4",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-44"
+    },
+    {
+      "id": "INT-T181-A3-031",
+      "drug_a_id": "DRG-BUDESONIDA",
+      "target": "DRG-JUGO-TORONJA",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-55"
+    },
+    {
+      "id": "INT-T181-A3-032",
+      "drug_a_id": "DRG-FLUTICASONA",
+      "target": "FAM-INHIBIDORES-CYP3A4",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-44"
+    },
+    {
+      "id": "INT-T181-A3-033",
+      "drug_a_id": "DRG-ETANOL",
+      "target": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+      "target_type": "family",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-43"
+    },
+    {
+      "id": "INT-T181-A3-035",
+      "drug_a_id": "DRG-DOMPERIDONA",
+      "target": "FAM-INHIBIDORES-CYP3A4",
+      "target_type": "family",
+      "severity_tier": "contraindicated",
+      "source_chapter_id": "CH-54"
+    },
+    {
+      "id": "INT-T181-A4-005",
+      "drug_a_id": "DRG-FENITOINA",
+      "target": "DRG-WARFARINA",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-20"
+    },
+    {
+      "id": "INT-T181-A4-008",
+      "drug_a_id": "DRG-FENITOINA",
+      "target": "DRG-LAMOTRIGINA",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-20"
+    },
+    {
+      "id": "INT-T181-A4-009",
+      "drug_a_id": "DRG-ACIDO-VALPROICO",
+      "target": "DRG-FENOBARBITAL",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-20"
+    },
+    {
+      "id": "INT-T181-A4-010",
+      "drug_a_id": "DRG-ACIDO-VALPROICO",
+      "target": "DRG-FENITOINA",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-20"
+    },
+    {
+      "id": "INT-T181-A4-015",
+      "drug_a_id": "DRG-FENITOINA",
+      "target": "DRG-TACROLIMUS",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-20"
+    },
+    {
+      "id": "INT-T181-A4-017",
+      "drug_a_id": "DRG-TIZANIDINA",
+      "target": "DRG-ETANOL",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-13"
+    },
+    {
+      "id": "INT-T181-A4-032",
+      "drug_a_id": "DRG-MORFINA",
+      "target": "DRG-ETANOL",
+      "target_type": "drug",
+      "severity_tier": "contraindicated",
+      "source_chapter_id": "CH-23"
+    },
+    {
+      "id": "INT-T181-A4-033",
+      "drug_a_id": "DRG-DIAZEPAM",
+      "target": "DRG-ETANOL",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-22"
+    },
+    {
+      "id": "INT-T181-A4-034",
+      "drug_a_id": "DRG-PREGABALINA",
+      "target": "DRG-MORFINA",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-20"
+    },
+    {
+      "id": "INT-T181-A4-049",
+      "drug_a_id": "DRG-ETANOL",
+      "target": "DRG-WARFARINA",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-27"
+    },
+    {
+      "id": "INT-T181-A5-004",
+      "drug_a_id": "DRG-DOXICICLINA",
+      "target": "FAM-CATIONES-ANTIACIDOS",
+      "target_type": "family",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-60"
+    },
+    {
+      "id": "INT-T181-A5-049",
+      "drug_a_id": "DRG-ISONIACIDA",
+      "target": "DRG-FENITOINA",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-65"
+    },
+    {
+      "id": "INT-T181-A5-053",
+      "drug_a_id": "DRG-ALBENDAZOL",
+      "target": "DRG-JUGO-TORONJA",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-68"
+    },
+    {
+      "id": "INT-T181-A5-058",
+      "drug_a_id": "DRG-CICLOSPORINA",
+      "target": "DRG-JUGO-TORONJA",
+      "target_type": "drug",
+      "severity_tier": "major_action_required",
+      "source_chapter_id": "CH-39"
+    },
+    {
+      "id": "INT-T181-A5-069",
+      "drug_a_id": "DRG-ACIDO-FOLICO",
+      "target": "DRG-FENITOINA",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-45"
+    },
+    {
+      "id": "INT-T181-A5-070",
+      "drug_a_id": "DRG-ACIDO-FOLICO",
+      "target": "DRG-FENOBARBITAL",
+      "target_type": "drug",
+      "severity_tier": "moderate_monitor",
+      "source_chapter_id": "CH-45"
+    },
+    {
+      "id": "INT-WIN-002",
+      "drug_a_id": "DRG-EPLERENONA",
+      "target": "FAM-INHIBIDORES-CYP3A4",
+      "target_type": "family",
+      "severity_tier": "contraindicated",
+      "source_chapter_id": "CH-29"
+    },
+    {
+      "id": "INT-WIN-003",
+      "drug_a_id": "DRG-EPLERENONA",
+      "target": "DRG-KETOCONAZOL",
+      "target_type": "drug",
+      "severity_tier": "contraindicated",
+      "source_chapter_id": "CH-29"
+    },
+    {
+      "id": "INT-WIN-008",
+      "drug_a_id": "DRG-NITROGLICERINA",
+      "target": "DRG-VARDENAFIL",
+      "target_type": "drug",
+      "severity_tier": "contraindicated",
+      "source_chapter_id": "CH-31"
+    }
+  ]
+}

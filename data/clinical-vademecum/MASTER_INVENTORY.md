@@ -1,11 +1,11 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-12T12:53:55.612229+00:00`
+- **Última validación:** `2026-12-12T14:20:21.629435+00:00`
 - **Unidades completadas y validadas:** `6 / 78` (`7.69%`)
 - **Cobertura real por páginas:** `197 / 2982` págs (`6.61%`)
 - **Oleada 1 (Guardia Crítica):** `5 / 25` capítulos
-- **Principios activos:** `336` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `282` aprobados por curaduría + `54` pendientes (`54` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
+- **Principios activos:** `334` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `299` aprobados por curaduría + `37` pendientes (`37` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
 - **Curador de la publicación:** `Eduardo Marques`
 - **Registros clínicos activos:** `114` familias · `523` interacciones · `311` reglas de contexto paciente · `191` RAM · `118` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
@@ -47,7 +47,7 @@
 | `CH-21` | `wave_2_specialty_clinical` | 750–778 (29p) | `in_progress` | 3 | 1 | 1 | 3 | 0 | CAPÍTULO 21: Tratamiento de los trastornos degenerativos del sistema nervioso central |
 | `CH-24` | `wave_2_specialty_clinical` | 864–904 (41p) | `in_progress` | 2 | 2 | 1 | 1 | 1 | CAPÍTULO 24: Anestésicos generales y gases terapéuticos |
 | `CH-26` | `wave_2_specialty_clinical` | 934–960 (27p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 26: Cannabinoides |
-| `CH-27` | `wave_2_specialty_clinical` | 961–983 (23p) | `in_progress` | 1 | 1 | 2 | 0 | 0 | CAPÍTULO 27: Etanol |
+| `CH-27` | `wave_2_specialty_clinical` | 961–983 (23p) | `in_progress` | 0 | 1 | 2 | 0 | 0 | CAPÍTULO 27: Etanol |
 | `CH-28` | `wave_2_specialty_clinical` | 984–1027 (44p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 28: Trastornos por consumo de fármacos y adicción |
 | `CH-35` | `wave_2_specialty_clinical` | 1289–1315 (27p) | `in_progress` | 1 | 4 | 3 | 1 | 1 | CAPÍTULO 35: Tratamiento de la hipertensión arterial pulmonar |
 | `CH-37` | `wave_2_specialty_clinical` | 1355–1389 (35p) | `in_progress` | 9 | 20 | 11 | 4 | 4 | CAPÍTULO 37: Tratamiento farmacológico para dislipidemias |
@@ -78,7 +78,7 @@
 | `CH-02` | `wave_3_foundational_pk_pd` | 37–75 (39p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 2: Farmacocinética,  la dinámica de la absorción, distribución, metabolismo y eliminación de los fármacos |
 | `CH-03` | `wave_3_foundational_pk_pd` | 76–137 (62p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 3: Farmacodinámica,  mecanismos moleculares de la acción farmacológica |
 | `CH-04` | `wave_3_foundational_pk_pd` | 138–176 (39p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 4: Transportadores de membrana y respuestas a los fármacos |
-| `CH-05` | `wave_3_foundational_pk_pd` | 177–212 (36p) | `in_progress` | 1 | 1 | 0 | 0 | 0 | CAPÍTULO 5: Metabolismo de los fármacos |
+| `CH-05` | `wave_3_foundational_pk_pd` | 177–212 (36p) | `in_progress` | 0 | 1 | 0 | 0 | 0 | CAPÍTULO 5: Metabolismo de los fármacos |
 | `CH-06` | `wave_3_foundational_pk_pd` | 213–233 (21p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 6: Microbioma gastrointestinal y respuesta a los fármacos |
 | `CH-07` | `wave_3_foundational_pk_pd` | 234–260 (27p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 7: Farmacogenética y farmacogenómica |
 | `CH-08` | `wave_3_foundational_pk_pd` | 261–278 (18p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 8: Seguridad de los fármacos después de la comercialización |
