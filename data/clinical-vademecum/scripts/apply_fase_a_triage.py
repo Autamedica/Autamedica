@@ -320,7 +320,8 @@ def main() -> int:
             f"{vv.sql_str(cr['dose_adjustment_rule'])}, {vv.sql_str(cr['action_now'])}, {vv.sql_str(cr['monitoring_required'])}, "
             f"{vv.sql_str(cr.get('cross_reactivity_evidence'))}, {vv.sql_jsonb(cr.get('justified_alternatives', []))}, "
             f"{vv.sql_str(cr['evidence_level'])}, {vv.sql_str(cr['bibliographic_ref'])}, 'validated', 'pending_clinical_approval', {vv.sql_str(ch)}) "
-            "ON CONFLICT (id) DO UPDATE SET rule_metric = EXCLUDED.rule_metric, rule_operator = EXCLUDED.rule_operator, "
+            "ON CONFLICT (id) DO UPDATE SET condition_key = EXCLUDED.condition_key, condition_label_es = EXCLUDED.condition_label_es, "
+            "rule_metric = EXCLUDED.rule_metric, rule_operator = EXCLUDED.rule_operator, "
             "rule_min_value = EXCLUDED.rule_min_value, rule_max_value = EXCLUDED.rule_max_value, "
             "match_clinical_flags = EXCLUDED.match_clinical_flags, match_allergy_classes = EXCLUDED.match_allergy_classes, "
             "cie10_codes = EXCLUDED.cie10_codes, severity_tier = EXCLUDED.severity_tier, threshold_spec = EXCLUDED.threshold_spec, "
@@ -664,6 +665,19 @@ def main() -> int:
         f"          AND COALESCE(guardia_adult_dosing, '') !~* {vv.sql_str(DOSE_SQL_PATTERN)}",
         "    ) THEN",
         "        RAISE EXCEPTION 'fase_a_triage_closure: every published drug must have numeric adult dose and unit';",
+        "    END IF;",
+        "",
+        "    IF NOT EXISTS (",
+        "        SELECT 1 FROM public.vademecum_patient_context_rules",
+        "        WHERE id = 'CTX-FASEA-DIP-001'",
+        "          AND drug_id = 'DRG-DIPIRONA'",
+        "          AND condition_key = 'third_trimester_ge_28w'",
+        "          AND rule_metric = 'gestational_weeks'",
+        "          AND rule_operator = '>='",
+        "          AND rule_min_value = 28.0",
+        "          AND publication_status = 'approved_published'",
+        "    ) THEN",
+        "        RAISE EXCEPTION 'fase_a_triage_closure: CTX-FASEA-DIP-001 must enforce gestational_weeks >= 28.0 and be approved_published';",
         "    END IF;",
         "",
         "    IF EXISTS (SELECT 1 FROM public.vademecum_patient_faq WHERE publication_status <> 'pending_clinical_approval')",

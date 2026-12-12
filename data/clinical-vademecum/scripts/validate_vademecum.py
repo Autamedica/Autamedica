@@ -173,6 +173,10 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
 
 # Declarative mapping from Goodman & Gilman condition_keys to structured computable SQL predicates
 CONTEXT_PREDICATE_MAP: dict[str, dict] = {
+    "third_trimester_ge_28w": {
+        "metric": "gestational_weeks", "op": ">=", "min": 28.0,
+        "cie10": ["O09", "Z34"], "flags": ["third_trimester_pregnancy"],
+    },
     "third_trimester_gt_32w": {
         "metric": "gestational_weeks", "op": ">", "min": 32.0,
         "cie10": ["O09", "Z34"], "flags": ["third_trimester_pregnancy"],

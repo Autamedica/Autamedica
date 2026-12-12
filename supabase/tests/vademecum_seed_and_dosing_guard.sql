@@ -147,6 +147,62 @@ BEGIN
   END IF;
 END $seed_counts$;
 
+-- 1a. Verify CTX-FASEA-DIP-001 third-trimester boundary (week 28 inclusive, without optional flag).
+SET LOCAL ROLE authenticated;
+
+DO $dipirona_pregnancy_boundary$
+DECLARE
+  v_eval jsonb;
+  v_hit boolean;
+  v_week int;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
+    true
+  );
+
+  -- Week 27 with is_pregnant=true and no third_trimester_pregnancy flag must NOT trigger CTX-FASEA-DIP-001.
+  v_eval := public.evaluate_treatment_guardia(
+    '["DRG-DIPIRONA"]'::jsonb,
+    '[]'::jsonb,
+    '{"is_pregnant": true, "gestational_weeks": 27}'::jsonb,
+    false
+  );
+  SELECT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval -> 'patient_context_alerts', '[]'::jsonb)) a
+    WHERE a ->> 'rule_id' = 'CTX-FASEA-DIP-001'
+  ) INTO v_hit;
+  IF v_hit OR v_eval ->> 'overall_decision' <> 'clear' THEN
+    RAISE EXCEPTION 'FAIL: CTX-FASEA-DIP-001 must not trigger at gestational_weeks=27 (decision=%, alerts=%)',
+      v_eval ->> 'overall_decision', v_eval -> 'patient_context_alerts';
+  END IF;
+
+  -- Weeks 28, 32, and 33 with is_pregnant=true and no optional flag MUST trigger CTX-FASEA-DIP-001.
+  FOREACH v_week IN ARRAY ARRAY[28, 32, 33] LOOP
+    v_eval := public.evaluate_treatment_guardia(
+      '["DRG-DIPIRONA"]'::jsonb,
+      '[]'::jsonb,
+      jsonb_build_object('is_pregnant', true, 'gestational_weeks', v_week),
+      false
+    );
+    SELECT EXISTS (
+      SELECT 1
+      FROM jsonb_array_elements(COALESCE(v_eval -> 'patient_context_alerts', '[]'::jsonb)) a
+      WHERE a ->> 'rule_id' = 'CTX-FASEA-DIP-001'
+        AND a ->> 'condition_key' = 'third_trimester_ge_28w'
+        AND a ->> 'severity_tier' = 'contraindicated'
+    ) INTO v_hit;
+    IF NOT v_hit OR v_eval ->> 'overall_decision' <> 'contraindicated' THEN
+      RAISE EXCEPTION 'FAIL: CTX-FASEA-DIP-001 must trigger contraindicated at gestational_weeks=% (decision=%, alerts=%)',
+        v_week, v_eval ->> 'overall_decision', v_eval -> 'patient_context_alerts';
+    END IF;
+  END LOOP;
+END $dipirona_pregnancy_boundary$;
+
+RESET ROLE;
+
 -- This suite exercises the approval RPC from an unpublished seed baseline. The preceding guard
 -- verifies the new PR's 275-row approved cohort; reset that cohort inside this rollback-only
 -- transaction so the legacy chapter-by-chapter approval scenarios remain isolated.

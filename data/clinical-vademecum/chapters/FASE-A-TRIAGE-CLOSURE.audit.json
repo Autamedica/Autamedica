@@ -1,6 +1,6 @@
 {
   "phase": "fase_a_triage_and_review_closure",
-  "executed_at": "2026-12-12T12:20:21.783576+00:00",
+  "executed_at": "2026-12-12T12:53:52.509810+00:00",
   "migration": "supabase/migrations/20261212120000_vademecum_fase_a_triage_and_review_closure.sql",
   "counts": {
     "total_active_ingredients": 336,
