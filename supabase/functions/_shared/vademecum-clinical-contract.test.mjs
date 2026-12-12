@@ -276,3 +276,65 @@ test('validate_prescription bloquea canEmit ante interacciones, pendientes o cob
   assert.equal(allowed.canEmit, true);
   assert.equal(allowed.evaluationStatus, 'NO_KNOWN_INTERACTION_IN_SOURCE');
 });
+
+test('interaction_trigger no se aprueba como fármaco prescribible pero dispara alerta como comedicación', () => {
+  const ethanolTrigger = {
+    ...approvedIngredient,
+    id: 'DRG-ETANOL',
+    inn_es: 'Etanol',
+    inn_en: 'Ethanol',
+    family_id: null,
+    monograph_status: 'interaction_trigger',
+    guardia_adult_dosing: null,
+  };
+  assert.equal(isApprovedValidatedIngredient(ethanolTrigger), false);
+  const sheet = buildClinicalSheetFromIngredient(ethanolTrigger);
+  assert.equal(sheet.status, 'INSUFFICIENT_DATA');
+  assert.equal(sheet.clinicalSheet, null);
+
+  const res = mapTreatmentGuardiaToCandidateResponse({
+    patientId: PATIENT_ID,
+    candidateMedicationId: 'DRG-PARACETAMOL',
+    includePatientActiveMedicationHistory: true,
+    treatmentContextLoaded: true,
+    guardiaPayload: {
+      published_only: true,
+      pending_approval_count: 0,
+      overall_decision: 'major_action_required',
+      requires_override_reason: true,
+      resolved_regimen: [
+        {
+          regimen_role: 'candidate',
+          drug_id: 'DRG-PARACETAMOL',
+          monograph_status: 'validated_monograph',
+          publication_status: 'approved_published',
+          resolution_state: 'resolved_validated',
+        },
+        {
+          regimen_role: 'comedication',
+          drug_id: 'DRG-ETANOL',
+          monograph_status: 'interaction_trigger',
+          publication_status: 'approved_published',
+          resolution_state: 'resolved_validated',
+        },
+      ],
+      unresolved_items: [],
+      interactions: [
+        {
+          interaction_id: 'INT-CH42-018',
+          left_drug_id: 'DRG-PARACETAMOL',
+          right_drug_id: 'DRG-ETANOL',
+          severity_tier: 'major_action_required',
+          clinical_consequence: 'Mayor riesgo de hepatotoxicidad por inducción de CYP2E1.',
+          action_now: 'Limitar dosis de paracetamol y evitar alcohol.',
+        },
+      ],
+      duplication_alerts: [],
+      patient_context_alerts: [],
+    },
+  });
+  assert.equal(res.evaluationStatus, 'INTERACTION_DETECTED');
+  assert.equal(res.highestSeverity, 'HIGH');
+  assert.equal(res.sourceCoverageComplete, true);
+  assert.equal(res.interactions.length, 1);
+});
