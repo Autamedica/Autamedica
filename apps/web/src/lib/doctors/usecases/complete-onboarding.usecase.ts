@@ -41,18 +41,18 @@ export async function completeOnboardingUseCase(
       lastName: args.lastName ?? null,
       completedAt,
     })
-  } catch (err) {
-    logger.error('[completeOnboardingUseCase] profile update failed', err)
+  } catch {
+    logger.error('[completeOnboardingUseCase] profile update failed', { errorCode: 'profile_update_failed' })
     return { kind: 'error', message: 'profile_update_failed' }
   }
 
   try {
     await deps.doctorsRepo.markUserMetadataOnboardingComplete(args.userId)
-  } catch (err) {
+  } catch {
     // Metadata failure is non-fatal for the business flow: the profile is
     // already marked complete. We log and keep the OK outcome so the client
     // can proceed; a follow-up sync will reconcile metadata on next login.
-    logger.error('[completeOnboardingUseCase] user metadata update failed', err)
+    logger.error('[completeOnboardingUseCase] user metadata update failed', { errorCode: 'user_metadata_update_failed' })
   }
 
   return { kind: 'ok' }

@@ -6,6 +6,7 @@ import { createRoot, type Root } from 'react-dom/client'
 const mockUseAuthenticatedUser = vi.fn()
 const mockUseCurrentDoctor = vi.fn()
 const signaturePadState = { shouldThrow: false }
+const mocks = vi.hoisted(() => ({ capture: vi.fn() }))
 
 vi.mock('@/hooks/doctors/useAuthenticatedUser', () => ({
   useAuthenticatedUser: () => mockUseAuthenticatedUser(),
@@ -15,7 +16,7 @@ vi.mock('@/hooks/doctors/useRealDoctors', () => ({
 }))
 vi.mock('@/lib/api-client', () => ({ fetchApi: vi.fn() }))
 vi.mock('@/lib/supabase-browser', () => ({ getBrowserSupabaseClient: vi.fn() }))
-vi.mock('@/lib/observability/sentry', () => ({ captureSentryException: vi.fn() }))
+vi.mock('@/lib/observability/sentry', () => ({ captureSentryException: mocks.capture }))
 vi.mock('./DoctorsPortalFrame', () => ({
   DoctorsPortalFrame: ({ children }: { children?: React.ReactNode }) =>
     React.createElement('div', { 'data-testid': 'portal-frame' }, children),
@@ -38,7 +39,7 @@ const INCOMPLETE_DOCTOR = {
   licenseType: null,
   ufBrazil: null,
   careCountry: null,
-  profile: { firstName: 'Matheus', lastName: 'Teste', sssValidationStatus: 'pending' },
+  profile: { firstName: 'QA', lastName: 'Doctor', sssValidationStatus: 'pending' },
 }
 
 // Mirrors GET /api/doctors/public-profile; doctors.care_country is a generated column
@@ -48,8 +49,8 @@ function publicProfilePayload(overrides: Record<string, unknown> = {}) {
     data: {
       id: 'doc-incomplete-1',
       care_country: null,
-      first_name: 'Matheus',
-      last_name: 'Teste',
+      first_name: 'QA',
+      last_name: 'Doctor',
       avatar_url: null,
       specialty: null,
       subspecialty: null,
@@ -126,7 +127,7 @@ describe('DoctorsProfilePage with an incomplete doctor profile', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/doctors/public-profile', expect.anything())
     const firstName = container.querySelector<HTMLInputElement>('#firstName')
     expect(firstName).not.toBeNull()
-    expect(firstName?.value).toBe('Matheus')
+    expect(firstName?.value).toBe('QA')
     expect(container.querySelector<HTMLSelectElement>('#country')?.value).toBe('argentina')
     expect(container.querySelector<HTMLInputElement>('#license')?.value).toBe('')
     expect(container.textContent).toContain('Completar perfil')
@@ -146,7 +147,7 @@ describe('DoctorsProfilePage with an incomplete doctor profile', () => {
     })
     await flush()
 
-    expect(container.querySelector('a[href="/br/medicos/matheus-teste-doc-br-1"]')).not.toBeNull()
+    expect(container.querySelector('a[href="/br/medicos/qa-doctor-doc-br-1"]')).not.toBeNull()
   })
 
   it('shows a visible error with retry when the doctor profile fails to load', async () => {
@@ -207,6 +208,9 @@ describe('DoctorsProfilePage with an incomplete doctor profile', () => {
       expect(fallback).not.toBeNull()
       expect(fallback?.textContent).toContain('Reintentar')
       expect(container.textContent).toContain('Guardar cambios')
+      expect(mocks.capture).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({
+        surface: 'components/ErrorBoundary',
+      }))
     } finally {
       consoleSpy.mockRestore()
     }

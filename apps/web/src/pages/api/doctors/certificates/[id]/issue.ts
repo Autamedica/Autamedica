@@ -8,6 +8,8 @@ import { loadElectronicCertificateSource, assertElectronicCertificateEligible,
 import { logger } from '@autamedica/shared';
 import { doctorHasPatientAccess } from '@/lib/doctors/lib/resolve-room';
 import { isMedicalCertificatePubliclyVerifiable } from '@/lib/doctors/services/medical-certificate-verification';
+import { captureSentryException } from '@/lib/observability/sentry';
+import { recordClinicalFailureAudit } from '@/lib/observability/clinical-failure-audit';
 
 const validId = (id?: string): id is string => Boolean(id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id));
 
@@ -58,11 +60,13 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
   try { body = await request.json(); } catch { return badRequest('invalid_json'); }
   if (body?.confirmed !== true || typeof body.snapshotHash !== 'string' ||
       !/^[a-f0-9]{64}$/.test(body.snapshotHash)) return badRequest('certificate_confirmation_required');
+  let admin: ReturnType<typeof createAstroAdminClient> | null = null;
   try {
-    const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient;
-    const source = await loadElectronicCertificateSource(admin, params.id, auth.user.id);
+    admin = createAstroAdminClient(locals.runtime?.env);
+    const db = admin as unknown as SupabaseClient;
+    const source = await loadElectronicCertificateSource(db, params.id, auth.user.id);
     if (!source) return notFound();
-    if (!await doctorHasPatientAccess(admin, String(source.doctor.id), String(source.certificate.patient_id))) return forbidden();
+    if (!await doctorHasPatientAccess(db, String(source.doctor.id), String(source.certificate.patient_id))) return forbidden();
     if (source.certificate.status === 'signed') {
       if (!isMedicalCertificatePubliclyVerifiable(source.certificate as unknown as Parameters<typeof isMedicalCertificatePubliclyVerifiable>[0])) {
         return conflict('certificate_signature_unverified');
@@ -78,11 +82,40 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     catch (error) { return forbidden(error instanceof Error ? error.message : 'certificate_not_eligible'); }
     const env = locals.runtime?.env as Record<string, unknown> | undefined;
     const storageOrigin = String(env?.PUBLIC_SUPABASE_URL || import.meta.env.PUBLIC_SUPABASE_URL || '');
-    const issued = await issueElectronicCertificate(admin, source, auth.user.id, storageOrigin);
+    const issued = await issueElectronicCertificate(db, source, auth.user.id, storageOrigin);
     return jsonOk(issued);
   } catch (error) {
-    logger.error('[certificate/electronic] issuance failed', { certificateId: params.id,
-      reason: error instanceof Error ? error.message : 'unknown' });
+    const errorCode = 'certificate_issue_failed';
+    captureSentryException(error, {
+      runtimeEnv: locals.runtime?.env,
+      layer: 'controller',
+      surface: 'api/doctors/certificates/:id/issue',
+      owner: 'Clinical Core',
+      context: { errorCode },
+      tags: { route: '/api/doctors/certificates/:id/issue', method: 'POST' },
+    });
+    if (admin) {
+      const auditRecorded = await recordClinicalFailureAudit(admin, {
+        actorUserId: auth.user.id,
+        action: 'certificate_issuance_failed',
+        resourceType: 'medical_certificate',
+        resourceId: params.id,
+        surface: 'api/doctors/certificates/:id/issue',
+        errorCode,
+        provider: 'supabase',
+      });
+      if (!auditRecorded) {
+        captureSentryException(new Error('clinical_failure_audit_write_failed'), {
+          runtimeEnv: locals.runtime?.env,
+          layer: 'controller',
+          surface: 'api/doctors/certificates/:id/issue/audit',
+          owner: 'Clinical Core',
+          context: { errorCode: 'clinical_failure_audit_write_failed' },
+          tags: { route: '/api/doctors/certificates/:id/issue', method: 'POST' },
+        });
+      }
+    }
+    logger.error('[certificate/electronic] issuance failed', { errorCode, errorName: error instanceof Error ? error.name : 'unknown' });
     return conflict('No se pudo emitir. El borrador se conserva; revise firma, sello y datos antes de reintentar.');
   }
 };
