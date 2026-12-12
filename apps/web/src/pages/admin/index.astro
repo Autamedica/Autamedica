@@ -183,9 +183,11 @@ const modules = [
         ))}
       </section>
 
-      <section>
-        <TransactionalEmailComposer client:load />
-      </section>
+      { (role === 'admin' || role === 'platform_admin') && (
+        <section>
+          <TransactionalEmailComposer client:load />
+        </section>
+      )}
 
       <section>
         <EmailRealtimeDashboard client:load />

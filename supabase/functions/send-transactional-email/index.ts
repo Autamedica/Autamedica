@@ -70,9 +70,11 @@ Deno.serve(async (req: Request) => {
     .eq("role", "admin")
     .maybeSingle();
 
-  const roleValid = !!adminRole &&
-    (!adminRole.expires_at || new Date(adminRole.expires_at).getTime() > Date.now());
-  if (roleError || !roleValid) return json(403, { error: "Admin role required" });
+  const metadataRole = authData.user.app_metadata?.role;
+  const metadataAdmin = metadataRole === "admin" || metadataRole === "platform_admin";
+  const roleValid = metadataAdmin || (!!adminRole &&
+    (!adminRole.expires_at || new Date(adminRole.expires_at).getTime() > Date.now()));
+  if (!roleValid || (roleError && !metadataAdmin)) return json(403, { error: "Admin role required" });
 
   let body: Record<string, unknown>;
   try {
