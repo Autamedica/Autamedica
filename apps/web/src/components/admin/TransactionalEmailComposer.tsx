@@ -3,19 +3,6 @@
 import { useState } from 'react';
 import { getBrowserSupabaseClient } from '@/lib/supabase-browser';
 
-const DEFAULT_MESSAGE = `Buen día, Ruth:
-
-Te contacto porque recordamos que en mayo habías consultado sobre la activación para trabajar con nosotros.
-
-Tu validación profesional ya está completa. Para recibir llamadas y atender consultas en tiempo real, tenés que utilizar la aplicación de AutaMedica, disponible en Play Store.
-
-Desde la página web podés gestionar tu perfil, pero las llamadas se reciben directamente a través de la aplicación.
-
-Si tenés alguna duda o necesitás ayuda para comenzar, escribime y te doy una mano.
-
-Saludos,
-Eduardo Marques`;
-
 type SendResult = {
   success: boolean;
   provider?: string;
@@ -24,10 +11,10 @@ type SendResult = {
 };
 
 export function TransactionalEmailComposer() {
-  const [to, setTo] = useState('britez.n.ruth@gmail.com');
-  const [toName, setToName] = useState('Ruth Britez');
-  const [subject, setSubject] = useState('Activación de tu perfil profesional en AutaMedica');
-  const [message, setMessage] = useState(DEFAULT_MESSAGE);
+  const [to, setTo] = useState('');
+  const [toName, setToName] = useState('');
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SendResult | null>(null);
