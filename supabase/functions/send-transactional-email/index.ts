@@ -63,18 +63,28 @@ Deno.serve(async (req: Request) => {
   const { data: authData, error: authError } = await supabase.auth.getUser(token);
   if (authError || !authData.user) return json(401, { error: "Invalid or expired session" });
 
-  const { data: adminRole, error: roleError } = await supabase
+  const metadataRole = authData.user.app_metadata?.role;
+  const metadataAdmin = metadataRole === "admin" || metadataRole === "platform_admin";
+
+  // Keep the Edge Function authorization aligned with apps/web/src/lib/admin/auth.ts.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("user_id", authData.user.id)
+    .maybeSingle();
+
+  const { data: adminRoles } = await supabase
     .from("user_roles")
     .select("role, expires_at")
     .eq("profile_id", authData.user.id)
-    .eq("role", "admin")
-    .maybeSingle();
+    .in("role", ["admin", "platform_admin"]);
 
-  const metadataRole = authData.user.app_metadata?.role;
-  const metadataAdmin = metadataRole === "admin" || metadataRole === "platform_admin";
-  const roleValid = metadataAdmin || (!!adminRole &&
-    (!adminRole.expires_at || new Date(adminRole.expires_at).getTime() > Date.now()));
-  if (!roleValid || (roleError && !metadataAdmin)) return json(403, { error: "Admin role required" });
+  const profileAdmin = profile?.role === "admin" || profile?.role === "platform_admin";
+  const databaseRoleAdmin = adminRoles?.some((role) =>
+    !role.expires_at || new Date(role.expires_at).getTime() > Date.now()
+  ) ?? false;
+  const roleValid = metadataAdmin || profileAdmin || databaseRoleAdmin;
+  if (!roleValid) return json(403, { error: "Admin role required" });
 
   let body: Record<string, unknown>;
   try {
