@@ -2,6 +2,7 @@
 import Layout from '@/layouts/Layout.astro';
 import AdminLogoutButton from '@/components/admin/AdminLogoutButton.astro';
 import { EmailRealtimeDashboard } from '@/components/admin/EmailRealtimeDashboard';
+import { TransactionalEmailComposer } from '@/components/admin/TransactionalEmailComposer';
 import { resolveAdminRole } from '@/lib/admin/auth';
 
 const title = 'Panel de Administración | AutaMedica';
@@ -180,6 +181,10 @@ const modules = [
             </span>
           </a>
         ))}
+      </section>
+
+      <section>
+        <TransactionalEmailComposer client:load />
       </section>
 
       <section>
