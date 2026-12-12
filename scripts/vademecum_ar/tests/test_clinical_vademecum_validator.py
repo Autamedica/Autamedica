@@ -111,6 +111,49 @@ class ClinicalVademecumValidatorTests(unittest.TestCase):
         }
         self.assertEqual(orphan, set(), f"Orphan target families: {orphan}")
 
+    def test_pr1_seed_and_migration_ingredient_hashes_and_pk_families_match(self) -> None:
+        import re
+
+        seed_text = (_ROOT / "supabase" / "seed_clinical_vademecum.sql").read_text(encoding="utf-8")
+        mig_text = (
+            _ROOT
+            / "supabase"
+            / "migrations"
+            / "20261212150000_vademecum_pk_engine_and_blockers.sql"
+        ).read_text(encoding="utf-8")
+
+        seed_hashes: dict[str, str] = {}
+        seed_has_pk_col: dict[str, bool] = {}
+        for line in seed_text.splitlines():
+            if not line.startswith("INSERT INTO public.vademecum_active_ingredients "):
+                continue
+            m_id = re.search(r"VALUES \('([^']+)'", line)
+            m_hash = re.search(r"'pending_clinical_approval', '([0-9a-f]{16})'\)", line)
+            self.assertIsNotNone(m_id)
+            self.assertIsNotNone(m_hash)
+            assert m_id and m_hash
+            did = m_id.group(1)
+            seed_hashes[did] = m_hash.group(1)
+            seed_has_pk_col[did] = (
+                "pk_classifier_families, category" in line
+                and "pk_classifier_families = EXCLUDED.pk_classifier_families" in line
+            )
+
+        self.assertEqual(len(seed_hashes), 336)
+        self.assertTrue(all(seed_has_pk_col.values()), "All seed ingredient rows must export pk_classifier_families")
+
+        mig_updates = re.findall(
+            r"UPDATE public\.vademecum_active_ingredients .*?content_hash = '([0-9a-f]{16})'.*?WHERE id = '([^']+)'",
+            mig_text,
+        )
+        self.assertGreaterEqual(len(mig_updates), 28)
+        for mhash, did in mig_updates:
+            self.assertEqual(
+                seed_hashes[did],
+                mhash,
+                f"Seed vs PR1 migration content_hash mismatch for {did}: seed={seed_hashes[did]} mig={mhash}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

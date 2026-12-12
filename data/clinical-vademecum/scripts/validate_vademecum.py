@@ -298,6 +298,26 @@ def compute_content_hash(payload: dict) -> str:
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()[:16]
 
 
+def compute_ingredient_hash(d: dict) -> str:
+    """Compute a deterministic content hash for an active ingredient row."""
+    payload: dict = {
+        "inn_es": d["inn_es"],
+        "dcb_pt": d.get("dcb_pt"),
+        "family": d.get("family_id"),
+        "status": d["monograph_status"],
+        "moa": d["mechanism_of_action"],
+        "dosing": d.get("guardia_adult_dosing"),
+        "renal": d["renal_adjustment_summary"],
+        "hep": d["hepatic_adjustment_summary"],
+        "preg": d["pregnancy_lactation_summary"],
+        "val": d["validation_status"],
+    }
+    pk_fams = d.get("pk_classifier_families") or []
+    if pk_fams:
+        payload["pk_fams"] = pk_fams
+    return compute_content_hash(payload)
+
+
 def compute_patient_faq_hash(faq: dict) -> str:
     """Compute a deterministic content hash for a patient FAQ row."""
     return compute_content_hash({
@@ -1106,22 +1126,16 @@ def validate_and_export() -> int:
     for d in ingredients:
         d_has_dose = bool((d.get("guardia_adult_dosing") or "").strip())
         d_dosing_src = (d.get("dosing_source") or "Goodman 14e") if d_has_dose else None
-        ing_hash = compute_content_hash({
-            "inn_es": d["inn_es"], "dcb_pt": d.get("dcb_pt"), "family": d.get("family_id"),
-            "status": d["monograph_status"], "moa": d["mechanism_of_action"],
-            "dosing": d.get("guardia_adult_dosing"), "renal": d["renal_adjustment_summary"],
-            "hep": d["hepatic_adjustment_summary"], "preg": d["pregnancy_lactation_summary"],
-            "val": d["validation_status"],
-        })
+        ing_hash = compute_ingredient_hash(d)
         sql_lines.append(
             "INSERT INTO public.vademecum_active_ingredients "
-            "(id, inn_es, inn_en, dcb_pt, synonyms, family_id, category, primary_chapter_id, source_pages, "
+            "(id, inn_es, inn_en, dcb_pt, synonyms, family_id, pk_classifier_families, category, primary_chapter_id, source_pages, "
             "monograph_status, guardia_priority, guardia_clinical_indications, mechanism_of_action, "
             "atc_code, snomed_concept_id, pk_oral_bioavailability, pk_half_life, pk_protein_binding, metabolism_pathway, elimination_route, "
             "guardia_adult_dosing, dosing_source, renal_adjustment_summary, hepatic_adjustment_summary, pregnancy_lactation_summary, "
             "evidence_level, bibliographic_ref, validation_status, publication_status, content_hash) VALUES ("
             f"{sql_str(d['id'])}, {sql_str(d['inn_es'])}, {sql_str(d['inn_en'])}, {sql_str(d.get('dcb_pt'))}, "
-            f"{sql_text_array(d.get('synonyms'))}, {sql_str(d.get('family_id'))}, {sql_str(d['category'])}, "
+            f"{sql_text_array(d.get('synonyms'))}, {sql_str(d.get('family_id'))}, {sql_text_array(d.get('pk_classifier_families'))}, {sql_str(d['category'])}, "
             f"{sql_str(d['primary_chapter_id'])}, {sql_str(d['source_pages'])}, {sql_str(d['monograph_status'])}, "
             f"{sql_str(d['guardia_priority'])}, {sql_text_array(d.get('guardia_clinical_indications'))}, "
             f"{sql_str(d['mechanism_of_action'])}, {sql_str(d.get('atc_code'))}, {sql_str(d.get('snomed_concept_id'))}, "
@@ -1134,6 +1148,7 @@ def validate_and_export() -> int:
             "ON CONFLICT (id) DO UPDATE SET inn_es = EXCLUDED.inn_es, inn_en = EXCLUDED.inn_en, "
             "dcb_pt = EXCLUDED.dcb_pt, synonyms = EXCLUDED.synonyms, "
             "monograph_status = EXCLUDED.monograph_status, family_id = EXCLUDED.family_id, "
+            "pk_classifier_families = EXCLUDED.pk_classifier_families, "
             "category = EXCLUDED.category, source_pages = EXCLUDED.source_pages, "
             "guardia_priority = EXCLUDED.guardia_priority, guardia_clinical_indications = EXCLUDED.guardia_clinical_indications, "
             "atc_code = EXCLUDED.atc_code, snomed_concept_id = EXCLUDED.snomed_concept_id, "
@@ -1141,7 +1156,7 @@ def validate_and_export() -> int:
             "pk_half_life = EXCLUDED.pk_half_life, pk_protein_binding = EXCLUDED.pk_protein_binding, "
             "metabolism_pathway = EXCLUDED.metabolism_pathway, elimination_route = EXCLUDED.elimination_route, "
             "guardia_adult_dosing = EXCLUDED.guardia_adult_dosing, "
-            "dosing_source = COALESCE(EXCLUDED.dosing_source, public.vademecum_active_ingredients.dosing_source), "
+            "dosing_source = CASE WHEN EXCLUDED.monograph_status = 'interaction_trigger' THEN NULL ELSE COALESCE(EXCLUDED.dosing_source, public.vademecum_active_ingredients.dosing_source) END, "
             "renal_adjustment_summary = EXCLUDED.renal_adjustment_summary, "
             "hepatic_adjustment_summary = EXCLUDED.hepatic_adjustment_summary, pregnancy_lactation_summary = EXCLUDED.pregnancy_lactation_summary, "
             "evidence_level = EXCLUDED.evidence_level, bibliographic_ref = EXCLUDED.bibliographic_ref, "

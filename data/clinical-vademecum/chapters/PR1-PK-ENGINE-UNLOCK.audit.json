@@ -1,6 +1,6 @@
 {
   "phase": "pr1_pk_engine_and_blockers",
-  "executed_at": "2026-12-12T13:28:09.452424+00:00",
+  "executed_at": "2026-12-12T14:20:19.685295+00:00",
   "migration": "supabase/migrations/20261212150000_vademecum_pk_engine_and_blockers.sql",
   "counts_before": {
     "total_active_ingredients": 336,

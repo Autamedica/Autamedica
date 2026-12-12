@@ -163,19 +163,7 @@ def _build_updated_rpcs() -> str:
 
 
 def _ing_hash(row: dict) -> str:
-    return vv.compute_content_hash({
-        "inn_es": row["inn_es"],
-        "dcb_pt": row.get("dcb_pt"),
-        "family": row.get("family_id"),
-        "pk_fams": row.get("pk_classifier_families") or [],
-        "status": row["monograph_status"],
-        "moa": row["mechanism_of_action"],
-        "dosing": row.get("guardia_adult_dosing"),
-        "renal": row["renal_adjustment_summary"],
-        "hep": row["hepatic_adjustment_summary"],
-        "preg": row["pregnancy_lactation_summary"],
-        "val": row["validation_status"],
-    })
+    return vv.compute_ingredient_hash(row)
 
 
 def _published_family_cte(cte_name: str = "published_family_ids") -> list[str]:
