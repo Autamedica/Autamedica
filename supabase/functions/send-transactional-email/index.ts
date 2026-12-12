@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
   if (!token) return json(401, { error: "Missing bearer token" });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"); // nombre de variable de entorno del runtime, sin valor en el repo
   const brevoKey = Deno.env.get("BREVO_API_KEY");
   if (!supabaseUrl || !serviceRoleKey || !brevoKey) {
     console.error("[send-transactional-email] Required server credential missing");
