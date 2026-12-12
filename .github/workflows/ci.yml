@@ -37,6 +37,16 @@ env:
   TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
 
 jobs:
+  qa-coverage-matrix:
+    if: github.event.pull_request.draft != true && github.actor != 'coderabbitai[bot]' && github.actor != 'circleci-app[bot]' && github.actor != 'dependabot[bot]'
+    name: QA Coverage Matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate no unclassified or overlapping cells
+        run: node scripts/qa/validate-coverage-matrix.mjs
+
   build-gate:
     if: github.event.pull_request.draft != true && github.actor != 'coderabbitai[bot]' && github.actor != 'circleci-app[bot]' && github.actor != 'dependabot[bot]'
     name: Build
@@ -289,7 +299,7 @@ jobs:
     name: CI
     runs-on: ubuntu-latest
     timeout-minutes: 2
-    needs: [build-gate, lint-gate, unit-tests, database-tests, clinical-edge-prescription, seo-contract]
+    needs: [qa-coverage-matrix, build-gate, lint-gate, unit-tests, database-tests, clinical-edge-prescription, seo-contract]
     if: github.event.pull_request.draft != true && github.actor != 'coderabbitai[bot]' && github.actor != 'circleci-app[bot]' && github.actor != 'dependabot[bot]' && always()
     steps:
       - name: Evaluate gates
@@ -297,13 +307,14 @@ jobs:
           echo "## CI Results" >> $GITHUB_STEP_SUMMARY
           echo "| Gate | Result |" >> $GITHUB_STEP_SUMMARY
           echo "|------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| QA Coverage Matrix | ${{ needs.qa-coverage-matrix.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Build | ${{ needs.build-gate.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Lint | ${{ needs.lint-gate.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Tests | ${{ needs.unit-tests.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Database & RLS | ${{ needs.database-tests.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Clinical Edge RX | ${{ needs.clinical-edge-prescription.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| SEO Contract | ${{ needs.seo-contract.result }} |" >> $GITHUB_STEP_SUMMARY
-          if [[ "${{ needs.build-gate.result }}" != "success" || "${{ needs.lint-gate.result }}" != "success" || "${{ needs.unit-tests.result }}" != "success" || "${{ needs.database-tests.result }}" != "success" || "${{ needs.clinical-edge-prescription.result }}" != "success" || "${{ needs.seo-contract.result }}" != "success" ]]; then
+          if [[ "${{ needs.qa-coverage-matrix.result }}" != "success" || "${{ needs.build-gate.result }}" != "success" || "${{ needs.lint-gate.result }}" != "success" || "${{ needs.unit-tests.result }}" != "success" || "${{ needs.database-tests.result }}" != "success" || "${{ needs.clinical-edge-prescription.result }}" != "success" || "${{ needs.seo-contract.result }}" != "success" ]]; then
             exit 1
             fi
 

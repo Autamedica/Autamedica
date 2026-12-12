@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "source_of_truth": "docs/qa/matriz-cobertura.json",
+  "axes": {
+    "actor": ["paciente", "medico", "farmacia", "admin", "invitado_anonimo"],
+    "country": ["AR", "BR"],
+    "actor_state": ["completo", "incompleto", "sin_verificar", "suspendido", "sin_sello", "sin_firma", "care_country_null", "cuenta_fresca"],
+    "system_state": ["externo_caido", "externo_lento", "red_lenta", "sesion_expirada"],
+    "result": ["exito_completo", "bloqueo_accionable_idioma_correcto", "error_sentry_auditoria"]
+  },
+  "dispositions": ["automatizado", "manual", "no_aplica", "brecha"],
+  "functions": [
+    {
+      "id": "registro_onboarding",
+      "name": "Registro y onboarding de médicos y pacientes AR/BR",
+      "scope": ["cuenta fresca", "estados incompletos", "validación de matrícula", "activación de guardia"],
+      "permanent_cases": [
+        {
+          "id": "CASE-ONBOARDING-BLANK-SCREEN-2026-12-11",
+          "baseline": "Incidente reportado: onboarding de médico nuevo terminó en pantalla blanca el 2026-12-11.",
+          "regression_contract": "Una cuenta médica fresca AR/BR debe terminar onboarding o mostrar el siguiente paso accionable; nunca pantalla blanca ni pérdida silenciosa de datos.",
+          "status": "brecha",
+          "reason": "Falta un E2E de cuenta médica fresca que reproduzca el incidente con identidad y datos sintéticos."
+        }
+      ],
+      "observed_test_candidates": ["apps/web/src/lib/doctors/usecases/complete-onboarding.usecase.test.ts", "apps/web/src/components/doctors/DoctorsProfilePage.incomplete-profile.test.ts", "apps/web/src/lib/patients/services/profile-form.test.ts"],
+      "coverage": [{
+        "selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"},
+        "disposition": "brecha",
+        "reason": "Hay pruebas unitarias candidatas para formularios y onboarding, pero no se verificó el producto completo de los cinco ejes ni el E2E de cuenta fresca."
+      }]
+    },
+    {
+      "id": "guardia_despacho",
+      "name": "Guardia y despacho",
+      "scope": ["oferta", "reoferta 45 s", "declinación con cooldown 5 min", "timeout 15 min", "heartbeat", "guardia fantasma expirada"],
+      "permanent_cases": [],
+      "observed_test_candidates": ["apps/web/src/pages/api/doctors/on-duty/heartbeat.test.ts", "apps/web/src/pages/api/doctors/on-duty/queue.test.ts", "apps/web/src/pages/api/doctors/on-duty/toggle.test.ts", "scripts/db/test_dispatch_offer_concurrency.py"],
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Existen suites candidatas de guardia y concurrencia; el cruce completo de estados, países, proveedores/red, errores observables y tiempos requeridos no está demostrado por evidencia revisada en este inventario."}]
+    },
+    {
+      "id": "videoconsulta_webrtc",
+      "name": "Videoconsulta WebRTC",
+      "scope": ["conexión", "caída", "reconexión", "panel de receta y atestado dentro de llamada"],
+      "permanent_cases": [],
+      "observed_test_candidates": ["tests/e2e/doctor-video-call-flow.spec.ts", "packages/telemedicine/src/calls/service.test.ts", "packages/telemedicine/src/cloudflare-calls/session.test.ts", "apps/web/src/lib/calls/services/call-session.backend.test.ts"],
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Hay pruebas candidatas de sesión y llamada, pero no se verificó cobertura cruzada de WebRTC degradado ni del panel clínico sin salir de la llamada."}]
+    },
+    {
+      "id": "pagos",
+      "name": "Pagos y liquidación",
+      "scope": ["Mercado Pago AR/BR", "PIX", "aprobado/pendiente/rechazado", "MANUAL_OVERRIDE excluido de receita", "liquidación médica"],
+      "permanent_cases": [],
+      "observed_test_candidates": ["apps/web/src/lib/payments/mercadopago-broker-signature.test.ts", "apps/web/src/lib/payments/manual-payment-governance.test.ts", "apps/web/src/lib/payments/psp-reconciliation.test.ts", "apps/web/src/components/doctors/DoctorsAccountingPage.test.ts", "apps/web/src/components/payments/PixPaymentModal.adversarial.test.ts"],
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Existen pruebas candidatas de pagos, PIX y gobernanza manual; no hay evidencia de todas las combinaciones de proveedor caído/lento, estados de sesión y liquidación por país."}]
+    },
+    {
+      "id": "receta_ar",
+      "name": "Receta electrónica AR",
+      "scope": ["emisión", "firma verificable", "CUIR", "Farmalink caído/lento", "verificación farmacia", "dispensación", "doble retiro"],
+      "permanent_cases": [
+        {
+          "id": "CASE-FARMALINK-AR-1038-2026-12-10",
+          "baseline": "Incidente reportado para 2026-12-10: bloqueo de receta/certificado AR con Farmalink; issue #1038.",
+          "regression_contract": "Con Farmalink caído simulado, la emisión de prueba debe completar el contrato de contingencia acordado, no producir éxito falso ni pantalla/error silencioso, y dejar auditoría verificable y error en Sentry.",
+          "status": "brecha",
+          "reason": "La regresión offline con verificación de auditoría y recepción de Sentry todavía no está automatizada en Capa 1."
+        }
+      ],
+      "observed_test_candidates": ["apps/web/src/lib/prescriptions/farmalink.client.test.ts", "apps/web/src/lib/prescriptions/farmalink.issue-gate.test.ts", "apps/web/src/lib/prescriptions/farmalink.recovery.test.ts", "apps/web/src/lib/prescriptions/issue-prescription.service.test.ts", "scripts/qa/prescription-provider-e2e.mjs", "docs/qa/prescription-provider-e2e-runbook.md"],
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Las suites candidatas no acreditan por sí solas el flujo completo de contingencia Farmalink caído, la evidencia de auditoría y Sentry, farmacia y doble retiro."}]
+    },
+    {
+      "id": "certificado_ar",
+      "name": "Certificado médico AR",
+      "scope": ["emisión", "verificación", "estados incompletos", "Farmalink caído/lento cuando corresponda"],
+      "permanent_cases": ["CASE-FARMALINK-AR-1038-2026-12-10"],
+      "observed_test_candidates": ["apps/web/src/lib/doctors/services/certificate-electronic-issuance.service.test.ts", "apps/web/src/lib/doctors/services/medical-certificate-verification.test.ts", "apps/web/src/pages/api/doctors/certificates/[id]/issue.test.ts", "apps/web/src/pages/api/doctors/certificates/[id]/pdf.test.ts"],
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Hay pruebas candidatas de emisión y verificación; el fallo real de Farmalink y los estados incompletos todavía carecen de regresión cruzada con auditoría y Sentry."}]
+    },
+    {
+      "id": "receta_br_memed",
+      "name": "Receta BR Memed y atestado",
+      "scope": ["simples", "retenção", "controle especial", "sin ICP-Brasil", "SNCR", "atestado", "PDF no firmado nunca válido/entregado como válido"],
+      "permanent_cases": [],
+      "observed_test_candidates": ["apps/web/src/lib/prescriptions/brazil/memed.service.test.ts", "apps/web/src/lib/prescriptions/brazil/memed-demo-e2e.test.ts", "apps/web/src/lib/doctors/services/certificate-memed-handoff.test.ts", ".github/workflows/memed-demo-e2e.yml"],
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Las pruebas candidatas de Memed no acreditan aquí todos los tipos de receta, SNCR, fallo del proveedor, idiomas ni el bloqueo del PDF no firmado en cada superficie."}]
+    },
+    {
+      "id": "vademecum_seguridad",
+      "name": "Vademécum y motor de seguridad clínica",
+      "scope": ["búsqueda", "interacciones", "familias PK", "interaction_trigger", "embarazo por semana", "idioma PT/ES"],
+      "permanent_cases": [],
+      "observed_test_candidates": ["supabase/functions/tests/ar-vademecum-clinical.test.ts", "supabase/functions/_shared/vademecum-clinical-contract.test.mjs", "apps/web/src/lib/prescriptions/brazil/memed.service.test.ts"],
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Hay contratos automatizados candidatos para vademécum AR; la cobertura cruzada PT/ES, interacción_trigger, fallos de sistema y semanas de embarazo no se ha demostrado integralmente."}]
+    },
+    {
+      "id": "portales_errores",
+      "name": "Portales médico/paciente/admin y errores visibles",
+      "scope": ["ErrorBoundary", "Sentry recibe por superficie crítica", "errores visibles", "formularios no se pierden"],
+      "permanent_cases": ["CASE-ONBOARDING-BLANK-SCREEN-2026-12-11"],
+      "observed_test_candidates": ["apps/web/src/lib/observability/sentry.test.ts", "apps/web/src/lib/__tests__/sentry-url-redaction.test.ts", "apps/web/src/components/doctors/DoctorsProfilePage.incomplete-profile.test.ts"],
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Las pruebas candidatas cubren utilidades y algunas pantallas; no prueban que cada superficie crítica reciba el error en Sentry y conserve el formulario ante fallos reales."}]
+    },
+    {
+      "id": "seguridad",
+      "name": "Seguridad de RPC, RLS, Edge Functions y datos clínicos",
+      "scope": ["RPC anon", "RLS", "verify_jwt", "secretos", "datos clínicos no expuestos a anónimo"],
+      "permanent_cases": [],
+      "observed_test_candidates": ["supabase/functions/tests/guest-dispatch-access.test.ts", "supabase/functions/tests/issue-prescription.test.ts", "supabase/functions/tests/patient-identity-renaper.test.ts", ".github/workflows/ci.yml"],
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Existe evidencia candidata de algunas funciones y RLS; no se acredita el inventario completo de RPC, políticas, verify_jwt y lecturas anónimas sensibles."}]
+    },
+    {
+      "id": "notificaciones",
+      "name": "Notificaciones por email, WhatsApp y push",
+      "scope": ["Brevo", "WhatsApp", "push", "fallo de envío registrado"],
+      "permanent_cases": [],
+      "observed_test_candidates": ["apps/web/src/lib/notifications/notification-triggers.test.ts", "supabase/functions/tests/send-push-notification-auth.test.ts", "supabase/functions/tests/fcm-result.test.ts"],
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Las pruebas candidatas revisan algunos disparadores y push; Brevo, WhatsApp y el registro correlacionado de fallos no están demostrados en toda la matriz."}]
+    },
+    {
+      "id": "android",
+      "name": "Aplicación Android",
+      "scope": ["login", "guardia", "llamada", "receta", "actualización", "sesión"],
+      "permanent_cases": ["CASE-ONBOARDING-BLANK-SCREEN-2026-12-11", "CASE-FARMALINK-AR-1038-2026-12-10"],
+      "observed_test_candidates": [".github/workflows/android-ci.yml", ".github/workflows/android-e2e-quality-contract.yml", "scripts/qa/prescription-provider-e2e.mjs"],
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Los workflows Android y el smoke de proveedor son candidatos, pero no se verificó cobertura de cuenta fresca, sesión y los flujos clínicos completos en AR y BR."}]
+    }
+  ]
+}
