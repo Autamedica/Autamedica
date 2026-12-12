@@ -10479,18 +10479,18 @@
     "context_domain": "renal",
     "condition_key": "crcl_lt_30_contraindicated",
     "condition_label_es": "Insuficiencia renal avanzada / riesgo elevado de hiperpotasemia (eplerenona)",
-    "threshold_spec": "Umbrales de depuración de creatinina e hiperpotasemia descritos en fuente según contexto regulatorio",
+    "threshold_spec": "Depuración de creatinina <=30 mL/min o hiperpotasemia (K+ >5,5 mEq/L ? Cap. 29 p. 1053)",
     "severity_tier": "major_action_required",
     "clinical_consequence": "Acumulación/riesgo elevado de hiperpotasemia con antagonistas mineralocorticoides en deterioro renal.",
     "mechanism": "Reducción de excreción renal de potasio agravada por bloqueo del receptor mineralocorticoide.",
-    "dose_adjustment_rule": "Verificar umbrales exactos de ClCr y potasio sérico en prospecto argentino antes de prescribir.",
-    "action_now": "Controlar K+ sérico y depuración de creatinina; evitar si hiperpotasemia o ClCr debajo del umbral autorizado.",
+    "dose_adjustment_rule": "CONTRAINDICADA con ClCr <=30 mL/min o K+ >5,5 mEq/L al inicio (en HTA también contraindicada si ClCr <50 mL/min) ? ajustar según tabla de potasio sérico en HFrEF (Cap. 29 p. 1053 ? FDA label Inspra).",
+    "action_now": "Controlar K+ sérico y ClCr antes de iniciar y periódicamente ? suspender si K+ >=6,0 mEq/L o ClCr <=30 mL/min.",
     "monitoring_required": "Potasio sérico y creatinina seriados.",
     "cross_reactivity_evidence": null,
     "justified_alternatives": [],
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 p. 1053 (E015, E016) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 p. 1053 (E015, E016).",
+    "validation_status": "validated"
   },
   {
     "id": "CTX-WIN-002",
@@ -10513,8 +10513,8 @@
     "cross_reactivity_evidence": null,
     "justified_alternatives": [],
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1142 (GG14-CH31-PDF1142-E060) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1142 (GG14-CH31-PDF1142-E060).",
+    "validation_status": "validated"
   },
   {
     "id": "CTX-WIN-003",
@@ -10537,7 +10537,61 @@
     "cross_reactivity_evidence": null,
     "justified_alternatives": [],
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1143 (GG14-CH31-PDF1143-E062) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1143 (GG14-CH31-PDF1143-E062).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-FASEA-DIP-001",
+    "source_chapter_id": "CH-42",
+    "source_pages": "ANVISA Bula Profissional Novalgina (Gravidez e lactação) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",
+    "source_section": "Dipirona en tercer trimestre de embarazo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DIPIRONA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "third_trimester_ge_28w",
+    "condition_label_es": "Embarazo en tercer trimestre (>=28 semanas, contraindicación de dipirona)",
+    "threshold_spec": "Tercer trimestre de gestación (>=28 semanas)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de cierre prematuro del conducto arterioso fetal, disfunción renal fetal y oligohidramnios.",
+    "mechanism": "Inhibición de la síntesis fetal de prostaglandinas vasodilatadoras por el metabolito activo 4-MAA.",
+    "dose_adjustment_rule": "CONTRAINDICADA en el tercer trimestre del embarazo ? evitar también en 1.er y 2.o trimestre salvo estricta indicación médica.",
+    "action_now": "No prescribir dipirona en el tercer trimestre ? seleccionar paracetamol como alternativa analgésica/antipirética.",
+    "monitoring_required": "Confirmar edad gestacional antes de prescribir.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PARACETAMOL",
+        "inn_es": "Paracetamol",
+        "rationale": "Analgésico/antipirético de elección durante la gestación sin riesgo de cierre prematuro del conducto arterioso."
+      }
+    ],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "ANVISA Bula Profissional Novalgina ? ANMAT Prospecto Novemina (IF-2026-53815523-APN-DERM#ANMAT).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-FASEA-DIP-002",
+    "source_chapter_id": "CH-42",
+    "source_pages": "ANVISA Bula Profissional Novalgina (Contraindicações) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",
+    "source_section": "Hipersensibilidad a pirazolonas o asma inducida por analgésicos/AINEs",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DIPIRONA",
+    "family_id": null,
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "salicylate_or_nsaid_hypersensitivity",
+    "condition_label_es": "Alergia a pirazolonas o broncoespasmo/urticaria/angioedema por AINEs o salicilatos",
+    "threshold_spec": "Antecedente de hipersensibilidad a dipirona/pirazolonas o intolerancia a analgésicos/AINEs",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo elevado de broncoespasmo grave, angioedema o shock anafiláctico potencialmente mortal.",
+    "mechanism": "Hipersensibilidad cruzada por inhibición de COX-1 o sensibilización IgE específica a pirazolonas.",
+    "dose_adjustment_rule": "CONTRAINDICADA en hipersensibilidad previa a pirazolonas o síndrome de asma/angioedema por analgésicos.",
+    "action_now": "Evitar dipirona y AINEs de reactividad cruzada ? evaluar alternativa no pirazolónica segura según antecedente.",
+    "monitoring_required": "Interrogar alergias a pirazolonas, AAS y AINEs antes de administrar, especialmente por vía parenteral.",
+    "cross_reactivity_evidence": "Las bulas oficiales ANVISA (Novalgina) y ANMAT (Novemina) contraindican dipirona ante alergia a pirazolonas/pirazolidinas o antecedentes de broncoespasmo/anafilaxia con salicilatos, paracetamol o AINEs.",
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "ANVISA Bula Profissional Novalgina ? ANMAT Prospecto Novemina (IF-2026-53815523-APN-DERM#ANMAT).",
+    "validation_status": "validated"
   }
 ]

@@ -21,7 +21,14 @@ INVENTORY_JSON = DATA_DIR / "master_inventory.json"
 INVENTORY_MD = DATA_DIR / "MASTER_INVENTORY.md"
 
 VALID_EVIDENCE = {"clinical", "pharmacological", "theoretical"}
-VALID_DOSING_SOURCES = {"Goodman 14e", "FDA label", "DailyMed"}
+VALID_DOSING_SOURCES = {
+    "Goodman 14e",
+    "FDA label",
+    "DailyMed",
+    "ANVISA bula",
+    "ANMAT prospecto",
+    "EMA SmPC",
+}
 VALID_CHAPTER_STATUS = {"pending", "in_progress", "completed_validated", "incomplete"}
 VALID_GUARDIA_WAVE = {
     "wave_0_appendices",
@@ -166,6 +173,10 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
 
 # Declarative mapping from Goodman & Gilman condition_keys to structured computable SQL predicates
 CONTEXT_PREDICATE_MAP: dict[str, dict] = {
+    "third_trimester_ge_28w": {
+        "metric": "gestational_weeks", "op": ">=", "min": 28.0,
+        "cie10": ["O09", "Z34"], "flags": ["third_trimester_pregnancy"],
+    },
     "third_trimester_gt_32w": {
         "metric": "gestational_weeks", "op": ">", "min": 32.0,
         "cie10": ["O09", "Z34"], "flags": ["third_trimester_pregnancy"],

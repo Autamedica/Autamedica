@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-11T03:58:26.424305+00:00`
+- **Última validación:** `2026-12-12T12:53:55.612229+00:00`
 - **Unidades completadas y validadas:** `6 / 78` (`7.69%`)
 - **Cobertura real por páginas:** `197 / 2982` págs (`6.61%`)
 - **Oleada 1 (Guardia Crítica):** `5 / 25` capítulos
-- **Principios activos:** `331` completos + `4` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `275` aprobados por curaduría + `60` pendientes (`56` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `4` en revisión)
+- **Principios activos:** `336` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `282` aprobados por curaduría + `54` pendientes (`54` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `114` familias · `520` interacciones · `309` reglas de contexto paciente · `189` RAM · `118` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `114` familias · `523` interacciones · `311` reglas de contexto paciente · `191` RAM · `118` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -29,7 +29,7 @@
 | `CH-33` | `wave_1_guardia_critical` | 1199–1239 (41p) | `in_progress` | 2 | 2 | 7 | 2 | 2 | CAPÍTULO 33: Tratamiento de la insuficiencia cardiaca |
 | `CH-34` | `wave_1_guardia_critical` | 1240–1288 (49p) | `in_progress` | 3 | 12 | 5 | 5 | 1 | CAPÍTULO 34: Fármacos antiarrítmicos |
 | `CH-36` | `wave_1_guardia_critical` | 1316–1354 (39p) | `completed_validated` | 36 | 52 | 20 | 10 | 12 | CAPÍTULO 36: Coagulación sanguínea y fármacos anticoagulantes, fibrinolíticos y antiagregantes plaquetarios |
-| `CH-42` | `wave_1_guardia_critical` | 1537–1593 (57p) | `completed_validated` | 33 | 74 | 42 | 20 | 13 | CAPÍTULO 42: Farmacoterapia de la inflamación, fiebre, dolor y gota |
+| `CH-42` | `wave_1_guardia_critical` | 1537–1593 (57p) | `completed_validated` | 34 | 77 | 44 | 22 | 13 | CAPÍTULO 42: Farmacoterapia de la inflamación, fiebre, dolor y gota |
 | `CH-43` | `wave_1_guardia_critical` | 1594–1629 (36p) | `in_progress` | 6 | 2 | 4 | 1 | 2 | CAPÍTULO 43: Histamina, bradicinina y sus antagonistas |
 | `CH-44` | `wave_1_guardia_critical` | 1630–1679 (50p) | `in_progress` | 9 | 14 | 6 | 5 | 2 | CAPÍTULO 44: Farmacología pulmonar |
 | `CH-50` | `wave_1_guardia_critical` | 1874–1911 (38p) | `in_progress` | 4 | 8 | 5 | 2 | 3 | CAPÍTULO 50: Hormona adrenocorticotrópica, esteroides suprarrenales y corteza suprarrenal |

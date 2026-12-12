@@ -13864,8 +13864,8 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 p. 1053 (E015) y Cap. 33 p. 1210 (E028) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 p. 1053 (E015) y Cap. 33 p. 1210 (E028).",
+    "validation_status": "validated"
   },
   {
     "id": "INT-WIN-002",
@@ -13890,8 +13890,8 @@
     "aucr_or_magnitude": "Confirmar potencia específica en ficha aprobada",
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 pp. 1052–1053 (E014, E017) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 pp. 1052–1053 (E014, E017).",
+    "validation_status": "validated"
   },
   {
     "id": "INT-WIN-003",
@@ -13915,8 +13915,8 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 p. 1053 (GG14-CH29-PDF1053-E017) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 p. 1053 (GG14-CH29-PDF1053-E017).",
+    "validation_status": "validated"
   },
   {
     "id": "INT-WIN-004",
@@ -13940,8 +13940,8 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 p. 1053 (GG14-CH29-PDF1053-E017) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 29 p. 1053 (GG14-CH29-PDF1053-E017).",
+    "validation_status": "validated"
   },
   {
     "id": "INT-WIN-005",
@@ -13966,8 +13966,8 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 32 p. 1194 (GG14-CH32-PDF1194-E064) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 32 p. 1194 (GG14-CH32-PDF1194-E064).",
+    "validation_status": "validated"
   },
   {
     "id": "INT-WIN-006",
@@ -13992,8 +13992,8 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 34 p. 1272 (GG14-CH34-PDF1272-E069) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 34 p. 1272 (GG14-CH34-PDF1272-E069).",
+    "validation_status": "validated"
   },
   {
     "id": "INT-WIN-007",
@@ -14018,8 +14018,8 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1135 (GG14-CH31-PDF1135-E085) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1135 (GG14-CH31-PDF1135-E085).",
+    "validation_status": "validated"
   },
   {
     "id": "INT-WIN-008",
@@ -14043,7 +14043,86 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1135 (GG14-CH31-PDF1135-E085) [EXTRACTED_REVIEW_REQUIRED].",
-    "validation_status": "extracted_pending_review"
+    "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1135 (GG14-CH31-PDF1135-E085).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-FASEA-DIP-001",
+    "source_chapter_id": "CH-42",
+    "source_pages": "ANVISA Bula Profissional Novalgina (Interações medicamentosas) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",
+    "source_section": "Dipirona + ácido acetilsalicílico en bajas dosis cardioprotectoras",
+    "drug_a_id": "DRG-DIPIRONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ACIDO-ACETILSALICILICO",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Dipirona puede atenuar el efecto antiagregante plaquetario del ácido acetilsalicílico en dosis bajas cuando se administran de manera concomitante.",
+    "onset_window": "hours",
+    "action_now": "Usar con precaución en pacientes con AAS en dosis bajas cardioprotectoras ? administrar AAS al menos 30 min antes o considerar paracetamol si requiere uso repetido.",
+    "monitoring_required": "Evaluar necesidad de analgesia alternativa en prevención cardiovascular secundaria.",
+    "patient_risk_modifiers": [
+      "Cardiopatía isquémica",
+      "Prevención cardiovascular secundaria con AAS"
+    ],
+    "mechanism": "Competencia reversible en el sitio activo de la COX-1 plaquetaria que impide la acetilación irreversible por AAS.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "ANVISA Bula Profissional Novalgina (Interações medicamentosas) ? ANMAT Prospecto Novemina (IF-2026-53815523-APN-DERM#ANMAT).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-FASEA-DIP-002",
+    "source_chapter_id": "CH-42",
+    "source_pages": "ANVISA Bula Profissional Novalgina (Interações medicamentosas) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",
+    "source_section": "Dipirona + ciclosporina (inducción CYP2B6/CYP3A4)",
+    "drug_a_id": "DRG-DIPIRONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CICLOSPORINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción clínicamente significativa de las concentraciones plasmáticas de ciclosporina con riesgo de eficacia inmunosupresora insuficiente o rechazo.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar uso repetido de dipirona en pacientes con ciclosporina o monitorear concentraciones valle de ciclosporina.",
+    "monitoring_required": "Niveles séricos de ciclosporina durante y tras suspender dipirona.",
+    "patient_risk_modifiers": [
+      "Trasplante de órgano sólido",
+      "Uso prolongado de dipirona"
+    ],
+    "mechanism": "Inducción de enzimas metabolizadoras CYP2B6 y CYP3A4 por dipirona.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "ANVISA Bula Profissional Novalgina (Interações medicamentosas) ? ANMAT Prospecto Novemina (IF-2026-53815523-APN-DERM#ANMAT).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-FASEA-DIP-003",
+    "source_chapter_id": "CH-42",
+    "source_pages": "ANVISA Bula Profissional Novalgina (Interações medicamentosas) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",
+    "source_section": "Dipirona + metotrexato (riesgo de hematotoxicidad)",
+    "drug_a_id": "DRG-DIPIRONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-METOTREXATO",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento de la hematotoxicidad de metotrexato (citopenias/agranulocitosis), especialmente en pacientes de edad avanzada.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar la administración concomitante de dipirona con metotrexato.",
+    "monitoring_required": "Hemograma completo y vigilancia clínica de fiebre, odinofagia o mucositis.",
+    "patient_risk_modifiers": [
+      "Edad avanzada",
+      "Insuficiencia renal",
+      "Dosis altas de metotrexato"
+    ],
+    "mechanism": "Efecto mielotóxico aditivo y posible reducción del aclaramiento de metotrexato.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "ANVISA Bula Profissional Novalgina (Interações medicamentosas) ? ANMAT Prospecto Novemina (IF-2026-53815523-APN-DERM#ANMAT).",
+    "validation_status": "validated"
   }
 ]

@@ -1,17 +1,17 @@
 {
   "audit_version": "1.0",
   "phase": "publication_only",
-  "migration": "supabase/migrations/20261210150000_vademecum_publicacion.sql",
+  "migration": "supabase/migrations/20261212120000_vademecum_fase_a_triage_and_review_closure.sql",
   "source_commit": "e2c191948e49016416fe333a918cc0e74f3a8769",
   "curator": "Eduardo Marques",
   "publication_status": "approved_published",
   "clinical_validation_status": "approved",
   "counts": {
-    "total_active_ingredients": 335,
-    "approved_published": 275,
-    "pending_without_adult_dosing": 56,
-    "pending_extracted_pending_review": 4,
-    "pending_total": 60
+    "total_active_ingredients": 336,
+    "approved_published": 282,
+    "pending_without_adult_dosing": 54,
+    "pending_extracted_pending_review": 0,
+    "pending_total": 54
   },
   "published_drug_ids": [
     "DRG-ABCIXIMAB",
@@ -55,6 +55,7 @@
     "DRG-CANGRELOR",
     "DRG-CAPTOPRIL",
     "DRG-CARBAMAZEPINA",
+    "DRG-CARVEDILOL",
     "DRG-CEFACLOR",
     "DRG-CEFADROXILO",
     "DRG-CEFALEXINA",
@@ -106,6 +107,8 @@
     "DRG-DIFENHIDRAMINA",
     "DRG-DIFLUNISAL",
     "DRG-DIGOXINA",
+    "DRG-DILTIAZEM",
+    "DRG-DIPIRONA",
     "DRG-DOMPERIDONA",
     "DRG-DOPAMINA",
     "DRG-DOTINURAD",
@@ -116,6 +119,7 @@
     "DRG-EMPAGLIFLOZINA",
     "DRG-ENALAPRIL",
     "DRG-ENALAPRILATO",
+    "DRG-EPLERENONA",
     "DRG-EPROSARTAN",
     "DRG-EPTIFIBATIDA",
     "DRG-ERITROMICINA",
@@ -212,7 +216,9 @@
     "DRG-NIACINA",
     "DRG-NIFEDIPINO",
     "DRG-NITROFURANTOINA",
+    "DRG-NITROGLICERINA",
     "DRG-NORADRENALINA",
+    "DRG-NORFLOXACINA",
     "DRG-OFLOXACINA",
     "DRG-OLANZAPINA",
     "DRG-OLMESARTAN",
@@ -269,6 +275,7 @@
     "DRG-SULINDACO",
     "DRG-TACROLIMUS",
     "DRG-TAMSULOSINA",
+    "DRG-TEICOPLANINA",
     "DRG-TELAVANCINA",
     "DRG-TELMISARTAN",
     "DRG-TEOFILINA",
@@ -326,7 +333,6 @@
     "DRG-NELFINAVIR",
     "DRG-NISOLDIPINO",
     "DRG-NISTATINA",
-    "DRG-NORFLOXACINA",
     "DRG-OLSALAZINA",
     "DRG-PEGLOTICASA",
     "DRG-PRAMIPEXOL",
@@ -338,7 +344,6 @@
     "DRG-SIROLIMUS",
     "DRG-SULFAMETOXAZOL",
     "DRG-TADALAFILO",
-    "DRG-TEICOPLANINA",
     "DRG-TELAPREVIR",
     "DRG-TELITROMICINA",
     "DRG-TENECTEPLASA",
@@ -362,12 +367,7 @@
       "name": "Telaprevir"
     }
   ],
-  "pending_extracted_review_drugs": [
-    "DRG-CARVEDILOL",
-    "DRG-DILTIAZEM",
-    "DRG-EPLERENONA",
-    "DRG-NITROGLICERINA"
-  ],
+  "pending_extracted_review_drugs": [],
   "production_legacy_approval_reconciliation": {
     "preexisting_approved": 87,
     "retained_in_dose_qualified_cohort": 70,
