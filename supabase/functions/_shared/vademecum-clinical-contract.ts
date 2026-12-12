@@ -6,6 +6,7 @@
 
 export const APPROVED_PUBLICATION_STATUS = 'approved_published';
 export const VALIDATED_MONOGRAPH_STATUS = 'validated_monograph';
+export const INTERACTION_TRIGGER_STATUS = 'interaction_trigger';
 export const ANDROID_APPROVED_VALIDATION_STATUS = 'APPROVED_FOR_PUBLICATION';
 export const ANDROID_PENDING_VALIDATION_STATUS = 'PENDING_CLINICAL_APPROVAL';
 
@@ -15,6 +16,7 @@ export interface ActiveIngredientRow {
   inn_en?: string | null;
   dcb_pt?: string | null;
   family_id?: string | null;
+  pk_classifier_families?: string[] | null;
   category?: string | null;
   primary_chapter_id?: string | null;
   source_pages?: string | null;

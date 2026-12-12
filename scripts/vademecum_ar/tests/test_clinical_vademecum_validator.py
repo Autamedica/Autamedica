@@ -53,6 +53,64 @@ class ClinicalVademecumValidatorTests(unittest.TestCase):
                 f"Expected CTX-FASEA-DIP-001 to trigger at gestational_weeks={week}",
             )
 
+    def test_pr1_pk_classifiers_triggers_and_zero_orphan_target_families(self) -> None:
+        tables = _ROOT / "data" / "clinical-vademecum" / "tables"
+        ings = json.loads((tables / "active_ingredients.json").read_text(encoding="utf-8"))
+        ints = json.loads((tables / "interactions.json").read_text(encoding="utf-8"))
+        fams = json.loads((tables / "families.json").read_text(encoding="utf-8"))
+        by_id = {r["id"]: r for r in ings}
+        parent_by_fam = {f["id"]: f.get("parent_family_id") for f in fams}
+
+        # Interaction triggers remain non-prescribable (NULL dosing & NULL dosing_source)
+        for tid in ("DRG-ETANOL", "DRG-JUGO-TORONJA"):
+            row = by_id[tid]
+            self.assertEqual(row["monograph_status"], "interaction_trigger")
+            self.assertEqual(row["validation_status"], "validated")
+            self.assertIsNone(row.get("guardia_adult_dosing"))
+            self.assertIsNone(row.get("dosing_source"))
+        self.assertIn("FAM-INHIBIDORES-CYP3A4", by_id["DRG-JUGO-TORONJA"]["pk_classifier_families"])
+
+        # Verified strong CYP3A4 inhibitors and CYP inducers assigned to pk_classifier_families
+        for did in ("DRG-ITRACONAZOL", "DRG-CLARITROMICINA", "DRG-RITONAVIR", "DRG-VORICONAZOL", "DRG-POSACONAZOL", "DRG-KETOCONAZOL"):
+            self.assertIn("FAM-INHIBIDORES-CYP3A4", by_id[did]["pk_classifier_families"])
+        self.assertIn("FAM-INHIBIDORES-PGP", by_id["DRG-ITRACONAZOL"]["pk_classifier_families"])
+        for did in ("DRG-RIFAMPICINA", "DRG-CARBAMAZEPINA", "DRG-FENITOINA", "DRG-FENOBARBITAL"):
+            self.assertIn("FAM-INDUCTORES-FUERTES-CYP", by_id[did]["pk_classifier_families"])
+
+        # Global closure invariant: zero published target_family_id without published members
+        pub_ids = {
+            r["id"]
+            for r in ings
+            if r["validation_status"] == "validated"
+            and (
+                (r["monograph_status"] == "validated_monograph" and _VALIDATOR.has_actual_adult_dose(r.get("guardia_adult_dosing")))
+                or r["monograph_status"] == "interaction_trigger"
+            )
+        }
+        self.assertEqual(len(pub_ids), 299)
+        pub_fams: set[str] = set()
+        for did in pub_ids:
+            row = by_id[did]
+            stack = ([row["family_id"]] if row.get("family_id") else []) + list(row.get("pk_classifier_families") or [])
+            while stack:
+                cur = stack.pop()
+                if cur in pub_fams:
+                    continue
+                pub_fams.add(cur)
+                if parent_by_fam.get(cur):
+                    stack.append(parent_by_fam[cur])
+        for required_fam in ("FAM-INHIBIDORES-CYP3A4", "FAM-INDUCTORES-FUERTES-CYP", "FAM-INHIBIDORES-PGP", "FAM-CATIONES-ANTIACIDOS"):
+            self.assertIn(required_fam, pub_fams)
+        orphan = {
+            it["target_family_id"]
+            for it in ints
+            if it.get("validation_status") == "validated"
+            and it.get("drug_a_id") in pub_ids
+            and it.get("target_family_id")
+            and it["target_family_id"] not in pub_fams
+        }
+        self.assertEqual(orphan, set(), f"Orphan target families: {orphan}")
+
 
 if __name__ == "__main__":
     unittest.main()

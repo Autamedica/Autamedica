@@ -48,7 +48,7 @@ VALID_CLINICAL_DOMAINS = {
     "immunology",
     "general",
 }
-VALID_MONOGRAPH_STATUS = {"validated_monograph", "stub_from_cross_reference"}
+VALID_MONOGRAPH_STATUS = {"validated_monograph", "stub_from_cross_reference", "interaction_trigger"}
 VALID_GUARDIA_PRIORITY = {"critical", "high", "medium", "low"}
 VALID_VALIDATION_STATUS_WITH_STUB = {"validated", "extracted_pending_review", "cross_ref_stub"}
 VALID_VALIDATION_STATUS_NO_STUB = {"validated", "extracted_pending_review"}
@@ -487,12 +487,27 @@ def validate_records(
         if not f.get("source_pages") or not f.get("bibliographic_ref"):
             errors.append(f"[families:{f['id']}] Missing source_pages or bibliographic_ref")
 
+    family_domain_by_id = {
+        f["id"]: (f.get("clinical_domain") or FAMILY_DOMAIN_MAP.get(f["id"], "general"))
+        for f in families
+    }
+
     for d in ingredients:
         _check_pub_status(d, "ingredients", errors)
         if d["primary_chapter_id"] not in unit_ids:
             errors.append(f"[ingredients:{d['id']}] Invalid primary_chapter_id {d['primary_chapter_id']}")
         if d.get("family_id") and d["family_id"] not in family_ids:
             errors.append(f"[ingredients:{d['id']}] Invalid family_id {d['family_id']}")
+        pk_fams = d.get("pk_classifier_families")
+        if pk_fams is not None:
+            if not isinstance(pk_fams, list) or any(not isinstance(x, str) or not x.strip() for x in pk_fams):
+                errors.append(f"[ingredients:{d['id']}] pk_classifier_families must be a list of non-empty family IDs")
+            else:
+                for pfid in pk_fams:
+                    if pfid not in family_ids:
+                        errors.append(f"[ingredients:{d['id']}] Invalid pk_classifier_family {pfid}")
+                    elif family_domain_by_id.get(pfid) != "pk_classifier":
+                        errors.append(f"[ingredients:{d['id']}] pk_classifier_family {pfid} must have clinical_domain='pk_classifier'")
         if d.get("monograph_status") not in VALID_MONOGRAPH_STATUS:
             errors.append(f"[ingredients:{d['id']}] Invalid monograph_status {d.get('monograph_status')}")
         if d.get("guardia_priority") not in VALID_GUARDIA_PRIORITY:
@@ -500,12 +515,20 @@ def validate_records(
         if d.get("validation_status") not in VALID_VALIDATION_STATUS_WITH_STUB:
             errors.append(f"[ingredients:{d['id']}] Invalid validation_status {d.get('validation_status')}")
         is_stub = d.get("monograph_status") == "stub_from_cross_reference"
+        is_trigger = d.get("monograph_status") == "interaction_trigger"
         if is_stub and d.get("validation_status") != "cross_ref_stub":
             errors.append(f"[ingredients:{d['id']}] Stub monograph must have validation_status='cross_ref_stub'")
         if not is_stub and d.get("validation_status") == "cross_ref_stub":
             errors.append(f"[ingredients:{d['id']}] Validated/extracted monograph cannot have validation_status='cross_ref_stub'")
         if is_stub and (d.get("guardia_adult_dosing") or "").strip():
             errors.append(f"[ingredients:{d['id']}] Stub monograph must not define guardia_adult_dosing")
+        if is_trigger:
+            if d.get("validation_status") != "validated":
+                errors.append(f"[ingredients:{d['id']}] interaction_trigger must have validation_status='validated'")
+            if (d.get("guardia_adult_dosing") or "").strip():
+                errors.append(f"[ingredients:{d['id']}] interaction_trigger must not define guardia_adult_dosing")
+            if d.get("dosing_source") is not None:
+                errors.append(f"[ingredients:{d['id']}] interaction_trigger must keep dosing_source NULL")
         if d.get("monograph_status") == "validated_monograph" and d.get("validation_status") == "validated":
             for req in (
                 "inn_es", "inn_en", "category", "mechanism_of_action",
@@ -836,6 +859,9 @@ def run_negative_schema_tests() -> list[str]:
     _expect_rejected("stub_validated_mismatch", lambda x: (x["ingredients"][0].__setitem__("monograph_status", "stub_from_cross_reference"), x["ingredients"][0].__setitem__("guardia_adult_dosing", None)), "Stub monograph must have validation_status='cross_ref_stub'")
     _expect_rejected("stub_with_dosing", lambda x: (x["ingredients"][0].__setitem__("monograph_status", "stub_from_cross_reference"), x["ingredients"][0].__setitem__("validation_status", "cross_ref_stub")), "Stub monograph must not define guardia_adult_dosing")
     _expect_rejected("monograph_with_stub_val", lambda x: x["ingredients"][0].__setitem__("validation_status", "cross_ref_stub"), "cannot have validation_status='cross_ref_stub'")
+    _expect_rejected("trigger_with_dosing", lambda x: x["ingredients"][0].__setitem__("monograph_status", "interaction_trigger"), "interaction_trigger must not define guardia_adult_dosing")
+    _expect_rejected("pk_classifier_unknown", lambda x: x["ingredients"][0].__setitem__("pk_classifier_families", ["FAM-MISSING"]), "Invalid pk_classifier_family FAM-MISSING")
+    _expect_rejected("pk_classifier_non_pk", lambda x: x["ingredients"][0].__setitem__("pk_classifier_families", ["FAM-TEST"]), "must have clinical_domain='pk_classifier'")
     _expect_rejected("ing_bad_dosing_source", lambda x: x["ingredients"][0].__setitem__("dosing_source", "Medscape"), "Invalid dosing_source Medscape")
     _expect_rejected("ing_null_dose_with_source", lambda x: x["ingredients"][0].__setitem__("guardia_adult_dosing", None), "dosing_source must be NULL")
     _expect_rejected("ing_bad_priority", lambda x: x["ingredients"][0].__setitem__("guardia_priority", "urgent"), "Invalid guardia_priority urgent")
@@ -921,15 +947,24 @@ def validate_and_export() -> int:
             1 for d in ingredients
             if d["monograph_status"] == "validated_monograph" and d["validation_status"] == "validated"
         ),
+        "interaction_trigger_drugs": sum(
+            1 for d in ingredients
+            if d["monograph_status"] == "interaction_trigger" and d["validation_status"] == "validated"
+        ),
         "extracted_pending_review_drugs": sum(
             1 for d in ingredients if d["validation_status"] == "extracted_pending_review"
         ),
         "cross_ref_stub_drugs": sum(1 for d in ingredients if d["monograph_status"] == "stub_from_cross_reference"),
         "publication_approved_published": sum(
             1 for d in ingredients
-            if d["monograph_status"] == "validated_monograph"
-            and d["validation_status"] == "validated"
-            and has_actual_adult_dose(d.get("guardia_adult_dosing"))
+            if (
+                d["monograph_status"] == "validated_monograph"
+                and d["validation_status"] == "validated"
+                and has_actual_adult_dose(d.get("guardia_adult_dosing"))
+            ) or (
+                d["monograph_status"] == "interaction_trigger"
+                and d["validation_status"] == "validated"
+            )
         ),
         "publication_pending_no_adult_dosing": sum(
             1 for d in ingredients

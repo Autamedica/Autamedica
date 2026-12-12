@@ -2,13 +2,15 @@
 -- Verifies that:
 --   1. The seed migrations load 78 chapters (6 completed_validated: APP-02, CH-30,
 --      CH-36, CH-42, CH-57, CH-58; 47 in_progress partial chapters) and 336 active
---      ingredients (336 validated: 299 with nonblank dosing text [269 Goodman 14e + 23 FDA label
---      + 4 DailyMed + 3 ANVISA bula] and 37 NULL; 0 cross-ref stubs; 0 extracted_pending_review).
---      The publication + Fase A closure migrations approve 282 entries with an actual numeric dose
---      and unit; 54 remain pending.
---   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs) and
---      dosing_source tracks 'Goodman 14e' (269), 'FDA label' (23), 'DailyMed' (4),
---      'ANVISA bula' (3), and NULL (37).
+--      ingredients (334 validated_monograph: 312 with nonblank dosing text [267 Goodman 14e
+--      + 37 FDA label + 4 DailyMed + 4 ANVISA bula] and 22 NULL; plus 2 non-prescribable
+--      interaction_trigger rows [DRG-ETANOL, DRG-JUGO-TORONJA] with NULL dosing; 0 stubs;
+--      0 extracted_pending_review). Publication + Fase A + PR1 approve 299 entries
+--      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 37 remain pending.
+--   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs),
+--      dosing_source tracks 'Goodman 14e' (267), 'FDA label' (37), 'DailyMed' (4),
+--      'ANVISA bula' (4), and NULL (24), and PK classifier families + interaction_trigger
+--      fire live Guardia alerts without leaking triggers into prescribable search.
 --   3. approve_vademecum_publication() rejects non-admin authenticated callers (42501),
 --      is not executable by anon, and rejects partial 'in_progress' chapters (23514).
 --   4. Approving CH-30, CH-36, and CH-42 publishes EXACTLY 89 monographs
@@ -19,9 +21,8 @@
 --      EXACTLY 15 monographs (total 147; including ANVISA bula Norfloxacina, excluding 2 NULL:
 --      Acido nalidixico, Sulfametoxazol monotherapy).
 --   6. Authenticated search_vademecum_ingredients(..., p_include_unapproved => false)
---      keeps unapproved monographs (including Top-181 in_progress chapters) hidden before
---      approval and returns FDA/DailyMed/ANVISA-completed and Goodman monographs only after
---      approval without leaking remaining NULL-dosing rows.
+--      keeps unapproved monographs (including Top-181 in_progress chapters) and
+--      interaction_trigger rows hidden and returns approved monographs only.
 -- All mutations roll back cleanly at the end of the transaction.
 
 BEGIN;
@@ -42,6 +43,7 @@ DECLARE
   v_chapters_published int;
   v_ing_total int;
   v_ing_val int;
+  v_ing_triggers int;
   v_ing_with_dosing int;
   v_ing_no_dosing int;
   v_ing_stubs int;
@@ -76,6 +78,7 @@ BEGIN
   SELECT
     count(*),
     count(*) FILTER (WHERE monograph_status = 'validated_monograph' AND validation_status = 'validated'),
+    count(*) FILTER (WHERE monograph_status = 'interaction_trigger' AND validation_status = 'validated'),
     count(*) FILTER (
       WHERE monograph_status = 'validated_monograph'
         AND validation_status = 'validated'
@@ -89,19 +92,20 @@ BEGIN
     count(*) FILTER (WHERE monograph_status = 'stub_from_cross_reference' OR validation_status = 'cross_ref_stub'),
     count(*) FILTER (WHERE monograph_status = 'validated_monograph' AND validation_status = 'extracted_pending_review'),
     count(*) FILTER (WHERE publication_status = 'approved_published')
-  INTO v_ing_total, v_ing_val, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published
+  INTO v_ing_total, v_ing_val, v_ing_triggers, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published
   FROM public.vademecum_active_ingredients;
 
   IF v_ing_total <> 336
-     OR v_ing_val <> 336
-     OR v_ing_with_dosing <> 299
-     OR v_ing_no_dosing <> 37
+     OR v_ing_val <> 334
+     OR v_ing_triggers <> 2
+     OR v_ing_with_dosing <> 312
+     OR v_ing_no_dosing <> 22
      OR v_ing_stubs <> 0
      OR v_ing_pending <> 0
-     OR v_ing_published <> 282
+     OR v_ing_published <> 299
   THEN
-    RAISE EXCEPTION 'FAIL: unexpected ingredient counts total=%, val=%, with_dosing=%, no_dosing=%, stubs=%, pending=%, published=%',
-      v_ing_total, v_ing_val, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published;
+    RAISE EXCEPTION 'FAIL: unexpected ingredient counts total=%, val=%, triggers=%, with_dosing=%, no_dosing=%, stubs=%, pending=%, published=%',
+      v_ing_total, v_ing_val, v_ing_triggers, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published;
   END IF;
 
   SELECT count(*) INTO v_fam_stubs
@@ -121,7 +125,7 @@ BEGIN
   INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null
   FROM public.vademecum_active_ingredients;
 
-  IF v_src_goodman <> 269 OR v_src_fda <> 23 OR v_src_dailymed <> 4 OR v_src_anvisa <> 3 OR v_src_null <> 37 THEN
+  IF v_src_goodman <> 267 OR v_src_fda <> 37 OR v_src_dailymed <> 4 OR v_src_anvisa <> 4 OR v_src_null <> 24 THEN
     RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, anvisa=%, null=%',
       v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null;
   END IF;
@@ -200,6 +204,114 @@ BEGIN
     END IF;
   END LOOP;
 END $dipirona_pregnancy_boundary$;
+
+-- 1b. PR 1 live contract tests: PK classifier families, interaction_trigger non-drugs,
+--     FAM-CATIONES-ANTIACIDOS chelation, and newly unlocked Top-315 blockers.
+DO $pr1_pk_engine_and_triggers$
+DECLARE
+  v_eval jsonb;
+  v_hit boolean;
+  v_dup_hit boolean;
+  v_trig_search_n int;
+  v_case record;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
+    true
+  );
+
+  -- Non-prescribable interaction_trigger rows must NEVER leak into search_vademecum_ingredients.
+  SELECT count(*) INTO v_trig_search_n
+  FROM (
+    SELECT id FROM public.search_vademecum_ingredients('etanol', 10, false)
+    UNION ALL
+    SELECT id FROM public.search_vademecum_ingredients('toronja', 10, false)
+    UNION ALL
+    SELECT id FROM public.search_vademecum_ingredients('pomelo', 10, false)
+  ) s
+  WHERE s.id IN ('DRG-ETANOL', 'DRG-JUGO-TORONJA');
+
+  IF v_trig_search_n <> 0 THEN
+    RAISE EXCEPTION 'FAIL: interaction_trigger rows leaked into search_vademecum_ingredients (count=%)', v_trig_search_n;
+  END IF;
+
+  -- Verify live Guardia alerts across every PK classifier family, interaction_trigger,
+  -- FAM-CATIONES-ANTIACIDOS, and critical direct blockers.
+  FOR v_case IN
+    SELECT * FROM (VALUES
+      -- FAM-INHIBIDORES-CYP3A4 (4 contraindicated + 2 major via pk_classifier_families)
+      ('DRG-TICAGRELOR',   'DRG-CLARITROMICINA', 'INT-CH36-025',    'contraindicated'),
+      ('DRG-COLCHICINA',   'DRG-ITRACONAZOL',    'INT-CH42-023',    'contraindicated'),
+      ('DRG-DOMPERIDONA',  'DRG-VORICONAZOL',    'INT-T181-A3-035', 'contraindicated'),
+      ('DRG-EPLERENONA',   'DRG-RITONAVIR',      'INT-WIN-002',     'contraindicated'),
+      ('DRG-RIVAROXABAN',  'DRG-POSACONAZOL',    'INT-CH36-045',    'major_action_required'),
+      ('DRG-APIXABAN',     'DRG-ITRACONAZOL',    'INT-CH36-049',    'major_action_required'),
+      ('DRG-EPLERENONA',   'DRG-KETOCONAZOL',    'INT-WIN-003',     'contraindicated'),
+      -- FAM-INDUCTORES-FUERTES-CYP (via rifampicina, fenitoina, fenobarbital)
+      ('DRG-RIVAROXABAN',  'DRG-RIFAMPICINA',    'INT-CH36-047',    'contraindicated'),
+      ('DRG-APIXABAN',     'DRG-FENITOINA',      'INT-CH36-051',    'contraindicated'),
+      ('DRG-TICAGRELOR',   'DRG-FENOBARBITAL',   'INT-CH36-026',    'major_action_required'),
+      ('DRG-DEXAMETASONA', 'DRG-RIFAMPICINA',    'INT-T181-A1-037', 'major_action_required'),
+      -- FAM-INHIBIDORES-PGP (itraconazol via pk_classifier_families)
+      ('DRG-DABIGATRAN',   'DRG-ITRACONAZOL',    'INT-CH36-006',    'major_action_required'),
+      -- FAM-CATIONES-ANTIACIDOS (6 chelation alerts via DRG-HIDROXIDO-AL-MG)
+      ('DRG-CIPROFLOXACINA', 'DRG-HIDROXIDO-AL-MG', 'INT-CH57-013',    'major_action_required'),
+      ('DRG-LEVOFLOXACINA',  'DRG-HIDROXIDO-AL-MG', 'INT-CH57-014',    'major_action_required'),
+      ('DRG-MOXIFLOXACINA',  'DRG-HIDROXIDO-AL-MG', 'INT-CH57-015',    'major_action_required'),
+      ('DRG-OFLOXACINA',     'DRG-HIDROXIDO-AL-MG', 'INT-CH57-016',    'major_action_required'),
+      ('DRG-NORFLOXACINA',   'DRG-HIDROXIDO-AL-MG', 'INT-CH57-017',    'major_action_required'),
+      ('DRG-DOXICICLINA',    'DRG-HIDROXIDO-AL-MG', 'INT-T181-A5-004', 'moderate_monitor'),
+      -- interaction_trigger without dosing: ethanol & grapefruit (direct + CYP3A4 class)
+      ('DRG-MORFINA',      'DRG-ETANOL',         'INT-T181-A4-032', 'contraindicated'),
+      ('DRG-PARACETAMOL',  'DRG-ETANOL',         'INT-CH42-018',    'major_action_required'),
+      ('DRG-SIMVASTATINA', 'DRG-JUGO-TORONJA',   'INT-APP02-017',   'major_action_required'),
+      ('DRG-TICAGRELOR',   'DRG-JUGO-TORONJA',   'INT-CH36-025',    'contraindicated'),
+      -- Direct Top-315 blockers unlocked in PR 1
+      ('DRG-NITROGLICERINA',  'DRG-VARDENAFIL',       'INT-WIN-008',     'contraindicated'),
+      ('DRG-NITROGLICERINA',  'DRG-TADALAFILO',       'INT-T181-A2-054', 'contraindicated'),
+      ('DRG-ESPIRONOLACTONA', 'DRG-CLORURO-POTASIO',  'INT-T181-A2-045', 'contraindicated'),
+      ('DRG-SIMVASTATINA',    'DRG-AMLODIPINO',       'INT-T181-A2-010', 'major_action_required'),
+      ('DRG-PREGABALINA',     'DRG-MORFINA',          'INT-T181-A4-034', 'major_action_required'),
+      ('DRG-ETORICOXIB',      'DRG-ENALAPRIL',        'INT-CH42-071',    'major_action_required')
+    ) AS t(cand_id, comed_id, expected_int_id, expected_sev)
+  LOOP
+    v_eval := public.evaluate_treatment_guardia(
+      jsonb_build_array(v_case.cand_id),
+      jsonb_build_array(v_case.comed_id),
+      '{}'::jsonb,
+      false
+    );
+    SELECT EXISTS (
+      SELECT 1
+      FROM jsonb_array_elements(COALESCE(v_eval -> 'interactions', '[]'::jsonb)) i
+      WHERE i ->> 'interaction_id' = v_case.expected_int_id
+        AND i ->> 'severity_tier' = v_case.expected_sev
+    ) INTO v_hit;
+
+    IF NOT v_hit OR jsonb_array_length(COALESCE(v_eval -> 'unresolved_items', '[]'::jsonb)) <> 0 THEN
+      RAISE EXCEPTION 'FAIL: PR1 interaction % (% + %) expected severity %, got decision=%, unresolved=%, interactions=%',
+        v_case.expected_int_id, v_case.cand_id, v_case.comed_id, v_case.expected_sev,
+        v_eval ->> 'overall_decision', v_eval -> 'unresolved_items', v_eval -> 'interactions';
+    END IF;
+  END LOOP;
+
+  -- Two unrelated therapeutic drugs sharing a pk_classifier family must NOT raise same_class_duplication.
+  v_eval := public.evaluate_treatment_guardia(
+    '["DRG-ITRACONAZOL"]'::jsonb,
+    '["DRG-CLARITROMICINA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  SELECT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval -> 'duplication_alerts', '[]'::jsonb)) d
+    WHERE d ->> 'shared_code' = 'FAM-INHIBIDORES-CYP3A4'
+  ) INTO v_dup_hit;
+  IF v_dup_hit THEN
+    RAISE EXCEPTION 'FAIL: pk_classifier family FAM-INHIBIDORES-CYP3A4 must not trigger same_class_duplication';
+  END IF;
+END $pr1_pk_engine_and_triggers$;
 
 RESET ROLE;
 
@@ -711,6 +823,6 @@ BEGIN
   END;
 END $patient_faq_checks$;
 
-SELECT 'PASS: vademecum seed counts (336 drugs, 0 stubs, 282 approved / 54 pending; 299 nonblank dosing strings / 37 NULL; 0 pending review; 47 in_progress partial chapters), dosing_source (269 Goodman + 23 FDA + 4 DailyMed + 3 ANVISA bula), BR presentations Batch 1 (171/45 pending), patient FAQ (80 rows / 10 drugs pending), dosing & partial-chapter guards verified' AS result;
+SELECT 'PASS: vademecum PR1 seed & PK engine counts (336 entries: 334 validated_monograph + 2 interaction_trigger; 299 approved / 37 pending; 312 nonblank dosing / 22 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (267 Goodman + 37 FDA + 4 DailyMed + 4 ANVISA bula), PK families & triggers verified' AS result;
 
 ROLLBACK;
