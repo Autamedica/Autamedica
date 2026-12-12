@@ -8,7 +8,8 @@ type PublicProfileEditorData = {
   first_name?: string | null
   last_name?: string | null
   avatar_url?: string | null
-  care_country: 'AR' | 'BR'
+  // Generated from the saved credential; null until the license data is complete.
+  care_country: 'AR' | 'BR' | null
   bio?: string | null
   years_experience?: number | null
   education?: unknown
@@ -127,7 +128,7 @@ export function PublicProfileEditor() {
   }, [load])
 
   const previewPath = useMemo(() => {
-    if (!profile) return ''
+    if (!profile?.care_country) return ''
     const fullName = [profile.first_name, profile.last_name].filter(Boolean).join(' ')
     return '/' + profile.care_country.toLowerCase() + '/medicos/' + (slugify(fullName) || 'perfil') + '-' + profile.id
   }, [profile])
@@ -196,6 +197,7 @@ export function PublicProfileEditor() {
     acceptsConsultationsHint: isPortuguese
       ? 'Se desmarcado, o perfil funciona como credencial institucional verificada sem botões de agendamento.'
       : 'Si se desmarca, el perfil funciona como credencial institucional verificada sin botones de reserva.',
+    retry: isPortuguese ? 'Tentar novamente' : 'Reintentar',
     save: isPortuguese ? 'Salvar alterações' : 'Guardar cambios',
     saving: isPortuguese ? 'Salvando…' : 'Guardando…',
     saved: isPortuguese ? 'Alterações salvas.' : 'Cambios guardados.',
@@ -258,7 +260,16 @@ export function PublicProfileEditor() {
             {copy.loading}
           </div>
         ) : !profile ? (
-          <p className="mt-5 text-sm text-am-surface-600">{error || copy.unavailable}</p>
+          <div role="alert" data-testid="public-profile-load-error" className="mt-5 space-y-3">
+            <p className="text-sm text-am-surface-600">{error || copy.unavailable}</p>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="inline-flex items-center gap-2 rounded-full bg-[#0EA5E9] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0284C7]"
+            >
+              {copy.retry}
+            </button>
+          </div>
         ) : (
           <form onSubmit={save} className="mt-6 space-y-4">
             <p className="text-sm leading-6 text-am-surface-600">{copy.hint}</p>
@@ -342,7 +353,7 @@ export function PublicProfileEditor() {
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 {saving ? copy.saving : copy.save}
               </button>
-              {profile.public_profile_enabled && (
+              {profile.public_profile_enabled && previewPath && (
                 <a href={previewPath} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-sky-700 hover:text-sky-800">
                   {copy.preview}
                   <ExternalLink className="h-3.5 w-3.5" />
