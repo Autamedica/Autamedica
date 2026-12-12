@@ -107,10 +107,11 @@ export function EmailRealtimeDashboard() {
 
   // Compute stats on demand from filtered events
   const stats = useMemo(() => {
-    const s = { delivered: 0, opened: 0, clicks: 0, bounced: 0 };
+    const s = { sent: 0, delivered: 0, opened: 0, clicks: 0, bounced: 0 };
     filteredEventsBySubject.forEach(e => {
       if (!e?.event_type) return;
       const eventType = normalizeEmailEventType(e.event_type);
+      if (eventType === 'sent') s.sent++;
       if (eventType === 'delivered') s.delivered++;
       if (eventType === 'opened') s.opened++;
       if (eventType === 'click') s.clicks++;
@@ -246,7 +247,8 @@ export function EmailRealtimeDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+        <StatBox label="Enviados" value={stats.sent} color="text-sky-700" />
         <StatBox label="Entregado" value={stats.delivered} color="text-blue-600" />
         <StatBox label="Aperturas" value={stats.opened} color="text-green-500" />
         <StatBox label="Clics" value={stats.clicks} color="text-purple-600" />
@@ -415,8 +417,9 @@ function calculateTopLeads(events: EmailEventLog[]): TopLead[] {
     .slice(0, 10);
 }
 
-function normalizeEmailEventType(eventType: string | null | undefined): 'delivered' | 'opened' | 'click' | 'bounced' | 'other' {
+function normalizeEmailEventType(eventType: string | null | undefined): 'sent' | 'delivered' | 'opened' | 'click' | 'bounced' | 'other' {
   if (!eventType) return 'other';
+  if (eventType === 'sent') return 'sent';
   if (eventType === 'delivered') return 'delivered';
   if (eventType === 'opened' || eventType === 'openings') return 'opened';
   if (eventType === 'click' || eventType === 'clicks') return 'click';
