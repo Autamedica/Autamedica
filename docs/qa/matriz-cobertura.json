@@ -23,11 +23,11 @@
           "reason": "Falta un E2E de cuenta médica fresca que reproduzca el incidente con identidad y datos sintéticos."
         }
       ],
-      "observed_test_candidates": ["apps/web/src/lib/doctors/usecases/complete-onboarding.usecase.test.ts", "apps/web/src/components/doctors/DoctorsProfilePage.incomplete-profile.test.ts", "apps/web/src/lib/patients/services/profile-form.test.ts"],
+      "observed_test_candidates": ["apps/web/src/lib/doctors/usecases/complete-onboarding.usecase.test.ts", "apps/web/src/components/doctors/DoctorsProfilePage.incomplete-profile.test.ts", "apps/web/src/lib/patients/services/profile-form.test.ts", "apps/web/src/pages/api/doctors/onboarding-complete.test.ts"],
       "coverage": [{
         "selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"},
         "disposition": "brecha",
-        "reason": "Hay pruebas unitarias candidatas para formularios y onboarding, pero no se verificó el producto completo de los cinco ejes ni el E2E de cuenta fresca."
+        "reason": "CI ahora prueba errores visibles y auditoría del endpoint y la pantalla incompleta; cuenta fresca completa AR/BR, matrícula y guardia aún no están demostradas."
       }]
     },
     {
@@ -64,11 +64,11 @@
           "baseline": "Incidente reportado para 2026-12-10: bloqueo de receta/certificado AR con Farmalink; issue #1038.",
           "regression_contract": "Con Farmalink caído simulado, la emisión de prueba debe completar el contrato de contingencia acordado, no producir éxito falso ni pantalla/error silencioso, y dejar auditoría verificable y error en Sentry.",
           "status": "brecha",
-          "reason": "La regresión offline con verificación de auditoría y recepción de Sentry todavía no está automatizada en Capa 1."
+          "reason": "Capa 1 ahora cubre timeout/reintento y el contrato HTTP con auditoría/Sentry; falta probar emisión de contingencia Farmalink completa y verificación independiente de entrega en Sentry."
         }
       ],
-      "observed_test_candidates": ["apps/web/src/lib/prescriptions/farmalink.client.test.ts", "apps/web/src/lib/prescriptions/farmalink.issue-gate.test.ts", "apps/web/src/lib/prescriptions/farmalink.recovery.test.ts", "apps/web/src/lib/prescriptions/issue-prescription.service.test.ts", "scripts/qa/prescription-provider-e2e.mjs", "docs/qa/prescription-provider-e2e-runbook.md"],
-      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Las suites candidatas no acreditan por sí solas el flujo completo de contingencia Farmalink caído, la evidencia de auditoría y Sentry, farmacia y doble retiro."}]
+      "observed_test_candidates": ["apps/web/src/lib/prescriptions/farmalink.client.test.ts", "apps/web/src/lib/prescriptions/farmalink.issue-gate.test.ts", "apps/web/src/lib/prescriptions/farmalink.recovery.test.ts", "apps/web/src/lib/prescriptions/issue-prescription.service.test.ts", "scripts/qa/prescription-provider-e2e.mjs", "docs/qa/prescription-provider-e2e-runbook.md", "apps/web/src/pages/api/doctors/prescriptions/[id]/issue.test.ts"],
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "CI prueba bloqueo de reemisión ante resultado Farmalink ambiguo y contrato HTTP con Sentry/auditoría; emisión caída, farmacia y doble retiro siguen como brechas."}]
     },
     {
       "id": "certificado_ar",
@@ -76,7 +76,7 @@
       "scope": ["emisión", "verificación", "estados incompletos", "Farmalink caído/lento cuando corresponda"],
       "permanent_cases": ["CASE-FARMALINK-AR-1038-2026-12-10"],
       "observed_test_candidates": ["apps/web/src/lib/doctors/services/certificate-electronic-issuance.service.test.ts", "apps/web/src/lib/doctors/services/medical-certificate-verification.test.ts", "apps/web/src/pages/api/doctors/certificates/[id]/issue.test.ts", "apps/web/src/pages/api/doctors/certificates/[id]/pdf.test.ts"],
-      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "Hay pruebas candidatas de emisión y verificación; el fallo real de Farmalink y los estados incompletos todavía carecen de regresión cruzada con auditoría y Sentry."}]
+      "coverage": [{"selector": {"actor": "*", "country": "*", "actor_state": "*", "system_state": "*", "result": "*"}, "disposition": "brecha", "reason": "CI prueba respuesta recuperable y Sentry/auditoría ante excepción de emisión; los estados incompletos, caída real simulada de Farmalink y verificación extremo a extremo siguen como brechas."}]
     },
     {
       "id": "receta_br_memed",

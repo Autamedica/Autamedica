@@ -1,0 +1,98 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  auth: vi.fn(),
+  issue: vi.fn(),
+  auditInsert: vi.fn(),
+  capture: vi.fn(),
+}));
+
+vi.mock('@/lib/api-auth', () => ({
+  DOCTOR_ROLES: ['doctor'],
+  isAuthed: (value: unknown) => !(value instanceof Response),
+  withAuthRole: mocks.auth,
+}));
+vi.mock('@/lib/api-helpers', () => {
+  const reply = (message: string, status: number) => new Response(JSON.stringify({ error: { message } }), { status });
+  return {
+    badRequest: (message: string) => reply(message, 400),
+    conflict: (message: string) => reply(message, 409),
+    forbidden: (message: string) => reply(message, 403),
+    internalError: (message: string) => reply(message, 500),
+    jsonOk: (data: unknown) => new Response(JSON.stringify({ success: true, data }), { status: 200 }),
+  };
+});
+vi.mock('@/lib/prescriptions/issue-prescription.service', () => ({ issuePrescription: mocks.issue }));
+vi.mock('@/lib/supabase', () => ({
+  createAstroAdminClient: () => ({ from: () => ({ insert: mocks.auditInsert }) }),
+}));
+vi.mock('@/lib/observability/sentry', () => ({ captureSentryException: mocks.capture }));
+vi.mock('@autamedica/shared', () => ({ logger: { error: vi.fn() } }));
+
+import { POST } from './issue';
+
+const prescriptionId = '00000000-0000-4000-8000-000000000001';
+const run = (acceptLanguage = 'es-AR') => POST({
+  request: new Request(`https://autamedica.test/api/doctors/prescriptions/${prescriptionId}/issue`, {
+    method: 'POST', headers: { 'Accept-Language': acceptLanguage },
+  }),
+  params: { id: prescriptionId },
+  locals: { runtime: { env: {} } },
+} as never);
+
+describe('Farmalink ambiguous issuance failure contract', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.auth.mockResolvedValue({ user: { id: 'synthetic-doctor-user' } });
+    mocks.issue.mockResolvedValue({ ok: false, error: { code: 'farmalink_pending_reconciliation' } });
+    mocks.auditInsert.mockResolvedValue({ error: null });
+  });
+
+  it('returns an actionable message and records Sentry plus a sanitized audit event', async () => {
+    const response = await run();
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: { message: expect.stringContaining('No vuelvas a emitirla') } });
+    expect(mocks.capture).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({
+      surface: 'api/doctors/prescriptions/:id/issue',
+      context: { errorCode: 'farmalink_pending_reconciliation', provider: 'farmalink' },
+    }));
+    expect(mocks.auditInsert).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'prescription_issuance_failed',
+      resource_type: 'prescription',
+      resource_id: prescriptionId,
+      metadata: {
+        surface: 'api/doctors/prescriptions/:id/issue',
+        error_code: 'farmalink_pending_reconciliation',
+        provider: 'farmalink',
+      },
+    }));
+    expect(JSON.stringify(mocks.auditInsert.mock.calls)).not.toContain('clinicalData');
+  });
+
+  it('reports failure to persist the audit without exposing provider data to the response', async () => {
+    mocks.auditInsert.mockResolvedValue({ error: { message: 'synthetic database transport detail' } });
+    const response = await run();
+
+    expect(response.status).toBe(409);
+    expect(mocks.capture).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({
+      surface: 'api/doctors/prescriptions/:id/issue/audit',
+      context: { errorCode: 'clinical_failure_audit_write_failed', provider: 'farmalink' },
+    }));
+    expect(await response.text()).not.toContain('synthetic database transport detail');
+  });
+
+  it('shows an unexpected provider error in Brazilian Portuguese and captures it', async () => {
+    mocks.issue.mockRejectedValue(new Error('synthetic provider transport detail'));
+    const response = await run('pt-BR');
+    const body = await response.text();
+
+    expect(response.status).toBe(500);
+    expect(body).toContain('O rascunho foi mantido');
+    expect(body).not.toContain('synthetic provider transport detail');
+    expect(mocks.capture).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({
+      surface: 'api/doctors/prescriptions/:id/issue',
+      context: { errorCode: 'prescription_issue_unexpected_error' },
+    }));
+  });
+});

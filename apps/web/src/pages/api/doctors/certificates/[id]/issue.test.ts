@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), load: vi.fn(), issue: vi.fn(), access: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  auth: vi.fn(), load: vi.fn(), issue: vi.fn(), access: vi.fn(),
+  auditInsert: vi.fn(), capture: vi.fn(),
+}));
 vi.mock('@/lib/api-auth', () => ({ withAuthRole: mocks.auth, isAuthed: (value: unknown) => !(value instanceof Response) }));
 vi.mock('@/lib/api-helpers', () => {
   const reply = (message: string, status: number) => new Response(JSON.stringify({ message }), { status });
@@ -8,8 +11,9 @@ vi.mock('@/lib/api-helpers', () => {
     notFound: () => reply('missing', 404), conflict: (s: string) => reply(s, 409),
     internalError: (s: string) => reply(s, 500), jsonOk: (data: unknown) => new Response(JSON.stringify({ success: true, data })) };
 });
-vi.mock('@/lib/supabase', () => ({ createAstroAdminClient: () => ({}) }));
+vi.mock('@/lib/supabase', () => ({ createAstroAdminClient: () => ({ from: () => ({ insert: mocks.auditInsert }) }) }));
 vi.mock('@/lib/doctors/lib/resolve-room', () => ({ doctorHasPatientAccess: mocks.access }));
+vi.mock('@/lib/observability/sentry', () => ({ captureSentryException: mocks.capture }));
 vi.mock('@autamedica/shared', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/doctors/services/certificate-electronic-issuance.service', () => ({
   loadElectronicCertificateSource: mocks.load, issueElectronicCertificate: mocks.issue,
@@ -34,6 +38,7 @@ describe('electronic certificate issuance consent and authorization', () => {
       certificate: { status: 'draft', patient_id: 'patient' } });
     mocks.access.mockResolvedValue(true);
     mocks.issue.mockResolvedValue({ id, status: 'signed' });
+    mocks.auditInsert.mockResolvedValue({ error: null });
   });
   it('rejects unauthenticated requests before reading a clinical source', async () => {
     mocks.auth.mockResolvedValue(new Response(null, { status: 401 }));
@@ -62,6 +67,29 @@ describe('electronic certificate issuance consent and authorization', () => {
   });
   it('issues only after matching explicit confirmation by the authenticated physician', async () => {
     expect((await run(request({ confirmed: true, snapshotHash: 'a'.repeat(64) }))).status).toBe(200);
-    expect(mocks.issue).toHaveBeenCalledWith({}, expect.anything(), 'doctor-user', '');
+    expect(mocks.issue).toHaveBeenCalledWith(expect.objectContaining({ from: expect.any(Function) }), expect.anything(), 'doctor-user', '');
+  });
+  it('shows a recoverable failure and records a sanitized Sentry event and audit row', async () => {
+    mocks.issue.mockRejectedValue(new Error('synthetic provider transport detail'));
+
+    const response = await run(request({ confirmed: true, snapshotHash: 'a'.repeat(64) }));
+    const responseText = await response.text();
+
+    expect(response.status).toBe(409);
+    expect(responseText).toContain('El borrador se conserva');
+    expect(mocks.capture).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({
+      surface: 'api/doctors/certificates/:id/issue',
+      context: { errorCode: 'certificate_issue_failed' },
+    }));
+    expect(mocks.auditInsert).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'certificate_issuance_failed',
+      resource_type: 'medical_certificate',
+      resource_id: id,
+      metadata: expect.objectContaining({
+        surface: 'api/doctors/certificates/:id/issue',
+        error_code: 'certificate_issue_failed',
+      }),
+    }));
+    expect(responseText).not.toContain('synthetic provider transport detail');
   });
 });

@@ -184,6 +184,43 @@ jobs:
         env:
           RENAPDIS_RL_NUMBER: ${{ secrets.RENAPDIS_RL_NUMBER || 'RL-2026-47574120-APN-SSVEIYES#MS' }}
 
+  qa-layer1-critical-paths:
+    if: github.event.pull_request.draft != true && github.actor != 'coderabbitai[bot]' && github.actor != 'circleci-app[bot]' && github.actor != 'dependabot[bot]'
+    name: QA Layer 1 Critical Paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          pnpm-version: ${{ env.PNPM_VERSION }}
+          cache-actions: "true"
+      - name: Verify onboarding, prescription, certificate, and visible-error contracts
+        run: >-
+          pnpm --filter @autamedica/web exec vitest run
+          src/pages/api/doctors/onboarding-complete.test.ts
+          'src/pages/api/doctors/prescriptions/[id]/issue.test.ts'
+          'src/pages/api/doctors/certificates/[id]/issue.test.ts'
+          src/components/doctors/DoctorsProfilePage.incomplete-profile.test.ts
+          src/lib/observability/sentry.test.ts
+      - name: Verify Farmalink and Memed provider-failure contracts
+        run: >-
+          pnpm --filter @autamedica/web exec vitest run
+          src/lib/prescriptions/farmalink.issue-gate.test.ts
+          src/lib/prescriptions/farmalink.client.test.ts
+          src/lib/prescriptions/brazil/memed.service.test.ts
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install isolated Edge test dependencies
+        run: deno install --config supabase/functions/deno.json --no-lock
+      - name: Verify clinical security, audit contracts, and vademecum fail-closed behavior
+        run: >-
+          deno test --config supabase/functions/deno.json --no-lock --allow-env --allow-net
+          supabase/functions/tests/issue-prescription.test.ts
+          supabase/functions/tests/ar-vademecum-clinical.test.ts
+
   clinical-edge-prescription:
     if: github.event.pull_request.draft != true && github.actor != 'coderabbitai[bot]' && github.actor != 'circleci-app[bot]' && github.actor != 'dependabot[bot]'
     name: Clinical Edge RX (Deno)
@@ -299,7 +336,7 @@ jobs:
     name: CI
     runs-on: ubuntu-latest
     timeout-minutes: 2
-    needs: [qa-coverage-matrix, build-gate, lint-gate, unit-tests, database-tests, clinical-edge-prescription, seo-contract]
+    needs: [qa-coverage-matrix, build-gate, lint-gate, unit-tests, qa-layer1-critical-paths, database-tests, clinical-edge-prescription, seo-contract]
     if: github.event.pull_request.draft != true && github.actor != 'coderabbitai[bot]' && github.actor != 'circleci-app[bot]' && github.actor != 'dependabot[bot]' && always()
     steps:
       - name: Evaluate gates
@@ -311,10 +348,11 @@ jobs:
           echo "| Build | ${{ needs.build-gate.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Lint | ${{ needs.lint-gate.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Tests | ${{ needs.unit-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| QA Layer 1 Critical Paths | ${{ needs.qa-layer1-critical-paths.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Database & RLS | ${{ needs.database-tests.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Clinical Edge RX | ${{ needs.clinical-edge-prescription.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| SEO Contract | ${{ needs.seo-contract.result }} |" >> $GITHUB_STEP_SUMMARY
-          if [[ "${{ needs.qa-coverage-matrix.result }}" != "success" || "${{ needs.build-gate.result }}" != "success" || "${{ needs.lint-gate.result }}" != "success" || "${{ needs.unit-tests.result }}" != "success" || "${{ needs.database-tests.result }}" != "success" || "${{ needs.clinical-edge-prescription.result }}" != "success" || "${{ needs.seo-contract.result }}" != "success" ]]; then
+          if [[ "${{ needs.qa-coverage-matrix.result }}" != "success" || "${{ needs.build-gate.result }}" != "success" || "${{ needs.lint-gate.result }}" != "success" || "${{ needs.unit-tests.result }}" != "success" || "${{ needs.qa-layer1-critical-paths.result }}" != "success" || "${{ needs.database-tests.result }}" != "success" || "${{ needs.clinical-edge-prescription.result }}" != "success" || "${{ needs.seo-contract.result }}" != "success" ]]; then
             exit 1
             fi
 
