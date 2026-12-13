@@ -7,7 +7,10 @@ import { logger } from '@autamedica/shared';
 
 /** Private PAdES PDF download for the issuing doctor or the patient. */
 export function supportsSignedPrescriptionDownload(countryCode: string | null, signatureMethod: string | null): boolean {
-  return signatureMethod === 'ac_external' || (countryCode === 'AR' && signatureMethod === 'electronic_simple');
+  return (
+    signatureMethod === 'ac_external' ||
+    (countryCode === 'AR' && (signatureMethod === 'electronic_simple' || signatureMethod === 'electronic_verified'))
+  );
 }
 export const GET: APIRoute = async ({ request, params, locals }) => {
   const id = params.id;
@@ -30,8 +33,9 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
       .select('id,doctor_id,patient_id,status,country_code,cuir,signed_pdf_url,signature_method,pdf_sha256,pdf_byte_length,pdf_storage_path')
       .eq('id', id).maybeSingle();
     if (error) throw error;
-    if (rx?.status !== 'active') return notFound();
+    if (rx?.status !== 'active' && rx?.status !== 'sent') return notFound();
     const isArgentineGovernancePades = rx.country_code === 'AR' && rx.signature_method === 'electronic_simple';
+    const isArgentineElectronicVerified = rx.country_code === 'AR' && rx.signature_method === 'electronic_verified';
     if (!rx.cuir || !supportsSignedPrescriptionDownload(rx.country_code, rx.signature_method)) return notFound();
 
     const [{ data: doctor, error: doctorError }, { data: patient, error: patientError }] = await Promise.all([
@@ -47,7 +51,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
 
     const [{ data: signatureEvent, error: signatureError }, { data: issueEvent, error: issueError }] = await Promise.all([
       admin.from('prescription_audit_events').select('signature_hash,metadata')
-        .eq('prescription_id', id).eq('event_type', 'ACT_DIGITAL_SIGNATURE')
+        .eq('prescription_id', id).in('event_type', ['ACT_DIGITAL_SIGNATURE', 'ACT_ELECTRONIC_SIGNATURE'])
         .order('timestamp', { ascending: false }).limit(1).maybeSingle(),
       admin.from('prescription_audit_events').select('signature_hash,metadata')
         .eq('prescription_id', id).eq('event_type', 'issued')
@@ -58,8 +62,12 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
     const issueMeta = issueEvent?.metadata as Record<string, unknown> | null;
     const auditHash = signatureEvent?.signature_hash;
     const path = String(issueMeta?.pdfPath ?? '');
+    const signatureEvidenceMethodOk =
+      signatureMeta?.method === 'PAdES_AC_EXTERNAL' ||
+      (isArgentineGovernancePades && signatureMeta?.method === 'PAdES_GOVERNANCE_POLICY') ||
+      (isArgentineElectronicVerified && signatureMeta?.method === 'ELECTRONIC_ATTRIBUTABLE');
     if (!auditHash || issueMeta?.signature_hash !== auditHash ||
-        (signatureMeta?.method !== 'PAdES_AC_EXTERNAL' && !(isArgentineGovernancePades && signatureMeta?.method === 'PAdES_GOVERNANCE_POLICY')) ||
+        !signatureEvidenceMethodOk ||
         signatureMeta?.document_hash !== auditHash ||
         !path.startsWith(`prescriptions/${rx.cuir}/`) || !path.endsWith('.pdf') ||
         (rx.pdf_sha256 && rx.pdf_sha256 !== auditHash) ||

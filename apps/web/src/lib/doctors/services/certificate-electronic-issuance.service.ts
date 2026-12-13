@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { resolvePublicSupabaseEnv } from '@/lib/runtime-env';
 import { generateMedicalCertificatePdf } from './pdf-medical-certificate.service';
-import { certificateAssetPath, certificateSha256, assertCertificateImage } from './certificate-electronic-assets';
+import { certificateSha256, assertCertificateImage } from './certificate-electronic-assets';
+import { isDemoCredentialValue, resolveOwnedDoctorAssetPath } from './clinical-pdf-pipeline';
 
 export function formatCertificateCareModality(appointmentType: unknown): string | null {
   if (typeof appointmentType !== 'string' || !appointmentType.trim()) return null;
@@ -35,7 +37,7 @@ export async function loadElectronicCertificateSource(
   admin: SupabaseClient, id: string, userId: string,
 ): Promise<ElectronicCertificateSource | null> {
   const { data: doctor, error: doctorError } = await admin.from('doctors')
-    .select('id,user_id,active,license_type,license_number,enrollment_jurisdiction,signature_image_url,stamp_image_url,signature_url,stamp_url')
+    .select('id,user_id,active,license_type,license_number,enrollment_jurisdiction,refeps_id,specialty,professional_address,signature_image_url,stamp_image_url,signature_url,stamp_url')
     .eq('user_id', userId).maybeSingle();
   if (doctorError) throw doctorError;
   if (!doctor) return null;
@@ -81,6 +83,9 @@ export function assertElectronicCertificateEligible(source: ElectronicCertificat
   if (doctor.active !== true || profile.active !== true || profile.deleted_at !== null ||
       profile.role !== 'doctor' || !['valid', 'exempt'].includes(String(profile.sss_validation_status ?? ''))) {
     throw new Error('certificate_doctor_not_validated');
+  }
+  if (isDemoCredentialValue(doctor.refeps_id as string | null | undefined)) {
+    throw new Error('certificate_demo_refeps_not_allowed');
   }
   if (!name(profile) || !String(doctor.license_number ?? '').trim() ||
       !name(patientProfile) || !String(patient.dni ?? '').trim()) {
@@ -130,7 +135,8 @@ export async function issueElectronicCertificate(
   }
   const loadAsset = async (type: 'signature' | 'stamp'): Promise<Uint8Array> => {
     const value = doctor[`${type}_image_url`] || doctor[`${type}_url`];
-    const path = certificateAssetPath(String(value), storageOrigin, userId, String(doctor.id), type);
+    const origin = storageOrigin || resolvePublicSupabaseEnv().publicSupabaseUrl;
+    const path = resolveOwnedDoctorAssetPath(String(value), origin, userId, String(doctor.id), type);
     const { data, error } = await admin.storage.from('medical-documents').download(path);
     if (error || !data) throw new Error('certificate_asset_unavailable');
     const bytes = new Uint8Array(await data.arrayBuffer());
@@ -144,6 +150,9 @@ export async function issueElectronicCertificate(
     patientName: name(patientProfile), patientDni: String(patient.dni),
     doctorName: name(profile), doctorLicense: String(doctor.license_number),
     jurisdiction: String(doctor.enrollment_jurisdiction ?? ''),
+    refeps: doctor.refeps_id ? String(doctor.refeps_id) : null,
+    specialty: doctor.specialty ? String(doctor.specialty) : null,
+    professionalAddress: doctor.professional_address ? String(doctor.professional_address) : null,
     careModality,
     diagnosis: cert.diagnosis as string | null, hideDiagnosis: cert.hide_diagnosis === true,
     treatment: cert.treatment as string | null, observations: cert.observations as string | null,

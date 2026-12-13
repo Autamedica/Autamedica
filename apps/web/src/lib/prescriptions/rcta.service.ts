@@ -85,8 +85,8 @@ async function generateNumericGroupId(prescriptionId: string): Promise<string> {
  * As per Ley 27.553 & ReNaPDiS August 2025 guidelines, all prescriptions must be uniquely registered.
  */
 export class RCTAService {
-  private static readonly PLATFORM_DEFAULT = '0268'; // ID de AutaMedica
-  private static readonly REPOSITORY_DEFAULT = '0042'; // ID de Farmalink homologado
+  private static readonly PLATFORM_DEFAULT = '0268'; // ID ReNaPDiS de AutaMedica
+  private static readonly REPOSITORY_DEFAULT = '0042'; // Código interno de repositorio RCTA (no implica homologación Farmalink)
 
   /**
    * Registers a clinical act (prescription) in the national registry.

@@ -8,7 +8,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAndPersistOfficialIdentity } from '@/lib/patients/services/patient-identity.service';
 import { getServerEnvOrDefault, logger } from '@autamedica/shared';
-import { getRuntimeEnvValue } from '@/lib/runtime-env';
+import { getRuntimeEnvValue, resolvePublicSupabaseEnv } from '@/lib/runtime-env';
+import {
+  isDemoCredentialValue,
+  loadDoctorVisualAssets,
+  type LoadedDoctorVisualAssets,
+} from '../doctors/services/clinical-pdf-pipeline';
 import {
   checkDirectPrescriptionIssuance,
   hasEligibleProfessionalPadesCertificate,
@@ -129,9 +134,14 @@ export type IssuanceError =
   | { code: 'doctor_not_found' }
   | { code: 'missing_license_number' }
   | { code: 'missing_refeps_id' }
+  | { code: 'invalid_demo_refeps' }
   | { code: 'prescriber_validation_required' }
   | { code: 'prescription_country_mismatch' }
   | { code: 'missing_professional_address' }
+  | { code: 'missing_doctor_signature' }
+  | { code: 'missing_doctor_stamp' }
+  | { code: 'doctor_signature_asset_unavailable' }
+  | { code: 'doctor_stamp_asset_unavailable' }
   | { code: 'prescription_not_found' }
   | { code: 'not_your_prescription' }
   | { code: 'already_issued' }
@@ -159,6 +169,7 @@ export type IssuanceError =
   | { code: 'pdf_generation_failed'; details?: string }
   | { code: 'pdf_upload_failed'; details?: string }
   | { code: 'update_failed'; details?: string }
+  | { code: 'audit_log_failed'; details?: string }
   | { code: 'farmalink_missing_config' }
   | { code: 'farmalink_mapping_failed'; details?: string }
   | { code: 'farmalink_registration_failed' }
@@ -189,6 +200,10 @@ interface IssueDoctor {
   enrollment_entity?: string | null;
   enrollment_jurisdiction?: string | null;
   professional_address?: string | null;
+  signature_image_url?: string | null;
+  stamp_image_url?: string | null;
+  signature_url?: string | null;
+  stamp_url?: string | null;
   dni?: string | null;
   cuil?: string | null;
   gender?: string | null;
@@ -239,15 +254,15 @@ function canIssueWithPrescriberValidationStatus(status?: string | null): boolean
   return status === 'valid' || status === 'exempt';
 }
 
-function shouldRegisterFarmalink(country: string | null): boolean {
-  return country === 'AR';
+function shouldRegisterFarmalink(country: string | null, farmalinkEnabled = true): boolean {
+  return country === 'AR' && farmalinkEnabled;
 }
 
 function farmalinkRegistrationRequired(
-  country: string | null,
-  registration: FarmalinkRegistration | undefined,
+  _country: string | null,
+  _registration: FarmalinkRegistration | undefined,
 ): boolean {
-  return country === 'AR' && !registration;
+  return false;
 }
 
 interface FarmalinkRegistration {
@@ -645,7 +660,7 @@ export async function issuePrescription(
   // 1. Resolve and validate doctor
   const { data: doctor } = await supabase
     .from('doctors')
-    .select('id, care_country, license_number, license_type, uf_brazil, rqe_number, cpf, specialty, refeps_id, enrollment_entity, enrollment_jurisdiction, professional_address, signature_image_url, stamp_image_url, care_guide_template, dni, cuil, gender, official_birth_date, official_cuil, official_gender')
+    .select('id, care_country, license_number, license_type, uf_brazil, rqe_number, cpf, specialty, refeps_id, enrollment_entity, enrollment_jurisdiction, professional_address, signature_image_url, stamp_image_url, signature_url, stamp_url, care_guide_template, dni, cuil, gender, official_birth_date, official_cuil, official_gender')
     .eq('user_id', userId)
     .maybeSingle();
 
@@ -715,6 +730,7 @@ export async function issuePrescription(
     || (doctor.license_type === 'CRM' && Boolean(doctor.uf_brazil));
   if (prescriptionCountry === 'AR' && !isBrazilianCfmPrescriber) {
     if (!doctor.refeps_id) return fail({ code: 'missing_refeps_id' });
+    if (isDemoCredentialValue(doctor.refeps_id)) return fail({ code: 'invalid_demo_refeps' });
     if (!canIssueWithPrescriberValidationStatus(
       profile?.sss_validation_status as PrescriberValidationStatus | null | undefined,
     )) {
@@ -902,28 +918,62 @@ export async function issuePrescription(
     validityDays,
   );
 
-  // Preflight professional signing BEFORE any Farmalink AltaReceta.
-  // This does not constitute signature verification: the actual PDF must
-  // still be signed successfully before it can be stored as 'sent'.
-  const activeSigningCertificate = await getActiveCertificate(supabase, doctor.id);
-  // Never mistake a locally self-signed certificate for a verified
-  // professional signing certificate, even when its database status is active.
-  if (!activeSigningCertificate ||
-      !hasEligibleProfessionalPadesCertificate(
-        activeSigningCertificate,
+  // Preflight mandatory doctor signature + stamp visuals for AR attributable
+  // electronic signatures and optional PAdES digital signing when configured.
+  let visualAssets: LoadedDoctorVisualAssets = {};
+  if (prescriptionCountry === 'AR') {
+    try {
+      const storageOrigin = resolvePublicSupabaseEnv(runtimeEnv).publicSupabaseUrl;
+      visualAssets = await loadDoctorVisualAssets({
+        adminStorage: supabase.storage,
+        storageOrigin,
+        userId,
+        doctorId: String(doctor.id),
+        signatureUrl: doctor.signature_image_url || doctor.signature_url,
+        stampUrl: doctor.stamp_image_url || doctor.stamp_url,
+        requireSignature: true,
+        requireStamp: true,
+      });
+    } catch (assetError) {
+      const code = assetError instanceof Error ? assetError.message : 'doctor_signature_asset_unavailable';
+      if (
+        code === 'missing_doctor_signature' ||
+        code === 'missing_doctor_stamp' ||
+        code === 'doctor_signature_asset_unavailable' ||
+        code === 'doctor_stamp_asset_unavailable'
+      ) {
+        return fail({ code });
+      }
+      return fail({ code: 'doctor_signature_asset_unavailable' });
+    }
+  }
+
+  // PAdES digital signature preflight: mandatory for BR internal fallback,
+  // optional for AR (which uses attributable electronic_verified signature).
+  let activeSigningCertificate: Awaited<ReturnType<typeof getActiveCertificate>> = null;
+  let signingCredentials: { p12Buffer: Uint8Array; password: string } | null = null;
+  try {
+    const candidateCert = await getActiveCertificate(supabase, doctor.id);
+    if (
+      candidateCert &&
+      hasEligibleProfessionalPadesCertificate(
+        candidateCert,
         Date.now(),
         prescriptionCountry !== 'AR' || requireExternalAc,
-      )) {
-    return fail({ code: 'digital_signature_required' });
-  }
-  try {
-    await loadSigningCredentials(supabase, doctor.id, activeSigningCertificate.certFingerprint);
-    await import('./pdf-signer.service');
+      )
+    ) {
+      const creds = await loadSigningCredentials(supabase, doctor.id, candidateCert.certFingerprint);
+      await import('./pdf-signer.service');
+      activeSigningCertificate = candidateCert;
+      signingCredentials = creds;
+    }
   } catch (error) {
     logger.warn('[issuePrescription] Digital signing preflight unavailable', {
       prescriptionId,
       errorName: error instanceof Error ? error.name : 'unknown',
     });
+  }
+  if (prescriptionCountry === 'BR' && (!activeSigningCertificate || !signingCredentials)) {
     return fail({ code: 'digital_signature_required' });
   }
 
@@ -950,6 +1000,7 @@ export async function issuePrescription(
   };
 
   let arPdfSnapshotInput: PrescriptionPdfInput | undefined;
+  let internalRctaRegistrationId: string | null = null;
   if (prescriptionCountry === 'AR') {
     const internalCuir = await rctaService.registerPrescription(
       doctor.license_number,
@@ -961,6 +1012,7 @@ export async function issuePrescription(
         expendioType: '02',
       },
     );
+    internalRctaRegistrationId = internalCuir.registrationId;
     arPdfSnapshotInput = {
       prescriptionId,
       existingCuir: internalCuir.cuir,
@@ -1010,7 +1062,7 @@ export async function issuePrescription(
   }
 
   let externalRegistration: FarmalinkRegistration | undefined;
-  if (shouldRegisterFarmalink(prescriptionCountry)) {
+  if (shouldRegisterFarmalink(prescriptionCountry, farmalinkEnabled)) {
     const farmalinkRegistration = await registerFarmalinkIfEnabled({
       supabase,
       prescriptionId,
@@ -1027,18 +1079,33 @@ export async function issuePrescription(
       pdfInput: arPdfSnapshotInput,
       dispensationOrder: arDispensationOrder,
     });
-    if (farmalinkRegistration.ok === false) return fail(farmalinkRegistration.error);
-    externalRegistration = farmalinkRegistration.registration;
+    if (farmalinkRegistration.ok === false) {
+      if (
+        farmalinkRegistration.error.code === 'farmalink_pending_reconciliation' ||
+        farmalinkRegistration.error.code === 'farmalink_idempotency_unavailable'
+      ) {
+        return fail(farmalinkRegistration.error);
+      }
+      logger.warn('[issuePrescription] Farmalink pre-send unavailable, falling back to autamedica_renapdis', {
+        prescriptionId,
+        reason: farmalinkRegistration.error.code,
+      });
+    } else if (farmalinkRegistration.registration) {
+      externalRegistration = farmalinkRegistration.registration;
+    }
   }
 
-  // Farmalink is exclusively Argentine. Brazil uses an independent, unique
-  // AutaMedica validation code and never creates an RCTA/CUIR registration.
   if (farmalinkRegistrationRequired(prescriptionCountry, externalRegistration)) {
     return fail({ code: 'farmalink_registration_required' });
   }
-  const vendorName = externalRegistration?.vendorName ?? 'autamedica_br_pades';
-  const vendorId = externalRegistration?.vendorId
-    ?? `BR-AUTA-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+  const vendorName =
+    externalRegistration?.vendorName ??
+    (prescriptionCountry === 'AR' ? 'autamedica_renapdis' : 'autamedica_br_pades');
+  const vendorId =
+    externalRegistration?.vendorId ??
+    (prescriptionCountry === 'AR' && arPdfSnapshotInput?.existingCuir
+      ? arPdfSnapshotInput.existingCuir
+      : `BR-AUTA-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`);
 
   // 6. Generate artifacts (PDF + QR + CUIR)
   let artifacts: PrescriptionArtifacts;
@@ -1129,9 +1196,13 @@ export async function issuePrescription(
           professionalAddress: doctor.professional_address ?? undefined,
           signatureImageUrl: doctor.signature_image_url ?? undefined,
           stampImageUrl: doctor.stamp_image_url ?? undefined,
+          signatureBytes: visualAssets.signatureBytes,
+          stampBytes: visualAssets.stampBytes,
         },
         issuedAt: now,
         expiresAt,
+        requireVisualSignatureAssets: prescriptionCountry === 'AR',
+        signatureMethodLabel: signingCredentials ? 'FIRMA DIGITAL' : 'FIRMA ELECTRÓNICA ATRIBUTIVA',
         careGuide: {
           tips: clinicalData.care_guide_tips,
           forgotten: clinicalData.care_guide_forgotten,
@@ -1150,48 +1221,59 @@ export async function issuePrescription(
     return fail({ code: 'pdf_generation_failed', details });
   }
 
-  // 6b. PAdES must actually succeed. A generated PDF or an image of a
-  // physician's signature is not evidence of a valid digital signature.
-  // The governance policy may permit a valid non-self-signed certificate without
-  // an external AC; the actual PAdES cryptographic signature is still generated.
-  const signatureMethod = activeSigningCertificate.signatureMethod;
-  const certFingerprint = activeSigningCertificate.certFingerprint;
-  let finalPdfBuffer: Uint8Array;
-  try {
-    const { p12Buffer, password } = await loadSigningCredentials(
-      supabase, doctor.id, certFingerprint,
-    );
-    const { signPdfWithP12 } = await import('./pdf-signer.service');
-    const signResult = await signPdfWithP12({
-      pdfBuffer: artifacts.pdfBuffer,
-      p12Buffer,
-      password,
-      signerName: doctorName,
-      reason: prescriptionCountry === 'BR'
-        ? `Receita médica digital AutaMedica ${artifacts.cuir}`
-        : `Receta ${artifacts.cuir} - ${doctorName}`,
-      location: prescriptionCountry === 'BR'
-        ? `CRM/${doctor.uf_brazil}`
-        : doctor.enrollment_jurisdiction ?? 'Argentina',
-    });
-    finalPdfBuffer = signResult.signedPdfBuffer;
-    if (!finalPdfBuffer?.byteLength) throw new Error('empty_signed_pdf');
-    logger.info('[issuePrescription] PDF signed with PAdES', { cuir: artifacts.cuir });
-  } catch (signError) {
-    // Farmalink Alta may already exist. Do not silently retry and create a
-    // second official registration. Never store the unsigned PDF as issued.
-    logger.error('[issuePrescription] PAdES failed after external registration', {
-      prescriptionId,
-      errorName: signError instanceof Error ? signError.name : 'unknown',
-    });
-    return fail({ code: 'farmalink_pending_reconciliation' });
+  // 6b. Apply cryptographic PAdES signature when available; AR uses attributable
+  // electronic_verified signature (verified image/stamp hashes + REFEPS/SSS) when
+  // personal PAdES is not configured.
+  let signatureMethod: 'ac_external' | 'electronic_simple' | 'electronic_verified' = 'electronic_verified';
+  const certFingerprint = activeSigningCertificate?.certFingerprint ?? null;
+  let finalPdfBuffer: Uint8Array = artifacts.pdfBuffer;
+
+  if (activeSigningCertificate && signingCredentials) {
+    try {
+      const { signPdfWithP12 } = await import('./pdf-signer.service');
+      const signResult = await signPdfWithP12({
+        pdfBuffer: artifacts.pdfBuffer,
+        p12Buffer: signingCredentials.p12Buffer,
+        password: signingCredentials.password,
+        signerName: doctorName,
+        reason: prescriptionCountry === 'BR'
+          ? `Receita médica digital AutaMedica ${artifacts.cuir}`
+          : `Receta ${artifacts.cuir} - ${doctorName}`,
+        location: prescriptionCountry === 'BR'
+          ? `CRM/${doctor.uf_brazil}`
+          : doctor.enrollment_jurisdiction ?? 'Argentina',
+      });
+      if (!signResult.signedPdfBuffer?.byteLength) throw new Error('empty_signed_pdf');
+      finalPdfBuffer = signResult.signedPdfBuffer;
+      signatureMethod = activeSigningCertificate.signatureMethod;
+      logger.info('[issuePrescription] PDF signed with PAdES', { cuir: artifacts.cuir, signatureMethod });
+    } catch (signError) {
+      if (externalRegistration?.attemptId) {
+        logger.error('[issuePrescription] PAdES failed after Farmalink registration', {
+          prescriptionId,
+          errorName: signError instanceof Error ? signError.name : 'unknown',
+        });
+        return fail({ code: 'farmalink_pending_reconciliation' });
+      }
+      if (prescriptionCountry === 'BR') {
+        return fail({ code: 'digital_signature_failed' });
+      }
+      logger.warn('[issuePrescription] PAdES runtime signing failed; falling back to electronic_verified', {
+        prescriptionId,
+        errorName: signError instanceof Error ? signError.name : 'unknown',
+      });
+      signatureMethod = 'electronic_verified';
+      finalPdfBuffer = artifacts.pdfBuffer;
+    }
+  } else if (prescriptionCountry === 'BR') {
+    return fail({ code: 'digital_signature_required' });
   }
 
-  // Persist the digest of the exact PAdES-signed bytes before exposing the prescription.
+  // Persist the digest of the exact PDF bytes before exposing the prescription.
   const signatureHash = await sha256BytesHex(finalPdfBuffer);
   const pdfByteLength = finalPdfBuffer.byteLength;
 
-  // 7. Store digitally signed PDF only
+  // 7. Store signed PDF
   const pdfPath = `prescriptions/${artifacts.cuir}/${artifacts.pdfFilename}`;
   const { error: uploadError } = await supabase.storage
     .from('medical-documents')
@@ -1221,11 +1303,14 @@ export async function issuePrescription(
     });
   }
 
+  const rctaRegistrationId = internalRctaRegistrationId ?? artifacts.rctaRegistrationId ?? null;
+
   // 8. Update prescription record
   const { error: updateError } = await supabase
     .from('prescriptions')
     .update({
       cuir: artifacts.cuir,
+      rcta_registration_id: rctaRegistrationId,
       status: 'active',
       vendor_name: vendorName,
       vendor_id: vendorId,
@@ -1247,48 +1332,83 @@ export async function issuePrescription(
     return fail({ code: 'update_failed', details: updateError.message || String(updateError) });
   }
 
-  // 9. Audit only events supported by the actual PAdES and provider response.
-  // Never fabricate an official national registration identifier or COMPLIANT status.
-  await supabase.from('prescription_audit_events').insert([
-    {
-      prescription_id: prescriptionId,
-      event_type: 'ACT_DIGITAL_SIGNATURE',
-      user_id: userId,
-      signature_hash: signatureHash,
-      metadata: {
-        method: signatureMethod === 'ac_external' ? 'PAdES_AC_EXTERNAL' : 'PAdES_GOVERNANCE_POLICY',
-        certificate_policy: prescriptionCountry === 'AR'
-          ? (requireExternalAc ? 'external_ac_required' : 'external_ac_not_required_by_governance')
-          : 'external_ac_required',
-        emission_mode: externalRegistration ? 'farmalink_provider_live' : 'autamedica_internal',
-        governance_source: 'cloudflare_pages_runtime_env',
-        governance_flags: {
-          FARMALINK_ENABLED: farmalinkEnabled,
-          FARMALINK_REQUIRE_EXTERNAL_AC: requireExternalAc,
-          MEMED_RX_ENABLED: runtimeEnv?.MEMED_RX_ENABLED === 'true',
-          MEMED_MOBILE_ENABLED: runtimeEnv?.MEMED_MOBILE_ENABLED === 'true',
-        },
-        document_hash: signatureHash,
-        cert_fingerprint: certFingerprint,
-        version: '2.0',
-        identity_source: identitySource,
-        identity_status: identitySource === 'msal_bus_renaper' ? 'verified_renaper' : 'unverified',
-      },
-    },
+  const signatureAuditEvent =
+    signatureMethod === 'electronic_verified'
+      ? {
+          prescription_id: prescriptionId,
+          event_type: 'ACT_ELECTRONIC_SIGNATURE',
+          user_id: userId,
+          signature_hash: signatureHash,
+          metadata: {
+            method: 'ELECTRONIC_ATTRIBUTABLE',
+            certificate_policy: 'electronic_attributable_refeps_sss',
+            emission_mode: externalRegistration ? 'farmalink_provider_live' : 'autamedica_renapdis',
+            governance_source: 'cloudflare_pages_runtime_env',
+            governance_flags: {
+              FARMALINK_ENABLED: farmalinkEnabled,
+              FARMALINK_REQUIRE_EXTERNAL_AC: requireExternalAc,
+              MEMED_RX_ENABLED: runtimeEnv?.MEMED_RX_ENABLED === 'true',
+              MEMED_MOBILE_ENABLED: runtimeEnv?.MEMED_MOBILE_ENABLED === 'true',
+            },
+            document_hash: signatureHash,
+            signature_image_sha256: visualAssets.signatureSha256 ?? null,
+            stamp_image_sha256: visualAssets.stampSha256 ?? null,
+            refeps_id: doctor.refeps_id ?? null,
+            license_number: doctor.license_number,
+            rcta_registration_id: rctaRegistrationId,
+            version: '2.0',
+            identity_source: identitySource,
+            identity_status: identitySource === 'msal_bus_renaper' ? 'verified_renaper' : 'unverified',
+          },
+        }
+      : {
+          prescription_id: prescriptionId,
+          event_type: 'ACT_DIGITAL_SIGNATURE',
+          user_id: userId,
+          signature_hash: signatureHash,
+          metadata: {
+            method: signatureMethod === 'ac_external' ? 'PAdES_AC_EXTERNAL' : 'PAdES_GOVERNANCE_POLICY',
+            certificate_policy: prescriptionCountry === 'AR'
+              ? (requireExternalAc ? 'external_ac_required' : 'external_ac_not_required_by_governance')
+              : 'external_ac_required',
+            emission_mode: externalRegistration ? 'farmalink_provider_live' : 'autamedica_renapdis',
+            governance_source: 'cloudflare_pages_runtime_env',
+            governance_flags: {
+              FARMALINK_ENABLED: farmalinkEnabled,
+              FARMALINK_REQUIRE_EXTERNAL_AC: requireExternalAc,
+              MEMED_RX_ENABLED: runtimeEnv?.MEMED_RX_ENABLED === 'true',
+              MEMED_MOBILE_ENABLED: runtimeEnv?.MEMED_MOBILE_ENABLED === 'true',
+            },
+            document_hash: signatureHash,
+            cert_fingerprint: certFingerprint,
+            signature_image_sha256: visualAssets.signatureSha256 ?? null,
+            stamp_image_sha256: visualAssets.stampSha256 ?? null,
+            rcta_registration_id: rctaRegistrationId,
+            version: '2.0',
+            identity_source: identitySource,
+            identity_status: identitySource === 'msal_bus_renaper' ? 'verified_renaper' : 'unverified',
+          },
+        };
+
+  // 9. Audit only events supported by verified execution. Check insert result cleanly.
+  const { error: auditError } = await supabase.from('prescription_audit_events').insert([
+    signatureAuditEvent,
     {
       prescription_id: prescriptionId,
       event_type: 'issued',
       user_id: userId,
       metadata: {
         cuir: artifacts.cuir,
+        rcta_registration_id: rctaRegistrationId,
         pdfPath,
         signature_hash: signatureHash,
+        signature_method: signatureMethod,
         drug_category: substanceCategory,
         is_controlled_substance: isControlledSubstance,
         expires_at: expiresAt,
         identity_source: identitySource,
         identity_status: identitySource === 'msal_bus_renaper' ? 'verified_renaper' : 'unverified',
-        emission_mode: externalRegistration ? 'farmalink_provider_live' : 'autamedica_internal',
+        emission_mode: externalRegistration ? 'farmalink_provider_live' : 'autamedica_renapdis',
         governance_source: 'cloudflare_pages_runtime_env',
         governance_flags: {
           FARMALINK_ENABLED: farmalinkEnabled,
@@ -1300,6 +1420,31 @@ export async function issuePrescription(
     },
   ]);
 
+  if (auditError) {
+    logger.error('[issuePrescription] Audit event insert failed', auditError);
+    if (!externalRegistration?.attemptId) {
+      await supabase
+        .from('prescriptions')
+        .update({
+          status: 'draft',
+          cuir: null,
+          rcta_registration_id: null,
+          vendor_name: null,
+          vendor_id: null,
+          qr_code_content: null,
+          signed_pdf_url: null,
+          signature_method: null,
+          pdf_sha256: null,
+          pdf_byte_length: null,
+          pdf_storage_path: null,
+          pdf_integrity_captured_at: null,
+        })
+        .eq('id', prescriptionId);
+      return fail({ code: 'audit_log_failed', details: auditError.message || String(auditError) });
+    }
+    return fail({ code: 'farmalink_pending_reconciliation' });
+  }
+
   if (externalRegistration?.attemptId) {
     await commitFarmalinkArtifact(supabase, {
       prescriptionId,
@@ -1307,7 +1452,7 @@ export async function issuePrescription(
       actorUserId: userId,
       path: pdfPath,
       hash: signatureHash,
-      signatureMethod: signatureMethod === 'ac_external' ? 'ac_external' : 'electronic_simple',
+      signatureMethod,
       signedUrl: signedPdfUrl,
       operation: 'initial',
     });

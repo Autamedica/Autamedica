@@ -85,7 +85,7 @@ function mapRowToPatientDTO(row: PrescriptionRow, doctorName: string): PatientPr
   const isDigitalReady = Boolean(row.cuir && (row.qr_code_content || row.signed_pdf_url));
 
   const downloadUrl = supportsPatientPdfDownload(row)
-    ? `/api/doctors/prescriptions/${encodeURIComponent(row.id)}/pdf`
+    ? `/api/patients/prescriptions/${encodeURIComponent(row.id)}/pdf`
     : null;
 
   return {

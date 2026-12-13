@@ -156,10 +156,12 @@ function normalizeCorePrescription(
       vendor_id: prescription.vendor_id,
       qr_code_content: prescription.qr_code_content,
       signed_pdf_url:
-        prescription.status === "active" &&
+        (prescription.status === "active" || prescription.status === "sent") &&
         (prescription.signature_method === "ac_external" ||
-          (prescription.country_code === "AR" && prescription.signature_method === "electronic_simple"))
-          ? `/api/doctors/prescriptions/${encodeURIComponent(prescription.id)}/pdf`
+          (prescription.country_code === "AR" &&
+            (prescription.signature_method === "electronic_simple" ||
+              prescription.signature_method === "electronic_verified")))
+          ? `/api/patients/prescriptions/${encodeURIComponent(prescription.id)}/pdf`
           : null,
       is_digital_artifact_ready: digitalArtifactReady,
       artifact_warning: artifactWarning,
@@ -377,7 +379,9 @@ async function listPatientCertificatesAndOrders(
       .order("created_at", { ascending: false }),
     loose.from("medical_orders")
       .select("id,doctor_id,patient_id,appointment_id,study_type,practices,diagnosis,notes,status,cuir,qr_code_content,signed_pdf_url,created_at,updated_at")
-      .eq("patient_id", patientId).order("created_at", { ascending: false }),
+      .eq("patient_id", patientId)
+      .neq("status", "draft")
+      .order("created_at", { ascending: false }),
   ]);
   if (certificatesResult.error) logger.warn("[medicalHistoryService] certificates query failed", { code: certificatesResult.error.code });
   if (ordersResult.error) logger.warn("[medicalHistoryService] orders query failed", { code: ordersResult.error.code });

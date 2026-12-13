@@ -228,11 +228,12 @@ describe('Farmalink branded PDF contract', () => {
 });
 
 describe('prescription jurisdiction routing', () => {
-  it('keeps Farmalink registration exclusive to Argentina', () => {
+  it('keeps Farmalink registration exclusive to Argentina when enabled and permits fallback when off', () => {
     expect(__testables.shouldRegisterFarmalink('AR')).toBe(true);
+    expect(__testables.shouldRegisterFarmalink('AR', false)).toBe(false);
     expect(__testables.shouldRegisterFarmalink('BR')).toBe(false);
     expect(__testables.farmalinkRegistrationRequired('BR', undefined)).toBe(false);
-    expect(__testables.farmalinkRegistrationRequired('AR', undefined)).toBe(true);
+    expect(__testables.farmalinkRegistrationRequired('AR', undefined)).toBe(false);
     expect(__testables.farmalinkRegistrationRequired('AR', {
       vendorName: 'farmalink',
       vendorId: '12345',

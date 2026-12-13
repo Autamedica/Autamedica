@@ -165,7 +165,7 @@ export function generatePrescriptionPdfBytes(data: PrescriptionPdfData): Uint8Ar
   doc.text(`Emisión: ${formatDate(data.issuedAt)}   |   Vencimiento: ${formatDate(data.expiresAt)}`, marginLeft, 35);
 
   // QR Code top right in header
-  const qrUrl = `https://autamedica.com/verify/${encodeURIComponent(data.cuir)}`;
+  const qrUrl = `https://www.autamedica.com/verify/${encodeURIComponent(data.cuir)}`;
   drawQrCodeVector(doc, qrUrl, pageWidth - marginLeft - 26, 8, 26);
 
   let y = 48;
@@ -188,12 +188,16 @@ export function generatePrescriptionPdfBytes(data: PrescriptionPdfData): Uint8Ar
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(darkText[0], darkText[1], darkText[2]);
+  const rawRefeps = data.doctor.refepsId?.trim() ?? '';
+  const safeRefeps = /^demo/i.test(rawRefeps) || /(^|[-_\s/])demo($|[-_\s/0-9])/i.test(rawRefeps)
+    ? ''
+    : rawRefeps;
   const docMeta = [
     `Matrícula: ${sanitizePdfText(data.doctor.licenseNumber)}${data.doctor.licenseJurisdiction ? ` (${sanitizePdfText(data.doctor.licenseJurisdiction)})` : ''}`,
-    data.doctor.refepsId ? `REFEPS: ${sanitizePdfText(data.doctor.refepsId)}` : '',
+    safeRefeps ? `REFEPS: ${sanitizePdfText(safeRefeps)}` : '',
     data.doctor.specialty ? `Especialidad: ${sanitizePdfText(data.doctor.specialty)}` : '',
   ].filter(Boolean).join('   |   ');
-  doc.text(docMeta, marginLeft + 4, y + 18);
+  doc.text(docMeta, marginLeft + 4, y + 18, { maxWidth: contentWidth - 8 });
 
   y += 28;
 
@@ -219,7 +223,7 @@ export function generatePrescriptionPdfBytes(data: PrescriptionPdfData): Uint8Ar
     data.patient.insurancePlan ? `Cobertura: ${sanitizePdfText(data.patient.insurancePlan)}` : '',
     data.patient.address ? `Domicilio: ${sanitizePdfText(data.patient.address)}` : '',
   ].filter(Boolean).join('   |   ');
-  doc.text(patMeta, marginLeft + 4, y + 18);
+  doc.text(patMeta, marginLeft + 4, y + 18, { maxWidth: contentWidth - 8 });
 
   y += 28;
 
@@ -308,11 +312,13 @@ export function generatePrescriptionPdfBytes(data: PrescriptionPdfData): Uint8Ar
     'Documento médico digital firmado electrónicamente conforme a la Ley Nacional 27.553 y Res. 2214/2025.',
     marginLeft,
     footerY + 4,
+    { maxWidth: contentWidth },
   );
   doc.text(
     `Verificación de autenticidad en ${qrUrl} o escaneando el código QR. AutaMedica Healthcare OS.`,
     marginLeft,
     footerY + 8,
+    { maxWidth: contentWidth },
   );
 
   return new Uint8Array(doc.output('arraybuffer'));
@@ -385,7 +391,7 @@ export function generateMedicalOrderPdfBytes(data: MedicalOrderPdfData): Uint8Ar
   );
 
   // QR Code top right in header
-  const qrUrl = `https://autamedica.com/orders/${encodeURIComponent(data.cuir)}`;
+  const qrUrl = `https://www.autamedica.com/verify/${encodeURIComponent(data.cuir)}`;
   drawQrCodeVector(doc, qrUrl, pageWidth - marginLeft - 26, 8, 26);
 
   let y = 48;
@@ -408,6 +414,10 @@ export function generateMedicalOrderPdfBytes(data: MedicalOrderPdfData): Uint8Ar
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(darkText[0], darkText[1], darkText[2]);
+  const rawOrderRefeps = data.doctor.refepsId?.trim() ?? '';
+  const safeOrderRefeps = /^demo/i.test(rawOrderRefeps) || /(^|[-_\s/])demo($|[-_\s/0-9])/i.test(rawOrderRefeps)
+    ? ''
+    : rawOrderRefeps;
   const docMeta = isBr
     ? [
         `CRM: ${sanitizePdfText(data.doctor.licenseNumber)}${data.doctor.licenseJurisdiction ? `/${sanitizePdfText(data.doctor.licenseJurisdiction)}` : ''}`,
@@ -415,10 +425,10 @@ export function generateMedicalOrderPdfBytes(data: MedicalOrderPdfData): Uint8Ar
       ].filter(Boolean).join('   |   ')
     : [
         `Matrícula: ${sanitizePdfText(data.doctor.licenseNumber)}${data.doctor.licenseJurisdiction ? ` (${sanitizePdfText(data.doctor.licenseJurisdiction)})` : ''}`,
-        data.doctor.refepsId ? `REFEPS: ${sanitizePdfText(data.doctor.refepsId)}` : '',
+        safeOrderRefeps ? `REFEPS: ${sanitizePdfText(safeOrderRefeps)}` : '',
         data.doctor.specialty ? `Especialidad: ${sanitizePdfText(data.doctor.specialty)}` : '',
       ].filter(Boolean).join('   |   ');
-  doc.text(docMeta, marginLeft + 4, y + 18);
+  doc.text(docMeta, marginLeft + 4, y + 18, { maxWidth: contentWidth - 8 });
 
   y += 28;
 
@@ -450,7 +460,7 @@ export function generateMedicalOrderPdfBytes(data: MedicalOrderPdfData): Uint8Ar
         data.patient.insurancePlan ? `Cobertura: ${sanitizePdfText(data.patient.insurancePlan)}` : '',
         data.patient.address ? `Domicilio: ${sanitizePdfText(data.patient.address)}` : '',
       ].filter(Boolean).join('   |   ');
-  doc.text(patMeta, marginLeft + 4, y + 18);
+  doc.text(patMeta, marginLeft + 4, y + 18, { maxWidth: contentWidth - 8 });
 
   y += 28;
 
@@ -539,6 +549,7 @@ export function generateMedicalOrderPdfBytes(data: MedicalOrderPdfData): Uint8Ar
       : 'Solicitud médica digital firmada electrónicamente por profesional habilitado. Válida para su presentación en centros de diagnóstico.',
     marginLeft,
     footerY + 4,
+    { maxWidth: contentWidth },
   );
   doc.text(
     isBr
@@ -546,6 +557,7 @@ export function generateMedicalOrderPdfBytes(data: MedicalOrderPdfData): Uint8Ar
       : `Verificación de autenticidad en ${qrUrl} o escaneando el código QR. AutaMedica Healthcare OS.`,
     marginLeft,
     footerY + 8,
+    { maxWidth: contentWidth },
   );
 
   return new Uint8Array(doc.output('arraybuffer'));

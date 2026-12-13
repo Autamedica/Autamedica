@@ -6,6 +6,7 @@ import { createAstroAdminClient } from '@/lib/supabase';
 import { loadElectronicCertificateSource, assertElectronicCertificateEligible,
   issueElectronicCertificate, ELECTRONIC_CONFIRMATION } from '@/lib/doctors/services/certificate-electronic-issuance.service';
 import { logger } from '@autamedica/shared';
+import { resolvePublicSupabaseEnv } from '@/lib/runtime-env';
 import { doctorHasPatientAccess } from '@/lib/doctors/lib/resolve-room';
 import { isMedicalCertificatePubliclyVerifiable } from '@/lib/doctors/services/medical-certificate-verification';
 import { captureSentryException } from '@/lib/observability/sentry';
@@ -81,7 +82,9 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     try { assertElectronicCertificateEligible(source); }
     catch (error) { return forbidden(error instanceof Error ? error.message : 'certificate_not_eligible'); }
     const env = locals.runtime?.env as Record<string, unknown> | undefined;
-    const storageOrigin = String(env?.PUBLIC_SUPABASE_URL || import.meta.env.PUBLIC_SUPABASE_URL || '');
+    const storageOrigin =
+      String(env?.PUBLIC_SUPABASE_URL || import.meta.env.PUBLIC_SUPABASE_URL || '') ||
+      resolvePublicSupabaseEnv(locals.runtime?.env).publicSupabaseUrl;
     const issued = await issueElectronicCertificate(db, source, auth.user.id, storageOrigin);
     return jsonOk(issued);
   } catch (error) {

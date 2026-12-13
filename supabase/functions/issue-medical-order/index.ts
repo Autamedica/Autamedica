@@ -334,7 +334,7 @@ export async function handler(req: Request): Promise<Response> {
 
     // 6. Generate CUIR and QR code
     const cuir = generateOrderCuir();
-    const qrCodeContent = `https://autamedica.com/orders/${cuir}`;
+    const qrCodeContent = `https://www.autamedica.com/verify/${encodeURIComponent(cuir)}`;
 
     // 7. Render official PDF
     const doctorName = `Dr/Dra. ${profile.first_name || ''} ${profile.last_name || ''}`.trim() || (countryCode === 'BR' ? 'Médico(a)' : 'Médico');
@@ -342,6 +342,11 @@ export async function handler(req: Request): Promise<Response> {
     const doctorJurisdiction = countryCode === 'BR'
       ? (doctor.uf_brazil || doctor.license_jurisdiction || doctor.enrollment_jurisdiction || 'BR')
       : (doctor.license_jurisdiction || doctor.enrollment_jurisdiction || 'Nacional');
+    const rawRefeps = typeof doctor.refeps_id === 'string' ? doctor.refeps_id.trim() : '';
+    const safeRefepsId =
+      rawRefeps && !/^demo/i.test(rawRefeps) && !/(^|[-_\s/])demo($|[-_\s/0-9])/i.test(rawRefeps)
+        ? rawRefeps
+        : undefined;
 
     const pdfBytes = generateMedicalOrderPdfBytes({
       cuir,
@@ -353,7 +358,7 @@ export async function handler(req: Request): Promise<Response> {
         licenseNumber: doctorLicense,
         licenseType: doctor.license_type || undefined,
         licenseJurisdiction: doctorJurisdiction,
-        refepsId: doctor.refeps_id,
+        refepsId: safeRefepsId,
         specialty: doctor.specialty,
       },
       patient: {

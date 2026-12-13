@@ -57,9 +57,9 @@ describe('proof-of-issuance clinical gate', () => {
     expect(pageSource).toContain('certificateCountry === "AR"\n              ? async (id: UUID) => {');
   });
 
-  it('defaults Argentina to disabled until governance enables Farmalink', () => {
+  it('permits Argentina direct electronic issuance even when Farmalink governance flag is off', () => {
     expect(check({ ...approvedAR, farmalinkGovernanceEnabled: false })).toEqual({
-      ok: false, code: 'farmalink_governance_disabled',
+      ok: true, country: 'AR',
     });
   });
 

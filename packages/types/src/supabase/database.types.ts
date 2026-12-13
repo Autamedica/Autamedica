@@ -9416,8 +9416,12 @@ export type Database = {
           notes: string | null
           organization_id: string | null
           patient_id: string
+          pdf_sha256: string | null
+          pdf_storage_path: string | null
           practices: Json
           qr_code_content: string | null
+          signature_method: string | null
+          signature_verified_at: string | null
           signed_pdf_url: string | null
           status: string
           study_type: string
@@ -9433,8 +9437,12 @@ export type Database = {
           notes?: string | null
           organization_id?: string | null
           patient_id: string
+          pdf_sha256?: string | null
+          pdf_storage_path?: string | null
           practices: Json
           qr_code_content?: string | null
+          signature_method?: string | null
+          signature_verified_at?: string | null
           signed_pdf_url?: string | null
           status?: string
           study_type: string
@@ -9450,8 +9458,12 @@ export type Database = {
           notes?: string | null
           organization_id?: string | null
           patient_id?: string
+          pdf_sha256?: string | null
+          pdf_storage_path?: string | null
           practices?: Json
           qr_code_content?: string | null
+          signature_method?: string | null
+          signature_verified_at?: string | null
           signed_pdf_url?: string | null
           status?: string
           study_type?: string

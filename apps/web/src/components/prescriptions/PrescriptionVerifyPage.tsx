@@ -7,7 +7,21 @@ import { logger } from '@autamedica/shared';
 interface VerifyResult {
   valid: boolean;
   reason?: string;
-  documentType?: 'prescription' | 'certificate';
+  documentType?: 'prescription' | 'certificate' | 'medical_order';
+  medicalOrder?: {
+    cuir: string;
+    status: string;
+    studyType: string;
+    practicesCount: number;
+    prescriberName: string;
+    prescriberLicense: string;
+    patientName: string;
+    issuedAt: string;
+    signatureMethod?: string;
+    signatureLabel?: string;
+    pdfUrl: string | null;
+    qrContent: string | null;
+  } | null;
   prescription: {
     cuir: string;
     status: string;
@@ -105,7 +119,7 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
     );
   }
 
-  if (!result?.valid || (!result.prescription && !result.certificate)) {
+  if (!result?.valid || (!result.prescription && !result.certificate && !result.medicalOrder)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-red-50 flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-red-100 p-8 text-center">
@@ -117,6 +131,7 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
           <h1 className="text-xl font-bold text-slate-900 mb-2">{
             result?.reason === 'certificate_not_verified' ? 'Certificado no verificado'
               : result?.reason === 'prescription_signature_unverified' ? 'Receta no verificada'
+              : result?.reason === 'medical_order_not_verified' ? 'Orden médica no verificada'
               : 'Documento no encontrado'
           }</h1>
           <p className="text-sm text-slate-500 mb-1">CUIR: <code className="bg-slate-100 px-2 py-0.5 rounded text-xs">{cuir}</code></p>
@@ -125,9 +140,66 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
               ? 'Este documento está pendiente de firma verificable o no puede presentarse como certificado válido.'
               : result?.reason === 'prescription_signature_unverified'
               ? 'La receta consta en AutaMedica, pero todavía no hay evidencia independiente suficiente para confirmar su firma y validez. Consulte al profesional emisor.'
-              : 'Este identificador no corresponde a ninguna receta ni certificado registrado en AutaMedica.'
+              : result?.reason === 'medical_order_not_verified' || result?.reason === 'medical_order_pdf_integrity_mismatch'
+              ? 'La orden médica no pudo verificarse o aún no posee firma verificable.'
+              : 'Este identificador no corresponde a ninguna receta, certificado u orden médica registrada en AutaMedica.'
           }</p>
           <a href="/" className="mt-6 inline-block text-sm text-sky-600 hover:text-sky-700 font-medium">Ir al inicio</a>
+        </div>
+      </div>
+    );
+  }
+
+  // Render Medical Order
+  if (result.medicalOrder) {
+    const order = result.medicalOrder;
+    const statusDisplay = STATUS_LABELS[order.status] ?? STATUS_LABELS.signed;
+    const studyLabels: Record<string, string> = {
+      laboratory: 'Laboratorio / Bioquímica',
+      imaging: 'Imágenes / Diagnóstico por Imágenes',
+      cardiology: 'Prácticas Cardiológicas',
+      other: 'Estudios Complementarios',
+    };
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-teal-50 flex items-center justify-center p-6">
+        <div className="max-w-lg w-full bg-white rounded-3xl shadow-xl border border-teal-100 overflow-hidden">
+          <div className="bg-slate-900 px-8 py-6 text-white">
+            <div className="flex items-center gap-3 mb-3">
+              <svg className="w-6 h-6 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+              <h1 className="text-lg font-bold">Orden Médica Verificada</h1>
+            </div>
+            <p className="text-sm text-slate-300">CUIR: <span className="font-mono text-teal-300">{order.cuir}</span></p>
+          </div>
+          <div className="px-8 py-6 space-y-5">
+            <div className="flex items-center gap-3">
+              <span className={`px-3 py-1 rounded-full text-xs font-semibold ${statusDisplay.color}`}>
+                {statusDisplay.label}
+              </span>
+              <span className="text-xs text-slate-400">
+                Emitida {new Date(order.issuedAt).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}
+              </span>
+            </div>
+            <div className="bg-teal-50 rounded-xl p-4">
+              <p className="text-[10px] font-bold text-teal-600 uppercase tracking-wider mb-1">Tipo de Solicitud</p>
+              <p className="text-base font-bold text-slate-900">{studyLabels[order.studyType] ?? order.studyType}</p>
+              <p className="text-sm text-slate-600 mt-1">{order.practicesCount} práctica(s) solicitada(s)</p>
+            </div>
+            <div className="bg-slate-50 rounded-xl p-4">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Paciente</p>
+              <p className="text-sm font-semibold text-slate-900">{order.patientName}</p>
+            </div>
+            {order.signatureLabel && <p className="text-xs text-slate-500">{order.signatureLabel}</p>}
+            <div className="border-t border-slate-100 pt-4">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Profesional Solicitante</p>
+              <p className="text-sm font-semibold text-slate-900">{order.prescriberName}</p>
+              <p className="text-xs text-slate-500">{order.prescriberLicense}</p>
+            </div>
+          </div>
+          <div className="px-8 py-4 bg-slate-50 border-t border-slate-100">
+            <p className="text-[10px] text-slate-400 text-center">{getLegalFooter('AR')}</p>
+          </div>
         </div>
       </div>
     );

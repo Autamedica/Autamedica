@@ -5,7 +5,10 @@ describe('patient prescription PDF visibility', () => {
   it.each([
     ['ac_external', 'AR', true, 'active'],
     ['electronic_simple', 'AR', true, 'active'],
+    ['electronic_verified', 'AR', true, 'active'],
+    ['electronic_verified', 'AR', true, 'sent'],
     ['electronic_simple', 'BR', false, 'active'],
+    ['electronic_verified', 'BR', false, 'active'],
     ['ac_external', 'BR', true, 'active'],
     ['electronic_simple', null, false, 'active'],
     ['ac_external', 'AR', false, 'draft'],

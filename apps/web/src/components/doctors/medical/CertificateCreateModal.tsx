@@ -98,6 +98,40 @@ function calculateEndDate(startDateStr: string, days: number): string | null {
   return start.toISOString().split("T")[0];
 }
 
+function certificateErrorMessage(raw: string, countryCode?: string): string {
+  const map: Record<string, string> = {
+    certificate_signature_and_stamp_required:
+      "Debés cargar tu firma hológrafa y sello profesional en Perfil Médico antes de emitir certificados.",
+    certificate_doctor_not_validated:
+      "Tu perfil profesional aún no tiene habilitación clínica (SSS/matrícula validada) para emitir certificados.",
+    certificate_identity_incomplete:
+      "Falta completar datos obligatorios de matrícula profesional o identidad del paciente (DNI).",
+    certificate_asset_unavailable:
+      "No pudimos validar las imágenes de firma o sello guardadas en tu Perfil Médico. Subilas nuevamente.",
+    certificate_demo_refeps_not_allowed:
+      "Tu perfil médico registra un REFEPS DEMO. Actualizá tu matrícula/REFEPS real para emitir certificados.",
+    certificate_argentina_only:
+      "Este flujo de emisión electrónica corresponde únicamente a profesionales habilitados en Argentina (MN/MP).",
+    certificate_period_invalid:
+      "El período de reposo (fecha de inicio, días u horas) no es válido.",
+    certificate_period_or_diagnosis_invalid:
+      "Indicá un diagnóstico clínico y revisá que las fechas de reposo coincidan correctamente.",
+    certificate_pdf_storage_failed:
+      "No pudimos guardar el PDF del certificado en almacenamiento seguro. Reintentá en unos instantes.",
+    certificate_changed_or_issuance_failed:
+      "El borrador o perfil cambió durante la emisión. Revisá el certificado nuevamente antes de confirmar.",
+    certificate_changed_review_again:
+      "Los datos cambiaron desde la vista previa. Actualizando revisión para confirmar nuevamente.",
+    certificate_patient_access_denied:
+      "No tenés un vínculo clínico autorizado para emitir certificados a este paciente.",
+  };
+  return (
+    map[raw] ??
+    raw ??
+    (countryCode === "BR" ? "Error al emitir el atestado" : "Error al emitir el certificado")
+  );
+}
+
 export function CertificateCreateModal({
   patientId: initialPatientId,
   patientName: initialPatientName,
@@ -148,7 +182,14 @@ export function CertificateCreateModal({
     void fetch(`/api/doctors/certificates/${successCertId}/issue`, { cache: 'no-store' })
       .then(async response => {
         const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.error?.message || 'No se pudo revisar el certificado');
+        if (!response.ok || !result.success) {
+          throw new Error(
+            certificateErrorMessage(
+              String(result.error?.message || "No se pudo revisar el certificado"),
+              countryCode,
+            ),
+          );
+        }
         if (active && result.data.status === 'signed') {
           setSuccessCert(result.data.certificate);
           onCreatedRef.current?.(result.data.certificate);
@@ -171,11 +212,22 @@ export function CertificateCreateModal({
         body: JSON.stringify({ confirmed: true, snapshotHash: review.snapshotHash }),
       });
       const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.error?.message || 'No se pudo emitir el certificado');
+      if (!response.ok || !result.success) {
+        throw new Error(
+          certificateErrorMessage(
+            String(result.error?.message || "No se pudo emitir el certificado"),
+            countryCode,
+          ),
+        );
+      }
       setSuccessCert(result.data);
       onCreated?.(result.data);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : 'No se pudo emitir el certificado');
+      setErrorMsg(
+        error instanceof Error
+          ? certificateErrorMessage(error.message, countryCode)
+          : "No se pudo emitir el certificado",
+      );
       setConfirmed(false);
       setReview(null);
       setReviewRevision(value => value + 1);
@@ -271,9 +323,14 @@ export function CertificateCreateModal({
       const json = await res.json();
       if (!res.ok || json.success === false) {
         throw new Error(
-          json.error?.message ||
-            json.error ||
-            (countryCode === "BR" ? "Error al emitir el atestado" : "Error al emitir el certificado"),
+          certificateErrorMessage(
+            String(
+              json.error?.message ||
+                json.error ||
+                (countryCode === "BR" ? "Error al emitir el atestado" : "Error al emitir el certificado"),
+            ),
+            countryCode,
+          ),
         );
       }
 
@@ -283,7 +340,7 @@ export function CertificateCreateModal({
     } catch (err) {
       setErrorMsg(
         err instanceof Error
-          ? err.message
+          ? certificateErrorMessage(err.message, countryCode)
           : countryCode === "BR"
             ? "Error inesperado al emitir el atestado"
             : "Error inesperado al emitir el certificado",

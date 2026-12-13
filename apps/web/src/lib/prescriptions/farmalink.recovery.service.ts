@@ -53,7 +53,7 @@ export async function commitFarmalinkArtifact(
     actorUserId: string;
     path: string;
     hash: string;
-    signatureMethod: string;
+    signatureMethod: 'ac_external' | 'electronic_simple' | 'electronic_verified';
     signedUrl: string;
     operation: 'initial' | 'recovery';
   },

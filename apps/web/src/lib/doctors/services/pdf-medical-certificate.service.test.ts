@@ -28,7 +28,7 @@ describe('medical certificate PDF', () => {
     expect(text).toContain('BORRADOR - SIN FIRMA');
     expect(text).toContain('AR-CERT-TEST-001');
     expect(text).toContain('Paciente Prueba');
-    expect(text).not.toContain('https://autamedica.com/verify/');
+    expect(text).not.toContain('https://www.autamedica.com/verify/');
   });
 
   it('encodes the internal verification link in the signing-source QR without claiming signature', () => {
@@ -36,7 +36,7 @@ describe('medical certificate PDF', () => {
     try {
       const pdf = generateMedicalCertificatePdf(caseFile, 'signing-source');
       expect(Buffer.from(pdf).toString('latin1')).toContain('Original pendiente de firma');
-      expect(qr).toHaveBeenCalledWith('https://autamedica.com/verify/AR-CERT-TEST-001', {
+      expect(qr).toHaveBeenCalledWith('https://www.autamedica.com/verify/AR-CERT-TEST-001', {
         errorCorrectionLevel: 'M',
       });
     } finally {
