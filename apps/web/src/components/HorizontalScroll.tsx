@@ -38,7 +38,7 @@ const PORTAL_META = [
   { color: '#0EA5E9', href: '/farmacia/solicitar', video: '/videos/video3.mp4' },
 ];
 
-const PORTAL_HEX = ['#10b981', '#0ea5e9', '#38bdf8'];
+const PORTAL_HEX = ['#38bdf8', '#7dd3fc', '#38bdf8', '#7dd3fc'];
 
 function CheckIcon({ hex }: { hex: string }) {
   return (
@@ -58,17 +58,18 @@ function ArrowIcon() {
 
 export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale }) {
   const { dict } = getClientI18n(locale);
+  const isPt = locale === 'pt';
   const portals: Portal[] = useMemo(() => {
     const localized: Portal[] = dict.landing.horizontalScroll.portals.map((p, i) => ({ ...p, ...PORTAL_META[i] }));
-    if (localized.length < 4) localized.push({ name: locale === 'pt' ? 'Farmácias' : 'Farmacias', color: '#0EA5E9', description: locale === 'pt' ? 'Atendimento por vídeo direto do balcão, com receita digital para seus clientes.' : 'Atención por video directo desde el mostrador, con receta digital para tus clientes.', features: locale === 'pt' ? ['Plantão Express', 'Atendimento por QR Code'] : ['Plantão Express', 'Atención por QR Code'], cta: locale === 'pt' ? 'Acessar atendimento' : 'Acceder a consultas', href: '/farmacia/solicitar', video: '/videos/video3.mp4' });
+    if (localized.length < 4) localized.push({ name: isPt ? 'Farmácias' : 'Farmacias', color: '#0EA5E9', description: isPt ? 'Atendimento por vídeo direto do balcão, com receita digital para seus clientes.' : 'Atención por video directo desde el mostrador, con receta digital para tus clientes.', features: isPt ? ['Plantão Express', 'Atendimento por QR Code'] : ['Plantão Express', 'Atención por QR Code'], cta: isPt ? 'Acessar atendimento' : 'Acceder a consultas', href: '/farmacia/solicitar', video: '/videos/video3.mp4' });
     return localized;
-  }, [dict, locale]);
+  }, [dict, isPt]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isMobile, setIsMobile] = useState(false);
+  const [useSnapTrack, setUseSnapTrack] = useState(false);
   const activeRef = useRef(0);
   const stRef = useRef<ScrollTrigger | null>(null);
 
@@ -78,11 +79,11 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
     if (!container || !track) return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isDesktop = window.innerWidth >= 1025;
+    const isDesktop = window.innerWidth >= 1025 && !reduced;
 
-    setIsMobile(!isDesktop);
+    setUseSnapTrack(!isDesktop);
 
-    // ── Mobile: CSS scroll-snap + IntersectionObserver ──
+    // ── Mobile / Tablet / Reduced-motion: CSS scroll-snap + IntersectionObserver ──
     if (!isDesktop) {
       const slides = track.querySelectorAll<HTMLDivElement>('[data-slide]');
       if (!slides.length) return;
@@ -106,15 +107,13 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
       return () => observer.disconnect();
     }
 
-    // ── Desktop: GSAP ScrollTrigger (unchanged) ──
-    if (reduced) return;
-
+    // ── Desktop with motion enabled: GSAP ScrollTrigger ──
     const raf = requestAnimationFrame(() => {
       const total = portals.length;
       const scrollDistance = total * window.innerHeight * 1.5;
 
       const anim = gsap.to(track, {
-        x: () => -(total - 1) * window.innerWidth,
+        x: () => -(total - 1) * container.clientWidth,
         ease: 'none',
       });
 
@@ -142,7 +141,7 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
       stRef.current?.kill();
       stRef.current = null;
     };
-  }, []);
+  }, [portals.length]);
 
   useEffect(() => {
     videoRefs.current.forEach((video, i) => {
@@ -162,18 +161,25 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
     const total = portals.length;
     const clamped = Math.max(0, Math.min(target, total - 1));
 
-    // Mobile: native scroll-snap navigation
-    if (isMobile) {
-      const slideWidth = track.offsetWidth;
-      track.scrollTo({ left: clamped * slideWidth, behavior: 'smooth' });
+    // Snap track (mobile, tablet, or reduced-motion desktop)
+    if (useSnapTrack) {
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const slideWidth = track.clientWidth;
+      track.scrollTo({
+        left: clamped * slideWidth,
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
+      activeRef.current = clamped;
+      setActiveIndex(clamped);
       return;
     }
 
-    // Desktop: GSAP scroll navigation
+    // Desktop GSAP scroll navigation
     const st = stRef.current;
     if (!st) return;
-    const scrollDistance = total * window.innerHeight * 1.5;
-    const targetY = st.start + (clamped / (total - 1)) * scrollDistance;
+    const totalSlides = portals.length;
+    const scrollDistance = totalSlides * window.innerHeight * 1.5;
+    const targetY = st.start + (clamped / (totalSlides - 1)) * scrollDistance;
     gsap.to(window, {
       duration: 0.8,
       scrollTo: { y: targetY, autoKill: false },
@@ -182,25 +188,25 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
     });
   };
 
-  // ── Styles: conditional on mobile vs desktop ──
-  const containerStyle: React.CSSProperties = isMobile
-    ? { position: 'relative', width: '100vw', minHeight: '100svh', overflow: 'visible', background: 'rgb(10, 10, 10)' }
-    : { position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', background: 'rgb(10, 10, 10)' };
+  // ── Styles: use 100% width instead of viewport units to prevent scrollbar-gutter edge clipping ──
+  const containerStyle: React.CSSProperties = useSnapTrack
+    ? { position: 'relative', width: '100%', minHeight: '100svh', overflow: 'hidden', background: 'rgb(10, 10, 10)' }
+    : { position: 'relative', width: '100%', height: '100vh', overflow: 'hidden', background: 'rgb(10, 10, 10)' };
 
-  const trackStyle: React.CSSProperties = isMobile
+  const trackStyle: React.CSSProperties = useSnapTrack
     ? {
         display: 'flex',
         overflowX: 'auto',
         scrollSnapType: 'x mandatory',
         WebkitOverflowScrolling: 'touch',
         scrollbarWidth: 'none',
-        width: '100vw',
+        width: '100%',
         height: '100svh',
       }
     : {
         display: 'flex',
         height: '100vh',
-        width: `${portals.length * 100}vw`,
+        width: `${portals.length * 100}%`,
         willChange: 'transform',
       };
 
@@ -208,23 +214,33 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
     <section
       ref={containerRef}
       id="portales"
-      aria-label="Portales de acceso"
+      aria-label={isPt ? 'Portais de acesso' : 'Portales de acceso'}
       style={containerStyle}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          goToSlide(activeIndex + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goToSlide(activeIndex - 1);
+        }
+      }}
     >
-      <h2 className="sr-only">{locale === 'pt' ? 'Nossos Portais' : 'Nuestros Portales'}</h2>
+      <h2 className="sr-only">{isPt ? 'Nossos Portais' : 'Nuestros Portales'}</h2>
 
       {/* Track */}
       <div
         ref={trackRef}
         role="region"
         aria-roledescription="carousel"
-        aria-label={locale === 'pt' ? 'Nossos Portais' : 'Nuestros Portales'}
+        aria-label={isPt ? 'Nossos Portais' : 'Nuestros Portales'}
+        tabIndex={0}
         style={trackStyle}
-        className={isMobile ? 'hide-scrollbar' : ''}
+        className={useSnapTrack ? 'hide-scrollbar' : ''}
       >
         {portals.map((portal, index) => {
-          const hex = PORTAL_HEX[index] ?? '#ffffff';
-          const isFocused = isMobile ? true : activeIndex === index;
+          const hex = PORTAL_HEX[index] ?? '#38bdf8';
+          const isFocused = useSnapTrack ? true : activeIndex === index;
 
           return (
             <div
@@ -235,22 +251,22 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
               data-slide
               data-slide-index={index}
               style={{
-                flex: '0 0 100vw',
-                width: '100vw',
+                flex: useSnapTrack ? '0 0 100%' : `0 0 ${100 / portals.length}%`,
+                width: useSnapTrack ? '100%' : `${100 / portals.length}%`,
                 height: '100svh',
                 position: 'relative',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                padding: isMobile ? 'clamp(1.5rem, 4vw, 4rem)' : 'clamp(2rem, 5vw, 6rem)',
-                scrollSnapAlign: isMobile ? 'start' : undefined,
+                padding: useSnapTrack ? 'clamp(1.25rem, 3.5vw, 3rem) clamp(1.25rem, 3.5vw, 3rem) 4.5rem' : 'clamp(2rem, 4vw, 4.5rem) clamp(2rem, 4vw, 4.5rem) 5rem',
+                scrollSnapAlign: useSnapTrack ? 'start' : undefined,
               }}
             >
               {/* Cinematic Card */}
               <div
-                className="relative w-full h-full rounded-[2rem] md:rounded-[2.5rem] overflow-hidden flex items-end p-6 md:p-16 transition-all duration-1000 ease-out"
+                className="relative w-full h-full rounded-[2rem] md:rounded-[2.5rem] overflow-hidden flex items-end p-6 md:p-14 transition-all duration-1000 ease-out"
                 style={{
-                  border: '1px solid rgba(255,255,255,0.05)',
+                  border: '1px solid rgba(255,255,255,0.1)',
                   boxShadow: '0 30px 60px -15px rgba(0,0,0,0.8), inset 0 1px 0 0 rgba(255, 255, 255, 0.1)',
                   transform: isFocused ? 'scale(1)' : 'scale(0.95)',
                   opacity: isFocused ? 1 : 0.5,
@@ -266,16 +282,17 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
                     playsInline
                     preload="none"
                     className="w-full h-full object-cover"
-                    style={{ opacity: 0.4 }}
+                    style={{ opacity: 0.35 }}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/70 to-transparent" />
-                  <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/80 via-transparent to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/75 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/85 via-transparent to-transparent" />
                 </div>
 
                 {/* Watermark Number */}
                 <div
+                  aria-hidden="true"
                   className="absolute top-4 right-6 md:top-8 md:right-12 z-0 tracking-tighter mix-blend-overlay font-bold select-none"
-                  style={{ fontSize: isMobile ? '25vw' : '15vw', lineHeight: 0.8, color: 'rgba(255,255,255,0.05)' }}
+                  style={{ fontSize: useSnapTrack ? '22vw' : '14vw', lineHeight: 0.8, color: 'rgba(255,255,255,0.06)' }}
                 >
                   0{index + 1}
                 </div>
@@ -283,7 +300,7 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
                 {/* Content */}
                 <div className="relative z-10 max-w-2xl w-full">
                   <h3
-                    className="text-4xl md:text-7xl font-bold tracking-tight text-white mb-4 md:mb-6 transition-all duration-700 delay-100"
+                    className="text-3xl md:text-6xl font-bold tracking-tight text-white mb-4 md:mb-6 transition-all duration-700 delay-100"
                     style={{
                       transform: isFocused ? 'translateY(0)' : 'translateY(30px)',
                       opacity: isFocused ? 1 : 0,
@@ -293,7 +310,7 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
                   </h3>
 
                   <p
-                    className="text-base md:text-2xl text-neutral-300 mb-6 md:mb-10 transition-all duration-700 delay-200"
+                    className="text-base md:text-xl text-neutral-200 mb-6 md:mb-8 transition-all duration-700 delay-200"
                     style={{
                       transform: isFocused ? 'translateY(0)' : 'translateY(20px)',
                       opacity: isFocused ? 1 : 0,
@@ -303,16 +320,16 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
                   </p>
 
                   <div
-                    className="grid grid-cols-2 gap-2 md:gap-4 mb-8 md:mb-12 transition-all duration-700 delay-300"
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 mb-6 md:mb-10 transition-all duration-700 delay-300"
                     style={{
                       transform: isFocused ? 'translateY(0)' : 'translateY(20px)',
                       opacity: isFocused ? 1 : 0,
                     }}
                   >
                     {portal.features.map((f) => (
-                      <div key={f} className="flex items-center gap-2 md:gap-3 bg-white/5 backdrop-blur-md border border-white/5 py-2 px-3 md:py-3 md:px-4 rounded-xl">
+                      <div key={f} className="flex items-center gap-2 md:gap-3 bg-white/5 backdrop-blur-md border border-white/10 py-2 px-3 md:py-2.5 md:px-4 rounded-xl">
                         <CheckIcon hex={hex} />
-                        <span className="text-xs md:text-sm font-medium text-white/90">{f}</span>
+                        <span className="text-xs md:text-sm font-medium text-white/95">{f}</span>
                       </div>
                     ))}
                   </div>
@@ -327,9 +344,9 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
                     <MagneticButton>
                       <a
                         href={portal.href}
-                        className="inline-flex items-center justify-center gap-2 px-6 py-3 md:px-8 md:py-4 text-sm font-semibold text-white rounded-full bg-white/5 border border-white/10 backdrop-blur-md hover:bg-white/10 hover:border-white/20 transition-all duration-300"
+                        className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 md:px-8 md:py-3.5 text-sm font-semibold text-white rounded-full bg-[#0369a1] border border-white/20 hover:bg-[#075985] transition-all duration-300"
                       >
-                        <span style={{ color: hex }}>{portal.cta}</span>
+                        <span>{portal.cta}</span>
                         <ArrowIcon />
                       </a>
                     </MagneticButton>
@@ -341,31 +358,50 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
         })}
       </div>
 
-      {/* Tracker Dots */}
+      {/* Controls & Tracker Dots */}
       <div
-        className={`absolute left-1/2 -translate-x-1/2 flex items-center gap-3 z-50 px-6 py-3 rounded-full bg-black/40 backdrop-blur-xl border border-white/5 ${isMobile ? 'bottom-4' : 'bottom-8'}`}
+        className={`absolute left-1/2 -translate-x-1/2 flex items-center gap-3 z-50 px-4 py-2 rounded-full bg-black/70 backdrop-blur-xl border border-white/15 ${useSnapTrack ? 'bottom-3' : 'bottom-6'}`}
       >
+        <button
+          type="button"
+          onClick={() => goToSlide(activeIndex - 1)}
+          disabled={activeIndex === 0}
+          aria-label={isPt ? 'Portal anterior' : 'Portal anterior'}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white hover:bg-white/15 disabled:opacity-35"
+        >
+          ‹
+        </button>
         {portals.map((p, i) => (
           <button
             key={p.name}
             type="button"
             onClick={() => goToSlide(i)}
-            aria-label={`Ir a ${p.name}`}
+            aria-label={isPt ? `Ir para ${p.name}` : `Ir a ${p.name}`}
+            aria-current={i === activeIndex ? 'true' : undefined}
             style={{
-              width: i === activeIndex ? '2.5rem' : '0.5rem',
-              height: '0.35rem',
+              width: i === activeIndex ? '2.25rem' : '0.55rem',
+              height: '0.4rem',
               borderRadius: '999px',
               border: 'none',
-              background: i === activeIndex ? 'white' : 'rgba(255,255,255,0.2)',
+              background: i === activeIndex ? '#ffffff' : 'rgba(255,255,255,0.35)',
               cursor: 'pointer',
-              transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+              transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
               padding: 0,
             }}
           />
         ))}
+        <button
+          type="button"
+          onClick={() => goToSlide(activeIndex + 1)}
+          disabled={activeIndex === portals.length - 1}
+          aria-label={isPt ? 'Próximo portal' : 'Siguiente portal'}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white hover:bg-white/15 disabled:opacity-35"
+        >
+          ›
+        </button>
       </div>
 
-      {/* Hide scrollbar on mobile */}
+      {/* Hide scrollbar */}
       <style>{`
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

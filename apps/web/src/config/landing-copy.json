@@ -12,21 +12,21 @@
         "titleAccent": "Conectate desde tu celular.",
         "subtitle": "Encontrá un médico, realizá tu videoconsulta y recibí tu receta digital y seguimiento en un mismo lugar.",
         "primaryCtaLabel": "Consultar médico ahora",
-        "primaryCtaHref": "/farmacia/solicitar",
-        "secondaryCtaLabel": "",
-        "secondaryCtaHref": "",
+        "primaryCtaHref": "/consulta-medica-online",
+        "secondaryCtaLabel": "Guardia en farmacia",
+        "secondaryCtaHref": "/farmacia/solicitar",
         "metrics": [
           {
-            "value": "100%",
-            "label": "médicos con matrícula verificada"
+            "value": "Matrícula",
+            "label": "validación profesional antes de atender"
           },
           {
-            "value": "Oficial",
-            "label": "receta digital válida en farmacias"
+            "value": "Receta digital",
+            "label": "emitida bajo normativa vigente (Ley 27.553 / CFM)"
           },
           {
-            "value": "Seguimiento",
-            "label": "continuidad clínica y evolución"
+            "value": "Historia clínica",
+            "label": "registro unificado y protegido por Ley 25.326 y LGPD"
           }
         ],
         "roleQuickAccess": [
@@ -38,7 +38,7 @@
           {
             "label": "Farmacias / Plantão Express",
             "href": "/farmacia/solicitar",
-            "accent": "#0EA5E9"
+            "accent": "#0369a1"
           },
           {
             "label": "Médicos",
@@ -54,7 +54,7 @@
       },
       "cta": {
         "title": "los médicos\nestán aquí.",
-        "subtitle": "Más de 150 profesionales matriculados disponibles hoy. Sin traslados, sin salas de espera.",
+        "subtitle": "Atención por video con médicos verificados, historia clínica estructurada y receta digital en tu celular.",
         "buttonLabel": "Reservar mi consulta",
         "buttonHref": "/auth/select-role"
       },
@@ -77,21 +77,21 @@
         "titleAccent": "Conectate desde tu celular.",
         "subtitle": "Encontrá un médico, realizá tu videoconsulta y recibí tu receta digital y seguimiento en un mismo lugar.",
         "primaryCtaLabel": "Consultar médico ahora",
-        "primaryCtaHref": "/farmacia/solicitar",
-        "secondaryCtaLabel": "",
-        "secondaryCtaHref": "",
+        "primaryCtaHref": "/consulta-medica-online",
+        "secondaryCtaLabel": "Guardia en farmacia",
+        "secondaryCtaHref": "/farmacia/solicitar",
         "metrics": [
           {
-            "value": "100%",
-            "label": "especialistas matriculados"
+            "value": "Matrícula",
+            "label": "validación profesional antes de atender"
           },
           {
             "value": "24/7",
             "label": "continuidad y guardia virtual"
           },
           {
-            "value": "Oficial",
-            "label": "receta válida en farmacias"
+            "value": "Receta digital",
+            "label": "emitida bajo normativa vigente (Ley 27.553 / CFM)"
           }
         ],
         "roleQuickAccess": [
@@ -103,7 +103,7 @@
           {
             "label": "Farmacias / Plantão Express",
             "href": "/farmacia/solicitar",
-            "accent": "#0EA5E9"
+            "accent": "#0369a1"
           },
           {
             "label": "Médicos",

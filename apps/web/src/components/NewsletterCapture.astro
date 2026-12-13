@@ -24,9 +24,10 @@ const {
   placeholder = t('landing.newsletter.placeholder'),
   note = t('landing.newsletter.note')
 } = Astro.props;
+const isPt = locale === 'pt';
 ---
 
-<section class="newsletter-capture" aria-label="Lead Capture">
+<section class="newsletter-capture" aria-label={isPt ? 'Assinatura de boletim' : 'Suscripción al boletín'}>
   <div class="newsletter-inner">
     <h2 class="newsletter-title">{title}</h2>
     <p class="newsletter-subtitle">{subtitle}</p>
@@ -38,6 +39,9 @@ const {
       data-vertical={vertical}
       data-intent={intent}
       data-form-id={formId}
+      data-success-msg={isPt ? 'Pronto. Registramos seu interesse.' : 'Listo. Registramos tu interés.'}
+      data-error-msg={isPt ? 'Não foi possível salvar seu e-mail. Tente novamente.' : 'No pudimos guardar tu email. Probá de nuevo.'}
+      data-loading-msg={isPt ? 'Salvando...' : 'Guardando...'}
     >
       <input
         type="email"
@@ -173,10 +177,6 @@ const {
 </style>
 
 <script>
-  const SUCCESS_MESSAGE = 'Listo. Registramos tu interés.';
-  const ERROR_MESSAGE = 'No pudimos guardar tu email. Probá de nuevo.';
-  const LOADING_MESSAGE = 'Guardando...';
-
   function initCaptureForms() {
     const forms = document.querySelectorAll('.capture-form');
     
@@ -185,6 +185,9 @@ const {
 
       const status = form.parentElement?.querySelector('.capture-status');
       const button = form.querySelector('button[type="submit"]');
+      const successMessage = form.dataset.successMsg || 'Listo. Registramos tu interés.';
+      const errorMessage = form.dataset.errorMsg || 'No pudimos guardar tu email. Probá de nuevo.';
+      const loadingMessage = form.dataset.loadingMsg || 'Guardando...';
       form.dataset.bound = 'true';
 
       form.addEventListener('submit', async (event) => {
@@ -198,7 +201,7 @@ const {
         if (button instanceof HTMLButtonElement) button.disabled = true;
         if (status instanceof HTMLElement) {
           status.dataset.state = 'loading';
-          status.textContent = LOADING_MESSAGE;
+          status.textContent = loadingMessage;
         }
 
         try {
@@ -235,12 +238,12 @@ const {
           form.reset();
           if (status instanceof HTMLElement) {
             status.dataset.state = 'success';
-            status.textContent = SUCCESS_MESSAGE;
+            status.textContent = successMessage;
           }
         } catch {
           if (status instanceof HTMLElement) {
             status.dataset.state = 'error';
-            status.textContent = ERROR_MESSAGE;
+            status.textContent = errorMessage;
           }
         } finally {
           if (button instanceof HTMLButtonElement) button.disabled = false;

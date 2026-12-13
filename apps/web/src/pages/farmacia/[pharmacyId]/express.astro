@@ -7,7 +7,8 @@ import { getOperationalPaymentSwitches } from '@/lib/payments/operational-switch
 export const prerender = false;
 
 const { pharmacyId } = Astro.params;
-let pharmacyName = 'Farmacia Adherida';
+const isPortugueseUI = Astro.locals.locale === 'pt';
+let pharmacyName = isPortugueseUI ? 'Farmácia Conveniada' : 'Farmacia Adherida';
 
 if (pharmacyId) {
   try {
@@ -53,8 +54,12 @@ try {
   // The form reports an explicit pricing configuration error when a tariff is absent.
 }
 
-const title = `Consulta Exprés • ${pharmacyName} • AutaMedica`;
-const description = `Punto de atención por videollamada AutaMedica en ${pharmacyName}. La emisión documental depende del profesional y de la habilitación correspondiente.`;
+const title = isPortugueseUI
+  ? `Consulta Expressa • ${pharmacyName} • AutaMedica`
+  : `Consulta Exprés • ${pharmacyName} • AutaMedica`;
+const description = isPortugueseUI
+  ? `Ponto de atendimento por videochamada AutaMedica em ${pharmacyName}. A emissão documental depende do profissional e da habilitação correspondente.`
+  : `Punto de atención por videollamada AutaMedica en ${pharmacyName}. La emisión documental depende del profesional y de la habilitación correspondiente.`;
 ---
 
 <CallLayout title={title} description={description}>
@@ -62,6 +67,7 @@ const description = `Punto de atención por videollamada AutaMedica en ${pharmac
     client:load
     pharmacyId={pharmacyId}
     pharmacyName={pharmacyName}
+    uiLocale={Astro.locals.locale}
     pharmacyPaymentsEnabled={pharmacyPaymentsEnabled}
     pricingByCountry={pricingByCountry}
   />

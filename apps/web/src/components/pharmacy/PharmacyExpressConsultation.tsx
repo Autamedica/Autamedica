@@ -91,6 +91,7 @@ export function PharmacyExpressConsultation({
   initialDni = '',
   initialCareCountry = null,
   recoverPaidReturn = false,
+  uiLocale = 'es',
   referralCode = null,
   qrToken = null,
   jordanPaymentsEnabled = false,
@@ -196,9 +197,10 @@ export function PharmacyExpressConsultation({
     return () => { active = false }
   }, [isJordanReferral])
 
-  // Care jurisdiction owns the language; a browser locale must never render
-  // the Argentina clinical/payment flow in Portuguese.
-  const isPortuguese = formData.careCountry === 'BR'
+  // Care jurisdiction owns the clinical/payment language once selected;
+  // before a country is chosen, follow the page's uiLocale so PT users
+  // never land on an unexpected Spanish screen.
+  const isPortuguese = formData.careCountry === 'BR' || (formData.careCountry === '' && uiLocale === 'pt')
   const currentPricing = formData.careCountry ? pricingByCountry[formData.careCountry] : undefined
   const requiresCountryPayment = currentPricing?.require_payment_before_dispatch === true
   const amountLabel = currentPricing ? new Intl.NumberFormat(currentPricing.currency === 'BRL' ? 'pt-BR' : 'es-AR', { style: 'currency', currency: currentPricing.currency }).format(currentPricing.consultation_price_minor / 100) : null
