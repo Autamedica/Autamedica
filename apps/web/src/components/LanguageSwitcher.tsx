@@ -21,11 +21,13 @@ export function LanguageSwitcher({ currentLocale }: Props) {
     window.location.reload();
   };
 
+  const isPt = currentLocale === 'pt';
+
   return (
     <div
       role="group"
-      aria-label="Seleccionar idioma"
-      className="flex items-center gap-0.5 rounded-lg border border-[var(--au-border)] bg-[var(--au-surface)] p-0.5"
+      aria-label={isPt ? 'Selecionar idioma' : 'Seleccionar idioma'}
+      className="flex items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-50 p-0.5"
     >
       {(Object.keys(LANG_LABELS) as Locale[]).map((lang) => (
         <button
@@ -33,11 +35,11 @@ export function LanguageSwitcher({ currentLocale }: Props) {
           type="button"
           onClick={() => handleSwitch(lang)}
           aria-pressed={currentLocale === lang}
-          aria-label={`Cambiar a ${LANG_LABELS[lang]}`}
-          className={`min-w-[32px] rounded-md px-2 py-1 text-[11px] font-bold uppercase tracking-wider transition-all ${
+          aria-label={isPt ? `Mudar para ${LANG_LABELS[lang]}` : `Cambiar a ${LANG_LABELS[lang]}`}
+          className={`min-h-[32px] min-w-[36px] rounded-md px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all ${
             currentLocale === lang
-              ? 'bg-[var(--au-accent-soft)] text-[var(--au-accent)] shadow-sm'
-              : 'text-[var(--au-text-tertiary)] hover:text-[var(--au-text-secondary)]'
+              ? 'bg-[#0369a1] text-white shadow-sm'
+              : 'text-slate-700 hover:bg-white hover:text-slate-950'
           }`}
         >
           {LANG_LABELS[lang]}

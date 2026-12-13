@@ -5,8 +5,15 @@ import NewsletterCapture from '../components/NewsletterCapture.astro';
 import CTAFinal from '../components/CTAFinal.astro';
 import Footer from '../components/Footer.astro';
 
-const title = "AutaMedica | Consulta Médica Online Certificada";
-const description = "Atención médica profesional inmediata. Conecta con médicos especialistas certificados mediante videoconsulta segura. Receta digital y seguimiento clínico integral.";
+const locale = Astro.locals.locale ?? 'es';
+const isPt = locale === 'pt';
+
+const title = isPt
+  ? 'AutaMedica | Consulta Médica Online Certificada'
+  : 'AutaMedica | Consulta Médica Online Certificada';
+const description = isPt
+  ? 'Atendimento médico profissional online. Conecte-se com médicos especialistas certificados por videoconsulta segura, com receita digital e acompanhamento clínico.'
+  : 'Atención médica profesional inmediata. Conecta con médicos especialistas certificados mediante videoconsulta segura. Receta digital y seguimiento clínico integral.';
 const selectedDoctorId = Astro.url.searchParams.get('doctor_id') ?? '';
 const selectedCareCountry = (Astro.url.searchParams.get('care_country') ?? '').toUpperCase();
 const validDoctorId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(selectedDoctorId);
@@ -15,11 +22,17 @@ const returnPath = validDoctorId && (selectedCareCountry === 'AR' || selectedCar
   : '/consulta-medica-online';
 const registerHref = '/auth/register?role=patient&returnTo=' + encodeURIComponent(returnPath);
 
-const faqs = [
-  { q: "¿Cómo se garantiza la calidad de la atención?", a: "Todos los profesionales de AutaMedica son médicos matriculados con especialidades validadas ante los organismos de salud correspondientes. Realizamos auditorías periódicas de los protocolos clínicos aplicados." },
-  { q: "¿Cómo funcionan las recetas emitidas en AutaMedica en farmacias?", a: "AutaMedica está registrada en ReNaPDiS (Nº 0268) bajo la Ley 27.553. Los médicos emiten recetas electrónicas con firma profesional y código CUIR (o receta digital con firma digital y sello de competencia cuando aplica) para presentar en farmacias adheridas al circuito electrónico." },
-  { q: "¿Cómo accedo a mi historial médico?", a: "Tu historial está disponible de forma permanente en tu perfil personal, protegido bajo estrictas normas de privacidad y encriptación de datos médicos." }
-];
+const faqs = isPt
+  ? [
+      { q: 'Como a qualidade do atendimento é garantida?', a: 'Todos os profissionais da AutaMedica são médicos registrados com especialidades validadas junto aos conselhos profissionais competentes (CFM no Brasil e autoridades sanitárias na Argentina).' },
+      { q: 'Como funcionam as receitas emitidas na AutaMedica nas farmácias?', a: 'Os médicos emitem receitas digitais com assinatura eletrônica ou ICP-Brasil (conforme a RDC ANVISA nº 1.000/2025 e resoluções do CFM no Brasil, ou Lei 27.553 na Argentina) para apresentação em farmácias habilitadas.' },
+      { q: 'Como acesso meu prontuário médico?', a: 'Seu histórico clínico fica disponível de forma permanente no seu perfil pessoal, protegido por criptografia e controle de acesso conforme a LGPD e a Lei 25.326.' },
+    ]
+  : [
+      { q: '¿Cómo se garantiza la calidad de la atención?', a: 'Todos los profesionales de AutaMedica son médicos matriculados con especialidades validadas ante los organismos de salud correspondientes. Realizamos auditorías periódicas de los protocolos clínicos aplicados.' },
+      { q: '¿Cómo funcionan las recetas emitidas en AutaMedica en farmacias?', a: 'AutaMedica está registrada en ReNaPDiS (Nº 0268) bajo la Ley 27.553. Los médicos emiten recetas electrónicas con firma profesional y código CUIR (o receta digital con firma digital y sello de competencia cuando aplica) para presentar en farmacias adheridas al circuito electrónico.' },
+      { q: '¿Cómo accedo a mi historial médico?', a: 'Tu historial está disponible de forma permanente en tu perfil personal, protegido bajo estrictas normas de privacidad y encriptación de datos médicos.' },
+    ];
 ---
 
 <Layout title={title} description={description}>
@@ -30,22 +43,33 @@ const faqs = [
     <section class="relative py-24 md:py-32 border-b border-neutral-100">
       <div class="container mx-auto px-6">
         <div class="max-w-4xl">
-          <span class="inline-block text-[var(--au-accent)] font-bold text-xs uppercase tracking-widest mb-6">
-            Institución de Salud Digital
+          <span class="inline-block text-[#0369a1] font-bold text-xs uppercase tracking-widest mb-6">
+            {isPt ? 'Instituição de Saúde Digital' : 'Institución de Salud Digital'}
           </span>
           <h1 class="text-5xl md:text-7xl font-serif font-medium leading-[1.1] tracking-tight text-neutral-950 mb-8">
-            Atención médica profesional, <br/> 
-            <span class="text-neutral-500 italic">donde usted se encuentre.</span>
+            {isPt ? (
+              <>
+                Atendimento médico profissional, <br/>
+                <span class="text-neutral-600 italic">onde você estiver.</span>
+              </>
+            ) : (
+              <>
+                Atención médica profesional, <br/>
+                <span class="text-neutral-600 italic">donde usted se encuentre.</span>
+              </>
+            )}
           </h1>
-          <p class="text-xl md:text-2xl text-neutral-600 max-w-2xl font-light leading-relaxed mb-12">
-            AutaMedica conecta la excelencia clínica con la agilidad de la tecnología digital. Obtenga su consulta, diagnóstico y receta en minutos.
+          <p class="text-xl md:text-2xl text-neutral-700 max-w-2xl font-light leading-relaxed mb-12">
+            {isPt
+              ? 'A AutaMedica conecta rigor clínico e agilidade digital. Realize sua consulta por vídeo, receba orientações e sua receita digital em um só lugar.'
+              : 'AutaMedica conecta la excelencia clínica con la agilidad de la tecnología digital. Obtenga su consulta, diagnóstico y receta en minutos.'}
           </p>
           <div class="flex flex-wrap gap-4">
             <a href={registerHref} class="btn-institutional">
-              Agendar Consulta
+              {isPt ? 'Agendar Consulta' : 'Agendar Consulta'}
             </a>
             <a href="/especialidades" class="btn-outline">
-              Ver Especialidades
+              {isPt ? 'Ver Especialidades' : 'Ver Especialidades'}
             </a>
           </div>
         </div>
@@ -57,27 +81,39 @@ const faqs = [
       <div class="container mx-auto px-6">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
           <div class="space-y-6">
-            <div class="text-[var(--au-accent)]">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <div class="text-[#0369a1]">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             </div>
-            <h3 class="text-xl font-serif font-bold">Inmediatez Clínica</h3>
-            <p class="text-neutral-600 leading-relaxed">Reducimos los tiempos de espera a menos de 15 minutos, permitiendo una resolución rápida de cuadros ambulatorios sin necesidad de traslados.</p>
+            <h3 class="text-xl font-serif font-bold">{isPt ? 'Agilidade Clínica' : 'Inmediatez Clínica'}</h3>
+            <p class="text-neutral-700 leading-relaxed">
+              {isPt
+                ? 'Atendimento online sem filas nem deslocamentos, conectando você diretamente a médicos disponíveis conforme a especialidade.'
+                : 'Atención online sin filas ni traslados, conectándote directamente con profesionales disponibles según la especialidad.'}
+            </p>
           </div>
           
           <div class="space-y-6">
-            <div class="text-[var(--au-accent)]">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M22 11l-3 3 3 3"/></svg>
+            <div class="text-[#0369a1]">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M22 11l-3 3 3 3"/></svg>
             </div>
-            <h3 class="text-xl font-serif font-bold">Médicos Matriculados</h3>
-            <p class="text-neutral-600 leading-relaxed">Nuestro cuerpo médico está compuesto exclusivamente por profesionales con matrícula vigente y especialidad certificada en su área de atención.</p>
+            <h3 class="text-xl font-serif font-bold">{isPt ? 'Médicos Verificados' : 'Médicos Matriculados'}</h3>
+            <p class="text-neutral-700 leading-relaxed">
+              {isPt
+                ? 'Nosso corpo clínico é formado por médicos com registro profissional ativo (CRM / matrícula) verificado antes de atender.'
+                : 'Nuestro cuerpo médico está compuesto por profesionales con matrícula vigente y especialidad certificada antes de atender.'}
+            </p>
           </div>
 
           <div class="space-y-6">
-            <div class="text-[var(--au-accent)]">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <div class="text-[#0369a1]">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </div>
-            <h3 class="text-xl font-serif font-bold">Privacidad Garantizada</h3>
-            <p class="text-neutral-600 leading-relaxed">Cumplimos con la Ley 25.326 de Protección de Datos Personales e infraestructura bajo estándares internacionales de seguridad médica.</p>
+            <h3 class="text-xl font-serif font-bold">{isPt ? 'Privacidade Protegida' : 'Privacidad Garantizada'}</h3>
+            <p class="text-neutral-700 leading-relaxed">
+              {isPt
+                ? 'Proteção de dados alinhada à LGPD (Brasil) e à Lei 25.326 (Argentina), com criptografia em trânsito e em repouso.'
+                : 'Cumplimos con la Ley 25.326 de Protección de Datos Personales y la LGPD, con cifrado en tránsito y en reposo.'}
+            </p>
           </div>
         </div>
       </div>
@@ -88,45 +124,69 @@ const faqs = [
       <div class="container mx-auto px-6">
         <div class="flex flex-col lg:flex-row items-center gap-20">
           <div class="lg:w-1/2">
-            <h2 class="text-4xl font-serif font-bold mb-8">Un proceso diseñado para su <span class="italic text-neutral-500">tranquilidad.</span></h2>
+            <h2 class="text-4xl font-serif font-bold mb-8">
+              {isPt ? (
+                <>Um processo pensado para sua <span class="italic text-neutral-600">tranquilidade.</span></>
+              ) : (
+                <>Un proceso diseñado para su <span class="italic text-neutral-600">tranquilidad.</span></>
+              )}
+            </h2>
             <div class="space-y-10">
               <div class="flex gap-6">
-                <div class="flex-shrink-0 w-8 h-8 rounded-full border border-neutral-200 flex items-center justify-center text-sm font-bold text-neutral-400">01</div>
+                <div class="flex-shrink-0 w-8 h-8 rounded-full border border-neutral-300 flex items-center justify-center text-sm font-bold text-neutral-600">01</div>
                 <div>
-                  <h4 class="font-bold mb-2">Registro y Triaje</h4>
-                  <p class="text-neutral-600 text-sm">Complete sus datos y describa brevemente sus síntomas para ser asignado al profesional más adecuado.</p>
+                  <h4 class="font-bold mb-2">{isPt ? 'Cadastro e Triagem' : 'Registro y Triaje'}</h4>
+                  <p class="text-neutral-700 text-sm">
+                    {isPt
+                      ? 'Preencha seus dados e descreva seus sintomas para direcionamento ao profissional adequado.'
+                      : 'Complete sus datos y describa brevemente sus síntomas para ser asignado al profesional más adecuado.'}
+                  </p>
                 </div>
               </div>
               <div class="flex gap-6">
-                <div class="flex-shrink-0 w-8 h-8 rounded-full border border-neutral-200 flex items-center justify-center text-sm font-bold text-neutral-400">02</div>
+                <div class="flex-shrink-0 w-8 h-8 rounded-full border border-neutral-300 flex items-center justify-center text-sm font-bold text-neutral-600">02</div>
                 <div>
-                  <h4 class="font-bold mb-2">Videoconsulta Médica</h4>
-                  <p class="text-neutral-600 text-sm">Conéctese mediante nuestra plataforma segura en alta definición para una evaluación exhaustiva.</p>
+                  <h4 class="font-bold mb-2">{isPt ? 'Videoconsulta Médica' : 'Videoconsulta Médica'}</h4>
+                  <p class="text-neutral-700 text-sm">
+                    {isPt
+                      ? 'Conecte-se pela nossa plataforma segura pelo navegador ou celular para avaliação clínica.'
+                      : 'Conéctese mediante nuestra plataforma segura desde su navegador o celular para una evaluación exhaustiva.'}
+                  </p>
                 </div>
               </div>
               <div class="flex gap-6">
-                <div class="flex-shrink-0 w-8 h-8 rounded-full border border-neutral-200 flex items-center justify-center text-sm font-bold text-neutral-400">03</div>
+                <div class="flex-shrink-0 w-8 h-8 rounded-full border border-neutral-300 flex items-center justify-center text-sm font-bold text-neutral-600">03</div>
                 <div>
-                  <h4 class="font-bold mb-2">Receta y Seguimiento</h4>
-                  <p class="text-neutral-600 text-sm">Reciba sus indicaciones médicas y prescripciones digitales de forma inmediata en su perfil.</p>
+                  <h4 class="font-bold mb-2">{isPt ? 'Receita e Acompanhamento' : 'Receta y Seguimiento'}</h4>
+                  <p class="text-neutral-700 text-sm">
+                    {isPt
+                      ? 'Receba suas orientações médicas e prescrições digitais diretamente no seu perfil.'
+                      : 'Reciba sus indicaciones médicas y prescripciones digitales de forma inmediata en su perfil.'}
+                  </p>
                 </div>
               </div>
             </div>
           </div>
           <div class="lg:w-1/2">
-            <div class="bg-neutral-50 border border-neutral-100 rounded-3xl p-8 md:p-16">
+            <div class="bg-neutral-50 border border-neutral-200 rounded-3xl p-8 md:p-16">
               <div class="space-y-12">
                 <div class="text-center">
-                  <div class="text-5xl font-serif font-bold text-neutral-900 mb-2">94%</div>
-                  <div class="text-xs font-bold uppercase tracking-widest text-neutral-400">Casos resueltos online</div>
+                  <div class="text-4xl font-serif font-bold text-neutral-900 mb-2">{isPt ? 'CRM / CFM' : 'Matrícula'}</div>
+                  <div class="text-xs font-bold uppercase tracking-widest text-neutral-600">
+                    {isPt ? 'Validação profissional ativa' : 'Validación profesional activa'}
+                  </div>
                 </div>
                 <div class="text-center">
-                  <div class="text-5xl font-serif font-bold text-neutral-900 mb-2">24/7</div>
-                  <div class="text-xs font-bold uppercase tracking-widest text-neutral-400">Disponibilidad absoluta</div>
+                  <div class="text-4xl font-serif font-bold text-neutral-900 mb-2">24/7</div>
+                  <div class="text-xs font-bold uppercase tracking-widest text-neutral-600">
+                    {isPt ? 'Acesso ao prontuário e agenda' : 'Acceso a historia clínica y turnos'}
+                  </div>
                 </div>
                 <div class="text-center">
-                  <div class="text-5xl font-serif font-bold text-neutral-900 mb-2">Seguridad</div>
-                  <div class="text-xs font-bold uppercase tracking-widest text-neutral-400">Estándares Internacionales</div>
+                  <div class="text-4xl font-serif font-bold text-neutral-900 mb-2">{isPt ? 'LGPD' : 'Ley 25.326'}</div>
+                  <div class="text-xs font-bold uppercase tracking-widest text-neutral-600">
+                    {isPt ? 'Criptografia e privacidade clínica' : 'Cifrado y privacidad clínica'}
+                  </div>
                 </div>
               </div>
             </div>
@@ -138,7 +198,9 @@ const faqs = [
     <!-- FAQS: SOBRE & CLEAR -->
     <section class="py-32 bg-neutral-50 border-t border-neutral-100">
       <div class="container mx-auto px-6 max-w-4xl">
-        <h2 class="text-4xl font-serif font-bold mb-16 text-center text-neutral-900">Preguntas Frecuentes</h2>
+        <h2 class="text-4xl font-serif font-bold mb-16 text-center text-neutral-900">
+          {isPt ? 'Perguntas Frequentes' : 'Preguntas Frecuentes'}
+        </h2>
         
         <div class="space-y-4">
           {faqs.map(faq => (
@@ -146,10 +208,10 @@ const faqs = [
               <summary class="p-8 flex justify-between items-center cursor-pointer list-none">
                 <span class="text-xl font-medium text-neutral-900">{faq.q}</span>
                 <div class="transition-transform group-open:rotate-180">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                 </div>
               </summary>
-              <div class="px-8 pb-8 text-neutral-600 leading-relaxed">
+              <div class="px-8 pb-8 text-neutral-700 leading-relaxed">
                 {faq.a}
               </div>
             </details>
@@ -162,15 +224,19 @@ const faqs = [
       vertical="telemedicina" 
       intent="evaluation" 
       formId="online_consultation_interest"
-      title="¿Todavía tenés dudas?"
-      subtitle="Recibí información sobre cómo funcionan nuestras videoconsultas, el marco legal de la receta digital y cómo preparamos tu historial clínico."
-      buttonLabel="Recibir información"
+      title={isPt ? 'Ainda tem dúvidas?' : '¿Todavía tenés dudas?'}
+      subtitle={isPt
+        ? 'Receba informações sobre como funcionam nossas videoconsultas, a validade da receita digital e como preparamos seu prontuário.'
+        : 'Recibí información sobre cómo funcionan nuestras videoconsultas, el marco legal de la receta digital y cómo preparamos tu historial clínico.'}
+      buttonLabel={isPt ? 'Receber informações' : 'Recibir información'}
     />
 
     <CTAFinal
-      title="Su salud es nuestra prioridad principal."
-      subtitle="Acceda hoy mismo a la red de atención médica digital más confiable de la región."
-      buttonLabel="Iniciar mi Consulta"
+      title={isPt ? 'Sua saúde é nossa prioridade.' : 'Su salud es nuestra prioridad principal.'}
+      subtitle={isPt
+        ? 'Acesse hoje mesmo a plataforma de atendimento médico digital da AutaMedica.'
+        : 'Acceda hoy mismo a la plataforma de atención médica digital de AutaMedica.'}
+      buttonLabel={isPt ? 'Iniciar minha Consulta' : 'Iniciar mi Consulta'}
       buttonHref={registerHref}
     />
   </main>

@@ -19,6 +19,10 @@ export const TextReveal: React.FC<TextRevealProps> = ({ text, className = '', de
   const containerRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
     const ctx = gsap.context(() => {
       if (!containerRef.current) return;
 
@@ -60,7 +64,7 @@ export const TextReveal: React.FC<TextRevealProps> = ({ text, className = '', de
   const lines = text.split('\n');
 
   return (
-    <h1 ref={containerRef} className={`overflow-hidden flex flex-wrap gap-x-[0.3em] gap-y-[0em] ${className}`}>
+    <h2 ref={containerRef} className={`overflow-hidden flex flex-wrap gap-x-[0.3em] gap-y-[0em] ${className}`}>
       {lines.map((line, lineIndex) => (
         <React.Fragment key={lineIndex}>
           {line.split(' ').map((word, wordIndex) => (
@@ -73,6 +77,6 @@ export const TextReveal: React.FC<TextRevealProps> = ({ text, className = '', de
           {lineIndex < lines.length - 1 && <div className="basis-full h-0" />}
         </React.Fragment>
       ))}
-    </h1>
+    </h2>
   );
 };

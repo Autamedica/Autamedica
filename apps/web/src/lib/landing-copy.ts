@@ -48,24 +48,24 @@ const landingCopyPt = {
         subtitle:
           'Encontre um médico, faça sua consulta por vídeo e receba sua receita digital e acompanhamento em um só lugar.',
         primaryCtaLabel: 'Buscar atendimento',
-        primaryCtaHref: '/farmacia/solicitar',
-        secondaryCtaLabel: '',
-        secondaryCtaHref: '',
+        primaryCtaHref: '/consulta-medica-online',
+        secondaryCtaLabel: 'Plantão em farmácia',
+        secondaryCtaHref: '/farmacia/solicitar',
         metrics: [
-          { value: '100%', label: 'médicos com CRM ativo e verificado' },
-          { value: 'Oficial', label: 'receita digital válida em farmácias' },
-          { value: 'Seguimento', label: 'acompanhamento clínico e evolução' },
+          { value: 'CRM / CFM', label: 'validação profissional antes do atendimento' },
+          { value: 'Receita digital', label: 'emitida conforme normas vigentes (CFM / ANVISA)' },
+          { value: 'Prontuário', label: 'histórico clínico unificado e protegido por LGPD' },
         ],
         roleQuickAccess: [
           { label: 'Pacientes', href: '/auth/login?role=patient', accent: 'var(--portal-patients)' },
-          { label: 'Farmácias / Plantão Express', href: '/farmacia/solicitar', accent: '#0EA5E9' },
+          { label: 'Farmácias / Plantão Express', href: '/farmacia/solicitar', accent: '#0369a1' },
           { label: 'Médicos', href: '/auth/login?role=doctor', accent: 'var(--portal-doctors)' },
           { label: 'Empresas', href: '/auth/login?role=company_admin', accent: 'var(--portal-companies)' },
         ],
       },
       cta: {
         title: 'os médicos\nestão aqui.',
-        subtitle: 'Mais de 150 profissionais com CRM ativo disponíveis hoje. Sem deslocamentos, sem filas.',
+        subtitle: 'Atendimento por vídeo com médicos verificados, prontuário estruturado e receita digital no celular.',
         buttonLabel: 'Reservar minha consulta',
         buttonHref: '/auth/select-role',
       },
@@ -81,7 +81,7 @@ const landingCopyPt = {
       seo: {
         title: 'AutaMedica | Fale com um médico hoje em minutos',
         description:
-          'Consulta médica online em minutos, com receita digital e acompanhamento. Médicos verificados no Brasil, Argentina, Equador e Colômbia. Sem agendamento, sem deslocamento.',
+          'Consulta médica online em minutos, com receita digital e acompanhamento. Médicos verificados no Brasil e na Argentina. Sem deslocamento.',
       },
       hero: {
         badge: 'Atendimento médico online',
@@ -90,13 +90,13 @@ const landingCopyPt = {
         subtitle:
           'Encontre um médico, faça sua consulta por vídeo e receba sua receita digital e acompanhamento em um só lugar.',
         primaryCtaLabel: 'Buscar atendimento',
-        primaryCtaHref: '/farmacia/solicitar',
-        secondaryCtaLabel: 'Ver como funciona',
-        secondaryCtaHref: '#proceso',
+        primaryCtaHref: '/consulta-medica-online',
+        secondaryCtaLabel: 'Plantão em farmácia',
+        secondaryCtaHref: '/farmacia/solicitar',
         metrics: [
-          { value: '100%', label: 'médicos verificados com CRM' },
-          { value: '24/7', label: 'inclusive feriados e fins de semana' },
-          { value: '94%', label: 'casos resolvidos sem pronto-socorro' },
+          { value: 'CRM / CFM', label: 'validação profissional antes do atendimento' },
+          { value: '24/7', label: 'atendimento contínuo conforme disponibilidade' },
+          { value: 'Receita digital', label: 'emitida conforme normas vigentes (CFM / ANVISA)' },
         ],
         roleQuickAccess: [
           { label: 'Paciente', role: 'patient', authPage: 'login', accent: 'var(--portal-patients)' },

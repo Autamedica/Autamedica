@@ -183,7 +183,7 @@ export default function SymptomChecker({ locale = 'es' }: { locale?: Locale }) {
             {selectedSymptom.description}
           </p>
           <a
-            href="/farmacia/solicitar"
+            href="/consulta-medica-online"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -191,18 +191,18 @@ export default function SymptomChecker({ locale = 'es' }: { locale?: Locale }) {
               padding: 'var(--space-3) var(--space-6)',
               fontSize: 'var(--text-sm)',
               fontWeight: 600,
-              color: 'var(--au-bg)',
-              background: 'var(--au-accent)',
+              color: '#ffffff',
+              background: '#0369a1',
               borderRadius: 'var(--radius-sm)',
               textDecoration: 'none',
-              transition: 'opacity 200ms ease, transform 200ms ease',
+              transition: 'background 200ms ease, transform 200ms ease',
             }}
             onMouseEnter={(e) => {
-              (e.currentTarget as HTMLElement).style.opacity = '0.9';
+              (e.currentTarget as HTMLElement).style.background = '#075985';
               (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)';
             }}
             onMouseLeave={(e) => {
-              (e.currentTarget as HTMLElement).style.opacity = '1';
+              (e.currentTarget as HTMLElement).style.background = '#0369a1';
               (e.currentTarget as HTMLElement).style.transform = 'translateY(0)';
             }}
           >
