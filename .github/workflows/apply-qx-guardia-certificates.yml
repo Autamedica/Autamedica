@@ -123,7 +123,9 @@ jobs:
             supabase db query --remote --read-only --output table \
               "SELECT count(*) AS duty_total, count(*) FILTER (WHERE is_on_duty IS TRUE) AS on_duty_total, count(*) FILTER (WHERE is_on_duty IS TRUE AND last_heartbeat_at > now() - interval '120 seconds') AS live_120s_total FROM public.doctor_duty_status;"
             supabase db query --remote --read-only --output table \
-              "SELECT * FROM public.admin_get_online_doctors_by_country();"
+              "SELECT countries.care_country, count(DISTINCT presence.doctor_id)::bigint AS online_count FROM (VALUES ('AR'::text), ('BR'::text)) AS countries(care_country) LEFT JOIN public.doctors d ON upper(d.care_country) = countries.care_country AND d.active IS TRUE LEFT JOIN public.profiles p ON p.user_id = d.user_id AND p.active IS TRUE AND p.role = 'doctor' LEFT JOIN public.doctor_presence presence ON presence.doctor_id = d.id AND p.user_id IS NOT NULL AND presence.last_seen_at > clock_timestamp() - interval '120 seconds' GROUP BY countries.care_country ORDER BY countries.care_country;"
+            supabase db query --remote --read-only --output table \
+              "SELECT n.nspname AS schema_name, p.proname, has_function_privilege('service_role', p.oid, 'EXECUTE') AS service_role_exec, has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_exec FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.proname IN ('heartbeat_my_doctor_presence', 'has_doctor_dispatch_presence', 'admin_get_online_doctors_by_country') ORDER BY n.nspname, p.proname;"
             supabase db query --remote --read-only --output table \
               "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND indexname IN ('doctor_presence_last_seen_idx', 'idx_doctor_duty_live_presence') ORDER BY indexname;"
           else
@@ -131,9 +133,11 @@ jobs:
               "SELECT id, public, file_size_limit FROM storage.buckets WHERE id = 'medical-documents';"
             if [ "${MODE}" = "apply" ]; then
               supabase db query --remote --read-only --output table \
-                "SELECT * FROM app_private.certificate_storage_reconciliation();"
+                "SELECT (SELECT count(*) FROM storage.objects o WHERE o.bucket_id = 'medical-documents' AND o.name LIKE 'certificates/%') AS bucket_certificate_objects, (SELECT count(*) FROM public.medical_certificates mc WHERE mc.status = 'signed' AND mc.signed_pdf_url IS NOT NULL) AS certificate_metadata_rows, (SELECT count(*) FROM storage.objects o WHERE o.bucket_id = 'medical-documents' AND o.name LIKE 'certificates/%' AND NOT EXISTS (SELECT 1 FROM public.medical_certificates mc WHERE mc.signed_pdf_url = o.name)) AS orphan_storage_objects, (SELECT count(*) FROM public.medical_certificates mc WHERE mc.status = 'signed' AND mc.signed_pdf_url IS NOT NULL AND NOT EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id = 'medical-documents' AND o.name = mc.signed_pdf_url)) AS orphan_metadata_rows, (SELECT count(*) FROM public.doctor_patient dp WHERE dp.status = 'active' AND dp.ended_at IS NULL) AS active_doctor_patient_links;"
               supabase db query --remote --read-only --output table \
                 "SELECT status, storage_bucket, count(*) AS total, count(*) FILTER (WHERE signed_pdf_url IS NOT NULL) AS with_signed_pdf FROM public.medical_certificates GROUP BY status, storage_bucket ORDER BY status, storage_bucket;"
+              supabase db query --remote --read-only --output table \
+                "SELECT n.nspname AS schema_name, p.proname, has_function_privilege('service_role', p.oid, 'EXECUTE') AS service_role_exec, has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_exec FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.proname IN ('certificate_storage_reconciliation', 'doctor_has_patient_access_by_id', 'ensure_doctor_patient_relationship') ORDER BY n.nspname, p.proname;"
             fi
             supabase db query --remote --read-only --output table \
               "SELECT schemaname, tablename, policyname FROM pg_policies WHERE (schemaname = 'public' AND tablename IN ('medical_certificates', 'doctor_patient')) OR (schemaname = 'storage' AND tablename = 'objects' AND policyname LIKE '%cert%') ORDER BY schemaname, tablename, policyname;"
