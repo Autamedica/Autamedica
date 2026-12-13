@@ -33,7 +33,7 @@ export const GET:APIRoute=async({request,locals})=>{
  const sessionMap=new Map((sres.data??[]).map((s:any)=>[s.doctor_id,s]));
  const dutyMap=new Map((dutyres.data??[]).map((s:any)=>[s.doctor_id,s]));
  const presenceMap=new Map((presenceres.data??[]).map((s:any)=>[s.doctor_id,s]));
- const presenceCutoff=Date.now()-90000;
+ const presenceCutoff=Date.now()-120000;
  const onlineDoctorsByCountry=presenceCountryres.data??[];
  const onlineDoctorsCount=onlineDoctorsByCountry.reduce((total:number,row:any)=>total+Number(row.online_count??0),0);
  const doctors=(dres.data??[]).map((d:any)=>{
@@ -45,9 +45,10 @@ export const GET:APIRoute=async({request,locals})=>{
   const isOnline=presenceLastSeenAt?new Date(presenceLastSeenAt).getTime()>presenceCutoff:false;
   // Prefer canonical duty heartbeat; fall back to the legacy session for old rows.
   const heartbeatAt=duty?.last_heartbeat_at??session?.last_heartbeat_at??null;
-  const heartbeatFresh=heartbeatAt?new Date(heartbeatAt).getTime()>Date.now()-180000:false;
-  const isOnDuty=duty?.is_on_duty===true||(duty===null&&(d.on_duty_pharmacy===true||(session?.status==='active'&&heartbeatFresh)));
-  return {...d,display_name:[p?.first_name,p?.last_name].filter(Boolean).join(' ').trim()||p?.email||d.id,email:p?.email??null,fcm_token_active:Boolean(p?.fcm_token),on_duty:isOnDuty,last_heartbeat_at:heartbeatAt,is_online:isOnline,presence_last_seen_at:presenceLastSeenAt,licenses:(lres.data??[]).filter((l:any)=>l.doctor_id===d.id)};
+  const heartbeatFresh=heartbeatAt?new Date(heartbeatAt).getTime()>Date.now()-120000:false;
+  // Live presence gate: explicit duty alone is not availability; stale flags are not on duty.
+  const isOnDuty=duty?.is_on_duty===true&&heartbeatFresh;
+  return {...d,display_name:[p?.first_name,p?.last_name].filter(Boolean).join(' ').trim()||p?.email||d.id,email:p?.email??null,fcm_token_active:Boolean(p?.fcm_token),on_duty:isOnDuty,presence_fresh:heartbeatFresh,last_heartbeat_at:heartbeatAt,is_online:isOnline,presence_last_seen_at:presenceLastSeenAt,licenses:(lres.data??[]).filter((l:any)=>l.doctor_id===d.id)};
  });
  const patients=patres.data??[],patientMap=new Map(patients.map((p:any)=>[p.id,p]));
  const consents=(cres.data??[]).map((c:any)=>{const p:any=patientMap.get(c.patient_id);return {id:c.id,patient_reference:String(c.patient_id??'').slice(-8),country_code:p?.care_country??null,consent_type:c.consent_type,template_version:c.template_version,signed_at:c.signed_at,revoked_at:c.revoked_at,revoked_reason:c.revoked_reason,expires_at:c.expires_at}});

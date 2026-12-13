@@ -119,10 +119,10 @@ BEGIN
   -- No signal: an explicit on-duty row alone must not create a clinical offer.
   INSERT INTO public.doctor_duty_status(
       doctor_id,is_on_duty,last_heartbeat_at,duty_started_at)
-    VALUES(v_doctor,true,NOW()-INTERVAL '91 seconds',NOW());
+    VALUES(v_doctor,true,NOW()-INTERVAL '121 seconds',NOW());
 
   IF app_private.has_doctor_dispatch_presence(v_doctor) THEN
-    RAISE EXCEPTION 'Stale heartbeat with no FCM destination must not qualify';
+    RAISE EXCEPTION 'Heartbeat older than 120 seconds must not qualify, with or without FCM';
   END IF;
   IF EXISTS (
     SELECT 1 FROM public.dispatch_offers
@@ -131,15 +131,31 @@ BEGIN
     RAISE EXCEPTION 'Doctor without a presence signal received an offer';
   END IF;
 
-  -- FCM-only signal: registering a destination must automatically wake the
-  -- oldest request in the physician's own country. No explicit matcher RPC from
-  -- the test/client is allowed to substitute for the profile trigger.
+  -- FCM alone is not presence: registering a destination with a stale
+  -- heartbeat must neither satisfy the predicate nor wake the queue.
   UPDATE public.profiles
   SET fcm_token='synthetic-dispatch-fcm-token', device_platform='android'
   WHERE user_id=v_doctor_user;
 
+  IF app_private.has_doctor_dispatch_presence(v_doctor) THEN
+    RAISE EXCEPTION 'FCM destination alone must not satisfy the live presence predicate';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.dispatch_offers
+    WHERE doctor_id=v_doctor AND status='pending'
+  ) THEN
+    RAISE EXCEPTION 'FCM registration without live presence woke the queue';
+  END IF;
+
+  -- Live heartbeat while explicitly on duty wakes the oldest request in the
+  -- physician's own country via the duty-status trigger. No explicit matcher
+  -- RPC from the test/client substitutes for that trigger.
+  UPDATE public.doctor_duty_status
+  SET last_heartbeat_at=NOW()
+  WHERE doctor_id=v_doctor;
+
   IF NOT app_private.has_doctor_dispatch_presence(v_doctor) THEN
-    RAISE EXCEPTION 'Registered FCM destination did not satisfy the shared presence predicate';
+    RAISE EXCEPTION 'On-duty doctor with fresh heartbeat must satisfy the shared presence predicate';
   END IF;
 
   IF NOT EXISTS (
@@ -152,7 +168,7 @@ BEGIN
        WHERE o.dispatch_request_id IN (v_br,v_ar_next)
      )
   THEN
-    RAISE EXCEPTION 'FCM registration did not automatically wake only the oldest AR request';
+    RAISE EXCEPTION 'Live heartbeat did not automatically wake only the oldest AR request';
   END IF;
 
   -- Re-saving the same token must not generate another offer or notification.
@@ -167,7 +183,8 @@ BEGIN
   END IF;
 
   -- Simulate that the first request/offer has reached its independent 30-second
-  -- expiry. A real token rotation must then wake the next AR request.
+  -- expiry. A real token rotation then wakes the next AR request because
+  -- live presence still holds; the token itself is not the presence signal.
   UPDATE public.dispatch_offers
   SET status='expired'
   WHERE dispatch_request_id=v_ar AND doctor_id=v_doctor AND status='pending';
@@ -189,16 +206,16 @@ BEGIN
        WHERE o.dispatch_request_id=v_br
      )
   THEN
-    RAISE EXCEPTION 'FCM token rotation did not wake the next same-country request';
+    RAISE EXCEPTION 'Token rotation with live presence did not wake the next same-country request';
   END IF;
 
   -- Clearing the destination never wakes a queue or revokes an already-issued
-  -- live offer; it only removes the future FCM presence signal.
+  -- live offer; presence is the fresh heartbeat, so eligibility remains.
   UPDATE public.profiles
   SET fcm_token=NULL, device_platform=NULL
   WHERE user_id=v_doctor_user;
-  IF app_private.has_doctor_dispatch_presence(v_doctor) THEN
-    RAISE EXCEPTION 'Doctor without heartbeat or FCM destination remained eligible';
+  IF NOT app_private.has_doctor_dispatch_presence(v_doctor) THEN
+    RAISE EXCEPTION 'Clearing FCM must not remove live heartbeat presence';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.dispatch_offers
@@ -243,7 +260,23 @@ BEGIN
     RAISE EXCEPTION 'Guest recovery credential was not revoked on cancellation';
   END IF;
 
-  -- A valid, doctor-specific offer is claimable without a second heartbeat/FCM
+  -- Age the heartbeat past the live window: future eligibility ends, but the
+  -- already-issued live offer must survive and remain claimable.
+  UPDATE public.doctor_duty_status
+  SET last_heartbeat_at=NOW()-INTERVAL '121 seconds'
+  WHERE doctor_id=v_doctor;
+  IF app_private.has_doctor_dispatch_presence(v_doctor) THEN
+    RAISE EXCEPTION 'Stale heartbeat must end future dispatch eligibility';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.dispatch_offers
+    WHERE dispatch_request_id=v_ar_next AND doctor_id=v_doctor
+      AND status='pending' AND expires_at>NOW()
+  ) THEN
+    RAISE EXCEPTION 'Stale heartbeat revoked an already-issued live offer';
+  END IF;
+
+  -- A valid, doctor-specific offer is claimable without a second presence
   -- check; claim revalidates duty, clinical approval, country, tier and busy-state.
   PERFORM set_config('request.jwt.claim.role','service_role',true);
   SELECT public.claim_pharmacy_request_tier(v_doctor,v_ar_next) INTO v_result;
@@ -251,7 +284,7 @@ BEGIN
     OR (SELECT status::text FROM public.pharmacy_dispatch_requests WHERE id=v_ar_next) <> 'matched'
     OR (SELECT assigned_doctor_id FROM public.pharmacy_dispatch_requests WHERE id=v_ar_next) <> v_doctor
   THEN
-    RAISE EXCEPTION 'AR offer acceptance failed after FCM signal removal: %',v_result;
+    RAISE EXCEPTION 'AR offer acceptance failed after heartbeat went stale: %',v_result;
   END IF;
 
   UPDATE public.pharmacy_dispatch_requests SET status='in_call'
