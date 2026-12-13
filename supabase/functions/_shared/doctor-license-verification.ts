@@ -108,5 +108,5 @@ export function isArgentinaDoctorTarget(doctor: {
   const country = normalizeText(doctor.care_country).toUpperCase();
   const licenseType = normalizeText(doctor.license_type).toUpperCase();
   if (country === 'BR' || licenseType === 'CRM') return false;
-  return true;
+  return country === 'AR' || licenseType === 'MN' || licenseType === 'MP';
 }

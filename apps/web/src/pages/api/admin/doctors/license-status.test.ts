@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
   existingLicenses: [] as LicenseFixture[],
   licenseUpdateError: null as Error | null,
   licenseInsertError: null as Error | null,
+  auditInsertError: null as { code?: string; message: string } | null,
   calls: [] as string[],
   licenseUpdates: [] as Array<{ payload: Record<string, unknown>; ids: string[] }>,
   licenseInserts: [] as Array<Record<string, unknown>>,
@@ -32,10 +33,11 @@ const state = vi.hoisted(() => ({
   auditInserts: [] as Array<Record<string, unknown>>,
   previousValidationStatus: 'pending_review' as string | null,
   createAdmin: vi.fn(),
+  loggerWarn: vi.fn(),
 }));
 
 vi.mock('@autamedica/shared', () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  logger: { info: vi.fn(), warn: state.loggerWarn, error: vi.fn() },
 }));
 vi.mock('@/lib/supabase', () => ({ createAstroAdminClient: state.createAdmin }));
 
@@ -81,6 +83,8 @@ beforeEach(() => {
   ];
   state.licenseUpdateError = null;
   state.licenseInsertError = null;
+  state.auditInsertError = null;
+  state.loggerWarn.mockReset();
   state.calls = [];
   state.licenseUpdates = [];
   state.licenseInserts = [];
@@ -123,11 +127,9 @@ beforeEach(() => {
         return {
           select: () => ({
             eq: () => ({
-              eq: () => ({
-                maybeSingle: async () => ({
-                  data: state.doctor,
-                  error: null,
-                }),
+              maybeSingle: async () => ({
+                data: state.doctor,
+                error: null,
               }),
             }),
           }),
@@ -170,7 +172,7 @@ beforeEach(() => {
         return {
           insert: async (payload: Record<string, unknown>) => {
             state.auditInserts.push(payload);
-            return { error: null };
+            return { error: state.auditInsertError };
           },
         };
       }
@@ -381,5 +383,59 @@ describe('POST /api/admin/doctors/license-status', () => {
         license_status_synced: 'active',
       },
     });
+  });
+
+  it('activates newly onboarded inactive AR doctors during manual approval', async () => {
+    state.doctor = {
+      ...state.doctor!,
+      id: 'doc-ar-inactive',
+      user_id: 'user-ar-inactive',
+      active: false,
+    };
+
+    const response = await invoke(
+      makeRequest({
+        doctorId: 'doc-ar-inactive',
+        status: 'valid',
+        evidence: 'Aprobacion manual post fallback',
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(state.licenseUpdates).toEqual([
+      {
+        ids: ['lic-ar-1'],
+        payload: expect.objectContaining({ status: 'active' }),
+      },
+    ]);
+    expect(state.doctorUpdates).toEqual([
+      {
+        id: 'doc-ar-inactive',
+        payload: { active: true },
+      },
+    ]);
+    expect(state.profileUpdates).toEqual([
+      {
+        userId: 'user-ar-inactive',
+        payload: expect.objectContaining({ sss_validation_status: 'valid' }),
+      },
+    ]);
+  });
+
+  it('logs a warning when audit_logs insert returns a Supabase error without failing the decision', async () => {
+    state.auditInsertError = { code: '42501', message: 'denied' };
+
+    const response = await invoke(
+      makeRequest({
+        doctorId: 'doc-ar-1',
+        status: 'valid',
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(state.loggerWarn).toHaveBeenCalledWith(
+      '[admin/doctors/license-status] audit log insert failed',
+      expect.objectContaining({ doctorId: 'doc-ar-1', code: '42501' }),
+    );
   });
 });

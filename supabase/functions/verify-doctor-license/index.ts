@@ -122,15 +122,26 @@ async function recordVerificationAudit(
   },
 ): Promise<void> {
   try {
-    await serviceClient.from('audit_logs').insert({
+    const { error } = await serviceClient.from('audit_logs').insert({
       user_id: input.userId,
       action: input.action,
       resource_type: 'doctor',
       resource_id: input.doctorId,
       metadata: input.metadata,
     });
+    if (error) {
+      logVerificationEvent('warn', 'verification_audit_write_failed', {
+        doctor_id: input.doctorId,
+        action: input.action,
+        code: error.code ?? 'AUDIT_INSERT_FAILED',
+      });
+    }
   } catch {
-    // Audit logging must not block verification completion.
+    logVerificationEvent('warn', 'verification_audit_write_failed', {
+      doctor_id: input.doctorId,
+      action: input.action,
+      code: 'AUDIT_INSERT_EXCEPTION',
+    });
   }
 }
 
@@ -363,15 +374,18 @@ Deno.serve(withEdgeSentry('verify-doctor-license', async (req) => {
         );
       }
 
-      const validRows = (existingLicenses ?? []).filter(
-        (row) => !isPlaceholderLicense(row.license_number),
+      const matchedRows = (existingLicenses ?? []).filter(
+        (row) =>
+          !isPlaceholderLicense(row.license_number) &&
+          (matriculasMatch(canonicalMatchedMatricula, row.license_number) ||
+            matriculasMatch(matricula, row.license_number)),
       );
 
-      if (validRows.length > 0) {
+      if (matchedRows.length > 0) {
         const { error: licUpdErr } = await serviceClient
           .from('doctor_licenses')
           .update({ status: 'active', updated_at: checkedAt })
-          .in('id', validRows.map((row) => row.id));
+          .in('id', matchedRows.map((row) => row.id));
 
         if (licUpdErr) {
           logVerificationEvent('error', 'license_activate_failed', {
@@ -386,9 +400,14 @@ Deno.serve(withEdgeSentry('verify-doctor-license', async (req) => {
           );
         }
       } else {
+        const rawDoctorLicenseNumber = normalizeText(doctor.license_number);
+        const licenseNumberToInsert =
+          rawDoctorLicenseNumber && !isPlaceholderLicense(rawDoctorLicenseNumber)
+            ? rawDoctorLicenseNumber
+            : canonicalMatchedMatricula;
         const { error: licInsErr } = await serviceClient.from('doctor_licenses').insert({
           doctor_id: doctor.id,
-          license_number: normalizeText(doctor.license_number),
+          license_number: licenseNumberToInsert,
           license_type: resolvedLicenseType,
           province: doctor.enrollment_jurisdiction ?? null,
           status: 'active',

@@ -34,5 +34,9 @@ Deno.test('resolves AR MN/MP license type and excludes Brazil CRM doctors', () =
   assertEquals(resolveArLicenseType(null, 'Buenos Aires'), 'MP');
   assertEquals(resolveArLicenseType('MN', 'Córdoba'), 'MN');
   assertEquals(isArgentinaDoctorTarget({ care_country: 'AR', license_type: 'MN' }), true);
+  assertEquals(isArgentinaDoctorTarget({ care_country: 'AR', license_type: null }), true);
+  assertEquals(isArgentinaDoctorTarget({ care_country: null, license_type: 'MP' }), true);
   assertEquals(isArgentinaDoctorTarget({ care_country: 'BR', license_type: 'CRM' }), false);
+  assertEquals(isArgentinaDoctorTarget({ care_country: null, license_type: 'MSP' }), false);
+  assertEquals(isArgentinaDoctorTarget({ care_country: 'UY', license_type: null }), false);
 });
