@@ -98,7 +98,14 @@ jobs:
           if [ "${MODE}" = "apply" ]; then
             echo "=== APPLY: Executing ${migration_file} ==="
             supabase db query --remote --yes --file "${migration_file}"
-            supabase migration repair "${BATCH}" --status applied --remote --yes
+            repair_check=$(supabase db query --remote --read-only --output table \
+              "SELECT CASE WHEN EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '${BATCH}') THEN 'ALREADY_RECORDED' ELSE 'NEEDS_REPAIR' END AS repair_status;")
+            echo "${repair_check}"
+            if echo "${repair_check}" | grep -q 'NEEDS_REPAIR'; then
+              supabase migration repair "${BATCH}" --status applied --remote --yes
+            else
+              echo "Batch ${BATCH} is already present in schema_migrations; skipping repair."
+            fi
           else
             echo "=== DRY RUN: Skipped apply & repair steps ==="
           fi
