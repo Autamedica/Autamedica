@@ -3384,18 +3384,27 @@ export type Database = {
       doctor_patient: {
         Row: {
           assigned_at: string | null
+          created_at: string
           doctor_id: string
+          ended_at: string | null
           patient_id: string
+          status: string
         }
         Insert: {
           assigned_at?: string | null
+          created_at?: string
           doctor_id: string
+          ended_at?: string | null
           patient_id: string
+          status?: string
         }
         Update: {
           assigned_at?: string | null
+          created_at?: string
           doctor_id?: string
+          ended_at?: string | null
           patient_id?: string
+          status?: string
         }
         Relationships: [
           {
@@ -4431,6 +4440,30 @@ export type Database = {
           },
         ]
       }
+      iso_countries: {
+        Row: {
+          active: boolean
+          code: string
+          is_care_country: boolean
+          name_es: string
+          name_pt: string
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          is_care_country?: boolean
+          name_es: string
+          name_pt: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          is_care_country?: boolean
+          name_es?: string
+          name_pt?: string
+        }
+        Relationships: []
+      }
       lab_results: {
         Row: {
           created_at: string
@@ -4771,18 +4804,21 @@ export type Database = {
           dispatch_request_id: string | null
           doctor_id: string
           end_date: string | null
+          expires_at: string | null
           hide_diagnosis: boolean
           id: string
           observations: string | null
           patient_id: string
           qr_code_content: string | null
           rest_hours: number
+          revoked_at: string | null
           signature_hash: string | null
           signature_method: string | null
           signature_verified_at: string | null
           signed_pdf_url: string | null
           start_date: string
           status: string
+          storage_bucket: string
           treatment: string | null
           updated_at: string
         }
@@ -4801,18 +4837,21 @@ export type Database = {
           dispatch_request_id?: string | null
           doctor_id: string
           end_date?: string | null
+          expires_at?: string | null
           hide_diagnosis?: boolean
           id?: string
           observations?: string | null
           patient_id: string
           qr_code_content?: string | null
           rest_hours?: number
+          revoked_at?: string | null
           signature_hash?: string | null
           signature_method?: string | null
           signature_verified_at?: string | null
           signed_pdf_url?: string | null
           start_date?: string
           status?: string
+          storage_bucket?: string
           treatment?: string | null
           updated_at?: string
         }
@@ -4831,18 +4870,21 @@ export type Database = {
           dispatch_request_id?: string | null
           doctor_id?: string
           end_date?: string | null
+          expires_at?: string | null
           hide_diagnosis?: boolean
           id?: string
           observations?: string | null
           patient_id?: string
           qr_code_content?: string | null
           rest_hours?: number
+          revoked_at?: string | null
           signature_hash?: string | null
           signature_method?: string | null
           signature_verified_at?: string | null
           signed_pdf_url?: string | null
           start_date?: string
           status?: string
+          storage_bucket?: string
           treatment?: string | null
           updated_at?: string
         }
@@ -6560,11 +6602,13 @@ export type Database = {
           first_name: string | null
           last_name: string | null
           matricula_nacional: string | null
+          nationality_country_code: string | null
           newsletter_subscribed: boolean
           numeric_id: number
           onboarding_completed_at: string | null
           onboarding_started_at: string | null
           phone: string | null
+          residence_country_code: string | null
           role: string | null
           sss_last_checked_at: string | null
           sss_validation_status: string
@@ -6584,11 +6628,13 @@ export type Database = {
           first_name?: string | null
           last_name?: string | null
           matricula_nacional?: string | null
+          nationality_country_code?: string | null
           newsletter_subscribed?: boolean
           numeric_id?: number
           onboarding_completed_at?: string | null
           onboarding_started_at?: string | null
           phone?: string | null
+          residence_country_code?: string | null
           role?: string | null
           sss_last_checked_at?: string | null
           sss_validation_status?: string
@@ -6608,11 +6654,13 @@ export type Database = {
           first_name?: string | null
           last_name?: string | null
           matricula_nacional?: string | null
+          nationality_country_code?: string | null
           newsletter_subscribed?: boolean
           numeric_id?: number
           onboarding_completed_at?: string | null
           onboarding_started_at?: string | null
           phone?: string | null
+          residence_country_code?: string | null
           role?: string | null
           sss_last_checked_at?: string | null
           sss_validation_status?: string

@@ -4,6 +4,10 @@ import { badRequest, forbidden, internalError, jsonOk } from "@/lib/api-helpers"
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from "@/lib/api-auth";
 import { createAstroAdminClient } from "@/lib/supabase";
 import { doctorHasPatientAccess } from "@/lib/doctors/lib/resolve-room";
+import {
+  filterDoctorLinkedPatientIds,
+  hasActiveDoctorPatientLink,
+} from "@/lib/doctors/services/certificate-access.service";
 import { logger } from "@autamedica/shared";
 import { z } from "zod";
 import { resolveBrazilianCidDisclosure } from "@/lib/doctors/services/brazilian-certificate-cid";
@@ -129,7 +133,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const admin = createAstroAdminClient(locals?.runtime?.env);
 
     if (patientId) {
-      const hasAccess = await doctorHasPatientAccess(admin, context.doctorId, patientId);
+      const hasAccess = await hasActiveDoctorPatientLink(admin as never, context.doctorId, patientId);
       if (!hasAccess) return forbidden("forbidden_patient_access");
     }
 
@@ -137,11 +141,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
     // types yet, so keep this route query on the existing untyped admin client.
     const query = (admin as unknown as SupabaseClient)
       .from("medical_certificates")
-      .select('id,created_at,updated_at,doctor_id,patient_id,appointment_id,cuir,status,certificate_type,days_of_rest,rest_hours,start_date,end_date,diagnosis,hide_diagnosis,observations,qr_code_content,signed_pdf_url,country_code,cid10_code,cid_requested_by_patient,treatment,signature_method,signature_hash,signature_verified_at,memed_prescription_id,memed_issuance_status,memed_provider_reported_signed,memed_delivery_eligible')
-      .eq("doctor_id", context.doctorId);
+      .select('id,created_at,updated_at,doctor_id,patient_id,appointment_id,cuir,status,certificate_type,days_of_rest,rest_hours,start_date,end_date,diagnosis,hide_diagnosis,observations,qr_code_content,signed_pdf_url,country_code,cid10_code,cid_requested_by_patient,treatment,signature_method,signature_hash,signature_verified_at,revoked_at,expires_at,storage_bucket,memed_prescription_id,memed_issuance_status,memed_provider_reported_signed,memed_delivery_eligible');
 
     if (patientId) {
       query.eq("patient_id", patientId);
+    } else {
+      query.eq("doctor_id", context.doctorId);
     }
 
     const status = url.searchParams.get("status");
@@ -206,12 +211,36 @@ export const GET: APIRoute = async ({ request, locals }) => {
       }
     }
 
-    // Enrich with patient names and DNI if available
-    const patientIds = Array.from(
+    const candidatePatientIds = Array.from(
       new Set(
         [
           ...(certificates ?? []).map((c) => c.patient_id),
           ...memedAtestadoRows.map((m) => m.patient_id),
+        ].filter((id): id is string => typeof id === "string" && id.length > 0),
+      ),
+    );
+    const linkedPatientIds = patientId
+      ? new Set([patientId])
+      : await filterDoctorLinkedPatientIds(admin as never, context.doctorId, candidatePatientIds);
+
+    const visibleCertificates = (certificates ?? []).filter((cert) => {
+      if (cert.revoked_at) return false;
+      if (!linkedPatientIds.has(cert.patient_id)) return false;
+      if (patientId) {
+        return cert.status === "signed" || cert.doctor_id === context.doctorId;
+      }
+      return true;
+    });
+    const visibleMemedAtestadoRows = memedAtestadoRows.filter((row) =>
+      linkedPatientIds.has(row.patient_id),
+    );
+
+    // Enrich with patient names and DNI if available
+    const patientIds = Array.from(
+      new Set(
+        [
+          ...visibleCertificates.map((c) => c.patient_id),
+          ...visibleMemedAtestadoRows.map((m) => m.patient_id),
         ].filter(Boolean),
       ),
     );
@@ -272,8 +301,10 @@ export const GET: APIRoute = async ({ request, locals }) => {
       }
     }
 
-    const linkedDraftIds = new Set(memedAtestadoRows.map((row) => row.linked_certificate?.id).filter(Boolean));
-    const enriched = (certificates ?? []).filter((cert) => !linkedDraftIds.has(cert.id)).map((cert) => ({
+    const linkedDraftIds = new Set(
+      visibleMemedAtestadoRows.map((row) => row.linked_certificate?.id).filter(Boolean),
+    );
+    const enriched = visibleCertificates.filter((cert) => !linkedDraftIds.has(cert.id)).map((cert) => ({
       ...cert,
       source: "internal" as const,
       patientName: patientMap[cert.patient_id]?.fullName ?? "Paciente",
@@ -281,7 +312,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
     }));
 
     const projectedMemed = projectMemedAtestadosToCertificateHistory(
-      memedAtestadoRows,
+      visibleMemedAtestadoRows,
       patientMap,
     ).filter((item) => !status || item.status === status);
 
@@ -355,6 +386,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
       if (dispatchError) throw dispatchError;
       if (!dispatch) return forbidden("dispatch_patient_access_required");
+
+      const { error: linkError } = await db
+        .from("doctor_patient")
+        .upsert(
+          {
+            doctor_id: context.doctorId,
+            patient_id: result.data.patient_id,
+            status: "active",
+            ended_at: null,
+          },
+          { onConflict: "doctor_id,patient_id" },
+        );
+      if (linkError) throw linkError;
     } else {
       const hasAccess = await doctorHasPatientAccess(admin, context.doctorId, result.data.patient_id);
       if (!hasAccess) return forbidden("forbidden_patient_access");

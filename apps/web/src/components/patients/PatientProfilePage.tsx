@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { Field, SelectField } from '@/components/shared/FormFields';
 import { maskOfficialAddress } from '@/lib/patients/services/renaper-display-privacy';
+import { getCountryLabel, getCountrySelectOptions } from '@/lib/identity/country-identity';
 import { MetricCard } from '@/components/shared/MetricCard';
 import { CrossModuleCard } from '@/components/shared/CrossModuleCard';
 import {
@@ -467,6 +468,37 @@ function AuthenticatedPatientProfilePage({
                       icon={<Phone className="h-4 w-4" />}
                     />
                   </div>
+                  <div className="mt-4 grid gap-4 md:grid-cols-2">
+                    <SelectField
+                      label={isPortuguese ? "Nacionalidade" : "Nacionalidad"}
+                      value={form.nationalityCountryCode}
+                      onChange={(event) => setField('nationalityCountryCode', event.target.value)}
+                      icon={<UserCircle2 className="h-4 w-4" />}
+                    >
+                      {getCountrySelectOptions(isPortuguese ? 'pt' : 'es').map((option) => (
+                        <option key={`nat-${option.value || 'empty'}`} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </SelectField>
+                    <SelectField
+                      label={isPortuguese ? "País de residência" : "País de residencia"}
+                      value={form.residenceCountryCode}
+                      onChange={(event) => setField('residenceCountryCode', event.target.value)}
+                      icon={<UserCircle2 className="h-4 w-4" />}
+                    >
+                      {getCountrySelectOptions(isPortuguese ? 'pt' : 'es').map((option) => (
+                        <option key={`res-${option.value || 'empty'}`} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </SelectField>
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">
+                    {isPortuguese
+                      ? `País de atendimento ativo: ${session.patient?.careCountry ? `${getCountryLabel(session.patient.careCountry, 'pt')} (${session.patient.careCountry})` : 'Não definido'}. Regras clínicas e receitas seguem o país de atendimento, independente da nacionalidade.`
+                      : `País de atención activo: ${session.patient?.careCountry ? `${getCountryLabel(session.patient.careCountry, 'es')} (${session.patient.careCountry})` : 'Sin definir'}. Las reglas clínicas y recetas siguen el país de atención, independientemente de la nacionalidad.`}
+                  </p>
                 </div>
 
                 <div>

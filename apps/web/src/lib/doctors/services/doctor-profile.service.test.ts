@@ -181,4 +181,21 @@ describe('doctorProfileService.createOrUpdate', () => {
       }),
     )
   })
+
+  it('persists nationality_country_code and residence_country_code independently from care_country', async () => {
+    await doctorProfileService.createOrUpdate(fakeAdmin, {
+      userId: 'user-nat-uy',
+      licenseNumber: '554433',
+      licenseType: 'MN',
+      specialty: 'Clínica Médica',
+      nationalityCountryCode: 'UY',
+      residenceCountryCode: 'AR',
+    })
+
+    expect(doctorProfileRepo.updateProfileIdentity).toHaveBeenCalledWith(fakeAdmin, 'user-nat-uy', {
+      nationality_country_code: 'UY',
+      residence_country_code: 'AR',
+    })
+    expect(vi.mocked(doctorProfileRepo.upsertDoctor).mock.calls[0]?.[1]).not.toHaveProperty('care_country')
+  })
 })
