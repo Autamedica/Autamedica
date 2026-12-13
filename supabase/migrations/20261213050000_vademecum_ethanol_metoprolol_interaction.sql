@@ -48,6 +48,29 @@ AS $$
     );
 $$;
 
+-- Fix PostgreSQL POSIX word boundary (\y instead of \b backspace) so free-text
+-- strength suffixes such as 'Metoprolol 50 mg' strip cleanly during lookup.
+CREATE OR REPLACE FUNCTION public._vademecum_strip_dosage(p_raw_name text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path = ''
+AS $$
+    SELECT public._vademecum_norm(
+        pg_catalog.regexp_replace(
+            pg_catalog.regexp_replace(
+                COALESCE(p_raw_name, ''),
+                '\([^)]*\)',
+                ' ',
+                'g'
+            ),
+            '\s+\d+([.,/]\d+)*\s*((mg|mcg|ug|µg|g|kg|ml|l|ui|iu|meq|mmol|comprimidos?|capsulas?|ampollas?|sobres?|aerosol|gotas?|jeringas?)\y|%).*$',
+            '',
+            'i'
+        )
+    );
+$$;
+
 -- 2) Canonicalize ES/PT/EN synonyms on the single canonical DRG-ETANOL trigger entry.
 UPDATE public.vademecum_active_ingredients
 SET
