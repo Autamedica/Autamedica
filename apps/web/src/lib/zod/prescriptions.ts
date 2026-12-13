@@ -39,6 +39,7 @@ export const BrazilPrescriptionModelSchema = z.enum([
 const DoctorPrescriptionCreateBaseSchema = z.object({
   patient_id: z.string().trim().min(1, 'patient_id is required').optional(),
   external_patient: ExternalPrescriptionPatientSchema.optional(),
+  idempotency_key: z.string().trim().min(8).max(128).optional(),
   country_code: z.enum(['AR', 'BR', 'UY', 'CL', 'MX']).default('AR').optional(),
   prescription_model_br: BrazilPrescriptionModelSchema.optional(),
   medication_name: z.string().trim().min(1, 'medication_name is required').max(200),

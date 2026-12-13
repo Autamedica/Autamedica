@@ -47,8 +47,8 @@ export function mapLegacyToCore(legacy: Prescription): IssuedPrescription {
   const patient: PatientIdentity = {
     patientId: legacy.patient_id as unknown as PatientId,
     cuil: '',
-    dni: '' as never,
-    fullName: '',
+    dni: (legacy.patient_document ?? '') as never,
+    fullName: legacy.patient_name ?? '',
   };
 
   return {

@@ -30,6 +30,10 @@ import {
   resolveDoctorCareCountry,
   type DoctorJurisdictionLike,
 } from "@/lib/doctors/lib/doctor-jurisdiction";
+import {
+  resolvePrescriptionDisplayData,
+  type PrescriptionDisplayData,
+} from "@/lib/doctors/services/prescription-patient-display";
 import { PrescriptionCreateModal } from "@/components/doctors/medical/PrescriptionCreateModal";
 import {
   CertificateCreateModal,
@@ -94,6 +98,7 @@ type TabType = "all" | "draft" | "active" | "dispensed" | "cancelled";
 
 interface PrescriptionDraftForm {
   patient_id?: UUID;
+  idempotency_key?: string;
   medication_name: string;
   dosage?: string;
   frequency?: string;
@@ -116,11 +121,10 @@ interface PrescriptionDraftForm {
   };
 }
 
-interface PrescriptionDisplayData {
-  medicationName: string;
-  dosage: string;
-  diagnosis: string;
-  notes: string;
+type PrescriptionDisplayDataLocal = PrescriptionDisplayData;
+
+function mapCoreToDisplay(rx: IssuedPrescription): PrescriptionDisplayDataLocal {
+  return resolvePrescriptionDisplayData(rx);
 }
 
 function formatDateTime(dateStr: string, locale: string): string {
@@ -145,19 +149,6 @@ function getStatusBadge(status: string | undefined) {
       {config.label}
     </span>
   );
-}
-
-function mapCoreToDisplay(rx: IssuedPrescription): PrescriptionDisplayData {
-  const clinical: Record<string, unknown> =
-    ((rx as unknown as Record<string, unknown>).clinical_data as Record<string, unknown>) ?? {};
-  const items = (clinical.items as Array<Record<string, unknown>>) ?? [];
-  const medicationName = String(
-    items[0]?.generic_name ?? clinical.medication_name ?? "Prescripción",
-  );
-  const dosage = String(items[0]?.dosage ?? clinical.dosage ?? "");
-  const diagnosis = String(clinical.diagnosis ?? "");
-  const notes = String(clinical.notes ?? "");
-  return { medicationName, dosage, diagnosis, notes };
 }
 
 function getPatientDisplayName(patient: SelectablePrescriptionPatient): string {
@@ -579,11 +570,13 @@ export function DoctorsPrescriptionsPage() {
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter((rx) => {
-        const { medicationName, diagnosis } = mapCoreToDisplay(rx);
+        const { medicationName, diagnosis, patientName, patientDocument } = mapCoreToDisplay(rx);
         const cuir = getCuir(rx);
         return (
           medicationName.toLowerCase().includes(q) ||
           diagnosis.toLowerCase().includes(q) ||
+          (patientName ?? "").toLowerCase().includes(q) ||
+          (patientDocument ?? "").toLowerCase().includes(q) ||
           cuir?.toLowerCase().includes(q)
         );
       });
@@ -635,6 +628,7 @@ export function DoctorsPrescriptionsPage() {
   ): Promise<{ id: string; patient_id: string | null }> => {
     const created = await createDraft({
       patient_id: p.patient_id ?? selectedPatientId ?? undefined,
+      idempotency_key: p.idempotency_key,
       external_patient: p.external_patient,
       medication_name: p.medication_name,
       dosage: p.dosage,
@@ -653,11 +647,13 @@ export function DoctorsPrescriptionsPage() {
     return { id: created.id, patient_id: created.patient_id, ...p };
   };
 
-  const useBrMemedPrimary = certificateCountry === "BR" && externalProviderEnabled;
+  const effectiveCountry =
+    certificateCountry ?? (doctorCountry === "AR" || doctorCountry === "BR" ? doctorCountry : null);
+  const useBrMemedPrimary = effectiveCountry === "BR" && externalProviderEnabled;
 
   const openPrimaryPrescriptionAction = (): void => {
     setEditingPrescription(null);
-    if (certificateCountry === "BR") {
+    if (effectiveCountry === "BR") {
       if (!externalProviderEnabled) {
         return;
       }
@@ -712,7 +708,7 @@ export function DoctorsPrescriptionsPage() {
                 Receita digital
               </button>
             )}
-            {certificateCountry === "AR" && (
+            {effectiveCountry === "AR" && (
               <button
                 type="button"
                 onClick={openPrimaryPrescriptionAction}
@@ -722,7 +718,7 @@ export function DoctorsPrescriptionsPage() {
                 {externalProviderEnabled ? "Receta AR (Farmalink)" : "Receta AR interna"}
               </button>
             )}
-            {certificateCountry === "BR" && !externalProviderEnabled && (
+            {effectiveCountry === "BR" && !externalProviderEnabled && (
               <span
                 role="status"
                 className="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
@@ -730,7 +726,7 @@ export function DoctorsPrescriptionsPage() {
                 Emissão oficial BR indisponível no momento.
               </span>
             )}
-            {!certificateCountry && (
+            {!effectiveCountry && (
               <span
                 role="status"
                 className="rounded-lg border border-amber-300 px-3 py-2 text-sm text-amber-900"
@@ -861,7 +857,7 @@ export function DoctorsPrescriptionsPage() {
               manualmente.
             </p>
             <div className="mt-4 flex flex-wrap gap-2 justify-center">
-              {(certificateCountry === "AR" || useBrMemedPrimary) && (
+              {(effectiveCountry === "AR" || useBrMemedPrimary) && (
                 <button
                   type="button"
                   onClick={openPrimaryPrescriptionAction}
@@ -883,11 +879,9 @@ export function DoctorsPrescriptionsPage() {
           </motion.div>
         )}
 
-        {/* ── Content when patient selected ── */}
+        {/* ── Document Mode Selector when patient selected ── */}
         {selectedPatientId && (
-          <>
-            {/* Document Mode Selector: Recetas vs Certificados / Atestados */}
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -954,10 +948,18 @@ export function DoctorsPrescriptionsPage() {
                   </button>
                 </div>
               )}
-            </div>
+          </div>
+        )}
 
-            {docMode === "prescriptions" && (
+            {(selectedPatientId ? docMode === "prescriptions" : (rxLoading || Boolean(rxError) || prescriptions.length > 0)) && (
               <>
+                {!selectedPatientId && (
+                  <div className="mt-6 mb-4 flex items-center justify-between">
+                    <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-500">
+                      {isBrazilDoctor ? "Receitas recentes dos seus pacientes" : "Recetas recientes de tus pacientes"}
+                    </h2>
+                  </div>
+                )}
                 {/* Stats */}
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
@@ -1110,11 +1112,22 @@ export function DoctorsPrescriptionsPage() {
                     ) : (
                       <AnimatePresence>
                         {filteredPrescriptions.map((rx, index) => {
-                          const { medicationName, dosage, diagnosis } = mapCoreToDisplay(rx);
+                          const { medicationName, dosage, diagnosis, patientName, patientDocument } = mapCoreToDisplay(rx);
+                          const rxPatientId = String(rx.patient?.patientId ?? "");
+                          const matchedPatient = rxPatientId
+                            ? allPatients.find((p) => p.id === rxPatientId)
+                            : undefined;
+                          const displayPatientName =
+                            patientName ??
+                            (matchedPatient ? getPatientDisplayName(matchedPatient) : null);
+                          const displayPatientDocument =
+                            patientDocument ??
+                            (matchedPatient ? getPatientSecondaryLabel(matchedPatient) : null);
                           const cuir = getCuir(rx);
                           const status = getStatusField(rx);
                           const createdAt = getCreatedAt(rx);
                           const viewUrl = getPrescriptionViewUrl(rx);
+                          const canRecoverDraft = !cuir && effectiveCountry === "AR";
                           return (
                             <motion.div
                               key={getId(rx)}
@@ -1130,6 +1143,23 @@ export function DoctorsPrescriptionsPage() {
                                       {medicationName}
                                     </h3>
                                     {getStatusBadge(status)}
+                                    {displayPatientName ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (rxPatientId) setSelectedPatientId(rxPatientId);
+                                        }}
+                                        className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-800 hover:bg-sky-100"
+                                      >
+                                        <User className="h-3 w-3" />
+                                        {displayPatientName}
+                                        {displayPatientDocument ? ` · ${displayPatientDocument}` : ""}
+                                      </button>
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                                        Paciente sin identificar
+                                      </span>
+                                    )}
                                   </div>
                                   {dosage && (
                                     <p className="text-sm text-neutral-500">
@@ -1153,6 +1183,21 @@ export function DoctorsPrescriptionsPage() {
                                   </div>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
+                                  {canRecoverDraft && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (rxPatientId) setSelectedPatientId(rxPatientId);
+                                        setEditingPrescription(rx);
+                                        setCreateModalInitialMode("registered");
+                                        setShowCreateModal(true);
+                                      }}
+                                      className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-sky-700 shadow-sm"
+                                    >
+                                      <CheckCircle2 className="h-3.5 w-3.5" />
+                                      Editar y emitir
+                                    </button>
+                                  )}
                                   {viewUrl && (
                                     <a
                                       href={viewUrl}
@@ -1213,7 +1258,7 @@ export function DoctorsPrescriptionsPage() {
               </>
             )}
 
-            {docMode === "certificates" && (
+            {selectedPatientId && docMode === "certificates" && (
               <div className="space-y-4">
                 {certLoading && (
                   <div className="flex items-center justify-center py-16">
@@ -1423,14 +1468,13 @@ export function DoctorsPrescriptionsPage() {
                 )}
               </div>
             )}
-          </>
-        )}
+
       </div>
 
       {/* ── PrescriptionCreateModal ── */}
       {showCreateModal &&
-        (certificateCountry === "AR" ||
-          (certificateCountry === "BR" &&
+        (effectiveCountry === "AR" ||
+          (effectiveCountry === "BR" &&
             externalProviderEnabled &&
             createModalInitialMode === "external")) && (
         <PrescriptionCreateModal
@@ -1439,9 +1483,9 @@ export function DoctorsPrescriptionsPage() {
           eventualPatients={eventualPatients}
           patientId={(selectedPatientId ?? undefined) as UUID | undefined}
           onPatientSelected={setSelectedPatientId}
-          onEventualPatientCreated={certificateCountry === "BR" && externalProviderEnabled
+          onEventualPatientCreated={effectiveCountry === "BR" && externalProviderEnabled
             ? handleEventualPatientCreated : undefined}
-          doctorCareCountry={certificateCountry ?? undefined}
+          doctorCareCountry={effectiveCountry ?? undefined}
           onClose={() => {
             setShowCreateModal(false);
             setCreateModalInitialMode("registered");
@@ -1456,7 +1500,7 @@ export function DoctorsPrescriptionsPage() {
             await updatePrescription(id as string, updates);
           }}
           issuePrescription={
-            certificateCountry === "AR"
+            effectiveCountry === "AR"
               ? async (id: UUID) => {
                   return await issuePrescription(id as string);
                 }
@@ -1712,6 +1756,15 @@ function PrescriptionDetailPanel({
           </button>
         </div>
         <div className="px-6 py-5 space-y-4">
+          {detail.patientName && (
+            <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3">
+              <p className="text-[10px] font-semibold uppercase text-sky-700">Paciente</p>
+              <p className="text-sm font-medium text-sky-950">
+                {detail.patientName}
+                {detail.patientDocument ? ` · ${detail.patientDocument}` : ""}
+              </p>
+            </div>
+          )}
           {cuir && (
             <div className="rounded-lg bg-am-primary-50 px-4 py-3">
               <p className="text-[10px] font-semibold uppercase text-am-primary-500">CUIR</p>

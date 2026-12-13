@@ -6444,6 +6444,7 @@ export type Database = {
           doctor_id: string
           drug_category: string | null
           id: string
+          idempotency_key: string | null
           is_controlled_substance: boolean | null
           organization_id: string | null
           patient_id: string
@@ -6467,6 +6468,7 @@ export type Database = {
           doctor_id: string
           drug_category?: string | null
           id?: string
+          idempotency_key?: string | null
           is_controlled_substance?: boolean | null
           organization_id?: string | null
           patient_id: string
@@ -6490,6 +6492,7 @@ export type Database = {
           doctor_id?: string
           drug_category?: string | null
           id?: string
+          idempotency_key?: string | null
           is_controlled_substance?: boolean | null
           organization_id?: string | null
           patient_id?: string

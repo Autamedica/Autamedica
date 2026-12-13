@@ -111,8 +111,11 @@ export interface MedicalAttachment {
 export interface Prescription {
   id: UUID;
   patient_id: UUID;
+  patient_name?: string | null;
+  patient_document?: string | null;
   doctor_id: UUID;
   medical_record_id: UUID | null;
+  idempotency_key?: string | null;
 
   // Información del medicamento
   medication_name: string;

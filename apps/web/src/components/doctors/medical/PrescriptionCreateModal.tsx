@@ -43,11 +43,22 @@ interface PrescriptionCreateModalProps {
   addPrescription: (
     p: Omit<Prescription, "id" | "created_at" | "updated_at" | "patient_id"> & {
       patient_id?: UUID;
+      idempotency_key?: string;
       external_patient?: ExternalPatientForm;
     },
   ) => Promise<Prescription>;
   updatePrescription: (id: UUID, updates: Partial<Prescription>) => Promise<void>;
-  editingPrescription?: Prescription | null;
+  editingPrescription?: (Prescription | {
+    id: string;
+    patient?: { patientId?: string; fullName?: string; dni?: string };
+    items?: Array<{ genericName?: string; dosage?: string; presentation?: string; instructions?: string }>;
+    diagnosisCie10?: string;
+    notes?: string;
+    cuir?: string;
+    issuedAt?: string;
+    expiresAt?: string;
+    status?: string;
+  }) | null;
   renewalPrefill?: PrescriptionRenewalPrefill | null;
   issuePrescription?: (id: UUID) => Promise<void | { cuir: string; signedPdfUrl: string | null }>;
   submitLabel?: string;
@@ -242,6 +253,45 @@ export function PrescriptionCreateModal({
     }
   }, [patientId]);
 
+  const editingRec = editingPrescription as unknown as Record<string, unknown> | null | undefined;
+  const editingItems = Array.isArray(editingRec?.items)
+    ? (editingRec?.items as Array<Record<string, unknown>>)
+    : [];
+  const initialMedName =
+    (typeof editingRec?.medication_name === "string" ? editingRec.medication_name : undefined) ??
+    (typeof editingItems[0]?.genericName === "string" ? String(editingItems[0].genericName) : undefined) ??
+    renewalPrefill?.medicationName ??
+    "";
+  const initialDosage =
+    (typeof editingRec?.dosage === "string" ? editingRec.dosage : undefined) ??
+    (typeof editingItems[0]?.dosage === "string" ? String(editingItems[0].dosage) : undefined) ??
+    renewalPrefill?.dosage ??
+    "";
+  const initialFrequency =
+    (typeof editingRec?.frequency === "string" ? editingRec.frequency : undefined) ??
+    (typeof editingItems[0]?.presentation === "string" ? String(editingItems[0].presentation) : undefined) ??
+    renewalPrefill?.frequency ??
+    "";
+  const initialDuration =
+    (typeof editingRec?.duration === "string" ? editingRec.duration : undefined) ??
+    renewalPrefill?.duration ??
+    "";
+  const initialInstructions =
+    (typeof editingRec?.instructions === "string" ? editingRec.instructions : undefined) ??
+    (typeof editingItems[0]?.instructions === "string" ? String(editingItems[0].instructions) : undefined) ??
+    renewalPrefill?.instructions ??
+    "";
+  const initialDiagnosis =
+    (typeof editingRec?.diagnosis === "string" ? editingRec.diagnosis : undefined) ??
+    (typeof editingRec?.diagnosisCie10 === "string" ? editingRec.diagnosisCie10 : undefined) ??
+    renewalPrefill?.diagnosis ??
+    "";
+  const initialStatus =
+    typeof editingRec?.status === "string" &&
+    ["activa", "completada", "cancelada", "pausada"].includes(editingRec.status)
+      ? (editingRec.status as Prescription["status"])
+      : ("activa" as Prescription["status"]);
+
   const [form, setForm] = useState({
     patient_name: "",
     patient_document: "",
@@ -249,23 +299,23 @@ export function PrescriptionCreateModal({
     patient_contact: "",
     patient_birth_date: "",
     patient_gender: "",
-    medication_name: editingPrescription?.medication_name ?? renewalPrefill?.medicationName ?? "",
-    dosage: editingPrescription?.dosage ?? renewalPrefill?.dosage ?? "",
-    frequency: editingPrescription?.frequency ?? renewalPrefill?.frequency ?? "",
-    duration: editingPrescription?.duration ?? renewalPrefill?.duration ?? "",
-    instructions: editingPrescription?.instructions ?? renewalPrefill?.instructions ?? "",
-    diagnosis: editingPrescription?.diagnosis ?? renewalPrefill?.diagnosis ?? "",
+    medication_name: initialMedName,
+    dosage: initialDosage,
+    frequency: initialFrequency,
+    duration: initialDuration,
+    instructions: initialInstructions,
+    diagnosis: initialDiagnosis,
     notes: editingPrescription?.notes ?? "",
-    side_effects_warning: editingPrescription?.side_effects_warning ?? "",
-    status: editingPrescription?.status ?? ("activa" as Prescription["status"]),
-    start_date: editingPrescription?.start_date
-      ? editingPrescription.start_date.split("T")[0]
+    side_effects_warning: (typeof editingRec?.side_effects_warning === "string" ? editingRec.side_effects_warning : ""),
+    status: initialStatus,
+    start_date: typeof editingRec?.start_date === "string"
+      ? editingRec.start_date.split("T")[0]
       : TODAY,
-    end_date: editingPrescription?.end_date ? editingPrescription.end_date.split("T")[0] : "",
-    care_guide_tips: editingPrescription?.care_guide_tips ?? "",
-    care_guide_forgotten: editingPrescription?.care_guide_forgotten ?? "",
-    care_guide_warnings: editingPrescription?.care_guide_warnings ?? "",
-    care_guide_lifestyle: editingPrescription?.care_guide_lifestyle ?? "",
+    end_date: typeof editingRec?.end_date === "string" ? editingRec.end_date.split("T")[0] : "",
+    care_guide_tips: (typeof editingRec?.care_guide_tips === "string" ? editingRec.care_guide_tips : ""),
+    care_guide_forgotten: (typeof editingRec?.care_guide_forgotten === "string" ? editingRec.care_guide_forgotten : ""),
+    care_guide_warnings: (typeof editingRec?.care_guide_warnings === "string" ? editingRec.care_guide_warnings : ""),
+    care_guide_lifestyle: (typeof editingRec?.care_guide_lifestyle === "string" ? editingRec.care_guide_lifestyle : ""),
   });
 
   useEffect(() => {
@@ -284,6 +334,14 @@ export function PrescriptionCreateModal({
   const [deliveryUrl, setDeliveryUrl] = useState<string | null>(null);
   const [deliveryContact, setDeliveryContact] = useState("");
   const [saving, setSaving] = useState(false);
+  const [idempotencyKey] = useState(() =>
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `rx-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+  );
+  const [savedDraftId, setSavedDraftId] = useState<UUID | null>(
+    (editingPrescription?.id as UUID | undefined) ?? null,
+  );
   const [generatingGuide, setGeneratingGuide] = useState(false);
   const [templates, setTemplates] = useState<PrescriptionTemplate[]>([]);
   const [templatesLoading, setTemplatesLoading] = useState(false);
@@ -292,10 +350,10 @@ export function PrescriptionCreateModal({
   const [showGuideSection, setShowGuideSection] = useState(
     isEditing &&
       Boolean(
-        editingPrescription?.care_guide_tips ||
-          editingPrescription?.care_guide_forgotten ||
-          editingPrescription?.care_guide_warnings ||
-          editingPrescription?.care_guide_lifestyle,
+        (typeof editingRec?.care_guide_tips === "string" && editingRec.care_guide_tips) ||
+          (typeof editingRec?.care_guide_forgotten === "string" && editingRec.care_guide_forgotten) ||
+          (typeof editingRec?.care_guide_warnings === "string" && editingRec.care_guide_warnings) ||
+          (typeof editingRec?.care_guide_lifestyle === "string" && editingRec.care_guide_lifestyle),
       ),
   );
   const [error, setError] = useState<string | null>(null);
@@ -645,11 +703,13 @@ export function PrescriptionCreateModal({
     };
     const payload: Omit<Prescription, "id" | "created_at" | "updated_at" | "patient_id"> & {
       patient_id?: UUID;
+      idempotency_key?: string;
       external_patient?: ExternalPatientForm;
     } = patientIdForPrescription
-      ? { ...basePayload, patient_id: patientIdForPrescription }
+      ? { ...basePayload, patient_id: patientIdForPrescription, idempotency_key: idempotencyKey }
       : {
           ...basePayload,
+          idempotency_key: idempotencyKey,
           external_patient: {
             name: form.patient_name.trim(),
             dni: externalPatientDni || undefined,
@@ -665,34 +725,65 @@ export function PrescriptionCreateModal({
           },
         };
 
+    const handlePostIssueDelivery = (issuance: void | { cuir: string; signedPdfUrl: string | null }) => {
+      if (allowEventualPatientCreation && quickPatientMode === "external" && issuance) {
+        const artifact = issuance.signedPdfUrl
+          || (issuance.cuir ? `/verify/${encodeURIComponent(issuance.cuir)}` : null);
+        if (artifact) {
+          setDeliveryUrl(new URL(artifact, window.location.origin).toString());
+          setDeliveryContact(form.patient_contact.trim());
+          keepDeliveryPanelOpen = true;
+        }
+      }
+    };
+
     let phase: "save" | "issue" = "save";
     try {
-      if (isEditing && editingPrescription) {
-        await updatePrescription(editingPrescription.id, payload);
+      const targetDraftId = isEditing && editingPrescription
+        ? (editingPrescription.id as UUID)
+        : savedDraftId;
+
+      if (targetDraftId) {
+        await updatePrescription(targetDraftId, payload);
+        const alreadyHasCuir = Boolean((editingPrescription as { cuir?: string } | null)?.cuir);
+        if (issuePrescription && !alreadyHasCuir) {
+          phase = "issue";
+          const issuance = await issuePrescription(targetDraftId);
+          handlePostIssueDelivery(issuance);
+        }
       } else {
         const created = await addPrescription(payload);
+        const createdId = created?.id as UUID | undefined;
+        if (createdId) {
+          setSavedDraftId(createdId);
+        }
         if (issuePrescription) {
-          const createdId = created?.id;
           if (!createdId) {
-            throw new Error("No se pudo emitir la receta recién creada.");
+            throw new Error(
+              doctorCareCountry === "BR"
+                ? "Não foi possível emitir a receita recém-criada."
+                : "No se pudo emitir la receta recién creada.",
+            );
           }
           phase = "issue";
-          const issuance = await issuePrescription(createdId as UUID);
-          if (allowEventualPatientCreation && quickPatientMode === "external" && issuance) {
-            const artifact = issuance.signedPdfUrl
-              || (issuance.cuir ? `/verify/${encodeURIComponent(issuance.cuir)}` : null);
-            if (artifact) {
-              setDeliveryUrl(new URL(artifact, window.location.origin).toString());
-              setDeliveryContact(form.patient_contact.trim());
-              keepDeliveryPanelOpen = true;
-            }
-          }
+          const issuance = await issuePrescription(createdId);
+          handlePostIssueDelivery(issuance);
         }
       }
       onSaved();
       if (!keepDeliveryPanelOpen) onClose();
     } catch (err) {
-      setError(prescriptionErrorMessage(err, phase));
+      const baseMsg = prescriptionErrorMessage(err, phase);
+      if (phase === "issue") {
+        onSaved();
+        setError(
+          doctorCareCountry === "BR"
+            ? `Rascunho salvo (receita ainda não emitida). Você pode corrigir e tentar novamente sem duplicar: ${baseMsg}`
+            : `Borrador guardado (receta aún no emitida). Podés corregir los datos y reintentar sin duplicar: ${baseMsg}`,
+        );
+      } else {
+        setError(baseMsg);
+      }
     } finally {
       setSaving(false);
     }
@@ -715,7 +806,7 @@ export function PrescriptionCreateModal({
               </h2>
               <p className="text-xs text-am-surface-500">
                 {isEditing
-                  ? editingPrescription?.medication_name
+                  ? (initialMedName || "Borrador de prescripción")
                   : "Complete los datos del medicamento"}
               </p>
             </div>
@@ -1244,7 +1335,21 @@ export function PrescriptionCreateModal({
             </section>
           )}
 
-          {/* Error */}
+          {/* Patient Confirmation & Error */}
+          {!isEditing && (
+            <div className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-700">
+              <span className="font-semibold">
+                {doctorCareCountry === "BR" ? "Paciente selecionado: " : "Paciente destinatario: "}
+              </span>
+              {chosenPatient
+                ? `${getSelectablePatientDisplayName(chosenPatient)}${getSelectablePatientSecondaryLabel(chosenPatient) ? ` · ${getSelectablePatientSecondaryLabel(chosenPatient)}` : ""}`
+                : quickPatientMode === "external" && form.patient_name.trim()
+                  ? `${form.patient_name.trim()}${form.patient_document.trim() ? ` · ${form.patient_document.trim()}` : ""}`
+                  : doctorCareCountry === "BR"
+                    ? "Nenhum paciente selecionado ainda"
+                    : "Sin paciente seleccionado todavía"}
+            </div>
+          )}
           {error && <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
 
           {/* Actions */}
