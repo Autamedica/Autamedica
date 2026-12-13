@@ -340,7 +340,8 @@ REVOKE ALL ON FUNCTION app_private.touch_profile_country_updated_at() FROM PUBLI
 GRANT EXECUTE ON FUNCTION app_private.touch_profile_country_updated_at() TO service_role;
 
 DROP TRIGGER IF EXISTS trg_profiles_country_identity_updated_at ON public.profiles;
-CREATE TRIGGER trg_profiles_country_identity_updated_at
+DROP TRIGGER IF EXISTS zzz_profiles_country_identity_updated_at ON public.profiles;
+CREATE TRIGGER zzz_profiles_country_identity_updated_at
   BEFORE UPDATE ON public.profiles
   FOR EACH ROW
   WHEN (

@@ -95,6 +95,8 @@ BEGIN
   PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
   SET LOCAL ROLE authenticated;
 
+  PERFORM pg_sleep(0.01);
+
   UPDATE public.profiles
   SET nationality_country_code = 'UY',
       residence_country_code = 'AR'
