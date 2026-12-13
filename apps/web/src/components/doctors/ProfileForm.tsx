@@ -9,6 +9,7 @@ import { MEDICAL_SPECIALTIES } from '@autamedica/types'
 import { logger } from '@autamedica/shared'
 import { CheckCircle2, Loader2, ArrowLeft, ShieldAlert, ShieldCheck, Heart, MessageSquareText, Stethoscope } from 'lucide-react'
 import { SignaturePad } from './SignaturePad'
+import { getCountrySelectOptions } from '@/lib/identity/country-identity'
 
 const ARGENTINE_PROVINCES = [
   'Buenos Aires', 'CABA', 'Catamarca', 'Chaco', 'Chubut', 'Córdoba',
@@ -162,6 +163,7 @@ export function ProfileForm() {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
+  const [nationalityCountryCode, setNationalityCountryCode] = useState('')
   const [specialty, setSpecialty] = useState('')
   const [country, setCountry] = useState<Country>('argentina')
   const [province, setProvince] = useState('')
@@ -198,6 +200,7 @@ export function ProfileForm() {
       const first = d.profile?.firstName ?? d.profile?.first_name ?? d.first_name ?? d.firstName
       const last = d.profile?.lastName ?? d.profile?.last_name ?? d.last_name ?? d.lastName
       const ph = d.profile?.phone ?? d.phone ?? d.phoneNumber
+      const natCode = d.profile?.nationalityCountryCode ?? d.profile?.nationality_country_code ?? d.nationality_country_code
       const license = d.license_number ?? d.licenseNumber
       const refeps = d.refeps_id ?? d.refepsId
       const entity = d.enrollment_entity ?? d.enrollmentEntity
@@ -215,6 +218,7 @@ export function ProfileForm() {
       if (first) setFirstName(first)
       if (last) setLastName(last)
       if (ph) setPhone(ph)
+      if (natCode) setNationalityCountryCode(String(natCode).toUpperCase())
       if (license) setLicenseNumber(license)
       if (d.specialty) setSpecialty(d.specialty)
       if (refeps) setRefepsId(refeps)
@@ -378,6 +382,7 @@ export function ProfileForm() {
           first_name: firstName.trim() || undefined,
           last_name: lastName.trim() || undefined,
           phone: phone.trim() || undefined,
+          nationality_country_code: nationalityCountryCode || undefined,
           license_number: licenseNumber.trim(),
           license_type: country === 'brasil' ? 'CRM' : country === 'uruguay' ? 'MSP' : 'MN',
           uf_brazil: country === 'brasil' ? ufBrazil : undefined,
@@ -508,6 +513,28 @@ export function ProfileForm() {
                   className={inputClass}
                   disabled={isSubmitting}
                 />
+              </div>
+
+              <div>
+                <label htmlFor="nationalityCountryCode" className="block text-sm font-medium text-am-surface-700 mb-1.5">
+                  Nacionalidad (ISO)
+                </label>
+                <select
+                  id="nationalityCountryCode"
+                  value={nationalityCountryCode}
+                  onChange={(e) => setNationalityCountryCode(e.target.value)}
+                  className={inputClass}
+                  disabled={isSubmitting}
+                >
+                  {getCountrySelectOptions('es').map((opt) => (
+                    <option key={`doc-nat-${opt.value || 'empty'}`} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-am-surface-500">
+                  La nacionalidad se registra por separado y no define tu país de ejercicio ni matrícula.
+                </p>
               </div>
 
               <div className="h-px w-full bg-am-surface-200 my-6" />

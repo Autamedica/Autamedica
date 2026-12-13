@@ -9,6 +9,8 @@ export interface PatientProfileFormState {
   lastName: string;
   email: string;
   phone: string;
+  nationalityCountryCode: string;
+  residenceCountryCode: string;
   dni: string;
   birthDate: string;
   gender: FormGender;
@@ -44,6 +46,8 @@ export const EMPTY_FORM: PatientProfileFormState = {
   lastName: '',
   email: '',
   phone: '',
+  nationalityCountryCode: '',
+  residenceCountryCode: '',
   dni: '',
   birthDate: '',
   gender: '',
@@ -109,6 +113,8 @@ export function buildFormState(input: {
     firstName?: string | null;
     lastName?: string | null;
     phone?: string | null;
+    nationalityCountryCode?: string | null;
+    residenceCountryCode?: string | null;
   } | null;
   patient?: {
     dni?: string | null;
@@ -153,6 +159,8 @@ export function buildFormState(input: {
     lastName,
     email: asText(input.email ?? input.profile?.email),
     phone: asText(input.profile?.phone),
+    nationalityCountryCode: asText(input.profile?.nationalityCountryCode),
+    residenceCountryCode: asText(input.profile?.residenceCountryCode),
     dni: asText(input.patient?.dni),
     birthDate,
     gender: formGender === 'male' || formGender === 'female' || formGender === 'other' || formGender === 'prefer_not_to_say' ? formGender : '',
@@ -320,6 +328,8 @@ export function buildPayload(form: PatientProfileFormState): {
       firstName: hasOfficialIdentityData(form) ? form.officialFirstName : toNullableString(form.firstName),
       lastName: hasOfficialIdentityData(form) ? form.officialLastName : toNullableString(form.lastName),
       phone: toNullableString(form.phone),
+      nationalityCountryCode: toNullableString(form.nationalityCountryCode) ?? null,
+      residenceCountryCode: toNullableString(form.residenceCountryCode) ?? null,
     },
     patient: {
       dni: toNullableDigits(form.dni),

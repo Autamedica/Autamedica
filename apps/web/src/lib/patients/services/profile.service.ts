@@ -33,8 +33,8 @@ export const profileService = {
     let updatedPatient: unknown = null
 
     if (input.profile) {
-      const snake = buildProfileUpdatePayload(input.profile)
       try {
+        const snake = buildProfileUpdatePayload(input.profile)
         updatedProfile = await profileRepo.upsertProfile(userId, snake as Record<string, unknown>)
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'profile_update_failed'

@@ -8847,6 +8847,30 @@ export type Database = {
         }
         Relationships: []
       }
+      iso_countries: {
+        Row: {
+          active: boolean
+          code: string
+          is_care_country: boolean
+          name_es: string
+          name_pt: string
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          is_care_country?: boolean
+          name_es: string
+          name_pt: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          is_care_country?: boolean
+          name_es?: string
+          name_pt?: string
+        }
+        Relationships: []
+      }
       lab_results: {
         Row: {
           created_at: string
@@ -12514,11 +12538,13 @@ export type Database = {
           first_name: string | null
           last_name: string | null
           matricula_nacional: string | null
+          nationality_country_code: string | null
           newsletter_subscribed: boolean
           numeric_id: number
           onboarding_completed_at: string | null
           onboarding_started_at: string | null
           phone: string | null
+          residence_country_code: string | null
           role: string | null
           sss_last_checked_at: string | null
           sss_validation_status: string
@@ -12540,11 +12566,13 @@ export type Database = {
           first_name?: string | null
           last_name?: string | null
           matricula_nacional?: string | null
+          nationality_country_code?: string | null
           newsletter_subscribed?: boolean
           numeric_id?: number
           onboarding_completed_at?: string | null
           onboarding_started_at?: string | null
           phone?: string | null
+          residence_country_code?: string | null
           role?: string | null
           sss_last_checked_at?: string | null
           sss_validation_status?: string
@@ -12566,11 +12594,13 @@ export type Database = {
           first_name?: string | null
           last_name?: string | null
           matricula_nacional?: string | null
+          nationality_country_code?: string | null
           newsletter_subscribed?: boolean
           numeric_id?: number
           onboarding_completed_at?: string | null
           onboarding_started_at?: string | null
           phone?: string | null
+          residence_country_code?: string | null
           role?: string | null
           sss_last_checked_at?: string | null
           sss_validation_status?: string
