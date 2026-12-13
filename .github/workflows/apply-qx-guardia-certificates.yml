@@ -1,0 +1,137 @@
+name: Apply qx Verified Migrations (Guardia & Certificates)
+
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: 'Verified migration batch to verify/apply on qx'
+        required: true
+        type: choice
+        options:
+          - '20261212193000'
+          - '20261213060000'
+      mode:
+        description: 'Execution mode (dry_run checks BEFORE/AFTER without writing)'
+        required: true
+        default: 'dry_run'
+        type: choice
+        options:
+          - 'dry_run'
+          - 'apply'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qx-verified-migrations
+  cancel-in-progress: false
+
+jobs:
+  apply-batch:
+    name: Verify and apply ${{ inputs.batch }} (${{ inputs.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@b60b5899c73b63a2d2d651b1e90db8d4c9392f51 # v1.6.0
+        with:
+          version: latest
+
+      - name: Verify BEFORE state, apply batch if requested, and verify AFTER state
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID || 'qxjjrpksmwwrmubhvjew' }}
+          BATCH: ${{ inputs.batch }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN}"
+          test "${SUPABASE_PROJECT_ID}" = "qxjjrpksmwwrmubhvjew"
+
+          case "${BATCH}" in
+            20261212193000)
+              migration_file="supabase/migrations/20261212193000_doctor_live_presence_dispatch_gate.sql"
+              ;;
+            20261213060000)
+              migration_file="supabase/migrations/20261213060000_certificate_bucket_doctor_patient_visibility.sql"
+              ;;
+            *)
+              echo "::error::Unsupported migration batch: ${BATCH}"
+              exit 1
+              ;;
+          esac
+
+          test -f "${migration_file}"
+          supabase link --project-ref "${SUPABASE_PROJECT_ID}"
+
+          echo "=== BEFORE: Ledger inventory (qxjjrpksmwwrmubhvjew) ==="
+          supabase db query --remote --read-only --output table \
+            "SELECT count(*) AS total_ledger_rows FROM supabase_migrations.schema_migrations;"
+          supabase db query --remote --read-only --output table \
+            "SELECT version, COALESCE(cardinality(statements), 0) AS statement_count FROM supabase_migrations.schema_migrations WHERE version >= '20261212000000' ORDER BY version;"
+
+          echo "=== BEFORE: Target contract counts (${BATCH}) ==="
+          if [ "${BATCH}" = "20261212193000" ]; then
+            supabase db query --remote --read-only --output table \
+              "SELECT to_regclass('public.doctor_presence') AS doctor_presence_regclass, to_regclass('public.doctor_duty_status') AS doctor_duty_status_regclass;"
+            supabase db query --remote --read-only --output table \
+              "SELECT count(*) AS duty_total, count(*) FILTER (WHERE is_on_duty IS TRUE) AS on_duty_total FROM public.doctor_duty_status;"
+            supabase db query --remote --read-only --output table \
+              "SELECT n.nspname AS schema_name, p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.proname IN ('heartbeat_my_doctor_presence', 'has_doctor_dispatch_presence', 'admin_get_online_doctors_by_country') ORDER BY n.nspname, p.proname;"
+          else
+            supabase db query --remote --read-only --output table \
+              "SELECT id, public, file_size_limit FROM storage.buckets WHERE id = 'medical-documents';"
+            supabase db query --remote --read-only --output table \
+              "SELECT count(*) AS doctor_patient_total FROM public.doctor_patient;"
+            supabase db query --remote --read-only --output table \
+              "SELECT status, count(*) AS total, count(*) FILTER (WHERE signed_pdf_url IS NOT NULL) AS with_signed_pdf FROM public.medical_certificates GROUP BY status ORDER BY status;"
+            supabase db query --remote --read-only --output table \
+              "SELECT count(*) AS cert_storage_objects FROM storage.objects WHERE bucket_id = 'medical-documents' AND name LIKE 'certificates/%';"
+            supabase db query --remote --read-only --output table \
+              "SELECT role, active, count(*) AS profiles_count FROM public.profiles GROUP BY role, active ORDER BY role, active;"
+            supabase db query --remote --read-only --output table \
+              "SELECT active, count(*) AS doctors_count FROM public.doctors GROUP BY active ORDER BY active;"
+          fi
+
+          if [ "${MODE}" = "apply" ]; then
+            echo "=== APPLY: Executing ${migration_file} ==="
+            supabase db query --remote --yes --file "${migration_file}"
+            supabase migration repair "${BATCH}" --status applied --remote --yes
+          else
+            echo "=== DRY RUN: Skipped apply & repair steps ==="
+          fi
+
+          echo "=== AFTER: Ledger inventory (qxjjrpksmwwrmubhvjew) ==="
+          supabase db query --remote --read-only --output table \
+            "SELECT count(*) AS total_ledger_rows FROM supabase_migrations.schema_migrations;"
+          supabase db query --remote --read-only --output table \
+            "SELECT version, COALESCE(cardinality(statements), 0) AS statement_count FROM supabase_migrations.schema_migrations WHERE version >= '20261212000000' ORDER BY version;"
+
+          echo "=== AFTER: Target contract counts (${BATCH}) ==="
+          if [ "${BATCH}" = "20261212193000" ]; then
+            supabase db query --remote --read-only --output table \
+              "SELECT count(*) AS doctor_presence_rows FROM public.doctor_presence;"
+            supabase db query --remote --read-only --output table \
+              "SELECT count(*) AS duty_total, count(*) FILTER (WHERE is_on_duty IS TRUE) AS on_duty_total, count(*) FILTER (WHERE is_on_duty IS TRUE AND last_heartbeat_at > now() - interval '120 seconds') AS live_120s_total FROM public.doctor_duty_status;"
+            supabase db query --remote --read-only --output table \
+              "SELECT * FROM public.admin_get_online_doctors_by_country();"
+            supabase db query --remote --read-only --output table \
+              "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND indexname IN ('doctor_presence_last_seen_idx', 'idx_doctor_duty_live_presence') ORDER BY indexname;"
+          else
+            supabase db query --remote --read-only --output table \
+              "SELECT id, public, file_size_limit FROM storage.buckets WHERE id = 'medical-documents';"
+            if [ "${MODE}" = "apply" ]; then
+              supabase db query --remote --read-only --output table \
+                "SELECT * FROM app_private.certificate_storage_reconciliation();"
+              supabase db query --remote --read-only --output table \
+                "SELECT status, storage_bucket, count(*) AS total, count(*) FILTER (WHERE signed_pdf_url IS NOT NULL) AS with_signed_pdf FROM public.medical_certificates GROUP BY status, storage_bucket ORDER BY status, storage_bucket;"
+            fi
+            supabase db query --remote --read-only --output table \
+              "SELECT schemaname, tablename, policyname FROM pg_policies WHERE (schemaname = 'public' AND tablename IN ('medical_certificates', 'doctor_patient')) OR (schemaname = 'storage' AND tablename = 'objects' AND policyname LIKE '%cert%') ORDER BY schemaname, tablename, policyname;"
+            supabase db query --remote --read-only --output table \
+              "SELECT role, active, count(*) AS profiles_count FROM public.profiles GROUP BY role, active ORDER BY role, active;"
+            supabase db query --remote --read-only --output table \
+              "SELECT active, count(*) AS doctors_count FROM public.doctors GROUP BY active ORDER BY active;"
+          fi
