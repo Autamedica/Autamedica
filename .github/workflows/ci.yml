@@ -160,6 +160,8 @@ jobs:
       - run: pnpm hardcode:check
       - name: Verify country-scoped pharmacy pricing contract
         run: node --test scripts/ci/jordan-release-contract.test.mjs
+      - name: Verify AR pilot 4-gates production verifier guards and redaction
+        run: node --test scripts/qa/verify-ar-pilot-gates.test.mjs
       - name: Detect hardcoded secrets
         run: |
           FOUND=0
