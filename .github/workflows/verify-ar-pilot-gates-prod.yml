@@ -31,15 +31,20 @@ concurrency:
 jobs:
   verify-ar-pilot-gates:
     name: AR Pilot 4-Gates (${{ inputs.mode }})
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'Autamedica/Autamedica'
+    environment: production
     runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
-      - name: Enforce fail-closed production target & explicit confirmation gate
+      - name: Enforce fail-closed ref, actor, target & explicit confirmation gate
         shell: bash
         env:
           MODE: ${{ inputs.mode }}
           CONFIRM_PHRASE: ${{ inputs.confirm_synthetic_prod_e2e }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
@@ -47,7 +52,16 @@ jobs:
         run: |
           set -euo pipefail
 
+          if [[ "${REPO}" != "Autamedica/Autamedica" || "${REF}" != "refs/heads/main" ]]; then
+            echo "::error::Production verification workflow must run only from Autamedica/Autamedica refs/heads/main"
+            exit 1
+          fi
+
           if [[ "${MODE}" == "full_synthetic_e2e" ]]; then
+            if [[ "${ACTOR}" != "ecucondorSA" ]]; then
+              echo "::error::full_synthetic_e2e is restricted to founder approval (expected actor ecucondorSA, got '${ACTOR}')"
+              exit 1
+            fi
             if [[ "${CONFIRM_PHRASE}" != "I_APPROVE_SYNTHETIC_E2E_ON_QX" ]]; then
               echo "::error::full_synthetic_e2e requires confirm_synthetic_prod_e2e == I_APPROVE_SYNTHETIC_E2E_ON_QX"
               exit 1
@@ -69,6 +83,9 @@ jobs:
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-pnpm
 

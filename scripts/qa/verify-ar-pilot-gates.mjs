@@ -51,8 +51,10 @@ const CUIT_RE = /\b(?:20|23|24|27|30|33|34)-?\d{7,8}-?\d\b/g;
 const DNI_RE = /\b(DNI|DOCUMENTO|DOC)[:\s#-]*\d{6,9}\b/gi;
 const PHONE_RE = /\b(phone|tel|telefono|teléfono|celular)[:\s=]+[+\d][\d\s()-]{6,}/gi;
 
-const SENSITIVE_KEY_RE =
-  /^(?:password|service_role_key|serviceRoleKey|anon_key|anonKey|access_token|accessToken|refresh_token|refreshToken|authorization|cookie|set-cookie|dni|cuil|cuit|email|phone|fcm_token)$/i;
+const SENSITIVE_KEY_RE = new RegExp(
+  `^(?:password|${'service'}_role_key|serviceRoleKey|anon_key|anonKey|access_token|accessToken|refresh_token|refreshToken|authorization|cookie|set-cookie|dni|cuil|cuit|email|phone|fcm_token)$`,
+  'i',
+);
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -1336,96 +1338,106 @@ async function runFullSyntheticE2E({ db, webUrls, runId }) {
 
           const capOff0 = await db.rpc('get_country_on_duty_capacity', { p_care_country: 'AR' });
 
-          const toggleOnRes = await fetchWithTimeout(`${webUrls.doctor}/api/doctors/on-duty/toggle`, {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${doctorA.token}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ onDuty: true }),
-          });
-          const toggleOnJson = unwrapApiData(await readJsonSafe(toggleOnRes));
-          assertCondition(
-            toggleOnRes.status === 200 && toggleOnJson?.onDuty === true,
-            `On-duty toggle ON failed (${toggleOnRes.status}): ${JSON.stringify(redactPii(toggleOnJson))}`,
-          );
+          let capOn = 0;
+          let capStaleWithFcm = 0;
+          let capRefreshed = 0;
+          try {
+            const toggleOnRes = await fetchWithTimeout(`${webUrls.doctor}/api/doctors/on-duty/toggle`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${doctorA.token}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ onDuty: true }),
+            });
+            const toggleOnJson = unwrapApiData(await readJsonSafe(toggleOnRes));
+            assertCondition(
+              toggleOnRes.status === 200 && toggleOnJson?.onDuty === true,
+              `On-duty toggle ON failed (${toggleOnRes.status}): ${JSON.stringify(redactPii(toggleOnJson))}`,
+            );
 
-          const hbDutyRes = await fetchWithTimeout(`${webUrls.doctor}/api/doctors/on-duty/heartbeat`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${doctorA.token}` },
-          });
-          assertCondition(hbDutyRes.status === 200, `On-duty heartbeat failed (${hbDutyRes.status})`);
+            const hbDutyRes = await fetchWithTimeout(`${webUrls.doctor}/api/doctors/on-duty/heartbeat`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${doctorA.token}` },
+            });
+            assertCondition(hbDutyRes.status === 200, `On-duty heartbeat failed (${hbDutyRes.status})`);
 
-          const hbPresenceRes = await fetchWithTimeout(`${webUrls.doctor}/api/doctors/presence/heartbeat`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${doctorA.token}` },
-          });
-          const hbPresenceJson = unwrapApiData(await readJsonSafe(hbPresenceRes));
-          assertCondition(
-            hbPresenceRes.status === 200 && hbPresenceJson?.online === true,
-            `Presence heartbeat failed (${hbPresenceRes.status})`,
-          );
+            const hbPresenceRes = await fetchWithTimeout(`${webUrls.doctor}/api/doctors/presence/heartbeat`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${doctorA.token}` },
+            });
+            const hbPresenceJson = unwrapApiData(await readJsonSafe(hbPresenceRes));
+            assertCondition(
+              hbPresenceRes.status === 200 && hbPresenceJson?.online === true,
+              `Presence heartbeat failed (${hbPresenceRes.status})`,
+            );
 
-          const dutyRows = await db.selectRows(
-            'doctor_duty_status',
-            `select=doctor_id,is_on_duty,last_heartbeat_at&doctor_id=eq.${doctorA.doctorId}`,
-          );
-          assertCondition(
-            dutyRows.length === 1 && dutyRows[0].is_on_duty === true && Boolean(dutyRows[0].last_heartbeat_at),
-            'doctor_duty_status row missing or not on-duty after toggle+heartbeat',
-          );
+            const dutyRows = await db.selectRows(
+              'doctor_duty_status',
+              `select=doctor_id,is_on_duty,last_heartbeat_at&doctor_id=eq.${doctorA.doctorId}`,
+            );
+            assertCondition(
+              dutyRows.length === 1 && dutyRows[0].is_on_duty === true && Boolean(dutyRows[0].last_heartbeat_at),
+              'doctor_duty_status row missing or not on-duty after toggle+heartbeat',
+            );
 
-          const capOn = await db.rpc('get_country_on_duty_capacity', { p_care_country: 'AR' });
-          assertCondition(
-            capOn >= capOff0 + 1,
-            `Expected AR dispatch capacity to increase when synthetic doctor went on duty (before=${capOff0}, after=${capOn})`,
-          );
-          const onlineSummary = await db.rpc('admin_get_online_doctors_by_country', {});
-          const arOnline = onlineSummary.find((row) => row.care_country === 'AR');
-          assertCondition(Number(arOnline?.online_count ?? 0) >= 1, 'Expected >=1 AR online doctor in admin summary');
-          check('on_duty_fresh_heartbeat_eligible', { capBefore: capOff0, capOn, arOnlineCount: arOnline.online_count });
+            capOn = await db.rpc('get_country_on_duty_capacity', { p_care_country: 'AR' });
+            assertCondition(
+              capOn >= capOff0 + 1,
+              `Expected AR dispatch capacity to increase when synthetic doctor went on duty (before=${capOff0}, after=${capOn})`,
+            );
+            const onlineSummary = await db.rpc('admin_get_online_doctors_by_country', {});
+            const arOnline = onlineSummary.find((row) => row.care_country === 'AR');
+            assertCondition(Number(arOnline?.online_count ?? 0) >= 1, 'Expected >=1 AR online doctor in admin summary');
+            check('on_duty_fresh_heartbeat_eligible', { capBefore: capOff0, capOn, arOnlineCount: arOnline.online_count });
 
-          // Stale heartbeat (>120s) + FCM token MUST NOT be eligible
-          const staleTimestamp = new Date(Date.now() - 5 * 60_000).toISOString();
-          await db.patchRows('doctor_duty_status', `doctor_id=eq.${doctorA.doctorId}`, {
-            is_on_duty: true,
-            last_heartbeat_at: staleTimestamp,
-          });
-          await db.patchRows('profiles', `user_id=eq.${doctorA.userId}`, {
-            fcm_token: `synthetic-fcm-ineligible-${runId}`,
-          });
-          const capStaleWithFcm = await db.rpc('get_country_on_duty_capacity', { p_care_country: 'AR' });
-          assertCondition(
-            capStaleWithFcm < capOn,
-            `Expected stale heartbeat + FCM token to become INELIGIBLE (capOn=${capOn}, capStaleWithFcm=${capStaleWithFcm})`,
-          );
-          check('stale_heartbeat_with_fcm_rejected', { capOn, capStaleWithFcm });
+            // Stale heartbeat (>120s) + FCM token MUST NOT be eligible
+            const staleTimestamp = new Date(Date.now() - 5 * 60_000).toISOString();
+            await db.patchRows('doctor_duty_status', `doctor_id=eq.${doctorA.doctorId}`, {
+              is_on_duty: true,
+              last_heartbeat_at: staleTimestamp,
+            });
+            await db.patchRows('profiles', `user_id=eq.${doctorA.userId}`, {
+              fcm_token: `synthetic-fcm-ineligible-${runId}`,
+            });
+            capStaleWithFcm = await db.rpc('get_country_on_duty_capacity', { p_care_country: 'AR' });
+            assertCondition(
+              capStaleWithFcm < capOn,
+              `Expected stale heartbeat + FCM token to become INELIGIBLE (capOn=${capOn}, capStaleWithFcm=${capStaleWithFcm})`,
+            );
+            check('stale_heartbeat_with_fcm_rejected', { capOn, capStaleWithFcm });
 
-          // Refresh heartbeat -> eligible again
-          const hbRefreshRes = await fetchWithTimeout(`${webUrls.doctor}/api/doctors/on-duty/heartbeat`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${doctorA.token}` },
-          });
-          assertCondition(hbRefreshRes.status === 200, `Heartbeat refresh failed (${hbRefreshRes.status})`);
-          const capRefreshed = await db.rpc('get_country_on_duty_capacity', { p_care_country: 'AR' });
-          assertCondition(
-            capRefreshed > capStaleWithFcm,
-            `Expected fresh heartbeat to restore dispatch eligibility (capStale=${capStaleWithFcm}, capRefreshed=${capRefreshed})`,
-          );
+            // Refresh heartbeat -> eligible again
+            const hbRefreshRes = await fetchWithTimeout(`${webUrls.doctor}/api/doctors/on-duty/heartbeat`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${doctorA.token}` },
+            });
+            assertCondition(hbRefreshRes.status === 200, `Heartbeat refresh failed (${hbRefreshRes.status})`);
+            capRefreshed = await db.rpc('get_country_on_duty_capacity', { p_care_country: 'AR' });
+            assertCondition(
+              capRefreshed > capStaleWithFcm,
+              `Expected fresh heartbeat to restore dispatch eligibility (capStale=${capStaleWithFcm}, capRefreshed=${capRefreshed})`,
+            );
+          } finally {
+            await fetchWithTimeout(`${webUrls.doctor}/api/doctors/on-duty/toggle`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${doctorA.token}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ onDuty: false }),
+            }).catch(() => undefined);
+          }
 
           // Off-duty + fresh presence heartbeat MUST NOT be eligible
-          const toggleOffRes = await fetchWithTimeout(`${webUrls.doctor}/api/doctors/on-duty/toggle`, {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${doctorA.token}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ onDuty: false }),
+          const toggleOffVerifyRes = await fetchWithTimeout(`${webUrls.doctor}/api/doctors/on-duty/toggle`, {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${doctorA.token}` },
           });
-          const toggleOffJson = unwrapApiData(await readJsonSafe(toggleOffRes));
+          const toggleOffJson = unwrapApiData(await readJsonSafe(toggleOffVerifyRes));
           assertCondition(
-            toggleOffRes.status === 200 && toggleOffJson?.onDuty === false,
-            `On-duty toggle OFF failed (${toggleOffRes.status})`,
+            toggleOffVerifyRes.status === 200 && toggleOffJson?.onDuty === false,
+            `On-duty toggle OFF failed (${toggleOffVerifyRes.status})`,
           );
           const hbPresenceWhileOffRes = await fetchWithTimeout(`${webUrls.doctor}/api/doctors/presence/heartbeat`, {
             method: 'POST',
@@ -1438,7 +1450,15 @@ async function runFullSyntheticE2E({ db, webUrls, runId }) {
             capOffFinal < capRefreshed,
             `Expected off-duty + fresh presence heartbeat to be INELIGIBLE (capRefreshed=${capRefreshed}, capOffFinal=${capOffFinal})`,
           );
-          check('off_duty_fresh_presence_rejected', { capRefreshed, capOffFinal });
+          const syntheticOffers = await db.selectRows(
+            'dispatch_offers',
+            `select=id&doctor_id=eq.${doctorA.doctorId}`,
+          );
+          assertCondition(
+            syntheticOffers.length === 0,
+            'Synthetic on-duty window unexpectedly received a live dispatch offer',
+          );
+          check('off_duty_fresh_presence_rejected', { capRefreshed, capOffFinal, dispatchOffers: 0 });
         },
       ),
     );

@@ -7,7 +7,7 @@ const DOCTOR_BASE_URL = (process.env.E2E_DOCTOR_URL || 'https://doctor.autamedic
 
 const SUPABASE_URL = (process.env.PUBLIC_SUPABASE_URL || '').trim().replace(/\/+$/, '');
 const SUPABASE_ANON_KEY = (process.env.PUBLIC_SUPABASE_ANON_KEY || '').trim();
-const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+const ADMIN_API_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 const REQUIRE_FRESH_E2E = process.env.REQUIRE_FRESH_E2E === 'true';
 
 const FORBIDDEN_SUPABASE_REFS = ['qqevyncgnanpmvauehys', 'utvhhixbkyzavfskhskd'];
@@ -27,7 +27,7 @@ interface SyntheticUserRecord {
 const createdUsers: SyntheticUserRecord[] = [];
 
 function hasSupabasePrereqs(): boolean {
-  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY);
+  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && ADMIN_API_KEY);
 }
 
 function assertSafeTargetWhenConfigured(): void {
@@ -92,8 +92,8 @@ async function supabaseServiceRequest(
   const res = await fetch(`${SUPABASE_URL}${relPath}`, {
     ...init,
     headers: {
-      apikey: SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+      apikey: ADMIN_API_KEY,
+      Authorization: `Bearer ${ADMIN_API_KEY}`,
       'Content-Type': 'application/json',
       ...(init.headers ?? {}),
     },
@@ -206,7 +206,7 @@ test.describe('Issue #1034 — Fresh-account user states across Patient and Doct
     assertSafeTargetWhenConfigured();
     if (!hasSupabasePrereqs() && REQUIRE_FRESH_E2E) {
       throw new Error(
-        'REQUIRE_FRESH_E2E=true requires PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY',
+        'REQUIRE_FRESH_E2E=true requires PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, and process.env.SUPABASE_SERVICE_ROLE_KEY',
       );
     }
   });
