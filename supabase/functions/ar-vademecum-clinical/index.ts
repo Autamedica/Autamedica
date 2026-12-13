@@ -35,6 +35,7 @@ const ALLOWED_OVERALL_DECISIONS = new Set([
   'pending_clinical_approval',
 ]);
 const SAFE_ID_RE = /^[A-Z0-9_-]{2,80}$/i;
+const CATALOG_CODE_QUERY_RE = /^(?:DRG-[A-Z0-9_-]{2,80}|[A-Z][0-9]{2}[A-Z]{2}[0-9]{2})$/i;
 const MAX_BODY_BYTES = 32_768;
 const NO_STORE = {
   'Cache-Control': 'private, no-store',
@@ -254,8 +255,9 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
 
     if (action === 'search') {
       const rawQuery = String(body.query ?? '').trim();
-      const normalizedQuery = normalizeVademecumSearchQuery(rawQuery);
-      const query = normalizedQuery.length >= 2 ? normalizedQuery : rawQuery;
+      const query = CATALOG_CODE_QUERY_RE.test(rawQuery)
+        ? rawQuery.toUpperCase()
+        : normalizeVademecumSearchQuery(rawQuery) || rawQuery;
       if (rawQuery.length < 2 || rawQuery.length > 160) {
         return errorResponse('INVALID_QUERY', 400, cors, 'La búsqueda requiere entre 2 y 160 caracteres.');
       }

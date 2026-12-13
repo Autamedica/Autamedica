@@ -549,7 +549,7 @@ Deno.test("ar-vademecum-clinical - normalizes ES/PT/EN ethanol search with inclu
   };
 
   try {
-    for (const rawQuery of ["etanol", "Ethanol", "ÁLCOOL ETÍLICO", "ethyl alcohol"]) {
+    for (const rawQuery of ["etanol", "Ethanol", "ÁLCOOL ETÍLICO", "ethyl alcohol", "DRG-ETANOL"]) {
       const searchRes = await handler(new Request("http://localhost/ar-vademecum-clinical", {
         method: "POST",
         headers: { Authorization: "Bearer doctor-user-jwt", "Content-Type": "application/json" },
@@ -565,7 +565,7 @@ Deno.test("ar-vademecum-clinical - normalizes ES/PT/EN ethanol search with inclu
       assertEquals(searchJson.items.length, 1);
       assertEquals(searchJson.items[0].medicationId, "DRG-ETANOL");
     }
-    assertEquals(searchQueries, ["etanol", "ethanol", "alcool etilico", "ethyl alcohol"]);
+    assertEquals(searchQueries, ["etanol", "ethanol", "alcool etilico", "ethyl alcohol", "DRG-ETANOL"]);
 
     const evalRes = await handler(new Request("http://localhost/ar-vademecum-clinical", {
       method: "POST",

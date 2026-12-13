@@ -352,6 +352,16 @@ const ALCOHOL_CLINICAL_FLAG_KEYS = new Set([
   'etilismo',
 ]);
 
+const ALCOHOL_NEGATION_PATTERN =
+  /\b(?:sin|no|niega|negativ[oa]?|sem|nao|n[aã]o|abstin(?:encia|ente)?|abstemio|remision|previo|ex)\b/;
+const ALCOHOL_AFFIRMATIVE_PATTERN =
+  /\b(?:etilismo|alcoholismo|alcohol\s+use|uso\s+de\s+(?:alcohol|alcool|etanol)|consum[eo]\s+(?:actual|activo|habitual|cronico|diario|frecuente|moderado|severo|alto)?\s*de\s*(?:alcohol|alcool|etanol)|trastorno\s+por\s+uso\s+de\s+alcohol|enolis[mo])\b/;
+
+function isAffirmativeAlcoholCondition(normalizedCondition: string): boolean {
+  if (ALCOHOL_NEGATION_PATTERN.test(normalizedCondition)) return false;
+  return ALCOHOL_AFFIRMATIVE_PATTERN.test(normalizedCondition);
+}
+
 function normalizeClinicalText(value: string): string {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '');
 }
@@ -531,7 +541,7 @@ export function extractPatientRegimenContext(
     if (low.includes('hepat') || low.includes('cirrosis')) flags.add('hepatic_impairment');
     if (low.includes('ulcera') || low.includes('hemorragia digestiva')) flags.add('gi_ulcer_history');
     if (low.includes('asma')) flags.add('asthma_nasal_polyps');
-    if (low.includes('alcohol') || low.includes('etanol') || low.includes('etilismo') || low.includes('alcool')) {
+    if (isAffirmativeAlcoholCondition(low)) {
       flags.add('alcohol_use');
     }
     if (low.includes('embaraz')) isPregnant = true;

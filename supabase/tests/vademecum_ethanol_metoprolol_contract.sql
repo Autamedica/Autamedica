@@ -105,7 +105,8 @@ BEGIN
 
   -- Prescribable picker must remain 0 rows for non-prescribable ethanol trigger.
   SELECT count(*) INTO v_prescribable_n
-  FROM public.search_vademecum_ingredients('etanol', 10, false);
+  FROM public.search_vademecum_ingredients('etanol', 10, false) s
+  WHERE s.id = 'DRG-ETANOL';
 
   IF v_prescribable_n <> 0 THEN
     RAISE EXCEPTION 'FAIL: search_vademecum_ingredients must keep interaction_trigger non-prescribable, got %', v_prescribable_n;

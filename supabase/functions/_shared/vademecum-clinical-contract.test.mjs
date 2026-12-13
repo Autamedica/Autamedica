@@ -380,3 +380,33 @@ test('normalizes ES/PT/EN ethanol variants and resolves canonical DRG-ETANOL wit
   assert.equal(etanolEntries.length, 1);
   assert.equal(etanolEntries[0].raw_name, 'Etanol');
 });
+
+test('no añade DRG-ETANOL ante condiciones negadas de consumo de alcohol, pero sí ante etilismo afirmativo', () => {
+  const abstinent = extractPatientRegimenContext(
+    PATIENT_ID,
+    {
+      patient_id: PATIENT_ID,
+      age_years: 55,
+      allergies: [],
+      chronic_conditions: ['Sin consumo de alcohol', 'No consume etanol'],
+      anamnesis_medications_text: null,
+      active_prescriptions: [],
+    },
+  );
+  assert.ok(abstinent);
+  assert.equal(abstinent.comedicationDrugs.filter((d) => d.drug_id === 'DRG-ETANOL').length, 0);
+
+  const affirmative = extractPatientRegimenContext(
+    PATIENT_ID,
+    {
+      patient_id: PATIENT_ID,
+      age_years: 55,
+      allergies: [],
+      chronic_conditions: ['Consumo habitual de alcohol'],
+      anamnesis_medications_text: null,
+      active_prescriptions: [],
+    },
+  );
+  assert.ok(affirmative);
+  assert.equal(affirmative.comedicationDrugs.filter((d) => d.drug_id === 'DRG-ETANOL').length, 1);
+});
