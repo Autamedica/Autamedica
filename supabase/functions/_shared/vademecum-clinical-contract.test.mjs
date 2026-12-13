@@ -5,13 +5,17 @@ import {
   ANDROID_PENDING_VALIDATION_STATUS,
   buildCatalogItemFromIngredient,
   buildClinicalSheetFromIngredient,
+  canonicalizeSubstanceAlias,
   decodeSearchCursor,
   encodeSearchCursor,
   extractPatientRegimenContext,
   isApprovedValidatedIngredient,
+  isPublishedInteractionSubstance,
   mapPublicationStatusToAndroidValidation,
   mapTreatmentGuardiaToCandidateResponse,
   mapTreatmentGuardiaToPrescriptionSafety,
+  normalizeVademecumSearchQuery,
+  resolveCanonicalSubstanceAlias,
 } from './vademecum-clinical-contract.ts';
 
 const PATIENT_ID = '11111111-2222-4333-8444-555555555555';
@@ -337,4 +341,72 @@ test('interaction_trigger no se aprueba como fármaco prescribible pero dispara 
   assert.equal(res.highestSeverity, 'HIGH');
   assert.equal(res.sourceCoverageComplete, true);
   assert.equal(res.interactions.length, 1);
+});
+
+test('normalizes ES/PT/EN ethanol variants and resolves canonical DRG-ETANOL without duplicates', () => {
+  for (const term of ['Etanol', 'ethanol', 'ÁLCOOL ETÍLICO', 'Alcool etilico', 'Alcohol etílico', 'Ethyl Alcohol']) {
+    assert.equal(canonicalizeSubstanceAlias(term), 'Etanol');
+    assert.deepEqual(resolveCanonicalSubstanceAlias(term), { drugId: 'DRG-ETANOL', canonicalName: 'Etanol' });
+  }
+  assert.equal(normalizeVademecumSearchQuery('  ÁLCOOL-ETÍLICO  '), 'alcool etilico');
+  assert.equal(canonicalizeSubstanceAlias('Metoprolol'), 'Metoprolol');
+  assert.equal(resolveCanonicalSubstanceAlias('Amoxicilina'), null);
+
+  const triggerRow = {
+    ...approvedIngredient,
+    id: 'DRG-ETANOL',
+    inn_es: 'Etanol',
+    monograph_status: 'interaction_trigger',
+    guardia_adult_dosing: null,
+  };
+  assert.equal(isApprovedValidatedIngredient(triggerRow), false);
+  assert.equal(isPublishedInteractionSubstance(triggerRow), true);
+
+  const extracted = extractPatientRegimenContext(
+    PATIENT_ID,
+    {
+      patient_id: PATIENT_ID,
+      age_years: 60,
+      allergies: [],
+      chronic_conditions: [],
+      anamnesis_medications_text: 'Álcool etílico, Ethyl alcohol, Etanol',
+      active_prescriptions: [],
+    },
+    [],
+    { clinicalFlags: ['alcohol_use'] },
+  );
+  assert.ok(extracted);
+  const etanolEntries = extracted.comedicationDrugs.filter((d) => d.drug_id === 'DRG-ETANOL');
+  assert.equal(etanolEntries.length, 1);
+  assert.equal(etanolEntries[0].raw_name, 'Etanol');
+});
+
+test('no añade DRG-ETANOL ante condiciones negadas de consumo de alcohol, pero sí ante etilismo afirmativo', () => {
+  const abstinent = extractPatientRegimenContext(
+    PATIENT_ID,
+    {
+      patient_id: PATIENT_ID,
+      age_years: 55,
+      allergies: [],
+      chronic_conditions: ['Sin consumo de alcohol', 'No consume etanol'],
+      anamnesis_medications_text: null,
+      active_prescriptions: [],
+    },
+  );
+  assert.ok(abstinent);
+  assert.equal(abstinent.comedicationDrugs.filter((d) => d.drug_id === 'DRG-ETANOL').length, 0);
+
+  const affirmative = extractPatientRegimenContext(
+    PATIENT_ID,
+    {
+      patient_id: PATIENT_ID,
+      age_years: 55,
+      allergies: [],
+      chronic_conditions: ['Consumo habitual de alcohol'],
+      anamnesis_medications_text: null,
+      active_prescriptions: [],
+    },
+  );
+  assert.ok(affirmative);
+  assert.equal(affirmative.comedicationDrugs.filter((d) => d.drug_id === 'DRG-ETANOL').length, 1);
 });

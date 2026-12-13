@@ -156,6 +156,7 @@ export interface EvaluateClinicalCandidateResponse {
     status: string;
     severity: string;
     clinicalRisk: string | null;
+    mechanism?: string | null;
     recommendedAction: string | null;
     evidenceTrace: ClinicalEvidenceTrace | null;
   }>;
@@ -330,8 +331,65 @@ const HTA_FLAG_PATTERN = /\bhta\b/;
 const IAM_FLAG_PATTERN = /\biam\b/;
 const CKD_ABBR_PATTERN = /\b(?:irc|erc)\b/;
 
+const SUBSTANCE_ALIAS_TO_ID: Record<string, { drugId: string; canonicalName: string }> = {
+  etanol: { drugId: 'DRG-ETANOL', canonicalName: 'Etanol' },
+  ethanol: { drugId: 'DRG-ETANOL', canonicalName: 'Etanol' },
+  'alcohol etilico': { drugId: 'DRG-ETANOL', canonicalName: 'Etanol' },
+  'alcool etilico': { drugId: 'DRG-ETANOL', canonicalName: 'Etanol' },
+  'ethyl alcohol': { drugId: 'DRG-ETANOL', canonicalName: 'Etanol' },
+  alcohol: { drugId: 'DRG-ETANOL', canonicalName: 'Etanol' },
+  alcool: { drugId: 'DRG-ETANOL', canonicalName: 'Etanol' },
+};
+
+const ALCOHOL_CLINICAL_FLAG_KEYS = new Set([
+  'alcohol_use',
+  'alcohol',
+  'alcool',
+  'etanol',
+  'ethanol',
+  'ethyl_alcohol',
+  'alcohol_abuse',
+  'etilismo',
+]);
+
+const ALCOHOL_NEGATION_PATTERN =
+  /\b(?:sin|no|niega|negativ[oa]?|sem|nao|n[aã]o|abstin(?:encia|ente)?|abstemio|remision|previo|ex)\b/;
+const ALCOHOL_AFFIRMATIVE_PATTERN =
+  /\b(?:etilismo|alcoholismo|alcohol\s+use|uso\s+de\s+(?:alcohol|alcool|etanol)|consum[eo]\s+(?:actual|activo|habitual|cronico|diario|frecuente|moderado|severo|alto)?\s*de\s*(?:alcohol|alcool|etanol)|trastorno\s+por\s+uso\s+de\s+alcohol|enolis[mo])\b/;
+
+function isAffirmativeAlcoholCondition(normalizedCondition: string): boolean {
+  if (ALCOHOL_NEGATION_PATTERN.test(normalizedCondition)) return false;
+  return ALCOHOL_AFFIRMATIVE_PATTERN.test(normalizedCondition);
+}
+
 function normalizeClinicalText(value: string): string {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '');
+}
+
+export function normalizeVademecumSearchQuery(raw: string): string {
+  return String(raw ?? '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/[-_/]+/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
+export function resolveCanonicalSubstanceAlias(
+  raw: string,
+): { drugId: string; canonicalName: string } | null {
+  const normalized = normalizeVademecumSearchQuery(raw);
+  return SUBSTANCE_ALIAS_TO_ID[normalized] ?? null;
+}
+
+export function canonicalizeSubstanceAlias(raw: string): string {
+  return resolveCanonicalSubstanceAlias(raw)?.canonicalName ?? String(raw ?? '').trim();
+}
+
+export function isPublishedInteractionSubstance(row: ActiveIngredientRow | null | undefined): boolean {
+  if (!row || !isPublishedClinicalRecord(row.publication_status)) return false;
+  return row.monograph_status === 'validated_monograph' || row.monograph_status === 'interaction_trigger';
 }
 
 export function extractPatientRegimenContext(
@@ -352,14 +410,16 @@ export function extractPatientRegimenContext(
 
   const pushDrug = (entry: RegimenDrugInputPayload) => {
     const raw = entry.raw_name.trim();
-    const id = entry.drug_id?.trim() || null;
-    if (!raw && !id) return;
-    const dedupeKey = (id || raw).toLowerCase();
+    const alias = resolveCanonicalSubstanceAlias(raw);
+    const id = entry.drug_id?.trim() || alias?.drugId || null;
+    const normalizedRaw = id === alias?.drugId && alias ? alias.canonicalName : raw;
+    if (!normalizedRaw && !id) return;
+    const dedupeKey = (id || normalizedRaw).toLowerCase();
     if (seenKeys.has(dedupeKey)) return;
     seenKeys.add(dedupeKey);
     comedicationDrugs.push({
       ...(id ? { drug_id: id } : {}),
-      raw_name: raw || id || '',
+      raw_name: normalizedRaw || id || '',
       ...(entry.dosage?.trim() ? { dosage: entry.dosage.trim() } : {}),
       source: entry.source,
     });
@@ -481,8 +541,21 @@ export function extractPatientRegimenContext(
     if (low.includes('hepat') || low.includes('cirrosis')) flags.add('hepatic_impairment');
     if (low.includes('ulcera') || low.includes('hemorragia digestiva')) flags.add('gi_ulcer_history');
     if (low.includes('asma')) flags.add('asthma_nasal_polyps');
+    if (isAffirmativeAlcoholCondition(low)) {
+      flags.add('alcohol_use');
+    }
     if (low.includes('embaraz')) isPregnant = true;
     if (low.includes('lactanc')) isLactating = true;
+  }
+
+  for (const flag of flags) {
+    if (ALCOHOL_CLINICAL_FLAG_KEYS.has(normalizeClinicalText(flag).trim().replace(/\s+/g, '_'))) {
+      pushDrug({
+        drug_id: 'DRG-ETANOL',
+        raw_name: 'Etanol',
+        source: 'patient_clinical_context',
+      });
+    }
   }
 
   const patientContext: Record<string, unknown> = {
@@ -675,6 +748,7 @@ export function mapTreatmentGuardiaToCandidateResponse(params: {
       status: 'INTERACTION_DETECTED',
       severity: sev,
       clinicalRisk: cleanNullableString(inter.clinical_consequence),
+      mechanism: cleanNullableString(inter.mechanism),
       recommendedAction: cleanNullableString(inter.action_now),
       evidenceTrace: {
         sourceId: String(inter.source_chapter_id ?? 'guardia_vademecum'),
