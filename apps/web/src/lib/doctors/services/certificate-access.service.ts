@@ -9,10 +9,12 @@ export interface CertificateAuthorizationSubject {
   expires_at?: string | null;
 }
 
-export type CertificateReadAuthorization =
-  | { authorized: true; actor: 'patient'; doctorId: null }
-  | { authorized: true; actor: 'doctor'; doctorId: string }
-  | { authorized: false; reason: string };
+export interface CertificateReadAuthorization {
+  authorized: boolean;
+  actor?: 'patient' | 'doctor';
+  doctorId?: string | null;
+  reason?: string;
+}
 
 /**
  * Checks whether an active, non-ended doctor_patient relationship exists between

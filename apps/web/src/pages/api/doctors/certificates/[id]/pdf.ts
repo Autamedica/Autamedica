@@ -54,10 +54,11 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
         actorRole: deniedActorRole,
         mode,
         outcome: 'denied',
-        reason: authz.reason,
+        reason: authz.reason ?? 'not_authorized_actor',
       });
       return notFound();
     }
+    const grantedActorRole = authz.actor ?? 'unknown';
     let pdf: Uint8Array;
     if (cert.status === 'draft') {
       if (authz.actor !== 'doctor') return notFound();
@@ -89,7 +90,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
         await recordCertificateAccessAudit(admin as never, {
           actorUserId: authenticatedUserId,
           certificateId: id,
-          actorRole: authz.actor,
+          actorRole: grantedActorRole,
           mode: 'signed_url',
           outcome: 'granted',
         });
@@ -102,7 +103,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
     await recordCertificateAccessAudit(admin as never, {
       actorUserId: authenticatedUserId,
       certificateId: id,
-      actorRole: authz.actor,
+      actorRole: grantedActorRole,
       mode: 'pdf_stream',
       outcome: 'granted',
     });

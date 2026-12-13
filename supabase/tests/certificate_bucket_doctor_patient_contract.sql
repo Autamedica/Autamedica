@@ -16,18 +16,18 @@ END $guard$;
 
 DO $tests$
 DECLARE
-  v_doc1_uid uuid := '00000000-0000-4000-8000-00000000c101';
-  v_doc2_uid uuid := '00000000-0000-4000-8000-00000000c102';
-  v_pat1_uid uuid := '00000000-0000-4000-8000-00000000c201';
-  v_pat2_uid uuid := '00000000-0000-4000-8000-00000000c202';
+  v_doc1_uid uuid := '1047d101-0000-4000-8000-00000000c101';
+  v_doc2_uid uuid := '1047d102-0000-4000-8000-00000000c102';
+  v_pat1_uid uuid := '1047a201-0000-4000-8000-00000000c201';
+  v_pat2_uid uuid := '1047a202-0000-4000-8000-00000000c202';
   v_doc1_id uuid;
   v_doc2_id uuid;
   v_pat1_id uuid;
   v_pat2_id uuid;
-  v_cert_signed uuid := '00000000-0000-4000-8000-00000000c401';
-  v_cert_draft uuid := '00000000-0000-4000-8000-00000000c402';
-  v_obj_path text := 'certificates/signed/00000000-0000-4000-8000-00000000c401.pdf';
-  v_orphan_path text := 'certificates/electronic/00000000-0000-4000-8000-00000000c999/orphan.pdf';
+  v_cert_signed uuid := '1047c401-0000-4000-8000-00000000c401';
+  v_cert_draft uuid := '1047c402-0000-4000-8000-00000000c402';
+  v_obj_path text := 'certificates/signed/1047c401-0000-4000-8000-00000000c401.pdf';
+  v_orphan_path text := 'certificates/electronic/1047c999-0000-4000-8000-00000000c999/orphan.pdf';
   v_hash text := repeat('a', 64);
   v_bucket_public boolean;
   v_dp_status text;
@@ -143,7 +143,7 @@ BEGIN
   -- Authenticated client writes into certificates/% must be rejected by RLS.
   BEGIN
     INSERT INTO storage.objects (bucket_id, name)
-    VALUES ('medical-documents', 'certificates/electronic/00000000-0000-4000-8000-00000000c998/forged.pdf');
+    VALUES ('medical-documents', 'certificates/electronic/1047c998-0000-4000-8000-00000000c998/forged.pdf');
   EXCEPTION WHEN insufficient_privilege THEN
     v_write_blocked := true;
   END;
