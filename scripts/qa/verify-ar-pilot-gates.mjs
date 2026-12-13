@@ -26,10 +26,22 @@ const PROD_WEB_HOSTS = new Set([
   'paciente.autamedica.com',
 ]);
 
-const SUPPORTED_MODES = new Set(['readonly_preflight', 'full_synthetic_e2e']);
+const SUPPORTED_MODES = new Set(['readonly_preflight', 'readonly_qx_db', 'full_synthetic_e2e']);
 const READONLY_REQUIRED_GATES = Object.freeze([
   'gate0_web_surfaces',
   'gate0_verify_fail_closed',
+]);
+export const READONLY_QX_DB_REQUIRED_GATES = Object.freeze(['gate0_qx_readonly']);
+export const READONLY_TABLE_PROBES = Object.freeze([
+  { table: 'prescriptions', select: 'id' },
+  { table: 'medical_orders', select: 'id,signature_method,pdf_sha256' },
+  { table: 'medical_certificates', select: 'id' },
+  { table: 'medical_certificate_electronic_issuances', select: 'certificate_id' },
+  { table: 'doctor_patient', select: 'doctor_id' },
+  { table: 'doctor_duty_status', select: 'doctor_id' },
+  { table: 'doctor_presence', select: 'doctor_id' },
+  { table: 'audit_logs', select: 'id' },
+  { table: 'prescription_audit_events', select: 'id' },
 ]);
 const FULL_REQUIRED_GATES = Object.freeze([
   'gate0_web_surfaces',
@@ -288,9 +300,11 @@ export function evaluateGateSummary(gates, options = {}) {
     options.requiredGateIds ??
     (mode === 'full_synthetic_e2e'
       ? FULL_REQUIRED_GATES
-      : hasServiceRole || options.requireServiceRole
-        ? [...READONLY_REQUIRED_GATES, 'gate0_qx_readonly']
-        : READONLY_REQUIRED_GATES);
+      : mode === 'readonly_qx_db'
+        ? READONLY_QX_DB_REQUIRED_GATES
+        : hasServiceRole || options.requireServiceRole
+          ? [...READONLY_REQUIRED_GATES, 'gate0_qx_readonly']
+          : READONLY_REQUIRED_GATES);
 
   if (!Array.isArray(gates) || gates.length === 0) {
     return {
@@ -608,6 +622,24 @@ async function runGate(id, name, fn) {
   }
 }
 
+/**
+ * Identifies Cloudflare edge WAF/challenge HTTP 403 blocks from response headers only.
+ */
+export function classifyEdgeHttpBlock(res) {
+  if (!res || res.status !== 403) return null;
+  const cfMitigated = String(res.headers?.get?.('cf-mitigated') ?? '').trim().toLowerCase();
+  const server = String(res.headers?.get?.('server') ?? '').trim().toLowerCase();
+  if (cfMitigated || server.includes('cloudflare')) {
+    return 'cloudflare_edge_waf_403';
+  }
+  return null;
+}
+
+function formatEdgeHttpStatus(res) {
+  const edgeBlock = classifyEdgeHttpBlock(res);
+  return edgeBlock ? `${res.status} (${edgeBlock})` : String(res.status);
+}
+
 async function executeGate0WebSurfaces(webUrls) {
   return runGate('gate0_web_surfaces', 'Web surfaces reachability (read-only)', async (check) => {
     const doctorSurface = webUrls.doctor === webUrls.www ? `${webUrls.doctor}/doctors` : `${webUrls.doctor}/`;
@@ -621,7 +653,7 @@ async function executeGate0WebSurfaces(webUrls) {
     for (const surface of surfaces) {
       const res = await fetchWithTimeout(surface.url, { method: 'GET', redirect: 'follow' });
       const html = await res.text();
-      assertCondition(res.status === 200, `${surface.key} returned HTTP ${res.status}`);
+      assertCondition(res.status === 200, `${surface.key} returned HTTP ${formatEdgeHttpStatus(res)}`);
       assertCondition(html.trim().length > 200, `${surface.key} rendered empty or truncated body`);
       check(`surface_${surface.key}`, { httpStatus: res.status, bytes: html.length });
     }
@@ -636,7 +668,7 @@ async function executeGate0VerifyFailClosed(webUrls) {
     const cuirBody = await readJsonSafe(cuirRes);
     assertCondition(
       cuirRes.status === 200 || cuirRes.status === 404,
-      `/api/verify/INVALID_REF returned unexpected HTTP ${cuirRes.status}`,
+      `/api/verify/INVALID_REF returned unexpected HTTP ${formatEdgeHttpStatus(cuirRes)}`,
     );
     assertCondition(
       cuirBody?.valid === false && cuirBody?.prescription === null && cuirBody?.certificate === null,
@@ -651,7 +683,7 @@ async function executeGate0VerifyFailClosed(webUrls) {
     const docBody = await readJsonSafe(docRes);
     assertCondition(
       docRes.status === 200 || docRes.status === 404,
-      `/api/verify/documentos/INVALID_REF returned unexpected HTTP ${docRes.status}`,
+      `/api/verify/documentos/INVALID_REF returned unexpected HTTP ${formatEdgeHttpStatus(docRes)}`,
     );
     assertCondition(
       docBody?.registered === false,
@@ -675,25 +707,12 @@ async function executeGate0QxReadonly(db) {
     );
     check('medical_documents_bucket_private', { public: bucketRes.body.public });
 
-    const readonlyTables = [
-      'prescriptions',
-      'medical_certificates',
-      'medical_certificate_electronic_issuances',
-      'doctor_patient',
-      'doctor_duty_status',
-      'doctor_presence',
-      'audit_logs',
-      'prescription_audit_events',
-    ];
-    for (const table of readonlyTables) {
-      const rows = await db.selectRows(table, 'select=id&limit=1').catch(async (err) => {
-        if (table === 'medical_certificate_electronic_issuances') {
-          const fallback = await db.selectRows(table, 'select=certificate_id&limit=1');
-          return fallback;
-        }
-        throw err;
+    for (const probe of READONLY_TABLE_PROBES) {
+      const rows = await db.selectRows(probe.table, `select=${probe.select}&limit=1`);
+      check(`table_readable_${probe.table}`, {
+        select: probe.select,
+        sampleRowCount: rows.length,
       });
-      check(`table_readable_${table}`, { sampleRowCount: rows.length });
     }
 
     const arCapacity = await db.rpc('get_country_on_duty_capacity', { p_care_country: 'AR' });
@@ -1634,16 +1653,21 @@ export async function runVerifier(options = {}) {
   let gates = [];
   let cleanup = null;
 
-  if (mode === 'readonly_preflight') {
-    environment = 'production-readonly';
+  if (mode === 'readonly_preflight' || mode === 'readonly_qx_db') {
+    environment = mode === 'readonly_qx_db' ? 'production-qx-db-readonly' : 'production-readonly';
     webUrls = DEFAULT_WEB_URLS;
     target = assertProductionTarget({
       SUPABASE_PROJECT_ID: env.SUPABASE_PROJECT_ID,
       PUBLIC_SUPABASE_URL: env.PUBLIC_SUPABASE_URL,
       webUrls,
     });
-    gates.push(await executeGate0WebSurfaces(webUrls));
-    gates.push(await executeGate0VerifyFailClosed(webUrls));
+    if (mode === 'readonly_preflight') {
+      gates.push(await executeGate0WebSurfaces(webUrls));
+      gates.push(await executeGate0VerifyFailClosed(webUrls));
+    }
+    if (mode === 'readonly_qx_db' && !serviceRoleKey) {
+      throw new Error('readonly_qx_db requires admin credentials');
+    }
     if (serviceRoleKey) {
       const db = createSupabaseClient({
         supabaseUrl: target.supabaseUrl,
@@ -1682,7 +1706,7 @@ export async function runVerifier(options = {}) {
   const summary = evaluateGateSummary(gates, {
     mode,
     hasServiceRole: Boolean(serviceRoleKey),
-    requireServiceRole: mode === 'full_synthetic_e2e',
+    requireServiceRole: mode !== 'readonly_preflight',
   });
 
   if (cleanup && cleanup.errors.length > 0) {
