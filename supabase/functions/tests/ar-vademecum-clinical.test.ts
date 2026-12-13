@@ -427,3 +427,176 @@ Deno.test("ar-vademecum-clinical - validate_prescription blocks fail-closed when
     globalThis.fetch = originalFetch;
   }
 });
+
+Deno.test("ar-vademecum-clinical - normalizes ES/PT/EN ethanol search with includeInteractionTriggers and evaluates symmetric metoprolol alert", async () => {
+  DUMMY_ENV();
+  const originalFetch = globalThis.fetch;
+  const searchQueries: string[] = [];
+  let capturedComedications: Array<{ drug_id?: string; raw_name?: string }> = [];
+
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes("/auth/v1/user")) {
+      return new Response(JSON.stringify({ id: "ar-doc-uid" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.includes("/rest/v1/profiles")) {
+      return new Response(JSON.stringify({ role: "doctor", active: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.includes("/rest/v1/doctors")) {
+      return new Response(JSON.stringify({ id: "doc-ar", active: true, care_country: "AR" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.includes("/rest/v1/rpc/search_vademecum_interaction_substances")) {
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      searchQueries.push(String(body.search_query ?? ""));
+      return new Response(
+        JSON.stringify([
+          {
+            id: "DRG-ETANOL",
+            inn_es: "Etanol",
+            inn_en: "Ethanol",
+            dcb_pt: "Álcool etílico",
+            family_id: null,
+            primary_chapter_id: "CH-27",
+            monograph_status: "interaction_trigger",
+            publication_status: "approved_published",
+            bibliographic_ref: "Goodman & Gilman 14e Cap. 27",
+            approved_at: "2026-12-12T12:00:00Z",
+          },
+        ]),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    if (url.includes("/rest/v1/rpc/get_patient_active_treatment_context")) {
+      return new Response(
+        JSON.stringify({
+          patient_id: PATIENT_ID,
+          age_years: 61,
+          allergies: [],
+          chronic_conditions: [],
+          anamnesis_medications_text: null,
+          active_prescriptions: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    if (url.includes("/rest/v1/rpc/evaluate_treatment_guardia")) {
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      capturedComedications = Array.isArray(body.p_comedication_drugs) ? body.p_comedication_drugs : [];
+      return new Response(
+        JSON.stringify({
+          published_only: true,
+          pending_approval_count: 0,
+          overall_decision: "moderate_monitor",
+          requires_override_reason: false,
+          summary: { resolved_count: 2, unresolved_count: 0, interactions_count: 1 },
+          resolved_regimen: [
+            {
+              regimen_role: "candidate",
+              drug_id: "DRG-METOPROLOL",
+              inn_es: "Metoprolol",
+              monograph_status: "validated_monograph",
+              publication_status: "approved_published",
+              resolution_state: "resolved_validated",
+            },
+            {
+              regimen_role: "comedication",
+              drug_id: "DRG-ETANOL",
+              inn_es: "Etanol",
+              monograph_status: "interaction_trigger",
+              publication_status: "approved_published",
+              resolution_state: "resolved_interaction_trigger",
+            },
+          ],
+          unresolved_items: [],
+          interactions: [
+            {
+              interaction_id: "INT-CH27-ETANOL-METOPROLOL",
+              severity_tier: "moderate_monitor",
+              source_chapter_id: "CH-27",
+              left_drug_id: "DRG-METOPROLOL",
+              right_drug_id: "DRG-ETANOL",
+              clinical_consequence: "Potenciación de hipotensión ortostática y sedación.",
+              mechanism: "Vasodilatación aditiva por etanol combinada con bloqueo beta-1 de metoprolol.",
+              action_now: "Evitar o limitar el consumo de alcohol durante el tratamiento.",
+              monitoring_required: "Presión arterial y frecuencia cardiaca.",
+              bibliographic_ref: "Goodman & Gilman 14e Cap. 27 / Cap. 14",
+            },
+          ],
+          duplication_alerts: [],
+          patient_context_alerts: [],
+          guardia_red_flag_adrs: [],
+          justified_alternatives: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    if (url.includes("/rest/v1/rpc/log_vademecum_regimen_evaluation")) {
+      return new Response(JSON.stringify("99999999-8888-4777-8666-555555555556"), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return new Response(JSON.stringify({ error: "unexpected " + url }), { status: 500 });
+  };
+
+  try {
+    for (const rawQuery of ["etanol", "Ethanol", "ÁLCOOL ETÍLICO", "ethyl alcohol"]) {
+      const searchRes = await handler(new Request("http://localhost/ar-vademecum-clinical", {
+        method: "POST",
+        headers: { Authorization: "Bearer doctor-user-jwt", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "search",
+          countryCode: "AR",
+          query: rawQuery,
+          includeInteractionTriggers: true,
+        }),
+      }));
+      assertEquals(searchRes.status, 200);
+      const searchJson = await searchRes.json();
+      assertEquals(searchJson.items.length, 1);
+      assertEquals(searchJson.items[0].medicationId, "DRG-ETANOL");
+    }
+    assertEquals(searchQueries, ["etanol", "ethanol", "alcool etilico", "ethyl alcohol"]);
+
+    const evalRes = await handler(new Request("http://localhost/ar-vademecum-clinical", {
+      method: "POST",
+      headers: { Authorization: "Bearer doctor-user-jwt", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "evaluate_candidate",
+        countryCode: "AR",
+        patientId: PATIENT_ID,
+        candidateMedicationId: "DRG-METOPROLOL",
+        manualComedications: ["Álcool etílico", "Ethyl alcohol"],
+        includePatientActiveMedicationHistory: true,
+      }),
+    }));
+    assertEquals(evalRes.status, 200);
+    const evalJson = await evalRes.json();
+    assertEquals(capturedComedications.length, 1);
+    assertEquals(capturedComedications[0].drug_id, "DRG-ETANOL");
+    assertEquals(evalJson.evaluationStatus, "INTERACTION_DETECTED");
+    assertEquals(evalJson.highestSeverity, "MODERATE");
+    assertEquals(evalJson.interactions[0].leftMedicationId, "DRG-METOPROLOL");
+    assertEquals(evalJson.interactions[0].rightMedicationId, "DRG-ETANOL");
+    assertEquals(evalJson.interactions[0].severity, "MODERATE");
+    assertEquals(
+      evalJson.interactions[0].mechanism,
+      "Vasodilatación aditiva por etanol combinada con bloqueo beta-1 de metoprolol.",
+    );
+    assertEquals(
+      evalJson.interactions[0].recommendedAction,
+      "Evitar o limitar el consumo de alcohol durante el tratamiento.",
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

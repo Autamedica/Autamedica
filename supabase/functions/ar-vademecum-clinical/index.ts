@@ -14,10 +14,13 @@ import {
   encodeSearchCursor,
   extractPatientRegimenContext,
   isApprovedValidatedIngredient,
+  isPublishedInteractionSubstance,
   isValidUuid,
   mapTreatmentGuardiaToCandidateResponse,
   mapTreatmentGuardiaToPrescriptionSafety,
   normalizePopulationScope,
+  normalizeVademecumSearchQuery,
+  resolveCanonicalSubstanceAlias,
 } from '../_shared/vademecum-clinical-contract.ts';
 
 type JsonObject = Record<string, unknown>;
@@ -131,23 +134,30 @@ function parseManualComedications(raw: unknown): RegimenDrugInputPayload[] | nul
     if (typeof item === 'string') {
       const clean = item.trim();
       if (clean) {
+        const alias = resolveCanonicalSubstanceAlias(clean);
         out.push({
-          ...(clean.toUpperCase().startsWith('DRG-') ? { drug_id: clean } : {}),
-          raw_name: clean,
+          ...(clean.toUpperCase().startsWith('DRG-')
+            ? { drug_id: clean }
+            : alias
+            ? { drug_id: alias.drugId }
+            : {}),
+          raw_name: alias?.canonicalName ?? clean,
           source: 'manual_comedication',
         });
       }
     } else if (item && typeof item === 'object' && !Array.isArray(item)) {
       const obj = item as JsonObject;
       const rawName = String(obj.rawName ?? obj.raw_name ?? obj.medicationName ?? obj.drugId ?? obj.drug_id ?? '').trim();
-      const drugId = typeof (obj.drugId ?? obj.drug_id) === 'string'
+      const rawDrugId = typeof (obj.drugId ?? obj.drug_id) === 'string'
         ? String(obj.drugId ?? obj.drug_id).trim()
         : null;
+      const alias = rawName ? resolveCanonicalSubstanceAlias(rawName) : null;
+      const drugId = rawDrugId || alias?.drugId || null;
       const dosage = typeof obj.dosage === 'string' ? obj.dosage.trim() : null;
       if (!rawName && !drugId) continue;
       out.push({
         ...(drugId ? { drug_id: drugId } : {}),
-        raw_name: rawName || drugId || '',
+        raw_name: (drugId === alias?.drugId && alias ? alias.canonicalName : rawName) || drugId || '',
         ...(dosage ? { dosage } : {}),
         source: typeof obj.source === 'string' && obj.source.trim() ? obj.source.trim() : 'manual_comedication',
       });
@@ -156,6 +166,23 @@ function parseManualComedications(raw: unknown): RegimenDrugInputPayload[] | nul
     }
   }
   return out;
+}
+
+function mergeComedicationDrugs(
+  base: RegimenDrugInputPayload[],
+  manual: RegimenDrugInputPayload[],
+): RegimenDrugInputPayload[] {
+  const merged: RegimenDrugInputPayload[] = [...base];
+  const seenKeys = new Set(
+    merged.map((entry) => (entry.drug_id ?? entry.raw_name).trim().toLowerCase()),
+  );
+  for (const entry of manual) {
+    const key = (entry.drug_id ?? entry.raw_name).trim().toLowerCase();
+    if (!key || seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    merged.push(entry);
+  }
+  return merged;
 }
 
 function isRpcPermissionError(err: { code?: string; message?: string } | null | undefined): boolean {
@@ -226,10 +253,13 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
     const action = String(body.action ?? '').trim();
 
     if (action === 'search') {
-      const query = String(body.query ?? '').trim();
-      if (query.length < 2 || query.length > 160) {
+      const rawQuery = String(body.query ?? '').trim();
+      const normalizedQuery = normalizeVademecumSearchQuery(rawQuery);
+      const query = normalizedQuery.length >= 2 ? normalizedQuery : rawQuery;
+      if (rawQuery.length < 2 || rawQuery.length > 160) {
         return errorResponse('INVALID_QUERY', 400, cors, 'La búsqueda requiere entre 2 y 160 caracteres.');
       }
+      const includeInteractionTriggers = body.includeInteractionTriggers === true;
       const populationScope = normalizePopulationScope(body.populationScope);
       const rawPageSize = body.pageSize;
       const pageSize = typeof rawPageSize === 'number' && Number.isInteger(rawPageSize)
@@ -248,19 +278,27 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
         offset = decodedOffset;
       }
 
-      const { data, error } = await userClient.rpc('search_vademecum_ingredients', {
-        search_query: query,
-        max_results: 100,
-        p_include_unapproved: false,
-      });
+      const { data, error } = includeInteractionTriggers
+        ? await userClient.rpc('search_vademecum_interaction_substances', {
+            search_query: query,
+            max_results: 100,
+          })
+        : await userClient.rpc('search_vademecum_ingredients', {
+            search_query: query,
+            max_results: 100,
+            p_include_unapproved: false,
+          });
 
       if (error) {
         return errorResponse('VADEMECUM_SEARCH_FAILED', 502, cors, error.message);
       }
 
-      // Fail-closed: only approved_published validated monographs enter the clinical catalog.
+      // Fail-closed: only approved_published validated monographs (or published triggers when opted in for interactions) enter.
       const rows = (Array.isArray(data) ? data : []) as ActiveIngredientRow[];
-      const approvedRows = rows.filter((row) => isApprovedValidatedIngredient(row));
+      const approvedRows = rows.filter((row) =>
+        includeInteractionTriggers
+          ? isPublishedInteractionSubstance(row)
+          : isApprovedValidatedIngredient(row));
       const slice = approvedRows.slice(offset, offset + pageSize);
       const hasMore = approvedRows.length > offset + pageSize && offset + pageSize < 100;
       const nextCursor = hasMore
@@ -269,7 +307,8 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
 
       return reply(
         {
-          queryEcho: query,
+          queryEcho: rawQuery,
+          normalizedQuery: query,
           items: slice.map((row) => buildCatalogItemFromIngredient(row, populationScope)),
           nextCursor,
           hasMore,
@@ -438,16 +477,10 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
         );
       }
 
-      const comedicationDrugs: RegimenDrugInputPayload[] = [...extracted.comedicationDrugs];
-      const existingComedKeys = new Set(
-        comedicationDrugs.map((c) => (c.drug_id ?? c.raw_name).trim().toLowerCase()),
+      const comedicationDrugs = mergeComedicationDrugs(
+        extracted.comedicationDrugs,
+        manualComedications,
       );
-      for (const m of manualComedications) {
-        const key = (m.drug_id ?? m.raw_name).trim().toLowerCase();
-        if (!key || existingComedKeys.has(key)) continue;
-        existingComedKeys.add(key);
-        comedicationDrugs.push(m);
-      }
 
       const candidateDrugs: RegimenDrugInputPayload[] = [
         {
@@ -580,7 +613,10 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
         return errorResponse('INVALID_PATIENT_CONTEXT', 502, cors);
       }
 
-      const comedicationDrugs: RegimenDrugInputPayload[] = [...extracted.comedicationDrugs, ...manualComedications];
+      const comedicationDrugs = mergeComedicationDrugs(
+        extracted.comedicationDrugs,
+        manualComedications,
+      );
       const { data: guardiaData, error: guardiaErr } = await userClient.rpc('evaluate_treatment_guardia', {
         p_candidate_drugs: candidateDrugs,
         p_comedication_drugs: comedicationDrugs,
