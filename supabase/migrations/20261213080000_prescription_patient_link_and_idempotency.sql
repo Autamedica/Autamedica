@@ -73,7 +73,8 @@ REVOKE ALL ON FUNCTION app_private.guard_medical_record_prescription_patient() F
 GRANT EXECUTE ON FUNCTION app_private.guard_medical_record_prescription_patient() TO service_role;
 
 DROP TRIGGER IF EXISTS trg_medical_records_require_prescription_patient ON public.medical_records;
-CREATE TRIGGER trg_medical_records_require_prescription_patient
+DROP TRIGGER IF EXISTS aaa_medical_records_require_prescription_patient ON public.medical_records;
+CREATE TRIGGER aaa_medical_records_require_prescription_patient
   BEFORE INSERT OR UPDATE ON public.medical_records
   FOR EACH ROW
   WHEN (NEW.type = 'prescription')
