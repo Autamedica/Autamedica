@@ -200,10 +200,11 @@ export function DoctorsPortalFrame({
   const currentTime = useClock();
   const currentDate = new Date();
   const { user, loading: authLoading } = useAuthenticatedUser();
-  // Renew authenticated online presence across every doctor-portal section.
-  // This does not activate clinical duty; the server TTL expires after 90 seconds.
+  const { doctor, refetch: refetchDoctor } = useCurrentDoctor(user?.id);
+  // Renew authenticated online presence across every doctor-portal section
+  // only once the doctor profile exists and is active.
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || !doctor?.id || doctor.active !== true) return;
 
     const sendPresenceHeartbeat = async () => {
       if (document.visibilityState !== "visible") return;
@@ -226,13 +227,13 @@ export function DoctorsPortalFrame({
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [user?.id]);
+  }, [user?.id, doctor?.id, doctor?.active]);
 
   // Duty heartbeat belongs to the global portal frame, not the dashboard widget:
   // physicians keep their guard status while navigating between portal sections.
   // The server-side RPC refreshes only doctors whose canonical duty row is on.
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || !doctor?.id || doctor.active !== true) return;
 
     let active = true;
     let heartbeatInFlight = false;
@@ -264,9 +265,8 @@ export function DoctorsPortalFrame({
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [user?.id]);
+  }, [user?.id, doctor?.id, doctor?.active]);
 
-  const { doctor, refetch: refetchDoctor } = useCurrentDoctor(user?.id);
   const { stats } = useDoctorStats(doctor?.id, user?.id);
   const { exists: _doctorExists } = useCheckDoctorExists(user?.id);
 

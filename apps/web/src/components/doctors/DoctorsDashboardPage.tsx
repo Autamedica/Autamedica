@@ -235,12 +235,12 @@ export function DoctorsDashboardPage({ locale: _locale }: DoctorsDashboardPagePr
           setLabResults(labsData);
         }
 
-        // Query expiring prescriptions (Recetas por vencer)
+        // Query active and legacy issued prescriptions (Recetas emitidas / por vencer)
         const { data: prescriptionsData } = await supabase
           .from("prescriptions")
           .select("*")
           .eq("doctor_id", doctor.id)
-          .eq("status", "signed")
+          .in("status", ["active", "sent", "signed"])
           .order("created_at", { ascending: false });
         if (prescriptionsData) {
           setExpiringPrescriptions(prescriptionsData);
