@@ -216,6 +216,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
       }
     }
 
+    const { data: currentProfile } = await admin
+      .from('profiles')
+      .select('sss_validation_status')
+      .eq('user_id', userId)
+      .maybeSingle();
+    const previousStatus =
+      (currentProfile as { sss_validation_status?: string | null } | null)?.sss_validation_status ??
+      null;
+
     const { error: updateError } = await admin
       .from('profiles')
       .update({
@@ -225,6 +234,26 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .eq('user_id', userId);
 
     if (updateError) throw updateError;
+
+    try {
+      await admin.from('audit_logs').insert({
+        user_id: auth.userId,
+        action: 'doctor_license_manual_decision',
+        resource_type: 'doctor',
+        resource_id: doctor.id,
+        metadata: {
+          decision_origin: 'manual',
+          admin_user_id: auth.userId,
+          target_user_id: userId,
+          previous_status: previousStatus,
+          new_status: body.status,
+          reason: isNonEmptyString(body.evidence) ? body.evidence.trim() : null,
+          license_status_synced: licenseStatusSynced,
+        },
+      });
+    } catch (auditErr) {
+      logger.warn('[admin/doctors/license-status] audit log write skipped', auditErr);
+    }
 
     logger.info('[admin/doctors/license-status] updated', {
       doctorId: doctor.id,

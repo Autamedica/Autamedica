@@ -29,6 +29,8 @@ const state = vi.hoisted(() => ({
   licenseInserts: [] as Array<Record<string, unknown>>,
   doctorUpdates: [] as Array<{ payload: Record<string, unknown>; id: string }>,
   profileUpdates: [] as Array<{ payload: Record<string, unknown>; userId: string }>,
+  auditInserts: [] as Array<Record<string, unknown>>,
+  previousValidationStatus: 'pending_review' as string | null,
   createAdmin: vi.fn(),
 }));
 
@@ -84,6 +86,8 @@ beforeEach(() => {
   state.licenseInserts = [];
   state.doctorUpdates = [];
   state.profileUpdates = [];
+  state.auditInserts = [];
+  state.previousValidationStatus = 'pending_review';
 
   state.createAdmin.mockReset().mockReturnValue({
     auth: {
@@ -98,7 +102,9 @@ beforeEach(() => {
           select: () => ({
             eq: () => ({
               maybeSingle: async () => ({
-                data: state.role ? { role: state.role } : null,
+                data: state.role
+                  ? { role: state.role, sss_validation_status: state.previousValidationStatus }
+                  : null,
                 error: null,
               }),
             }),
@@ -156,6 +162,15 @@ beforeEach(() => {
             state.calls.push('doctor_licenses.insert');
             state.licenseInserts.push(payload);
             return { error: state.licenseInsertError };
+          },
+        };
+      }
+
+      if (table === 'audit_logs') {
+        return {
+          insert: async (payload: Record<string, unknown>) => {
+            state.auditInserts.push(payload);
+            return { error: null };
           },
         };
       }
@@ -338,5 +353,33 @@ describe('POST /api/admin/doctors/license-status', () => {
 
     expect(response.status).toBe(500);
     expect(state.profileUpdates).toEqual([]);
+  });
+
+  it('records a zero-PII manual decision audit entry with admin, previous/new status, and reason', async () => {
+    state.previousValidationStatus = 'pending_review';
+    const response = await invoke(
+      makeRequest({
+        doctorId: 'doc-ar-1',
+        status: 'valid',
+        evidence: 'Verificacion manual SISA/REFEPS tras timeout externo',
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(state.auditInserts).toContainEqual({
+      user_id: 'admin-user-1',
+      action: 'doctor_license_manual_decision',
+      resource_type: 'doctor',
+      resource_id: 'doc-ar-1',
+      metadata: {
+        decision_origin: 'manual',
+        admin_user_id: 'admin-user-1',
+        target_user_id: 'user-ar-1',
+        previous_status: 'pending_review',
+        new_status: 'valid',
+        reason: 'Verificacion manual SISA/REFEPS tras timeout externo',
+        license_status_synced: 'active',
+      },
+    });
   });
 });

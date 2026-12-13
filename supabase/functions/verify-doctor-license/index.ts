@@ -1,11 +1,29 @@
-import {captureEdgeException, initEdgeSentry, withEdgeSentry } from '../_shared/sentry.ts';
+import { captureEdgeException, initEdgeSentry, withEdgeSentry } from '../_shared/sentry.ts';
 import { getCorsHeaders, jsonResponse, requireAuth } from '../_shared/auth-helpers.ts';
+import {
+  classifySssLookup,
+  isArgentinaDoctorTarget,
+  isPlaceholderLicense,
+  matriculasMatch,
+  normalizeDigits,
+  normalizeMatricula,
+  normalizeText,
+  resolveArLicenseType,
+  type SssLicenseRecord,
+} from '../_shared/doctor-license-verification.ts';
 
 const SSS_RESOURCE_ID = '7964780d-13f0-4732-8164-603a397962fa';
 const SSS_API_URL = 'https://datos.salud.gob.ar/api/3/action/datastore_search';
 const SSS_TIMEOUT_MS = 8000;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_ATTEMPTS = 5;
+
+class SssUpstreamError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SssUpstreamError';
+  }
+}
 
 type RateLimitEntry = {
   count: number;
@@ -19,12 +37,6 @@ interface VerifyRequest {
   matricula: string;
 }
 
-interface SssLicenseRecord {
-  numero_documento?: string | number;
-  certificado_numero?: string | number;
-  profesion?: string;
-}
-
 interface SssResponse {
   result?: {
     records?: SssLicenseRecord[];
@@ -33,16 +45,19 @@ interface SssResponse {
 
 initEdgeSentry('verify-doctor-license');
 
-function normalizeDigits(value: unknown): string {
-  return String(value ?? '').replace(/\D/g, '');
-}
-
-function normalizeText(value: unknown): string {
-  return String(value ?? '').trim();
-}
-
-function normalizeMatricula(value: unknown): string {
-  return normalizeText(value).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+function logVerificationEvent(
+  level: 'info' | 'warn' | 'error',
+  event: string,
+  meta: Record<string, unknown>,
+): void {
+  const line = JSON.stringify({
+    fn: 'verify-doctor-license',
+    event,
+    ...meta,
+  });
+  if (level === 'error') console.error(line);
+  else if (level === 'warn') console.warn(line);
+  else console.info(line);
 }
 
 function getClientIp(req: Request): string {
@@ -79,25 +94,60 @@ async function fetchSssRecords(dni: string): Promise<SssLicenseRecord[]> {
     const response = await fetch(queryUrl, { signal: controller.signal });
 
     if (!response.ok) {
-      throw new Error(`SSS API returned ${response.status}`);
+      throw new SssUpstreamError(`SSS API returned ${response.status}`);
     }
 
-    const sssData = await response.json() as SssResponse;
+    const sssData = (await response.json()) as SssResponse;
     return sssData.result?.records ?? [];
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    if (err instanceof SssUpstreamError) {
+      throw err;
+    }
+    throw new SssUpstreamError(err instanceof Error ? err.message : 'SSS upstream failure');
   } finally {
     clearTimeout(timeout);
   }
 }
 
+async function recordVerificationAudit(
+  serviceClient: Awaited<ReturnType<typeof requireAuth>>['serviceClient'],
+  input: {
+    userId: string;
+    doctorId: string;
+    action: string;
+    metadata: Record<string, unknown>;
+  },
+): Promise<void> {
+  try {
+    await serviceClient.from('audit_logs').insert({
+      user_id: input.userId,
+      action: input.action,
+      resource_type: 'doctor',
+      resource_id: input.doctorId,
+      metadata: input.metadata,
+    });
+  } catch {
+    // Audit logging must not block verification completion.
+  }
+}
+
 Deno.serve(withEdgeSentry('verify-doctor-license', async (req) => {
   const corsHeaders = getCorsHeaders(req.headers.get('Origin'));
+  const correlationId = crypto.randomUUID();
 
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
   if (req.method !== 'POST') {
-    return jsonResponse({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405, corsHeaders);
+    return jsonResponse(
+      { error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED', correlation_id: correlationId },
+      405,
+      corsHeaders,
+    );
   }
 
   try {
@@ -105,10 +155,10 @@ Deno.serve(withEdgeSentry('verify-doctor-license', async (req) => {
     let body: Partial<VerifyRequest>;
 
     try {
-      body = await req.json() as Partial<VerifyRequest>;
+      body = (await req.json()) as Partial<VerifyRequest>;
     } catch {
       return jsonResponse(
-        { error: 'Invalid JSON body', code: 'VALIDATION_ERROR' },
+        { error: 'Invalid JSON body', code: 'VALIDATION_ERROR', correlation_id: correlationId },
         400,
         corsHeaders,
       );
@@ -119,7 +169,7 @@ Deno.serve(withEdgeSentry('verify-doctor-license', async (req) => {
 
     if (dni.length < 7 || dni.length > 9 || matricula.length < 3) {
       return jsonResponse(
-        { error: 'DNI and matricula are required', code: 'VALIDATION_ERROR' },
+        { error: 'DNI and matricula are required', code: 'VALIDATION_ERROR', correlation_id: correlationId },
         400,
         corsHeaders,
       );
@@ -127,30 +177,51 @@ Deno.serve(withEdgeSentry('verify-doctor-license', async (req) => {
 
     const { data: doctor, error: doctorError } = await serviceClient
       .from('doctors')
-      .select('id, user_id, license_number, active')
+      .select('id, user_id, license_number, license_type, enrollment_jurisdiction, enrollment_entity, care_country, active')
       .eq('user_id', user.id)
-      .eq('active', true)
       .maybeSingle();
 
     if (doctorError) throw doctorError;
 
     const { data: profile, error: profileError } = await serviceClient
       .from('profiles')
-      .select('role, active, sss_validation_status')
+      .select('role, active, deleted_at, sss_validation_status, especialidad_registrada, matricula_nacional, sss_last_checked_at')
       .eq('user_id', user.id)
       .maybeSingle();
 
     if (profileError) throw profileError;
 
-    if (!doctor || profile?.role !== 'doctor' || profile?.active === false) {
+    if (!doctor || profile?.role !== 'doctor' || profile?.active === false || profile?.deleted_at !== null) {
+      logVerificationEvent('warn', 'doctor_profile_required', {
+        correlation_id: correlationId,
+        user_id: user.id,
+        has_doctor: Boolean(doctor),
+        role: profile?.role ?? null,
+      });
       return jsonResponse(
-        { error: 'doctor_profile_required', code: 'DOCTOR_PROFILE_REQUIRED' },
+        { error: 'doctor_profile_required', code: 'DOCTOR_PROFILE_REQUIRED', correlation_id: correlationId },
         403,
         corsHeaders,
       );
     }
 
-    if (profile?.sss_validation_status === 'exempt') {
+    if (isPlaceholderLicense(doctor.license_number)) {
+      logVerificationEvent('warn', 'license_pending_setup', {
+        correlation_id: correlationId,
+        doctor_id: doctor.id,
+      });
+      return jsonResponse(
+        {
+          error: 'Primero guardá tu número de matrícula real en el perfil antes de verificar.',
+          code: 'LICENSE_PENDING_SETUP',
+          correlation_id: correlationId,
+        },
+        400,
+        corsHeaders,
+      );
+    }
+
+    if (profile.sss_validation_status === 'exempt') {
       return jsonResponse(
         {
           success: true,
@@ -158,69 +229,239 @@ Deno.serve(withEdgeSentry('verify-doctor-license', async (req) => {
             status: 'exempt',
             profession: null,
             is_psychiatrist: false,
-            checked_at: new Date().toISOString(),
+            checked_at: profile.sss_last_checked_at ?? new Date().toISOString(),
+            already_verified: true,
           },
+          correlation_id: correlationId,
         },
         200,
         corsHeaders,
       );
     }
 
-    if (normalizeMatricula(doctor.license_number) !== matricula) {
+    if (!matriculasMatch(doctor.license_number, matricula)) {
       return jsonResponse(
-        { error: 'La matricula ingresada no coincide con tu perfil profesional.', code: 'LICENSE_PROFILE_MISMATCH' },
+        {
+          error: 'La matrícula ingresada no coincide con la guardada en tu perfil profesional.',
+          code: 'LICENSE_PROFILE_MISMATCH',
+          correlation_id: correlationId,
+        },
         403,
+        corsHeaders,
+      );
+    }
+
+    if (profile.sss_validation_status === 'valid') {
+      const savedProfession = normalizeText(profile.especialidad_registrada) || null;
+      const lowerProfession = (savedProfession ?? '').toLowerCase();
+      return jsonResponse(
+        {
+          success: true,
+          data: {
+            status: 'valid',
+            profession: savedProfession,
+            is_psychiatrist: lowerProfession.includes('psiquiatria') || lowerProfession.includes('psiquiatría'),
+            checked_at: profile.sss_last_checked_at ?? new Date().toISOString(),
+            already_verified: true,
+          },
+          correlation_id: correlationId,
+        },
+        200,
         corsHeaders,
       );
     }
 
     if (enforceRateLimit(user.id, getClientIp(req))) {
       return jsonResponse(
-        { error: 'Too many verification attempts', code: 'RATE_LIMITED' },
+        { error: 'Too many verification attempts', code: 'RATE_LIMITED', retryable: true, correlation_id: correlationId },
         429,
         corsHeaders,
       );
     }
 
     const records = await fetchSssRecords(dni);
-    const match = records.find((r) =>
-      normalizeDigits(r.numero_documento) === dni &&
-      normalizeMatricula(r.certificado_numero) === matricula
-    );
+    const lookup = classifySssLookup(records, dni, matricula);
+    const checkedAt = new Date().toISOString();
+    const previousStatus = profile.sss_validation_status ?? 'pending';
 
-    if (!match) {
+    if (lookup.status !== 'matched') {
+      const reasonCode = lookup.status === 'mismatch' ? 'LICENSE_DATA_MISMATCH' : 'LICENSE_PENDING_REVIEW';
+
       const { error: updateError } = await serviceClient.from('profiles').update({
         sss_validation_status: 'pending_review',
-        sss_last_checked_at: new Date().toISOString(),
+        sss_last_checked_at: checkedAt,
         especialidad_registrada: null,
         matricula_nacional: null,
       }).eq('user_id', user.id);
 
       if (updateError) throw updateError;
 
+      await recordVerificationAudit(serviceClient, {
+        userId: user.id,
+        doctorId: doctor.id,
+        action: 'doctor_license_verification_pending_review',
+        metadata: {
+          decision_origin: 'automatic',
+          previous_status: previousStatus,
+          new_status: 'pending_review',
+          reason_code: reasonCode,
+          correlation_id: correlationId,
+        },
+      });
+
+      logVerificationEvent('info', 'sss_verification_pending_review', {
+        correlation_id: correlationId,
+        doctor_id: doctor.id,
+        reason_code: reasonCode,
+      });
+
       return jsonResponse(
         {
-          error: 'No pudimos validar automaticamente la matricula. Quedo pendiente de revision manual.',
-          code: 'LICENSE_PENDING_REVIEW',
+          error:
+            lookup.status === 'mismatch'
+              ? 'Tu documento figura en el registro oficial con otra matrícula. Revisá los datos guardados o aguardá la revisión manual confirmada.'
+              : 'No pudimos confirmar automáticamente la matrícula en el registro consultado. La solicitud quedó marcada para revisión manual.',
+          code: reasonCode,
+          manual_review_confirmed: true,
+          retryable: true,
+          correlation_id: correlationId,
         },
-        404,
+        lookup.status === 'mismatch' ? 422 : 404,
         corsHeaders,
       );
     }
 
-    const profesion = normalizeText(match.profesion);
+    const profesion = normalizeText(lookup.record.profesion);
     const normalizedProfesion = profesion.toLowerCase();
-    const isPsychiatrist = normalizedProfesion.includes('psiquiatria') || normalizedProfesion.includes('psiquiatría');
-    const checkedAt = new Date().toISOString();
+    const isPsychiatrist =
+      normalizedProfesion.includes('psiquiatria') || normalizedProfesion.includes('psiquiatría');
+    const canonicalMatchedMatricula =
+      normalizeMatricula(lookup.record.certificado_numero) || matricula;
+
+    if (isArgentinaDoctorTarget(doctor)) {
+      const resolvedLicenseType = resolveArLicenseType(
+        doctor.license_type,
+        doctor.enrollment_jurisdiction,
+      );
+
+      const { data: existingLicenses, error: existingLicErr } = await serviceClient
+        .from('doctor_licenses')
+        .select('id, license_number')
+        .eq('doctor_id', doctor.id)
+        .in('license_type', ['MN', 'MP']);
+
+      if (existingLicErr) {
+        logVerificationEvent('error', 'license_lookup_failed', {
+          correlation_id: correlationId,
+          doctor_id: doctor.id,
+          code: existingLicErr.code ?? 'DB_ERROR',
+        });
+        return jsonResponse(
+          { error: 'No se pudo activar la matrícula verificada.', code: 'LICENSE_PERSIST_FAILED', correlation_id: correlationId },
+          500,
+          corsHeaders,
+        );
+      }
+
+      const validRows = (existingLicenses ?? []).filter(
+        (row) => !isPlaceholderLicense(row.license_number),
+      );
+
+      if (validRows.length > 0) {
+        const { error: licUpdErr } = await serviceClient
+          .from('doctor_licenses')
+          .update({ status: 'active', updated_at: checkedAt })
+          .in('id', validRows.map((row) => row.id));
+
+        if (licUpdErr) {
+          logVerificationEvent('error', 'license_activate_failed', {
+            correlation_id: correlationId,
+            doctor_id: doctor.id,
+            code: licUpdErr.code ?? 'DB_ERROR',
+          });
+          return jsonResponse(
+            { error: 'No se pudo activar la matrícula verificada.', code: 'LICENSE_PERSIST_FAILED', correlation_id: correlationId },
+            500,
+            corsHeaders,
+          );
+        }
+      } else {
+        const { error: licInsErr } = await serviceClient.from('doctor_licenses').insert({
+          doctor_id: doctor.id,
+          license_number: normalizeText(doctor.license_number),
+          license_type: resolvedLicenseType,
+          province: doctor.enrollment_jurisdiction ?? null,
+          status: 'active',
+          issued_by: doctor.enrollment_entity ?? null,
+        });
+
+        if (licInsErr) {
+          logVerificationEvent('error', 'license_insert_failed', {
+            correlation_id: correlationId,
+            doctor_id: doctor.id,
+            code: licInsErr.code ?? 'DB_ERROR',
+          });
+          return jsonResponse(
+            { error: 'No se pudo registrar la matrícula verificada.', code: 'LICENSE_PERSIST_FAILED', correlation_id: correlationId },
+            500,
+            corsHeaders,
+          );
+        }
+      }
+
+      const doctorPatch: Record<string, unknown> = {};
+      if (doctor.active !== true) {
+        doctorPatch.active = true;
+      }
+      if (doctor.license_type !== 'MN' && doctor.license_type !== 'MP') {
+        doctorPatch.license_type = resolvedLicenseType;
+      }
+      if (Object.keys(doctorPatch).length > 0) {
+        const { error: docUpdErr } = await serviceClient
+          .from('doctors')
+          .update(doctorPatch)
+          .eq('id', doctor.id);
+
+        if (docUpdErr) {
+          logVerificationEvent('error', 'doctor_activate_failed', {
+            correlation_id: correlationId,
+            doctor_id: doctor.id,
+            code: docUpdErr.code ?? 'DB_ERROR',
+          });
+          return jsonResponse(
+            { error: 'No se pudo activar tu perfil profesional verificado.', code: 'LICENSE_PERSIST_FAILED', correlation_id: correlationId },
+            500,
+            corsHeaders,
+          );
+        }
+      }
+    }
 
     const { error: updateError } = await serviceClient.from('profiles').update({
       sss_validation_status: 'valid',
       especialidad_registrada: profesion || null,
       sss_last_checked_at: checkedAt,
-      matricula_nacional: normalizeMatricula(match.certificado_numero),
+      matricula_nacional: canonicalMatchedMatricula,
     }).eq('user_id', user.id);
 
     if (updateError) throw updateError;
+
+    await recordVerificationAudit(serviceClient, {
+      userId: user.id,
+      doctorId: doctor.id,
+      action: 'doctor_license_verification_completed',
+      metadata: {
+        decision_origin: 'automatic',
+        previous_status: previousStatus,
+        new_status: 'valid',
+        correlation_id: correlationId,
+      },
+    });
+
+    logVerificationEvent('info', 'sss_verification_completed', {
+      correlation_id: correlationId,
+      doctor_id: doctor.id,
+    });
 
     return jsonResponse(
       {
@@ -231,6 +472,7 @@ Deno.serve(withEdgeSentry('verify-doctor-license', async (req) => {
           is_psychiatrist: isPsychiatrist,
           checked_at: checkedAt,
         },
+        correlation_id: correlationId,
       },
       200,
       corsHeaders,
@@ -240,21 +482,35 @@ Deno.serve(withEdgeSentry('verify-doctor-license', async (req) => {
       return error;
     }
 
-    await captureEdgeException(error, {
-      layer: 'data-platform',
-      surface: 'verify-doctor-license:unexpected',
-      owner: 'Medical Board',
+    const isTimeout = error instanceof DOMException && error.name === 'AbortError';
+    const isUpstream = error instanceof SssUpstreamError;
+
+    if (!isTimeout && !isUpstream) {
+      await captureEdgeException(error, {
+        layer: 'data-platform',
+        surface: 'verify-doctor-license:unexpected',
+        owner: 'Medical Board',
+      });
+    }
+
+    logVerificationEvent(isTimeout || isUpstream ? 'warn' : 'error', 'sss_verification_error', {
+      correlation_id: correlationId,
+      code: isTimeout ? 'SSS_TIMEOUT' : isUpstream ? 'SSS_UNAVAILABLE' : 'INTERNAL_ERROR',
     });
 
-    const isTimeout = error instanceof DOMException && error.name === 'AbortError';
     return jsonResponse(
       {
         error: isTimeout
-          ? 'El registro nacional no respondio a tiempo. Proba nuevamente.'
-          : 'Error interno al verificar la matricula.',
-        code: isTimeout ? 'SSS_TIMEOUT' : 'INTERNAL_ERROR',
+          ? 'El registro nacional no respondió a tiempo. Podés guardar tu perfil y reintentar luego.'
+          : isUpstream
+            ? 'El servicio de verificación oficial no está disponible temporalmente. Podés guardar tu perfil y reintentar luego.'
+            : 'Error interno al verificar la matrícula.',
+        code: isTimeout ? 'SSS_TIMEOUT' : isUpstream ? 'SSS_UNAVAILABLE' : 'INTERNAL_ERROR',
+        retryable: isTimeout || isUpstream,
+        manual_review_confirmed: false,
+        correlation_id: correlationId,
       },
-      isTimeout ? 504 : 500,
+      isTimeout ? 504 : isUpstream ? 503 : 500,
       corsHeaders,
     );
   }
