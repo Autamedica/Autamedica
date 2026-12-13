@@ -7,16 +7,24 @@ import { deflateSync } from 'node:zlib';
 
 export const EXPECTED_PROD_PROJECT_ID = 'qxjjrpksmwwrmubhvjew';
 export const EXPECTED_PROD_SUPABASE_URL = 'https://qxjjrpksmwwrmubhvjew.supabase.co';
-export const FORBIDDEN_PROJECT_IDS = Object.freeze([
+export const STAGING_PROJECT_IDS = Object.freeze([
   'qqevyncgnanpmvauehys',
   'utvhhixbkyzavfskhskd',
 ]);
+export const FORBIDDEN_PROJECT_IDS = STAGING_PROJECT_IDS;
 
 export const DEFAULT_WEB_URLS = Object.freeze({
   www: 'https://www.autamedica.com',
   doctor: 'https://doctor.autamedica.com',
   patient: 'https://paciente.autamedica.com',
 });
+
+const PROD_WEB_HOSTS = new Set([
+  'autamedica.com',
+  'www.autamedica.com',
+  'doctor.autamedica.com',
+  'paciente.autamedica.com',
+]);
 
 const SUPPORTED_MODES = new Set(['readonly_preflight', 'full_synthetic_e2e']);
 const READONLY_REQUIRED_GATES = Object.freeze([
@@ -159,6 +167,66 @@ export function assertProductionTarget(config = {}) {
       if (parsed.protocol !== 'https:' || !parsed.hostname) {
         throw new Error(`Web URL for ${label} must use https://`);
       }
+    }
+  }
+
+  return {
+    projectId: rawProjectId,
+    supabaseUrl: rawSupabaseUrl,
+  };
+}
+
+/**
+ * Hard fail-closed target guard for synthetic write/issuance/dispatch verification:
+ * accepts ONLY isolated staging projects (qq/ut) and non-production web URLs,
+ * explicitly refusing production qxjjrpksmwwrmubhvjew and *.autamedica.com hosts.
+ */
+export function assertStagingTarget(config = {}) {
+  const rawProjectId = String(config.projectId ?? config.SUPABASE_PROJECT_ID ?? '').trim();
+  const rawSupabaseUrl = String(config.supabaseUrl ?? config.PUBLIC_SUPABASE_URL ?? '').trim();
+
+  if (
+    rawProjectId === EXPECTED_PROD_PROJECT_ID ||
+    rawSupabaseUrl.includes(EXPECTED_PROD_PROJECT_ID)
+  ) {
+    throw new Error(
+      `Refusing synthetic write/issuance/dispatch verification against production (${EXPECTED_PROD_PROJECT_ID}); full_synthetic_e2e must target isolated staging`,
+    );
+  }
+
+  if (!rawProjectId || !STAGING_PROJECT_IDS.includes(rawProjectId)) {
+    throw new Error(
+      `Invalid staging SUPABASE_PROJECT_ID: expected one of ${STAGING_PROJECT_IDS.join(', ')}, received '${rawProjectId}'`,
+    );
+  }
+
+  const expectedStagingUrl = `https://${rawProjectId}.supabase.co`;
+  if (rawSupabaseUrl !== expectedStagingUrl) {
+    throw new Error(
+      `Invalid staging PUBLIC_SUPABASE_URL: expected ${expectedStagingUrl}, received '${rawSupabaseUrl}'`,
+    );
+  }
+
+  const webUrls = config.webUrls;
+  if (!webUrls || typeof webUrls !== 'object') {
+    throw new Error('Staging webUrls configuration is required for full_synthetic_e2e');
+  }
+
+  for (const [label, rawUrl] of Object.entries(webUrls)) {
+    let parsed;
+    try {
+      parsed = new URL(String(rawUrl ?? '').trim());
+    } catch {
+      throw new Error(`Invalid staging web URL for ${label}`);
+    }
+    if (parsed.protocol !== 'https:' || !parsed.hostname) {
+      throw new Error(`Staging web URL for ${label} must use https://`);
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (PROD_WEB_HOSTS.has(host) || host.endsWith('.autamedica.com')) {
+      throw new Error(
+        `Refusing production web host (${host}) for full_synthetic_e2e; staging preview URL required`,
+      );
     }
   }
 
@@ -541,12 +609,14 @@ async function runGate(id, name, fn) {
 }
 
 async function executeGate0WebSurfaces(webUrls) {
-  return runGate('gate0_web_surfaces', 'Production web surfaces reachability (read-only)', async (check) => {
+  return runGate('gate0_web_surfaces', 'Web surfaces reachability (read-only)', async (check) => {
+    const doctorSurface = webUrls.doctor === webUrls.www ? `${webUrls.doctor}/doctors` : `${webUrls.doctor}/`;
+    const patientSurface = webUrls.patient === webUrls.www ? `${webUrls.patient}/patients` : `${webUrls.patient}/`;
     const surfaces = [
       { key: 'www', url: `${webUrls.www}/` },
       { key: 'www_login', url: `${webUrls.www}/auth/login` },
-      { key: 'doctor', url: `${webUrls.doctor}/` },
-      { key: 'patient', url: `${webUrls.patient}/` },
+      { key: 'doctor', url: doctorSurface },
+      { key: 'patient', url: patientSurface },
     ];
     for (const surface of surfaces) {
       const res = await fetchWithTimeout(surface.url, { method: 'GET', redirect: 'follow' });
@@ -1540,28 +1610,40 @@ function parseCliArgs(argv) {
   return { mode, outDir };
 }
 
+function resolveStagingWebUrls(env) {
+  const base = String(env.STAGING_WEB_URL ?? env.E2E_WWW_URL ?? '').trim().replace(/\/+$/, '');
+  const www = String(env.STAGING_WWW_URL ?? base).trim().replace(/\/+$/, '');
+  const doctor = String(env.STAGING_DOCTOR_URL ?? env.E2E_DOCTOR_URL ?? www).trim().replace(/\/+$/, '');
+  const patient = String(env.STAGING_PATIENT_URL ?? env.E2E_PATIENT_URL ?? www).trim().replace(/\/+$/, '');
+  return { www, doctor, patient };
+}
+
 export async function runVerifier(options = {}) {
   const mode = options.mode ?? 'readonly_preflight';
   if (!SUPPORTED_MODES.has(mode)) {
     throw new Error(`Unsupported mode "${mode}"`);
   }
   const env = options.env ?? process.env;
-  const target = assertProductionTarget({
-    SUPABASE_PROJECT_ID: env.SUPABASE_PROJECT_ID,
-    PUBLIC_SUPABASE_URL: env.PUBLIC_SUPABASE_URL,
-    webUrls: DEFAULT_WEB_URLS,
-  });
-
   const serviceRoleKey = String(env.SUPABASE_SERVICE_ROLE_KEY ?? '').trim();
   const anonKey = String(env.PUBLIC_SUPABASE_ANON_KEY ?? '').trim();
   const runId = crypto.randomBytes(6).toString('hex');
 
+  let target;
+  let webUrls;
+  let environment;
   let gates = [];
   let cleanup = null;
 
   if (mode === 'readonly_preflight') {
-    gates.push(await executeGate0WebSurfaces(DEFAULT_WEB_URLS));
-    gates.push(await executeGate0VerifyFailClosed(DEFAULT_WEB_URLS));
+    environment = 'production-readonly';
+    webUrls = DEFAULT_WEB_URLS;
+    target = assertProductionTarget({
+      SUPABASE_PROJECT_ID: env.SUPABASE_PROJECT_ID,
+      PUBLIC_SUPABASE_URL: env.PUBLIC_SUPABASE_URL,
+      webUrls,
+    });
+    gates.push(await executeGate0WebSurfaces(webUrls));
+    gates.push(await executeGate0VerifyFailClosed(webUrls));
     if (serviceRoleKey) {
       const db = createSupabaseClient({
         supabaseUrl: target.supabaseUrl,
@@ -1571,6 +1653,13 @@ export async function runVerifier(options = {}) {
       gates.push(await executeGate0QxReadonly(db));
     }
   } else {
+    environment = 'staging-isolated';
+    webUrls = resolveStagingWebUrls(env);
+    target = assertStagingTarget({
+      SUPABASE_PROJECT_ID: env.SUPABASE_PROJECT_ID,
+      PUBLIC_SUPABASE_URL: env.PUBLIC_SUPABASE_URL,
+      webUrls,
+    });
     if (!serviceRoleKey || !anonKey) {
       throw new Error(
         'full_synthetic_e2e requires SUPABASE_SERVICE_ROLE_KEY and PUBLIC_SUPABASE_ANON_KEY',
@@ -1583,7 +1672,7 @@ export async function runVerifier(options = {}) {
     });
     const fullResult = await runFullSyntheticE2E({
       db,
-      webUrls: DEFAULT_WEB_URLS,
+      webUrls,
       runId,
     });
     gates = fullResult.gates;
@@ -1605,6 +1694,7 @@ export async function runVerifier(options = {}) {
   return redactPii({
     runId,
     mode,
+    environment,
     target: {
       projectId: target.projectId,
       supabaseUrl: target.supabaseUrl,

@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   assertProductionTarget,
+  assertStagingTarget,
   redactPii,
   evaluateGateSummary,
+  runVerifier,
   MINIMAL_VALID_PNG_BYTES,
   EXPECTED_PROD_PROJECT_ID,
   EXPECTED_PROD_SUPABASE_URL,
+  STAGING_PROJECT_IDS,
 } from './verify-ar-pilot-gates.mjs';
 
 test('assertProductionTarget accepts ONLY qxjjrpksmwwrmubhvjew and fails closed otherwise', () => {
@@ -209,4 +212,63 @@ test('MINIMAL_VALID_PNG_BYTES has genuine PNG magic signature, 1x1 IHDR, IDAT, a
   assert.equal(buf.readUInt32BE(20), 1);
   assert.ok(buf.includes(Buffer.from('IDAT', 'ascii')));
   assert.ok(buf.includes(Buffer.from('IEND', 'ascii')));
+});
+
+test('assertStagingTarget accepts ONLY staging projects/hosts and rejects production qx & autamedica.com', async () => {
+  for (const stagingId of STAGING_PROJECT_IDS) {
+    const valid = assertStagingTarget({
+      SUPABASE_PROJECT_ID: stagingId,
+      PUBLIC_SUPABASE_URL: `https://${stagingId}.supabase.co`,
+      webUrls: {
+        www: 'https://staging-preview.pages.dev',
+        doctor: 'https://staging-preview.pages.dev',
+        patient: 'https://staging-preview.pages.dev',
+      },
+    });
+    assert.deepEqual(valid, {
+      projectId: stagingId,
+      supabaseUrl: `https://${stagingId}.supabase.co`,
+    });
+  }
+
+  assert.throws(
+    () =>
+      assertStagingTarget({
+        SUPABASE_PROJECT_ID: EXPECTED_PROD_PROJECT_ID,
+        PUBLIC_SUPABASE_URL: EXPECTED_PROD_SUPABASE_URL,
+        webUrls: {
+          www: 'https://staging-preview.pages.dev',
+          doctor: 'https://staging-preview.pages.dev',
+          patient: 'https://staging-preview.pages.dev',
+        },
+      }),
+    /Refusing synthetic write\/issuance\/dispatch verification against production/,
+  );
+
+  assert.throws(
+    () =>
+      assertStagingTarget({
+        SUPABASE_PROJECT_ID: 'qqevyncgnanpmvauehys',
+        PUBLIC_SUPABASE_URL: 'https://qqevyncgnanpmvauehys.supabase.co',
+        webUrls: {
+          www: 'https://www.autamedica.com',
+          doctor: 'https://doctor.autamedica.com',
+          patient: 'https://paciente.autamedica.com',
+        },
+      }),
+    /Refusing production web host/,
+  );
+
+  await assert.rejects(
+    () =>
+      runVerifier({
+        mode: 'full_synthetic_e2e',
+        env: {
+          SUPABASE_PROJECT_ID: EXPECTED_PROD_PROJECT_ID,
+          PUBLIC_SUPABASE_URL: EXPECTED_PROD_SUPABASE_URL,
+          STAGING_WEB_URL: 'https://staging-preview.pages.dev',
+        },
+      }),
+    /Refusing synthetic write\/issuance\/dispatch verification against production/,
+  );
 });

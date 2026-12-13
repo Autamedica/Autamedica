@@ -10,7 +10,7 @@ const SUPABASE_ANON_KEY = (process.env.PUBLIC_SUPABASE_ANON_KEY || '').trim();
 const ADMIN_API_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 const REQUIRE_FRESH_E2E = process.env.REQUIRE_FRESH_E2E === 'true';
 
-const FORBIDDEN_SUPABASE_REFS = ['qqevyncgnanpmvauehys', 'utvhhixbkyzavfskhskd'];
+const PROD_SUPABASE_REF = 'qxjjrpksmwwrmubhvjew';
 
 interface PageDiagnostics {
   pageErrors: string[];
@@ -30,11 +30,27 @@ function hasSupabasePrereqs(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && ADMIN_API_KEY);
 }
 
-function assertSafeTargetWhenConfigured(): void {
+function isProductionWebHost(rawUrl: string): boolean {
+  try {
+    const host = new URL(rawUrl).hostname.toLowerCase();
+    return host === 'autamedica.com' || host.endsWith('.autamedica.com');
+  } catch {
+    return false;
+  }
+}
+
+function assertIsolatedWriteTarget(): void {
   if (!hasSupabasePrereqs()) return;
-  for (const forbidden of FORBIDDEN_SUPABASE_REFS) {
-    if (SUPABASE_URL.includes(forbidden)) {
-      throw new Error(`Refusing non-production Supabase URL containing ${forbidden}`);
+  if (SUPABASE_URL.includes(PROD_SUPABASE_REF)) {
+    throw new Error(
+      `Refusing synthetic fresh-account writes against production Supabase (${PROD_SUPABASE_REF}); target staging or local Supabase instead`,
+    );
+  }
+  for (const webUrl of [WWW_BASE_URL, PATIENT_BASE_URL, DOCTOR_BASE_URL]) {
+    if (isProductionWebHost(webUrl)) {
+      throw new Error(
+        `Refusing synthetic fresh-account writes against production web host (${webUrl}); point E2E_*_URL at staging or local instead`,
+      );
     }
   }
 }
@@ -180,6 +196,11 @@ async function cleanupSyntheticAccount(record: SyntheticUserRecord): Promise<voi
   }
 }
 
+const PATIENT_HOME_URL =
+  PATIENT_BASE_URL === WWW_BASE_URL ? `${PATIENT_BASE_URL}/patients/dashboard` : `${PATIENT_BASE_URL}/`;
+const DOCTOR_HOME_URL =
+  DOCTOR_BASE_URL === WWW_BASE_URL ? `${DOCTOR_BASE_URL}/doctors/dashboard` : `${DOCTOR_BASE_URL}/`;
+
 async function signInViaUi(
   page: Page,
   portal: 'patients' | 'doctors',
@@ -195,7 +216,10 @@ async function signInViaUi(
   await page.click('button[type="submit"]');
 
   await page.waitForURL(
-    (url) => !url.pathname.startsWith('/auth/login') && url.toString().startsWith(expectedHostPrefix),
+    (url) =>
+      !url.pathname.startsWith('/auth/login') &&
+      !url.pathname.startsWith('/auth/callback') &&
+      url.toString().startsWith(expectedHostPrefix),
     { timeout: 30_000 },
   );
   await page.waitForLoadState('domcontentloaded');
@@ -203,7 +227,7 @@ async function signInViaUi(
 
 test.describe('Issue #1034 — Fresh-account user states across Patient and Doctor portals', () => {
   test.beforeAll(() => {
-    assertSafeTargetWhenConfigured();
+    assertIsolatedWriteTarget();
     if (!hasSupabasePrereqs() && REQUIRE_FRESH_E2E) {
       throw new Error(
         'REQUIRE_FRESH_E2E=true requires PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, and process.env.SUPABASE_SERVICE_ROLE_KEY',
@@ -260,7 +284,7 @@ test.describe('Issue #1034 — Fresh-account user states across Patient and Doct
     await signInViaUi(page, 'patients', patientUser.email, password, PATIENT_BASE_URL);
 
     // Phase 1: Fresh incomplete patient routes
-    const homeBody = await assertRouteHealthy(page, `${PATIENT_BASE_URL}/`, diagnostics);
+    const homeBody = await assertRouteHealthy(page, PATIENT_HOME_URL, diagnostics);
     await expect(page.locator('#patient-home-immediate-title')).toBeVisible({ timeout: 15_000 });
     expect(
       homeBody.includes('Completa tu perfil') ||
@@ -332,7 +356,7 @@ test.describe('Issue #1034 — Fresh-account user states across Patient and Doct
     expect(completionResult.onboardingStatus).toBe(200);
 
     // Phase 3: Re-verify completed AR patient routes
-    await assertRouteHealthy(page, `${PATIENT_BASE_URL}/`, diagnostics);
+    await assertRouteHealthy(page, PATIENT_HOME_URL, diagnostics);
     const completeProfileBody = await assertRouteHealthy(page, `${PATIENT_BASE_URL}/patients/profile`, diagnostics);
     expect(completeProfileBody).toContain('Lucas');
     await assertRouteHealthy(page, `${PATIENT_BASE_URL}/patients/prescriptions`, diagnostics);
@@ -354,7 +378,7 @@ test.describe('Issue #1034 — Fresh-account user states across Patient and Doct
     await signInViaUi(page, 'doctors', doctorUser.email, password, DOCTOR_BASE_URL);
 
     // Phase 1: Fresh incomplete/pending doctor routes
-    const docHomeBody = await assertRouteHealthy(page, `${DOCTOR_BASE_URL}/`, diagnostics);
+    const docHomeBody = await assertRouteHealthy(page, DOCTOR_HOME_URL, diagnostics);
     expect(
       docHomeBody.includes('Completar perfil profesional') ||
         docHomeBody.includes('Completa tu perfil') ||
@@ -431,7 +455,7 @@ test.describe('Issue #1034 — Fresh-account user states across Patient and Doct
     expect(onboardingRes).toBe(200);
 
     // Phase 3: Re-verify active verified AR doctor routes render cleanly without pending banner
-    const activeHomeBody = await assertRouteHealthy(page, `${DOCTOR_BASE_URL}/`, diagnostics);
+    const activeHomeBody = await assertRouteHealthy(page, DOCTOR_HOME_URL, diagnostics);
     expect(activeHomeBody).not.toContain('Validacion de matricula pendiente');
     await assertRouteHealthy(page, `${DOCTOR_BASE_URL}/doctors/perfil`, diagnostics);
     await assertRouteHealthy(page, `${DOCTOR_BASE_URL}/doctors/prescriptions`, diagnostics);

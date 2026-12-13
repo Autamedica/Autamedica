@@ -1,22 +1,37 @@
-name: Verify AR Pilot 4-Gates (Production qx)
+name: Verify AR Pilot Gates (Prod Read-Only / Staging E2E)
 
 on:
   workflow_dispatch:
     inputs:
       mode:
         description: >-
-          Verification mode: readonly_preflight performs zero DB writes;
-          full_synthetic_e2e executes live Gates 1-4 against production qx
+          readonly_preflight checks production qx strictly read-only (SELECT/GET only);
+          full_synthetic_e2e runs Gates 1-4 against isolated staging (qq/ut) only
         required: true
         default: readonly_preflight
         type: choice
         options:
           - readonly_preflight
           - full_synthetic_e2e
-      confirm_synthetic_prod_e2e:
+      confirm_staging_e2e:
         description: >-
-          Required when mode=full_synthetic_e2e: enter I_APPROVE_SYNTHETIC_E2E_ON_QX
-          to authorize founder-only synthetic verification on production qx
+          Required when mode=full_synthetic_e2e (runs ONLY on staging qq/ut, never qx):
+          enter I_APPROVE_SYNTHETIC_E2E_ON_STAGING
+        required: false
+        default: ''
+        type: string
+      staging_project_id:
+        description: 'Isolated staging Supabase project ref for full_synthetic_e2e'
+        required: false
+        default: qqevyncgnanpmvauehys
+        type: choice
+        options:
+          - qqevyncgnanpmvauehys
+          - utvhhixbkyzavfskhskd
+      staging_web_url:
+        description: >-
+          Optional isolated staging web URL for full_synthetic_e2e (defaults to STAGING_WEB_URL secret;
+          production *.autamedica.com hosts are refused)
         required: false
         default: ''
         type: string
@@ -25,58 +40,44 @@ permissions:
   contents: read
 
 concurrency:
-  group: verify-ar-pilot-gates-prod-${{ inputs.mode }}
+  group: verify-ar-pilot-gates-${{ inputs.mode }}
   cancel-in-progress: false
 
 jobs:
-  verify-ar-pilot-gates:
-    name: AR Pilot 4-Gates (${{ inputs.mode }})
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'Autamedica/Autamedica'
+  readonly_preflight_prod:
+    name: AR Pilot Gate 0 (Production qx Read-Only)
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'Autamedica/Autamedica' &&
+      inputs.mode == 'readonly_preflight'
     environment: production
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
 
     steps:
-      - name: Enforce fail-closed ref, actor, target & explicit confirmation gate
+      - name: Enforce trusted main ref, actor and read-only qx target
         shell: bash
         env:
-          MODE: ${{ inputs.mode }}
-          CONFIRM_PHRASE: ${{ inputs.confirm_synthetic_prod_e2e }}
           ACTOR: ${{ github.actor }}
           REPO: ${{ github.repository }}
           REF: ${{ github.ref }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
-          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
-
           if [[ "${REPO}" != "Autamedica/Autamedica" || "${REF}" != "refs/heads/main" ]]; then
-            echo "::error::Production verification workflow must run only from Autamedica/Autamedica refs/heads/main"
+            echo "::error::Production read-only preflight must run strictly from Autamedica/Autamedica refs/heads/main"
             exit 1
           fi
-
-          if [[ "${MODE}" == "full_synthetic_e2e" ]]; then
-            if [[ "${ACTOR}" != "ecucondorSA" ]]; then
-              echo "::error::full_synthetic_e2e is restricted to founder approval (expected actor ecucondorSA, got '${ACTOR}')"
-              exit 1
-            fi
-            if [[ "${CONFIRM_PHRASE}" != "I_APPROVE_SYNTHETIC_E2E_ON_QX" ]]; then
-              echo "::error::full_synthetic_e2e requires confirm_synthetic_prod_e2e == I_APPROVE_SYNTHETIC_E2E_ON_QX"
-              exit 1
-            fi
-            if [[ -z "${PUBLIC_SUPABASE_ANON_KEY}" || -z "${SUPABASE_SERVICE_ROLE_KEY}" ]]; then
-              echo "::error::full_synthetic_e2e requires PUBLIC_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY"
-              exit 1
-            fi
+          if [[ "${ACTOR}" != "ecucondorSA" ]]; then
+            echo "::error::Production verification dispatch is restricted to trusted founder actor ecucondorSA (got '${ACTOR}')"
+            exit 1
           fi
-
           if [[ "${SUPABASE_PROJECT_ID}" != "qxjjrpksmwwrmubhvjew" ]]; then
             echo "::error::Refusing target SUPABASE_PROJECT_ID='${SUPABASE_PROJECT_ID}'; expected 'qxjjrpksmwwrmubhvjew'"
             exit 1
           fi
-
           if [[ "${PUBLIC_SUPABASE_URL}" != "https://qxjjrpksmwwrmubhvjew.supabase.co" ]]; then
             echo "::error::Refusing target PUBLIC_SUPABASE_URL; expected 'https://qxjjrpksmwwrmubhvjew.supabase.co'"
             exit 1
@@ -92,7 +93,7 @@ jobs:
       - name: Run AR pilot verifier unit tests
         run: node --test scripts/qa/verify-ar-pilot-gates.test.mjs
 
-      - name: Run AR pilot production gates verifier (Gates 0-3)
+      - name: Run production qx strictly read-only Gate 0 preflight
         env:
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
@@ -100,35 +101,121 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           mkdir -p reports/ar-pilot-gates
-          node scripts/qa/verify-ar-pilot-gates.mjs --mode "${{ inputs.mode }}" --out-dir reports/ar-pilot-gates
+          node scripts/qa/verify-ar-pilot-gates.mjs --mode readonly_preflight --out-dir reports/ar-pilot-gates
 
-      - name: Install Playwright Chromium for Gate 4
-        if: ${{ inputs.mode == 'full_synthetic_e2e' }}
-        run: npx playwright install --with-deps chromium
-
-      - name: Run Gate 4 — Fresh-account user-state E2E (#1034)
-        if: ${{ inputs.mode == 'full_synthetic_e2e' }}
-        env:
-          REQUIRE_FRESH_E2E: 'true'
-          E2E_WWW_URL: 'https://www.autamedica.com'
-          E2E_DOCTOR_URL: 'https://doctor.autamedica.com'
-          E2E_PATIENT_URL: 'https://paciente.autamedica.com'
-          PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
-          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: pnpm exec playwright test --config=tests/e2e/playwright.fresh-accounts.config.ts
-
-      - name: Upload zero-PII verification reports
+      - name: Upload zero-PII production read-only preflight report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ar-pilot-gates-report-${{ inputs.mode }}
+          name: ar-pilot-gates-report-readonly-preflight
+          path: reports/ar-pilot-gates/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  full_synthetic_e2e_staging:
+    name: AR Pilot Gates 1-4 (Isolated Staging Only)
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'Autamedica/Autamedica' &&
+      inputs.mode == 'full_synthetic_e2e'
+    environment: staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: Enforce isolated staging target, ref, actor & confirmation phrase
+        shell: bash
+        env:
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          CONFIRM_PHRASE: ${{ inputs.confirm_staging_e2e }}
+          STAGING_PROJECT_ID: ${{ inputs.staging_project_id }}
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_PUBLIC_SUPABASE_URL }}
+          STAGING_ANON_KEY: ${{ secrets.STAGING_PUBLIC_SUPABASE_ANON_KEY }}
+          STAGING_ADMIN_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
+          INPUT_WEB_URL: ${{ inputs.staging_web_url }}
+          SECRET_WEB_URL: ${{ secrets.STAGING_WEB_URL }}
+        run: |
+          set -euo pipefail
+          if [[ "${REPO}" != "Autamedica/Autamedica" || "${REF}" != "refs/heads/main" ]]; then
+            echo "::error::Verification workflow must run strictly from Autamedica/Autamedica refs/heads/main"
+            exit 1
+          fi
+          if [[ "${ACTOR}" != "ecucondorSA" ]]; then
+            echo "::error::Synthetic E2E dispatch is restricted to trusted founder actor ecucondorSA (got '${ACTOR}')"
+            exit 1
+          fi
+          if [[ "${CONFIRM_PHRASE}" != "I_APPROVE_SYNTHETIC_E2E_ON_STAGING" ]]; then
+            echo "::error::full_synthetic_e2e requires confirm_staging_e2e == I_APPROVE_SYNTHETIC_E2E_ON_STAGING"
+            exit 1
+          fi
+          if [[ "${STAGING_PROJECT_ID}" == "qxjjrpksmwwrmubhvjew" ]]; then
+            echo "::error::Refusing production qxjjrpksmwwrmubhvjew for synthetic write/issuance/dispatch suite"
+            exit 1
+          fi
+          if [[ "${STAGING_SUPABASE_URL}" != "https://${STAGING_PROJECT_ID}.supabase.co" ]]; then
+            echo "::error::STAGING_PUBLIC_SUPABASE_URL must match https://${STAGING_PROJECT_ID}.supabase.co"
+            exit 1
+          fi
+          if [[ -z "${STAGING_ANON_KEY}" || -z "${STAGING_ADMIN_KEY}" ]]; then
+            echo "::error::Isolated staging STAGING_PUBLIC_SUPABASE_ANON_KEY and staging admin key secrets are required"
+            exit 1
+          fi
+          RESOLVED_WEB_URL="${INPUT_WEB_URL:-${SECRET_WEB_URL:-}}"
+          if [[ -z "${RESOLVED_WEB_URL}" || "${RESOLVED_WEB_URL}" == *"autamedica.com"* ]]; then
+            echo "::error::Valid non-production staging web URL required (STAGING_WEB_URL or staging_web_url input)"
+            exit 1
+          fi
+          echo "RESOLVED_STAGING_WEB_URL=${RESOLVED_WEB_URL%/}" >> "${GITHUB_ENV}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-pnpm
+
+      - name: Run AR pilot verifier unit tests
+        run: node --test scripts/qa/verify-ar-pilot-gates.test.mjs
+
+      - name: Run AR pilot Gates 0-3 against isolated staging
+        env:
+          SUPABASE_PROJECT_ID: ${{ inputs.staging_project_id }}
+          PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
+          STAGING_WEB_URL: ${{ env.RESOLVED_STAGING_WEB_URL }}
+        run: |
+          mkdir -p reports/ar-pilot-gates
+          node scripts/qa/verify-ar-pilot-gates.mjs --mode full_synthetic_e2e --out-dir reports/ar-pilot-gates
+
+      - name: Install Playwright Chromium for Gate 4
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Gate 4 — Fresh-account user-state E2E on staging (#1034)
+        env:
+          REQUIRE_FRESH_E2E: 'true'
+          E2E_WWW_URL: ${{ env.RESOLVED_STAGING_WEB_URL }}
+          E2E_DOCTOR_URL: ${{ env.RESOLVED_STAGING_WEB_URL }}
+          E2E_PATIENT_URL: ${{ env.RESOLVED_STAGING_WEB_URL }}
+          PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
+        run: pnpm exec playwright test --config=tests/e2e/playwright.fresh-accounts.config.ts
+
+      - name: Upload zero-PII staging verification reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ar-pilot-gates-report-staging-full
           path: reports/ar-pilot-gates/
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Upload Playwright failure report on Gate 4 failure
-        if: ${{ failure() && inputs.mode == 'full_synthetic_e2e' }}
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ar-pilot-gate4-playwright-report
