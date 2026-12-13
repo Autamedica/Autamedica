@@ -164,6 +164,7 @@ export function ProfileForm() {
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
   const [nationalityCountryCode, setNationalityCountryCode] = useState('')
+  const [residenceCountryCode, setResidenceCountryCode] = useState('')
   const [specialty, setSpecialty] = useState('')
   const [country, setCountry] = useState<Country>('argentina')
   const [province, setProvince] = useState('')
@@ -201,6 +202,7 @@ export function ProfileForm() {
       const last = d.profile?.lastName ?? d.profile?.last_name ?? d.last_name ?? d.lastName
       const ph = d.profile?.phone ?? d.phone ?? d.phoneNumber
       const natCode = d.profile?.nationalityCountryCode ?? d.profile?.nationality_country_code ?? d.nationality_country_code
+      const resCode = d.profile?.residenceCountryCode ?? d.profile?.residence_country_code ?? d.residence_country_code
       const license = d.license_number ?? d.licenseNumber
       const refeps = d.refeps_id ?? d.refepsId
       const entity = d.enrollment_entity ?? d.enrollmentEntity
@@ -219,6 +221,7 @@ export function ProfileForm() {
       if (last) setLastName(last)
       if (ph) setPhone(ph)
       if (natCode) setNationalityCountryCode(String(natCode).toUpperCase())
+      if (resCode) setResidenceCountryCode(String(resCode).toUpperCase())
       if (license) setLicenseNumber(license)
       if (d.specialty) setSpecialty(d.specialty)
       if (refeps) setRefepsId(refeps)
@@ -383,6 +386,7 @@ export function ProfileForm() {
           last_name: lastName.trim() || undefined,
           phone: phone.trim() || undefined,
           nationality_country_code: nationalityCountryCode || undefined,
+          residence_country_code: residenceCountryCode || undefined,
           license_number: licenseNumber.trim(),
           license_type: country === 'brasil' ? 'CRM' : country === 'uruguay' ? 'MSP' : 'MN',
           uf_brazil: country === 'brasil' ? ufBrazil : undefined,
@@ -515,27 +519,47 @@ export function ProfileForm() {
                 />
               </div>
 
-              <div>
-                <label htmlFor="nationalityCountryCode" className="block text-sm font-medium text-am-surface-700 mb-1.5">
-                  Nacionalidad (ISO)
-                </label>
-                <select
-                  id="nationalityCountryCode"
-                  value={nationalityCountryCode}
-                  onChange={(e) => setNationalityCountryCode(e.target.value)}
-                  className={inputClass}
-                  disabled={isSubmitting}
-                >
-                  {getCountrySelectOptions('es').map((opt) => (
-                    <option key={`doc-nat-${opt.value || 'empty'}`} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1 text-xs text-am-surface-500">
-                  La nacionalidad se registra por separado y no define tu país de ejercicio ni matrícula.
-                </p>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="nationalityCountryCode" className="block text-sm font-medium text-am-surface-700 mb-1.5">
+                    Nacionalidad (ISO)
+                  </label>
+                  <select
+                    id="nationalityCountryCode"
+                    value={nationalityCountryCode}
+                    onChange={(e) => setNationalityCountryCode(e.target.value)}
+                    className={inputClass}
+                    disabled={isSubmitting}
+                  >
+                    {getCountrySelectOptions('es').map((opt) => (
+                      <option key={`doc-nat-${opt.value || 'empty'}`} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="residenceCountryCode" className="block text-sm font-medium text-am-surface-700 mb-1.5">
+                    País de residencia (ISO)
+                  </label>
+                  <select
+                    id="residenceCountryCode"
+                    value={residenceCountryCode}
+                    onChange={(e) => setResidenceCountryCode(e.target.value)}
+                    className={inputClass}
+                    disabled={isSubmitting}
+                  >
+                    {getCountrySelectOptions('es').map((opt) => (
+                      <option key={`doc-res-${opt.value || 'empty'}`} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
+              <p className="-mt-3 text-xs text-am-surface-500">
+                La nacionalidad y residencia se registran por separado y no definen tu país de ejercicio ni matrícula.
+              </p>
 
               <div className="h-px w-full bg-am-surface-200 my-6" />
             {/* Especialidad */}

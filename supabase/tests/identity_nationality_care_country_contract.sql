@@ -27,10 +27,12 @@ DECLARE
   v_report_before record;
   v_report_after record;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.iso_countries WHERE code = 'AR' AND is_care_country IS TRUE)
+  IF (SELECT count(*) FROM public.iso_countries) <> 249
+     OR NOT EXISTS (SELECT 1 FROM public.iso_countries WHERE code = 'AR' AND is_care_country IS TRUE)
      OR NOT EXISTS (SELECT 1 FROM public.iso_countries WHERE code = 'BR' AND is_care_country IS TRUE)
+     OR NOT EXISTS (SELECT 1 FROM public.iso_countries WHERE code = 'IN' AND is_care_country IS FALSE)
      OR NOT EXISTS (SELECT 1 FROM public.iso_countries WHERE code = 'UY' AND is_care_country IS FALSE) THEN
-    RAISE EXCEPTION 'iso_countries seed missing expected AR/BR/UY rows';
+    RAISE EXCEPTION 'iso_countries seed missing expected 249-code catalog or AR/BR/IN/UY rows';
   END IF;
 
   SELECT * INTO v_report_before FROM app_private.identity_country_contract_report();

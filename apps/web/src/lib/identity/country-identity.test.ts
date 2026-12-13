@@ -7,11 +7,15 @@ import {
 } from './country-identity';
 
 describe('country-identity ISO catalog and strict validation', () => {
-  it('accepts valid uppercase ISO 3166-1 alpha-2 codes and preserves AR/BR care countries', () => {
+  it('includes the full 249-code ISO 3166-1 alpha-2 catalog and preserves AR/BR care countries', () => {
+    expect(ISO_COUNTRIES).toHaveLength(249);
     expect(validateStrictIsoCountryCode('AR')).toEqual({ ok: true, value: 'AR' });
     expect(validateStrictIsoCountryCode('BR')).toEqual({ ok: true, value: 'BR' });
     expect(validateStrictIsoCountryCode(' UY ')).toEqual({ ok: true, value: 'UY' });
     expect(validateStrictIsoCountryCode('CL')).toEqual({ ok: true, value: 'CL' });
+    expect(validateStrictIsoCountryCode('IN')).toEqual({ ok: true, value: 'IN' });
+    expect(validateStrictIsoCountryCode('NG')).toEqual({ ok: true, value: 'NG' });
+    expect(validateStrictIsoCountryCode('RU')).toEqual({ ok: true, value: 'RU' });
     expect(validateStrictIsoCountryCode(null)).toEqual({ ok: true, value: null });
     expect(validateStrictIsoCountryCode('')).toEqual({ ok: true, value: null });
 

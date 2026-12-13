@@ -78,15 +78,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     let nationalityCountryCode: string | null | undefined
     if ('nationality_country_code' in body) {
       const checkedNat = validateStrictIsoCountryCode(body.nationality_country_code, 'es')
-      if (!checkedNat.ok) return badRequest(checkedNat.error)
-      nationalityCountryCode = checkedNat.value
+      if (!checkedNat.ok) return badRequest(checkedNat.error ?? 'invalid_nationality_country_code')
+      nationalityCountryCode = checkedNat.value ?? null
     }
 
     let residenceCountryCode: string | null | undefined
     if ('residence_country_code' in body) {
       const checkedRes = validateStrictIsoCountryCode(body.residence_country_code, 'es')
-      if (!checkedRes.ok) return badRequest(checkedRes.error)
-      residenceCountryCode = checkedRes.value
+      if (!checkedRes.ok) return badRequest(checkedRes.error ?? 'invalid_residence_country_code')
+      residenceCountryCode = checkedRes.value ?? null
     }
 
     const result = await doctorProfileService.createOrUpdate(admin, {
