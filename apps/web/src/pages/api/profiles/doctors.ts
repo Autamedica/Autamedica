@@ -5,6 +5,7 @@ import { logger } from '@autamedica/shared'
 import { jsonOk, badRequest, forbidden, internalError, conflict } from '@/lib/api-helpers'
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from '@/lib/api-auth'
 import { doctorProfileService } from '@/lib/doctors/services/doctor-profile.service'
+import { validateStrictIsoCountryCode } from '@/lib/identity/country-identity'
 
 function optionalString(body: Record<string, unknown>, key: string): string | null | undefined {
   if (!(key in body)) return undefined
@@ -74,6 +75,20 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const rawCareCountry = optionalString(body, 'care_country')?.toUpperCase()
     const careCountry = rawCareCountry === 'AR' || rawCareCountry === 'BR' ? rawCareCountry : undefined
 
+    let nationalityCountryCode: string | null | undefined
+    if ('nationality_country_code' in body) {
+      const checkedNat = validateStrictIsoCountryCode(body.nationality_country_code, 'es')
+      if (!checkedNat.ok) return badRequest(checkedNat.error ?? 'invalid_nationality_country_code')
+      nationalityCountryCode = checkedNat.value ?? null
+    }
+
+    let residenceCountryCode: string | null | undefined
+    if ('residence_country_code' in body) {
+      const checkedRes = validateStrictIsoCountryCode(body.residence_country_code, 'es')
+      if (!checkedRes.ok) return badRequest(checkedRes.error ?? 'invalid_residence_country_code')
+      residenceCountryCode = checkedRes.value ?? null
+    }
+
     const result = await doctorProfileService.createOrUpdate(admin, {
       userId: user.id,
       licenseNumber: license_number.trim(),
@@ -86,6 +101,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       firstName: optionalString(body, 'first_name'),
       lastName: optionalString(body, 'last_name'),
       phone: optionalString(body, 'phone'),
+      nationalityCountryCode,
+      residenceCountryCode,
       subspecialty: optionalString(body, 'subspecialty'),
       yearsExperience: optionalNumber(body, 'years_experience'),
       education: 'education' in body ? (body.education as Json) ?? null : undefined,

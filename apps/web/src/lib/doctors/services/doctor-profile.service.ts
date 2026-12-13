@@ -70,6 +70,8 @@ export interface DoctorProfileInput {
   firstName?: string | null
   lastName?: string | null
   phone?: string | null
+  nationalityCountryCode?: string | null
+  residenceCountryCode?: string | null
   subspecialty?: string | null
   yearsExperience?: number | null
   education?: Json
@@ -194,11 +196,19 @@ export const doctorProfileService = {
       first_name?: string | null
       last_name?: string | null
       phone?: string | null
+      nationality_country_code?: string | null
+      residence_country_code?: string | null
     } = {}
 
     if (input.firstName !== undefined) profilePatch.first_name = input.firstName
     if (input.lastName !== undefined) profilePatch.last_name = input.lastName
     if (input.phone !== undefined) profilePatch.phone = input.phone
+    if (input.nationalityCountryCode !== undefined) {
+      profilePatch.nationality_country_code = input.nationalityCountryCode
+    }
+    if (input.residenceCountryCode !== undefined) {
+      profilePatch.residence_country_code = input.residenceCountryCode
+    }
 
     if (input.fullName && input.firstName === undefined && input.lastName === undefined) {
       const parts = input.fullName.trim().split(/\s+/)
