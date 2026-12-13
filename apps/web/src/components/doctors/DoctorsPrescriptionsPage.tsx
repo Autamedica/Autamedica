@@ -1500,7 +1500,7 @@ export function DoctorsPrescriptionsPage() {
             await updatePrescription(id as string, updates);
           }}
           issuePrescription={
-            effectiveCountry === "AR"
+            certificateCountry === "AR"
               ? async (id: UUID) => {
                   return await issuePrescription(id as string);
                 }
