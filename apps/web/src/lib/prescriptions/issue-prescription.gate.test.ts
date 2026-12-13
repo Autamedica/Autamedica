@@ -5,8 +5,9 @@ import { issuePrescription, regenerateIssuedPrescriptionPdf } from './issue-pres
 function fakeDb(country: 'AR' | 'BR', patientCountry: 'AR' | 'BR' | null = country) {
   const doctor = {
     id: 'doctor-demo', care_country: country, license_type: country === 'BR' ? 'CRM' : 'MN',
-    uf_brazil: country === 'BR' ? 'RS' : null, license_number: 'DEMO',
-    professional_address: 'Test address', refeps_id: 'REFEPS-DEMO',
+    uf_brazil: country === 'BR' ? 'RS' : null, license_number: 'MN-99001',
+    professional_address: 'Test address', refeps_id: country === 'BR' ? null : '54123456789',
+    signature_image_url: null, stamp_image_url: null,
   };
   const prescription = {
     id: 'rx-demo', doctor_id: 'doctor-demo', patient_id: 'patient-demo',
@@ -39,16 +40,51 @@ function fakeDb(country: 'AR' | 'BR', patientCountry: 'AR' | 'BR' | null = count
 }
 
 describe('official prescription issue denies unverified issuance before any writes', () => {
-  it('AR with full patient and prescriber identities follows the Farmalink runtime governance flag', async () => {
+  it('AR rejects missing doctor visual signature/stamp assets before any prescription or Farmalink writes', async () => {
     const { client, from, writes } = fakeDb('AR');
     const result = await issuePrescription(client, 'rx-demo', 'user-doctor', {});
-    expect(result).toEqual({ ok: false, error: { code: 'farmalink_governance_disabled' } });
+    expect(result).toEqual({ ok: false, error: { code: 'missing_doctor_signature' } });
     expect(from.mock.calls.map((x: string[]) => x[0])).toEqual([
       'doctors', 'prescriptions', 'profiles', 'patients', 'patient_private_identities',
     ]);
     expect(writes.insert).not.toHaveBeenCalled();
     expect(writes.update).not.toHaveBeenCalled();
     expect(writes.upload).not.toHaveBeenCalled();
+    expect(writes.rpc).not.toHaveBeenCalled();
+  });
+
+  it('AR rejects DEMO REFEPS credentials in doctor profile before any downstream writes', async () => {
+    const { writes } = fakeDb('AR');
+    const demoDoctor = {
+      id: 'doctor-demo', care_country: 'AR', license_type: 'MN',
+      uf_brazil: null, license_number: '12345',
+      professional_address: 'Av. Santa Fe 1500, CABA', refeps_id: 'DEMO-REFEPS-AR-840033824',
+    };
+    const fromMock = vi.fn((table: string) => {
+      const rows: Record<string, unknown> = {
+        doctors: demoDoctor,
+        prescriptions: {
+          id: 'rx-demo', doctor_id: 'doctor-demo', patient_id: 'patient-demo',
+          status: 'draft', clinical_data: { items: [{ generic_name: 'Ibuprofeno 400mg' }] },
+          cuir: null, country_code: 'AR',
+        },
+        profiles: { sss_validation_status: 'valid' },
+      };
+      const chain = {
+        select: vi.fn(), eq: vi.fn(),
+        single: vi.fn(async () => ({ data: rows[table] ?? null, error: null })),
+        maybeSingle: vi.fn(async () => ({ data: rows[table] ?? null, error: null })),
+        insert: writes.insert, update: writes.update,
+      };
+      chain.select.mockReturnValue(chain);
+      chain.eq.mockReturnValue(chain);
+      return chain;
+    });
+    const client = { from: fromMock, rpc: writes.rpc, storage: { from: writes.upload } } as unknown as SupabaseClient;
+    const result = await issuePrescription(client, 'rx-demo', 'user-doctor', {});
+    expect(result).toEqual({ ok: false, error: { code: 'invalid_demo_refeps' } });
+    expect(writes.insert).not.toHaveBeenCalled();
+    expect(writes.update).not.toHaveBeenCalled();
     expect(writes.rpc).not.toHaveBeenCalled();
   });
 
@@ -143,7 +179,7 @@ describe('official prescription issue denies unverified issuance before any writ
       const doctor = {
         id: 'doctor-demo', care_country: 'AR', license_type: 'CRM',
         uf_brazil: 'SP', license_number: '12345',
-        professional_address: 'Av. Santa Fe 1500, CABA', refeps_id: 'REFEPS-DEMO',
+        professional_address: 'Av. Santa Fe 1500, CABA', refeps_id: '54123456789',
       };
       const chain = {
         select: vi.fn(),

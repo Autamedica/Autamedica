@@ -80,11 +80,9 @@ export function checkDirectPrescriptionIssuance(input: {
     return { ok: false, code: 'br_requires_memed_provider' };
   }
 
-  // Argentina follows the runtime Farmalink governance switch; professional
-  // REFEPS/SSS validation and actual PAdES signing are checked independently.
-  if (country === 'AR' && !input.farmalinkGovernanceEnabled) {
-    return { ok: false, code: 'farmalink_governance_disabled' };
-  }
+  // Argentina permits direct attributable electronic issuance through
+  // AutaMedica RENAPDIS (CUIR 0268) even when Farmalink governance/integration
+  // is disabled or degraded; professional REFEPS/SSS + visual assets apply.
   return { ok: true, country };
 }
 

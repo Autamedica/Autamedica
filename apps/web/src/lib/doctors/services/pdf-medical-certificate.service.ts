@@ -4,7 +4,15 @@
  * Browser-side signature images are deliberately not used as evidence.
  */
 import { jsPDF } from 'jspdf';
-import QRCode from 'qrcode';
+import {
+  buildCanonicalVerifyUrl,
+  drawCanonicalQrCode,
+  embedPdfVisualAsset,
+  ensureClinicalSpace,
+  formatClinicalDate,
+  sanitizeClinicalPdfText,
+  sanitizeProductionRefeps,
+} from './clinical-pdf-pipeline';
 
 export interface MedicalCertificatePdfInput {
   reference: string;
@@ -14,6 +22,9 @@ export interface MedicalCertificatePdfInput {
   doctorName: string;
   doctorLicense: string;
   jurisdiction?: string | null;
+  refeps?: string | null;
+  specialty?: string | null;
+  professionalAddress?: string | null;
   diagnosis?: string | null;
   hideDiagnosis?: boolean;
   countryCode?: 'AR' | 'BR';
@@ -54,30 +65,12 @@ const TYPES: Record<string, string> = {
 };
 
 function clean(value?: string | null): string {
-  return (value ?? '').replace(/[\u2018-\u2019]/g, "'")
-    .replace(/[\u201c-\u201d]/g, '"')
-    .replace(/[\u2013-\u2014]/g, '-')
-    .replace(/[^\x20-\xFF]/g, ' ').trim();
+  return (sanitizeClinicalPdfText(value) ?? '').trim();
 }
 
 function date(value: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
   return match ? `${match[3]}/${match[2]}/${match[1]}` : clean(value);
-}
-
-function drawQr(doc: jsPDF, url: string): void {
-  const matrix = QRCode.create(url, { errorCorrectionLevel: 'M' }).modules;
-  const left = 160, top = 28, size = 27, step = size / matrix.size;
-  doc.setFillColor(255, 255, 255);
-  doc.rect(left, top, size, size, 'F');
-  doc.setFillColor(0, 0, 0);
-  for (let y = 0; y < matrix.size; y++) {
-    for (let x = 0; x < matrix.size; x++) {
-      if (matrix.data[y * matrix.size + x]) {
-        doc.rect(left + x * step, top + y * step, step + 0.01, step + 0.01, 'F');
-      }
-    }
-  }
 }
 
 /**
@@ -111,15 +104,12 @@ export function generateMedicalCertificatePdf(
   y += 7;
   doc.text(`Fecha de registro: ${date(input.createdAt)}`, left, y);
   if (mode !== 'draft') {
-    drawQr(doc, `https://autamedica.com/verify/${encodeURIComponent(input.reference)}`);
+    drawCanonicalQrCode(doc, buildCanonicalVerifyUrl(input.reference), 160, 28, 27);
   }
 
   y = 76;
   const ensureSpace = (height: number) => {
-    if (y + height > 256) {
-      doc.addPage();
-      y = 25;
-    }
+    y = ensureClinicalSpace(doc, y, height, 25, 256);
   };
 
   const field = (title: string, text: string) => {
@@ -143,10 +133,21 @@ export function generateMedicalCertificatePdf(
   };
 
   const isBrazil = input.countryCode === 'BR';
+  const safeRefeps = isBrazil ? undefined : sanitizeProductionRefeps(input.refeps);
   field('Paciente', input.patientName);
   field('Documento', input.patientDni ?? (isBrazil ? 'Não informado' : 'No registrado'));
   field(isBrazil ? 'Médico' : 'Profesional', input.doctorName);
-  field(isBrazil ? 'CRM / UF' : 'Matrícula / jurisdicción', `${input.doctorLicense} ${input.jurisdiction ?? ''}`);
+  field(
+    isBrazil ? 'CRM / UF' : 'Matrícula / jurisdicción',
+    [
+      `${input.doctorLicense} ${input.jurisdiction ?? ''}`.trim(),
+      safeRefeps ? `REFEPS: ${safeRefeps}` : null,
+      !isBrazil && input.specialty ? `Esp: ${input.specialty}` : null,
+    ].filter(Boolean).join('  —  '),
+  );
+  if (!isBrazil && input.professionalAddress?.trim()) {
+    field('Domicilio profesional', input.professionalAddress);
+  }
   // Brazilian certificates must not disclose the narrative diagnosis by default.
   // A patient-authorized CID is the sole diagnosis data added to the employer-facing PDF.
   if (isBrazil) {
@@ -173,19 +174,16 @@ export function generateMedicalCertificatePdf(
   if (mode === 'electronic' && input.electronicSignature) {
     ensureSpace(62);
     const evidence = input.electronicSignature;
-    const drawAsset = (bytes: Uint8Array, x: number) => {
-      const image = doc.getImageProperties(bytes);
-      const scale = Math.min(68 / image.width, 30 / image.height);
-      doc.addImage(bytes, image.fileType, x, y, image.width * scale, image.height * scale);
-    };
-    drawAsset(evidence.signature, left);
-    drawAsset(evidence.stamp, 110);
+    embedPdfVisualAsset(doc, evidence.signature, { x: left, y, width: 68, height: 30 });
+    embedPdfVisualAsset(doc, evidence.stamp, { x: 110, y, width: 68, height: 30 });
     y += 36;
     doc.setTextColor(15, 23, 42);
     doc.setFontSize(9);
-    doc.text(clean(input.doctorName), left, y);
+    doc.text(clean(input.doctorName), left, y, { maxWidth: width });
     y += 6;
-    doc.text(`Firma electrónica confirmada: ${clean(evidence.confirmedAt)}`, left, y);
+    doc.text(`Firma electrónica confirmada: ${formatClinicalDate(evidence.confirmedAt)}`, left, y, {
+      maxWidth: width,
+    });
   }
 
   for (let pageNumber = 1; pageNumber <= doc.getNumberOfPages(); pageNumber++) {

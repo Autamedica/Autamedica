@@ -1,4 +1,5 @@
 import { createAstroAdminClient } from '@/lib/supabase';
+import { sanitizeProductionRefeps } from './clinical-pdf-pipeline';
 import type { MedicalCertificatePdfInput } from './pdf-medical-certificate.service';
 
 type AdminClient = ReturnType<typeof createAstroAdminClient>;
@@ -21,7 +22,7 @@ export async function loadMedicalCertificateForDoctor(
 } | null> {
   const { data: doctor, error: doctorError } = await admin
     .from('doctors')
-    .select('id, license_number, license_type, refeps_id, enrollment_jurisdiction, active')
+    .select('id, license_number, license_type, refeps_id, specialty, professional_address, enrollment_jurisdiction, active')
     .eq('user_id', doctorUserId)
     .maybeSingle();
   if (doctorError) throw doctorError;
@@ -72,6 +73,9 @@ export async function loadMedicalCertificateForDoctor(
       doctorName: fullName(doctorProfile) || 'Médico sin identificar',
       doctorLicense: doctor.license_number ?? '',
       jurisdiction: doctor.enrollment_jurisdiction,
+      refeps: sanitizeProductionRefeps(doctor.refeps_id) ?? null,
+      specialty: doctor.specialty ?? null,
+      professionalAddress: doctor.professional_address ?? null,
       countryCode: cert.country_code === 'BR' ? 'BR' : 'AR',
       diagnosis: cert.diagnosis,
       hideDiagnosis: cert.country_code === 'BR' || cert.hide_diagnosis === true,

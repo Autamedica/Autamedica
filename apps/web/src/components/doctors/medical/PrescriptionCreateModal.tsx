@@ -130,7 +130,12 @@ function prescriptionErrorMessage(error: unknown, phase: "save" | "issue"): stri
     forbidden_patient_access: "No tenés acceso al paciente seleccionado.",
     missing_license_number: "Falta tu matrícula profesional en el perfil.",
     missing_refeps_id: "Falta tu identificador REFEPS en el perfil.",
+    invalid_demo_refeps: "Tu perfil médico registra un REFEPS DEMO. Actualizá tu matrícula y REFEPS real para emitir recetas.",
     missing_professional_address: "Falta tu domicilio profesional en el perfil.",
+    missing_doctor_signature: "Debés cargar tu firma hológrafa en Perfil Médico antes de emitir recetas.",
+    missing_doctor_stamp: "Debés cargar tu sello profesional en Perfil Médico antes de emitir recetas.",
+    doctor_signature_asset_unavailable: "No pudimos validar tu firma guardada en el sistema. Subila nuevamente desde Perfil Médico.",
+    doctor_stamp_asset_unavailable: "No pudimos validar tu sello guardado en el sistema. Subilo nuevamente desde Perfil Médico.",
     prescriber_validation_required: "Tu validación profesional aún no permite emitir recetas.",
     prescription_country_mismatch: "La matrícula médica, el paciente y la receta deben corresponder al mismo país. Pedí al paciente que confirme su país en el portal.",
     prescription_doctor_country_required: "El perfil médico no tiene un país de matrícula válido. Verificá la matrícula antes de recetar.",
@@ -158,6 +163,7 @@ function prescriptionErrorMessage(error: unknown, phase: "save" | "issue"): stri
     farmalink_idempotency_unavailable: "No es posible verificar el control de duplicados. No se enviará esta receta a Farmalink.",
     pdf_generation_failed: "La receta se guardó, pero falló la generación del PDF.",
     update_failed: "La receta se generó, pero no pudimos marcarla como emitida.",
+    audit_log_failed: "No se pudo registrar la auditoría legal de emisión. La receta quedó en borrador; reintentá.",
     internal_error:
       phase === "issue"
         ? "La receta se guardó, pero falló la emisión. Reintentá desde recetas."

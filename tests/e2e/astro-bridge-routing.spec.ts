@@ -86,4 +86,9 @@ test.describe('Astro Bridge Routing', () => {
       expect(location.searchParams.get('returnTo'), `returnTo for ${item.path}`).toBe(item.path);
     }
   });
+
+  test('renders public document verification route without redirecting or crashing', async ({ request }) => {
+    const response = await request.get('/verify/INVALID-CUIR-E2E', { maxRedirects: 0 });
+    expect(response.status()).toBe(200);
+  });
 });

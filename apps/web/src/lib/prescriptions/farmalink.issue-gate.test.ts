@@ -217,7 +217,7 @@ describe('Farmalink once-only persistent issue guard', () => {
     expect(alta).not.toHaveBeenCalled();
   });
 
-  it('denies legacy issuance before Farmalink, PDF generation or upload when homologation is not approved', async () => {
+  it('fails closed before Farmalink, PDF generation or upload when AR doctor lacks signature visual asset', async () => {
     setup();
     const supabase = db([]);
     const upload = vi.fn();
@@ -237,7 +237,10 @@ describe('Farmalink once-only persistent issue guard', () => {
           },
         };
         const chain = {
-          select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          not: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           single: vi.fn().mockResolvedValue({ data: rows[table], error: null }),
           maybeSingle: vi.fn().mockResolvedValue({ data: rows[table], error: null }),
         };
@@ -252,7 +255,7 @@ describe('Farmalink once-only persistent issue guard', () => {
 
     for (let i = 0; i < 2; i++) {
       expect(await issuePrescription(supabase, RX, USER))
-        .toMatchObject({ ok: false, error: { code: 'farmalink_governance_disabled' } });
+        .toMatchObject({ ok: false, error: { code: 'missing_doctor_signature' } });
     }
     expect(alta).not.toHaveBeenCalled();
     expect(pdf).not.toHaveBeenCalled();

@@ -78,7 +78,12 @@ function memedAccessCode(value: unknown, depth = 0): string | null {
   return null;
 }
 export function supportsPatientPdfDownload(row: Pick<PrescriptionRow, 'status' | 'signature_method' | 'country_code'>): boolean {
-  return row.status === 'active' && (row.signature_method === 'ac_external' || (row.country_code === 'AR' && row.signature_method === 'electronic_simple'));
+  return (
+    (row.status === 'active' || row.status === 'sent') &&
+    (row.signature_method === 'ac_external' ||
+      (row.country_code === 'AR' &&
+        (row.signature_method === 'electronic_simple' || row.signature_method === 'electronic_verified')))
+  );
 }
 
 export function isPureMemedAtestado(providerRaw: unknown): boolean {
@@ -116,7 +121,7 @@ export function mapCore(row: PrescriptionRow, doctorName: string): PatientPrescr
     instructions: asText(clinical.instructions) ?? asText(primaryMed?.instructions) ?? asText(primaryItem?.instructions) ?? '',
     status: row.status,
     cuir: row.cuir,
-    signedPdfUrl: supportsPatientPdfDownload(row) ? `/api/doctors/prescriptions/${encodeURIComponent(row.id)}/pdf` : null,
+    signedPdfUrl: supportsPatientPdfDownload(row) ? `/api/patients/prescriptions/${encodeURIComponent(row.id)}/pdf` : null,
     prescribedDate: row.created_at,
     expiresAt: null,
     doctorName,

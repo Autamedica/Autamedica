@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
-import { badRequest, forbidden, internalError, notFound, unauthorized } from '@/lib/api-helpers';
+import { badRequest, forbidden, internalError, jsonOk, notFound, unauthorized } from '@/lib/api-helpers';
 import { resolvePatientContext } from '@/lib/patients/api/patient-context';
+import { supportsSignedPrescriptionDownload } from '@/pages/api/doctors/prescriptions/[id]/pdf';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { logger } from '@autamedica/shared';
 
@@ -114,17 +115,120 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** Patient-scoped proxy; the Memed signed URL is never exposed to the client. */
+/** Patient-scoped proxy; handles both core prescriptions (<uuid>) and Memed BR (<memed-uuid>). */
 export const GET: APIRoute = async ({ request, params, locals }) => {
   const routeId = params.id ?? '';
-  const rowId = routeId.startsWith('memed-') ? routeId.slice('memed-'.length) : '';
-  if (!UUID.test(rowId)) return badRequest('invalid_memed_prescription_id');
+  const isMemed = routeId.startsWith('memed-');
+  const rowId = isMemed ? routeId.slice('memed-'.length) : routeId;
+  if (!UUID.test(rowId)) {
+    return badRequest(isMemed ? 'invalid_memed_prescription_id' : 'invalid_prescription_id');
+  }
 
   const context = await resolvePatientContext(request, locals);
   if (!context) return unauthorized();
 
   try {
     const admin = createAstroAdminClient(locals.runtime?.env);
+
+    if (!isMemed) {
+      const { data: rx, error } = await admin
+        .from('prescriptions')
+        .select('id,patient_id,status,country_code,cuir,signature_method,pdf_sha256,pdf_byte_length,pdf_storage_path')
+        .eq('id', rowId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!rx || (rx.status !== 'active' && rx.status !== 'sent')) return notFound();
+      if (rx.patient_id !== context.patientId) return forbidden('prescription_access_denied');
+      if (!rx.cuir || !supportsSignedPrescriptionDownload(rx.country_code, rx.signature_method)) {
+        return notFound();
+      }
+
+      const [{ data: signatureEvent, error: signatureError }, { data: issueEvent, error: issueError }] =
+        await Promise.all([
+          admin
+            .from('prescription_audit_events')
+            .select('signature_hash,metadata')
+            .eq('prescription_id', rowId)
+            .in('event_type', ['ACT_DIGITAL_SIGNATURE', 'ACT_ELECTRONIC_SIGNATURE'])
+            .order('timestamp', { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+          admin
+            .from('prescription_audit_events')
+            .select('signature_hash,metadata')
+            .eq('prescription_id', rowId)
+            .eq('event_type', 'issued')
+            .order('timestamp', { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+        ]);
+      if (signatureError || issueError) throw signatureError || issueError;
+
+      const signatureMeta = signatureEvent?.metadata as Record<string, unknown> | null;
+      const issueMeta = issueEvent?.metadata as Record<string, unknown> | null;
+      const auditHash = signatureEvent?.signature_hash;
+      const path = String(issueMeta?.pdfPath ?? rx.pdf_storage_path ?? '');
+      const isArgentineGovernancePades = rx.country_code === 'AR' && rx.signature_method === 'electronic_simple';
+      const isArgentineElectronicVerified = rx.country_code === 'AR' && rx.signature_method === 'electronic_verified';
+      const signatureEvidenceMethodOk =
+        signatureMeta?.method === 'PAdES_AC_EXTERNAL' ||
+        (isArgentineGovernancePades && signatureMeta?.method === 'PAdES_GOVERNANCE_POLICY') ||
+        (isArgentineElectronicVerified && signatureMeta?.method === 'ELECTRONIC_ATTRIBUTABLE');
+
+      if (
+        !auditHash ||
+        issueMeta?.signature_hash !== auditHash ||
+        !signatureEvidenceMethodOk ||
+        signatureMeta?.document_hash !== auditHash ||
+        !path.startsWith(`prescriptions/${rx.cuir}/`) ||
+        !path.endsWith('.pdf') ||
+        (rx.pdf_sha256 && rx.pdf_sha256 !== auditHash) ||
+        (rx.pdf_storage_path && rx.pdf_storage_path !== path)
+      ) {
+        return forbidden('prescription_signature_evidence_invalid');
+      }
+
+      const { data: pdf, error: downloadError } = await admin.storage.from('medical-documents').download(path);
+      if (downloadError || !pdf) return notFound('signed_pdf_missing');
+      const pdfBytes = new Uint8Array(await pdf.arrayBuffer());
+      const actualHash = await sha256Hex(pdfBytes);
+      if (
+        actualHash !== auditHash ||
+        (rx.pdf_sha256 && actualHash !== rx.pdf_sha256) ||
+        (rx.pdf_byte_length !== null &&
+          rx.pdf_byte_length !== undefined &&
+          Number(rx.pdf_byte_length) !== pdfBytes.byteLength)
+      ) {
+        return forbidden('prescription_pdf_integrity_mismatch');
+      }
+
+      if (new URL(request.url).searchParams.get('downloadUrl') === 'true') {
+        const { data: signed, error: signedError } = await admin.storage
+          .from('medical-documents')
+          .createSignedUrl(path, 120);
+        if (signedError || !signed) throw signedError;
+        const response = jsonOk({
+          url: signed.signedUrl,
+          sha256: actualHash,
+          byteLength: pdfBytes.byteLength,
+        });
+        response.headers.set('Cache-Control', 'private, no-store');
+        return response;
+      }
+
+      return new Response(pdfBytes.buffer as ArrayBuffer, {
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `attachment; filename="autamedica-${rx.cuir}.pdf"`,
+          'Cache-Control': 'private, no-store, max-age=0',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Content-SHA256': actualHash,
+          'X-Content-Length': String(pdfBytes.byteLength),
+          'X-PDF-Integrity': 'verified',
+        },
+      });
+    }
+
     const { data, error } = await admin.from('memed_prescriptions')
       .select('id,patient_id,status,provider_data,digital_link_data,pdf_signature_verified,pdf_sha256,pdf_byte_length')
       .eq('id', rowId)

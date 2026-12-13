@@ -96,6 +96,11 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       'farmalink_registration_required',
       'digital_signature_required',
       'digital_signature_failed',
+      'invalid_demo_refeps',
+      'missing_doctor_signature',
+      'missing_doctor_stamp',
+      'doctor_signature_asset_unavailable',
+      'doctor_stamp_asset_unavailable',
       'doctor_country_mismatch',
       'patient_country_required_or_mismatched',
       'prescription_country_required',
@@ -116,6 +121,9 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     }
     if (code === 'pdf_upload_failed') {
       return internalError('pdf_upload_failed', details);
+    }
+    if (code === 'audit_log_failed') {
+      return internalError('audit_log_failed', details);
     }
 
     if (code === 'farmalink_mapping_failed') {

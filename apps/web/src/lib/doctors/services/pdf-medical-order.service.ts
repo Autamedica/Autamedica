@@ -1,7 +1,21 @@
-import { getServerEnvOrDefault } from '@autamedica/shared';
 import { jsPDF } from 'jspdf';
-import QRCode from 'qrcode';
-import { getRuntimeEnvValue } from '@/lib/runtime-env';
+import {
+  A4_CONTENT_WIDTH,
+  A4_MARGIN_X,
+  A4_PAGE_WIDTH,
+  buildCanonicalVerifyUrl,
+  drawCanonicalQrCode,
+  drawClinicalComplianceFooter,
+  drawClinicalSignatureAndStampSection,
+  drawCode128Barcode,
+  ensureClinicalSpace,
+  formatClinicalDate,
+  formatPatientSex,
+  loadAutamedicaLogoImage,
+  safeAddPdfImage,
+  sanitizeClinicalPdfText,
+  sanitizeProductionRefeps,
+} from './clinical-pdf-pipeline';
 
 export interface MedicalOrderPdfInput {
   orderId: string;
@@ -29,9 +43,13 @@ export interface MedicalOrderPdfInput {
     professionalAddress?: string;
     signatureImageUrl?: string;
     stampImageUrl?: string;
+    signatureBytes?: Uint8Array;
+    stampBytes?: Uint8Array;
   };
   issuedAt: string;
   existingCuir?: string;
+  requireVisualSignatureAssets?: boolean;
+  signatureMethodLabel?: string;
 }
 
 export interface MedicalOrderArtifacts {
@@ -42,350 +60,158 @@ export interface MedicalOrderArtifacts {
   qrContent: string;
 }
 
-function formatDate(iso: string): string {
-  const dateOnly = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (dateOnly) {
-    return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`;
-  }
-  return new Date(iso).toLocaleDateString('es-AR', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-  });
-}
-
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  const chunkSize = 0x8000;
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    const chunk = bytes.subarray(offset, offset + chunkSize);
-    binary += String.fromCharCode(...chunk);
-  }
-  return btoa(binary);
-}
-
-function sanitizePdfText(text?: string | null): string | undefined {
-  if (text === undefined || text === null) return undefined;
-  const normalized = text
-    .replace(/[\u201c\u201d\u201e\u201f\u00ab\u00bb]/g, '"')
-    .replace(/[\u2018\u2019\u201a\u201b]/g, "'")
-    .replace(/[\u2013\u2014\u2212]/g, '-')
-    .replace(/\u00a0/g, ' ');
-
-  return normalized
-    .split('')
-    .filter((char) => char.charCodeAt(0) <= 255)
-    .join('');
-}
-
-type PdfImageFormat = 'PNG' | 'JPEG' | 'WEBP';
-
-function detectImageFormat(buffer: ArrayBuffer, contentType: string): PdfImageFormat | null {
-  const normalizedContentType = contentType.toLowerCase();
-  if (normalizedContentType.includes('png')) return 'PNG';
-  if (normalizedContentType.includes('jpeg') || normalizedContentType.includes('jpg')) return 'JPEG';
-  if (normalizedContentType.includes('webp')) return 'WEBP';
-
-  const bytes = new Uint8Array(buffer);
-  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
-    return 'PNG';
-  }
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
-    return 'JPEG';
-  }
-  if (
-    bytes[0] === 0x52 &&
-    bytes[1] === 0x49 &&
-    bytes[2] === 0x46 &&
-    bytes[3] === 0x46 &&
-    bytes[8] === 0x57 &&
-    bytes[9] === 0x45 &&
-    bytes[10] === 0x42 &&
-    bytes[11] === 0x50
-  ) {
-    return 'WEBP';
-  }
-
-  return null;
-}
-
-function mimeForPdfImageFormat(format: PdfImageFormat): string {
-  if (format === 'JPEG') return 'image/jpeg';
-  if (format === 'WEBP') return 'image/webp';
-  return 'image/png';
-}
-
-async function loadLogoImage(): Promise<{ dataUrl: string; format: PdfImageFormat } | null> {
-  const appUrl =
-    getRuntimeEnvValue('PUBLIC_APP_URL') ??
-    import.meta.env?.PUBLIC_APP_URL ??
-    'https://www.autamedica.com';
-  const logoUrl = new URL('/logo.png', appUrl).toString();
-
-  try {
-    const response = await fetch(logoUrl);
-    if (!response.ok) return null;
-
-    const buffer = await response.arrayBuffer();
-    const format = detectImageFormat(buffer, response.headers.get('content-type') ?? '');
-    if (!format) return null;
-
-    const base64 = arrayBufferToBase64(buffer);
-    return { dataUrl: `data:${mimeForPdfImageFormat(format)};base64,${base64}`, format };
-  } catch {
-    return null;
-  }
-}
-
-function safeAddImage(
-  doc: jsPDF,
-  imageData: string,
-  format: PdfImageFormat,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-): boolean {
-  try {
-    doc.addImage(imageData, format, x, y, width, height);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function formatPatientSex(value?: string): string | undefined {
-  if (!value) return undefined;
-  const normalized = value.trim().toLowerCase();
-  if (['female', 'f', 'femenino', 'mujer'].includes(normalized)) return 'Femenino';
-  if (['male', 'm', 'masculino', 'hombre'].includes(normalized)) return 'Masculino';
-  if (['other', 'otro', 'otra', 'no_binario', 'no binario'].includes(normalized)) return 'Otro';
-  return value;
-}
-
-const CODE128_PATTERNS = [
-  '212222', '222122', '222221', '121223', '121322', '131222', '122213', '122312', '132212', '221213',
-  '221312', '231212', '112232', '122132', '122231', '113222', '123122', '123221', '223211', '221132',
-  '221231', '213212', '223112', '312131', '311222', '321122', '321221', '312212', '322112', '322211',
-  '212123', '212321', '232121', '111323', '131123', '131321', '112313', '132113', '132311', '211313',
-  '231113', '231311', '112133', '112331', '132131', '113123', '113321', '133121', '313121', '211331',
-  '231131', '213113', '213311', '213131', '311123', '311321', '331121', '312113', '312311', '332111',
-  '314111', '221411', '431111', '111224', '111422', '121124', '121421', '141122', '141221', '112214',
-  '112412', '122114', '122411', '142112', '142211', '241211', '221114', '413111', '241112', '134111',
-  '111242', '121142', '121241', '114212', '124112', '124211', '411212', '421112', '421211', '212141',
-  '214121', '412121', '111143', '111341', '131141', '114113', '114311', '411113', '411311', '113141',
-  '114131', '311141', '411131', '211412', '211214', '211232', '2331112',
-] as const;
-
-const OFFICIAL_RENAPDIS_RL_NUMBER = 'RL-2026-47574120-APN-SSVEIYES#MS';
-
-function buildCode128BValues(value: string): number[] {
-  const sanitized = value.replace(/[^\x20-\x7e]/g, '').slice(0, 48);
-  const dataValues = Array.from(sanitized).map((char) => char.charCodeAt(0) - 32);
-  const checksum = dataValues.reduce((sum, code, index) => sum + code * (index + 1), 104) % 103;
-  return [104, ...dataValues, checksum, 106];
-}
-
-function drawQrCodeVector(
-  doc: jsPDF,
-  text: string,
-  x: number,
-  y: number,
-  size: number,
-): void {
-  try {
-    const qr = QRCode.create(text, { errorCorrectionLevel: 'M' });
-    const numModules = qr.modules.size;
-    const moduleSize = size / numModules;
-
-    // Draw white background
-    doc.setFillColor(255, 255, 255);
-    doc.rect(x, y, size, size, 'F');
-
-    // Draw black modules
-    doc.setFillColor(0, 0, 0);
-    const marginOffset = 0.005; // tiny overlap to prevent thin white lines in some PDF viewers
-    for (let row = 0; row < numModules; row++) {
-      for (let col = 0; col < numModules; col++) {
-        if (qr.modules.data[row * numModules + col]) {
-          doc.rect(
-            x + col * moduleSize - marginOffset,
-            y + row * moduleSize - marginOffset,
-            moduleSize + 2 * marginOffset,
-            moduleSize + 2 * marginOffset,
-            'F',
-          );
-        }
-      }
-    }
-  } catch (error) {
-    console.error('[drawQrCodeVector] Failed to generate QR code vector:', error);
-    throw error;
-  }
-}
-
-function drawCode128Barcode(
-  doc: jsPDF,
-  value: string,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-): void {
-  const codes = buildCode128BValues(value);
-  const moduleCount = codes.reduce(
-    (sum, code) => sum + CODE128_PATTERNS[code].split('').reduce((inner, digit) => inner + Number(digit), 0),
-    0,
-  );
-  const moduleWidth = width / moduleCount;
-  let cursor = x;
-
-  doc.setFillColor(15, 23, 42);
-  for (const code of codes) {
-    const pattern = CODE128_PATTERNS[code];
-    for (let i = 0; i < pattern.length; i += 1) {
-      const segmentWidth = Number(pattern[i]) * moduleWidth;
-      if (i % 2 === 0) {
-        doc.rect(cursor, y, segmentWidth, height, 'F');
-      }
-      cursor += segmentWidth;
-    }
-  }
-}
+const STUDY_TYPE_LABELS: Record<MedicalOrderPdfInput['studyType'], string> = {
+  laboratory: 'Laboratorio / Bioquímica',
+  imaging: 'Imágenes / Radiología / Ecografía / Resonancia',
+  cardiology: 'Prácticas Cardiológicas',
+  other: 'Otras Prácticas Médicas Especiales',
+};
 
 export async function generateMedicalOrderPdf(
   originalInput: MedicalOrderPdfInput,
 ): Promise<MedicalOrderArtifacts> {
+  const safeRefeps = sanitizeProductionRefeps(originalInput.prescriber.refeps);
   const input: MedicalOrderPdfInput = {
     ...originalInput,
-    practices: originalInput.practices.map(p => ({ name: sanitizePdfText(p.name) })),
-    diagnosis: sanitizePdfText(originalInput.diagnosis),
-    notes: sanitizePdfText(originalInput.notes),
+    practices: originalInput.practices.map((p) => ({ name: sanitizeClinicalPdfText(p.name) })),
+    diagnosis: sanitizeClinicalPdfText(originalInput.diagnosis),
+    notes: sanitizeClinicalPdfText(originalInput.notes),
     patient: {
       ...originalInput.patient,
-      name: sanitizePdfText(originalInput.patient.name),
-      insurancePlan: sanitizePdfText(originalInput.patient.insurancePlan),
-      address: sanitizePdfText(originalInput.patient.address),
+      name: sanitizeClinicalPdfText(originalInput.patient.name),
+      insurancePlan: sanitizeClinicalPdfText(originalInput.patient.insurancePlan),
+      address: sanitizeClinicalPdfText(originalInput.patient.address),
     },
     prescriber: {
       ...originalInput.prescriber,
-      name: sanitizePdfText(originalInput.prescriber.name),
-      profession: sanitizePdfText(originalInput.prescriber.profession),
-      specialty: sanitizePdfText(originalInput.prescriber.specialty),
-      professionalAddress: sanitizePdfText(originalInput.prescriber.professionalAddress),
+      name: sanitizeClinicalPdfText(originalInput.prescriber.name),
+      profession: sanitizeClinicalPdfText(originalInput.prescriber.profession),
+      license: sanitizeClinicalPdfText(originalInput.prescriber.license),
+      licenseJurisdiction: sanitizeClinicalPdfText(originalInput.prescriber.licenseJurisdiction),
+      licenseEntity: sanitizeClinicalPdfText(originalInput.prescriber.licenseEntity),
+      refeps: safeRefeps,
+      specialty: sanitizeClinicalPdfText(originalInput.prescriber.specialty),
+      professionalAddress: sanitizeClinicalPdfText(originalInput.prescriber.professionalAddress),
     },
   };
 
-  const cuir = input.existingCuir || `O-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
-  const qrContent = `https://www.autamedica.com/verify-order/${cuir}`;
+  const cuir =
+    input.existingCuir ||
+    `O-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+  const qrContent = buildCanonicalVerifyUrl(cuir);
   const barcodeValue = cuir;
   const barcodeTitle = 'CÓDIGO DE SOLICITUD';
   const barcodeDisplayLabel = 'CUIR';
   const barcodeLegend = 'Identificador único de orden médica / examen complementario';
-
-  // Generate QR (Bypassed toDataURL to prevent canvas Edge Worker crash - we draw natively with drawQrCodeVector)
   const qrDataUrl = '';
 
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-  const pageWidth = 210;
-  const marginLeft = 20;
-  const contentWidth = pageWidth - 40;
-  let y = 20;
+  const marginLeft = A4_MARGIN_X;
+  const contentWidth = A4_CONTENT_WIDTH;
 
-  // Colors Settings (Matching AutaMedica premium identity)
-  const headerBgColor: [number, number, number] = [15, 23, 42];        // #0f172a (Dark Slate)
-  const headerAccentColor: [number, number, number] = [13, 148, 136];   // #0d9488 (Teal accent)
-  const blockBgColor: [number, number, number] = [248, 250, 252];       // slate-50
-  const labelTextColor: [number, number, number] = [100, 116, 139];     // slate-500
-  const darkTextColor: [number, number, number] = [15, 23, 42];         // slate-900
-  const mediumTextColor: [number, number, number] = [51, 65, 85];        // slate-700
-  const infoTextColor: [number, number, number] = [71, 85, 105];         // slate-600
+  const headerBgColor: [number, number, number] = [15, 23, 42];
+  const headerAccentColor: [number, number, number] = [13, 148, 136];
+  const blockBgColor: [number, number, number] = [248, 250, 252];
+  const labelTextColor: [number, number, number] = [100, 116, 139];
+  const darkTextColor: [number, number, number] = [15, 23, 42];
+  const mediumTextColor: [number, number, number] = [51, 65, 85];
+  const infoTextColor: [number, number, number] = [71, 85, 105];
 
-  // Header Background
+  // Header
   doc.setFillColor(headerBgColor[0], headerBgColor[1], headerBgColor[2]);
-  doc.rect(0, 0, pageWidth, 45, 'F');
+  doc.rect(0, 0, A4_PAGE_WIDTH, 44, 'F');
 
-  // Header Title
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(16);
+  doc.setFontSize(15.5);
   doc.setFont('helvetica', 'bold');
-  doc.text('SOLICITUD DE ESTUDIO MÉDICO', marginLeft, 18);
+  doc.text('SOLICITUD DE ESTUDIO MÉDICO', marginLeft, 17, { maxWidth: 122 });
 
-  // Logo
-  const logoImage = await loadLogoImage();
+  const logoImage = await loadAutamedicaLogoImage();
   if (logoImage) {
-    safeAddImage(doc, logoImage.dataUrl, logoImage.format, marginLeft + 115, 10, 9, 9);
+    safeAddPdfImage(doc, logoImage.dataUrl, logoImage.format, marginLeft + 124, 10, 9, 9);
   }
 
-  // Header Subtitle & Metadata
-  doc.setFontSize(9);
+  doc.setFontSize(8.8);
   doc.setFont('helvetica', 'normal');
-  doc.text('Exámenes Complementarios y Prácticas Diagnósticas', marginLeft, 26);
+  doc.text('Exámenes Complementarios y Prácticas Diagnósticas', marginLeft, 25, { maxWidth: 124 });
   doc.setTextColor(headerAccentColor[0], headerAccentColor[1], headerAccentColor[2]);
   doc.setFont('helvetica', 'bold');
-  doc.text(`CUIR: ${cuir}`, marginLeft, 33);
-  
+  doc.text(`CUIR: ${cuir}`, marginLeft, 32, { maxWidth: 124 });
+
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Fecha de Emisión: ${formatDate(input.issuedAt)}`, marginLeft, 39);
+  doc.text(`Fecha de Emisión: ${formatClinicalDate(input.issuedAt)}`, marginLeft, 38, {
+    maxWidth: 124,
+  });
 
-  // QR in header
-  drawQrCodeVector(doc, qrContent, pageWidth - 50, 8, 30);
+  drawCanonicalQrCode(doc, qrContent, A4_PAGE_WIDTH - marginLeft - 30, 7, 30);
 
-  y = 55;
-  doc.setTextColor(30, 41, 59);
+  let y = 52;
 
-  // Patient info Block
-  const patientBlockHeight = input.patient.address || input.patient.insurancePlan ? 40 : 32;
-  doc.setFillColor(blockBgColor[0], blockBgColor[1], blockBgColor[2]);
-  doc.rect(marginLeft, y, contentWidth, patientBlockHeight, 'F');
-
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(labelTextColor[0], labelTextColor[1], labelTextColor[2]);
-  doc.text('DATOS DEL PACIENTE', marginLeft + 4, y + 6);
-  
-  doc.setFontSize(11);
-  doc.setTextColor(darkTextColor[0], darkTextColor[1], darkTextColor[2]);
-  doc.text(input.patient.name, marginLeft + 4, y + 14);
-
+  // Patient block
   const patientSex = formatPatientSex(input.patient.sex);
   const patientMeta = [
     input.patient.dni ? `DNI: ${input.patient.dni}` : null,
     input.patient.cuil ? `CUIL: ${input.patient.cuil}` : null,
     patientSex ? `Sexo: ${patientSex}` : null,
-    input.patient.dateOfBirth ? `Fecha de Nacimiento: ${formatDate(input.patient.dateOfBirth)}` : null,
-  ].filter(Boolean).join('  |  ');
-  
+    input.patient.dateOfBirth ? `Fecha de Nacimiento: ${formatClinicalDate(input.patient.dateOfBirth)}` : null,
+  ]
+    .filter(Boolean)
+    .join('  |  ');
+
+  doc.setFontSize(8);
+  const patientMetaLines = patientMeta ? (doc.splitTextToSize(patientMeta, contentWidth - 8) as string[]) : [];
+  const addressLines = input.patient.address
+    ? (doc.splitTextToSize(`Domicilio: ${input.patient.address}`, contentWidth - 8) as string[])
+    : [];
+  const insuranceLines = input.patient.insurancePlan
+    ? (doc.splitTextToSize(`OOSS / Plan: ${input.patient.insurancePlan}`, contentWidth - 8) as string[])
+    : [];
+  const patientBlockHeight =
+    18 + (patientMetaLines.length + addressLines.length + insuranceLines.length) * 4.2;
+
+  doc.setFillColor(blockBgColor[0], blockBgColor[1], blockBgColor[2]);
+  doc.rect(marginLeft, y, contentWidth, patientBlockHeight, 'F');
+  doc.setDrawColor(226, 232, 240);
+  doc.rect(marginLeft, y, contentWidth, patientBlockHeight, 'S');
+
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(labelTextColor[0], labelTextColor[1], labelTextColor[2]);
+  doc.text('DATOS DEL PACIENTE', marginLeft + 4, y + 6);
+
+  doc.setFontSize(11);
+  doc.setTextColor(darkTextColor[0], darkTextColor[1], darkTextColor[2]);
+  doc.text(input.patient.name, marginLeft + 4, y + 13, { maxWidth: contentWidth - 8 });
+
+  let py = y + 18.5;
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
-  doc.text(patientMeta, marginLeft + 4, y + 20);
-  
-  let extraLine = 0;
-  if (input.patient.address) {
-    doc.setFontSize(8);
-    doc.setTextColor(infoTextColor[0], infoTextColor[1], infoTextColor[2]);
-    doc.text(`Domicilio: ${input.patient.address}`, marginLeft + 4, y + 26);
-    extraLine += 6;
+  for (const line of patientMetaLines) {
+    doc.text(line, marginLeft + 4, py);
+    py += 4.2;
   }
-  if (input.patient.insurancePlan) {
-    doc.setFontSize(8);
-    doc.setTextColor(infoTextColor[0], infoTextColor[1], infoTextColor[2]);
-    doc.text(`OOSS / Plan: ${input.patient.insurancePlan}`, marginLeft + 4, y + 26 + extraLine);
+  doc.setTextColor(infoTextColor[0], infoTextColor[1], infoTextColor[2]);
+  for (const line of [...addressLines, ...insuranceLines]) {
+    doc.text(line, marginLeft + 4, py);
+    py += 4.2;
   }
-  y += patientBlockHeight + 8;
+  y += patientBlockHeight + 6;
 
-  // Exámenes Solicitados Block
-  const studyTypeLabel = {
-    laboratory: 'Laboratorio / Bioquímica',
-    imaging: 'Imágenes / Radiología / Ecografía / Resonancia',
-    cardiology: 'Prácticas Cardiológicas',
-    other: 'Otras Prácticas Médicas Especiales',
-  }[input.studyType];
+  // Practices block
+  const studyTypeLabel = STUDY_TYPE_LABELS[input.studyType] ?? STUDY_TYPE_LABELS.other;
+  doc.setFontSize(9.5);
+  const practiceLineGroups = input.practices.map(
+    (practice) => doc.splitTextToSize(`•  ${practice.name}`, contentWidth - 12) as string[],
+  );
+  const totalPracticeLines = Math.max(1, practiceLineGroups.reduce((sum, lines) => sum + lines.length, 0));
+  const medBlockHeight = 18 + totalPracticeLines * 4.8;
+  y = ensureClinicalSpace(doc, y, medBlockHeight + 6);
 
-  const practicesCount = input.practices.length;
-  const medBlockHeight = Math.max(40, 20 + practicesCount * 6);
   doc.setFillColor(blockBgColor[0], blockBgColor[1], blockBgColor[2]);
   doc.rect(marginLeft, y, contentWidth, medBlockHeight, 'F');
+  doc.setDrawColor(226, 232, 240);
+  doc.rect(marginLeft, y, contentWidth, medBlockHeight, 'S');
 
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
@@ -394,203 +220,194 @@ export async function generateMedicalOrderPdf(
 
   doc.setFontSize(10);
   doc.setTextColor(headerAccentColor[0], headerAccentColor[1], headerAccentColor[2]);
-  doc.setFont('helvetica', 'bold');
-  doc.text(studyTypeLabel, marginLeft + 4, y + 13);
+  doc.text(studyTypeLabel, marginLeft + 4, y + 12.5, { maxWidth: contentWidth - 8 });
 
-  // List of practices
+  let pracY = y + 18.5;
   doc.setFontSize(9.5);
   doc.setTextColor(darkTextColor[0], darkTextColor[1], darkTextColor[2]);
   doc.setFont('helvetica', 'normal');
-  input.practices.forEach((practice, index) => {
-    doc.text(`•  ${practice.name}`, marginLeft + 6, y + 20 + index * 6, { maxWidth: contentWidth - 12 });
-  });
+  for (const lines of practiceLineGroups) {
+    for (const line of lines) {
+      doc.text(line, marginLeft + 6, pracY);
+      pracY += 4.8;
+    }
+  }
+  y += medBlockHeight + 6;
 
-  y += medBlockHeight + 8;
+  // Diagnosis block
+  doc.setFontSize(9.5);
+  const diagLines = doc.splitTextToSize(
+    input.diagnosis || 'Control clínico / Sin diagnóstico específico',
+    contentWidth - 8,
+  ) as string[];
+  const diagnosisHeight = Math.max(15, 11 + diagLines.length * 4.5);
+  y = ensureClinicalSpace(doc, y, diagnosisHeight + 6);
 
-  // Diagnosis Block
-  const diagnosisHeight = 16;
   doc.setFillColor(blockBgColor[0], blockBgColor[1], blockBgColor[2]);
   doc.rect(marginLeft, y, contentWidth, diagnosisHeight, 'F');
-  
+  doc.setDrawColor(226, 232, 240);
+  doc.rect(marginLeft, y, contentWidth, diagnosisHeight, 'S');
+
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(labelTextColor[0], labelTextColor[1], labelTextColor[2]);
-  doc.text('DIAGNÓSTICO PRESUNTIVO (CIE-10 / CLÍNICO)', marginLeft + 4, y + 5);
-  
-  doc.setFontSize(10);
+  doc.text('DIAGNÓSTICO PRESUNTIVO (CIE-10 / CLÍNICO)', marginLeft + 4, y + 5.5);
+
+  doc.setFontSize(9.5);
   doc.setTextColor(darkTextColor[0], darkTextColor[1], darkTextColor[2]);
   doc.setFont('helvetica', 'normal');
-  doc.text(input.diagnosis || 'Control clínico / Sin diagnóstico específico', marginLeft + 4, y + 11, { maxWidth: contentWidth - 8 });
-  y += diagnosisHeight + 8;
+  diagLines.forEach((line, idx) => {
+    doc.text(line, marginLeft + 4, y + 11 + idx * 4.5);
+  });
+  y += diagnosisHeight + 6;
 
-  // Notes / Indications Block
+  // Notes block
   if (input.notes) {
-    const notesHeight = Math.max(16, 12 + Math.ceil(input.notes.length / 80) * 5);
+    doc.setFontSize(9);
+    const noteLines = doc.splitTextToSize(input.notes, contentWidth - 8) as string[];
+    const notesHeight = Math.max(15, 11 + noteLines.length * 4.4);
+    y = ensureClinicalSpace(doc, y, notesHeight + 6);
+
     doc.setFillColor(blockBgColor[0], blockBgColor[1], blockBgColor[2]);
     doc.rect(marginLeft, y, contentWidth, notesHeight, 'F');
+    doc.setDrawColor(226, 232, 240);
+    doc.rect(marginLeft, y, contentWidth, notesHeight, 'S');
 
     doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(labelTextColor[0], labelTextColor[1], labelTextColor[2]);
-    doc.text('INDICACIONES DE PREPARACIÓN / INSTRUCCIONES', marginLeft + 4, y + 5);
+    doc.text('INDICACIONES DE PREPARACIÓN / INSTRUCCIONES', marginLeft + 4, y + 5.5);
 
     doc.setFontSize(9);
     doc.setTextColor(mediumTextColor[0], mediumTextColor[1], mediumTextColor[2]);
     doc.setFont('helvetica', 'italic');
-    doc.text(input.notes, marginLeft + 4, y + 11, { maxWidth: contentWidth - 8 });
-    y += notesHeight + 8;
+    noteLines.forEach((line, idx) => {
+      doc.text(line, marginLeft + 4, y + 11 + idx * 4.4);
+    });
+    y += notesHeight + 6;
   }
 
-  // Barcode Section
-  const barcodeY = 192;
-  doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(226, 232, 240);
-  doc.rect(marginLeft, barcodeY, contentWidth, 16);
-
-  doc.setFontSize(7);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(labelTextColor[0], labelTextColor[1], labelTextColor[2]);
-  doc.text(barcodeTitle, marginLeft + 4, barcodeY + 5);
-  drawCode128Barcode(doc, barcodeValue, marginLeft + 48, barcodeY + 3, 78, 8);
-  doc.setFontSize(7);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(darkTextColor[0], darkTextColor[1], darkTextColor[2]);
-  doc.text(`${barcodeDisplayLabel}: ${barcodeValue}`, marginLeft + 48, barcodeY + 14);
-  doc.setTextColor(labelTextColor[0], labelTextColor[1], labelTextColor[2]);
-  doc.text(barcodeLegend, marginLeft + 132, barcodeY + 9);
-
-  // Prescriber Block
-  y = 210; 
-  const prescriberBlockHeight = 30;
-  
-  doc.setFillColor(blockBgColor[0], blockBgColor[1], blockBgColor[2]);
-  doc.rect(marginLeft, y, contentWidth, prescriberBlockHeight, 'F');
-  
-  doc.setDrawColor(226, 232, 240);
-  doc.line(marginLeft, y, marginLeft + contentWidth, y);
-  
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(labelTextColor[0], labelTextColor[1], labelTextColor[2]);
-  doc.text('PROFESIONAL SOLICITANTE', marginLeft + 4, y + 6);
-  
-  const doctorY = y + 13;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
-  doc.setTextColor(darkTextColor[0], darkTextColor[1], darkTextColor[2]);
-  doc.text(input.prescriber.name, marginLeft + 4, doctorY);
-  doc.setFont('helvetica', 'normal');
-  
-  const detailsY = doctorY + 5;
-  doc.setFontSize(9);
+  // Barcode + Prescriber + Signature block (keep cohesive)
   const prescriberInfo = [
     input.prescriber.profession || 'Médico/a',
     input.prescriber.specialty ? `Esp: ${input.prescriber.specialty}` : null,
-  ].filter(Boolean).join('  |  ');
-  doc.setTextColor(infoTextColor[0], infoTextColor[1], infoTextColor[2]);
-  doc.text(prescriberInfo, marginLeft + 4, detailsY);
-
-  const licenseY = detailsY + 5;
-  doc.setFontSize(8);
+  ]
+    .filter(Boolean)
+    .join('  |  ');
   const licenseInfo = [
     `Matrícula: ${input.prescriber.license} (${input.prescriber.licenseJurisdiction || 'MN'})`,
     input.prescriber.refeps ? `REFEPS: ${input.prescriber.refeps}` : null,
     input.prescriber.licenseEntity ? `Entidad: ${input.prescriber.licenseEntity}` : null,
-  ].filter(Boolean).join('  —  ');
-  doc.setTextColor(infoTextColor[0], infoTextColor[1], infoTextColor[2]);
-  doc.text(licenseInfo, marginLeft + 4, licenseY);
+  ]
+    .filter(Boolean)
+    .join('  —  ');
 
-  if (input.prescriber.professionalAddress) {
-    doc.setFontSize(7);
-    doc.setTextColor(infoTextColor[0], infoTextColor[1], infoTextColor[2]);
-    doc.text(`Domicilio profesional: ${input.prescriber.professionalAddress}`, marginLeft + 4, licenseY + 4);
-  }
+  doc.setFontSize(8);
+  const licenseLines = doc.splitTextToSize(licenseInfo, contentWidth - 8) as string[];
+  const profAddressLines = input.prescriber.professionalAddress
+    ? (doc.splitTextToSize(`Domicilio profesional: ${input.prescriber.professionalAddress}`, contentWidth - 8) as string[])
+    : [];
+  const prescriberBlockHeight = 20 + licenseLines.length * 4 + profAddressLines.length * 3.8;
+  const totalClosingHeight = 16 + 4 + prescriberBlockHeight + 4 + 26;
 
-  // Signature Block
-  const signatureY = 245;
+  let closingY = Math.max(y, 182);
+  closingY = ensureClinicalSpace(doc, closingY, totalClosingHeight, 20, 266);
 
-  if (input.prescriber.signatureImageUrl) {
-    try {
-      const sigResponse = await fetch(input.prescriber.signatureImageUrl);
-      const sigArrayBuf = await sigResponse.arrayBuffer();
-      const sigBase64 = arrayBufferToBase64(sigArrayBuf);
-      const sigFormat = input.prescriber.signatureImageUrl.includes('.webp') ? 'WEBP' : 'PNG';
-      const sigDataUrl = `data:image/${sigFormat.toLowerCase()};base64,${sigBase64}`;
-      doc.addImage(sigDataUrl, sigFormat, marginLeft, signatureY, 35, 20);
-    } catch {
-      doc.setFillColor(blockBgColor[0], blockBgColor[1], blockBgColor[2]);
-      doc.rect(marginLeft, signatureY, 35, 20, 'F');
-    }
-  }
-
-  if (input.prescriber.stampImageUrl) {
-    try {
-      const stampResponse = await fetch(input.prescriber.stampImageUrl);
-      const stampArrayBuf = await stampResponse.arrayBuffer();
-      const stampBase64 = arrayBufferToBase64(stampArrayBuf);
-      const stampFormat = input.prescriber.stampImageUrl.includes('.webp') ? 'WEBP' : 'PNG';
-      const stampDataUrl = `data:image/${stampFormat.toLowerCase()};base64,${stampBase64}`;
-      doc.addImage(stampDataUrl, stampFormat, marginLeft + 40, signatureY, 35, 20);
-    } catch {
-      // Silently ignore stamp error
-    }
-  }
-
-  // Digital Signature details box
-  const infoBoxX = input.prescriber.stampImageUrl ? marginLeft + 80 : marginLeft + 40;
-  const infoBoxWidth = pageWidth - 20 - infoBoxX;
-  doc.setFillColor(blockBgColor[0], blockBgColor[1], blockBgColor[2]);
-  doc.rect(infoBoxX, signatureY, infoBoxWidth, 25, 'F');
-  
-  doc.setDrawColor(15, 23, 42);
-  doc.rect(infoBoxX, signatureY, infoBoxWidth, 25);
+  // Barcode box
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(226, 232, 240);
+  doc.rect(marginLeft, closingY, contentWidth, 16, 'FD');
 
   doc.setFontSize(7);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(darkTextColor[0], darkTextColor[1], darkTextColor[2]);
-  doc.text('FIRMA ELECTRÓNICA', infoBoxX + 3, signatureY + 5);
-  
-  doc.setFontSize(5.5);
-  doc.setFont('helvetica', 'normal');
-  const signatureLegend = doc.splitTextToSize(
-    `Este documento de solicitud de estudios complementarios ha sido firmado -electrónica o digitalmente- por el Dr./Dra. ${input.prescriber.name}`,
-    infoBoxWidth - 6,
-  );
-  doc.text(signatureLegend, infoBoxX + 3, signatureY + 10);
-  const validatorY = signatureY + 10 + signatureLegend.length * 3.5;
-  doc.text(`Validador RCTA: ${cuir}`, infoBoxX + 3, validatorY);
-  doc.text(`Fecha de registro: ${formatDate(input.issuedAt)}`, infoBoxX + 3, validatorY + 4);
-  doc.text(`Hash de verificación: Verificable vía código QR`, infoBoxX + 3, validatorY + 8);
-
-  // Footers
-  const footerY = 276;
+  doc.setTextColor(labelTextColor[0], labelTextColor[1], labelTextColor[2]);
+  doc.text(barcodeTitle, marginLeft + 4, closingY + 5);
+  drawCode128Barcode(doc, barcodeValue, marginLeft + 44, closingY + 2.8, 76, 8);
   doc.setFontSize(7);
-  doc.setTextColor(148, 163, 184);
-  doc.text(
-    `Esta orden médica de prácticas tiene validez de documento público electrónico según Ley 27.553.`,
-    marginLeft, footerY
-  );
-  doc.text(
-    `AutaMedica garantiza la confidencialidad y el cumplimiento estricto de la Ley 25.326 de Datos Personales.`,
-    marginLeft, footerY + 4
-  );
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(darkTextColor[0], darkTextColor[1], darkTextColor[2]);
+  doc.text(`${barcodeDisplayLabel}: ${barcodeValue}`, marginLeft + 44, closingY + 13.8);
+  doc.setFontSize(6.5);
+  doc.setTextColor(labelTextColor[0], labelTextColor[1], labelTextColor[2]);
+  doc.text(barcodeLegend, marginLeft + 124, closingY + 6.5, {
+    maxWidth: marginLeft + contentWidth - (marginLeft + 124) - 3,
+  });
 
-  const renapdisLegajo =
-    getRuntimeEnvValue('RENAPDIS_RL_NUMBER') ??
-    getServerEnvOrDefault('RENAPDIS_RL_NUMBER', OFFICIAL_RENAPDIS_RL_NUMBER) ?? OFFICIAL_RENAPDIS_RL_NUMBER;
-  doc.text(
-    'Esta orden fue emitida a través de un sistema de recetarios electrónicos aprobado y validado',
+  // Prescriber block
+  const presY = closingY + 20;
+  doc.setFillColor(blockBgColor[0], blockBgColor[1], blockBgColor[2]);
+  doc.rect(marginLeft, presY, contentWidth, prescriberBlockHeight, 'F');
+  doc.setDrawColor(226, 232, 240);
+  doc.rect(marginLeft, presY, contentWidth, prescriberBlockHeight, 'S');
+
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(labelTextColor[0], labelTextColor[1], labelTextColor[2]);
+  doc.text('PROFESIONAL SOLICITANTE', marginLeft + 4, presY + 5.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11.5);
+  doc.setTextColor(darkTextColor[0], darkTextColor[1], darkTextColor[2]);
+  doc.text(input.prescriber.name, marginLeft + 4, presY + 11.5, { maxWidth: contentWidth - 8 });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(infoTextColor[0], infoTextColor[1], infoTextColor[2]);
+  doc.text(prescriberInfo, marginLeft + 4, presY + 16.5, { maxWidth: contentWidth - 8 });
+
+  let licY = presY + 21;
+  doc.setFontSize(8);
+  for (const line of licenseLines) {
+    doc.text(line, marginLeft + 4, licY);
+    licY += 4;
+  }
+  doc.setFontSize(7.2);
+  for (const line of profAddressLines) {
+    doc.text(line, marginLeft + 4, licY);
+    licY += 3.8;
+  }
+
+  // Signature + Stamp section
+  const signatureY = presY + prescriberBlockHeight + 4;
+  await drawClinicalSignatureAndStampSection(doc, {
     marginLeft,
-    footerY + 10,
-  );
-  doc.text(
-    `por el Ministerio de Salud de la Nación - Legajo de Habilitación ${renapdisLegajo}.`,
+    contentWidth,
+    y: signatureY,
+    signatureBytes: input.prescriber.signatureBytes,
+    stampBytes: input.prescriber.stampBytes,
+    signatureImageUrl: input.prescriber.signatureImageUrl,
+    stampImageUrl: input.prescriber.stampImageUrl,
+    requireVisualSignatureAssets: input.requireVisualSignatureAssets,
+    allowStampPlaceholder: false,
+    boxTitle: input.signatureMethodLabel ?? 'FIRMA ELECTRÓNICA',
+    lines: [
+      `Solicitud de estudios complementarios firmada electrónicamente por ${input.prescriber.name}`,
+      `Matrícula: ${input.prescriber.license}${input.prescriber.licenseJurisdiction ? ` (${input.prescriber.licenseJurisdiction})` : ''}`,
+      `CUIR: ${cuir}  |  Emisión: ${formatClinicalDate(input.issuedAt)}`,
+      'Autenticidad verificable vía código QR en autamedica.com/verify',
+    ],
+    accentColor: headerAccentColor,
+    blockBgColor,
+    darkTextColor,
+    infoTextColor,
+    labelTextColor,
+  });
+
+  // Compliance footer
+  drawClinicalComplianceFooter(doc, {
     marginLeft,
-    footerY + 14,
-  );
+    maxWidth: contentWidth,
+    primaryLegalLine:
+      'Esta orden médica de prácticas tiene validez de documento público electrónico según Ley 27.553.',
+    renapdisPrefix:
+      'Orden emitida por sistema de registros médicos habilitado por el Ministerio de Salud de la Nación - Legajo',
+  });
 
-  const pdfBuffer = new Uint8Array(doc.output('arraybuffer'));
-  const pdfFilename = `orden-estudio-ar-${cuir}.pdf`;
-
-  return { cuir, pdfBuffer, pdfFilename, qrDataUrl, qrContent };
+  return {
+    cuir,
+    pdfBuffer: new Uint8Array(doc.output('arraybuffer')),
+    pdfFilename: `orden-estudio-ar-${cuir}.pdf`,
+    qrDataUrl,
+    qrContent,
+  };
 }

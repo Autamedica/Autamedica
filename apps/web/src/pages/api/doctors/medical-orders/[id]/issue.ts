@@ -1,10 +1,17 @@
 import type { APIRoute } from "astro";
-import { badRequest, forbidden, internalError, jsonOk, notFound } from "@/lib/api-helpers";
+import { badRequest, forbidden, internalError, jsonFail, jsonOk, notFound } from "@/lib/api-helpers";
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from "@/lib/api-auth";
 import { createAstroAdminClient } from "@/lib/supabase";
 import { logger } from "@autamedica/shared";
+import { certificateSha256 } from "@/lib/doctors/services/certificate-electronic-assets";
+import {
+  buildCanonicalVerifyUrl,
+  isDemoCredentialValue,
+  loadDoctorVisualAssets,
+} from "@/lib/doctors/services/clinical-pdf-pipeline";
 import { generateMedicalOrderPdf } from "@/lib/doctors/services/pdf-medical-order.service";
 import { getActiveCertificate, loadSigningCredentials } from "@/lib/doctors/services/certificate-query.service";
+import { resolvePublicSupabaseEnv } from "@/lib/runtime-env";
 
 function generateCuir(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -104,9 +111,45 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     // Fetch doctor info
     const { data: doctor } = await admin
       .from("doctors")
-      .select("id, license_number, specialty, refeps_id, enrollment_entity, enrollment_jurisdiction, professional_address, signature_image_url, stamp_image_url")
+      .select("id, care_country, license_number, specialty, refeps_id, enrollment_entity, enrollment_jurisdiction, professional_address, signature_image_url, stamp_image_url, signature_url, stamp_url")
       .eq("id", order.doctor_id)
       .maybeSingle();
+
+    if (!doctor?.id) {
+      return forbidden("doctor_profile_required");
+    }
+    if (doctor.care_country !== "BR" && isDemoCredentialValue(doctor.refeps_id)) {
+      return jsonFail(
+        "VALIDATION",
+        "Tu perfil médico registra un REFEPS de demostración (DEMO). Actualizá tu matrícula/REFEPS real antes de emitir.",
+        422,
+        { reason: "invalid_demo_refeps" },
+      );
+    }
+
+    const storageOrigin = resolvePublicSupabaseEnv(locals?.runtime?.env).publicSupabaseUrl;
+    let visualAssets: Awaited<ReturnType<typeof loadDoctorVisualAssets>>;
+    try {
+      visualAssets = await loadDoctorVisualAssets({
+        adminStorage: admin.storage,
+        storageOrigin,
+        userId: context.userId,
+        doctorId: String(doctor.id),
+        signatureUrl: doctor.signature_image_url || doctor.signature_url,
+        stampUrl: doctor.stamp_image_url || doctor.stamp_url,
+        requireSignature: true,
+        requireStamp: true,
+      });
+    } catch (assetError) {
+      const code = assetError instanceof Error ? assetError.message : "doctor_signature_asset_unavailable";
+      const messageMap: Record<string, string> = {
+        missing_doctor_signature: "Debés cargar tu firma hológrafa en Perfil Médico antes de emitir órdenes.",
+        missing_doctor_stamp: "Debés cargar tu sello profesional en Perfil Médico antes de emitir órdenes.",
+        doctor_signature_asset_unavailable: "No pudimos validar tu imagen de firma guardada. Subila nuevamente desde Perfil Médico.",
+        doctor_stamp_asset_unavailable: "No pudimos validar tu imagen de sello guardada. Subila nuevamente desde Perfil Médico.",
+      };
+      return jsonFail("VALIDATION", messageMap[code] ?? messageMap.doctor_signature_asset_unavailable, 422, { reason: code });
+    }
 
     let doctorName = "Médico";
     if (context.userId) {
@@ -121,7 +164,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     }
 
     const cuir = generateCuir();
-    const qrContent = `https://autamedica.com/orders/${cuir}`;
+    const qrContent = buildCanonicalVerifyUrl(cuir);
 
     // 1. Generate core PDF
     const artifacts = await generateMedicalOrderPdf({
@@ -141,47 +184,53 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       },
       prescriber: {
         name: doctorName,
-        license: doctor?.license_number ?? "",
-        licenseJurisdiction: doctor?.enrollment_jurisdiction ?? undefined,
-        licenseEntity: doctor?.enrollment_entity ?? undefined,
-        refeps: doctor?.refeps_id ?? undefined,
-        specialty: doctor?.specialty ?? undefined,
-        professionalAddress: doctor?.professional_address ?? undefined,
-        signatureImageUrl: doctor?.signature_image_url ?? undefined,
-        stampImageUrl: doctor?.stamp_image_url ?? undefined,
+        license: doctor.license_number ?? "",
+        licenseJurisdiction: doctor.enrollment_jurisdiction ?? undefined,
+        licenseEntity: doctor.enrollment_entity ?? undefined,
+        refeps: doctor.refeps_id ?? undefined,
+        specialty: doctor.specialty ?? undefined,
+        professionalAddress: doctor.professional_address ?? undefined,
+        signatureImageUrl: doctor.signature_image_url ?? undefined,
+        stampImageUrl: doctor.stamp_image_url ?? undefined,
+        signatureBytes: visualAssets.signatureBytes,
+        stampBytes: visualAssets.stampBytes,
       },
       issuedAt: new Date().toISOString(),
       existingCuir: cuir,
+      requireVisualSignatureAssets: true,
     });
 
     let finalPdfBuffer = artifacts.pdfBuffer;
+    let signatureMethod: "ac_external" | "electronic_simple" | "electronic_verified" = "electronic_verified";
 
-    // 2. Attempt PAdES digital signing if doctor has certificate
+    // 2. Attempt PAdES digital signing if doctor has active certificate
     try {
-      if (doctor?.id) {
-        const activeCert = await getActiveCertificate(admin, doctor.id);
-        if (activeCert) {
-          const { p12Buffer, password } = await loadSigningCredentials(
-            admin,
-            doctor.id,
-            activeCert.certFingerprint,
-          );
-          const { signPdfWithP12 } = await import("@/lib/prescriptions/pdf-signer.service");
-          const signResult = await signPdfWithP12({
-            pdfBuffer: artifacts.pdfBuffer,
-            p12Buffer,
-            password,
-            signerName: doctorName,
-            reason: `Orden Medica ${artifacts.cuir} - ${doctorName}`,
-            location: doctor.enrollment_jurisdiction ?? "Argentina",
-          });
-          finalPdfBuffer = signResult.signedPdfBuffer;
-          logger.info("[issueMedicalOrder] PDF signed with PAdES", { cuir: artifacts.cuir });
-        }
+      const activeCert = await getActiveCertificate(admin, doctor.id);
+      if (activeCert) {
+        const { p12Buffer, password } = await loadSigningCredentials(
+          admin,
+          doctor.id,
+          activeCert.certFingerprint,
+        );
+        const { signPdfWithP12 } = await import("@/lib/prescriptions/pdf-signer.service");
+        const signResult = await signPdfWithP12({
+          pdfBuffer: artifacts.pdfBuffer,
+          p12Buffer,
+          password,
+          signerName: doctorName,
+          reason: `Orden Medica ${artifacts.cuir} - ${doctorName}`,
+          location: doctor.enrollment_jurisdiction ?? "Argentina",
+        });
+        finalPdfBuffer = signResult.signedPdfBuffer;
+        signatureMethod = activeCert.signatureMethod === "ac_external" ? "ac_external" : "electronic_simple";
+        logger.info("[issueMedicalOrder] PDF signed with PAdES", { cuir: artifacts.cuir, signatureMethod });
       }
     } catch (signError) {
-      logger.warn("[issueMedicalOrder] PAdES signing failed, using electronic_simple", signError);
+      logger.warn("[issueMedicalOrder] PAdES signing unavailable, using electronic_verified", signError);
     }
+
+    const pdfSha256 = await certificateSha256(finalPdfBuffer);
+    const issuedAt = new Date().toISOString();
 
     // 3. Upload to private storage bucket 'medical-documents'
     const pdfPath = `medical-orders/${orderId}.pdf`;
@@ -220,13 +269,50 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
         cuir,
         qr_code_content: qrContent,
         signed_pdf_url: signedPdfUrl,
-        updated_at: new Date().toISOString(),
+        pdf_storage_path: pdfPath,
+        pdf_sha256: pdfSha256,
+        signature_method: signatureMethod,
+        signature_verified_at: issuedAt,
+        updated_at: issuedAt,
       })
       .eq("id", orderId)
       .select()
       .single();
 
     if (updateError) throw updateError;
+
+    const { error: auditError } = await admin.from("audit_logs").insert({
+      user_id: context.userId,
+      action: "medical_order_issued",
+      resource_type: "medical_order",
+      resource_id: orderId,
+      metadata: {
+        cuir,
+        signature_method: signatureMethod,
+        pdf_sha256: pdfSha256,
+        signature_image_sha256: visualAssets.signatureSha256 ?? null,
+        stamp_image_sha256: visualAssets.stampSha256 ?? null,
+      },
+    });
+
+    if (auditError) {
+      logger.error("[api/doctors/medical-orders/[id]/issue] audit_logs insert failed", auditError);
+      await admin
+        .from("medical_orders")
+        .update({
+          status: "draft",
+          cuir: null,
+          qr_code_content: null,
+          signed_pdf_url: null,
+          pdf_storage_path: null,
+          pdf_sha256: null,
+          signature_method: null,
+          signature_verified_at: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", orderId);
+      return internalError("audit_log_failed", auditError.message || "medical_order_audit_log_failed");
+    }
 
     return jsonOk({
       cuir: updated.cuir,

@@ -164,7 +164,11 @@ export default function MedicalHistoryPage() {
             animate={{ opacity: 1, scale: 1 }}
           >
             <Pill className="size-3.5" />
-            {prescriptions.length} {isPortuguese ? (prescriptions.length === 1 ? 'receita' : 'receitas') : (prescriptions.length === 1 ? 'receta' : 'recetas')}
+            {activeTab === 'prescriptions'
+              ? `${prescriptions.length} ${isPortuguese ? (prescriptions.length === 1 ? 'receita' : 'receitas') : (prescriptions.length === 1 ? 'receta' : 'recetas')}`
+              : activeTab === 'certificates'
+                ? `${certificates.length} ${isPortuguese ? (certificates.length === 1 ? 'atestado' : 'atestados') : (certificates.length === 1 ? 'certificado' : 'certificados')}`
+                : `${orders.length} ${isPortuguese ? (orders.length === 1 ? 'ordem' : 'ordens') : (orders.length === 1 ? 'orden' : 'órdenes')}`}
           </motion.div>
 
           <motion.h1
@@ -189,9 +193,9 @@ export default function MedicalHistoryPage() {
       {/* Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 -mt-8 pb-32">
         <div className="mb-5 grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
-          <button type="button" onClick={() => setActiveTab('prescriptions')} className={`min-h-11 rounded-xl px-2 text-xs font-semibold transition ${activeTab === 'prescriptions' ? 'bg-sky-500 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{isPortuguese ? 'Receitas digitais' : 'Recetas digitales'}</button>
-          <button type="button" onClick={() => setActiveTab('certificates')} className={`min-h-11 rounded-xl px-2 text-xs font-semibold transition ${activeTab === 'certificates' ? 'bg-sky-500 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{isPortuguese ? 'Atestados' : 'Certificados / Atestados'}</button>
-          <button type="button" onClick={() => setActiveTab('orders')} className={`min-h-11 rounded-xl px-2 text-xs font-semibold transition ${activeTab === 'orders' ? 'bg-sky-500 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{isPortuguese ? 'Exames e ordens' : 'Órdenes y estudios'}</button>
+          <button type="button" onClick={() => setActiveTab('prescriptions')} className={`min-h-11 rounded-xl px-2 text-xs font-semibold transition ${activeTab === 'prescriptions' ? 'bg-sky-500 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{isPortuguese ? 'Receitas digitais' : 'Recetas digitales'} ({prescriptions.length})</button>
+          <button type="button" onClick={() => setActiveTab('certificates')} className={`min-h-11 rounded-xl px-2 text-xs font-semibold transition ${activeTab === 'certificates' ? 'bg-sky-500 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{isPortuguese ? 'Atestados' : 'Certificados / Atestados'} ({certificates.length})</button>
+          <button type="button" onClick={() => setActiveTab('orders')} className={`min-h-11 rounded-xl px-2 text-xs font-semibold transition ${activeTab === 'orders' ? 'bg-sky-500 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{isPortuguese ? 'Exames e ordens' : 'Órdenes y estudios'} ({orders.length})</button>
         </div>
         {loading && (
           <div className="flex flex-col items-center justify-center py-24">
