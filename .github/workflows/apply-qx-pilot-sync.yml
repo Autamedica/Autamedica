@@ -253,6 +253,15 @@ jobs:
               done
               check_edge_functions
               if [ "${MODE}" = "apply" ]; then
+                for prereq in 20261213040000 20261213050000; do
+                  prereq_check=$(supabase db query --remote --read-only --output table \
+                    "SELECT CASE WHEN EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '${prereq}') THEN 'PREREQ_OK' ELSE 'PREREQ_MISSING' END AS prereq_status;")
+                  echo "Prerequisite ${prereq}: ${prereq_check}"
+                  if ! echo "${prereq_check}" | grep -q 'PREREQ_OK'; then
+                    echo "::error::Prerequisite migration ${prereq} is not recorded in qx schema_migrations. Apply ${prereq} before deploying edge_functions."
+                    exit 1
+                  fi
+                done
                 for fn in "${target_functions[@]}"; do
                   echo "=== DEPLOY: ${fn} ==="
                   supabase functions deploy "${fn}" --yes --project-ref "${SUPABASE_PROJECT_ID}"
