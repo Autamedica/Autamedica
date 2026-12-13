@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   doctorLicenseType: "CRM" as string | null,
   doctorUfBrazil: "SP" as string | null,
   hasPatientAccess: true,
-  activeLinkedPatientIds: [PATIENT_ID] as string[],
+  activeLinkedPatientIds: [] as string[],
   doctorPatientUpserts: [] as Array<Record<string, unknown>>,
   dispatchRow: null as Record<string, unknown> | null,
   insertError: null as { code?: string; message?: string; hint?: string } | null,
