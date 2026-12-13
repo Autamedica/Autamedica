@@ -1,0 +1,279 @@
+name: Apply qx Pilot Sync (20261213 Migrations & Edge Functions)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Target batch or audit scope on production qx'
+        required: true
+        default: 'audit_readonly'
+        type: choice
+        options:
+          - 'audit_readonly'
+          - '20261213040000'
+          - '20261213050000'
+          - '20261213070000'
+          - '20261213080000'
+          - 'edge_functions'
+      mode:
+        description: 'Execution mode (dry_run checks BEFORE/AFTER without writing)'
+        required: true
+        default: 'dry_run'
+        type: choice
+        options:
+          - 'dry_run'
+          - 'apply'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qx-verified-migrations
+  cancel-in-progress: false
+
+jobs:
+  sync-qx:
+    name: Verify and sync ${{ inputs.target }} (${{ inputs.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@b60b5899c73b63a2d2d651b1e90db8d4c9392f51 # v1.6.0
+        with:
+          version: latest
+
+      - name: Verify BEFORE state, apply target if requested, and verify AFTER state
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID || 'qxjjrpksmwwrmubhvjew' }}
+          TARGET: ${{ inputs.target }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN}"
+          test "${SUPABASE_PROJECT_ID}" = "qxjjrpksmwwrmubhvjew"
+
+          supabase link --project-ref "${SUPABASE_PROJECT_ID}"
+
+          print_ledger_inventory() {
+            echo "=== Ledger inventory (qxjjrpksmwwrmubhvjew) ==="
+            supabase db query --remote --read-only --output table \
+              "SELECT count(*) AS total_ledger_rows FROM supabase_migrations.schema_migrations;"
+            supabase db query --remote --read-only --output table \
+              "SELECT version, COALESCE(cardinality(statements), 0) AS statement_count FROM supabase_migrations.schema_migrations WHERE version >= '20261212000000' ORDER BY version;"
+          }
+
+          check_20261213040000() {
+            echo "--- Contract checks: 20261213040000 (AR RX/Orders & Farmalink) ---"
+            supabase db query --remote --read-only --output table \
+              "SELECT conname, pg_get_constraintdef(oid) AS constraint_def FROM pg_constraint WHERE conrelid = 'public.prescriptions'::regclass AND contype = 'c' AND conname LIKE '%signature_method%' ORDER BY conname;"
+            supabase db query --remote --read-only --output table \
+              "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'medical_orders' AND column_name IN ('pdf_storage_path', 'pdf_sha256', 'signature_method', 'signature_verified_at') ORDER BY column_name;"
+            supabase db query --remote --read-only --output table \
+              "SELECT conname, pg_get_constraintdef(oid) AS constraint_def FROM pg_constraint WHERE conrelid = 'public.medical_orders'::regclass AND conname IN ('medical_orders_pdf_sha256_check', 'medical_orders_signature_method_check') ORDER BY conname;"
+            supabase db query --remote --read-only --output table \
+              "SELECT n.nspname AS schema_name, p.proname, has_function_privilege('service_role', p.oid, 'EXECUTE') AS service_role_exec, has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_exec, has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_exec FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'complete_farmalink_artifact';"
+            supabase db query --remote --read-only --output table \
+              "SELECT schemaname, tablename, policyname FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('prescriptions', 'medical_orders') AND policyname IN ('Patients can view their own prescriptions', 'Patients can view their own medical orders') ORDER BY tablename, policyname;"
+            supabase db query --remote --read-only --output table \
+              "SELECT to_regclass('public.farmalink_issue_attempts') AS farmalink_issue_attempts_tbl, to_regclass('public.dispensation_orders') AS dispensation_orders_tbl, to_regclass('public.prescription_audit_events') AS prescription_audit_events_tbl, to_regclass('public.farmalink_operation_events') AS farmalink_operation_events_tbl;"
+            supabase db query --remote --read-only --output table \
+              "SELECT status, COALESCE(signature_method, 'NULL') AS signature_method, count(*) AS prescriptions_count FROM public.prescriptions GROUP BY 1, 2 ORDER BY 1, 2;"
+
+            local has_order_cols
+            has_order_cols=$(supabase db query --remote --read-only --output table \
+              "SELECT CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'medical_orders' AND column_name = 'signature_method') THEN 'COL_PRESENT' ELSE 'COL_ABSENT' END AS order_audit_cols;")
+            if echo "${has_order_cols}" | grep -q 'COL_PRESENT'; then
+              supabase db query --remote --read-only --output table \
+                "SELECT status, COALESCE(signature_method, 'NULL') AS signature_method, count(*) AS total, count(*) FILTER (WHERE pdf_storage_path IS NOT NULL) AS with_pdf_path, count(*) FILTER (WHERE pdf_sha256 IS NOT NULL) AS with_pdf_sha256 FROM public.medical_orders GROUP BY 1, 2 ORDER BY 1, 2;"
+            else
+              supabase db query --remote --read-only --output table \
+                "SELECT status, count(*) AS total FROM public.medical_orders GROUP BY 1 ORDER BY 1;"
+            fi
+          }
+
+          check_20261213050000() {
+            echo "--- Contract checks: 20261213050000 (Vademecum Ethanol x Metoprolol) ---"
+            supabase db query --remote --read-only --output table \
+              "SELECT n.nspname AS schema_name, p.proname, has_function_privilege('service_role', p.oid, 'EXECUTE') AS service_role_exec, has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_exec, has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_exec FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname IN ('_vademecum_norm', '_vademecum_strip_dosage', '_vademecum_resolve_single_token', '_vademecum_row_visible', 'resolve_vademecum_substance', 'search_vademecum_interaction_substances') ORDER BY p.proname;"
+            supabase db query --remote --read-only --output table \
+              "SELECT id, monograph_status, validation_status, publication_status, COALESCE(array_length(synonyms, 1), 0) AS synonym_count, content_hash FROM public.vademecum_active_ingredients WHERE id IN ('DRG-ETANOL', 'DRG-METOPROLOL') ORDER BY id;"
+            supabase db query --remote --read-only --output table \
+              "SELECT id, drug_a_id, target_drug_id, severity_tier, validation_status, publication_status, content_hash FROM public.vademecum_drug_interactions WHERE id = 'INT-CH27-ETANOL-METOPROLOL';"
+          }
+
+          check_20261213070000() {
+            echo "--- Contract checks: 20261213070000 (ISO Nationality/Residence/Care Country) ---"
+            supabase db query --remote --read-only --output table \
+              "SELECT to_regclass('public.iso_countries') AS iso_countries_regclass;"
+            supabase db query --remote --read-only --output table \
+              "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name IN ('nationality_country_code', 'residence_country_code') ORDER BY column_name;"
+            supabase db query --remote --read-only --output table \
+              "SELECT tgname, tgrelid::regclass AS table_name FROM pg_trigger WHERE NOT tgisinternal AND tgname IN ('zzz_profiles_country_identity_updated_at', 'trg_profiles_country_identity_audit') ORDER BY tgname;"
+            supabase db query --remote --read-only --output table \
+              "SELECT n.nspname AS schema_name, p.proname, has_function_privilege('service_role', p.oid, 'EXECUTE') AS service_role_exec, has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_exec FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.proname IN ('touch_profile_country_updated_at', 'audit_profile_country_identity_change', 'identity_country_contract_report') ORDER BY n.nspname, p.proname;"
+
+            local has_iso_table
+            has_iso_table=$(supabase db query --remote --read-only --output table \
+              "SELECT CASE WHEN to_regclass('public.iso_countries') IS NOT NULL THEN 'TBL_PRESENT' ELSE 'TBL_ABSENT' END AS iso_status;")
+            if echo "${has_iso_table}" | grep -q 'TBL_PRESENT'; then
+              supabase db query --remote --read-only --output table \
+                "SELECT count(*) AS iso_countries_total, count(*) FILTER (WHERE is_care_country IS TRUE) AS care_country_count FROM public.iso_countries;"
+            fi
+
+            local has_profile_cols
+            has_profile_cols=$(supabase db query --remote --read-only --output table \
+              "SELECT CASE WHEN (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name IN ('nationality_country_code', 'residence_country_code')) = 2 THEN 'COL_PRESENT' ELSE 'COL_ABSENT' END AS profile_cols;")
+            if echo "${has_profile_cols}" | grep -q 'COL_PRESENT'; then
+              supabase db query --remote --read-only --output table \
+                "SELECT count(*) AS total_profiles, count(*) FILTER (WHERE nationality_country_code IS NOT NULL) AS profiles_with_nationality, count(*) FILTER (WHERE nationality_country_code IS NULL) AS profiles_missing_nationality, count(*) FILTER (WHERE residence_country_code IS NOT NULL) AS profiles_with_residence, count(*) FILTER (WHERE residence_country_code IS NULL) AS profiles_missing_residence FROM public.profiles;"
+            fi
+
+            supabase db query --remote --read-only --output table \
+              "SELECT COALESCE(care_country, 'NULL') AS care_country, count(*) AS patients_count FROM public.patients GROUP BY 1 ORDER BY 1;"
+            supabase db query --remote --read-only --output table \
+              "SELECT COALESCE(care_country, 'NULL') AS care_country, count(*) AS doctors_count FROM public.doctors GROUP BY 1 ORDER BY 1;"
+          }
+
+          check_20261213080000() {
+            echo "--- Contract checks: 20261213080000 (Prescription Patient Link & Idempotency) ---"
+            supabase db query --remote --read-only --output table \
+              "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'prescriptions' AND column_name = 'idempotency_key';"
+            supabase db query --remote --read-only --output table \
+              "SELECT conname, pg_get_constraintdef(oid) AS constraint_def FROM pg_constraint WHERE conrelid = 'public.prescriptions'::regclass AND conname = 'chk_prescriptions_idempotency_key_len';"
+            supabase db query --remote --read-only --output table \
+              "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'prescriptions' AND indexname = 'ux_prescriptions_doctor_idempotency_key';"
+            supabase db query --remote --read-only --output table \
+              "SELECT tgname, tgrelid::regclass AS table_name FROM pg_trigger WHERE NOT tgisinternal AND tgname IN ('trg_prescriptions_ensure_doctor_patient', 'aaa_medical_records_require_prescription_patient') ORDER BY tgname;"
+            supabase db query --remote --read-only --output table \
+              "SELECT n.nspname AS schema_name, p.proname, has_function_privilege('service_role', p.oid, 'EXECUTE') AS service_role_exec, has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_exec FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.proname IN ('ensure_prescription_doctor_patient_link', 'guard_medical_record_prescription_patient') ORDER BY n.nspname, p.proname;"
+            supabase db query --remote --read-only --output table \
+              "SELECT count(*) FILTER (WHERE p.status <> 'cancelled') AS active_or_draft_prescriptions, count(*) FILTER (WHERE p.status <> 'cancelled' AND NOT EXISTS (SELECT 1 FROM public.doctor_patient dp WHERE dp.doctor_id = p.doctor_id AND dp.patient_id = p.patient_id AND dp.status = 'active' AND dp.ended_at IS NULL)) AS missing_active_doctor_patient_links, count(*) FILTER (WHERE p.status <> 'cancelled' AND d.active IS TRUE AND pt.active IS TRUE AND d.care_country IS NOT NULL AND pt.care_country = d.care_country AND NOT EXISTS (SELECT 1 FROM public.doctor_patient dp WHERE dp.doctor_id = p.doctor_id AND dp.patient_id = p.patient_id AND dp.status = 'active' AND dp.ended_at IS NULL)) AS missing_eligible_same_country_links, count(*) FILTER (WHERE p.status <> 'cancelled' AND (d.active IS DISTINCT FROM true OR pt.active IS DISTINCT FROM true OR d.care_country IS NULL OR pt.care_country IS DISTINCT FROM d.care_country) AND NOT EXISTS (SELECT 1 FROM public.doctor_patient dp WHERE dp.doctor_id = p.doctor_id AND dp.patient_id = p.patient_id AND dp.status = 'active' AND dp.ended_at IS NULL)) AS skipped_legacy_country_or_inactive_links FROM public.prescriptions p LEFT JOIN public.doctors d ON d.id = p.doctor_id LEFT JOIN public.patients pt ON pt.id = p.patient_id;"
+
+            local has_idempotency_col
+            has_idempotency_col=$(supabase db query --remote --read-only --output table \
+              "SELECT CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'prescriptions' AND column_name = 'idempotency_key') THEN 'COL_PRESENT' ELSE 'COL_ABSENT' END AS idempotency_col;")
+            if echo "${has_idempotency_col}" | grep -q 'COL_PRESENT'; then
+              supabase db query --remote --read-only --output table \
+                "SELECT count(*) FILTER (WHERE idempotency_key IS NOT NULL) AS idempotency_tracked_prescriptions FROM public.prescriptions;"
+            fi
+
+            supabase db query --remote --read-only --output table \
+              "SELECT count(*) AS legacy_orphan_prescriptions FROM public.medical_records WHERE type = 'prescription' AND patient_id IS NULL;"
+          }
+
+          check_edge_functions() {
+            echo "--- Edge Functions inventory (qxjjrpksmwwrmubhvjew) ---"
+            supabase functions list --project-ref "${SUPABASE_PROJECT_ID}"
+          }
+
+          apply_migration_batch() {
+            local version="$1"
+            local migration_file="$2"
+            test -f "${migration_file}"
+
+            local ledger_check
+            ledger_check=$(supabase db query --remote --read-only --output table \
+              "SELECT CASE WHEN EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '${version}') THEN 'ALREADY_RECORDED' ELSE 'NEEDS_APPLY' END AS ledger_status;")
+            echo "${ledger_check}"
+
+            if echo "${ledger_check}" | grep -q 'ALREADY_RECORDED'; then
+              echo "Batch ${version} is already recorded in schema_migrations; skipping SQL execution and repair."
+              return 0
+            fi
+
+            if ! echo "${ledger_check}" | grep -q 'NEEDS_APPLY'; then
+              echo "::error::Unexpected ledger_status output for ${version}"
+              exit 1
+            fi
+
+            echo "=== APPLY: Executing ${migration_file} ==="
+            supabase db query --remote --yes --file "${migration_file}"
+            supabase migration repair "${version}" --status applied --remote --yes
+          }
+
+          run_migration_target() {
+            local version="$1"
+            local migration_file="$2"
+            local check_fn="check_${version}"
+            test -f "${migration_file}"
+            "${check_fn}"
+            if [ "${MODE}" = "apply" ]; then
+              apply_migration_batch "${version}" "${migration_file}"
+            else
+              echo "=== DRY RUN: Skipped apply & repair steps ==="
+            fi
+            echo "=== AFTER STATE (${version}) ==="
+            print_ledger_inventory
+            "${check_fn}"
+          }
+
+          echo "=== BEFORE STATE (${TARGET} / ${MODE}) ==="
+          print_ledger_inventory
+
+          case "${TARGET}" in
+            audit_readonly)
+              if [ "${MODE}" = "apply" ]; then
+                echo "::warning::audit_readonly never writes to production; ignoring mode=apply."
+              fi
+              check_20261213040000
+              check_20261213050000
+              check_20261213070000
+              check_20261213080000
+              check_edge_functions
+              ;;
+            20261213040000)
+              run_migration_target "20261213040000" \
+                "supabase/migrations/20261213040000_ar_prescription_electronic_verified_and_order_audit.sql"
+              ;;
+            20261213050000)
+              run_migration_target "20261213050000" \
+                "supabase/migrations/20261213050000_vademecum_ethanol_metoprolol_interaction.sql"
+              ;;
+            20261213070000)
+              run_migration_target "20261213070000" \
+                "supabase/migrations/20261213070000_identity_nationality_residence_care_country.sql"
+              ;;
+            20261213080000)
+              run_migration_target "20261213080000" \
+                "supabase/migrations/20261213080000_prescription_patient_link_and_idempotency.sql"
+              ;;
+            edge_functions)
+              target_functions=(
+                issue-medical-order
+                ar-vademecum-clinical
+                verify-doctor-license
+              )
+              for fn in "${target_functions[@]}"; do
+                test -f "supabase/functions/${fn}/index.ts"
+              done
+              check_edge_functions
+              if [ "${MODE}" = "apply" ]; then
+                for prereq in 20261213040000 20261213050000; do
+                  prereq_check=$(supabase db query --remote --read-only --output table \
+                    "SELECT CASE WHEN EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '${prereq}') THEN 'PREREQ_OK' ELSE 'PREREQ_MISSING' END AS prereq_status;")
+                  echo "Prerequisite ${prereq}: ${prereq_check}"
+                  if ! echo "${prereq_check}" | grep -q 'PREREQ_OK'; then
+                    echo "::error::Prerequisite migration ${prereq} is not recorded in qx schema_migrations. Apply ${prereq} before deploying edge_functions."
+                    exit 1
+                  fi
+                done
+                for fn in "${target_functions[@]}"; do
+                  echo "=== DEPLOY: ${fn} ==="
+                  supabase functions deploy "${fn}" --yes --project-ref "${SUPABASE_PROJECT_ID}"
+                done
+              else
+                echo "=== DRY RUN: Skipped Edge Function deploy steps ==="
+              fi
+              echo "=== AFTER STATE (${TARGET}) ==="
+              check_edge_functions
+              ;;
+            *)
+              echo "::error::Unsupported target: ${TARGET}"
+              exit 1
+              ;;
+          esac

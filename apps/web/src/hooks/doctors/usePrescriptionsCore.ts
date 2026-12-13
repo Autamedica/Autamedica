@@ -4,6 +4,7 @@
  */
 import { useState, useEffect, useCallback } from 'react';
 import { logger } from '@autamedica/shared';
+import { ApiError } from '@/lib/api-client';
 import type { IssuedPrescription } from '@autamedica/prescriptions';
 import type { Prescription } from '@/lib/doctors/types/medical';
 import { mapLegacyToCore } from '@/lib/doctors/types/prescription-core.dto';
@@ -40,12 +41,41 @@ interface ApiEnvelope<T> {
 
 const PRESCRIPTIONS_CHANGED_EVENT = 'medical-prescriptions:changed';
 
-function buildQueryString(patientId: string, filters?: PrescriptionCoreFilters): string {
-  const params = new URLSearchParams({ patientId });
+function buildQueryString(patientId: string | null, filters?: PrescriptionCoreFilters): string {
+  const params = new URLSearchParams();
+  if (patientId) params.set('patientId', patientId);
   if (filters?.status) params.set('status', filters.status);
   if (filters?.medicationName) params.set('medicationName', filters.medicationName);
   if (filters?.activeOnly) params.set('activeOnly', 'true');
   return params.toString();
+}
+
+async function parseApiError(res: Response, fallback: string): Promise<ApiError> {
+  const text = await res.text().catch(() => '');
+  if (text) {
+    try {
+      const parsed = JSON.parse(text) as {
+        error?: { code?: string; message?: string } | string;
+        message?: string;
+      };
+      if (parsed?.error && typeof parsed.error === 'object') {
+        return new ApiError(
+          parsed.error.message ?? fallback,
+          res.status,
+          parsed.error.code,
+        );
+      }
+      if (typeof parsed?.error === 'string') {
+        return new ApiError(parsed.error, res.status);
+      }
+      if (typeof parsed?.message === 'string') {
+        return new ApiError(parsed.message, res.status);
+      }
+    } catch {
+      return new ApiError(text, res.status);
+    }
+  }
+  return new ApiError(fallback, res.status);
 }
 
 function mapResponseToCore(legacyList: Prescription[]): IssuedPrescription[] {
@@ -68,7 +98,7 @@ export function usePrescriptionsCore(
   const filterActive = filters?.activeOnly;
 
   const fetchPrescriptions = useCallback(async (): Promise<void> => {
-    if (!patientId || !isClient) {
+    if (!isClient) {
       setPrescriptions([]);
       setError(null);
       return;
@@ -84,18 +114,18 @@ export function usePrescriptionsCore(
         activeOnly: filterActive,
       };
       const qs = buildQueryString(patientId, stableFilters);
-      const res = await fetch(`/api/doctors/prescriptions?${qs}`, {
+      const url = qs ? `/api/doctors/prescriptions?${qs}` : '/api/doctors/prescriptions';
+      const res = await fetch(url, {
         credentials: 'include',
       });
 
       if (!res.ok) {
-        const text = await res.text().catch(() => 'Unknown error');
-        throw new Error(`HTTP ${res.status}: ${text}`);
+        throw await parseApiError(res, `HTTP ${res.status}`);
       }
 
       const json = (await res.json()) as ApiEnvelope<Prescription[]>;
       if (!json.success || !json.data) {
-        throw new Error(json.error?.message ?? 'Failed to fetch prescriptions');
+        throw new ApiError(json.error?.message ?? 'Failed to fetch prescriptions', res.status);
       }
 
       setPrescriptions(mapResponseToCore(json.data));
@@ -109,21 +139,29 @@ export function usePrescriptionsCore(
   }, [patientId, filterStatus, filterMedication, filterActive, isClient]);
 
   const createDraft = useCallback(async (data: Record<string, unknown>): Promise<Prescription> => {
+    const idempotencyKey =
+      typeof data.idempotency_key === 'string' && data.idempotency_key.trim().length > 0
+        ? data.idempotency_key.trim()
+        : undefined;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (idempotencyKey) {
+      headers['Idempotency-Key'] = idempotencyKey;
+    }
+
     const res = await fetch('/api/doctors/prescriptions', {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(data),
     });
 
     if (!res.ok) {
-      const text = await res.text().catch(() => 'Unknown error');
-      throw new Error(`HTTP ${res.status}: ${text}`);
+      throw await parseApiError(res, 'Failed to create prescription');
     }
 
     const json = (await res.json()) as ApiEnvelope<Prescription>;
     if (!json.success || !json.data) {
-      throw new Error(json.error?.message ?? 'Failed to create prescription');
+      throw new ApiError(json.error?.message ?? 'Failed to create prescription', res.status);
     }
 
     window.dispatchEvent(new Event(PRESCRIPTIONS_CHANGED_EVENT));
@@ -139,13 +177,12 @@ export function usePrescriptionsCore(
     });
 
     if (!res.ok) {
-      const text = await res.text().catch(() => 'Unknown error');
-      throw new Error(`HTTP ${res.status}: ${text}`);
+      throw await parseApiError(res, 'Failed to update prescription');
     }
 
     const json = (await res.json()) as ApiEnvelope<unknown>;
     if (!json.success) {
-      throw new Error(json.error?.message ?? 'Failed to update prescription');
+      throw new ApiError(json.error?.message ?? 'Failed to update prescription', res.status);
     }
 
     window.dispatchEvent(new Event(PRESCRIPTIONS_CHANGED_EVENT));
@@ -158,13 +195,12 @@ export function usePrescriptionsCore(
     });
 
     if (!res.ok) {
-      const text = await res.text().catch(() => 'Unknown error');
-      throw new Error(`HTTP ${res.status}: ${text}`);
+      throw await parseApiError(res, 'Failed to issue prescription');
     }
 
     const json = (await res.json()) as ApiEnvelope<IssuanceResult>;
     if (!json.success || !json.data) {
-      throw new Error(json.error?.message ?? 'Failed to issue prescription');
+      throw new ApiError(json.error?.message ?? 'Failed to issue prescription', res.status);
     }
 
     window.dispatchEvent(new Event(PRESCRIPTIONS_CHANGED_EVENT));

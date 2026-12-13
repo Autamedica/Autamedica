@@ -110,8 +110,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .from('doctors')
       .select(
         'id, user_id, active, care_country, license_type, license_number, enrollment_jurisdiction, enrollment_entity',
-      )
-      .eq('active', true);
+      );
 
     const requestedUserId = isNonEmptyString(body.userId) ? body.userId.trim() : '';
     const { data: doctor, error: doctorError } = isNonEmptyString(body.doctorId)
@@ -153,6 +152,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
         );
         const rowsToActivate = exactMatches.length > 0 ? exactMatches : nonPendingRows;
 
+        let resolvedTypeForDoctor: ArLicenseType | null = null;
+
         if (rowsToActivate.length > 0) {
           const { error: activateError } = await admin
             .from('doctor_licenses')
@@ -163,17 +164,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
           if (activateError) throw activateError;
 
-          if (rawDoctorLicenseType !== 'MN' && rawDoctorLicenseType !== 'MP') {
-            const resolvedType =
-              rowsToActivate[0]?.license_type === 'MN' || rowsToActivate[0]?.license_type === 'MP'
-                ? rowsToActivate[0].license_type
-                : resolveArLicenseType(doctor.license_type, doctor.enrollment_jurisdiction);
-            const { error: doctorTypeError } = await admin
-              .from('doctors')
-              .update({ license_type: resolvedType })
-              .eq('id', doctor.id);
-            if (doctorTypeError) throw doctorTypeError;
-          }
+          resolvedTypeForDoctor =
+            rowsToActivate[0]?.license_type === 'MN' || rowsToActivate[0]?.license_type === 'MP'
+              ? rowsToActivate[0].license_type
+              : resolveArLicenseType(doctor.license_type, doctor.enrollment_jurisdiction);
           licenseStatusSynced = 'active';
         } else if (hasValidLicenseNumber) {
           const resolvedType = resolveArLicenseType(
@@ -192,16 +186,27 @@ export const POST: APIRoute = async ({ request, locals }) => {
             });
           if (insertLicenseError) throw insertLicenseError;
 
-          if (rawDoctorLicenseType !== 'MN' && rawDoctorLicenseType !== 'MP') {
-            const { error: doctorTypeError } = await admin
-              .from('doctors')
-              .update({ license_type: resolvedType })
-              .eq('id', doctor.id);
-            if (doctorTypeError) throw doctorTypeError;
-          }
+          resolvedTypeForDoctor = resolvedType;
           licenseStatusSynced = 'active';
         } else if (body.status === 'valid') {
           return badRequest('doctor has no valid MN/MP license number to activate');
+        }
+
+        if (licenseStatusSynced === 'active') {
+          const doctorPatch: Record<string, unknown> = {};
+          if (doctor.active !== true) {
+            doctorPatch.active = true;
+          }
+          if (rawDoctorLicenseType !== 'MN' && rawDoctorLicenseType !== 'MP' && resolvedTypeForDoctor) {
+            doctorPatch.license_type = resolvedTypeForDoctor;
+          }
+          if (Object.keys(doctorPatch).length > 0) {
+            const { error: doctorUpdateError } = await admin
+              .from('doctors')
+              .update(doctorPatch)
+              .eq('id', doctor.id);
+            if (doctorUpdateError) throw doctorUpdateError;
+          }
         }
       } else if (arRows.length > 0) {
         const { error: deactivateError } = await admin
@@ -216,6 +221,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
       }
     }
 
+    const { data: currentProfile } = await admin
+      .from('profiles')
+      .select('sss_validation_status')
+      .eq('user_id', userId)
+      .maybeSingle();
+    const previousStatus =
+      (currentProfile as { sss_validation_status?: string | null } | null)?.sss_validation_status ??
+      null;
+
     const { error: updateError } = await admin
       .from('profiles')
       .update({
@@ -225,6 +239,32 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .eq('user_id', userId);
 
     if (updateError) throw updateError;
+
+    try {
+      const { error: auditError } = await admin.from('audit_logs').insert({
+        user_id: auth.userId,
+        action: 'doctor_license_manual_decision',
+        resource_type: 'doctor',
+        resource_id: doctor.id,
+        metadata: {
+          decision_origin: 'manual',
+          admin_user_id: auth.userId,
+          target_user_id: userId,
+          previous_status: previousStatus,
+          new_status: body.status,
+          reason: isNonEmptyString(body.evidence) ? body.evidence.trim() : null,
+          license_status_synced: licenseStatusSynced,
+        },
+      });
+      if (auditError) {
+        logger.warn('[admin/doctors/license-status] audit log insert failed', {
+          doctorId: doctor.id,
+          code: auditError.code ?? 'AUDIT_INSERT_FAILED',
+        });
+      }
+    } catch (auditErr) {
+      logger.warn('[admin/doctors/license-status] audit log write skipped', auditErr);
+    }
 
     logger.info('[admin/doctors/license-status] updated', {
       doctorId: doctor.id,

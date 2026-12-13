@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { badRequest, forbidden, internalError, jsonOk } from "@/lib/api-helpers";
+import { badRequest, conflict, forbidden, internalError, jsonOk } from "@/lib/api-helpers";
 import type { DoctorContext } from "@/lib/doctors/api/doctor-context";
 import { doctorPrescriptionBackendService } from "@/lib/doctors/services/prescription.backend";
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from "@/lib/api-auth";
@@ -43,21 +43,27 @@ export const GET: APIRoute = async ({ request, locals }) => {
   if (context instanceof Response) return context;
 
   const url = new URL(request.url);
-  const patientId = url.searchParams.get("patientId");
-  if (!patientId) return badRequest("patientId is required");
+  const patientId = url.searchParams.get("patientId")?.trim() || null;
+  const filters = {
+    medication_name: url.searchParams.get("medicationName") ?? undefined,
+    status: (url.searchParams.get("status") ?? undefined) as never,
+    active_only: url.searchParams.get("activeOnly") === "true",
+  };
 
   try {
     const admin = createAstroAdminClient(locals?.runtime?.env);
-    const prescriptions = await doctorPrescriptionBackendService.listByPatient(
-      admin,
-      context,
-      patientId as never,
-      {
-        medication_name: url.searchParams.get("medicationName") ?? undefined,
-        status: (url.searchParams.get("status") ?? undefined) as never,
-        active_only: url.searchParams.get("activeOnly") === "true",
-      },
-    );
+    const prescriptions = patientId
+      ? await doctorPrescriptionBackendService.listByPatient(
+          admin,
+          context,
+          patientId as never,
+          filters,
+        )
+      : await doctorPrescriptionBackendService.listByDoctor(
+          admin,
+          context,
+          filters,
+        );
 
     return jsonOk(prescriptions);
   } catch (error) {
@@ -88,7 +94,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (context instanceof Response) return context;
 
   try {
-    const body = await request.json();
+    const rawBody = (await request.json()) as Record<string, unknown>;
+    const headerIdempotencyKey = request.headers.get("idempotency-key")?.trim();
+    const body =
+      rawBody &&
+      typeof rawBody === "object" &&
+      !Array.isArray(rawBody) &&
+      headerIdempotencyKey &&
+      !rawBody.idempotency_key
+        ? { ...rawBody, idempotency_key: headerIdempotencyKey }
+        : rawBody;
     const validated = validateBody(DoctorPrescriptionCreateSchema, body);
     if (validated.success === false) return validated.error;
 
@@ -121,6 +136,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       "external_patient_cpf_required",
     ].includes(error.message)) {
       return badRequest(error.message);
+    }
+    if (error instanceof Error && error.message === "idempotency_key_payload_mismatch") {
+      return conflict("idempotency_key_payload_mismatch");
     }
     if (error instanceof Error && error.message === "strict_prescription_missing_required_fields") {
       return badRequest(

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { CamelCased } from '@autamedica/shared';
+import { createStrictIsoCountryZodSchema } from '@/lib/identity/country-identity';
 import { camelToSnake } from '../mappers/camelToSnake';
 import { snakeToCamel } from '../mappers/snakeToCamel';
 
@@ -21,6 +22,8 @@ export const ProfileSnakeSchema = z.object({
   first_name: z.string().nullable().optional(),
   last_name: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
+  nationality_country_code: z.string().nullable().optional(),
+  residence_country_code: z.string().nullable().optional(),
   avatar_url: z.string().url().nullable().optional(),
   active: z.boolean().nullable().optional(),
   created_at: z.string(),
@@ -54,6 +57,8 @@ export const ProfileUpdateSchema = z.object({
     .min(6, 'El teléfono debe tener al menos 6 caracteres')
     .nullable()
     .optional(),
+  nationalityCountryCode: createStrictIsoCountryZodSchema('es'),
+  residenceCountryCode: createStrictIsoCountryZodSchema('es'),
 });
 
 export type ProfileUpdateInput = z.infer<typeof ProfileUpdateSchema>;
