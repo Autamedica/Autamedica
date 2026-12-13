@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import {
   assertProductionTarget,
   assertStagingTarget,
+  classifyEdgeHttpBlock,
   redactPii,
   evaluateGateSummary,
   runVerifier,
   MINIMAL_VALID_PNG_BYTES,
   EXPECTED_PROD_PROJECT_ID,
   EXPECTED_PROD_SUPABASE_URL,
+  READONLY_QX_DB_REQUIRED_GATES,
+  READONLY_TABLE_PROBES,
   STAGING_PROJECT_IDS,
 } from './verify-ar-pilot-gates.mjs';
 
@@ -270,5 +273,98 @@ test('assertStagingTarget accepts ONLY staging projects/hosts and rejects produc
         },
       }),
     /Refusing synthetic write\/issuance\/dispatch verification against production/,
+  );
+});
+
+test('READONLY_TABLE_PROBES uses actual primary-key columns for composite/doctor-keyed tables', () => {
+  const byTable = new Map(READONLY_TABLE_PROBES.map((probe) => [probe.table, probe.select]));
+  assert.equal(byTable.get('doctor_patient'), 'doctor_id');
+  assert.equal(byTable.get('doctor_duty_status'), 'doctor_id');
+  assert.equal(byTable.get('doctor_presence'), 'doctor_id');
+  assert.equal(byTable.get('medical_certificate_electronic_issuances'), 'certificate_id');
+  assert.equal(byTable.get('medical_orders'), 'id,signature_method,pdf_sha256');
+});
+
+test('classifyEdgeHttpBlock detects Cloudflare edge 403 blocks cleanly without hiding non-Cloudflare statuses', () => {
+  assert.equal(
+    classifyEdgeHttpBlock({
+      status: 403,
+      headers: new Headers({ server: 'cloudflare', 'cf-mitigated': 'challenge' }),
+    }),
+    'cloudflare_edge_waf_403',
+  );
+  assert.equal(
+    classifyEdgeHttpBlock({
+      status: 403,
+      headers: new Headers({ server: 'cloudflare' }),
+    }),
+    'cloudflare_edge_waf_403',
+  );
+  assert.equal(
+    classifyEdgeHttpBlock({
+      status: 403,
+      headers: new Headers({ server: 'nginx' }),
+    }),
+    null,
+  );
+  assert.equal(
+    classifyEdgeHttpBlock({
+      status: 200,
+      headers: new Headers({ server: 'cloudflare' }),
+    }),
+    null,
+  );
+});
+
+test('readonly_qx_db mode enforces qx DB gate fail-closed semantics and rejects missing credentials or non-qx targets', async () => {
+  assert.deepEqual(READONLY_QX_DB_REQUIRED_GATES, ['gate0_qx_readonly']);
+
+  const passSummary = evaluateGateSummary(
+    [{ id: 'gate0_qx_readonly', status: 'PASS' }],
+    { mode: 'readonly_qx_db', requireServiceRole: true },
+  );
+  assert.equal(passSummary.overallStatus, 'PASS');
+  assert.equal(passSummary.passed, true);
+
+  const emptySummary = evaluateGateSummary([], { mode: 'readonly_qx_db', requireServiceRole: true });
+  assert.equal(emptySummary.overallStatus, 'FAIL');
+  assert.equal(emptySummary.passed, false);
+
+  const failSummary = evaluateGateSummary(
+    [{ id: 'gate0_qx_readonly', status: 'FAIL' }],
+    { mode: 'readonly_qx_db', requireServiceRole: true },
+  );
+  assert.equal(failSummary.overallStatus, 'FAIL');
+  assert.equal(failSummary.passed, false);
+
+  const skipSummary = evaluateGateSummary(
+    [{ id: 'gate0_qx_readonly', status: 'SKIP' }],
+    { mode: 'readonly_qx_db', requireServiceRole: true },
+  );
+  assert.equal(skipSummary.overallStatus, 'FAIL');
+  assert.equal(skipSummary.passed, false);
+
+  await assert.rejects(
+    () =>
+      runVerifier({
+        mode: 'readonly_qx_db',
+        env: {
+          SUPABASE_PROJECT_ID: 'qqevyncgnanpmvauehys',
+          PUBLIC_SUPABASE_URL: 'https://qqevyncgnanpmvauehys.supabase.co',
+        },
+      }),
+    /Refusing non-production Supabase target/,
+  );
+
+  await assert.rejects(
+    () =>
+      runVerifier({
+        mode: 'readonly_qx_db',
+        env: {
+          SUPABASE_PROJECT_ID: EXPECTED_PROD_PROJECT_ID,
+          PUBLIC_SUPABASE_URL: EXPECTED_PROD_SUPABASE_URL,
+        },
+      }),
+    /readonly_qx_db requires admin credentials/,
   );
 });
