@@ -34,12 +34,13 @@ describe('legal privacy and data deletion pages WCAG AA contrast (#1057)', () =>
     expect(deletionPage).toContain('bg-white text-neutral-900');
   });
 
-  it('removes washed-out white/light-gray text, navy/amber overrides, and low-contrast cyan-600 links', () => {
+  it('removes washed-out white/light-gray text, navy/amber overrides, cyan tokens, and low-contrast sky-600 links', () => {
     for (const source of [privacyContent, deletionPage]) {
       expect(source).not.toMatch(/\btext-white\b/);
       expect(source).not.toMatch(/\btext-gray-[1-4]00\b/);
       expect(source).not.toMatch(/\btext-neutral-[1-5]00\b/);
-      expect(source).not.toMatch(/\btext-cyan-[1-6]00\b/);
+      expect(source).not.toMatch(/\b(?:text|decoration|ring)-cyan-\d+\b/);
+      expect(source).not.toMatch(/\btext-sky-[1-6]00\b/);
       expect(source).not.toMatch(/\b(?:navy|amber|indigo|slate-9)\b/);
     }
   });
@@ -60,7 +61,7 @@ describe('legal privacy and data deletion pages WCAG AA contrast (#1057)', () =>
     expect(contrastRatio('#171717', bg)).toBeGreaterThanOrEqual(4.5); // neutral-900 headings
     expect(contrastRatio('#262626', bg)).toBeGreaterThanOrEqual(4.5); // neutral-800 body
     expect(contrastRatio('#525252', bg)).toBeGreaterThanOrEqual(4.5); // neutral-600 metadata/back-link
-    expect(contrastRatio('#0e7490', bg)).toBeGreaterThanOrEqual(4.5); // cyan-700 links (>= 5.3:1)
-    expect(contrastRatio('#155e75', bg)).toBeGreaterThanOrEqual(4.5); // cyan-800 link hover
+    expect(contrastRatio('#0369a1', bg)).toBeGreaterThanOrEqual(4.5); // sky-700 links (>= 5.8:1)
+    expect(contrastRatio('#075985', bg)).toBeGreaterThanOrEqual(4.5); // sky-800 link hover (>= 7.4:1)
   });
 });
