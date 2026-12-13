@@ -3,6 +3,7 @@
 
 import { OnboardingReminder } from "@/components/doctors/OnboardingReminder";
 import { DoctorsPortalFrame } from "@/components/doctors/DoctorsPortalFrame";
+import { filterExpiringPrescriptions } from "@/components/doctors/expiring-prescriptions";
 import { LicenseStatusBanner } from "@/components/doctors/LicenseStatusBanner";
 import { DoctorOnDutyWidget } from "@/components/doctors/pharmacy/DoctorOnDutyWidget";
 import { ThirtyDayWaffleCalendar } from "@/components/doctors/ThirtyDayWaffleCalendar";
@@ -235,15 +236,28 @@ export function DoctorsDashboardPage({ locale: _locale }: DoctorsDashboardPagePr
           setLabResults(labsData);
         }
 
-        // Query expiring prescriptions (Recetas por vencer)
+        // Query active and legacy issued prescriptions expiring within 7 days
         const { data: prescriptionsData } = await supabase
           .from("prescriptions")
           .select("*")
           .eq("doctor_id", doctor.id)
-          .eq("status", "signed")
+          .in("status", ["active", "sent", "signed"])
           .order("created_at", { ascending: false });
-        if (prescriptionsData) {
-          setExpiringPrescriptions(prescriptionsData);
+        if (prescriptionsData && prescriptionsData.length > 0) {
+          const prescriptionIds = prescriptionsData.map((rx) => rx.id);
+          const { data: ordersData } = await supabase
+            .from("dispensation_orders")
+            .select("prescription_id, dispense_window_end")
+            .eq("doctor_id", doctor.id)
+            .in("prescription_id", prescriptionIds)
+            .is("deleted_at", null);
+          const windowMap = new Map<string, string | null>();
+          for (const order of ordersData ?? []) {
+            windowMap.set(order.prescription_id, order.dispense_window_end);
+          }
+          setExpiringPrescriptions(filterExpiringPrescriptions(prescriptionsData, windowMap, 7));
+        } else if (prescriptionsData) {
+          setExpiringPrescriptions([]);
         }
       } catch (err) {
         console.error("Error fetching clinical data for dashboard:", err);
@@ -1227,7 +1241,7 @@ export function DoctorsDashboardPage({ locale: _locale }: DoctorsDashboardPagePr
                     {expiringPrescriptions.map((pres: any) => {
                       const patientName = resolvePatientName(pres.patient_id);
                       const medName = pres.clinical_data?.medication || "Medicamento";
-                      const daysLeft = pres.clinical_data?.expiring_in_days || 5;
+                      const daysLeft: number = pres.daysLeft;
                       const isAnticipating = isAnticipatingPresId === pres.id;
 
                       return (
@@ -1245,7 +1259,13 @@ export function DoctorsDashboardPage({ locale: _locale }: DoctorsDashboardPagePr
                               </p>
                             </div>
                             <span className="rounded-full bg-cyan-50 border border-cyan-100 px-2 py-0.5 text-[9px] font-extrabold text-cyan-600">
-                              En {daysLeft} días
+                              {daysLeft === 0
+                                ? isBrazilianDoctor
+                                  ? "Hoje"
+                                  : "Hoy"
+                                : isBrazilianDoctor
+                                  ? `Em ${daysLeft} dias`
+                                  : `En ${daysLeft} días`}
                             </span>
                           </div>
 

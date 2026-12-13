@@ -125,9 +125,9 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
         .then(setWalletSummary)
         .catch(err => console.error('Error fetching wallet balance:', err))
 
-      fetchApi<{ success: boolean; data: HealthReserveData }>('/api/patients/reserva-saude')
+      fetchApi<{ reserve?: HealthReserveData | null }>('/api/patients/reserva-saude')
         .then(res => {
-          if (res?.data) setReserveData(res.data)
+          if (res?.reserve) setReserveData(res.reserve)
         })
         .catch(err => console.error('Error fetching health reserve subscription:', err))
     }
