@@ -163,8 +163,12 @@ export default function HorizontalScroll({ locale = 'es' }: { locale?: Locale })
 
     // Snap track (mobile, tablet, or reduced-motion desktop)
     if (useSnapTrack) {
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const slideWidth = track.clientWidth;
-      track.scrollTo({ left: clamped * slideWidth, behavior: 'smooth' });
+      track.scrollTo({
+        left: clamped * slideWidth,
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
       activeRef.current = clamped;
       setActiveIndex(clamped);
       return;

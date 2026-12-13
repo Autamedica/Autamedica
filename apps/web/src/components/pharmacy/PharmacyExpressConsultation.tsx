@@ -91,6 +91,7 @@ export function PharmacyExpressConsultation({
   initialDni = '',
   initialCareCountry = null,
   recoverPaidReturn = false,
+  uiLocale = 'es',
   referralCode = null,
   qrToken = null,
   jordanPaymentsEnabled = false,
