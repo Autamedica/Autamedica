@@ -174,6 +174,7 @@ function prescriptionErrorMessage(error: unknown, phase: "save" | "issue"): stri
     farmalink_idempotency_unavailable: "No es posible verificar el control de duplicados. No se enviará esta receta a Farmalink.",
     pdf_generation_failed: "La receta se guardó, pero falló la generación del PDF.",
     update_failed: "La receta se generó, pero no pudimos marcarla como emitida.",
+    idempotency_key_payload_mismatch: "Detectamos cambios desde el intento anterior sin confirmación. Reintentá guardar para generar un nuevo intento limpio.",
     audit_log_failed: "No se pudo registrar la auditoría legal de emisión. La receta quedó en borrador; reintentá.",
     internal_error:
       phase === "issue"
@@ -334,14 +335,19 @@ export function PrescriptionCreateModal({
   const [deliveryUrl, setDeliveryUrl] = useState<string | null>(null);
   const [deliveryContact, setDeliveryContact] = useState("");
   const [saving, setSaving] = useState(false);
-  const [idempotencyKey] = useState(() =>
+  const createKey = () =>
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
-      : `rx-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-  );
+      : `rx-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const [idempotencyKey, setIdempotencyKey] = useState(createKey);
   const [savedDraftId, setSavedDraftId] = useState<UUID | null>(
     (editingPrescription?.id as UUID | undefined) ?? null,
   );
+  const refreshIdempotencyKeyIfUnsaved = () => {
+    if (!isEditing && !savedDraftId) {
+      setIdempotencyKey(createKey());
+    }
+  };
   const [generatingGuide, setGeneratingGuide] = useState(false);
   const [templates, setTemplates] = useState<PrescriptionTemplate[]>([]);
   const [templatesLoading, setTemplatesLoading] = useState(false);
@@ -378,8 +384,10 @@ export function PrescriptionCreateModal({
 
   const set =
     (key: keyof typeof form) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+      refreshIdempotencyKeyIfUnsaved();
       setForm((prev) => ({ ...prev, [key]: e.target.value }));
+    };
 
   const handlePatientDocumentChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const digits = event.target.value.replace(/\D/g, '').slice(0, doctorCareCountry === 'BR' ? 11 : 8);
@@ -837,7 +845,7 @@ export function PrescriptionCreateModal({
               <div className="mb-3 grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => { setQuickPatientMode("registered"); setError(null); }}
+                  onClick={() => { refreshIdempotencyKeyIfUnsaved(); setQuickPatientMode("registered"); setError(null); }}
                   aria-pressed={quickPatientMode === "registered"}
                   className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition ${quickPatientMode === "registered" ? "border-sky-600 bg-sky-600 text-white" : "border-am-surface-200 bg-white text-am-surface-700 hover:border-sky-300"}`}
                 >
@@ -845,7 +853,7 @@ export function PrescriptionCreateModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setQuickPatientMode("external"); setSelectedPatientId(null); onPatientSelected?.(null); setError(null); }}
+                  onClick={() => { refreshIdempotencyKeyIfUnsaved(); setQuickPatientMode("external"); setSelectedPatientId(null); onPatientSelected?.(null); setError(null); }}
                   aria-pressed={quickPatientMode === "external"}
                   className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition ${quickPatientMode === "external" ? "border-sky-600 bg-sky-600 text-white" : "border-am-surface-200 bg-white text-am-surface-700 hover:border-sky-300"}`}
                 >

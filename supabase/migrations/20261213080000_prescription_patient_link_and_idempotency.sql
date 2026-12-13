@@ -82,7 +82,7 @@ CREATE TRIGGER trg_medical_records_require_prescription_patient
 -- Safe backfill: reactivate or establish missing active doctor_patient links
 -- strictly from existing non-cancelled prescriptions with valid doctor_id & patient_id FKs.
 INSERT INTO public.doctor_patient (doctor_id, patient_id, status, ended_at)
-SELECT DISTINCT p.doctor_id, p.patient_id, 'active', NULL
+SELECT DISTINCT p.doctor_id, p.patient_id, 'active', NULL::timestamptz
 FROM public.prescriptions p
 JOIN public.doctors d ON d.id = p.doctor_id
 JOIN public.patients pt ON pt.id = p.patient_id

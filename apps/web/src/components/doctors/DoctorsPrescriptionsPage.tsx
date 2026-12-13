@@ -1127,7 +1127,7 @@ export function DoctorsPrescriptionsPage() {
                           const status = getStatusField(rx);
                           const createdAt = getCreatedAt(rx);
                           const viewUrl = getPrescriptionViewUrl(rx);
-                          const canRecoverDraft = !cuir && effectiveCountry === "AR";
+                          const canRecoverDraft = status === "draft" && !cuir && effectiveCountry === "AR";
                           return (
                             <motion.div
                               key={getId(rx)}

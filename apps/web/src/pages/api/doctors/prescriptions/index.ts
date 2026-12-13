@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { badRequest, forbidden, internalError, jsonOk } from "@/lib/api-helpers";
+import { badRequest, conflict, forbidden, internalError, jsonOk } from "@/lib/api-helpers";
 import type { DoctorContext } from "@/lib/doctors/api/doctor-context";
 import { doctorPrescriptionBackendService } from "@/lib/doctors/services/prescription.backend";
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from "@/lib/api-auth";
@@ -136,6 +136,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       "external_patient_cpf_required",
     ].includes(error.message)) {
       return badRequest(error.message);
+    }
+    if (error instanceof Error && error.message === "idempotency_key_payload_mismatch") {
+      return conflict("idempotency_key_payload_mismatch");
     }
     if (error instanceof Error && error.message === "strict_prescription_missing_required_fields") {
       return badRequest(

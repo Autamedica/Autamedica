@@ -128,6 +128,56 @@ describe("doctor prescription backend mappings", () => {
     expect(result.patient_name).toBe("Ana Perez");
   });
 
+  it("rejects mismatched payload when reusing an existing idempotency_key", async () => {
+    const existingRow = {
+      id: "rx-existing-idem",
+      idempotency_key: "idem-12345678",
+      created_at: "2026-12-13T08:00:00.000Z",
+      updated_at: "2026-12-13T08:00:00.000Z",
+      doctor_id: "doc-1",
+      patient_id: "pat-1",
+      country_code: "AR",
+      cuir: null,
+      status: "draft",
+      vendor_name: "pending",
+      vendor_id: null,
+      qr_code_content: null,
+      signed_pdf_url: null,
+      clinical_data: {
+        medication_name: "Ibuprofeno",
+        dosage: "400 mg",
+      },
+    };
+
+    const db = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: existingRow,
+                error: null,
+              }),
+            }),
+          }),
+        }),
+      }),
+    } as unknown as SupabaseClient;
+
+    await expect(
+      doctorPrescriptionBackendService.create(
+        db as never,
+        { userId: "u-doc-1", doctorId: "doc-1" },
+        {
+          patient_id: "pat-1" as never,
+          medication_name: "Ibuprofeno",
+          dosage: "600 mg",
+          idempotency_key: "idem-12345678",
+        },
+      ),
+    ).rejects.toThrow("idempotency_key_payload_mismatch");
+  });
+
   it("lists doctor prescriptions enriched with linked patient name and document", async () => {
     const row = {
       id: "rx-list-1",

@@ -708,6 +708,28 @@ function sortByPrescribedDateDesc(prescriptions: Prescription[]): Prescription[]
   );
 }
 
+function normalizedTextValue(value: string | null | undefined): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function matchesIdempotentPayload(
+  existing: Prescription,
+  payload: DoctorPrescriptionWritePayload,
+): boolean {
+  if (payload.patient_id && existing.patient_id !== payload.patient_id) {
+    return false;
+  }
+  return (
+    normalizedTextValue(existing.medication_name) === normalizedTextValue(payload.medication_name) &&
+    normalizedTextValue(existing.dosage) === normalizedTextValue(payload.dosage) &&
+    normalizedTextValue(existing.frequency) === normalizedTextValue(payload.frequency) &&
+    normalizedTextValue(existing.duration) === normalizedTextValue(payload.duration) &&
+    normalizedTextValue(existing.instructions) === normalizedTextValue(payload.instructions) &&
+    normalizedTextValue(existing.diagnosis) === normalizedTextValue(payload.diagnosis) &&
+    normalizedTextValue(existing.notes) === normalizedTextValue(payload.notes)
+  );
+}
+
 interface PatientEnrichmentRow {
   id: string;
   user_id: string | null;
@@ -901,10 +923,14 @@ export const doctorPrescriptionBackendService = {
 
       if (existingKeyError) throw existingKeyError;
       if (existingByKey) {
+        const mappedExisting = mapCoreRowToPrescription(existingByKey as unknown as CorePrescriptionRow);
+        if (!matchesIdempotentPayload(mappedExisting, payload)) {
+          throw new Error("idempotency_key_payload_mismatch");
+        }
         const [enrichedExisting] = await enrichPrescriptionsWithPatientMetadata(
           supabase,
           context.doctorId,
-          [mapCoreRowToPrescription(existingByKey as unknown as CorePrescriptionRow)],
+          [mappedExisting],
         );
         return enrichedExisting;
       }
@@ -988,10 +1014,14 @@ export const doctorPrescriptionBackendService = {
           .maybeSingle();
 
         if (!racedError && racedExisting) {
+          const mappedRaced = mapCoreRowToPrescription(racedExisting as unknown as CorePrescriptionRow);
+          if (!matchesIdempotentPayload(mappedRaced, payload)) {
+            throw new Error("idempotency_key_payload_mismatch");
+          }
           const [enrichedRaced] = await enrichPrescriptionsWithPatientMetadata(
             supabase,
             context.doctorId,
-            [mapCoreRowToPrescription(racedExisting as unknown as CorePrescriptionRow)],
+            [mappedRaced],
           );
           return enrichedRaced;
         }
