@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   doctorLicenseType: "CRM" as string | null,
   doctorUfBrazil: "SP" as string | null,
   hasPatientAccess: true,
+  activeLinkedPatientIds: [PATIENT_ID] as string[],
   dispatchRow: null as Record<string, unknown> | null,
   insertError: null as { code?: string; message?: string; hint?: string } | null,
   insertedPayloads: [] as Array<Record<string, unknown>>,
@@ -144,6 +145,35 @@ vi.mock("@/lib/supabase", () => ({
         return patientsChain;
       }
 
+      if (table === "doctor_patient") {
+        let eqPatientId: string | null = null;
+        let inPatientIds: string[] | null = null;
+        const rowsForQuery = () =>
+          mocks.activeLinkedPatientIds
+            .filter((id) => (!eqPatientId || id === eqPatientId) && (!inPatientIds || inPatientIds.includes(id)))
+            .map((patient_id) => ({ patient_id }));
+        const dpChain = {
+          select: vi.fn(() => dpChain),
+          eq: vi.fn((col: string, val: unknown) => {
+            if (col === "patient_id" && typeof val === "string") eqPatientId = val;
+            return dpChain;
+          }),
+          in: vi.fn((col: string, vals: string[]) => {
+            if (col === "patient_id") inPatientIds = vals;
+            return dpChain;
+          }),
+          is: vi.fn(() => dpChain),
+          limit: vi.fn(() => dpChain),
+          maybeSingle: vi.fn(async () => ({
+            data: rowsForQuery()[0] ?? null,
+            error: null,
+          })),
+          then: (resolve: (val: unknown) => void) =>
+            Promise.resolve({ data: rowsForQuery(), error: null }).then(resolve),
+        };
+        return dpChain;
+      }
+
       if (table === "patient_private_identities") {
         const privChain = {
           select: vi.fn(() => privChain),
@@ -177,6 +207,7 @@ beforeEach(() => {
   mocks.doctorLicenseType = "CRM";
   mocks.doctorUfBrazil = "SP";
   mocks.hasPatientAccess = true;
+  mocks.activeLinkedPatientIds = [PATIENT_ID];
   mocks.dispatchRow = null;
   mocks.insertError = null;
   mocks.insertedPayloads = [];
@@ -436,6 +467,7 @@ describe("GET /api/doctors/certificates", () => {
 
   it("enriches eventual BR patients from patient_private_identities and registered BR patients from cpf/official_full_name", async () => {
     const EVENTUAL_PATIENT_ID = "66666666-6666-4666-8666-666666666666";
+    mocks.activeLinkedPatientIds = [EVENTUAL_PATIENT_ID, PATIENT_ID];
     mocks.certificateRows = [
       {
         id: "cert-eventual-1",
@@ -495,5 +527,74 @@ describe("GET /api/doctors/certificates", () => {
       patientName: "Maria Silva",
       patientDni: "12345678909",
     });
+  });
+
+  it("returns 403 when querying certificates for a patient without an active doctor_patient link", async () => {
+    mocks.activeLinkedPatientIds = [];
+    const req = new Request(
+      `https://doctor.autamedica.com/api/doctors/certificates?patientId=${PATIENT_ID}`,
+      { method: "GET" },
+    );
+
+    const res = await GET({
+      request: req,
+      locals: makeLocals(),
+    } as unknown as Parameters<typeof GET>[0]);
+
+    expect(res.status).toBe(403);
+    const json = (await res.json()) as { code?: string; error?: { message?: string } };
+    expect(json.code ?? json.error?.message).toBe("forbidden_patient_access");
+  });
+
+  it("filters out certificates of patients whose doctor_patient link is inactive when listing all certificates", async () => {
+    const REVOKED_PATIENT_ID = "77777777-7777-4777-8777-777777777777";
+    mocks.activeLinkedPatientIds = [PATIENT_ID];
+    mocks.certificateRows = [
+      {
+        id: "cert-linked-1",
+        doctor_id: DOCTOR_ID,
+        patient_id: PATIENT_ID,
+        certificate_type: "reposo_laboral",
+        status: "signed",
+        country_code: "AR",
+        cuir: "AR-LINKED-001",
+        days_of_rest: 1,
+        start_date: "2026-11-28",
+        created_at: "2026-11-28T15:00:00Z",
+      },
+      {
+        id: "cert-revoked-link",
+        doctor_id: DOCTOR_ID,
+        patient_id: REVOKED_PATIENT_ID,
+        certificate_type: "reposo_laboral",
+        status: "signed",
+        country_code: "AR",
+        cuir: "AR-REVOKED-002",
+        days_of_rest: 2,
+        start_date: "2026-11-28",
+        created_at: "2026-11-28T14:00:00Z",
+      },
+    ];
+    mocks.patientRows = [
+      { id: PATIENT_ID, user_id: null, dni: "30111222", cpf: null, official_full_name: "Ana Linked" },
+    ];
+
+    const req = new Request("https://doctor.autamedica.com/api/doctors/certificates", {
+      method: "GET",
+    });
+
+    const res = await GET({
+      request: req,
+      locals: makeLocals(),
+    } as unknown as Parameters<typeof GET>[0]);
+
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as {
+      success: boolean;
+      data: Array<Record<string, unknown>>;
+    };
+    expect(json.success).toBe(true);
+    expect(json.data).toHaveLength(1);
+    expect(json.data[0].id).toBe("cert-linked-1");
   });
 });

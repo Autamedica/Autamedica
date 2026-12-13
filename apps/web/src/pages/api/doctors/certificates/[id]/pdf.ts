@@ -6,6 +6,7 @@ import { loadMedicalCertificateForDoctor } from '@/lib/doctors/services/medical-
 import { generateMedicalCertificatePdf } from '@/lib/doctors/services/pdf-medical-certificate.service';
 import { isMedicalCertificatePubliclyVerifiable } from '@/lib/doctors/services/medical-certificate-verification';
 import { certificateSha256 } from '@/lib/doctors/services/certificate-electronic-assets';
+import { authorizeCertificateRead, recordCertificateAccessAudit } from '@/lib/doctors/services/certificate-access.service';
 import { logger } from '@autamedica/shared';
 
 /** Private download for the issuing doctor or the patient; never a public PDF. */
@@ -31,22 +32,35 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
   }
   if (!authenticatedUserId) return auth instanceof Response ? auth : unauthorized();
 
+  const wantsSignedUrl = new URL(request.url).searchParams.get('downloadUrl') === 'true';
+  const mode = wantsSignedUrl ? 'signed_url' : 'pdf_stream';
+
   try {
     const admin = createAstroAdminClient(locals.runtime?.env);
     const { data: cert, error } = await admin.from('medical_certificates').select('*').eq('id', id).maybeSingle();
     if (error) throw error;
     if (!cert) return notFound();
-    const [{ data: doctor, error: doctorError }, { data: patient, error: patientError }] = await Promise.all([
-      admin.from('doctors').select('user_id,active').eq('id', cert.doctor_id).maybeSingle(),
-      admin.from('patients').select('user_id').eq('id', cert.patient_id).maybeSingle(),
-    ]);
-    if (doctorError || patientError) throw doctorError || patientError;
-    const isDoctor = doctor?.user_id === authenticatedUserId && doctor?.active === true;
-    const isPatient = patient?.user_id === authenticatedUserId;
-    if (!isDoctor && !isPatient) return notFound();
+    const authz = await authorizeCertificateRead(admin as never, cert, authenticatedUserId);
+    if (!authz.authorized) {
+      const deniedActorRole =
+        authz.reason === 'certificate_unavailable_for_patient'
+          ? 'patient'
+          : authz.reason === 'doctor_patient_link_inactive' || authz.reason === 'draft_owned_by_another_doctor'
+            ? 'doctor'
+            : 'unknown';
+      await recordCertificateAccessAudit(admin as never, {
+        actorUserId: authenticatedUserId,
+        certificateId: id,
+        actorRole: deniedActorRole,
+        mode,
+        outcome: 'denied',
+        reason: authz.reason,
+      });
+      return notFound();
+    }
     let pdf: Uint8Array;
     if (cert.status === 'draft') {
-      if (!isDoctor) return notFound();
+      if (authz.actor !== 'doctor') return notFound();
       const record = await loadMedicalCertificateForDoctor(admin, id, authenticatedUserId);
       if (!record) return notFound();
       pdf = generateMedicalCertificatePdf(record.pdfInput, 'draft');
@@ -54,7 +68,13 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
       if (!isMedicalCertificatePubliclyVerifiable(cert as unknown as Parameters<typeof isMedicalCertificatePubliclyVerifiable>[0])) {
         return forbidden('certificate_signature_unverified');
       }
-      const evidence = cert as typeof cert & { signature_hash?: string | null; signature_method?: string | null };
+      const evidence = cert as typeof cert & {
+        signature_hash?: string | null;
+        signature_method?: string | null;
+        storage_bucket?: string | null;
+      };
+      const storageBucket = evidence.storage_bucket ?? 'medical-documents';
+      if (storageBucket !== 'medical-documents') return forbidden('certificate_storage_bucket_invalid');
       const hash = evidence.signature_hash;
       const path = evidence.signature_method === 'electronic_verified'
         ? `certificates/electronic/${id}/${hash}.pdf` : `certificates/signed/${id}.pdf`;
@@ -63,14 +83,29 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
       if (downloadError || !data) return notFound('signed_pdf_missing');
       pdf = new Uint8Array(await data.arrayBuffer());
       if (await certificateSha256(pdf) !== hash) return forbidden('signed_document_integrity_mismatch');
-      if (new URL(request.url).searchParams.get('downloadUrl') === 'true') {
+      if (wantsSignedUrl) {
         const { data: signed, error: signedError } = await admin.storage.from('medical-documents').createSignedUrl(path, 120);
         if (signedError || !signed) throw signedError;
+        await recordCertificateAccessAudit(admin as never, {
+          actorUserId: authenticatedUserId,
+          certificateId: id,
+          actorRole: authz.actor,
+          mode: 'signed_url',
+          outcome: 'granted',
+        });
         const response = jsonOk({ url: signed.signedUrl });
-        response.headers.set('Cache-Control', 'private, no-store');
+        response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+        response.headers.set('X-Content-Type-Options', 'nosniff');
         return response;
       }
     } else return forbidden('certificate_not_available');
+    await recordCertificateAccessAudit(admin as never, {
+      actorUserId: authenticatedUserId,
+      certificateId: id,
+      actorRole: authz.actor,
+      mode: 'pdf_stream',
+      outcome: 'granted',
+    });
     return new Response(Uint8Array.from(pdf).buffer, {
       headers: {
         'Content-Type': 'application/pdf',
