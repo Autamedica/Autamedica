@@ -81,7 +81,9 @@ CREATE TRIGGER aaa_medical_records_require_prescription_patient
   EXECUTE FUNCTION app_private.guard_medical_record_prescription_patient();
 
 -- Safe backfill: reactivate or establish missing active doctor_patient links
--- strictly from existing non-cancelled prescriptions with valid doctor_id & patient_id FKs.
+-- strictly from existing non-cancelled prescriptions whose doctor & patient still satisfy
+-- active clinical status and matching non-NULL care_country (skipping legacy/inactive pairs
+-- so trg_country_pair / assert_care_country_pair remain strictly enforced).
 INSERT INTO public.doctor_patient (doctor_id, patient_id, status, ended_at)
 SELECT DISTINCT p.doctor_id, p.patient_id, 'active', NULL::timestamptz
 FROM public.prescriptions p
@@ -90,6 +92,10 @@ JOIN public.patients pt ON pt.id = p.patient_id
 WHERE p.doctor_id IS NOT NULL
   AND p.patient_id IS NOT NULL
   AND p.status <> 'cancelled'
+  AND d.active IS TRUE
+  AND pt.active IS TRUE
+  AND d.care_country IS NOT NULL
+  AND pt.care_country = d.care_country
 ON CONFLICT (doctor_id, patient_id) DO UPDATE
   SET status = 'active',
       ended_at = NULL
