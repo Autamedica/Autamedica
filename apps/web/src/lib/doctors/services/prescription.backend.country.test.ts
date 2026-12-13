@@ -9,15 +9,21 @@ vi.mock('@/lib/doctors/lib/resolve-room', () => ({
 
 function fixture(doctorCountry: string | null, patientCountry: string | null, matchedExternalPatient?: Record<string, unknown>) {
   const inserts: Array<Record<string, unknown>> = [];
+  const upserts: Array<{ table: string; payload: unknown }> = [];
   const db = {
     from(table: string) {
       const query = {
         select() { return query; },
         eq() { return query; },
+        in() { return Promise.resolve({ data: [], error: null }); },
         async maybeSingle() {
           if (table === 'doctors') return {data:{care_country:doctorCountry,active:true},error:null};
           if (table === 'patients') return {data: matchedExternalPatient ?? {care_country:patientCountry,active:true},error:null};
           return {data:null,error:null};
+        },
+        async upsert(input: unknown) {
+          upserts.push({ table, payload: input });
+          return { error: null };
         },
         insert(input: Record<string,unknown>) {
           inserts.push(input);
@@ -40,7 +46,7 @@ function fixture(doctorCountry: string | null, patientCountry: string | null, ma
       return query;
     },
   } as unknown as SupabaseClient;
-  return {db,inserts};
+  return {db,inserts,upserts};
 }
 
 const doctor={userId:'doctor-user',doctorId:'doctor-uuid'};
@@ -86,7 +92,7 @@ describe('doctor prescription creation uses canonical medical-care country', () 
 
 
   it('creates the BR external patient and prescription only with an explicit country attestation and valid CPF',async()=>{
-    const {db,inserts}=fixture('BR','BR');
+    const {db,inserts,upserts}=fixture('BR','BR');
     await doctorPrescriptionBackendService.create(db as never,doctor,{
       medication_name:'PARACETAMOL',dosage:'500 mg',
       external_patient:{
@@ -104,6 +110,17 @@ describe('doctor prescription creation uses canonical medical-care country', () 
         external_patient: {care_country:'BR',care_country_confirmed:true},
       },
     });
+    expect(upserts).toEqual([
+      {
+        table: 'doctor_patient',
+        payload: {
+          doctor_id: doctor.doctorId,
+          patient_id: 'prescription-test',
+          status: 'active',
+          ended_at: null,
+        },
+      },
+    ]);
   });
 
   it('rejects BR external CPF with invalid check digits',async()=>{

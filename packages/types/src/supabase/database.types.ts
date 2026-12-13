@@ -12375,6 +12375,7 @@ export type Database = {
           drug_category: string | null
           icp_signature_metadata: Json | null
           id: string
+          idempotency_key: string | null
           is_controlled_substance: boolean | null
           iti_validation_url: string | null
           organization_id: string | null
@@ -12406,6 +12407,7 @@ export type Database = {
           drug_category?: string | null
           icp_signature_metadata?: Json | null
           id?: string
+          idempotency_key?: string | null
           is_controlled_substance?: boolean | null
           iti_validation_url?: string | null
           organization_id?: string | null
@@ -12437,6 +12439,7 @@ export type Database = {
           drug_category?: string | null
           icp_signature_metadata?: Json | null
           id?: string
+          idempotency_key?: string | null
           is_controlled_substance?: boolean | null
           iti_validation_url?: string | null
           organization_id?: string | null

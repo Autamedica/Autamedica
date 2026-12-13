@@ -6,6 +6,10 @@ import {
 import { doctorHasPatientAccess } from "@/lib/doctors/lib/resolve-room";
 import type { DoctorContext } from "@/lib/doctors/api/doctor-context";
 import {
+  resolvePatientDocumentFromSources,
+  resolvePatientNameFromSources,
+} from "@/lib/doctors/services/prescription-patient-display";
+import {
   buildStrictPrescriptionArtifactWarning,
   requiresStrictPrescriptionValidation,
 } from "@/lib/prescriptions/strict-validation";
@@ -28,6 +32,7 @@ type CorePrescriptionStatus = Database["public"]["Tables"]["prescriptions"]["Row
 type CorePrescriptionRow = Pick<
   Database["public"]["Tables"]["prescriptions"]["Row"],
   | "id"
+  | "idempotency_key"
   | "created_at"
   | "updated_at"
   | "doctor_id"
@@ -44,6 +49,7 @@ type CorePrescriptionRow = Pick<
 
 const DOCTOR_PRESCRIPTION_SELECT = [
   "id",
+  "idempotency_key",
   "created_at",
   "updated_at",
   "doctor_id",
@@ -102,6 +108,7 @@ interface LegacyPrescriptionRow {
 export interface DoctorPrescriptionWritePayload {
   patient_id?: UUID;
   external_patient?: ExternalPrescriptionPatient;
+  idempotency_key?: string;
   medication_name: string;
   dosage?: string;
   frequency?: string;
@@ -510,11 +517,20 @@ export function mapCoreRowToPrescription(row: CorePrescriptionRow): Prescription
     digitalArtifactReady,
   );
 
+  const externalName = asString(content.external_patient?.name);
+  const externalDocument =
+    asString(content.external_patient?.dni) ??
+    asString(content.external_patient?.cuil) ??
+    asString(content.external_patient?.cpf);
+
   return {
     id: row.id as UUID,
     patient_id: row.patient_id as UUID,
+    patient_name: externalName,
+    patient_document: externalDocument,
     doctor_id: row.doctor_id as UUID,
     medical_record_id: null,
+    idempotency_key: row.idempotency_key ?? null,
     medication_name: medicationName,
     dosage: content.dosage || primaryMedication?.dosage || "",
     frequency: content.frequency || primaryMedication?.frequency || "",
@@ -692,7 +708,167 @@ function sortByPrescribedDateDesc(prescriptions: Prescription[]): Prescription[]
   );
 }
 
+function normalizedTextValue(value: string | null | undefined): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function matchesIdempotentPayload(
+  existing: Prescription,
+  payload: DoctorPrescriptionWritePayload,
+): boolean {
+  if (payload.patient_id && existing.patient_id !== payload.patient_id) {
+    return false;
+  }
+  return (
+    normalizedTextValue(existing.medication_name) === normalizedTextValue(payload.medication_name) &&
+    normalizedTextValue(existing.dosage) === normalizedTextValue(payload.dosage) &&
+    normalizedTextValue(existing.frequency) === normalizedTextValue(payload.frequency) &&
+    normalizedTextValue(existing.duration) === normalizedTextValue(payload.duration) &&
+    normalizedTextValue(existing.instructions) === normalizedTextValue(payload.instructions) &&
+    normalizedTextValue(existing.diagnosis) === normalizedTextValue(payload.diagnosis) &&
+    normalizedTextValue(existing.notes) === normalizedTextValue(payload.notes)
+  );
+}
+
+interface PatientEnrichmentRow {
+  id: string;
+  user_id: string | null;
+  dni: string | null;
+  cuil: string | null;
+  cpf: string | null;
+  official_full_name: string | null;
+  medical_history: unknown;
+}
+
+interface ProfileEnrichmentRow {
+  user_id: string;
+  first_name: string | null;
+  last_name: string | null;
+}
+
+interface PrivateIdentityEnrichmentRow {
+  patient_id: string;
+  full_name: string | null;
+  document_number: string | null;
+}
+
+async function enrichPrescriptionsWithPatientMetadata(
+  supabase: Db,
+  doctorId: string,
+  prescriptions: Prescription[],
+): Promise<Prescription[]> {
+  if (prescriptions.length === 0) return prescriptions;
+
+  const patientIds = Array.from(
+    new Set(prescriptions.map((item) => item.patient_id).filter(Boolean)),
+  );
+  if (patientIds.length === 0) return prescriptions;
+
+  try {
+    const untyped = supabase as unknown as SupabaseClient;
+    const { data: patientsData, error: patientsError } = await untyped
+      .from("patients")
+      .select("id, user_id, dni, cuil, cpf, official_full_name, medical_history")
+      .in("id", patientIds);
+
+    if (patientsError || !Array.isArray(patientsData)) {
+      return prescriptions;
+    }
+
+    const patientRows = patientsData as PatientEnrichmentRow[];
+    const patientMap = new Map(patientRows.map((row) => [row.id, row]));
+    const userIds = Array.from(
+      new Set(patientRows.map((row) => row.user_id).filter((id): id is string => Boolean(id))),
+    );
+
+    const [profilesResult, privateResult] = await Promise.all([
+      userIds.length > 0
+        ? untyped.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds)
+        : Promise.resolve({ data: [] as ProfileEnrichmentRow[], error: null }),
+      untyped
+        .from("patient_private_identities")
+        .select("patient_id, full_name, document_number")
+        .eq("doctor_id", doctorId)
+        .in("patient_id", patientIds),
+    ]);
+
+    const profileMap = new Map(
+      Array.isArray(profilesResult.data)
+        ? (profilesResult.data as ProfileEnrichmentRow[]).map((row) => [row.user_id, row])
+        : [],
+    );
+    const privateMap = new Map(
+      Array.isArray(privateResult.data)
+        ? (privateResult.data as PrivateIdentityEnrichmentRow[]).map((row) => [row.patient_id, row])
+        : [],
+    );
+
+    return prescriptions.map((item) => {
+      const patientRow = patientMap.get(item.patient_id);
+      if (!patientRow) return item;
+      const profileRow = patientRow.user_id ? profileMap.get(patientRow.user_id) : undefined;
+      const privateRow = privateMap.get(item.patient_id);
+      const historyObj =
+        patientRow.medical_history &&
+        typeof patientRow.medical_history === "object" &&
+        !Array.isArray(patientRow.medical_history)
+          ? (patientRow.medical_history as Record<string, unknown>)
+          : undefined;
+      const historyName =
+        typeof historyObj?.name === "string" ? historyObj.name : null;
+
+      const resolvedName = resolvePatientNameFromSources({
+        officialFullName: patientRow.official_full_name,
+        profileFirstName: profileRow?.first_name,
+        profileLastName: profileRow?.last_name,
+        privateFullName: privateRow?.full_name,
+        externalPatientName: item.patient_name,
+        medicalHistoryName: historyName,
+      });
+      const resolvedDocument = resolvePatientDocumentFromSources({
+        dni: patientRow.dni,
+        cuil: patientRow.cuil,
+        cpf: patientRow.cpf,
+        privateDocumentNumber: privateRow?.document_number,
+        externalDni: item.patient_document,
+      });
+
+      return {
+        ...item,
+        patient_name: resolvedName ?? item.patient_name ?? null,
+        patient_document: resolvedDocument ?? item.patient_document ?? null,
+      };
+    });
+  } catch (err) {
+    logger.warn("[doctorPrescriptionBackendService] patient enrichment skipped", err);
+    return prescriptions;
+  }
+}
+
 export const doctorPrescriptionBackendService = {
+  async listByDoctor(
+    supabase: Db,
+    context: DoctorContext,
+    filters: PrescriptionFilters = {},
+  ): Promise<Prescription[]> {
+    const { data, error } = await supabase
+      .from("prescriptions")
+      .select(DOCTOR_PRESCRIPTION_SELECT)
+      .eq("doctor_id", context.doctorId)
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+    if (error) throw error;
+
+    const mapped = ((data ?? []) as unknown as CorePrescriptionRow[]).map(mapCoreRowToPrescription);
+    const enriched = await enrichPrescriptionsWithPatientMetadata(
+      supabase,
+      context.doctorId,
+      sortByPrescribedDateDesc(mapped),
+    );
+    return applyFilters(enriched, filters);
+  },
+
   async listByPatient(
     supabase: Db,
     context: DoctorContext,
@@ -727,7 +903,8 @@ export const doctorPrescriptionBackendService = {
       ...legacyRows.map(mapLegacyRecordToPrescription),
     ];
 
-    return applyFilters(sortByPrescribedDateDesc(merged), filters);
+    const filtered = applyFilters(sortByPrescribedDateDesc(merged), filters);
+    return enrichPrescriptionsWithPatientMetadata(supabase, context.doctorId, filtered);
   },
 
   async create(
@@ -735,6 +912,30 @@ export const doctorPrescriptionBackendService = {
     context: DoctorContext,
     payload: DoctorPrescriptionWritePayload,
   ): Promise<Prescription> {
+    const idempotencyKey = normalizeOptionalText(payload.idempotency_key);
+    if (idempotencyKey) {
+      const { data: existingByKey, error: existingKeyError } = await supabase
+        .from("prescriptions")
+        .select(DOCTOR_PRESCRIPTION_SELECT)
+        .eq("doctor_id", context.doctorId)
+        .eq("idempotency_key", idempotencyKey)
+        .maybeSingle();
+
+      if (existingKeyError) throw existingKeyError;
+      if (existingByKey) {
+        const mappedExisting = mapCoreRowToPrescription(existingByKey as unknown as CorePrescriptionRow);
+        if (!matchesIdempotentPayload(mappedExisting, payload)) {
+          throw new Error("idempotency_key_payload_mismatch");
+        }
+        const [enrichedExisting] = await enrichPrescriptionsWithPatientMetadata(
+          supabase,
+          context.doctorId,
+          [mappedExisting],
+        );
+        return enrichedExisting;
+      }
+    }
+
     const { data: doctorCountryRecord, error: doctorCountryError } = await supabase
       .from("doctors").select("care_country, active").eq("id", context.doctorId).maybeSingle();
     if (doctorCountryError) throw doctorCountryError;
@@ -757,6 +958,26 @@ export const doctorPrescriptionBackendService = {
       if (!canAccess) {
         throw new Error("forbidden_patient_access");
       }
+    } else {
+      const { error: linkError } = await supabase
+        .from("doctor_patient")
+        .upsert(
+          {
+            doctor_id: context.doctorId,
+            patient_id: patientId,
+            status: "active",
+            ended_at: null,
+          },
+          { onConflict: "doctor_id,patient_id" },
+        );
+      if (linkError) {
+        logger.error("[doctorPrescriptionBackendService] doctor_patient link upsert failed", {
+          doctorId: context.doctorId,
+          patientId,
+          error: linkError,
+        });
+        throw linkError;
+      }
     }
 
     assertStrictPrescriptionRequirements(payload);
@@ -776,12 +997,36 @@ export const doctorPrescriptionBackendService = {
         country_code: country,
         status: mapClinicalStatusToCoreStatus(clinicalStatus),
         vendor_name: "pending",
+        idempotency_key: idempotencyKey,
         clinical_data: clinicalData,
       })
       .select(DOCTOR_PRESCRIPTION_SELECT)
       .single();
 
     if (error) {
+      const pgCode = (error as { code?: string }).code;
+      if (pgCode === "23505" && idempotencyKey) {
+        const { data: racedExisting, error: racedError } = await supabase
+          .from("prescriptions")
+          .select(DOCTOR_PRESCRIPTION_SELECT)
+          .eq("doctor_id", context.doctorId)
+          .eq("idempotency_key", idempotencyKey)
+          .maybeSingle();
+
+        if (!racedError && racedExisting) {
+          const mappedRaced = mapCoreRowToPrescription(racedExisting as unknown as CorePrescriptionRow);
+          if (!matchesIdempotentPayload(mappedRaced, payload)) {
+            throw new Error("idempotency_key_payload_mismatch");
+          }
+          const [enrichedRaced] = await enrichPrescriptionsWithPatientMetadata(
+            supabase,
+            context.doctorId,
+            [mappedRaced],
+          );
+          return enrichedRaced;
+        }
+      }
+
       logger.error("[doctorPrescriptionBackendService] create failed", {
         doctorId: context.doctorId,
         patientId,
@@ -790,7 +1035,13 @@ export const doctorPrescriptionBackendService = {
       throw error;
     }
 
-    return mapCoreRowToPrescription(data as unknown as CorePrescriptionRow);
+    const mappedCreated = mapCoreRowToPrescription(data as unknown as CorePrescriptionRow);
+    const [enrichedCreated] = await enrichPrescriptionsWithPatientMetadata(
+      supabase,
+      context.doctorId,
+      [mappedCreated],
+    );
+    return enrichedCreated;
   },
 
   async update(
