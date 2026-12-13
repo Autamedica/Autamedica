@@ -175,17 +175,25 @@ jobs:
             local version="$1"
             local migration_file="$2"
             test -f "${migration_file}"
+
+            local ledger_check
+            ledger_check=$(supabase db query --remote --read-only --output table \
+              "SELECT CASE WHEN EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '${version}') THEN 'ALREADY_RECORDED' ELSE 'NEEDS_APPLY' END AS ledger_status;")
+            echo "${ledger_check}"
+
+            if echo "${ledger_check}" | grep -q 'ALREADY_RECORDED'; then
+              echo "Batch ${version} is already recorded in schema_migrations; skipping SQL execution and repair."
+              return 0
+            fi
+
+            if ! echo "${ledger_check}" | grep -q 'NEEDS_APPLY'; then
+              echo "::error::Unexpected ledger_status output for ${version}"
+              exit 1
+            fi
+
             echo "=== APPLY: Executing ${migration_file} ==="
             supabase db query --remote --yes --file "${migration_file}"
-            local repair_check
-            repair_check=$(supabase db query --remote --read-only --output table \
-              "SELECT CASE WHEN EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '${version}') THEN 'ALREADY_RECORDED' ELSE 'NEEDS_REPAIR' END AS repair_status;")
-            echo "${repair_check}"
-            if echo "${repair_check}" | grep -q 'NEEDS_REPAIR'; then
-              supabase migration repair "${version}" --status applied --remote --yes
-            else
-              echo "Batch ${version} is already present in schema_migrations; skipping repair."
-            fi
+            supabase migration repair "${version}" --status applied --remote --yes
           }
 
           run_migration_target() {
