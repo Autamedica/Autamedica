@@ -373,7 +373,9 @@ export async function handler(req: Request): Promise<Response> {
       notes,
     });
 
-    // 8. Upload to bucket medical-documents in medical-orders/${orderId}.pdf
+    // 8. Compute SHA-256 integrity hash and upload to bucket medical-documents
+    const digestBuffer = await crypto.subtle.digest('SHA-256', Uint8Array.from(pdfBytes).buffer);
+    const pdfSha256 = Array.from(new Uint8Array(digestBuffer), (b) => b.toString(16).padStart(2, '0')).join('');
     const pdfPath = `medical-orders/${orderId}.pdf`;
     const { error: uploadError } = await serviceClient.storage
       .from('medical-documents')
@@ -395,8 +397,9 @@ export async function handler(req: Request): Promise<Response> {
       throw new Error(`Failed to generate signed URL for medical order: ${urlError?.message || 'missing url'}`);
     }
     const signedPdfUrl = urlData.signedUrl;
+    const nowIso = new Date().toISOString();
 
-    // 10. Update medical_orders status to 'signed'
+    // 10. Update medical_orders status to 'signed' with PDF hash and attributable signature metadata
     const { data: updatedOrder, error: updateError } = await serviceClient
       .from('medical_orders')
       .update({
@@ -404,11 +407,15 @@ export async function handler(req: Request): Promise<Response> {
         cuir,
         qr_code_content: qrCodeContent,
         signed_pdf_url: signedPdfUrl,
+        pdf_storage_path: pdfPath,
+        pdf_sha256: pdfSha256,
+        signature_method: 'electronic_verified',
+        signature_verified_at: nowIso,
         study_type: studyType,
         practices,
         diagnosis,
         notes,
-        updated_at: new Date().toISOString(),
+        updated_at: nowIso,
       })
       .eq('id', orderId)
       .select('id, cuir, qr_code_content, signed_pdf_url, status, created_at')

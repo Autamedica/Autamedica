@@ -237,7 +237,10 @@ describe('Farmalink once-only persistent issue guard', () => {
           },
         };
         const chain = {
-          select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          not: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           single: vi.fn().mockResolvedValue({ data: rows[table], error: null }),
           maybeSingle: vi.fn().mockResolvedValue({ data: rows[table], error: null }),
         };

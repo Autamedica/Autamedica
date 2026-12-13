@@ -807,6 +807,36 @@ export async function issuePrescription(
   );
   if (!providerRoute) return fail({ code: 'prescription_country_mismatch' });
 
+  // Preflight mandatory doctor signature + stamp visuals for AR attributable
+  // electronic signatures BEFORE dispatch/Farmalink/RENAPER side effects.
+  let visualAssets: LoadedDoctorVisualAssets = {};
+  if (prescriptionCountry === 'AR') {
+    try {
+      const storageOrigin = resolvePublicSupabaseEnv(runtimeEnv).publicSupabaseUrl;
+      visualAssets = await loadDoctorVisualAssets({
+        adminStorage: supabase.storage,
+        storageOrigin,
+        userId,
+        doctorId: String(doctor.id),
+        signatureUrl: doctor.signature_image_url || doctor.signature_url,
+        stampUrl: doctor.stamp_image_url || doctor.stamp_url,
+        requireSignature: true,
+        requireStamp: true,
+      });
+    } catch (assetError) {
+      const code = assetError instanceof Error ? assetError.message : 'doctor_signature_asset_unavailable';
+      if (
+        code === 'missing_doctor_signature' ||
+        code === 'missing_doctor_stamp' ||
+        code === 'doctor_signature_asset_unavailable' ||
+        code === 'doctor_stamp_asset_unavailable'
+      ) {
+        return fail({ code });
+      }
+      return fail({ code: 'doctor_signature_asset_unavailable' });
+    }
+  }
+
   // 4. Parse clinical data
   const clinicalData = rx.clinical_data as ClinicalData;
   const externalPatient = clinicalData?.external_patient;
@@ -918,40 +948,10 @@ export async function issuePrescription(
     validityDays,
   );
 
-  // Preflight mandatory doctor signature + stamp visuals for AR attributable
-  // electronic signatures and optional PAdES digital signing when configured.
-  let visualAssets: LoadedDoctorVisualAssets = {};
-  if (prescriptionCountry === 'AR') {
-    try {
-      const storageOrigin = resolvePublicSupabaseEnv(runtimeEnv).publicSupabaseUrl;
-      visualAssets = await loadDoctorVisualAssets({
-        adminStorage: supabase.storage,
-        storageOrigin,
-        userId,
-        doctorId: String(doctor.id),
-        signatureUrl: doctor.signature_image_url || doctor.signature_url,
-        stampUrl: doctor.stamp_image_url || doctor.stamp_url,
-        requireSignature: true,
-        requireStamp: true,
-      });
-    } catch (assetError) {
-      const code = assetError instanceof Error ? assetError.message : 'doctor_signature_asset_unavailable';
-      if (
-        code === 'missing_doctor_signature' ||
-        code === 'missing_doctor_stamp' ||
-        code === 'doctor_signature_asset_unavailable' ||
-        code === 'doctor_stamp_asset_unavailable'
-      ) {
-        return fail({ code });
-      }
-      return fail({ code: 'doctor_signature_asset_unavailable' });
-    }
-  }
-
   // PAdES digital signature preflight: mandatory for BR internal fallback,
   // optional for AR (which uses attributable electronic_verified signature).
   let activeSigningCertificate: Awaited<ReturnType<typeof getActiveCertificate>> = null;
-  let signingCredentials: { p12Buffer: Uint8Array; password: string } | null = null;
+  let signingCredentials: Awaited<ReturnType<typeof loadSigningCredentials>> | null = null;
   try {
     const candidateCert = await getActiveCertificate(supabase, doctor.id);
     if (
@@ -1245,7 +1245,12 @@ export async function issuePrescription(
       });
       if (!signResult.signedPdfBuffer?.byteLength) throw new Error('empty_signed_pdf');
       finalPdfBuffer = signResult.signedPdfBuffer;
-      signatureMethod = activeSigningCertificate.signatureMethod;
+      signatureMethod =
+        activeSigningCertificate.signatureMethod === 'ac_external' ||
+        activeSigningCertificate.signatureMethod === 'electronic_simple' ||
+        activeSigningCertificate.signatureMethod === 'electronic_verified'
+          ? activeSigningCertificate.signatureMethod
+          : 'electronic_verified';
       logger.info('[issuePrescription] PDF signed with PAdES', { cuir: artifacts.cuir, signatureMethod });
     } catch (signError) {
       if (externalRegistration?.attemptId) {

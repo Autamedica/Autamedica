@@ -93,31 +93,40 @@ export const GET: APIRoute = async ({ params, locals }) => {
           });
         }
 
-        if (orderRecord.pdf_storage_path && orderRecord.pdf_sha256) {
-          const { data: orderPdf, error: downloadError } = await admin.storage
-            .from('medical-documents')
-            .download(orderRecord.pdf_storage_path);
-          if (downloadError || !orderPdf) {
-            return jsonOk({
-              valid: false,
-              reason: 'medical_order_pdf_missing',
-              documentType: 'medical_order',
-              prescription: null,
-              certificate: null,
-              medicalOrder: null,
-            });
-          }
-          const actualHash = await certificateSha256(new Uint8Array(await orderPdf.arrayBuffer()));
-          if (actualHash !== orderRecord.pdf_sha256) {
-            return jsonOk({
-              valid: false,
-              reason: 'medical_order_pdf_integrity_mismatch',
-              documentType: 'medical_order',
-              prescription: null,
-              certificate: null,
-              medicalOrder: null,
-            });
-          }
+        if (!orderRecord.pdf_storage_path || !orderRecord.pdf_sha256 || !/^[0-9a-f]{64}$/.test(orderRecord.pdf_sha256)) {
+          return jsonOk({
+            valid: false,
+            reason: 'medical_order_integrity_evidence_missing',
+            documentType: 'medical_order',
+            prescription: null,
+            certificate: null,
+            medicalOrder: null,
+          });
+        }
+
+        const { data: orderPdf, error: downloadError } = await admin.storage
+          .from('medical-documents')
+          .download(orderRecord.pdf_storage_path);
+        if (downloadError || !orderPdf) {
+          return jsonOk({
+            valid: false,
+            reason: 'medical_order_pdf_missing',
+            documentType: 'medical_order',
+            prescription: null,
+            certificate: null,
+            medicalOrder: null,
+          });
+        }
+        const actualHash = await certificateSha256(new Uint8Array(await orderPdf.arrayBuffer()));
+        if (actualHash !== orderRecord.pdf_sha256) {
+          return jsonOk({
+            valid: false,
+            reason: 'medical_order_pdf_integrity_mismatch',
+            documentType: 'medical_order',
+            prescription: null,
+            certificate: null,
+            medicalOrder: null,
+          });
         }
 
         let orderDoctorName = 'Médico';

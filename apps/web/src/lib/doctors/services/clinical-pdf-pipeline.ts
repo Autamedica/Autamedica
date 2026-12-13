@@ -43,10 +43,12 @@ export interface LoadDoctorVisualAssetsInput {
   requireStamp?: boolean;
 }
 
-export function sanitizeClinicalPdfText(text: string): string;
-export function sanitizeClinicalPdfText(text?: string | null): string | undefined;
-export function sanitizeClinicalPdfText(text?: string | null): string | undefined {
-  if (text === undefined || text === null) return undefined;
+export function sanitizeClinicalPdfText<T extends string | null | undefined>(
+  text: T,
+): T extends string ? string : undefined {
+  if (text === undefined || text === null) {
+    return undefined as T extends string ? string : undefined;
+  }
   const normalized = text
     .replace(/[\u201c\u201d\u201e\u201f\u00ab\u00bb]/g, '"')
     .replace(/[\u2018\u2019\u201a\u201b]/g, "'")
@@ -56,7 +58,7 @@ export function sanitizeClinicalPdfText(text?: string | null): string | undefine
   return normalized
     .split('')
     .filter((char) => char.charCodeAt(0) <= 255)
-    .join('');
+    .join('') as T extends string ? string : undefined;
 }
 
 export function formatClinicalDate(iso: string): string {

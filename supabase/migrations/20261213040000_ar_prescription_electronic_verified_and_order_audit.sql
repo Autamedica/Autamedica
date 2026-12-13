@@ -197,7 +197,8 @@ BEGIN
   END IF;
 END $$;
 
--- 4) Ensure patients view only non-draft prescriptions & medical orders using initplan auth.uid().
+-- 4) Ensure patients view only non-draft prescriptions & medical orders using initplan auth.uid(),
+-- while preserving the global dual-role doctor gate required by clinical_approval_rls_contract.
 DO $$
 BEGIN
   IF EXISTS (
@@ -211,6 +212,11 @@ BEGIN
       USING (
         patient_id IN (SELECT id FROM public.patients WHERE user_id = (SELECT auth.uid()))
         AND status <> 'draft'
+        AND (
+          NOT public.is_doctor()
+          OR public.is_system_admin()
+          OR (SELECT public.is_clinically_authorized_doctor_read_for_patient(prescriptions.patient_id))
+        )
       );
   END IF;
 
@@ -225,6 +231,11 @@ BEGIN
       USING (
         patient_id IN (SELECT id FROM public.patients WHERE user_id = (SELECT auth.uid()))
         AND status <> 'draft'
+        AND (
+          NOT public.is_doctor()
+          OR public.is_system_admin()
+          OR (SELECT public.is_clinically_authorized_doctor_read_for_patient(medical_orders.patient_id))
+        )
       );
   END IF;
 END $$;

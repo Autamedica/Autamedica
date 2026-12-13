@@ -178,6 +178,31 @@ describe('GET /api/verify/[cuir]', () => {
     expect(tamperedBody.data.reason).toBe('medical_order_pdf_integrity_mismatch');
   });
 
+  it('fails closed when signed medical_orders lack PDF storage path or SHA-256 evidence', async () => {
+    adminMock.from.mockImplementation((table: string) => {
+      if (table === 'prescriptions' || table === 'medical_certificates') return chainOf(null);
+      if (table === 'medical_orders') {
+        return chainOf({
+          id: 'ord-no-evidence',
+          doctor_id: 'doc-1',
+          status: 'signed',
+          study_type: 'laboratory',
+          practices: [{ name: 'Hemograma' }],
+          cuir: 'O-NOHASH1',
+          signed_pdf_url: 'https://storage.invalid/order.pdf',
+          pdf_storage_path: null,
+          pdf_sha256: null,
+        });
+      }
+      return chainOf(null);
+    });
+
+    const response = await GET(makeCtx('O-NOHASH1'));
+    const body = await response.json();
+    expect(body.data.valid).toBe(false);
+    expect(body.data.reason).toBe('medical_order_integrity_evidence_missing');
+  });
+
   it('fails closed on unknown CUIR without throwing 500', async () => {
     adminMock.from.mockImplementation(() => chainOf(null));
     const response = await GET(makeCtx('NO-EXISTE-123'));

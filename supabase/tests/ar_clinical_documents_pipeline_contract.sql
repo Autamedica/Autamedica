@@ -37,10 +37,9 @@ BEGIN
   UPDATE public.profiles SET role = 'patient', active = true
   WHERE user_id IN (v_pat_uid, v_other_uid);
 
-  INSERT INTO public.doctors (user_id, care_country, license_type, license_number, specialty, active)
-  VALUES (v_doc_uid, 'AR', 'MN', 'PIPE-99001', 'Clínica Médica', true)
+  INSERT INTO public.doctors (user_id, license_type, license_number, specialty, active)
+  VALUES (v_doc_uid, 'MN', 'PIPE-99001', 'Clínica Médica', true)
   ON CONFLICT (user_id) DO UPDATE SET
-    care_country = excluded.care_country,
     license_type = excluded.license_type,
     license_number = excluded.license_number,
     active = true

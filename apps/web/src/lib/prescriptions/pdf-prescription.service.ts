@@ -433,23 +433,24 @@ export async function generatePrescriptionPdf(
     ? (doc.splitTextToSize(`Domicilio profesional: ${input.prescriber.professionalAddress}`, contentWidth - 10) as string[])
     : [];
   const prescriberBlockHeight = 20 + licenseLines.length * 4 + profAddressLines.length * 3.8;
-  const totalClosingHeight = 16 + 4 + prescriberBlockHeight + 4 + 26;
+  const barcodeBoxHeight = input.externalPrescription?.provider === 'farmalink' ? 16 : 19;
+  const totalClosingHeight = barcodeBoxHeight + 4 + prescriberBlockHeight + 4 + 26;
 
   let closingY = Math.max(y, 184);
   closingY = ensureClinicalSpace(doc, closingY, totalClosingHeight, 20, 266);
 
   // Barcode box (preserving exact Code128 geometry for Farmalink optical decoding)
   doc.setFillColor(255, 255, 255);
-  doc.rect(marginLeft, closingY, contentWidth, 16, 'F');
+  doc.rect(marginLeft, closingY, contentWidth, barcodeBoxHeight, 'F');
   if (template === 'female') {
     doc.setDrawColor(palette.border[0], palette.border[1], palette.border[2]);
     doc.setLineWidth(0.3);
-    doc.rect(marginLeft, closingY, contentWidth, 16, 'S');
+    doc.rect(marginLeft, closingY, contentWidth, barcodeBoxHeight, 'S');
     doc.setFillColor(palette.headerBg[0], palette.headerBg[1], palette.headerBg[2]);
-    doc.rect(marginLeft, closingY, 3, 16, 'F');
+    doc.rect(marginLeft, closingY, 3, barcodeBoxHeight, 'F');
   } else {
     doc.setDrawColor(226, 232, 240);
-    doc.rect(marginLeft, closingY, contentWidth, 16);
+    doc.rect(marginLeft, closingY, contentWidth, barcodeBoxHeight);
   }
 
   const barcodeOffset = template === 'female' ? 6 : 4;
@@ -481,20 +482,19 @@ export async function generatePrescriptionPdf(
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(palette.labelText[0], palette.labelText[1], palette.labelText[2]);
     doc.text(barcodeTitle, marginLeft + barcodeOffset, closingY + 5);
-    drawCode128Barcode(doc, barcodeValue, marginLeft + 44, closingY + 3, 78, 8);
+    drawCode128Barcode(doc, barcodeValue, marginLeft + 44, closingY + 2.5, 78, 8);
     doc.setFontSize(7);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(palette.darkText[0], palette.darkText[1], palette.darkText[2]);
-    doc.text(`${barcodeDisplayLabel}: ${barcodeValue}`, marginLeft + 44, closingY + 14);
-    doc.setFontSize(6.5);
+    doc.text(`${barcodeDisplayLabel}: ${barcodeValue}`, marginLeft + 44, closingY + 13.5);
+    doc.setFontSize(6.2);
     doc.setTextColor(palette.labelText[0], palette.labelText[1], palette.labelText[2]);
-    doc.text(barcodeLegend, marginLeft + 126, closingY + 6.5, {
-      maxWidth: contentWidth - 129,
-    });
+    // Keep legend on one unbroken PDF string for optical/contract verification while staying inside A4 margins.
+    doc.text(barcodeLegend, marginLeft + 44, closingY + 17.2);
   }
 
   // Prescriber card
-  const presY = closingY + 20;
+  const presY = closingY + barcodeBoxHeight + 4;
   const presTextOffset = drawThemedCard(
     doc,
     palette,
