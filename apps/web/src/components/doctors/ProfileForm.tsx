@@ -9,6 +9,10 @@ import { MEDICAL_SPECIALTIES } from '@autamedica/types'
 import { logger } from '@autamedica/shared'
 import { CheckCircle2, Loader2, ArrowLeft, ShieldAlert, ShieldCheck, Heart, MessageSquareText, Stethoscope } from 'lucide-react'
 import { SignaturePad } from './SignaturePad'
+import {
+  getLicenseVerificationStatusBadge,
+  resolveLicenseVerificationFeedback,
+} from '@/lib/doctors/services/license-verification-feedback'
 import { getCountrySelectOptions } from '@/lib/identity/country-identity'
 
 const ARGENTINE_PROVINCES = [
@@ -316,40 +320,32 @@ export function ProfileForm() {
       )
 
       if (invokeError) {
-        // A failed Edge Function invocation is not necessarily a manual-review request.
-        // Only LICENSE_PENDING_REVIEW confirms that the server saved that state.
         let errorCode: string | undefined
+        let correlationId: string | undefined
         try {
           const context = invokeError.context
           if (context instanceof Response) {
             const payload: unknown = await context.json()
-            if (payload && typeof payload === 'object' && 'code' in payload) {
-              const code = (payload as { code?: unknown }).code
-              if (typeof code === 'string') errorCode = code
+            if (payload && typeof payload === 'object') {
+              const record = payload as { code?: unknown; correlation_id?: unknown }
+              if (typeof record.code === 'string') errorCode = record.code
+              if (typeof record.correlation_id === 'string') correlationId = record.correlation_id
             }
           }
         } catch {
           // Network and preflight failures may not include a JSON response.
         }
 
-        if (errorCode === 'LICENSE_PENDING_REVIEW') {
+        const feedback = resolveLicenseVerificationFeedback(errorCode, correlationId)
+        if (feedback.shouldRefreshDoctor) {
           await refetchDoctor()
-          setVerificationMessage(
-            'La matrícula no pudo confirmarse automáticamente en el registro consultado. ' +
-              'La solicitud quedó marcada para revisión manual; no es necesario volver a registrarte.',
-          )
-        } else if (errorCode === 'RATE_LIMITED') {
-          setError('Se alcanzó el límite de intentos. Esperá un minuto antes de volver a verificar.')
-        } else if (errorCode === 'LICENSE_PROFILE_MISMATCH') {
-          setError('La matrícula no coincide con la guardada en tu perfil. Guardá el perfil y volvé a intentar.')
-        } else if (errorCode === 'AUTH_REQUIRED' || errorCode === 'AUTH_INVALID') {
-          setError('La sesión venció. Volvé a iniciar sesión antes de verificar tu matrícula.')
-        } else if (errorCode === 'SSS_TIMEOUT') {
-          setVerificationMessage('El registro nacional no respondió a tiempo. Podés guardar tu perfil ahora; la verificación queda pendiente para reintentarla después.')
+        }
+        if (feedback.tone === 'error') {
+          logger.error('[ProfileForm] license verification failed', { errorCode, correlationId })
+          setError(feedback.message)
         } else {
-          logger.error('[ProfileForm] license verification failed', { errorCode, invokeError })
-          setVerificationMessage('No se pudo completar la verificación por un problema de conexión o del servicio. ' +
-            'No se confirmó una revisión manual. Podés guardar tu perfil igualmente y reintentar la verificación más tarde.')
+          logger.warn('[ProfileForm] license verification incomplete', { errorCode, correlationId })
+          setVerificationMessage(feedback.message)
         }
         return
       }
@@ -784,16 +780,8 @@ export function ProfileForm() {
                     <h2 className="text-sm font-semibold text-am-surface-900">
                       Validación nacional de matrícula
                     </h2>
-                    <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-am-surface-600">
-                      {licenseValidationStatus === 'valid'
-                        ? 'Validada'
-                        : licenseValidationStatus === 'exempt'
-                          ? 'No requerida'
-                          : licenseValidationStatus === 'pending_review'
-                            ? 'Requiere revisión'
-                            : licenseValidationStatus === 'rejected'
-                              ? 'No aprobada'
-                              : 'Pendiente'}
+                    <span className={`rounded-full border px-2.5 py-1 text-xs font-medium ${getLicenseVerificationStatusBadge(licenseValidationStatus).toneClass}`}>
+                      {getLicenseVerificationStatusBadge(licenseValidationStatus).label}
                     </span>
                   </div>
                     <p className="mt-1 text-xs leading-relaxed text-am-surface-500">
