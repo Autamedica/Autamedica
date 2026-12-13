@@ -283,6 +283,17 @@ BEGIN
      OR v_rec_after.orphan_storage_objects <> v_rec_before.orphan_storage_objects + 1 THEN
     RAISE EXCEPTION 'Orphan reconciliation mismatch: before=% after=%', v_rec_before, v_rec_after;
   END IF;
+
+  -- 8) Creating a new appointment reactivates a previously revoked doctor_patient link.
+  INSERT INTO public.appointments (doctor_id, patient_id, start_time, status)
+  VALUES (v_doc1_id, v_pat1_id, now() + interval '1 day', 'scheduled');
+
+  SELECT status, ended_at INTO v_dp_status, v_dp_ended_at
+  FROM public.doctor_patient
+  WHERE doctor_id = v_doc1_id AND patient_id = v_pat1_id;
+  IF v_dp_status <> 'active' OR v_dp_ended_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Expected new appointment to reactivate doctor_patient link, got status=%, ended_at=%', v_dp_status, v_dp_ended_at;
+  END IF;
 END $tests$;
 
 ROLLBACK;

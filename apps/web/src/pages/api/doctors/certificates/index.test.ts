@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   doctorUfBrazil: "SP" as string | null,
   hasPatientAccess: true,
   activeLinkedPatientIds: [PATIENT_ID] as string[],
+  doctorPatientUpserts: [] as Array<Record<string, unknown>>,
   dispatchRow: null as Record<string, unknown> | null,
   insertError: null as { code?: string; message?: string; hint?: string } | null,
   insertedPayloads: [] as Array<Record<string, unknown>>,
@@ -164,6 +165,10 @@ vi.mock("@/lib/supabase", () => ({
           }),
           is: vi.fn(() => dpChain),
           limit: vi.fn(() => dpChain),
+          upsert: vi.fn(async (payload: Record<string, unknown>) => {
+            mocks.doctorPatientUpserts.push(payload);
+            return { error: null };
+          }),
           maybeSingle: vi.fn(async () => ({
             data: rowsForQuery()[0] ?? null,
             error: null,
@@ -208,6 +213,7 @@ beforeEach(() => {
   mocks.doctorUfBrazil = "SP";
   mocks.hasPatientAccess = true;
   mocks.activeLinkedPatientIds = [PATIENT_ID];
+  mocks.doctorPatientUpserts = [];
   mocks.dispatchRow = null;
   mocks.insertError = null;
   mocks.insertedPayloads = [];
@@ -281,6 +287,12 @@ describe("POST /api/doctors/certificates", () => {
     expect(mocks.insertedPayloads).toHaveLength(1);
     expect(mocks.insertedPayloads[0].dispatch_request_id).toBe(DISPATCH_ID);
     expect(mocks.insertedPayloads[0].status).toBe("draft");
+    expect(mocks.doctorPatientUpserts).toContainEqual({
+      doctor_id: DOCTOR_ID,
+      patient_id: PATIENT_ID,
+      status: "active",
+      ended_at: null,
+    });
   });
 
   it("logs PostgreSQL error code and message on server without leaking details to the client", async () => {

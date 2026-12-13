@@ -386,6 +386,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
       if (dispatchError) throw dispatchError;
       if (!dispatch) return forbidden("dispatch_patient_access_required");
+
+      const { error: linkError } = await db
+        .from("doctor_patient")
+        .upsert(
+          {
+            doctor_id: context.doctorId,
+            patient_id: result.data.patient_id,
+            status: "active",
+            ended_at: null,
+          },
+          { onConflict: "doctor_id,patient_id" },
+        );
+      if (linkError) throw linkError;
     } else {
       const hasAccess = await doctorHasPatientAccess(admin, context.doctorId, result.data.patient_id);
       if (!hasAccess) return forbidden("forbidden_patient_access");

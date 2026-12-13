@@ -557,4 +557,26 @@ REVOKE ALL ON FUNCTION public.doctor_has_patient_access_by_id(uuid) FROM PUBLIC,
 GRANT EXECUTE ON FUNCTION public.doctor_has_patient_access_by_id(uuid)
   TO authenticated, service_role;
 
+-- 10) Reactivate an ended doctor_patient link when a new non-deleted appointment is created.
+CREATE OR REPLACE FUNCTION public.ensure_doctor_patient_relationship()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NEW.patient_id IS NOT NULL AND NEW.doctor_id IS NOT NULL AND NEW.deleted_at IS NULL THEN
+    INSERT INTO public.doctor_patient (doctor_id, patient_id, status, ended_at)
+    VALUES (NEW.doctor_id, NEW.patient_id, 'active', NULL)
+    ON CONFLICT (doctor_id, patient_id) DO UPDATE
+      SET status = 'active',
+          ended_at = NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.ensure_doctor_patient_relationship() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.ensure_doctor_patient_relationship() TO service_role;
+
 COMMIT;
