@@ -271,6 +271,8 @@ export async function doctorHasPatientAccess(
       .select('patient_id')
       .eq('doctor_id', doctorId)
       .eq('patient_id', patientId)
+      .eq('status', 'active')
+      .is('ended_at', null)
       .limit(1)
       .maybeSingle(),
     admin
