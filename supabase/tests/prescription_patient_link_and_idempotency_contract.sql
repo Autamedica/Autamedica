@@ -20,12 +20,15 @@ DECLARE
   v_doc2_uid uuid := '1065d102-0000-4000-8000-00000000a102';
   v_pat1_uid uuid := '1065a201-0000-4000-8000-00000000a201';
   v_pat2_uid uuid := '1065a202-0000-4000-8000-00000000a202';
+  v_pat3_uid uuid := '1065a203-0000-4000-8000-00000000a203';
   v_doc1_id uuid;
   v_doc2_id uuid;
   v_pat1_id uuid;
   v_pat2_id uuid;
+  v_pat3_id uuid;
   v_rx_1 uuid := '1065f301-0000-4000-8000-00000000a301';
   v_rx_2 uuid := '1065f302-0000-4000-8000-00000000a302';
+  v_rx_3 uuid := '1065f303-0000-4000-8000-00000000a303';
   v_dp_status text;
   v_dp_ended_at timestamptz;
   v_dup_caught boolean := false;
@@ -37,7 +40,8 @@ BEGIN
     (v_doc1_uid, 'rx-doc1-' || v_doc1_uid || '@example.invalid'),
     (v_doc2_uid, 'rx-doc2-' || v_doc2_uid || '@example.invalid'),
     (v_pat1_uid, 'rx-pat1-' || v_pat1_uid || '@example.invalid'),
-    (v_pat2_uid, 'rx-pat2-' || v_pat2_uid || '@example.invalid');
+    (v_pat2_uid, 'rx-pat2-' || v_pat2_uid || '@example.invalid'),
+    (v_pat3_uid, 'rx-pat3-' || v_pat3_uid || '@example.invalid');
 
   UPDATE public.profiles
   SET role = 'doctor', active = true, deleted_at = NULL, sss_validation_status = 'valid'
@@ -45,7 +49,7 @@ BEGIN
 
   UPDATE public.profiles
   SET role = 'patient', active = true, deleted_at = NULL
-  WHERE user_id IN (v_pat1_uid, v_pat2_uid);
+  WHERE user_id IN (v_pat1_uid, v_pat2_uid, v_pat3_uid);
 
   INSERT INTO public.doctors (user_id, license_type, license_number, specialty, active)
   VALUES (v_doc1_uid, 'MN', 'RX-106501', 'Clínica Médica', true)
@@ -72,6 +76,11 @@ BEGIN
   VALUES (v_pat2_uid, 'AR', '41106502', true)
   ON CONFLICT (user_id) DO UPDATE SET care_country = 'AR', dni = '41106502', active = true
   RETURNING id INTO v_pat2_id;
+
+  INSERT INTO public.patients (user_id, care_country, dni, active)
+  VALUES (v_pat3_uid, 'AR', '41106503', true)
+  ON CONFLICT (user_id) DO UPDATE SET care_country = 'AR', dni = '41106503', active = true
+  RETURNING id INTO v_pat3_id;
 
   -- Ensure no initial doctor_patient link exists between v_doc1_id and v_pat1_id.
   DELETE FROM public.doctor_patient WHERE doctor_id = v_doc1_id AND patient_id = v_pat1_id;
@@ -182,6 +191,55 @@ BEGIN
   END IF;
 
   RESET ROLE;
+
+  -- 7) Filtered backfill skips legacy/inactive pairs without hitting 42501 care_country_mismatch_or_unset,
+  -- while still establishing missing active links for active same-country pairs.
+  INSERT INTO public.prescriptions (
+    id, doctor_id, patient_id, country_code, status, cuir, vendor_name, vendor_id,
+    idempotency_key, clinical_data
+  ) VALUES (
+    v_rx_3, v_doc2_id, v_pat3_id, 'AR', 'active', 'RX1065-CUIR-0003', 'autamedica_renapdis', 'RX1065-03',
+    NULL, '{"medication_name":"Amoxicilina","items":[{"generic_name":"Amoxicilina"}]}'::jsonb
+  );
+
+  DELETE FROM public.doctor_patient
+  WHERE doctor_id = v_doc2_id AND patient_id IN (v_pat2_id, v_pat3_id);
+
+  UPDATE public.patients
+  SET active = false
+  WHERE id = v_pat3_id;
+
+  INSERT INTO public.doctor_patient (doctor_id, patient_id, status, ended_at)
+  SELECT DISTINCT p.doctor_id, p.patient_id, 'active', NULL::timestamptz
+  FROM public.prescriptions p
+  JOIN public.doctors d ON d.id = p.doctor_id
+  JOIN public.patients pt ON pt.id = p.patient_id
+  WHERE p.doctor_id IS NOT NULL
+    AND p.patient_id IS NOT NULL
+    AND p.status <> 'cancelled'
+    AND d.active IS TRUE
+    AND pt.active IS TRUE
+    AND d.care_country IS NOT NULL
+    AND pt.care_country = d.care_country
+  ON CONFLICT (doctor_id, patient_id) DO UPDATE
+    SET status = 'active',
+        ended_at = NULL
+    WHERE public.doctor_patient.status <> 'active'
+       OR public.doctor_patient.ended_at IS NOT NULL;
+
+  SELECT count(*) INTO v_count
+  FROM public.doctor_patient
+  WHERE doctor_id = v_doc2_id AND patient_id = v_pat2_id AND status = 'active' AND ended_at IS NULL;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'Expected filtered backfill to restore active same-country doctor_patient link, got %', v_count;
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.doctor_patient
+  WHERE doctor_id = v_doc2_id AND patient_id = v_pat3_id;
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Expected filtered backfill to skip inactive patient link, got %', v_count;
+  END IF;
 END $tests$;
 
 ROLLBACK;
