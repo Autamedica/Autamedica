@@ -94,6 +94,7 @@ final class TemplateChainExecutor {
         final long maxPhaseMs;
         final int aiReasoningsUsed;
         final List<PhaseTiming> phases;
+        final FlowConcurrencyGuard.PauseDetail pauseDetail;
 
         ChainReport(
                 String chainRunId,
@@ -115,6 +116,35 @@ final class TemplateChainExecutor {
                 long maxPhaseMs,
                 int aiReasoningsUsed,
                 List<PhaseTiming> phases) {
+            this(
+                chainRunId, chainId, chainVersion, status, resumable,
+                pendingPhaseIndex, pendingPhaseId, pausedReason,
+                totalPhases, completedPhases, pausedPhases, failedPhases, remainingPhases,
+                usedCoordinateFallback, totalMs, avgPhaseMs, maxPhaseMs, aiReasoningsUsed, phases, null
+            );
+        }
+
+        ChainReport(
+                String chainRunId,
+                String chainId,
+                String chainVersion,
+                String status,
+                boolean resumable,
+                int pendingPhaseIndex,
+                String pendingPhaseId,
+                String pausedReason,
+                int totalPhases,
+                int completedPhases,
+                int pausedPhases,
+                int failedPhases,
+                int remainingPhases,
+                boolean usedCoordinateFallback,
+                long totalMs,
+                long avgPhaseMs,
+                long maxPhaseMs,
+                int aiReasoningsUsed,
+                List<PhaseTiming> phases,
+                FlowConcurrencyGuard.PauseDetail pauseDetail) {
             this.chainRunId = TemplateModel.safe(chainRunId);
             this.chainId = TemplateModel.safe(chainId);
             this.chainVersion = TemplateModel.safe(chainVersion);
@@ -134,6 +164,7 @@ final class TemplateChainExecutor {
             this.maxPhaseMs = Math.max(0L, maxPhaseMs);
             this.aiReasoningsUsed = Math.max(0, aiReasoningsUsed);
             this.phases = phases == null ? new ArrayList<>() : phases;
+            this.pauseDetail = pauseDetail;
         }
 
         String toJson() {
@@ -143,6 +174,9 @@ final class TemplateChainExecutor {
                 phasesJson.append(phases.get(i).toJson());
             }
             phasesJson.append(']');
+            String detailField = (pauseDetail != null && !"completed".equals(status))
+                ? ",\"pauseDetail\":" + pauseDetail.toJson()
+                : "";
             return "{\"ok\":" + "completed".equals(status)
                 + ",\"chainRunId\":" + TemplateModel.JsonUtil.quote(chainRunId)
                 + ",\"chainId\":" + TemplateModel.JsonUtil.quote(chainId)
@@ -152,6 +186,7 @@ final class TemplateChainExecutor {
                 + ",\"pendingPhaseIndex\":" + pendingPhaseIndex
                 + ",\"pendingPhaseId\":" + TemplateModel.JsonUtil.quote(pendingPhaseId)
                 + ",\"pausedReason\":" + TemplateModel.JsonUtil.quote(pausedReason)
+                + detailField
                 + ",\"aiReasoningsUsed\":" + aiReasoningsUsed
                 + ",\"denominator\":{\"totalPhases\":" + totalPhases
                 + ",\"completedPhases\":" + completedPhases
@@ -328,6 +363,7 @@ final class TemplateChainExecutor {
         int pendingPhaseIndex = -1;
         String pendingPhaseId = "";
         boolean resumable = false;
+        FlowConcurrencyGuard.PauseDetail pauseDetail = null;
 
         String initialPkg = TemplateModel.safe(driver.getActivePackage());
         guard.startMonitoring(initialPkg);
@@ -341,7 +377,9 @@ final class TemplateChainExecutor {
             );
             if (pre != FlowConcurrencyGuard.CheckResult.OK) {
                 finalStatus = FlowConcurrencyGuard.toReasonCode(pre);
-                pausedReason = finalStatus;
+                String concrete = guard.getConcretePauseReason();
+                pausedReason = concrete.isEmpty() ? finalStatus : concrete;
+                pauseDetail = guard.getPauseDetail();
                 pendingPhaseIndex = pIdx;
                 pendingPhaseId = phase.phaseId;
                 pausedPhases = 1;
@@ -471,6 +509,7 @@ final class TemplateChainExecutor {
             int stepCount;
             boolean phaseCoordFallback = false;
             Map<String, String> phaseOutputs = Collections.emptyMap();
+            FlowConcurrencyGuard.PauseDetail batchPauseDetail = null;
 
             if (def.isBatchMode()) {
                 TemplateBatchExecutor.BatchRequest bReq = new TemplateBatchExecutor.BatchRequest(
@@ -484,6 +523,7 @@ final class TemplateChainExecutor {
                 phaseReason = bRep.pausedReason;
                 stepCount = bRep.items.size();
                 phaseCoordFallback = bRep.usedCoordinateFallback;
+                batchPauseDetail = bRep.pauseDetail;
             } else {
                 TemplateExecutionEngine.PhaseRunOutcome outcome = engine.executeTemplateStepsForChain(
                     def, phaseVars, driver, guard, phaseAuth, targetPkg
@@ -507,7 +547,11 @@ final class TemplateChainExecutor {
                     phaseStatus, phaseReason, phaseDuration, stepCount, 0
                 ));
                 finalStatus = phaseStatus;
-                pausedReason = phaseReason;
+                String concrete = guard.getConcretePauseReason();
+                pausedReason = !phaseReason.isEmpty()
+                    ? phaseReason
+                    : (concrete.isEmpty() ? phaseStatus : concrete);
+                pauseDetail = batchPauseDetail != null ? batchPauseDetail : guard.getPauseDetail();
                 pendingPhaseIndex = pIdx;
                 pendingPhaseId = phase.phaseId;
                 if ("paused_user_interaction".equals(phaseStatus)
@@ -558,7 +602,7 @@ final class TemplateChainExecutor {
         int remaining = Math.max(0, totalPhases - completedPhases);
         return buildReport(
             chainRunId, chain, finalStatus, resumable, pendingPhaseIndex, pendingPhaseId, pausedReason,
-            totalPhases, completedPhases, pausedPhases, failedPhases, remaining,
+            pauseDetail, totalPhases, completedPhases, pausedPhases, failedPhases, remaining,
             usedCoordFallback, totalMs, phaseTimings
         );
     }
@@ -579,6 +623,30 @@ final class TemplateChainExecutor {
             boolean usedCoordFallback,
             long totalMs,
             List<PhaseTiming> phaseTimings) {
+        return buildReport(
+            chainRunId, chain, status, resumable, pendingPhaseIndex, pendingPhaseId, pausedReason,
+            null, totalPhases, completedPhases, pausedPhases, failedPhases, remainingPhases,
+            usedCoordFallback, totalMs, phaseTimings
+        );
+    }
+
+    private static ChainReport buildReport(
+            String chainRunId,
+            TemplateModel.ChainDefinition chain,
+            String status,
+            boolean resumable,
+            int pendingPhaseIndex,
+            String pendingPhaseId,
+            String pausedReason,
+            FlowConcurrencyGuard.PauseDetail pauseDetail,
+            int totalPhases,
+            int completedPhases,
+            int pausedPhases,
+            int failedPhases,
+            int remainingPhases,
+            boolean usedCoordFallback,
+            long totalMs,
+            List<PhaseTiming> phaseTimings) {
         long sum = 0L;
         long max = 0L;
         for (PhaseTiming pt : phaseTimings) {
@@ -590,7 +658,7 @@ final class TemplateChainExecutor {
             chainRunId, chain.id, chain.version, status, resumable,
             pendingPhaseIndex, pendingPhaseId, pausedReason,
             totalPhases, completedPhases, pausedPhases, failedPhases, remainingPhases,
-            usedCoordFallback, totalMs, avg, max, 0, new ArrayList<>(phaseTimings)
+            usedCoordFallback, totalMs, avg, max, 0, new ArrayList<>(phaseTimings), pauseDetail
         );
     }
 }

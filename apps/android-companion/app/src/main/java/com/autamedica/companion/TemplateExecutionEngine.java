@@ -205,9 +205,13 @@ final class TemplateExecutionEngine {
     }
 
     void onAccessibilityEvent(int eventType, String pkg, String windowClass, long nowMs) {
+        onAccessibilityEvent(eventType, pkg, windowClass, FlowConcurrencyGuard.DEFAULT_DISPLAY_ID, nowMs);
+    }
+
+    void onAccessibilityEvent(int eventType, String pkg, String windowClass, int eventDisplayId, long nowMs) {
         FlowConcurrencyGuard guard = activeGuard;
         if (guard != null) {
-            guard.onExternalAccessibilityEvent(eventType, pkg, windowClass, nowMs);
+            guard.onExternalAccessibilityEvent(eventType, pkg, windowClass, eventDisplayId, nowMs);
         }
     }
 
@@ -363,10 +367,11 @@ final class TemplateExecutionEngine {
                 );
                 if (pre != FlowConcurrencyGuard.CheckResult.OK) {
                     finalState = FlowConcurrencyGuard.toReasonCode(pre);
-                    pausedReason = guard.getPauseReason();
+                    String concrete = guard.getConcretePauseReason();
+                    pausedReason = concrete.isEmpty() ? finalState : concrete;
                     outcomes.add(new TemplateModel.StepOutcome(
                         i, rawStep.id, rawStep.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
-                        finalState, "", "", false, driver.nowMs() - stepStart
+                        pausedReason, "", "", false, driver.nowMs() - stepStart
                     ));
                     break;
                 }
@@ -430,10 +435,14 @@ final class TemplateExecutionEngine {
                 if (outcome.usedCoordinateFallback) usedCoordFallback = true;
 
                 if (outcome.status != TemplateModel.ResolutionStatus.OK) {
-                    finalState = isGuardPauseReason(outcome.message)
-                        ? outcome.message
-                        : outcome.statusCode();
-                    pausedReason = outcome.message;
+                    if (isGuardPauseReason(outcome.message)) {
+                        finalState = outcome.message;
+                        String concrete = guard.getConcretePauseReason();
+                        pausedReason = concrete.isEmpty() ? outcome.message : concrete;
+                    } else {
+                        finalState = outcome.statusCode();
+                        pausedReason = outcome.message;
+                    }
                     break;
                 }
                 if (step.action == TemplateModel.StepAction.OPEN_APP) {
@@ -452,8 +461,9 @@ final class TemplateExecutionEngine {
         }
 
         long finishedAt = driver.nowMs();
+        FlowConcurrencyGuard.PauseDetail detail = "completed".equals(finalState) ? null : guard.getPauseDetail();
         String reportJson = buildGenericReportJson(
-            runId, def, finalState, pausedReason, usedCoordFallback, outcomes, finishedAt - startedAt
+            runId, def, finalState, pausedReason, detail, usedCoordFallback, outcomes, finishedAt - startedAt
         );
         RunSnapshot snapshot = new RunSnapshot(
             runId, def.id, def.version, finalState, currentStep, pausedReason,
@@ -644,7 +654,8 @@ final class TemplateExecutionEngine {
             );
             if (pre != FlowConcurrencyGuard.CheckResult.OK) {
                 finalState = FlowConcurrencyGuard.toReasonCode(pre);
-                pausedReason = finalState;
+                String concrete = guard.getConcretePauseReason();
+                pausedReason = concrete.isEmpty() ? finalState : concrete;
                 break;
             }
             TemplateModel.TemplateStep step;
@@ -674,10 +685,14 @@ final class TemplateExecutionEngine {
             outcomes.add(outcome);
             if (outcome.usedCoordinateFallback) usedCoordFallback = true;
             if (outcome.status != TemplateModel.ResolutionStatus.OK) {
-                finalState = isGuardPauseReason(outcome.message)
-                    ? outcome.message
-                    : outcome.statusCode();
-                pausedReason = outcome.message;
+                if (isGuardPauseReason(outcome.message)) {
+                    finalState = outcome.message;
+                    String concrete = guard.getConcretePauseReason();
+                    pausedReason = concrete.isEmpty() ? outcome.message : concrete;
+                } else {
+                    finalState = outcome.statusCode();
+                    pausedReason = outcome.message;
+                }
                 break;
             }
             if (step.action == TemplateModel.StepAction.WAIT_WINDOW_CHANGE) {
@@ -685,7 +700,8 @@ final class TemplateExecutionEngine {
             }
         }
         long elapsed = Math.max(0L, driver.nowMs() - startedAt);
-        String reportJson = buildGenericReportJson("chain-phase", def, finalState, pausedReason, usedCoordFallback, outcomes, elapsed);
+        FlowConcurrencyGuard.PauseDetail detail = "completed".equals(finalState) ? null : guard.getPauseDetail();
+        String reportJson = buildGenericReportJson("chain-phase", def, finalState, pausedReason, detail, usedCoordFallback, outcomes, elapsed);
         return new PhaseRunOutcome(finalState, pausedReason, currentStep, usedCoordFallback, elapsed, outcomes.size(), extracted, reportJson);
     }
 
@@ -1176,6 +1192,20 @@ final class TemplateExecutionEngine {
             boolean usedCoordFallback,
             List<TemplateModel.StepOutcome> outcomes,
             long elapsedMs) {
+        return buildGenericReportJson(
+            runId, def, finalState, pausedReason, null, usedCoordFallback, outcomes, elapsedMs
+        );
+    }
+
+    private static String buildGenericReportJson(
+            String runId,
+            TemplateModel.TemplateDefinition def,
+            String finalState,
+            String pausedReason,
+            FlowConcurrencyGuard.PauseDetail pauseDetail,
+            boolean usedCoordFallback,
+            List<TemplateModel.StepOutcome> outcomes,
+            long elapsedMs) {
         StringBuilder stepsJson = new StringBuilder("[");
         int okSteps = 0;
         long totalStepMs = 0L;
@@ -1190,12 +1220,16 @@ final class TemplateExecutionEngine {
         }
         long avgStepMs = outcomes.isEmpty() ? 0L : totalStepMs / outcomes.size();
         stepsJson.append(']');
+        String detailField = (pauseDetail != null && !"completed".equals(finalState))
+            ? ",\"pauseDetail\":" + pauseDetail.toJson()
+            : "";
         return "{\"ok\":" + "completed".equals(finalState)
             + ",\"runId\":" + TemplateModel.JsonUtil.quote(runId)
             + ",\"templateId\":" + TemplateModel.JsonUtil.quote(def.id)
             + ",\"templateVersion\":" + TemplateModel.JsonUtil.quote(def.version)
             + ",\"status\":" + TemplateModel.JsonUtil.quote(finalState)
             + ",\"pausedReason\":" + TemplateModel.JsonUtil.quote(pausedReason)
+            + detailField
             + ",\"denominator\":{\"totalSteps\":" + def.steps.size()
             + ",\"executedSteps\":" + outcomes.size()
             + ",\"okSteps\":" + okSteps + "}"

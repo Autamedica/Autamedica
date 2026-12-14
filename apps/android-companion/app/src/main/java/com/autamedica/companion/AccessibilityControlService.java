@@ -167,11 +167,12 @@ public final class AccessibilityControlService extends AccessibilityService {
         }
         if (isImePackage(pkg)) return;
 
-        // Forward structural concurrency signals ONLY (type, package, className — zero PII/text).
+        // Forward structural concurrency signals ONLY (type, package, className, displayId — zero PII/text).
         if (type == AccessibilityEvent.TYPE_VIEW_CLICKED) {
             recordStudyEventIfActive(event, "CLICK", pkg);
+            int eventDisplayId = resolveEventDisplayId(event, type);
             TemplateFlowCoordinator.shared().onAccessibilityEvent(
-                FlowConcurrencyGuard.EVENT_TYPE_VIEW_CLICKED, pkg, safe(event.getClassName()));
+                FlowConcurrencyGuard.EVENT_TYPE_VIEW_CLICKED, pkg, safe(event.getClassName()), eventDisplayId);
             return;
         }
         if (type == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED) {
@@ -179,23 +180,24 @@ public final class AccessibilityControlService extends AccessibilityService {
             return;
         }
         if (type == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START) {
+            int eventDisplayId = resolveEventDisplayId(event, type);
             TemplateFlowCoordinator.shared().onAccessibilityEvent(
-                FlowConcurrencyGuard.EVENT_TYPE_TOUCH_INTERACTION_START, pkg, safe(event.getClassName()));
+                FlowConcurrencyGuard.EVENT_TYPE_TOUCH_INTERACTION_START, pkg, safe(event.getClassName()), eventDisplayId);
             return;
         }
 
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String winCls = safe(event.getClassName());
             lastWindowClass = winCls;
+            int eventDisplayId = resolveEventDisplayId(event, type);
             TemplateFlowCoordinator.shared().onAccessibilityEvent(
-                FlowConcurrencyGuard.EVENT_TYPE_WINDOW_STATE_CHANGED, pkg, winCls);
+                FlowConcurrencyGuard.EVENT_TYPE_WINDOW_STATE_CHANGED, pkg, winCls, eventDisplayId);
             eventBus.record("window_state_changed", pkg, winCls, true);
         } else if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             eventBus.recordContentChanged(pkg);
         } else if (type == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+            // Non-gesture scroll/content events never count as human interaction (#1103 Req. 3).
             recordStudyEventIfActive(event, "SCROLL", pkg);
-            TemplateFlowCoordinator.shared().onAccessibilityEvent(
-                FlowConcurrencyGuard.EVENT_TYPE_VIEW_SCROLLED, pkg, safe(event.getClassName()));
             eventBus.record("view_scrolled", pkg, safe(event.getClassName()), true);
         } else if (type == AccessibilityEvent.TYPE_ANNOUNCEMENT) {
             if (!event.isPassword()) {
@@ -287,6 +289,78 @@ public final class AccessibilityControlService extends AccessibilityService {
             }
         }
         return sb.toString().trim();
+    }
+
+    private int resolveDisplayIdForWindowId(int windowId) {
+        if (windowId <= 0) return FlowConcurrencyGuard.UNKNOWN_DISPLAY_ID;
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.util.SparseArray<List<AccessibilityWindowInfo>> all = getWindowsOnAllDisplays();
+                if (all != null) {
+                    for (int i = 0; i < all.size(); i++) {
+                        int dispId = all.keyAt(i);
+                        List<AccessibilityWindowInfo> wins = all.valueAt(i);
+                        if (wins == null) continue;
+                        for (AccessibilityWindowInfo win : wins) {
+                            if (win != null && win.getId() == windowId) {
+                                int wd = win.getDisplayId();
+                                return wd >= 0 ? wd : dispId;
+                            }
+                        }
+                    }
+                }
+            } else {
+                List<AccessibilityWindowInfo> wins = getWindows();
+                if (wins != null) {
+                    for (AccessibilityWindowInfo win : wins) {
+                        if (win != null && win.getId() == windowId) {
+                            return Display.DEFAULT_DISPLAY;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Fail closed as unknown display.
+        }
+        return FlowConcurrencyGuard.UNKNOWN_DISPLAY_ID;
+    }
+
+    private int resolveEventDisplayId(AccessibilityEvent event, int eventType) {
+        if (event == null) return FlowConcurrencyGuard.UNKNOWN_DISPLAY_ID;
+        if (Build.VERSION.SDK_INT >= 30) {
+            AccessibilityNodeInfo src = null;
+            AccessibilityWindowInfo win = null;
+            try {
+                src = event.getSource();
+                if (src != null) {
+                    win = src.getWindow();
+                    if (win != null) {
+                        int d = win.getDisplayId();
+                        if (d >= 0) return d;
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Fall back to windowId lookup.
+            } finally {
+                if (win != null) {
+                    try { win.recycle(); } catch (Throwable ignored) {}
+                }
+                if (src != null) {
+                    try { src.recycle(); } catch (Throwable ignored) {}
+                }
+            }
+        }
+        int windowId = event.getWindowId();
+        if (windowId > 0) {
+            int resolved = resolveDisplayIdForWindowId(windowId);
+            if (resolved != FlowConcurrencyGuard.UNKNOWN_DISPLAY_ID) {
+                return resolved;
+            }
+        }
+        if (eventType == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START) {
+            return Display.DEFAULT_DISPLAY;
+        }
+        return FlowConcurrencyGuard.UNKNOWN_DISPLAY_ID;
     }
 
     private volatile FlowOverlayController flowOverlay;

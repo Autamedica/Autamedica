@@ -141,6 +141,7 @@ final class TemplateBatchExecutor {
         final long avgStepMs;
         final long maxStepMs;
         final List<ItemTiming> items;
+        final FlowConcurrencyGuard.PauseDetail pauseDetail;
 
         BatchReport(
                 String status,
@@ -166,6 +167,39 @@ final class TemplateBatchExecutor {
                 long avgStepMs,
                 long maxStepMs,
                 List<ItemTiming> items) {
+            this(
+                status, runId, templateId, templateVersion, dryRun, pausedReason, pausedAtStep,
+                totalDiscovered, eligible, completed, failed, skipped, remaining,
+                individualContactsSkipped, exclusionsSkipped, duplicatesSkipped, preconditionSkipped,
+                usedCoordinateFallback, totalMs, avgItemMs, avgStepMs, maxStepMs, items, null
+            );
+        }
+
+        BatchReport(
+                String status,
+                String runId,
+                String templateId,
+                String templateVersion,
+                boolean dryRun,
+                String pausedReason,
+                int pausedAtStep,
+                int totalDiscovered,
+                int eligible,
+                int completed,
+                int failed,
+                int skipped,
+                int remaining,
+                int individualContactsSkipped,
+                int exclusionsSkipped,
+                int duplicatesSkipped,
+                int preconditionSkipped,
+                boolean usedCoordinateFallback,
+                long totalMs,
+                long avgItemMs,
+                long avgStepMs,
+                long maxStepMs,
+                List<ItemTiming> items,
+                FlowConcurrencyGuard.PauseDetail pauseDetail) {
             this.status = TemplateModel.safe(status);
             this.runId = TemplateModel.safe(runId);
             this.templateId = TemplateModel.safe(templateId);
@@ -189,6 +223,7 @@ final class TemplateBatchExecutor {
             this.avgStepMs = Math.max(0L, avgStepMs);
             this.maxStepMs = Math.max(0L, maxStepMs);
             this.items = items == null ? new ArrayList<>() : items;
+            this.pauseDetail = pauseDetail;
         }
 
         String toJson() {
@@ -201,6 +236,9 @@ final class TemplateBatchExecutor {
             boolean ok = "completed".equals(status)
                 || "batch_completed".equals(status)
                 || "no_eligible_items".equals(status);
+            String detailField = (pauseDetail != null && !ok)
+                ? ",\"pauseDetail\":" + pauseDetail.toJson()
+                : "";
             return "{\"ok\":" + ok
                 + ",\"runId\":" + TemplateModel.JsonUtil.quote(runId)
                 + ",\"templateId\":" + TemplateModel.JsonUtil.quote(templateId)
@@ -209,6 +247,7 @@ final class TemplateBatchExecutor {
                 + ",\"dryRun\":" + dryRun
                 + ",\"pausedReason\":" + TemplateModel.JsonUtil.quote(pausedReason)
                 + ",\"pausedAtStep\":" + pausedAtStep
+                + detailField
                 + ",\"denominator\":{\"totalDiscovered\":" + totalDiscovered
                 + ",\"eligible\":" + eligible
                 + ",\"completed\":" + completed
@@ -285,8 +324,14 @@ final class TemplateBatchExecutor {
                 0, driver.isAccessibilityConnected(), driver.isScreenInteractive(), driver.isDeviceLocked()
             );
             if (pre != FlowConcurrencyGuard.CheckResult.OK) {
-                String reason = FlowConcurrencyGuard.toReasonCode(pre);
-                return buildEmpty(reason, req, reason, 0, runStart, driver.nowMs());
+                String status = FlowConcurrencyGuard.toReasonCode(pre);
+                String reason = concreteReason(guard, status);
+                return new BatchReport(
+                    status, req.runId, def.id, def.version, req.dryRun, reason, 0,
+                    discovered.size(), 0, 0, 0, 0, 0,
+                    0, 0, 0, 0, false, Math.max(0L, driver.nowMs() - runStart),
+                    0L, 0L, 0L, new ArrayList<>(), guard.getPauseDetail()
+                );
             }
 
             List<TemplateModel.UiNode> nodes = driver.captureNodes();
@@ -359,8 +404,15 @@ final class TemplateBatchExecutor {
                 driver, cfg.itemSelector, guard, scrollsPerformed + 2
             );
             if (backCheck != FlowConcurrencyGuard.CheckResult.OK) {
-                String reason = FlowConcurrencyGuard.toReasonCode(backCheck);
-                return buildEmpty(reason, req, reason, 0, runStart, driver.nowMs());
+                String status = FlowConcurrencyGuard.toReasonCode(backCheck);
+                String reason = concreteReason(guard, status);
+                return new BatchReport(
+                    status, req.runId, def.id, def.version, req.dryRun, reason, 0,
+                    totalDiscovered, totalEligible, 0, 0, baseSkipped, totalEligible,
+                    individualContactsSkipped, exclusionsSkipped, duplicatesSkipped, 0,
+                    false, Math.max(0L, driver.nowMs() - runStart), 0L, 0L, 0L,
+                    new ArrayList<>(), guard.getPauseDetail()
+                );
             }
         }
 
@@ -372,6 +424,7 @@ final class TemplateBatchExecutor {
         String finalStatus = "";
         String pausedReason = "";
         int pausedAtStep = -1;
+        FlowConcurrencyGuard.PauseDetail pauseDetail = null;
 
         long totalItemMs = 0L;
         long totalStepMs = 0L;
@@ -399,9 +452,10 @@ final class TemplateBatchExecutor {
             LocateResult loc = ensureItemVisible(item, cfg.itemSelector, cfg.maxScrolls, driver, guard);
             if (loc.guardFailure != FlowConcurrencyGuard.CheckResult.OK) {
                 finalStatus = FlowConcurrencyGuard.toReasonCode(loc.guardFailure);
-                pausedReason = finalStatus;
+                pausedReason = concreteReason(guard, finalStatus);
+                pauseDetail = guard.getPauseDetail();
                 pausedAtStep = 0;
-                itemReason = finalStatus;
+                itemReason = pausedReason;
                 itemFailed = false;
                 itemAbortedRun = true;
             } else if (!loc.found) {
@@ -419,9 +473,10 @@ final class TemplateBatchExecutor {
                 );
                 if (pre != FlowConcurrencyGuard.CheckResult.OK) {
                     finalStatus = FlowConcurrencyGuard.toReasonCode(pre);
-                    pausedReason = finalStatus;
+                    pausedReason = concreteReason(guard, finalStatus);
+                    pauseDetail = guard.getPauseDetail();
                     pausedAtStep = sIdx;
-                    itemReason = finalStatus;
+                    itemReason = pausedReason;
                     itemAbortedRun = true;
                     break;
                 }
@@ -452,15 +507,17 @@ final class TemplateBatchExecutor {
                     maxStepMs = Math.max(maxStepMs, assertElapsed);
                     stepCount++;
                     if (polled.guardReason != null) {
+                        String concrete = concreteReason(guard, polled.guardReason);
                         stepOutcomes.add(new TemplateModel.StepOutcome(
                             sIdx, step.id + ":pre_assert", TemplateModel.StepAction.ASSERT_STATE,
                             TemplateModel.ResolutionStatus.VALIDATION_FAILED,
-                            polled.guardReason, "", "", false, assertElapsed
+                            concrete, "", "", false, assertElapsed
                         ));
                         finalStatus = polled.guardReason;
-                        pausedReason = polled.guardReason;
+                        pausedReason = concrete;
+                        pauseDetail = guard.getPauseDetail();
                         pausedAtStep = sIdx;
-                        itemReason = polled.guardReason;
+                        itemReason = concrete;
                         itemFailed = false;
                         itemAbortedRun = true;
                         break;
@@ -525,9 +582,10 @@ final class TemplateBatchExecutor {
                 if (outcome.status != TemplateModel.ResolutionStatus.OK) {
                     if (TemplateExecutionEngine.isGuardPauseReason(outcome.message)) {
                         finalStatus = outcome.message;
-                        pausedReason = outcome.message;
+                        pausedReason = concreteReason(guard, outcome.message);
+                        pauseDetail = guard.getPauseDetail();
                         pausedAtStep = sIdx;
-                        itemReason = outcome.message;
+                        itemReason = pausedReason;
                         itemFailed = false;
                         itemAbortedRun = true;
                         break;
@@ -598,8 +656,14 @@ final class TemplateBatchExecutor {
             finalStatus, req.runId, def.id, def.version, req.dryRun, pausedReason, pausedAtStep,
             totalDiscovered, totalEligible, completed, failed, totalSkipped, remaining,
             individualContactsSkipped, exclusionsSkipped, duplicatesSkipped, preconditionSkipped,
-            usedCoordFallback, totalMs, avgItemMs, avgStepMs, maxStepMs, itemTimings
+            usedCoordFallback, totalMs, avgItemMs, avgStepMs, maxStepMs, itemTimings, pauseDetail
         );
+    }
+
+    private static String concreteReason(FlowConcurrencyGuard guard, String fallback) {
+        if (guard == null) return TemplateModel.safe(fallback);
+        String concrete = guard.getConcretePauseReason();
+        return concrete.isEmpty() ? TemplateModel.safe(fallback) : concrete;
     }
 
     private static void emitProgress(

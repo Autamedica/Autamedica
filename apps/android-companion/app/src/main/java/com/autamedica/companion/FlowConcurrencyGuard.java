@@ -11,6 +11,9 @@ import java.util.Locale;
  *   ACCESSIBILITY_UNAVAILABLE cleanly without ever trying to re-enable it.
  */
 final class FlowConcurrencyGuard {
+    static final int DEFAULT_DISPLAY_ID = 0;
+    static final int UNKNOWN_DISPLAY_ID = -1;
+
     static final int EVENT_TYPE_VIEW_CLICKED = 0x00000001;
     static final int EVENT_TYPE_WINDOW_STATE_CHANGED = 0x00000020;
     static final int EVENT_TYPE_VIEW_SCROLLED = 0x00001000;
@@ -28,7 +31,46 @@ final class FlowConcurrencyGuard {
         SCREEN_LOCKED_OR_OFF
     }
 
+    static final class PauseDetail {
+        final String reason;
+        final String eventType;
+        final int eventDisplayId;
+        final int targetDisplayId;
+        final long eventTimestampMs;
+        final String eventPackage;
+        final String windowClass;
+
+        PauseDetail(
+                String reason,
+                String eventType,
+                int eventDisplayId,
+                int targetDisplayId,
+                long eventTimestampMs,
+                String eventPackage,
+                String windowClass) {
+            this.reason = TemplateModel.safe(reason);
+            this.eventType = TemplateModel.safe(eventType);
+            this.eventDisplayId = eventDisplayId;
+            this.targetDisplayId = targetDisplayId;
+            this.eventTimestampMs = eventTimestampMs;
+            this.eventPackage = TemplateModel.safe(eventPackage);
+            this.windowClass = TemplateModel.safe(windowClass);
+        }
+
+        String toJson() {
+            return "{\"reason\":" + TemplateModel.JsonUtil.quote(reason)
+                + ",\"eventType\":" + TemplateModel.JsonUtil.quote(eventType)
+                + ",\"displayId\":" + eventDisplayId
+                + ",\"targetDisplayId\":" + targetDisplayId
+                + ",\"timestampMs\":" + eventTimestampMs
+                + ",\"package\":" + TemplateModel.JsonUtil.quote(eventPackage)
+                + ",\"windowClass\":" + TemplateModel.JsonUtil.quote(windowClass)
+                + "}";
+        }
+    }
+
     private final Object lock = new Object();
+    private int targetDisplayId;
     private String expectedPackage = "";
     private boolean monitoring;
     private long ownActionUntilMs;
@@ -36,11 +78,32 @@ final class FlowConcurrencyGuard {
     private boolean stopRequested;
     private boolean pausedByUser;
     private String pauseReason = "";
+    private String concretePauseReason = "";
+    private PauseDetail pauseDetail;
     private int pausedAtStep = -1;
     private String stopSource = "";
 
-    void startMonitoring(String expectedPackage) {
+    FlowConcurrencyGuard() {
+        this(DEFAULT_DISPLAY_ID);
+    }
+
+    FlowConcurrencyGuard(int targetDisplayId) {
+        this.targetDisplayId = Math.max(DEFAULT_DISPLAY_ID, targetDisplayId);
+    }
+
+    int getTargetDisplayId() {
         synchronized (lock) {
+            return targetDisplayId;
+        }
+    }
+
+    void startMonitoring(String expectedPackage) {
+        startMonitoring(expectedPackage, this.targetDisplayId);
+    }
+
+    void startMonitoring(String expectedPackage, int displayId) {
+        synchronized (lock) {
+            this.targetDisplayId = Math.max(DEFAULT_DISPLAY_ID, displayId);
             this.expectedPackage = TemplateModel.safe(expectedPackage);
             this.monitoring = true;
             this.ownActionUntilMs = 0L;
@@ -48,6 +111,8 @@ final class FlowConcurrencyGuard {
             this.stopRequested = false;
             this.pausedByUser = false;
             this.pauseReason = "";
+            this.concretePauseReason = "";
+            this.pauseDetail = null;
             this.pausedAtStep = -1;
             this.stopSource = "";
         }
@@ -104,30 +169,55 @@ final class FlowConcurrencyGuard {
             if (this.pauseReason.isEmpty()) {
                 this.pauseReason = "stopped:" + this.stopSource;
             }
+            if (this.concretePauseReason.isEmpty()) {
+                this.concretePauseReason = "stopped:" + this.stopSource;
+            }
+            if (this.pauseDetail == null) {
+                this.pauseDetail = new PauseDetail(
+                    this.concretePauseReason, "REMOTE_STOP", targetDisplayId, targetDisplayId,
+                    0L, "", ""
+                );
+            }
         }
     }
 
     void onExternalAccessibilityEvent(int eventType, String packageName, String windowClass, long nowMs) {
+        onExternalAccessibilityEvent(eventType, packageName, windowClass, DEFAULT_DISPLAY_ID, nowMs);
+    }
+
+    void onExternalAccessibilityEvent(
+            int eventType,
+            String packageName,
+            String windowClass,
+            int eventDisplayId,
+            long nowMs) {
         synchronized (lock) {
             if (!monitoring || stopRequested || pausedByUser) return;
+            // Display scoping (#1103 Req. 2): activity on another display or unknown display never pauses this flow.
+            if (eventDisplayId == UNKNOWN_DISPLAY_ID || eventDisplayId != targetDisplayId) return;
+
             String pkg = TemplateModel.safe(packageName).trim();
-            if (isIgnoredPackage(pkg)) return;
+            boolean allowEmptyTouchPkg = (eventType == EVENT_TYPE_TOUCH_INTERACTION_START && pkg.isEmpty());
+            if (!allowEmptyTouchPkg && isIgnoredPackage(pkg)) return;
+
+            // Non-gesture accessibility events (#1103 Req. 3): scroll/content updates never count as human touch.
+            if (eventType == EVENT_TYPE_VIEW_SCROLLED) return;
+
+            String winCls = TemplateModel.safe(windowClass).trim();
+            if (winCls.toLowerCase(Locale.ROOT).contains("toast")) return;
 
             if (eventType == EVENT_TYPE_WINDOW_STATE_CHANGED
                     && !expectedPackage.isEmpty()
                     && !pkg.isEmpty()
-                    && !pkg.equals(expectedPackage)) {
+                    && !pkg.equals(expectedPackage)
+                    && nowMs > ownActionUntilMs) {
                 pausedByUser = true;
                 pauseReason = "unexpected_window_switch:" + pkg;
-                return;
-            }
-
-            if (eventType == EVENT_TYPE_VIEW_SCROLLED) {
-                long scrollDeadline = Math.max(ownActionUntilMs, ownScrollUntilMs);
-                if (nowMs > scrollDeadline) {
-                    pausedByUser = true;
-                    pauseReason = "user_interaction_detected";
-                }
+                concretePauseReason = "unexpected_window_switch:" + pkg + "@display=" + eventDisplayId;
+                pauseDetail = new PauseDetail(
+                    concretePauseReason, "TYPE_WINDOW_STATE_CHANGED", eventDisplayId, targetDisplayId,
+                    nowMs, pkg, winCls
+                );
                 return;
             }
 
@@ -136,6 +226,17 @@ final class FlowConcurrencyGuard {
             if (isUserTouchOrClick && nowMs > ownActionUntilMs) {
                 pausedByUser = true;
                 pauseReason = "user_interaction_detected";
+                String evName = eventType == EVENT_TYPE_TOUCH_INTERACTION_START
+                    ? "TYPE_TOUCH_INTERACTION_START"
+                    : "TYPE_VIEW_CLICKED";
+                String causePrefix = eventType == EVENT_TYPE_TOUCH_INTERACTION_START
+                    ? "touch_interaction_start"
+                    : "view_clicked";
+                concretePauseReason = causePrefix + "@display=" + eventDisplayId + ":pkg=" + pkg;
+                pauseDetail = new PauseDetail(
+                    concretePauseReason, evName, eventDisplayId, targetDisplayId,
+                    nowMs, pkg, winCls
+                );
             }
         }
     }
@@ -153,6 +254,11 @@ final class FlowConcurrencyGuard {
             if (!accessibilityConnected) {
                 if (pausedAtStep < 0) pausedAtStep = stepIndex;
                 pauseReason = "accessibility_unavailable";
+                concretePauseReason = "accessibility_unavailable@display=" + targetDisplayId;
+                pauseDetail = new PauseDetail(
+                    concretePauseReason, "SYSTEM_STATE", targetDisplayId, targetDisplayId,
+                    0L, "", ""
+                );
                 return CheckResult.ACCESSIBILITY_UNAVAILABLE;
             }
             if (pausedByUser) {
@@ -161,7 +267,13 @@ final class FlowConcurrencyGuard {
             }
             if (!screenInteractive || deviceLocked) {
                 if (pausedAtStep < 0) pausedAtStep = stepIndex;
-                pauseReason = deviceLocked ? "device_locked" : "screen_off";
+                String cause = deviceLocked ? "device_locked" : "screen_off";
+                pauseReason = cause;
+                concretePauseReason = cause + "@display=" + targetDisplayId;
+                pauseDetail = new PauseDetail(
+                    concretePauseReason, "SYSTEM_STATE", targetDisplayId, targetDisplayId,
+                    0L, "", ""
+                );
                 return CheckResult.SCREEN_LOCKED_OR_OFF;
             }
             return CheckResult.OK;
@@ -177,6 +289,18 @@ final class FlowConcurrencyGuard {
     String getPauseReason() {
         synchronized (lock) {
             return pauseReason;
+        }
+    }
+
+    String getConcretePauseReason() {
+        synchronized (lock) {
+            return concretePauseReason.isEmpty() ? pauseReason : concretePauseReason;
+        }
+    }
+
+    PauseDetail getPauseDetail() {
+        synchronized (lock) {
+            return pauseDetail;
         }
     }
 

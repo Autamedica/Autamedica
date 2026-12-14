@@ -74,7 +74,11 @@ final class TemplateFlowCoordinator {
     }
 
     void onAccessibilityEvent(int eventType, String pkg, String windowClass) {
-        engine.onAccessibilityEvent(eventType, pkg, windowClass, SystemClock.uptimeMillis());
+        onAccessibilityEvent(eventType, pkg, windowClass, FlowConcurrencyGuard.DEFAULT_DISPLAY_ID);
+    }
+
+    void onAccessibilityEvent(int eventType, String pkg, String windowClass, int displayId) {
+        engine.onAccessibilityEvent(eventType, pkg, windowClass, displayId, SystemClock.uptimeMillis());
     }
 
     boolean isRunning() {
@@ -217,7 +221,7 @@ final class TemplateFlowCoordinator {
             boolean sync = args.optBoolean("sync", true);
 
             WhatsAppForwardFlow.UiDriver driver = createAndroidDriver(a11y, displayId, windowId);
-            FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+            FlowConcurrencyGuard guard = new FlowConcurrencyGuard(displayId);
             TemplateExecutionEngine.RunSnapshot[] holder = new TemplateExecutionEngine.RunSnapshot[1];
             Runnable task = () -> {
                 try {
@@ -274,7 +278,7 @@ final class TemplateFlowCoordinator {
             boolean sync = args.optBoolean("sync", true);
 
             WhatsAppForwardFlow.UiDriver driver = createAndroidDriver(a11y, displayId, windowId);
-            FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+            FlowConcurrencyGuard guard = new FlowConcurrencyGuard(displayId);
             TemplateExecutionEngine.RunSnapshot[] holder = new TemplateExecutionEngine.RunSnapshot[1];
             Runnable task = () -> {
                 try {
@@ -474,7 +478,7 @@ final class TemplateFlowCoordinator {
             boolean sync = args.optBoolean("sync", true);
 
             WhatsAppForwardFlow.UiDriver driver = createAndroidDriver(a11y, displayId, windowId);
-            FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+            FlowConcurrencyGuard guard = new FlowConcurrencyGuard(displayId);
             TemplateExecutionEngine.RunSnapshot[] resultHolder = new TemplateExecutionEngine.RunSnapshot[1];
 
             Runnable task;
