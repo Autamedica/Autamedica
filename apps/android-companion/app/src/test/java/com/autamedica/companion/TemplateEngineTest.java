@@ -270,6 +270,28 @@ public class TemplateEngineTest {
     }
 
     @Test
+    public void whatsappForwardFlowRejectsEmptyTargetListWhenSendToAllIsFalse() {
+        List<FakePickerItem> items = Arrays.asList(
+            new FakePickerItem("Grupo Familia", "Você, Ana, João", true, true),
+            new FakePickerItem("Grupo Trabalho", "8 participantes", true, true)
+        );
+        FlowDeduplicationStore dedup = new FlowDeduplicationStore(new FlowDeduplicationStore.InMemoryBackend());
+        FakeWhatsAppDriver driver = new FakeWhatsAppDriver(items);
+        WhatsAppForwardFlow.ForwardReport report = WhatsAppForwardFlow.execute(
+            new WhatsAppForwardFlow.ForwardRequest(
+                "run-empty-targets", "promo-z", "Mis Mensajes", "img-z", "hash-z",
+                Collections.emptyList(), false, Collections.emptyList(), 5, true, 10
+            ),
+            driver, dedup, new FlowConcurrencyGuard()
+        );
+        assertEquals("target_groups_required", report.status);
+        assertEquals("send_to_all_false_with_empty_targets", report.pausedReason);
+        assertEquals(0, driver.clicks);
+        assertEquals(0, driver.sends);
+        assertEquals(0, dedup.countAll());
+    }
+
+    @Test
     public void whatsappForwardFlowSendsInBatchesOfFiveZeroContactsZeroDuplicatesAndValidatesPreSend() {
         List<FakePickerItem> items = Arrays.asList(
             new FakePickerItem("Grupo Familia", "Você, Ana, João", true, true),

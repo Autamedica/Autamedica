@@ -424,6 +424,10 @@ public final class AccessibilityControlService extends AccessibilityService {
         return onMain(() -> activePackageOnMain(displayId, -1));
     }
 
+    String getActivePackageOnTarget(int displayId, int windowId) throws Exception {
+        return onMain(() -> activePackageOnMain(displayId, windowId));
+    }
+
     private String activePackageOnMain(int displayId, int windowId) {
         AccessibilityNodeInfo root = resolveRootForTarget(displayId, windowId);
         if (root == null) return "";

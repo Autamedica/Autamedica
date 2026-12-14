@@ -305,6 +305,12 @@ final class WhatsAppForwardFlow {
             String key = FlowDeduplicationStore.normalizeTargetKey(target);
             if (!key.isEmpty()) explicitTargetKeys.add(key);
         }
+        // Fail closed: send_to_all=false with an empty target list must NEVER send to all groups.
+        if (!req.sendToAllGroups && explicitTargetKeys.isEmpty()) {
+            return buildReport("target_groups_required", req, 0, 0,
+                sentVerified, skipped, pending, 0,
+                "send_to_all_false_with_empty_targets", 0, driver.nowMs() - startMs);
+        }
 
         // Verify WhatsApp is actually in foreground before reading or scrolling anything.
         String initialPkg = TemplateModel.safe(driver.getActivePackage());
@@ -399,7 +405,7 @@ final class WhatsAppForwardFlow {
                 skipped.add(new SkippedEntry(row.displayTitle, "excluded"));
                 continue;
             }
-            if (!req.sendToAllGroups && !explicitTargetKeys.isEmpty() && !explicitTargetKeys.contains(row.key)) {
+            if (!req.sendToAllGroups && !explicitTargetKeys.contains(row.key)) {
                 skipped.add(new SkippedEntry(row.displayTitle, "not_in_target_list"));
                 continue;
             }

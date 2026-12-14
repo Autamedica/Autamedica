@@ -86,7 +86,7 @@ final class TemplateFlowCoordinator {
             return "{\"ok\":false,\"reason\":\"accessibility_unavailable\"}";
         }
         try {
-            String pkg = a11y.getActivePackageOnDisplay(displayId);
+            String pkg = a11y.getActivePackageOnTarget(displayId, windowId);
             List<TemplateModel.UiNode> nodes = a11y.captureTemplateNodes(displayId, windowId);
             ElementSelectorResolver.StudyCapture capture = ElementSelectorResolver.captureStudyTree(pkg, "", nodes);
             return capture.toJson();
@@ -278,7 +278,7 @@ final class TemplateFlowCoordinator {
 
             @Override public String getActivePackage() {
                 try {
-                    return a11y.getActivePackageOnDisplay(displayId);
+                    return a11y.getActivePackageOnTarget(displayId, windowId);
                 } catch (Exception ignored) {
                     return "";
                 }
