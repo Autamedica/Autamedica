@@ -6,6 +6,7 @@ import {
   type VademecumRpcClient,
   getInteractionConsensusDetail,
   isValidInteractionId,
+  isValidationFailure,
   mapValidationRpcError,
   upsertInteractionValidation,
   validateValidationPayload,
@@ -51,7 +52,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   }
 
   const parsed = validateValidationPayload(body)
-  if (!parsed.ok) return badRequest(parsed.error)
+  if (isValidationFailure(parsed)) return badRequest(parsed.error)
 
   try {
     const rpcClient = auth.supabase as unknown as VademecumRpcClient

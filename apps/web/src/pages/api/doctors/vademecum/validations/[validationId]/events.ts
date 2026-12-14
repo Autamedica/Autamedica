@@ -5,6 +5,7 @@ import { badRequest, jsonFail, jsonOk } from '@/lib/api-helpers'
 import {
   type VademecumRpcClient,
   isValidUuid,
+  isValidationFailure,
   mapValidationRpcError,
   recordValidationPeerEvent,
   validatePeerEventPayload,
@@ -27,7 +28,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   }
 
   const parsed = validatePeerEventPayload(body)
-  if (!parsed.ok) return badRequest(parsed.error)
+  if (isValidationFailure(parsed)) return badRequest(parsed.error)
 
   try {
     const rpcClient = auth.supabase as unknown as VademecumRpcClient

@@ -5,6 +5,7 @@ import { badRequest, jsonFail, jsonOk } from '@/lib/api-helpers'
 import {
   type VademecumRpcClient,
   getValidationQueueAndCoverage,
+  isValidationFailure,
   mapValidationRpcError,
   parseQueueParams,
 } from '@/lib/doctors/services/vademecum-validation.service'
@@ -15,7 +16,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
   const url = new URL(request.url)
   const parsed = parseQueueParams(url.searchParams)
-  if (!parsed.ok) return badRequest(parsed.error)
+  if (isValidationFailure(parsed)) return badRequest(parsed.error)
 
   try {
     const rpcClient = auth.supabase as unknown as VademecumRpcClient

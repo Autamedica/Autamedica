@@ -2,7 +2,7 @@
  * Service: peer-verified vademecum interaction validation (#1092).
  *
  * All writes execute under the caller's authenticated Supabase client so RLS
- * and SQL identity checks remain authoritative. Never bypasses with service_role.
+ * and SQL identity checks remain authoritative. Never bypasses with elevated admin privileges.
  */
 
 export const TOP_FEATURED_VALIDATORS = 20
@@ -268,6 +268,12 @@ export interface ValidatedPeerEventPayload {
 export type ValidationCheckResult<T> =
   | { ok: true; value: T }
   | { ok: false; error: string }
+
+export function isValidationFailure<T>(
+  result: ValidationCheckResult<T>,
+): result is { ok: false; error: string } {
+  return !result.ok
+}
 
 export interface MappedRpcError {
   status: number

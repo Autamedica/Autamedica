@@ -176,7 +176,7 @@ BEGIN
     (v_pat_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
      'vad-pat-' || v_suffix || '@synthetic.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"patient"}'::jsonb, now(), now()),
     (v_admin_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-     'vad-admin-' || v_suffix || '@synthetic.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"platform_admin"}'::jsonb, now(), now());
+     'vad-admin-' || v_suffix || '@synthetic.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"admin"}'::jsonb, now(), now());
 
   UPDATE public.profiles SET role = 'doctor', active = true, first_name = 'Sint', last_name = 'Uno' WHERE user_id = v_doc1_uid;
   UPDATE public.profiles SET role = 'doctor', active = true, first_name = 'Sint', last_name = 'Dos' WHERE user_id = v_doc2_uid;
@@ -184,7 +184,7 @@ BEGIN
   UPDATE public.profiles SET role = 'doctor', active = true, first_name = 'Sint', last_name = 'Burst' WHERE user_id = v_doc_burst_uid;
   UPDATE public.profiles SET role = 'doctor', active = true, sss_validation_status = 'pending_review' WHERE user_id = v_doc_unver_uid;
   UPDATE public.profiles SET role = 'patient', active = true WHERE user_id = v_pat_uid;
-  UPDATE public.profiles SET role = 'platform_admin', active = true WHERE user_id = v_admin_uid;
+  UPDATE public.profiles SET role = 'admin', active = true WHERE user_id = v_admin_uid;
 
   INSERT INTO public.doctors (id, user_id, license_type, license_number, uf_brazil, specialty, active, public_profile_enabled, public_profile_updated_by)
   VALUES
@@ -203,6 +203,11 @@ BEGIN
     (v_doc2_id, 'CRM', 'V1092-2-' || left(v_suffix, 6), 'RJ', 'active', 'valid', 'ci/1092/d2.pdf', 'Synthetic test', v_admin_uid, now(), now()),
     (v_doc3_id, 'CRM', 'V1092-3-' || left(v_suffix, 6), 'RS', 'active', 'valid', 'ci/1092/d3.pdf', 'Synthetic test', v_admin_uid, now(), now()),
     (v_doc_burst_id, 'CRM', 'V1092-4-' || left(v_suffix, 6), 'MG', 'active', 'valid', 'ci/1092/d4.pdf', 'Synthetic test', v_admin_uid, now(), now());
+
+  IF NOT app_private.is_doctor_dispatch_approved(v_doc1_id)
+     OR app_private.is_doctor_dispatch_approved(v_doc_unver_id) THEN
+    RAISE EXCEPTION 'FAIL: synthetic doctor dispatch approval fixture mismatch';
+  END IF;
 
   -- Switch to unverified doctor: must fail 42501
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_doc_unver_uid, 'role', 'authenticated')::text, true);

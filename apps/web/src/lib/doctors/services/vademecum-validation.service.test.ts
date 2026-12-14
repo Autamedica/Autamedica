@@ -3,6 +3,7 @@ import {
   TOP_FEATURED_VALIDATORS,
   isValidInteractionId,
   isValidUuid,
+  isValidationFailure,
   mapValidationRpcError,
   parseQueueParams,
   validatePeerEventPayload,
@@ -39,6 +40,9 @@ describe('vademecum-validation.service (#1092)', () => {
         offset: 20,
       },
     })
+
+    expect(isValidationFailure({ ok: false, error: 'x' })).toBe(true)
+    expect(isValidationFailure({ ok: true, value: 1 })).toBe(false)
 
     expect(parseQueueParams(new URLSearchParams('severity=critical')).ok).toBe(false)
     expect(parseQueueParams(new URLSearchParams('targetType=other')).ok).toBe(false)
