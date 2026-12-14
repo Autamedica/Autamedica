@@ -409,7 +409,13 @@ export function buildInteractionStructuredData(
       return {
         '@type': 'Person',
         name: validator.full_name,
-        url: `${SITE_ORIGIN}${buildDoctorProfileHref(validator)}`,
+        url: `${SITE_ORIGIN}${buildDoctorProfileHref({
+          id: validator.doctor_id,
+          care_country: validator.care_country,
+          first_name: validator.first_name,
+          last_name: validator.last_name,
+          full_name: validator.full_name,
+        })}`,
         ...(validator.specialty ? { jobTitle: validator.specialty } : {}),
         ...(formattedLicenses.length > 0
           ? {

@@ -259,7 +259,13 @@ const hreflangAlternates = detail && canonicalUrl
                       {featuredValidators.map((validator) => {
                         const valLicenses = formatValidatorLicenses(validator);
                         const valLocation = formatValidatorLocation(validator);
-                        const valHref = buildDoctorProfileHref(validator);
+                        const valHref = buildDoctorProfileHref({
+                          id: validator.doctor_id,
+                          care_country: validator.care_country,
+                          first_name: validator.first_name,
+                          last_name: validator.last_name,
+                          full_name: validator.full_name,
+                        });
                         return (
                           <li class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                             <a href={valHref} class="text-sm font-semibold text-slate-900 hover:text-[#0284C7] hover:underline">
