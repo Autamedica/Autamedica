@@ -1,0 +1,11 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import { VademecumValidationPage } from '@/components/doctors/VademecumValidationPage';
+
+const title = 'Vademécum — Validación entre pares | Portal Médico | AutaMedica';
+const description = 'Cola priorizada de interacciones publicadas (Goodman & Gilman 14e) para validación abierta entre médicos verificados.';
+---
+
+<Layout title={title} description={description}>
+  <VademecumValidationPage client:load />
+</Layout>
