@@ -921,8 +921,15 @@ final class LocalControlServer {
                     return;
                 }
                 case "/v1/dedup/clear": {
-                    String flowId = args.optString("flow_id", "");
+                    String flowId = args.optString("flow_id", "").trim();
                     boolean all = args.optBoolean("all", false);
+                    if (!all && flowId.isEmpty()) {
+                        respondJson(output, 400, new JSONObject()
+                            .put("ok", false)
+                            .put("reason", "flow_id_or_all_required")
+                            .put("error", "Indicá flow_id no vacío o all=true explícitamente para limpiar todo el registro anti-duplicado."));
+                        return;
+                    }
                     int cleared = TemplateFlowCoordinator.shared().clearDedup(flowId, all);
                     respondJson(output, 200, new JSONObject()
                         .put("ok", true)

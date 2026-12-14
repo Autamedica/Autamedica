@@ -23,7 +23,7 @@ final class FlowDeduplicationStore {
         final String runId;
 
         DeliveryRecord(String flowId, String targetKey, String contentHash, long sentAtMs, String runId) {
-            this.flowId = TemplateModel.safe(flowId);
+            this.flowId = TemplateModel.safe(flowId).trim();
             this.targetKey = normalizeTargetKey(targetKey);
             this.contentHash = TemplateModel.safe(contentHash);
             this.sentAtMs = sentAtMs;
@@ -42,7 +42,7 @@ final class FlowDeduplicationStore {
 
     interface Backend {
         boolean hasSent(String flowId, String targetKey, String contentHash);
-        void recordSent(DeliveryRecord record);
+        boolean recordSent(DeliveryRecord record);
         List<DeliveryRecord> listByFlow(String flowId, int limit);
         int clearByFlow(String flowId);
         int clearAll();
@@ -56,14 +56,15 @@ final class FlowDeduplicationStore {
             return records.containsKey(compositeKey(flowId, targetKey, contentHash));
         }
 
-        @Override public synchronized void recordSent(DeliveryRecord record) {
-            if (record == null) return;
+        @Override public synchronized boolean recordSent(DeliveryRecord record) {
+            if (record == null) return false;
             records.put(compositeKey(record.flowId, record.targetKey, record.contentHash), record);
+            return true;
         }
 
         @Override public synchronized List<DeliveryRecord> listByFlow(String flowId, int limit) {
             int cap = Math.max(1, Math.min(500, limit));
-            String safeFlow = TemplateModel.safe(flowId);
+            String safeFlow = TemplateModel.safe(flowId).trim();
             List<DeliveryRecord> out = new ArrayList<>();
             for (DeliveryRecord record : records.values()) {
                 if (safeFlow.isEmpty() || record.flowId.equals(safeFlow)) {
@@ -75,7 +76,8 @@ final class FlowDeduplicationStore {
         }
 
         @Override public synchronized int clearByFlow(String flowId) {
-            String safeFlow = TemplateModel.safe(flowId);
+            String safeFlow = TemplateModel.safe(flowId).trim();
+            if (safeFlow.isEmpty()) return 0;
             int before = records.size();
             records.entrySet().removeIf(entry -> entry.getValue().flowId.equals(safeFlow));
             return before - records.size();
@@ -106,22 +108,37 @@ final class FlowDeduplicationStore {
 
     boolean hasSent(String flowId, String targetKey, String contentHash) {
         return backend.hasSent(
-            TemplateModel.safe(flowId),
+            TemplateModel.safe(flowId).trim(),
             normalizeTargetKey(targetKey),
             TemplateModel.safe(contentHash)
         );
     }
 
-    void recordSent(String flowId, String targetKey, String contentHash, long sentAtMs, String runId) {
-        backend.recordSent(new DeliveryRecord(flowId, targetKey, contentHash, sentAtMs, runId));
+    boolean recordSent(String flowId, String targetKey, String contentHash, long sentAtMs, String runId) {
+        try {
+            return backend.recordSent(new DeliveryRecord(flowId, targetKey, contentHash, sentAtMs, runId));
+        } catch (RuntimeException error) {
+            return false;
+        }
     }
 
     List<DeliveryRecord> listByFlow(String flowId, int limit) {
-        return backend.listByFlow(TemplateModel.safe(flowId), limit);
+        return backend.listByFlow(TemplateModel.safe(flowId).trim(), limit);
     }
 
     int clearByFlow(String flowId) {
-        return backend.clearByFlow(TemplateModel.safe(flowId));
+        return backend.clearByFlow(TemplateModel.safe(flowId).trim());
+    }
+
+    int clearScoped(String flowId, boolean all) {
+        if (all) {
+            return clearAll();
+        }
+        String safeFlow = TemplateModel.safe(flowId).trim();
+        if (safeFlow.isEmpty()) {
+            throw new IllegalArgumentException("flow_id_or_all_required");
+        }
+        return clearByFlow(safeFlow);
     }
 
     int clearAll() {
@@ -138,7 +155,7 @@ final class FlowDeduplicationStore {
     }
 
     static String compositeKey(String flowId, String targetKey, String contentHash) {
-        return TemplateModel.safe(flowId) + "\u001f"
+        return TemplateModel.safe(flowId).trim() + "\u001f"
             + normalizeTargetKey(targetKey) + "\u001f"
             + TemplateModel.safe(contentHash);
     }

@@ -109,9 +109,7 @@ final class TemplateFlowCoordinator {
     }
 
     int clearDedup(String flowId, boolean all) {
-        return all || TemplateModel.safe(flowId).trim().isEmpty()
-            ? dedupStore.clearAll()
-            : dedupStore.clearByFlow(flowId);
+        return dedupStore.clearScoped(flowId, all);
     }
 
     int getDedupCount() {

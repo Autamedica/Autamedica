@@ -103,7 +103,7 @@ final class SqliteExecutionStore extends SQLiteOpenHelper
                 new String[]{"id"},
                 "flow_id = ? AND target_key = ? AND content_hash = ?",
                 new String[]{
-                    TemplateModel.safe(flowId),
+                    TemplateModel.safe(flowId).trim(),
                     FlowDeduplicationStore.normalizeTargetKey(targetKey),
                     TemplateModel.safe(contentHash)
                 },
@@ -116,22 +116,27 @@ final class SqliteExecutionStore extends SQLiteOpenHelper
     }
 
     @Override
-    public synchronized void recordSent(FlowDeduplicationStore.DeliveryRecord record) {
-        if (record == null) return;
-        SQLiteDatabase db = getWritableDatabase();
-        ContentValues cv = new ContentValues();
-        cv.put("flow_id", record.flowId);
-        cv.put("target_key", record.targetKey);
-        cv.put("content_hash", record.contentHash);
-        cv.put("sent_at_ms", record.sentAtMs);
-        cv.put("run_id", record.runId);
-        db.insertWithOnConflict(TABLE_DEDUP, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    public synchronized boolean recordSent(FlowDeduplicationStore.DeliveryRecord record) {
+        if (record == null) return false;
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            ContentValues cv = new ContentValues();
+            cv.put("flow_id", record.flowId);
+            cv.put("target_key", record.targetKey);
+            cv.put("content_hash", record.contentHash);
+            cv.put("sent_at_ms", record.sentAtMs);
+            cv.put("run_id", record.runId);
+            long rowId = db.insertWithOnConflict(TABLE_DEDUP, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+            return rowId != -1L;
+        } catch (Exception error) {
+            return false;
+        }
     }
 
     @Override
     public synchronized List<FlowDeduplicationStore.DeliveryRecord> listByFlow(String flowId, int limit) {
         int cap = Math.max(1, Math.min(500, limit));
-        String safeFlow = TemplateModel.safe(flowId);
+        String safeFlow = TemplateModel.safe(flowId).trim();
         SQLiteDatabase db = getReadableDatabase();
         List<FlowDeduplicationStore.DeliveryRecord> out = new ArrayList<>();
         try (Cursor c = db.query(
@@ -158,10 +163,12 @@ final class SqliteExecutionStore extends SQLiteOpenHelper
 
     @Override
     public synchronized int clearByFlow(String flowId) {
+        String safeFlow = TemplateModel.safe(flowId).trim();
+        if (safeFlow.isEmpty()) return 0;
         return getWritableDatabase().delete(
             TABLE_DEDUP,
             "flow_id = ?",
-            new String[]{TemplateModel.safe(flowId)}
+            new String[]{safeFlow}
         );
     }
 

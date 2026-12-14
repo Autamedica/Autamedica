@@ -582,12 +582,34 @@ final class WhatsAppForwardFlow {
         }
 
         long sentAt = driver.nowMs();
+        List<String> dedupFailed = new ArrayList<>();
         for (DiscoveredRow item : batch) {
-            dedup.recordSent(req.flowId, item.key, req.contentHash, sentAt, req.runId);
-            sentVerified.add(item.displayTitle);
-            pending.remove(item.displayTitle);
+            boolean persisted = dedup.recordSent(req.flowId, item.key, req.contentHash, sentAt, req.runId);
+            if (persisted) {
+                sentVerified.add(item.displayTitle);
+                pending.remove(item.displayTitle);
+            } else {
+                dedupFailed.add(item.displayTitle);
+            }
         }
         batchesExecuted = 1;
+
+        if (!dedupFailed.isEmpty()) {
+            return buildReport(
+                "dedup_persist_failed",
+                req,
+                discovered.size(),
+                eligibleCount,
+                sentVerified,
+                skipped,
+                pending,
+                batchesExecuted,
+                "dedup_insert_failed_count=" + dedupFailed.size(),
+                stepCounter,
+                driver.nowMs() - startMs,
+                enumerationTruncated
+            );
+        }
 
         String finalStatus;
         String finalReason;

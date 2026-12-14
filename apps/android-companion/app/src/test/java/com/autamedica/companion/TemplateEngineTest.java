@@ -585,12 +585,87 @@ public class TemplateEngineTest {
         FlowDeduplicationStore store = new FlowDeduplicationStore(new FlowDeduplicationStore.InMemoryBackend());
         String hash = FlowDeduplicationStore.sha256Hex("img-1");
         assertEquals(64, hash.length());
-        store.recordSent("wa_fwd", "  Grupo   Familia  ", hash, 1000L, "r1");
+        assertTrue(store.recordSent("wa_fwd", "  Grupo   Familia  ", hash, 1000L, "r1"));
+        assertTrue(store.recordSent("other_flow", "Grupo Trabajo", hash, 1001L, "r2"));
         assertTrue(store.hasSent("wa_fwd", "grupo familia", hash));
         assertFalse(store.hasSent("wa_fwd", "grupo familia", FlowDeduplicationStore.sha256Hex("img-2")));
+        assertEquals(2, store.countAll());
+
+        try {
+            store.clearScoped("", false);
+            fail("Expected IllegalArgumentException for empty flow_id with all=false");
+        } catch (IllegalArgumentException expected) {
+            assertEquals("flow_id_or_all_required", expected.getMessage());
+        }
+        try {
+            store.clearScoped("   ", false);
+            fail("Expected IllegalArgumentException for blank flow_id with all=false");
+        } catch (IllegalArgumentException expected) {
+            assertEquals("flow_id_or_all_required", expected.getMessage());
+        }
+        assertEquals(2, store.countAll());
+
+        assertEquals(1, store.clearScoped("wa_fwd", false));
         assertEquals(1, store.countAll());
-        assertEquals(1, store.clearByFlow("wa_fwd"));
+        assertTrue(store.hasSent("other_flow", "grupo trabajo", hash));
+
+        assertEquals(1, store.clearScoped("", true));
         assertEquals(0, store.countAll());
+    }
+
+    @Test
+    public void whatsAppForwardDoesNotMarkSentVerifiedWhenDedupPersistFails() {
+        List<FakePickerItem> items = Arrays.asList(
+            new FakePickerItem("Grupo A", "2 participantes", true, true),
+            new FakePickerItem("Grupo B", "3 participantes", true, true)
+        );
+        FakeWhatsAppDriver driver = new FakeWhatsAppDriver(items);
+        FlowDeduplicationStore.Backend failingBackend = new FlowDeduplicationStore.Backend() {
+            @Override public boolean hasSent(String flowId, String targetKey, String contentHash) {
+                return false;
+            }
+
+            @Override public boolean recordSent(FlowDeduplicationStore.DeliveryRecord record) {
+                return false;
+            }
+
+            @Override public List<FlowDeduplicationStore.DeliveryRecord> listByFlow(String flowId, int limit) {
+                return Collections.emptyList();
+            }
+
+            @Override public int clearByFlow(String flowId) {
+                return 0;
+            }
+
+            @Override public int clearAll() {
+                return 0;
+            }
+
+            @Override public int countAll() {
+                return 0;
+            }
+        };
+        FlowDeduplicationStore dedup = new FlowDeduplicationStore(failingBackend);
+        FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+        guard.startMonitoring(WhatsAppForwardFlow.WHATSAPP_PACKAGE);
+
+        WhatsAppForwardFlow.ForwardReport report = WhatsAppForwardFlow.execute(
+            new WhatsAppForwardFlow.ForwardRequest(
+                "run-dedup-fail", "promo-img-fail", "Mis Mensajes", "img-fail", "hash-fail",
+                Collections.emptyList(), true, Collections.emptyList(),
+                5, true, 10
+            ),
+            driver, dedup, guard
+        );
+
+        assertEquals("dedup_persist_failed", report.status);
+        assertTrue(report.sentVerified.isEmpty());
+        assertEquals(2, report.pending.size());
+        assertEquals(1, report.batchesExecuted);
+        assertEquals(1, driver.sends);
+        String json = report.toJson();
+        assertTrue(json.contains("\"ok\":false"));
+        assertTrue(json.contains("\"pausedReason\":\"dedup_insert_failed_count=2\""));
     }
 
     private static TemplateModel.UiNode node(
