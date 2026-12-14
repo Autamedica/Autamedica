@@ -1,0 +1,500 @@
+package com.autamedica.companion;
+
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+
+import static org.junit.Assert.*;
+
+/**
+ * Pure-Java JUnit4 test suite for issue #1098:
+ * - Study Mode capture with displayId/windowId/capturedAtMs + multi-screen redacted recorder
+ * - RuntimeTemplateRegistry CRUD, persistence reload, export/import, builtin immutability
+ * - End-to-end runtime whatsapp_delete_groups acceptance (19 non-participant groups,
+ *   Guardia/Cátedra/Clases Gratuitas exclusions, 0 individual contacts, active-group skip,
+ *   0 duplicates, batch of 5 in < 30s with denominator + step/item timings)
+ * - Human touch pause, remote stop, ambiguity fail-closed, missing variable & auth gate
+ */
+public class RuntimeTemplateFactoryTest {
+
+    private static final class InMemoryRegistryBackend implements RuntimeTemplateRegistry.Backend {
+        final Map<String, RuntimeTemplateRegistry.PersistedTemplate> rows = new LinkedHashMap<>();
+
+        @Override public void save(RuntimeTemplateRegistry.PersistedTemplate row) {
+            rows.put(row.id, row);
+        }
+
+        @Override public boolean delete(String templateId) {
+            return rows.remove(templateId) != null;
+        }
+
+        @Override public List<RuntimeTemplateRegistry.PersistedTemplate> loadAll() {
+            return new ArrayList<>(rows.values());
+        }
+
+        @Override public int count() {
+            return rows.size();
+        }
+    }
+
+    private static TemplateModel.UiNode node(
+            String path,
+            String pkg,
+            String cls,
+            String viewId,
+            String text,
+            String desc,
+            boolean hasGroupMarker) {
+        return new TemplateModel.UiNode(
+            path, pkg, cls, viewId, text, desc, "", "",
+            new int[]{0, 0, 100, 50},
+            true, true, true, true, false, false, false, false, false, false,
+            hasGroupMarker ? "grupo" : "",
+            hasGroupMarker
+        );
+    }
+
+    private static TemplateModel.TemplateDefinition buildWhatsAppDeleteTemplate() {
+        TemplateModel.Selector itemSel = TemplateModel.Selector.builder()
+            .viewId("com.whatsapp:id/conversations_row_contact_name")
+            .requireVisible(Boolean.TRUE)
+            .build();
+        List<TemplateModel.TemplateStep> cleanup = Collections.singletonList(
+            new TemplateModel.TemplateStep(
+                "back_to_list", TemplateModel.StepAction.BACK, null, "", 2_000L, false, null, null
+            )
+        );
+        TemplateModel.BatchConfig batchConfig = new TemplateModel.BatchConfig(
+            itemSel,
+            5,
+            10,
+            true,
+            Arrays.asList("Guardia", "Cátedra", "Clases Gratuitas"),
+            "whatsapp_delete_groups:non_participant:v1",
+            cleanup
+        );
+        List<TemplateModel.TemplateStep> steps = Arrays.asList(
+            new TemplateModel.TemplateStep(
+                "open_group_chat",
+                TemplateModel.StepAction.CLICK,
+                TemplateModel.Selector.builder()
+                    .viewId("com.whatsapp:id/conversations_row_contact_name")
+                    .textEquals("{{item_text}}")
+                    .requireVisible(Boolean.TRUE)
+                    .build(),
+                "", 3_000L, false, null, null
+            ),
+            new TemplateModel.TemplateStep(
+                "verify_non_participant",
+                TemplateModel.StepAction.ASSERT_STATE,
+                null,
+                Arrays.asList(
+                    TemplateModel.Selector.builder().textContains("Ya no eres participante").requireVisible(Boolean.TRUE).build(),
+                    TemplateModel.Selector.builder().textContains("Você não participa mais").requireVisible(Boolean.TRUE).build()
+                ),
+                Collections.emptyList(),
+                null,
+                TemplateModel.OnFailurePolicy.SKIP_ITEM,
+                "", 2_000L, false, null, null
+            ),
+            new TemplateModel.TemplateStep(
+                "back_for_context_delete", TemplateModel.StepAction.BACK, null, "", 2_000L, false, null, null
+            ),
+            new TemplateModel.TemplateStep(
+                "select_group_for_delete",
+                TemplateModel.StepAction.LONG_CLICK,
+                TemplateModel.Selector.builder()
+                    .viewId("com.whatsapp:id/conversations_row_contact_name")
+                    .textEquals("{{item_text}}")
+                    .requireVisible(Boolean.TRUE)
+                    .build(),
+                "", 3_000L, false, null, null
+            ),
+            new TemplateModel.TemplateStep(
+                "tap_delete_icon",
+                TemplateModel.StepAction.CLICK,
+                null,
+                Arrays.asList(
+                    TemplateModel.Selector.builder().viewId("com.whatsapp:id/menuitem_delete").requireVisible(Boolean.TRUE).build(),
+                    TemplateModel.Selector.builder().contentDescContains("Eliminar").requireVisible(Boolean.TRUE).build()
+                ),
+                Collections.emptyList(),
+                null,
+                TemplateModel.OnFailurePolicy.PAUSE_RUN,
+                "", 3_000L, false, null, null
+            ),
+            new TemplateModel.TemplateStep(
+                "confirm_delete_group",
+                TemplateModel.StepAction.CLICK,
+                null,
+                Arrays.asList(
+                    TemplateModel.Selector.builder().textEquals("Eliminar grupo").requireVisible(Boolean.TRUE).build(),
+                    TemplateModel.Selector.builder().textEquals("Apagar grupo").requireVisible(Boolean.TRUE).build()
+                ),
+                Collections.emptyList(),
+                TemplateModel.Selector.builder().viewId("com.whatsapp:id/menuitem_delete").requireVisible(Boolean.TRUE).build(),
+                TemplateModel.OnFailurePolicy.PAUSE_RUN,
+                "", 3_000L, true, null, null
+            )
+        );
+        return new TemplateModel.TemplateDefinition(
+            "whatsapp_delete_groups",
+            "1.0.0",
+            "com.whatsapp",
+            "Runtime delete non-participant groups template",
+            steps,
+            TemplateModel.TemplateDefinition.MODE_BATCH_ITEMS,
+            Collections.emptyMap(),
+            batchConfig,
+            false,
+            0L,
+            0L,
+            "{\"id\":\"whatsapp_delete_groups\",\"version\":\"1.0.0\"}"
+        );
+    }
+
+    /**
+     * Stateful fake WhatsApp UI simulating 19 non-participant groups, 3 excluded groups,
+     * 2 active-participant groups, and 3 individual contacts.
+     */
+    private static final class FakeWhatsAppDeleteDriver implements WhatsAppForwardFlow.UiDriver {
+        enum Screen { LIST, CHAT, CONTEXT, CONFIRM }
+
+        final List<TemplateModel.UiNode> rows = new ArrayList<>();
+        final Set<String> activeGroups = new LinkedHashSet<>();
+        final Set<String> deletedGroups = new LinkedHashSet<>();
+        final List<String> touchedNames = new ArrayList<>();
+        final AtomicLong clock = new AtomicLong(1_000L);
+        Screen screen = Screen.LIST;
+        String currentChat = "";
+        int scrollCount;
+        FlowConcurrencyGuard guardForTouch;
+        FlowConcurrencyGuard guardForStop;
+        String touchOnChat;
+        String stopOnChat;
+
+        FakeWhatsAppDeleteDriver() {
+            int idx = 0;
+            // 3 individual contacts (must NEVER be touched!)
+            rows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Contacto Uno", "", false));
+            rows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Contacto Dos", "", false));
+            rows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Contacto Tres", "", false));
+            // 3 excluded groups (must NEVER be touched!)
+            rows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Guardia Clínica", "", true));
+            rows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Cátedra Farmacología", "", true));
+            rows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Clases Gratuitas 2026", "", true));
+            // 2 active participant groups (must be skipped cleanly via precondition + BACK!)
+            rows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Activo Uno", "", true));
+            activeGroups.add("Activo Uno");
+            rows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Activo Dos", "", true));
+            activeGroups.add("Activo Dos");
+            // 19 non-participant groups
+            for (int g = 1; g <= 19; g++) {
+                rows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Grupo Antiguo " + g, "", true));
+            }
+        }
+
+        @Override public List<TemplateModel.UiNode> captureNodes() {
+            clock.addAndGet(5L);
+            if (screen == Screen.LIST) {
+                List<TemplateModel.UiNode> visible = new ArrayList<>();
+                for (TemplateModel.UiNode row : rows) {
+                    if (!deletedGroups.contains(row.text)) visible.add(row);
+                }
+                return visible;
+            }
+            if (screen == Screen.CHAT) {
+                if (guardForTouch != null && currentChat.equals(touchOnChat)) {
+                    // Simulate user touch arriving after the 120ms post-action settling window.
+                    guardForTouch.onExternalAccessibilityEvent(
+                        FlowConcurrencyGuard.EVENT_TYPE_TOUCH_INTERACTION_START,
+                        "com.whatsapp",
+                        "MotionEvent",
+                        clock.get() + 200L
+                    );
+                }
+                if (guardForStop != null && currentChat.equals(stopOnChat)) {
+                    guardForStop.requestStop("remote_bridge");
+                }
+                if (activeGroups.contains(currentChat)) {
+                    return Collections.singletonList(
+                        node("1.0", "com.whatsapp", "EditText", "com.whatsapp:id/entry", "Escribir mensaje", "", false)
+                    );
+                }
+                return Collections.singletonList(
+                    node("1.0", "com.whatsapp", "TextView", "com.whatsapp:id/read_only_banner", "Ya no eres participante de este grupo", "", false)
+                );
+            }
+            if (screen == Screen.CONTEXT) {
+                return Collections.singletonList(
+                    node("2.0", "com.whatsapp", "ImageButton", "com.whatsapp:id/menuitem_delete", "", "Eliminar", false)
+                );
+            }
+            return Collections.singletonList(
+                node("3.0", "com.whatsapp", "Button", "android:id/button1", "Eliminar grupo", "", false)
+            );
+        }
+
+        @Override public String getActivePackage() { return "com.whatsapp"; }
+        @Override public boolean isAccessibilityConnected() { return true; }
+        @Override public boolean isScreenInteractive() { return true; }
+        @Override public boolean isDeviceLocked() { return false; }
+
+        @Override public boolean clickNode(TemplateModel.UiNode n) {
+            clock.addAndGet(10L);
+            if (screen == Screen.LIST) {
+                currentChat = n.text;
+                touchedNames.add(n.text);
+                screen = Screen.CHAT;
+                return true;
+            }
+            if (screen == Screen.CONTEXT && "com.whatsapp:id/menuitem_delete".equals(n.viewId)) {
+                screen = Screen.CONFIRM;
+                return true;
+            }
+            if (screen == Screen.CONFIRM && "Eliminar grupo".equals(n.text)) {
+                deletedGroups.add(currentChat);
+                screen = Screen.LIST;
+                return true;
+            }
+            return false;
+        }
+
+        @Override public boolean longClickNode(TemplateModel.UiNode n) {
+            clock.addAndGet(10L);
+            if (screen == Screen.LIST) {
+                currentChat = n.text;
+                screen = Screen.CONTEXT;
+                return true;
+            }
+            return false;
+        }
+
+        @Override public boolean setText(TemplateModel.UiNode n, String value) { return false; }
+
+        @Override public boolean scrollForward() {
+            scrollCount++;
+            return false; // All rows already in single virtual window
+        }
+
+        @Override public boolean scrollBackward() { return false; }
+
+        @Override public boolean pressBack() {
+            clock.addAndGet(5L);
+            screen = Screen.LIST;
+            return true;
+        }
+
+        @Override public boolean tapCoordinate(float x, float y) { return false; }
+        @Override public long nowMs() { return clock.get(); }
+        @Override public void sleepMs(long millis) { clock.addAndGet(millis); }
+    }
+
+    @Test
+    public void studyModeCaptureAndSessionRecorderRedactPiiAndIncludeMetadata() {
+        List<TemplateModel.UiNode> nodes = Collections.singletonList(
+            node("0.1", "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name",
+                "Paciente Privado", "Mensaje sensible", true)
+        );
+        ElementSelectorResolver.StudyCapture capture = ElementSelectorResolver.captureStudyTree(
+            "com.whatsapp", "HomeActivity", 0, 42, 123456L, nodes
+        );
+        String json = capture.toJson();
+        assertTrue(json.contains("\"displayId\":0"));
+        assertTrue(json.contains("\"windowId\":42"));
+        assertTrue(json.contains("\"capturedAtMs\":123456"));
+        assertTrue(json.contains("\"piiRedacted\":true"));
+        assertTrue(json.contains("\"suggestedSelector\""));
+        assertFalse(json.contains("Paciente Privado"));
+        assertFalse(json.contains("Mensaje sensible"));
+
+        StudySessionRecorder recorder = new StudySessionRecorder();
+        recorder.startSession("wa_delete_audit", "com.whatsapp", 100L);
+        String snapJson = recorder.recordSnapshot(0, 42, "com.whatsapp", "HomeActivity", nodes, "list_screen", 110L);
+        assertTrue(snapJson.contains("\"screenCount\":1"));
+        assertFalse(snapJson.contains("Paciente Privado"));
+        String stopped = recorder.stopSessionJson(150L);
+        assertTrue(stopped.contains("\"active\":false"));
+        assertTrue(stopped.contains("\"screenCount\":1"));
+    }
+
+    @Test
+    public void registrySupportsCrudPersistenceReloadExportImportAndProtectsBuiltIn() {
+        InMemoryRegistryBackend backend = new InMemoryRegistryBackend();
+        RuntimeTemplateRegistry registry = new RuntimeTemplateRegistry();
+        TemplateExecutionEngine engine = new TemplateExecutionEngine();
+        for (TemplateModel.TemplateDefinition builtIn : engine.listTemplates()) {
+            registry.registerBuiltIn(builtIn);
+        }
+        registry.attachBackend(backend, raw -> buildWhatsAppDeleteTemplate());
+
+        // Built-in whatsapp_forward_groups cannot be deleted or overwritten
+        try {
+            registry.delete(WhatsAppForwardFlow.TEMPLATE_ID);
+            fail("Expected 403 deleting built-in template");
+        } catch (RuntimeTemplateRegistry.RegistryException ex) {
+            assertEquals(403, ex.httpStatus);
+        }
+
+        TemplateModel.TemplateDefinition waDel = buildWhatsAppDeleteTemplate();
+        registry.create(waDel, waDel.rawDefinitionJson, false, 1000L);
+        assertEquals(1, backend.count());
+        assertEquals(1, registry.runtimeCount());
+
+        // Duplicate create without overwrite -> 409
+        try {
+            registry.create(waDel, waDel.rawDefinitionJson, false, 1001L);
+            fail("Expected 409 on duplicate template id");
+        } catch (RuntimeTemplateRegistry.RegistryException ex) {
+            assertEquals(409, ex.httpStatus);
+        }
+
+        // Update version
+        TemplateModel.TemplateDefinition waDelV2 = new TemplateModel.TemplateDefinition(
+            waDel.id, "1.0.1", waDel.expectedPackage, "Updated", waDel.steps,
+            waDel.executionMode, waDel.defaultVariables, waDel.batchConfig,
+            false, 0L, 0L, "{\"id\":\"whatsapp_delete_groups\",\"version\":\"1.0.1\"}"
+        );
+        registry.update(waDel.id, waDelV2, waDelV2.rawDefinitionJson, 2000L);
+        assertEquals("1.0.1", registry.get(waDel.id).version);
+
+        // Export & reload into a fresh registry instance simulating restart without recompile
+        String exported = registry.exportJson(waDel.id);
+        assertTrue(exported.contains("\"schemaVersion\":1"));
+        assertTrue(exported.contains("whatsapp_delete_groups"));
+
+        RuntimeTemplateRegistry reloaded = new RuntimeTemplateRegistry();
+        int loadedCount = reloaded.attachBackend(backend, raw -> waDelV2);
+        assertEquals(1, loadedCount);
+        assertNotNull(reloaded.get("whatsapp_delete_groups"));
+
+        // Delete runtime template
+        assertTrue(reloaded.delete(waDel.id));
+        assertEquals(0, backend.count());
+    }
+
+    @Test
+    public void whatsappDeleteGroupsRuntimeTemplateMeetsAllAcceptanceCriteria() {
+        TemplateExecutionEngine engine = new TemplateExecutionEngine();
+        // Verify whatsapp_delete_groups is NOT hardcoded as a built-in
+        assertNull(engine.getBuiltIn("whatsapp_delete_groups"));
+
+        RuntimeTemplateRegistry registry = new RuntimeTemplateRegistry();
+        TemplateModel.TemplateDefinition waDel = buildWhatsAppDeleteTemplate();
+        registry.create(waDel, waDel.rawDefinitionJson, false, 100L);
+
+        FlowDeduplicationStore dedup = new FlowDeduplicationStore(null);
+        FakeWhatsAppDeleteDriver driver = new FakeWhatsAppDeleteDriver();
+        FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+
+        // Batch 1: 5 of 19 non-participant groups deleted cleanly in < 30s
+        TemplateExecutionEngine.RunSnapshot batch1 = engine.runBatchTemplate(
+            new TemplateBatchExecutor.BatchRequest("run-1", registry.get("whatsapp_delete_groups"),
+                Collections.emptyMap(), 5, Collections.emptyList(), true, false),
+            driver, dedup, guard
+        );
+        assertEquals("batch_completed", batch1.state);
+        assertEquals(5, driver.deletedGroups.size());
+        assertTrue(batch1.reportJson.contains("\"completed\":5"));
+        assertTrue(batch1.reportJson.contains("\"remaining\":14"));
+        assertTrue(batch1.reportJson.contains("\"individualContactsTouched\":0"));
+        assertTrue(batch1.reportJson.contains("\"individualContactsSkipped\":3"));
+        assertTrue(batch1.reportJson.contains("\"exclusionsSkipped\":3"));
+        assertTrue(batch1.reportJson.contains("\"preconditionSkipped\":2"));
+        assertTrue(batch1.reportJson.contains("\"totalMs\":"));
+        assertTrue((batch1.finishedAtMs - batch1.startedAtMs) < 30_000L);
+        assertFalse(driver.touchedNames.contains("Contacto Uno"));
+        assertFalse(driver.touchedNames.contains("Guardia Clínica"));
+        assertFalse(driver.touchedNames.contains("Cátedra Farmacología"));
+        assertFalse(driver.touchedNames.contains("Clases Gratuitas 2026"));
+        assertFalse(driver.deletedGroups.contains("Activo Uno"));
+        assertFalse(driver.deletedGroups.contains("Activo Dos"));
+        // Zero PII in report JSON
+        assertFalse(batch1.reportJson.contains("Grupo Antiguo 1"));
+
+        // Re-run advances cleanly with 0 duplicates (remaining 14 -> 9)
+        TemplateExecutionEngine.RunSnapshot batch2 = engine.runBatchTemplate(
+            new TemplateBatchExecutor.BatchRequest("run-2", registry.get("whatsapp_delete_groups"),
+                Collections.emptyMap(), 5, Collections.emptyList(), true, false),
+            driver, dedup, new FlowConcurrencyGuard()
+        );
+        assertEquals("batch_completed", batch2.state);
+        assertEquals(10, driver.deletedGroups.size());
+        assertTrue(batch2.reportJson.contains("\"completed\":5"));
+        assertTrue(batch2.reportJson.contains("\"remaining\":9"));
+    }
+
+    @Test
+    public void pausesOnHumanTouchAndStopsRemotelyAndEnforcesAuthAndAmbiguity() {
+        TemplateExecutionEngine engine = new TemplateExecutionEngine();
+        TemplateModel.TemplateDefinition waDel = buildWhatsAppDeleteTemplate();
+
+        // 1. Human touch pauses immediately
+        FakeWhatsAppDeleteDriver touchDriver = new FakeWhatsAppDeleteDriver();
+        FlowConcurrencyGuard touchGuard = new FlowConcurrencyGuard();
+        touchDriver.guardForTouch = touchGuard;
+        touchDriver.touchOnChat = "Grupo Antiguo 1";
+        TemplateExecutionEngine.RunSnapshot paused = engine.runBatchTemplate(
+            new TemplateBatchExecutor.BatchRequest("run-touch", waDel, Collections.emptyMap(),
+                5, Collections.emptyList(), true, false),
+            touchDriver, new FlowDeduplicationStore(null), touchGuard
+        );
+        assertEquals("paused_user_interaction", paused.state);
+        assertEquals(0, touchDriver.deletedGroups.size());
+
+        // 2. Irreversible step without authorization pauses cleanly
+        FakeWhatsAppDeleteDriver unauthDriver = new FakeWhatsAppDeleteDriver();
+        TemplateExecutionEngine.RunSnapshot unauth = engine.runBatchTemplate(
+            new TemplateBatchExecutor.BatchRequest("run-unauth", waDel, Collections.emptyMap(),
+                5, Collections.emptyList(), false, false),
+            unauthDriver, new FlowDeduplicationStore(null), new FlowConcurrencyGuard()
+        );
+        assertEquals("authorization_required", unauth.state);
+        assertEquals(0, unauthDriver.deletedGroups.size());
+
+        // 3. Remote stop requested during an active run aborts immediately
+        FakeWhatsAppDeleteDriver stopDriver = new FakeWhatsAppDeleteDriver();
+        FlowConcurrencyGuard stopGuard = new FlowConcurrencyGuard();
+        stopDriver.guardForStop = stopGuard;
+        stopDriver.stopOnChat = "Grupo Antiguo 1";
+        TemplateExecutionEngine.RunSnapshot stopped = engine.runBatchTemplate(
+            new TemplateBatchExecutor.BatchRequest("run-stop", waDel, Collections.emptyMap(),
+                5, Collections.emptyList(), true, false),
+            stopDriver, new FlowDeduplicationStore(null), stopGuard
+        );
+        assertEquals("stopped_by_user_or_bridge", stopped.state);
+        assertEquals(0, stopDriver.deletedGroups.size());
+
+        // 4. Ambiguous match across selectorAnyOf fails closed
+        List<TemplateModel.UiNode> dupNodes = Arrays.asList(
+            node("0.1", "com.whatsapp", "Button", "com.whatsapp:id/btn_a", "Eliminar grupo", "", false),
+            node("0.2", "com.whatsapp", "Button", "com.whatsapp:id/btn_b", "Apagar grupo", "", false)
+        );
+        ElementSelectorResolver.ResolutionResult amb = ElementSelectorResolver.resolveUniqueAnyOf(
+            dupNodes,
+            Arrays.asList(
+                TemplateModel.Selector.builder().textEquals("Eliminar grupo").build(),
+                TemplateModel.Selector.builder().textEquals("Apagar grupo").build()
+            )
+        );
+        assertEquals(TemplateModel.ResolutionStatus.AMBIGUOUS, amb.status);
+        assertNull(amb.node);
+
+        // 5. Unresolved variable fails closed
+        try {
+            TemplateExecutionEngine.interpolate("Hola {{missing}}", Collections.emptyMap());
+            fail("Expected missing_variable exception");
+        } catch (IllegalArgumentException ex) {
+            assertEquals("missing_variable:missing", ex.getMessage());
+        }
+    }
+}

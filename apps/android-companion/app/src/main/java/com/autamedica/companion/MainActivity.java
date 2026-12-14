@@ -62,6 +62,8 @@ public final class MainActivity extends Activity {
                 }
                 sb.append("\n");
                 sb.append("Flujo templates: ").append(TemplateFlowCoordinator.shared().getUiSummaryLine()).append("\n");
+                sb.append("Templates registrados: ").append(TemplateFlowCoordinator.shared().getTotalTemplateCount())
+                    .append(" (").append(TemplateFlowCoordinator.shared().getRuntimeTemplateCount()).append(" runtime)\n");
                 sb.append("Registro anti-duplicado: ").append(TemplateFlowCoordinator.shared().getDedupCount()).append(" envíos");
                 statusView.setText(sb.toString());
 

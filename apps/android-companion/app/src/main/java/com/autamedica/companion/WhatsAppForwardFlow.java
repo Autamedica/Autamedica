@@ -42,6 +42,9 @@ final class WhatsAppForwardFlow {
         boolean setText(TemplateModel.UiNode node, String value);
         boolean scrollForward();
         boolean scrollBackward();
+        default boolean pressBack() {
+            return false;
+        }
         boolean tapCoordinate(float x, float y);
         long nowMs();
         void sleepMs(long millis);

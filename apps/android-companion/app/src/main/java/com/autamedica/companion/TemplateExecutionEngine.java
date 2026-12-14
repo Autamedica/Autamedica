@@ -6,6 +6,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Pure-Java declarative accessibility template runner and built-in catalog (#1090).
@@ -18,6 +20,9 @@ import java.util.Map;
  * - Full structured outcome reporting without PII.
  */
 final class TemplateExecutionEngine {
+    static final long POLL_INTERVAL_MS = 25L;
+    private static final Pattern VAR_PATTERN = Pattern.compile("\\{\\{([a-zA-Z0-9_]+)\\}\\}");
+
     static final class RunSnapshot {
         final String runId;
         final String templateId;
@@ -58,7 +63,8 @@ final class TemplateExecutionEngine {
                 || "running".equals(state)
                 || "completed".equals(state)
                 || "batch_completed".equals(state)
-                || "no_pending_groups".equals(state);
+                || "no_pending_groups".equals(state)
+                || "no_eligible_items".equals(state);
         }
 
         String toJson() {
@@ -123,6 +129,12 @@ final class TemplateExecutionEngine {
             )
         );
         catalog.put(waForward.id, waForward);
+    }
+
+    TemplateModel.TemplateDefinition getBuiltIn(String id) {
+        synchronized (catalog) {
+            return catalog.get(TemplateModel.safe(id).trim());
+        }
     }
 
     List<TemplateModel.TemplateDefinition> listTemplates() {
@@ -358,6 +370,152 @@ final class TemplateExecutionEngine {
         return snapshot;
     }
 
+    RunSnapshot runBatchTemplate(
+            TemplateBatchExecutor.BatchRequest req,
+            WhatsAppForwardFlow.UiDriver driver,
+            FlowDeduplicationStore dedup,
+            FlowConcurrencyGuard guard) {
+        TemplateModel.TemplateDefinition def = req.definition;
+        if (def == null || def.expectedPackage.trim().isEmpty()) {
+            long now = driver.nowMs();
+            RunSnapshot rejected = new RunSnapshot(
+                req.runId,
+                def == null ? "" : def.id,
+                def == null ? "" : def.version,
+                "expected_package_required",
+                -1,
+                "expected_package_required",
+                false,
+                now,
+                now,
+                "{\"ok\":false,\"status\":\"expected_package_required\",\"pausedReason\":\"expected_package_required\"}"
+            );
+            lastSnapshot = rejected;
+            return rejected;
+        }
+        String initialPkg = TemplateModel.safe(driver.getActivePackage());
+        if (!def.expectedPackage.equals(initialPkg)) {
+            long now = driver.nowMs();
+            String reason = "expected=" + def.expectedPackage + ":actual=" + initialPkg;
+            RunSnapshot rejected = new RunSnapshot(
+                req.runId,
+                def.id,
+                def.version,
+                "package_mismatch",
+                -1,
+                reason,
+                false,
+                now,
+                now,
+                "{\"ok\":false,\"status\":\"package_mismatch\",\"pausedReason\":"
+                    + TemplateModel.JsonUtil.quote(reason) + "}"
+            );
+            lastSnapshot = rejected;
+            return rejected;
+        }
+
+        synchronized (stateLock) {
+            if (active) {
+                return new RunSnapshot(
+                    req.runId, def.id, def.version, "already_running", -1, "another_flow_active",
+                    false, driver.nowMs(), driver.nowMs(), "{}"
+                );
+            }
+            active = true;
+            activeGuard = guard;
+        }
+
+        long startedAt = driver.nowMs();
+        TemplateBatchExecutor.BatchReport report;
+        guard.startMonitoring(def.expectedPackage);
+        try {
+            lastSnapshot = new RunSnapshot(
+                req.runId, def.id, def.version, "running", 0, "", false, startedAt, 0L, "{}"
+            );
+            report = TemplateBatchExecutor.execute(req, this, driver, dedup, guard);
+        } finally {
+            guard.stopMonitoring();
+            synchronized (stateLock) {
+                active = false;
+                if (activeGuard == guard) activeGuard = null;
+            }
+        }
+
+        long finishedAt = driver.nowMs();
+        RunSnapshot snapshot = new RunSnapshot(
+            req.runId, def.id, def.version, report.status, report.pausedAtStep, report.pausedReason,
+            report.usedCoordinateFallback, startedAt, finishedAt, report.toJson()
+        );
+        lastSnapshot = snapshot;
+        return snapshot;
+    }
+
+    TemplateModel.StepOutcome executeSingleStepForBatch(
+            int index,
+            TemplateModel.TemplateStep step,
+            WhatsAppForwardFlow.UiDriver driver,
+            FlowConcurrencyGuard guard,
+            String baselineWindowSig) {
+        return executeSingleStep(index, step, driver, guard, baselineWindowSig);
+    }
+
+    static TemplateModel.TemplateStep resolveStepVariables(
+            TemplateModel.TemplateStep step,
+            Map<String, String> variables) {
+        if (step == null) return null;
+        if (variables == null) variables = Collections.emptyMap();
+        TemplateModel.Selector resolvedPrimary = resolveSelectorVariables(step.selector, variables);
+        List<TemplateModel.Selector> resolvedAnyOf = new ArrayList<>();
+        for (TemplateModel.Selector sel : step.selectorAnyOf) {
+            resolvedAnyOf.add(resolveSelectorVariables(sel, variables));
+        }
+        List<TemplateModel.Selector> resolvedPre = new ArrayList<>();
+        for (TemplateModel.Selector sel : step.preAssertAnyOf) {
+            resolvedPre.add(resolveSelectorVariables(sel, variables));
+        }
+        TemplateModel.Selector resolvedGone = resolveSelectorVariables(step.postAssertGone, variables);
+        String resolvedVal = interpolate(step.value, variables);
+        return new TemplateModel.TemplateStep(
+            step.id, step.action, resolvedPrimary, resolvedAnyOf, resolvedPre, resolvedGone,
+            step.onPreconditionFail, resolvedVal, step.timeoutMs, step.irreversible,
+            step.fallbackX, step.fallbackY
+        );
+    }
+
+    private static TemplateModel.Selector resolveSelectorVariables(
+            TemplateModel.Selector sel,
+            Map<String, String> variables) {
+        if (sel == null) return null;
+        return new TemplateModel.Selector(
+            interpolate(sel.viewId, variables),
+            interpolate(sel.textEquals, variables),
+            interpolate(sel.textContains, variables),
+            interpolate(sel.contentDescContains, variables),
+            interpolate(sel.className, variables),
+            sel.requireVisible,
+            sel.requireEnabled,
+            sel.requireSelected,
+            sel.requireChecked,
+            interpolate(sel.subtitleContains, variables)
+        );
+    }
+
+    static String interpolate(String raw, Map<String, String> variables) {
+        String s = TemplateModel.safe(raw);
+        if (s.indexOf('{') < 0) return s;
+        Matcher m = VAR_PATTERN.matcher(s);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            String key = m.group(1);
+            if (!variables.containsKey(key)) {
+                throw new IllegalArgumentException("missing_variable:" + key);
+            }
+            m.appendReplacement(sb, Matcher.quoteReplacement(TemplateModel.safe(variables.get(key))));
+        }
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
     private TemplateModel.StepOutcome executeSingleStep(
             int index,
             TemplateModel.TemplateStep step,
@@ -366,6 +524,16 @@ final class TemplateExecutionEngine {
             String baselineWindowSig) {
         long start = driver.nowMs();
         switch (step.action) {
+            case BACK: {
+                guard.beginOwnAction(driver.nowMs(), 900L);
+                boolean ok = driver.pressBack();
+                guard.endOwnAction(driver.nowMs());
+                return new TemplateModel.StepOutcome(
+                    index, step.id, step.action,
+                    ok ? TemplateModel.ResolutionStatus.OK : TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                    ok ? "pressed_back" : "back_failed", "", "", false, driver.nowMs() - start
+                );
+            }
             case SCROLL_FORWARD: {
                 guard.beginOwnAction(driver.nowMs(), 900L);
                 boolean ok = driver.scrollForward();
@@ -413,7 +581,7 @@ final class TemplateExecutionEngine {
                             "window_changed", "", "", false, driver.nowMs() - start
                         );
                     }
-                    driver.sleepMs(40L);
+                    driver.sleepMs(POLL_INTERVAL_MS);
                 }
                 return new TemplateModel.StepOutcome(
                     index, step.id, step.action, TemplateModel.ResolutionStatus.NOT_FOUND,
@@ -425,8 +593,8 @@ final class TemplateExecutionEngine {
             case LONG_CLICK:
             case SET_TEXT:
             default: {
-                ElementSelectorResolver.ResolutionResult res = ElementSelectorResolver.resolveUnique(
-                    driver.captureNodes(), step.selector
+                ElementSelectorResolver.ResolutionResult res = ElementSelectorResolver.resolveUniqueAnyOf(
+                    driver.captureNodes(), step.effectiveSelectors()
                 );
                 if (!res.isOk()) {
                     if (res.status == TemplateModel.ResolutionStatus.NOT_FOUND
@@ -463,11 +631,33 @@ final class TemplateExecutionEngine {
                     ok = driver.setText(res.node, step.value);
                 }
                 guard.endOwnAction(driver.nowMs());
+                if (!ok) {
+                    return new TemplateModel.StepOutcome(
+                        index, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                        "action_failed", res.matchedText, res.matchedViewId, false, driver.nowMs() - start
+                    );
+                }
+                if (step.postAssertGone != null && step.postAssertGone.hasAnyLocator()) {
+                    long goneDeadline = driver.nowMs() + Math.max(0L, step.timeoutMs);
+                    while (true) {
+                        ElementSelectorResolver.ResolutionResult goneCheck =
+                            ElementSelectorResolver.resolveUnique(driver.captureNodes(), step.postAssertGone);
+                        if (goneCheck.status == TemplateModel.ResolutionStatus.NOT_FOUND) {
+                            break;
+                        }
+                        if (driver.nowMs() >= goneDeadline) {
+                            return new TemplateModel.StepOutcome(
+                                index, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                                "post_assert_still_present", goneCheck.matchedText, goneCheck.matchedViewId,
+                                false, driver.nowMs() - start
+                            );
+                        }
+                        driver.sleepMs(POLL_INTERVAL_MS);
+                    }
+                }
                 return new TemplateModel.StepOutcome(
-                    index, step.id, step.action,
-                    ok ? TemplateModel.ResolutionStatus.OK : TemplateModel.ResolutionStatus.VALIDATION_FAILED,
-                    ok ? "ok" : "action_failed",
-                    res.matchedText, res.matchedViewId, false, driver.nowMs() - start
+                    index, step.id, step.action, TemplateModel.ResolutionStatus.OK,
+                    "ok", res.matchedText, res.matchedViewId, false, driver.nowMs() - start
                 );
             }
         }
@@ -492,7 +682,7 @@ final class TemplateExecutionEngine {
                     FlowConcurrencyGuard.toReasonCode(pre), "", "", false, driver.nowMs() - start
                 );
             }
-            last = ElementSelectorResolver.resolveUnique(driver.captureNodes(), step.selector);
+            last = ElementSelectorResolver.resolveUniqueAnyOf(driver.captureNodes(), step.effectiveSelectors());
             if (wantAppear && last.status == TemplateModel.ResolutionStatus.OK) {
                 return new TemplateModel.StepOutcome(
                     index, step.id, step.action, TemplateModel.ResolutionStatus.OK,
@@ -522,7 +712,7 @@ final class TemplateExecutionEngine {
                     false, driver.nowMs() - start
                 );
             }
-            driver.sleepMs(40L);
+            driver.sleepMs(POLL_INTERVAL_MS);
         }
     }
 
@@ -552,11 +742,17 @@ final class TemplateExecutionEngine {
             long elapsedMs) {
         StringBuilder stepsJson = new StringBuilder("[");
         int okSteps = 0;
+        long totalStepMs = 0L;
+        long maxStepMs = 0L;
         for (int i = 0; i < outcomes.size(); i++) {
             if (i > 0) stepsJson.append(',');
-            stepsJson.append(outcomes.get(i).toJson());
-            if (outcomes.get(i).status == TemplateModel.ResolutionStatus.OK) okSteps++;
+            TemplateModel.StepOutcome outcome = outcomes.get(i);
+            stepsJson.append(outcome.toJson());
+            if (outcome.status == TemplateModel.ResolutionStatus.OK) okSteps++;
+            totalStepMs += Math.max(0L, outcome.elapsedMs);
+            maxStepMs = Math.max(maxStepMs, Math.max(0L, outcome.elapsedMs));
         }
+        long avgStepMs = outcomes.isEmpty() ? 0L : totalStepMs / outcomes.size();
         stepsJson.append(']');
         return "{\"ok\":" + "completed".equals(finalState)
             + ",\"runId\":" + TemplateModel.JsonUtil.quote(runId)
@@ -569,6 +765,9 @@ final class TemplateExecutionEngine {
             + ",\"okSteps\":" + okSteps + "}"
             + ",\"usedCoordinateFallback\":" + usedCoordFallback
             + ",\"elapsedMs\":" + Math.max(0L, elapsedMs)
+            + ",\"timings\":{\"totalMs\":" + Math.max(0L, elapsedMs)
+            + ",\"avgStepMs\":" + avgStepMs
+            + ",\"maxStepMs\":" + maxStepMs + "}"
             + ",\"steps\":" + stepsJson
             + "}";
     }

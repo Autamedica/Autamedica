@@ -1,5 +1,6 @@
 package com.autamedica.companion;
 
+import android.accessibilityservice.AccessibilityService;
 import android.os.SystemClock;
 import android.view.Display;
 
@@ -8,22 +9,28 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Process-scoped coordinator wiring TemplateExecutionEngine, FlowDeduplicationStore (SQLite),
- * AccessibilityControlService, and FlowOverlayController (#1090).
+ * Process-scoped coordinator wiring RuntimeTemplateRegistry, StudySessionRecorder,
+ * TemplateExecutionEngine, FlowDeduplicationStore (SQLite), AccessibilityControlService,
+ * and FlowOverlayController (#1090, #1098).
  */
 final class TemplateFlowCoordinator {
     private static final long DEFAULT_OVERLAY_TIMEOUT_MS = 180_000L;
     private static final TemplateFlowCoordinator SHARED = new TemplateFlowCoordinator();
 
     private final TemplateExecutionEngine engine = new TemplateExecutionEngine();
+    private final RuntimeTemplateRegistry registry = new RuntimeTemplateRegistry();
+    private final StudySessionRecorder studyRecorder = new StudySessionRecorder();
     private final FlowDeduplicationStore dedupStore = new FlowDeduplicationStore(null);
     private final AtomicBoolean runInFlight = new AtomicBoolean(false);
     private final ExecutorService runner = Executors.newSingleThreadExecutor(r -> {
@@ -36,10 +43,20 @@ final class TemplateFlowCoordinator {
         return SHARED;
     }
 
-    private TemplateFlowCoordinator() {}
+    private TemplateFlowCoordinator() {
+        for (TemplateModel.TemplateDefinition builtIn : engine.listTemplates()) {
+            registry.registerBuiltIn(builtIn);
+        }
+    }
 
     void attachStorage(FlowDeduplicationStore.Backend backend) {
         dedupStore.attachBackend(backend);
+        if (backend instanceof RuntimeTemplateRegistry.Backend) {
+            registry.attachBackend(
+                (RuntimeTemplateRegistry.Backend) backend,
+                rawJson -> parseDeclarativeTemplateFromJsonObject(new JSONObject(rawJson), null)
+            );
+        }
     }
 
     void onAccessibilityEvent(int eventType, String pkg, String windowClass) {
@@ -48,6 +65,14 @@ final class TemplateFlowCoordinator {
 
     boolean isRunning() {
         return runInFlight.get() || engine.isRunning();
+    }
+
+    int getTotalTemplateCount() {
+        return registry.totalCount();
+    }
+
+    int getRuntimeTemplateCount() {
+        return registry.runtimeCount();
     }
 
     String getUiSummaryLine() {
@@ -59,14 +84,76 @@ final class TemplateFlowCoordinator {
         if (!snap.templateId.isEmpty()) {
             label = label + " (" + snap.templateId + (snap.currentStep >= 0 ? " #" + snap.currentStep : "") + ")";
         }
-        if (!snap.pausedReason.isEmpty() && !"completed".equals(snap.state)) {
+        if (!snap.pausedReason.isEmpty() && !"completed".equals(snap.state) && !"batch_completed".equals(snap.state)) {
             label = label + " — " + snap.pausedReason;
         }
         return label;
     }
 
     String listTemplatesJson() {
-        return engine.listTemplatesJson();
+        return registry.listJson();
+    }
+
+    String getTemplateJson(String id) {
+        return registry.getDetailJson(id);
+    }
+
+    String exportTemplatesJson(String optionalId) {
+        return registry.exportJson(optionalId);
+    }
+
+    JSONObject createTemplateFromBridge(JSONObject body) throws Exception {
+        boolean overwrite = body.optBoolean("overwrite", false);
+        JSONObject defObj = body.has("definition") && body.optJSONObject("definition") != null
+            ? body.getJSONObject("definition")
+            : body;
+        TemplateModel.TemplateDefinition def = parseDeclarativeTemplateFromJsonObject(defObj, null);
+        String rawJson = normalizeStoredDefinitionJson(defObj);
+        TemplateModel.TemplateDefinition saved =
+            registry.create(def, rawJson, overwrite, System.currentTimeMillis());
+        return new JSONObject()
+            .put("ok", true)
+            .put("template", new JSONObject(saved.toSummaryJson()))
+            .put("runtimeCount", registry.runtimeCount());
+    }
+
+    JSONObject updateTemplateFromBridge(String id, JSONObject body) throws Exception {
+        JSONObject defObj = body.has("definition") && body.optJSONObject("definition") != null
+            ? body.getJSONObject("definition")
+            : body;
+        TemplateModel.TemplateDefinition def = parseDeclarativeTemplateFromJsonObject(defObj, id);
+        String rawJson = normalizeStoredDefinitionJson(defObj);
+        TemplateModel.TemplateDefinition saved =
+            registry.update(id, def, rawJson, System.currentTimeMillis());
+        return new JSONObject()
+            .put("ok", true)
+            .put("template", new JSONObject(saved.toSummaryJson()))
+            .put("runtimeCount", registry.runtimeCount());
+    }
+
+    JSONObject deleteTemplateFromBridge(String id) throws Exception {
+        registry.delete(id);
+        return new JSONObject()
+            .put("ok", true)
+            .put("deletedId", TemplateModel.safe(id).trim())
+            .put("runtimeCount", registry.runtimeCount());
+    }
+
+    String importTemplatesFromBridge(JSONObject body) throws Exception {
+        boolean overwrite = body.optBoolean("overwrite", false);
+        JSONArray arr = body.optJSONArray("templates");
+        if (arr == null || arr.length() == 0) {
+            throw new RuntimeTemplateRegistry.RegistryException(
+                400, "empty_import", "Import requires a non-empty 'templates' array."
+            );
+        }
+        List<RuntimeTemplateRegistry.ImportItem> items = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject obj = arr.getJSONObject(i);
+            TemplateModel.TemplateDefinition def = parseDeclarativeTemplateFromJsonObject(obj, null);
+            items.add(new RuntimeTemplateRegistry.ImportItem(def, normalizeStoredDefinitionJson(obj)));
+        }
+        return registry.importAll(items, overwrite, System.currentTimeMillis());
     }
 
     String getRunStatusJson() {
@@ -91,12 +178,51 @@ final class TemplateFlowCoordinator {
         }
         try {
             String pkg = a11y.getActivePackageOnTarget(displayId, windowId);
+            String winCls = extractWindowClass(a11y.getActiveWindowSignatureOnTarget(displayId, windowId));
             List<TemplateModel.UiNode> nodes = a11y.captureTemplateNodes(displayId, windowId);
-            ElementSelectorResolver.StudyCapture capture = ElementSelectorResolver.captureStudyTree(pkg, "", nodes);
+            ElementSelectorResolver.StudyCapture capture = ElementSelectorResolver.captureStudyTree(
+                pkg, winCls, displayId, windowId, System.currentTimeMillis(), nodes
+            );
             return capture.toJson();
         } catch (Exception error) {
             return "{\"ok\":false,\"error\":" + TemplateModel.JsonUtil.quote(error.getClass().getSimpleName()) + "}";
         }
+    }
+
+    String startStudySession(JSONObject args) {
+        String name = args.optString("name", "study_session");
+        String targetPkg = args.optString("target_package", "");
+        return studyRecorder.startSession(name, targetPkg, System.currentTimeMillis());
+    }
+
+    String captureStudySessionSnapshot(JSONObject args) {
+        AccessibilityControlService a11y = AccessibilityControlService.getInstance();
+        if (a11y == null) {
+            return "{\"ok\":false,\"reason\":\"accessibility_unavailable\"}";
+        }
+        int displayId = args.optInt("display_id", Display.DEFAULT_DISPLAY);
+        int windowId = args.optInt("window_id", -1);
+        String note = args.optString("note", "");
+        try {
+            String pkg = a11y.getActivePackageOnTarget(displayId, windowId);
+            String winCls = extractWindowClass(a11y.getActiveWindowSignatureOnTarget(displayId, windowId));
+            List<TemplateModel.UiNode> nodes = a11y.captureTemplateNodes(displayId, windowId);
+            return studyRecorder.recordSnapshot(
+                displayId, windowId, pkg, winCls, nodes, note, System.currentTimeMillis()
+            );
+        } catch (IllegalStateException stateErr) {
+            return "{\"ok\":false,\"reason\":" + TemplateModel.JsonUtil.quote(stateErr.getMessage()) + "}";
+        } catch (Exception error) {
+            return "{\"ok\":false,\"error\":" + TemplateModel.JsonUtil.quote(error.getClass().getSimpleName()) + "}";
+        }
+    }
+
+    String getStudySessionJson() {
+        return studyRecorder.getCurrentSessionJson();
+    }
+
+    String stopStudySessionJson() {
+        return studyRecorder.stopSessionJson(System.currentTimeMillis());
     }
 
     String listDedupJson(String flowId, int limit) {
@@ -118,6 +244,25 @@ final class TemplateFlowCoordinator {
 
     int getDedupCount() {
         return dedupStore.countAll();
+    }
+
+    JSONObject startRunByIdFromBridge(String templateId, JSONObject args) throws Exception {
+        String safeId = TemplateModel.safe(templateId).trim();
+        if (safeId.isEmpty()) {
+            return new JSONObject()
+                .put("ok", false)
+                .put("reason", "template_id_required");
+        }
+        TemplateModel.TemplateDefinition registered = registry.get(safeId);
+        if (registered == null) {
+            return new JSONObject()
+                .put("ok", false)
+                .put("reason", "template_not_found")
+                .put("error", "Template '" + safeId + "' is not registered.");
+        }
+        JSONObject copy = new JSONObject(args == null ? "{}" : args.toString());
+        copy.put("template_id", safeId);
+        return startRunFromBridge(copy);
     }
 
     JSONObject startRunFromBridge(JSONObject args) throws Exception {
@@ -165,20 +310,47 @@ final class TemplateFlowCoordinator {
                     }
                 };
             } else {
-                TemplateModel.TemplateDefinition def = parseDeclarativeTemplate(templateId, args);
-                boolean authIrreversible = args.optBoolean("authorized_irreversible", false);
-                task = () -> {
-                    try {
-                        a11y.showFlowOverlay(overlayTimeoutMs, () -> engine.requestStop("overlay_stop_button"));
-                        resultHolder[0] = engine.runTemplate(runId, def, driver, guard, authIrreversible);
-                    } finally {
+                TemplateModel.TemplateDefinition registered = registry.get(templateId);
+                TemplateModel.TemplateDefinition def = (registered != null && !registered.builtIn && !args.has("steps"))
+                    ? registered
+                    : parseDeclarativeTemplateFromJsonObject(args, templateId);
+                boolean authIrreversible = args.optBoolean("authorized_irreversible",
+                    args.optBoolean("authorized_to_execute", false));
+                boolean dryRun = args.optBoolean("dry_run", false);
+
+                if (def.isBatchMode()) {
+                    Map<String, String> vars = readStringMap(args, "variables");
+                    int batchSizeOverride = args.optInt("batch_size", args.optInt("batch_limit", 0));
+                    List<String> extraExclusions = readStringList(args, "exclusions");
+                    TemplateBatchExecutor.BatchRequest batchReq = new TemplateBatchExecutor.BatchRequest(
+                        runId, def, vars, batchSizeOverride, extraExclusions, authIrreversible, dryRun
+                    );
+                    task = () -> {
                         try {
-                            a11y.hideFlowOverlay();
+                            a11y.showFlowOverlay(overlayTimeoutMs, () -> engine.requestStop("overlay_stop_button"));
+                            resultHolder[0] = engine.runBatchTemplate(batchReq, driver, dedupStore, guard);
                         } finally {
-                            runInFlight.set(false);
+                            try {
+                                a11y.hideFlowOverlay();
+                            } finally {
+                                runInFlight.set(false);
+                            }
                         }
-                    }
-                };
+                    };
+                } else {
+                    task = () -> {
+                        try {
+                            a11y.showFlowOverlay(overlayTimeoutMs, () -> engine.requestStop("overlay_stop_button"));
+                            resultHolder[0] = engine.runTemplate(runId, def, driver, guard, authIrreversible);
+                        } finally {
+                            try {
+                                a11y.hideFlowOverlay();
+                            } finally {
+                                runInFlight.set(false);
+                            }
+                        }
+                    };
+                }
             }
 
             if (sync) {
@@ -221,57 +393,130 @@ final class TemplateFlowCoordinator {
         );
     }
 
-    private static TemplateModel.TemplateDefinition parseDeclarativeTemplate(String templateId, JSONObject args) throws Exception {
-        String version = args.optString("template_version", "1.0.0");
+    private static String normalizeStoredDefinitionJson(JSONObject defObj) throws Exception {
+        JSONObject clean = new JSONObject(defObj.toString());
+        clean.remove("overwrite");
+        clean.remove("definition");
+        if (!clean.has("id") && clean.has("template_id")) {
+            clean.put("id", clean.optString("template_id", ""));
+        }
+        return clean.toString();
+    }
+
+    private static TemplateModel.TemplateDefinition parseDeclarativeTemplateFromJsonObject(
+            JSONObject args,
+            String idOverride) throws Exception {
+        String templateId = TemplateModel.safe(idOverride).trim();
+        if (templateId.isEmpty()) {
+            templateId = args.optString("id", args.optString("template_id", "")).trim();
+        }
+        String version = args.optString("version", args.optString("template_version", "1.0.0")).trim();
         String expectedPkg = args.optString("expected_package", "").trim();
-        if (expectedPkg.isEmpty()) {
-            throw new IllegalArgumentException("Template '" + templateId + "' requires non-empty 'expected_package'");
-        }
-        String description = args.optString("description", "Template declarativo enviado por Bridge");
-        JSONArray rawSteps = args.optJSONArray("steps");
-        if (rawSteps == null || rawSteps.length() == 0) {
-            throw new IllegalArgumentException("Template '" + templateId + "' requires non-empty 'steps' array");
-        }
-        if (rawSteps.length() > 60) {
-            throw new IllegalArgumentException("Template max 60 steps");
-        }
-        List<TemplateModel.TemplateStep> steps = new ArrayList<>();
-        for (int i = 0; i < rawSteps.length(); i++) {
-            JSONObject s = rawSteps.getJSONObject(i);
-            String stepId = s.optString("id", "step_" + i);
-            TemplateModel.StepAction action = TemplateModel.StepAction.valueOf(
-                s.optString("action", "ASSERT_STATE").trim().toUpperCase(Locale.ROOT)
-            );
-            TemplateModel.Selector selector = null;
-            if (s.has("selector") && !s.isNull("selector")) {
-                JSONObject sel = s.getJSONObject("selector");
-                TemplateModel.Selector.Builder b = TemplateModel.Selector.builder()
-                    .viewId(sel.optString("view_id", ""))
-                    .textEquals(sel.optString("text_equals", ""))
-                    .textContains(sel.optString("text_contains", ""))
-                    .contentDescContains(sel.optString("content_desc_contains", ""))
-                    .className(sel.optString("class_name", ""))
-                    .subtitleContains(sel.optString("subtitle_contains", ""));
-                if (sel.has("require_visible")) b.requireVisible(sel.optBoolean("require_visible"));
-                if (sel.has("require_enabled")) b.requireEnabled(sel.optBoolean("require_enabled"));
-                if (sel.has("require_selected")) b.requireSelected(sel.optBoolean("require_selected"));
-                if (sel.has("require_checked")) b.requireChecked(sel.optBoolean("require_checked"));
-                selector = b.build();
+        String description = args.optString("description", "Template declarativo creado en runtime");
+        String executionMode = args.optString("execution_mode", TemplateModel.TemplateDefinition.MODE_DECLARATIVE_STEPS);
+        Map<String, String> defaultVars = readStringMap(args, "variables");
+
+        TemplateModel.BatchConfig batchConfig = null;
+        if (args.has("batch_config") && !args.isNull("batch_config")) {
+            JSONObject bc = args.getJSONObject("batch_config");
+            TemplateModel.Selector itemSel = bc.has("item_selector") && !bc.isNull("item_selector")
+                ? parseSelector(bc.getJSONObject("item_selector"))
+                : null;
+            List<TemplateModel.TemplateStep> cleanupSteps = new ArrayList<>();
+            JSONArray rawCleanup = bc.optJSONArray("cleanup_steps");
+            if (rawCleanup != null) {
+                for (int i = 0; i < rawCleanup.length(); i++) {
+                    cleanupSteps.add(parseStep(rawCleanup.getJSONObject(i), i));
+                }
             }
-            Float fx = s.has("fallback_x") && !s.isNull("fallback_x") ? (float) s.getDouble("fallback_x") : null;
-            Float fy = s.has("fallback_y") && !s.isNull("fallback_y") ? (float) s.getDouble("fallback_y") : null;
-            steps.add(new TemplateModel.TemplateStep(
-                stepId,
-                action,
-                selector,
-                s.optString("value", ""),
-                s.optLong("timeout_ms", 5_000L),
-                s.optBoolean("irreversible", false),
-                fx,
-                fy
-            ));
+            batchConfig = new TemplateModel.BatchConfig(
+                itemSel,
+                bc.optInt("batch_size", 5),
+                bc.optInt("max_scrolls", 15),
+                bc.optBoolean("require_group_only", false),
+                readStringList(bc, "default_exclusions"),
+                bc.optString("dedup_scope", ""),
+                cleanupSteps
+            );
         }
-        return new TemplateModel.TemplateDefinition(templateId, version, expectedPkg, description, steps);
+
+        JSONArray rawSteps = args.optJSONArray("steps");
+        List<TemplateModel.TemplateStep> steps = new ArrayList<>();
+        if (rawSteps != null) {
+            if (rawSteps.length() > RuntimeTemplateRegistry.MAX_STEPS) {
+                throw new RuntimeTemplateRegistry.RegistryException(
+                    400, "too_many_steps", "Template max " + RuntimeTemplateRegistry.MAX_STEPS + " steps."
+                );
+            }
+            for (int i = 0; i < rawSteps.length(); i++) {
+                steps.add(parseStep(rawSteps.getJSONObject(i), i));
+            }
+        }
+
+        return new TemplateModel.TemplateDefinition(
+            templateId, version, expectedPkg, description, steps,
+            executionMode, defaultVars, batchConfig, false, 0L, 0L, ""
+        );
+    }
+
+    private static TemplateModel.TemplateStep parseStep(JSONObject s, int index) throws Exception {
+        String stepId = s.optString("id", "step_" + index);
+        String rawAction = s.optString("action", "ASSERT_STATE").trim().toUpperCase(Locale.ROOT);
+        TemplateModel.StepAction action;
+        try {
+            action = TemplateModel.StepAction.valueOf(rawAction);
+        } catch (IllegalArgumentException badAction) {
+            throw new RuntimeTemplateRegistry.RegistryException(
+                400, "invalid_step_action", "Unknown step action '" + rawAction + "' at step " + stepId
+            );
+        }
+        TemplateModel.Selector selector = s.has("selector") && !s.isNull("selector")
+            ? parseSelector(s.getJSONObject("selector"))
+            : null;
+        List<TemplateModel.Selector> selectorAnyOf = parseSelectorList(s.optJSONArray("selector_any_of"));
+        List<TemplateModel.Selector> preAssertAnyOf = parseSelectorList(s.optJSONArray("pre_assert_any_of"));
+        TemplateModel.Selector postAssertGone = s.has("post_assert_gone") && !s.isNull("post_assert_gone")
+            ? parseSelector(s.getJSONObject("post_assert_gone"))
+            : null;
+        String rawPolicy = s.optString("on_precondition_fail", "PAUSE_RUN").trim().toUpperCase(Locale.ROOT);
+        TemplateModel.OnFailurePolicy policy = "SKIP_ITEM".equals(rawPolicy)
+            ? TemplateModel.OnFailurePolicy.SKIP_ITEM
+            : TemplateModel.OnFailurePolicy.PAUSE_RUN;
+
+        Float fx = s.has("fallback_x") && !s.isNull("fallback_x") ? (float) s.getDouble("fallback_x") : null;
+        Float fy = s.has("fallback_y") && !s.isNull("fallback_y") ? (float) s.getDouble("fallback_y") : null;
+        return new TemplateModel.TemplateStep(
+            stepId, action, selector, selectorAnyOf, preAssertAnyOf, postAssertGone, policy,
+            s.optString("value", ""),
+            s.optLong("timeout_ms", 5_000L),
+            s.optBoolean("irreversible", false),
+            fx, fy
+        );
+    }
+
+    private static List<TemplateModel.Selector> parseSelectorList(JSONArray arr) throws Exception {
+        if (arr == null || arr.length() == 0) return Collections.emptyList();
+        List<TemplateModel.Selector> out = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject selObj = arr.optJSONObject(i);
+            if (selObj != null) out.add(parseSelector(selObj));
+        }
+        return out;
+    }
+
+    private static TemplateModel.Selector parseSelector(JSONObject sel) {
+        TemplateModel.Selector.Builder b = TemplateModel.Selector.builder()
+            .viewId(sel.optString("view_id", ""))
+            .textEquals(sel.optString("text_equals", ""))
+            .textContains(sel.optString("text_contains", ""))
+            .contentDescContains(sel.optString("content_desc_contains", ""))
+            .className(sel.optString("class_name", ""))
+            .subtitleContains(sel.optString("subtitle_contains", ""));
+        if (sel.has("require_visible")) b.requireVisible(sel.optBoolean("require_visible"));
+        if (sel.has("require_enabled")) b.requireEnabled(sel.optBoolean("require_enabled"));
+        if (sel.has("require_selected")) b.requireSelected(sel.optBoolean("require_selected"));
+        if (sel.has("require_checked")) b.requireChecked(sel.optBoolean("require_checked"));
+        return b.build();
     }
 
     private static List<String> readStringList(JSONObject args, String key) {
@@ -284,6 +529,27 @@ final class TemplateFlowCoordinator {
             if (!item.isEmpty()) out.add(item);
         }
         return out;
+    }
+
+    private static Map<String, String> readStringMap(JSONObject args, String key) {
+        if (!args.has(key) || args.isNull(key)) return Collections.emptyMap();
+        JSONObject obj = args.optJSONObject(key);
+        if (obj == null) return Collections.emptyMap();
+        Map<String, String> out = new LinkedHashMap<>();
+        Iterator<String> keys = obj.keys();
+        while (keys.hasNext()) {
+            String k = keys.next();
+            if (k != null && !k.trim().isEmpty()) {
+                out.put(k.trim(), obj.optString(k, ""));
+            }
+        }
+        return out;
+    }
+
+    private static String extractWindowClass(String sig) {
+        String safe = TemplateModel.safe(sig);
+        int idx = safe.lastIndexOf('#');
+        return idx >= 0 && idx + 1 < safe.length() ? safe.substring(idx + 1) : "";
     }
 
     private static WhatsAppForwardFlow.UiDriver createAndroidDriver(
@@ -345,6 +611,14 @@ final class TemplateFlowCoordinator {
 
             @Override public boolean scrollBackward() {
                 return a11y.scrollTemplateDirection(false, displayId, windowId);
+            }
+
+            @Override public boolean pressBack() {
+                try {
+                    return a11y.globalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+                } catch (Exception ignored) {
+                    return false;
+                }
             }
 
             @Override public boolean tapCoordinate(float x, float y) {

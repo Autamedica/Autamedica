@@ -2,8 +2,10 @@ package com.autamedica.companion;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Pure-Java data model for declarative accessibility element templates (#1090).
@@ -21,7 +23,13 @@ final class TemplateModel {
         WAIT_APPEAR,
         WAIT_DISAPPEAR,
         WAIT_WINDOW_CHANGE,
-        ASSERT_STATE
+        ASSERT_STATE,
+        BACK
+    }
+
+    enum OnFailurePolicy {
+        PAUSE_RUN,
+        SKIP_ITEM
     }
 
     enum ResolutionStatus {
@@ -194,6 +202,10 @@ final class TemplateModel {
         final String id;
         final StepAction action;
         final Selector selector;
+        final List<Selector> selectorAnyOf;
+        final List<Selector> preAssertAnyOf;
+        final Selector postAssertGone;
+        final OnFailurePolicy onPreconditionFail;
         final String value;
         final long timeoutMs;
         final boolean irreversible;
@@ -209,9 +221,38 @@ final class TemplateModel {
                 boolean irreversible,
                 Float fallbackX,
                 Float fallbackY) {
+            this(
+                id, action, selector, Collections.emptyList(), Collections.emptyList(),
+                null, OnFailurePolicy.PAUSE_RUN, value, timeoutMs, irreversible, fallbackX, fallbackY
+            );
+        }
+
+        TemplateStep(
+                String id,
+                StepAction action,
+                Selector selector,
+                List<Selector> selectorAnyOf,
+                List<Selector> preAssertAnyOf,
+                Selector postAssertGone,
+                OnFailurePolicy onPreconditionFail,
+                String value,
+                long timeoutMs,
+                boolean irreversible,
+                Float fallbackX,
+                Float fallbackY) {
             this.id = safe(id);
             this.action = action == null ? StepAction.ASSERT_STATE : action;
             this.selector = selector;
+            this.selectorAnyOf = selectorAnyOf == null
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(selectorAnyOf));
+            this.preAssertAnyOf = preAssertAnyOf == null
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(preAssertAnyOf));
+            this.postAssertGone = postAssertGone;
+            this.onPreconditionFail = onPreconditionFail == null
+                ? OnFailurePolicy.PAUSE_RUN
+                : onPreconditionFail;
             this.value = safe(value);
             this.timeoutMs = Math.max(0L, Math.min(30_000L, timeoutMs));
             this.irreversible = irreversible;
@@ -219,17 +260,77 @@ final class TemplateModel {
             this.fallbackY = fallbackY;
         }
 
+        boolean hasLocator() {
+            if (selector != null && selector.hasAnyLocator()) return true;
+            for (Selector alt : selectorAnyOf) {
+                if (alt != null && alt.hasAnyLocator()) return true;
+            }
+            return false;
+        }
+
+        List<Selector> effectiveSelectors() {
+            if (!selectorAnyOf.isEmpty()) return selectorAnyOf;
+            if (selector != null) return Collections.singletonList(selector);
+            return Collections.emptyList();
+        }
+
         boolean hasExplicitCoordinateFallback() {
             return fallbackX != null && fallbackY != null;
         }
     }
 
+    static final class BatchConfig {
+        final Selector itemSelector;
+        final int batchSize;
+        final int maxScrolls;
+        final boolean requireGroupOnly;
+        final List<String> defaultExclusions;
+        final String dedupScope;
+        final List<TemplateStep> cleanupSteps;
+
+        BatchConfig(
+                Selector itemSelector,
+                int batchSize,
+                int maxScrolls,
+                boolean requireGroupOnly,
+                List<String> defaultExclusions,
+                String dedupScope,
+                List<TemplateStep> cleanupSteps) {
+            this.itemSelector = itemSelector;
+            this.batchSize = Math.max(1, Math.min(50, batchSize));
+            this.maxScrolls = Math.max(0, Math.min(60, maxScrolls));
+            this.requireGroupOnly = requireGroupOnly;
+            List<String> ex = new ArrayList<>();
+            if (defaultExclusions != null) {
+                for (String token : defaultExclusions) {
+                    String trimmed = safe(token).trim();
+                    if (!trimmed.isEmpty()) ex.add(trimmed);
+                }
+            }
+            this.defaultExclusions = Collections.unmodifiableList(ex);
+            this.dedupScope = safe(dedupScope).trim();
+            this.cleanupSteps = cleanupSteps == null
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(cleanupSteps));
+        }
+    }
+
     static final class TemplateDefinition {
+        static final String MODE_DECLARATIVE_STEPS = "declarative_steps";
+        static final String MODE_BATCH_ITEMS = "batch_items";
+
         final String id;
         final String version;
         final String expectedPackage;
         final String description;
         final List<TemplateStep> steps;
+        final String executionMode;
+        final Map<String, String> defaultVariables;
+        final BatchConfig batchConfig;
+        final boolean builtIn;
+        final long createdAtMs;
+        final long updatedAtMs;
+        final String rawDefinitionJson;
 
         TemplateDefinition(
                 String id,
@@ -237,6 +338,25 @@ final class TemplateModel {
                 String expectedPackage,
                 String description,
                 List<TemplateStep> steps) {
+            this(
+                id, version, expectedPackage, description, steps,
+                MODE_DECLARATIVE_STEPS, Collections.emptyMap(), null, false, 0L, 0L, ""
+            );
+        }
+
+        TemplateDefinition(
+                String id,
+                String version,
+                String expectedPackage,
+                String description,
+                List<TemplateStep> steps,
+                String executionMode,
+                Map<String, String> defaultVariables,
+                BatchConfig batchConfig,
+                boolean builtIn,
+                long createdAtMs,
+                long updatedAtMs,
+                String rawDefinitionJson) {
             this.id = safe(id);
             this.version = safe(version);
             this.expectedPackage = safe(expectedPackage);
@@ -244,6 +364,28 @@ final class TemplateModel {
             this.steps = steps == null
                 ? Collections.emptyList()
                 : Collections.unmodifiableList(new ArrayList<>(steps));
+            String mode = safe(executionMode).trim().toLowerCase(Locale.ROOT);
+            this.executionMode = MODE_BATCH_ITEMS.equals(mode) ? MODE_BATCH_ITEMS : MODE_DECLARATIVE_STEPS;
+            this.defaultVariables = defaultVariables == null
+                ? Collections.emptyMap()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(defaultVariables));
+            this.batchConfig = batchConfig;
+            this.builtIn = builtIn;
+            this.createdAtMs = createdAtMs;
+            this.updatedAtMs = updatedAtMs;
+            this.rawDefinitionJson = safe(rawDefinitionJson);
+        }
+
+        TemplateDefinition withPersistenceMetadata(boolean isBuiltIn, long createdMs, long updatedMs, String rawJson) {
+            return new TemplateDefinition(
+                id, version, expectedPackage, description, steps,
+                executionMode, defaultVariables, batchConfig,
+                isBuiltIn, createdMs, updatedMs, rawJson
+            );
+        }
+
+        boolean isBatchMode() {
+            return MODE_BATCH_ITEMS.equals(executionMode);
         }
 
         String toSummaryJson() {
@@ -251,7 +393,11 @@ final class TemplateModel {
                 + ",\"version\":" + JsonUtil.quote(version)
                 + ",\"expectedPackage\":" + JsonUtil.quote(expectedPackage)
                 + ",\"description\":" + JsonUtil.quote(description)
+                + ",\"executionMode\":" + JsonUtil.quote(executionMode)
+                + ",\"source\":" + JsonUtil.quote(builtIn ? "builtin" : "runtime")
                 + ",\"stepCount\":" + steps.size()
+                + ",\"createdAtMs\":" + createdAtMs
+                + ",\"updatedAtMs\":" + updatedAtMs
                 + "}";
         }
     }
@@ -317,6 +463,26 @@ final class TemplateModel {
         return value == null ? "" : value;
     }
 
+    static String normalizeMatchText(String raw) {
+        String s = safe(raw).trim().toLowerCase(Locale.ROOT);
+        if (s.isEmpty()) return "";
+        StringBuilder out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case 'á': case 'à': case 'ä': case 'â': case 'ã': case 'å': out.append('a'); break;
+                case 'é': case 'è': case 'ë': case 'ê': out.append('e'); break;
+                case 'í': case 'ì': case 'ï': case 'î': out.append('i'); break;
+                case 'ó': case 'ò': case 'ö': case 'ô': case 'õ': out.append('o'); break;
+                case 'ú': case 'ù': case 'ü': case 'û': out.append('u'); break;
+                case 'ñ': out.append('n'); break;
+                case 'ç': out.append('c'); break;
+                default: out.append(c); break;
+            }
+        }
+        return out.toString();
+    }
+
     static final class JsonUtil {
         private JsonUtil() {}
 
@@ -362,6 +528,18 @@ final class TemplateModel {
                 sb.append(quote(items.get(i)));
             }
             return sb.append(']').toString();
+        }
+
+        static String stringMap(Map<String, String> items) {
+            if (items == null || items.isEmpty()) return "{}";
+            StringBuilder sb = new StringBuilder("{");
+            boolean first = true;
+            for (Map.Entry<String, String> entry : items.entrySet()) {
+                if (!first) sb.append(',');
+                first = false;
+                sb.append(quote(entry.getKey())).append(':').append(quote(entry.getValue()));
+            }
+            return sb.append('}').toString();
         }
     }
 }
