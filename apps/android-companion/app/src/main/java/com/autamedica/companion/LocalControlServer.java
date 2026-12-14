@@ -1643,4 +1643,8 @@ final class LocalControlServer {
             Boolean.TRUE.equals(CURRENT_KEEP_ALIVE.get())
         );
     }
+
+    private static byte[] jsonError(String message) {
+        return BridgeHttpFraming.jsonErrorBytes(message);
+    }
 }

@@ -45,7 +45,8 @@ final class ControlBridgeListenerManager {
     private final LogSink log;
     private final Object tailscaleLock = new Object();
 
-    private ExecutorService clients;
+    private ExecutorService loopbackClients;
+    private ExecutorService tailscaleClients;
     private volatile boolean running;
     private volatile ServerSocket loopbackSocket;
     private volatile ServerSocket tailscaleSocket;
@@ -75,8 +76,13 @@ final class ControlBridgeListenerManager {
     synchronized void start(boolean runSupervisor) {
         if (running) return;
         running = true;
-        clients = new ThreadPoolExecutor(
+        loopbackClients = new ThreadPoolExecutor(
             4, 24, 60L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(64)
+        );
+        // Isolate Tailscale worker threads and queue so unauthenticated tailnet connections
+        // can never starve loopback requests.
+        tailscaleClients = new ThreadPoolExecutor(
+            2, 8, 60L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(16)
         );
         Thread loopThread = new Thread(this::runLoopbackAcceptLoop, "autamedica-local-loopback-accept");
         loopThread.setDaemon(true);
@@ -109,9 +115,13 @@ final class ControlBridgeListenerManager {
             closeTailscaleLocked();
         }
 
-        ExecutorService pool = clients;
-        clients = null;
-        if (pool != null) pool.shutdownNow();
+        ExecutorService loopPool = loopbackClients;
+        loopbackClients = null;
+        if (loopPool != null) loopPool.shutdownNow();
+
+        ExecutorService tailPool = tailscaleClients;
+        tailscaleClients = null;
+        if (tailPool != null) tailPool.shutdownNow();
     }
 
     boolean isRunning() {
@@ -266,17 +276,25 @@ final class ControlBridgeListenerManager {
                 logWarn("Rejected unauthorized peer source on " + kind.name());
                 continue;
             }
-            ExecutorService pool = clients;
-            if (pool == null || pool.isShutdown()) {
-                closeSocketQuietly(socket);
-                continue;
-            }
-            try {
-                pool.execute(() -> clientHandler.handle(socket, kind));
-            } catch (RuntimeException rejected) {
+            if (!trySubmitClient(kind, () -> clientHandler.handle(socket, kind))) {
                 closeSocketQuietly(socket);
                 logWarn("Rejected connection due to executor saturation on " + kind.name());
             }
+        }
+    }
+
+    boolean trySubmitClient(TailscaleNetworkPolicy.ListenerKind kind, Runnable task) {
+        ExecutorService pool = kind == TailscaleNetworkPolicy.ListenerKind.TAILSCALE
+            ? tailscaleClients
+            : loopbackClients;
+        if (pool == null || pool.isShutdown()) {
+            return false;
+        }
+        try {
+            pool.execute(task);
+            return true;
+        } catch (RuntimeException rejected) {
+            return false;
         }
     }
 

@@ -21,6 +21,7 @@ final class BridgeHttpFraming {
     static final int MAX_BODY = 1024 * 1024;
     static final int MAX_KEEPALIVE_REQUESTS = 64;
     static final int SOCKET_TIMEOUT_MS = 30_000;
+    static final int UNAUTHENTICATED_TAILSCALE_TIMEOUT_MS = 5_000;
 
     interface TokenSupplier {
         String getExpectedToken();
@@ -59,11 +60,16 @@ final class BridgeHttpFraming {
                 return;
             }
             client.setTcpNoDelay(true);
-            client.setSoTimeout(SOCKET_TIMEOUT_MS);
+            boolean isTailscale = kind == TailscaleNetworkPolicy.ListenerKind.TAILSCALE;
+            client.setSoTimeout(isTailscale ? UNAUTHENTICATED_TAILSCALE_TIMEOUT_MS : SOCKET_TIMEOUT_MS);
+            boolean authenticated = !isTailscale;
             InputStream input = new BufferedInputStream(client.getInputStream(), 8192);
             OutputStream output = client.getOutputStream();
             for (int reqCount = 0; reqCount < MAX_KEEPALIVE_REQUESTS && isRunning.getAsBoolean(); reqCount++) {
-                boolean keepAlive = handleSingleRequest(
+                RequestOutcome outcome = handleSingleRequest(
+                    client,
+                    kind,
+                    authenticated,
                     input,
                     output,
                     reqCount < MAX_KEEPALIVE_REQUESTS - 1,
@@ -71,10 +77,11 @@ final class BridgeHttpFraming {
                     dispatcher,
                     log
                 );
-                if (!keepAlive) break;
+                authenticated = outcome.authenticated;
+                if (!outcome.keepAlive) break;
             }
         } catch (SocketTimeoutException ignored) {
-            // Normal idle keep-alive close.
+            // Normal idle keep-alive or pre-auth timeout close.
         } catch (Exception error) {
             if (log != null) {
                 log.warn("Bridge connection closed: " + error.getClass().getSimpleName());
@@ -82,21 +89,38 @@ final class BridgeHttpFraming {
         }
     }
 
-    private static boolean handleSingleRequest(
+    private static final class RequestOutcome {
+        final boolean keepAlive;
+        final boolean authenticated;
+
+        RequestOutcome(boolean keepAlive, boolean authenticated) {
+            this.keepAlive = keepAlive;
+            this.authenticated = authenticated;
+        }
+    }
+
+    private static RequestOutcome handleSingleRequest(
+            Socket client,
+            TailscaleNetworkPolicy.ListenerKind kind,
+            boolean alreadyAuthenticated,
             InputStream input,
             OutputStream output,
             boolean allowKeepAlive,
             TokenSupplier tokenSupplier,
             RequestDispatcher dispatcher,
             LogSink log) {
+        boolean isTailscale = kind == TailscaleNetworkPolicy.ListenerKind.TAILSCALE;
         boolean keepAlive = false;
+        boolean authenticated = alreadyAuthenticated;
         try {
             String requestLine = readLine(input);
-            if (requestLine == null || requestLine.isEmpty()) return false;
+            if (requestLine == null || requestLine.isEmpty()) {
+                return new RequestOutcome(false, authenticated);
+            }
             String[] parts = requestLine.split(" ");
             if (parts.length < 2) {
                 writeResponse(output, 400, "application/json", "", jsonErrorBytes("bad request"), false);
-                return false;
+                return new RequestOutcome(false, authenticated);
             }
             String method = parts[0].toUpperCase(Locale.ROOT);
             String httpVersion = parts.length >= 3 ? parts[2].toUpperCase(Locale.ROOT) : "HTTP/1.1";
@@ -123,21 +147,27 @@ final class BridgeHttpFraming {
             } catch (NumberFormatException ignored) {}
             if (contentLength < 0 || contentLength > MAX_BODY) {
                 writeResponse(output, 413, "application/json", "", jsonErrorBytes("body too large"), false);
-                return false;
+                return new RequestOutcome(false, authenticated);
             }
             byte[] body = readBytes(input, contentLength);
 
             String expected = tokenSupplier == null ? "" : tokenSupplier.getExpectedToken();
             String supplied = headers.getOrDefault("authorization", "");
             if (!TailscaleNetworkPolicy.isAuthorizedBearer(expected, supplied)) {
-                writeResponse(output, 401, "application/json", "", jsonErrorBytes("unauthorized"), keepAlive);
-                return keepAlive;
+                boolean responseKeepAlive = !isTailscale && keepAlive;
+                writeResponse(output, 401, "application/json", "", jsonErrorBytes("unauthorized"), responseKeepAlive);
+                return new RequestOutcome(responseKeepAlive, authenticated);
+            }
+
+            if (isTailscale && !authenticated) {
+                authenticated = true;
+                client.setSoTimeout(SOCKET_TIMEOUT_MS);
             }
 
             dispatcher.dispatch(method, path, query, body, output, keepAlive);
-            return keepAlive;
+            return new RequestOutcome(keepAlive, authenticated);
         } catch (SocketTimeoutException timeout) {
-            return false;
+            return new RequestOutcome(false, authenticated);
         } catch (Exception error) {
             if (log != null) {
                 log.warn("Bridge request failed: " + error.getClass().getSimpleName());
@@ -153,7 +183,7 @@ final class BridgeHttpFraming {
                     false
                 );
             } catch (Exception ignored) {}
-            return false;
+            return new RequestOutcome(false, authenticated);
         }
     }
 

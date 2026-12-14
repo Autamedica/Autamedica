@@ -14,6 +14,7 @@ import java.net.Socket;
 import java.net.SocketAddress;
 import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -251,6 +252,114 @@ public class TailscaleControlServerTest {
         String response = peerSocket.output.toString(StandardCharsets.UTF_8.name());
         assertTrue(response.startsWith("HTTP/1.1 401 Unauthorized\r\n"));
         assertTrue(response.contains("\"error\":\"unauthorized\""));
+        assertTrue(response.contains("Connection: close\r\n"));
+        assertEquals(Collections.singletonList(BridgeHttpFraming.UNAUTHENTICATED_TAILSCALE_TIMEOUT_MS),
+            peerSocket.timeoutsSet);
+    }
+
+    @Test
+    public void tailscaleEnforcesShortPreAuthTimeoutClosesOn401AndIsolatesFromLoopbackPool() throws Exception {
+        final String token = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
+
+        // 1. Unauthenticated Tailscale peer asking for keep-alive still gets 401 + Connection: close at 5s timeout.
+        byte[] unauthKeepAliveReq = ("GET /v1/health HTTP/1.1\r\nHost: 100.124.201.43:18765\r\nConnection: keep-alive\r\n\r\n")
+            .getBytes(StandardCharsets.US_ASCII);
+        TrackingSocket unauthTailscale = new TrackingSocket(InetAddress.getByName("100.73.239.40"), unauthKeepAliveReq);
+        AtomicBoolean unauthDispatched = new AtomicBoolean(false);
+        BridgeHttpFraming.handleSocket(
+            unauthTailscale,
+            TailscaleNetworkPolicy.ListenerKind.TAILSCALE,
+            () -> true,
+            () -> token,
+            (m, p, q, b, o, ka) -> unauthDispatched.set(true),
+            null
+        );
+        String unauthResp = unauthTailscale.output.toString(StandardCharsets.UTF_8.name());
+        assertTrue(unauthTailscale.closed);
+        assertFalse(unauthDispatched.get());
+        assertTrue(unauthResp.startsWith("HTTP/1.1 401 Unauthorized\r\n"));
+        assertTrue(unauthResp.contains("Connection: close\r\n"));
+        assertEquals(Collections.singletonList(BridgeHttpFraming.UNAUTHENTICATED_TAILSCALE_TIMEOUT_MS),
+            unauthTailscale.timeoutsSet);
+
+        // 2. Authenticated Tailscale peer starts at 5s pre-auth timeout, then promotes to 30s.
+        byte[] authReq = ("GET /v1/health HTTP/1.1\r\nHost: 100.124.201.43:18765\r\nAuthorization: Bearer "
+            + token + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII);
+        TrackingSocket authTailscale = new TrackingSocket(InetAddress.getByName("100.73.239.40"), authReq);
+        BridgeHttpFraming.handleSocket(
+            authTailscale,
+            TailscaleNetworkPolicy.ListenerKind.TAILSCALE,
+            () -> true,
+            () -> token,
+            (m, p, q, b, o, ka) -> BridgeHttpFraming.writeResponse(
+                o, 200, "application/json; charset=utf-8", "",
+                "{\"ok\":true}".getBytes(StandardCharsets.UTF_8), ka
+            ),
+            null
+        );
+        String authResp = authTailscale.output.toString(StandardCharsets.UTF_8.name());
+        assertTrue(authResp.startsWith("HTTP/1.1 200 OK\r\n"));
+        assertEquals(Arrays.asList(
+            BridgeHttpFraming.UNAUTHENTICATED_TAILSCALE_TIMEOUT_MS,
+            BridgeHttpFraming.SOCKET_TIMEOUT_MS
+        ), authTailscale.timeoutsSet);
+
+        // 3. Saturating the isolated Tailscale pool (8 workers + 16 queue) MUST NOT starve loopback.
+        CountDownLatch releaseBlocker = new CountDownLatch(1);
+        CountDownLatch activeWorkersStarted = new CountDownLatch(8);
+        ControlBridgeListenerManager manager = new ControlBridgeListenerManager(
+            0,
+            () -> null,
+            ServerSocket::new,
+            60_000L,
+            (sock, kind) -> BridgeHttpFraming.handleSocket(
+                sock,
+                kind,
+                () -> true,
+                () -> token,
+                (m, p, q, b, o, ka) -> BridgeHttpFraming.writeResponse(
+                    o, 200, "application/json; charset=utf-8", "",
+                    "{\"ok\":true,\"pool\":\"loopback\"}".getBytes(StandardCharsets.UTF_8), ka
+                ),
+                null
+            ),
+            null
+        );
+        try {
+            manager.start(false);
+            long deadline = System.currentTimeMillis() + 3_000L;
+            while ((!manager.isLoopbackListening() || manager.getLoopbackBoundPort() <= 0)
+                    && System.currentTimeMillis() < deadline) {
+                Thread.sleep(15L);
+            }
+            int port = manager.getLoopbackBoundPort();
+            assertTrue(port > 0);
+
+            int acceptedTailscale = 0;
+            for (int i = 0; i < 40; i++) {
+                boolean accepted = manager.trySubmitClient(TailscaleNetworkPolicy.ListenerKind.TAILSCALE, () -> {
+                    activeWorkersStarted.countDown();
+                    try {
+                        releaseBlocker.await(10, TimeUnit.SECONDS);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+                if (accepted) acceptedTailscale++;
+            }
+            assertTrue("Tailscale pool must saturate and reject overflow", acceptedTailscale > 0 && acceptedTailscale <= 24);
+            assertTrue("Tailscale max workers should be engaged", activeWorkersStarted.await(2, TimeUnit.SECONDS));
+            assertFalse("Additional Tailscale task must be rejected while saturated",
+                manager.trySubmitClient(TailscaleNetworkPolicy.ListenerKind.TAILSCALE, () -> {}));
+
+            // Loopback HTTP request MUST still succeed with 200 OK while Tailscale pool is 100% full.
+            String loopbackResp = sendRawHttp(port, "Bearer " + token);
+            assertTrue(loopbackResp.startsWith("HTTP/1.1 200 OK\r\n"));
+            assertTrue(loopbackResp.contains("\"pool\":\"loopback\""));
+        } finally {
+            releaseBlocker.countDown();
+            manager.stop();
+        }
     }
 
     @Test
@@ -409,6 +518,7 @@ public class TailscaleControlServerTest {
         private final InetAddress remoteAddress;
         private final InputStream input;
         final ByteArrayOutputStream output = new ByteArrayOutputStream();
+        final List<Integer> timeoutsSet = new ArrayList<>();
         volatile boolean closed;
         volatile boolean readCalled;
 
@@ -434,7 +544,9 @@ public class TailscaleControlServerTest {
 
         @Override public void setTcpNoDelay(boolean on) {}
 
-        @Override public void setSoTimeout(int timeout) {}
+        @Override public void setSoTimeout(int timeout) {
+            timeoutsSet.add(timeout);
+        }
 
         @Override public InputStream getInputStream() {
             return input;
