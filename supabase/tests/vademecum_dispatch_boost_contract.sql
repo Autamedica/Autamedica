@@ -124,32 +124,29 @@ BEGIN
   UPDATE public.profiles SET role = 'doctor', active = true, sss_validation_status = 'valid', first_name = 'Sint', last_name = 'C', fcm_token = NULL WHERE user_id = v_doc_c_uid;
   UPDATE public.profiles SET role = 'doctor', active = true, sss_validation_status = 'pending_review', first_name = 'Sint', last_name = 'U', fcm_token = NULL WHERE user_id = v_unver_uid;
 
-  INSERT INTO public.doctors (id, user_id, license_type, license_number, care_country, specialty, active)
-  VALUES (v_doc_a_id, v_doc_a_uid, 'MN', 'V1094-A-' || left(v_suffix, 6), 'AR', 'Clínica Médica', true)
+  INSERT INTO public.doctors (id, user_id, license_type, license_number, specialty, active)
+  VALUES (v_doc_a_id, v_doc_a_uid, 'MN', 'V1094-A-' || left(v_suffix, 6), 'Clínica Médica', true)
   ON CONFLICT (user_id) DO UPDATE SET
     license_type = EXCLUDED.license_type,
     license_number = EXCLUDED.license_number,
-    care_country = EXCLUDED.care_country,
     specialty = EXCLUDED.specialty,
     active = EXCLUDED.active
   RETURNING id INTO v_doc_a_id;
 
-  INSERT INTO public.doctors (id, user_id, license_type, license_number, care_country, specialty, active)
-  VALUES (v_doc_b_id, v_doc_b_uid, 'MN', 'V1094-B-' || left(v_suffix, 6), 'AR', 'Clínica Médica', true)
+  INSERT INTO public.doctors (id, user_id, license_type, license_number, specialty, active)
+  VALUES (v_doc_b_id, v_doc_b_uid, 'MN', 'V1094-B-' || left(v_suffix, 6), 'Clínica Médica', true)
   ON CONFLICT (user_id) DO UPDATE SET
     license_type = EXCLUDED.license_type,
     license_number = EXCLUDED.license_number,
-    care_country = EXCLUDED.care_country,
     specialty = EXCLUDED.specialty,
     active = EXCLUDED.active
   RETURNING id INTO v_doc_b_id;
 
-  INSERT INTO public.doctors (id, user_id, license_type, license_number, care_country, specialty, active)
-  VALUES (v_doc_c_id, v_doc_c_uid, 'MN', 'V1094-C-' || left(v_suffix, 6), 'AR', 'Clínica Médica', true)
+  INSERT INTO public.doctors (id, user_id, license_type, license_number, specialty, active)
+  VALUES (v_doc_c_id, v_doc_c_uid, 'MN', 'V1094-C-' || left(v_suffix, 6), 'Clínica Médica', true)
   ON CONFLICT (user_id) DO UPDATE SET
     license_type = EXCLUDED.license_type,
     license_number = EXCLUDED.license_number,
-    care_country = EXCLUDED.care_country,
     specialty = EXCLUDED.specialty,
     active = EXCLUDED.active
   RETURNING id INTO v_doc_c_id;
