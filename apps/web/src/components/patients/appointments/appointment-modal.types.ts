@@ -19,6 +19,9 @@ export interface DoctorOption {
   avatar_url?: string | null
   overall_score?: number
   rank_position?: number | null
+  vademecum_validations_count?: number
+  vademecum_visibility_boost?: number
+  is_vademecum_validator?: boolean
   has_prescription_digital?: boolean
   license_pills?: DoctorLicensePill[]
 }

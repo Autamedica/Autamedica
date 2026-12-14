@@ -94,4 +94,5 @@ jobs:
           PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/vademecum_seed_and_dosing_guard.sql
           PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/vademecum_peer_validation_contract.sql
           PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/vademecum_public_seo_contract.sql
+          PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/vademecum_dispatch_boost_contract.sql
           PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/doctor_agenda_guest_and_eventual_patient_appointments.sql

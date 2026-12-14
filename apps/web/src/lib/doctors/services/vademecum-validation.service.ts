@@ -5,6 +5,8 @@
  * and SQL identity checks remain authoritative. Never bypasses with elevated admin privileges.
  */
 
+import type { VademecumValidatorMetricsData } from '../lib/vademecum-boost'
+
 export const TOP_FEATURED_VALIDATORS = 20
 
 export const VALIDATION_VERDICTS = ['correct', 'correct_with_nuance', 'incorrect'] as const
@@ -544,4 +546,12 @@ export async function recordValidationPeerEvent(
   })
   if (res.error) return { data: null, error: res.error }
   return { data: res.data as PeerEventResult, error: null }
+}
+
+export async function getValidatorMetrics(
+  client: VademecumRpcClient,
+): Promise<{ metrics: VademecumValidatorMetricsData | null; error: VademecumRpcError | null }> {
+  const res = await client.rpc('get_vademecum_validator_metrics')
+  if (res.error) return { metrics: null, error: res.error }
+  return { metrics: (res.data as VademecumValidatorMetricsData | null) ?? null, error: null }
 }

@@ -4,6 +4,11 @@
  * and profile/doctor lookups for the leaderboard.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  type DoctorVademecumBoostSummary,
+  type VademecumBoostRpcClient,
+  fetchDoctorsVademecumBoostMap,
+} from '@/lib/doctors/lib/vademecum-boost'
 
 type AdminClient = SupabaseClient
 
@@ -149,5 +154,15 @@ export const rankingRepo = {
 
     return ((data ?? []) as Array<{ id: string; specialty: string | null; user_id: string | null }>)
       .filter((d): d is { id: string; specialty: string | null; user_id: string } => d.user_id !== null)
+  },
+
+  async getVademecumBoostByDoctorIds(
+    admin: AdminClient,
+    doctorIds: string[],
+  ): Promise<Map<string, DoctorVademecumBoostSummary>> {
+    return fetchDoctorsVademecumBoostMap(
+      admin as unknown as VademecumBoostRpcClient,
+      doctorIds,
+    )
   },
 }

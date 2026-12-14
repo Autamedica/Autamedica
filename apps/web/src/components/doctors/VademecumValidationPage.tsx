@@ -13,6 +13,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { DoctorsPortalFrame } from "@/components/doctors/DoctorsPortalFrame";
 import { VademecumInteractionDrawer } from "@/components/doctors/VademecumInteractionDrawer";
 import { ApiError, fetchApi } from "@/lib/api-client";
+import type { VademecumValidatorMetricsData } from "@/lib/doctors/lib/vademecum-boost";
 import type {
   VademecumCoverageSummary,
   VademecumQueueItem,
@@ -22,6 +23,11 @@ import type {
 interface QueueApiData {
   queue: VademecumQueueResponse;
   coverage: VademecumCoverageSummary;
+}
+
+interface MetricsApiData {
+  available: boolean;
+  metrics: VademecumValidatorMetricsData | null;
 }
 
 const PAGE_SIZE = 25;
@@ -59,6 +65,7 @@ function SectionFallback() {
 
 function VademecumValidationContent() {
   const [data, setData] = useState<QueueApiData | null>(null);
+  const [metricsData, setMetricsData] = useState<VademecumValidatorMetricsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [verificationBlocked, setVerificationBlocked] = useState(false);
@@ -108,9 +115,21 @@ function VademecumValidationContent() {
     }
   }, [offset, onlyUnvalidated, search, severity, targetType]);
 
+  const fetchMetrics = useCallback(async () => {
+    try {
+      const response = await fetchApi<MetricsApiData>("/api/doctors/vademecum/metrics");
+      if (response.available && response.metrics) {
+        setMetricsData(response.metrics);
+      }
+    } catch {
+      // Non-blocking observability panel; validation queue remains usable.
+    }
+  }, []);
+
   useEffect(() => {
     void fetchQueue();
-  }, [fetchQueue]);
+    void fetchMetrics();
+  }, [fetchMetrics, fetchQueue]);
 
   if (verificationBlocked) {
     return (
@@ -172,6 +191,81 @@ function VademecumValidationContent() {
           <p className="mt-1 text-xs text-slate-500">Validación abierta sin cupo para consenso</p>
         </div>
       </div>
+
+      {metricsData ? (
+        <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-4 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="max-w-2xl">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Reconocimiento interno y guardia (regla pública)
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-700">
+                La presencia viva (guardia activa + heartbeat ≤ 120s) siempre manda: validar nunca asigna ofertas a médicos ausentes y el boost está explícitamente topeado (+{metricsData.policy.visibility_boost_max_points} pts en ranking interno / +{(metricsData.policy.dispatch_boost_cap * 100).toFixed(0)}% en fila de guardia) para no deformar la distribución. Las validaciones revertidas o marcadas por abuso aportan 0.
+              </p>
+            </div>
+            {metricsData.my_metrics ? (
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                  metricsData.my_metrics.has_live_dispatch_presence
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-slate-200 text-slate-700"
+                }`}
+              >
+                {metricsData.my_metrics.has_live_dispatch_presence
+                  ? "Presencia viva activa"
+                  : "Sin presencia viva en guardia"}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {metricsData.my_metrics ? (
+              <>
+                <div className="rounded-xl border border-white bg-white p-3">
+                  <p className="text-[11px] font-medium text-slate-500">Mi boost visibilidad</p>
+                  <p className="mt-0.5 text-lg font-bold text-slate-900">
+                    +{metricsData.my_metrics.visibility_boost.toFixed(2)} / +{metricsData.policy.visibility_boost_max_points}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    {metricsData.my_metrics.active_validations_count} activas · {metricsData.my_metrics.critical_validations_count} críticas
+                  </p>
+                </div>
+                <div className="rounded-xl border border-white bg-white p-3">
+                  <p className="text-[11px] font-medium text-slate-500">Mi boost guardia</p>
+                  <p className="mt-0.5 text-lg font-bold text-slate-900">
+                    +{(metricsData.my_metrics.dispatch_boost * 100).toFixed(1)}% / +{(metricsData.policy.dispatch_boost_cap * 100).toFixed(0)}%
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Tiempo medio: {metricsData.my_metrics.avg_review_duration_ms !== null
+                      ? `${(metricsData.my_metrics.avg_review_duration_ms / 1000).toFixed(1)} s`
+                      : "—"}
+                  </p>
+                </div>
+              </>
+            ) : null}
+            <div className="rounded-xl border border-white bg-white p-3">
+              <p className="text-[11px] font-medium text-slate-500">Consenso denso (≥ 3)</p>
+              <p className="mt-0.5 text-lg font-bold text-slate-900">
+                {metricsData.telemetry.dense_consensus_interactions_count}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Promedio global: {metricsData.telemetry.avg_review_duration_ms !== null
+                  ? `${(metricsData.telemetry.avg_review_duration_ms / 1000).toFixed(1)} s`
+                  : "—"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white bg-white p-3">
+              <p className="text-[11px] font-medium text-slate-500">Señales de control</p>
+              <p className="mt-0.5 text-lg font-bold text-slate-900">
+                {metricsData.telemetry.open_abuse_signals_count} abuso · {metricsData.telemetry.peer_reverted_count} rev.
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {metricsData.telemetry.peer_disputed_events_count} disputas registradas
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="grid gap-3 md:grid-cols-4">
@@ -329,6 +423,7 @@ function VademecumValidationContent() {
         onClose={() => setSelectedInteractionId(null)}
         onUpdated={() => {
           void fetchQueue();
+          void fetchMetrics();
         }}
       />
     </div>
