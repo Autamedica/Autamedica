@@ -149,3 +149,27 @@ Bóveda:
 ## Limitaciones reales
 
 WebView comparte el motor Chromium pero no equivale a una instalación desktop de Chrome. Algunas funciones avanzadas de CDP pueden no estar implementadas por el proveedor Android WebView. Playwright `connectOverCDP` es una conexión de fidelidad menor que el protocolo nativo de Playwright. WebAuthn, passkeys, selectores de archivos, permisos de cámara/micrófono, contenido DRM, páginas FLAG_SECURE y algunas APIs del sistema dependen del soporte Android/WebView y de la autorización del usuario.
+
+## Motor de templates por elementos (`#1090`)
+
+Para eliminar el toque ciego por coordenadas y la tipeada en buscadores, el Companion incorpora un motor declarativo ejecutado sobre el árbol de accesibilidad:
+
+- **Resolución fail-closed (`ElementSelectorResolver`):** busca por `viewId`, texto exacto/parcial, `content-desc` o clase y valida estado (`visible`, `enabled`, `selected`, `checked`, subtítulo). Cada paso devuelve `ok`, `not_found`, `ambiguous` (>1 match: **frena siempre**, nunca elige el primero) o `validation_failed`. Coordenadas solo como fallback explícito y registrado en el reporte (`usedCoordinateFallback: true`).
+- **Modo estudio redactado (`GET /v1/study/capture`):** devuelve únicamente estructura accionable (`path`, `viewId`, `class`, `bounds`, flags) redactando texto sensible de mensajes, notificaciones, contraseñas, campos editables y apps de mensajería (`[redacted:len=N]`).
+- **Concurrencia, pantalla despierta y parada (`FlowConcurrencyGuard` + `FlowOverlayController`):**
+  - Durante una corrida muestra un overlay nativo `TYPE_ACCESSIBILITY_OVERLAY` (**sin permisos extra**) con botón visible **Detener flujo** y `FLAG_KEEP_SCREEN_ON` con timeout automático (restaura el apagado de pantalla al finalizar, fallar o detenerse).
+  - Si detecta interacción humana fuera de la ventana de acción propia, cambio inesperado de ventana, pantalla apagada o bloqueo, pausa limpio y reporta en qué paso quedó.
+  - Compatible con `#1086`: si Accesibilidad está apagada, devuelve `accessibility_unavailable` y nunca intenta reactivarla.
+- **Registro anti-duplicado SQLite (`dedup_deliveries`):** clave `(flow_id, target_key, content_hash)` en `companion_runtime.db` (migración aditiva `DB_VERSION = 2`), consultable y limpiable por Eduardo desde la app o desde el Bridge sin PII en logs.
+- **Flujo piloto `whatsapp_forward_groups@1.0.0` (`WhatsAppForwardFlow`):**
+  - Enumera filas únicamente haciendo scroll por nodos (**0 tipeo de búsquedas**).
+  - Clasifica `GROUP_ACTIVE`, `GROUP_NO_LONGER_PARTICIPANT`, `GROUP_ADMIN_ONLY`, `INDIVIDUAL_CONTACT` y `AMBIGUOUS` (fail-closed: nunca selecciona contactos individuales ni filas ambiguas).
+  - Ejecuta en tandas `<= 5`, valida antes de enviar (`seleccionados == esperados`, `0` excluidos, `0` contactos, `0` duplicados), exige `authorized_to_send: true` para disparar el envío y devuelve reporte con denominador completo (`totalDiscovered`, `eligibleGroups`, `sentVerified`, `skipped`, `pending`).
+- **Endpoints Bridge (mismo loopback + Tailscale `100.64.0.0/10` + Bearer de `#1085`, sin shell ni puertos nuevos):**
+  - `GET /v1/templates`
+  - `GET /v1/study/capture?display_id=0&window_id=-1`
+  - `GET /v1/runs/status`
+  - `GET /v1/dedup/list?flow_id=&limit=100`
+  - `POST /v1/templates/run`
+  - `POST /v1/runs/stop`
+  - `POST /v1/dedup/clear`

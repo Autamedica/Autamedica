@@ -15,12 +15,15 @@ import java.util.List;
  * Survives process kills, low-memory eviction, and app restarts.
  */
 final class SqliteExecutionStore extends SQLiteOpenHelper
-        implements ExecutionStateMachine.ContextPersistence, ExecutionStateMachine.LogSink {
+        implements ExecutionStateMachine.ContextPersistence,
+                   ExecutionStateMachine.LogSink,
+                   FlowDeduplicationStore.Backend {
 
     private static final String DB_NAME = "companion_runtime.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
     private static final String TABLE_CHECKPOINTS = "checkpoints";
     private static final String TABLE_EVENTS = "job_events";
+    private static final String TABLE_DEDUP = "dedup_deliveries";
     private static final int MAX_STORED_EVENTS = 1000;
 
     private static volatile SqliteExecutionStore sharedInstance;
@@ -69,11 +72,111 @@ final class SqliteExecutionStore extends SQLiteOpenHelper
             + "error TEXT NOT NULL)"
         );
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_job_events_ts ON " + TABLE_EVENTS + "(id DESC)");
+        ensureDedupTable(db);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         // Additive schema evolution only.
+        ensureDedupTable(db);
+    }
+
+    private static void ensureDedupTable(SQLiteDatabase db) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS " + TABLE_DEDUP + " ("
+            + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            + "flow_id TEXT NOT NULL, "
+            + "target_key TEXT NOT NULL, "
+            + "content_hash TEXT NOT NULL, "
+            + "sent_at_ms INTEGER NOT NULL, "
+            + "run_id TEXT NOT NULL, "
+            + "UNIQUE(flow_id, target_key, content_hash))"
+        );
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_dedup_flow_ts ON " + TABLE_DEDUP + "(flow_id, sent_at_ms DESC)");
+    }
+
+    @Override
+    public synchronized boolean hasSent(String flowId, String targetKey, String contentHash) {
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.query(
+                TABLE_DEDUP,
+                new String[]{"id"},
+                "flow_id = ? AND target_key = ? AND content_hash = ?",
+                new String[]{
+                    TemplateModel.safe(flowId),
+                    FlowDeduplicationStore.normalizeTargetKey(targetKey),
+                    TemplateModel.safe(contentHash)
+                },
+                null,
+                null,
+                null,
+                "1")) {
+            return c.moveToFirst();
+        }
+    }
+
+    @Override
+    public synchronized void recordSent(FlowDeduplicationStore.DeliveryRecord record) {
+        if (record == null) return;
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("flow_id", record.flowId);
+        cv.put("target_key", record.targetKey);
+        cv.put("content_hash", record.contentHash);
+        cv.put("sent_at_ms", record.sentAtMs);
+        cv.put("run_id", record.runId);
+        db.insertWithOnConflict(TABLE_DEDUP, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    @Override
+    public synchronized List<FlowDeduplicationStore.DeliveryRecord> listByFlow(String flowId, int limit) {
+        int cap = Math.max(1, Math.min(500, limit));
+        String safeFlow = TemplateModel.safe(flowId);
+        SQLiteDatabase db = getReadableDatabase();
+        List<FlowDeduplicationStore.DeliveryRecord> out = new ArrayList<>();
+        try (Cursor c = db.query(
+                TABLE_DEDUP,
+                new String[]{"flow_id", "target_key", "content_hash", "sent_at_ms", "run_id"},
+                safeFlow.isEmpty() ? null : "flow_id = ?",
+                safeFlow.isEmpty() ? null : new String[]{safeFlow},
+                null,
+                null,
+                "sent_at_ms DESC, id DESC",
+                String.valueOf(cap))) {
+            while (c.moveToNext()) {
+                out.add(new FlowDeduplicationStore.DeliveryRecord(
+                    c.getString(0),
+                    c.getString(1),
+                    c.getString(2),
+                    c.getLong(3),
+                    c.getString(4)
+                ));
+            }
+        }
+        return out;
+    }
+
+    @Override
+    public synchronized int clearByFlow(String flowId) {
+        return getWritableDatabase().delete(
+            TABLE_DEDUP,
+            "flow_id = ?",
+            new String[]{TemplateModel.safe(flowId)}
+        );
+    }
+
+    @Override
+    public synchronized int clearAll() {
+        return getWritableDatabase().delete(TABLE_DEDUP, null, null);
+    }
+
+    @Override
+    public synchronized int countAll() {
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_DEDUP, null)) {
+            if (c.moveToFirst()) return c.getInt(0);
+            return 0;
+        }
     }
 
     @Override
