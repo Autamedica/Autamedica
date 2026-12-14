@@ -144,6 +144,7 @@ final class WhatsAppForwardFlow {
         final List<String> pending;
         final int batchesExecuted;
         final boolean usedCoordinateFallback;
+        final boolean enumerationTruncated;
         final String pausedReason;
         final int pausedAtStep;
         final long elapsedMs;
@@ -159,6 +160,7 @@ final class WhatsAppForwardFlow {
                 List<String> pending,
                 int batchesExecuted,
                 boolean usedCoordinateFallback,
+                boolean enumerationTruncated,
                 String pausedReason,
                 int pausedAtStep,
                 long elapsedMs) {
@@ -172,6 +174,7 @@ final class WhatsAppForwardFlow {
             this.pending = Collections.unmodifiableList(new ArrayList<>(pending));
             this.batchesExecuted = batchesExecuted;
             this.usedCoordinateFallback = usedCoordinateFallback;
+            this.enumerationTruncated = enumerationTruncated;
             this.pausedReason = TemplateModel.safe(pausedReason);
             this.pausedAtStep = pausedAtStep;
             this.elapsedMs = elapsedMs;
@@ -203,6 +206,7 @@ final class WhatsAppForwardFlow {
                 + ",\"pending\":" + TemplateModel.JsonUtil.stringList(pending)
                 + ",\"batchesExecuted\":" + batchesExecuted
                 + ",\"usedCoordinateFallback\":" + usedCoordinateFallback
+                + ",\"enumerationTruncated\":" + enumerationTruncated
                 + ",\"pausedReason\":" + TemplateModel.JsonUtil.quote(pausedReason)
                 + ",\"pausedAtStep\":" + pausedAtStep
                 + ",\"elapsedMs\":" + elapsedMs
@@ -213,11 +217,13 @@ final class WhatsAppForwardFlow {
     private static final class DiscoveredRow {
         final String key;
         final String displayTitle;
+        final String subtitle;
         RowKind kind;
 
-        DiscoveredRow(String key, String displayTitle, RowKind kind) {
+        DiscoveredRow(String key, String displayTitle, String subtitle, RowKind kind) {
             this.key = key;
             this.displayTitle = displayTitle;
+            this.subtitle = TemplateModel.safe(subtitle);
             this.kind = kind;
         }
     }
@@ -322,6 +328,9 @@ final class WhatsAppForwardFlow {
 
         // Phase 1: Enumerate picker rows strictly by scrolling nodes (zero search typing).
         Map<String, DiscoveredRow> discovered = new LinkedHashMap<>();
+        Set<String> prevPageKeys = new LinkedHashSet<>();
+        Set<String> keysLeftViewport = new LinkedHashSet<>();
+        boolean enumerationTruncated = false;
         int stepCounter = 0;
         int idleScrolls = 0;
         for (int scrollIdx = 0; scrollIdx <= req.maxScrolls; scrollIdx++) {
@@ -360,12 +369,24 @@ final class WhatsAppForwardFlow {
                 seenInThisPage.add(key);
                 DiscoveredRow existing = discovered.get(key);
                 if (existing == null) {
-                    discovered.put(key, new DiscoveredRow(key, row.title, kind));
+                    discovered.put(key, new DiscoveredRow(key, row.title, row.subtitle, kind));
                     newFound++;
-                } else if (existing.kind != RowKind.AMBIGUOUS && existing.kind != kind) {
-                    existing.kind = RowKind.AMBIGUOUS;
+                } else if (existing.kind != RowKind.AMBIGUOUS) {
+                    // Same title reappearing after leaving the viewport, or with different subtitle/kind,
+                    // may represent two distinct chats -> fail closed as AMBIGUOUS.
+                    boolean leftViewportEarlier = keysLeftViewport.contains(key);
+                    boolean subtitleDiffers = !existing.subtitle.equals(row.subtitle);
+                    if (leftViewportEarlier || subtitleDiffers || existing.kind != kind) {
+                        existing.kind = RowKind.AMBIGUOUS;
+                    }
                 }
             }
+            for (String prevKey : prevPageKeys) {
+                if (!seenInThisPage.contains(prevKey)) {
+                    keysLeftViewport.add(prevKey);
+                }
+            }
+            prevPageKeys = seenInThisPage;
 
             if (newFound == 0) {
                 idleScrolls++;
@@ -373,7 +394,10 @@ final class WhatsAppForwardFlow {
             } else {
                 idleScrolls = 0;
             }
-            if (scrollIdx >= req.maxScrolls) break;
+            if (scrollIdx >= req.maxScrolls) {
+                enumerationTruncated = true;
+                break;
+            }
 
             guard.beginOwnAction(driver.nowMs(), 900L);
             boolean scrolled = driver.scrollForward();
@@ -421,8 +445,11 @@ final class WhatsAppForwardFlow {
         }
         int eligibleCount = eligibleQueue.size();
         if (eligibleQueue.isEmpty()) {
-            return buildReport("no_pending_groups", req, discovered.size(), 0,
-                sentVerified, skipped, pending, 0, "", -1, driver.nowMs() - startMs);
+            String emptyStatus = enumerationTruncated ? "scan_truncated" : "no_pending_groups";
+            String emptyReason = enumerationTruncated ? "max_scrolls_reached" : "";
+            return buildReport(emptyStatus, req, discovered.size(), 0,
+                sentVerified, skipped, pending, 0, emptyReason, -1,
+                driver.nowMs() - startMs, enumerationTruncated);
         }
 
         // Phase 3: Execute AT MOST ONE verified batch (<= batchLimit, max 5) per invocation.
@@ -547,9 +574,21 @@ final class WhatsAppForwardFlow {
         }
         batchesExecuted = 1;
 
-        String finalStatus = pending.isEmpty() ? "completed" : "batch_completed";
+        String finalStatus;
+        String finalReason;
+        if (!pending.isEmpty()) {
+            finalStatus = "batch_completed";
+            finalReason = enumerationTruncated ? "max_scrolls_reached" : "";
+        } else if (enumerationTruncated) {
+            finalStatus = "scan_truncated";
+            finalReason = "max_scrolls_reached";
+        } else {
+            finalStatus = "completed";
+            finalReason = "";
+        }
         return buildReport(finalStatus, req, discovered.size(), eligibleCount,
-            sentVerified, skipped, pending, batchesExecuted, "", -1, driver.nowMs() - startMs);
+            sentVerified, skipped, pending, batchesExecuted, finalReason, -1,
+            driver.nowMs() - startMs, enumerationTruncated);
     }
 
     private static boolean confirmSendCompleted(
@@ -746,6 +785,25 @@ final class WhatsAppForwardFlow {
             String pausedReason,
             int pausedAtStep,
             long elapsedMs) {
+        return buildReport(
+            status, req, totalDiscovered, eligibleCount, sentVerified, skipped, pending,
+            batchesExecuted, pausedReason, pausedAtStep, elapsedMs, false
+        );
+    }
+
+    private static ForwardReport buildReport(
+            String status,
+            ForwardRequest req,
+            int totalDiscovered,
+            int eligibleCount,
+            List<String> sentVerified,
+            List<SkippedEntry> skipped,
+            List<String> pending,
+            int batchesExecuted,
+            String pausedReason,
+            int pausedAtStep,
+            long elapsedMs,
+            boolean enumerationTruncated) {
         return new ForwardReport(
             status,
             req.runId,
@@ -757,6 +815,7 @@ final class WhatsAppForwardFlow {
             pending,
             batchesExecuted,
             false,
+            enumerationTruncated,
             pausedReason,
             pausedAtStep,
             Math.max(0L, elapsedMs)

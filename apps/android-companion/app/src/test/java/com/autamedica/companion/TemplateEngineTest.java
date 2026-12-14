@@ -292,6 +292,90 @@ public class TemplateEngineTest {
     }
 
     @Test
+    public void genericRunReportRedactsMatchedTextFromJson() {
+        TemplateExecutionEngine engine = new TemplateExecutionEngine();
+        List<TemplateModel.UiNode> screen = Collections.singletonList(
+            node("0.1", "com.example.app", "TextView", "com.example.app:id/label",
+                "Paciente Juan Perez", "", true, true, false, false, false, false, "", false)
+        );
+        FakeGenericDriver driver = new FakeGenericDriver(screen);
+        TemplateModel.TemplateDefinition def = new TemplateModel.TemplateDefinition(
+            "redact_check", "1.0.0", "com.example.app", "Redaction check",
+            Collections.singletonList(
+                new TemplateModel.TemplateStep(
+                    "assert_label", TemplateModel.StepAction.ASSERT_STATE,
+                    TemplateModel.Selector.builder().viewId("com.example.app:id/label").build(),
+                    "", 500L, false, null, null
+                )
+            )
+        );
+        TemplateExecutionEngine.RunSnapshot snap =
+            engine.runTemplate("r-redact", def, driver, new FlowConcurrencyGuard(), false);
+        String json = snap.toJson();
+        assertEquals("completed", snap.state);
+        assertFalse("Run report must NEVER expose raw matchedText", json.contains("Juan Perez"));
+        assertTrue(json.contains("[redacted:len=19]"));
+    }
+
+    @Test
+    public void whatsappForwardFlowMarksCrossPageDuplicateNamesAsAmbiguous() {
+        // PAGE_SIZE = 4: place "Grupo Repetido" at index 0 (page 1) and index 8 (page 3, non-overlapping).
+        List<FakePickerItem> items = Arrays.asList(
+            new FakePickerItem("Grupo Repetido", "5 participantes", true, true),
+            new FakePickerItem("Grupo Alfa", "3 participantes", true, true),
+            new FakePickerItem("Grupo Beta", "4 participantes", true, true),
+            new FakePickerItem("Grupo Gamma", "6 participantes", true, true),
+            new FakePickerItem("Grupo Delta", "7 participantes", true, true),
+            new FakePickerItem("Grupo Epsilon", "8 participantes", true, true),
+            new FakePickerItem("Grupo Zeta", "9 participantes", true, true),
+            new FakePickerItem("Grupo Eta", "10 participantes", true, true),
+            new FakePickerItem("Grupo Repetido", "5 participantes", true, true)
+        );
+        FlowDeduplicationStore dedup = new FlowDeduplicationStore(new FlowDeduplicationStore.InMemoryBackend());
+        FakeWhatsAppDriver driver = new FakeWhatsAppDriver(items);
+        WhatsAppForwardFlow.ForwardReport report = WhatsAppForwardFlow.execute(
+            new WhatsAppForwardFlow.ForwardRequest(
+                "run-cross-dup", "promo-dup", "Mis Mensajes", "img-dup", "hash-dup",
+                Collections.emptyList(), true, Collections.emptyList(), 5, true, 15
+            ),
+            driver, dedup, new FlowConcurrencyGuard()
+        );
+        assertFalse("Cross-page duplicate must NEVER be selected",
+            report.sentVerified.contains("Grupo Repetido"));
+        assertTrue(report.toJson().contains("\"ambiguous_row\""));
+    }
+
+    @Test
+    public void whatsappForwardFlowSurfacesTruncatedScanWhenMaxScrollsReached() {
+        List<FakePickerItem> items = Arrays.asList(
+            new FakePickerItem("Grupo 1", "5 participantes", true, true),
+            new FakePickerItem("Grupo 2", "5 participantes", true, true),
+            new FakePickerItem("Grupo 3", "5 participantes", true, true),
+            new FakePickerItem("Grupo 4", "5 participantes", true, true),
+            new FakePickerItem("Grupo 5", "5 participantes", true, true),
+            new FakePickerItem("Grupo 6", "5 participantes", true, true),
+            new FakePickerItem("Grupo 7", "5 participantes", true, true),
+            new FakePickerItem("Grupo 8", "5 participantes", true, true),
+            new FakePickerItem("Grupo 9", "5 participantes", true, true),
+            new FakePickerItem("Grupo 10", "5 participantes", true, true)
+        );
+        FlowDeduplicationStore dedup = new FlowDeduplicationStore(new FlowDeduplicationStore.InMemoryBackend());
+        FakeWhatsAppDriver driver = new FakeWhatsAppDriver(items);
+        // maxScrolls=1 discovers only pages 1-2 (<=8 rows) before stopping at the bound.
+        WhatsAppForwardFlow.ForwardReport report = WhatsAppForwardFlow.execute(
+            new WhatsAppForwardFlow.ForwardRequest(
+                "run-trunc", "promo-trunc", "Mis Mensajes", "img-trunc", "hash-trunc",
+                Collections.emptyList(), true, Collections.emptyList(), 5, true, 1
+            ),
+            driver, dedup, new FlowConcurrencyGuard()
+        );
+        assertTrue(report.enumerationTruncated);
+        assertEquals("max_scrolls_reached", report.pausedReason);
+        assertTrue(report.toJson().contains("\"enumerationTruncated\":true"));
+        assertNotEquals("Truncated scan must NEVER report completed", "completed", report.status);
+    }
+
+    @Test
     public void whatsappForwardFlowSendsInBatchesOfFiveZeroContactsZeroDuplicatesAndValidatesPreSend() {
         List<FakePickerItem> items = Arrays.asList(
             new FakePickerItem("Grupo Familia", "Você, Ana, João", true, true),

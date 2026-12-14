@@ -299,12 +299,13 @@ final class TemplateModel {
         }
 
         String toJson() {
+            String redactedMatch = matchedText.isEmpty() ? "" : "[redacted:len=" + matchedText.length() + "]";
             return "{\"stepIndex\":" + stepIndex
                 + ",\"stepId\":" + JsonUtil.quote(stepId)
                 + ",\"action\":" + JsonUtil.quote(action == null ? "" : action.name().toLowerCase(Locale.ROOT))
                 + ",\"status\":" + JsonUtil.quote(statusCode())
                 + ",\"message\":" + JsonUtil.quote(message)
-                + ",\"matchedText\":" + JsonUtil.quote(matchedText)
+                + ",\"matchedText\":" + JsonUtil.quote(redactedMatch)
                 + ",\"matchedViewId\":" + JsonUtil.quote(matchedViewId)
                 + ",\"usedCoordinateFallback\":" + usedCoordinateFallback
                 + ",\"elapsedMs\":" + elapsedMs
