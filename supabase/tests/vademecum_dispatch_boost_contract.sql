@@ -215,13 +215,16 @@ BEGIN
     RAISE EXCEPTION 'FAIL Case 1 (live presence rules): expected OFFER_SENT to doc_b (%), got %', v_doc_b_id, v_res;
   END IF;
 
-  -- Clear Case 1 offer so Case 2 tests a clean tie between two present doctors with 0 prior offers.
+  -- Clear Case 1 offer and expire request so trigger cannot re-dispatch v_req1 before Case 2.
   DELETE FROM public.dispatch_offers WHERE dispatch_request_id = v_req1;
+  UPDATE public.pharmacy_dispatch_requests SET status = 'expired' WHERE id = v_req1;
 
   -- CASE 2: Present active validator doc_a wins equal-acceptance tie over present non-validator doc_b.
+  ALTER TABLE public.doctor_duty_status DISABLE TRIGGER trg_dispatch_on_doctor_presence;
   UPDATE public.doctor_duty_status
   SET last_heartbeat_at = now(), duty_started_at = v_duty_ts
   WHERE doctor_id IN (v_doc_a_id, v_doc_b_id);
+  ALTER TABLE public.doctor_duty_status ENABLE TRIGGER trg_dispatch_on_doctor_presence;
 
   INSERT INTO public.pharmacy_dispatch_requests (
     id, patient_dni, patient_phone, patient_name, tier_requested, care_country,
@@ -237,6 +240,7 @@ BEGIN
   END IF;
 
   DELETE FROM public.dispatch_offers WHERE dispatch_request_id = v_req2;
+  UPDATE public.pharmacy_dispatch_requests SET status = 'expired' WHERE id = v_req2;
 
   -- CASE 3: Explicit cap prevents deforming dispatch.
   -- doc_a: 7/10 = 0.70 + 0.10 cap = 0.80. doc_c: 9/10 = 0.90 + 0.00 = 0.90 => doc_c MUST win.
@@ -269,8 +273,10 @@ BEGIN
       );
   END LOOP;
 
+  ALTER TABLE public.doctor_duty_status DISABLE TRIGGER trg_dispatch_on_doctor_presence;
   UPDATE public.doctor_duty_status SET is_on_duty = false WHERE doctor_id = v_doc_b_id;
   UPDATE public.doctor_duty_status SET is_on_duty = true, last_heartbeat_at = now(), duty_started_at = v_duty_ts WHERE doctor_id IN (v_doc_a_id, v_doc_c_id);
+  ALTER TABLE public.doctor_duty_status ENABLE TRIGGER trg_dispatch_on_doctor_presence;
 
   INSERT INTO public.pharmacy_dispatch_requests (
     id, patient_dni, patient_phone, patient_name, tier_requested, care_country,
@@ -316,8 +322,7 @@ BEGIN
   END IF;
 
   -- CASE 5: Authenticated observability RPC reports policy, own metrics, live presence, and abuse signals.
-  PERFORM set_config('request.jwt.claim.sub', v_doc_a_uid::text, true);
-  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_doc_a_uid, 'role', 'authenticated')::text, true);
   v_metrics := public.get_vademecum_validator_metrics();
 
   IF (v_metrics->'policy'->>'dispatch_boost_max_bps')::integer <> 1000
@@ -332,7 +337,7 @@ BEGIN
   END IF;
 
   -- Unverified caller must be denied with 42501.
-  PERFORM set_config('request.jwt.claim.sub', v_unver_uid::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_unver_uid, 'role', 'authenticated')::text, true);
   v_raised := false;
   BEGIN
     PERFORM public.get_vademecum_validator_metrics();
