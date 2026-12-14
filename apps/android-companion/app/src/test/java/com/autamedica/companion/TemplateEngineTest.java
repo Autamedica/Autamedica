@@ -668,6 +668,34 @@ public class TemplateEngineTest {
         assertTrue(json.contains("\"pausedReason\":\"dedup_insert_failed_count=2\""));
     }
 
+    @Test
+    public void runSnapshotReflectsSuccessOrFailureInTopLevelOkFlag() {
+        List<String> okStates = Arrays.asList(
+            "idle", "running", "completed", "batch_completed", "no_pending_groups"
+        );
+        for (String state : okStates) {
+            TemplateExecutionEngine.RunSnapshot snap = new TemplateExecutionEngine.RunSnapshot(
+                "r1", "tpl", "1.0.0", state, 0, "", false, 100L, 200L, "{}"
+            );
+            assertTrue("Expected ok=true for state " + state, snap.isOkState());
+            assertTrue("Expected ok:true JSON for state " + state,
+                snap.toJson().startsWith("{\"ok\":true,"));
+        }
+
+        List<String> failedStates = Arrays.asList(
+            "not_found", "package_mismatch", "paused_user_interaction",
+            "dedup_persist_failed", "already_running"
+        );
+        for (String state : failedStates) {
+            TemplateExecutionEngine.RunSnapshot snap = new TemplateExecutionEngine.RunSnapshot(
+                "r2", "tpl", "1.0.0", state, 1, "reason", false, 100L, 200L, "{}"
+            );
+            assertFalse("Expected ok=false for state " + state, snap.isOkState());
+            assertTrue("Expected ok:false JSON for state " + state,
+                snap.toJson().startsWith("{\"ok\":false,"));
+        }
+    }
+
     private static TemplateModel.UiNode node(
             String path, String pkg, String cls, String viewId, String text, String desc,
             boolean visible, boolean enabled, boolean editable, boolean checked, boolean selected,

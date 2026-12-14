@@ -53,8 +53,16 @@ final class TemplateExecutionEngine {
             this.reportJson = TemplateModel.safe(reportJson).isEmpty() ? "{}" : reportJson;
         }
 
+        boolean isOkState() {
+            return "idle".equals(state)
+                || "running".equals(state)
+                || "completed".equals(state)
+                || "batch_completed".equals(state)
+                || "no_pending_groups".equals(state);
+        }
+
         String toJson() {
-            return "{\"ok\":true"
+            return "{\"ok\":" + isOkState()
                 + ",\"runId\":" + TemplateModel.JsonUtil.quote(runId)
                 + ",\"templateId\":" + TemplateModel.JsonUtil.quote(templateId)
                 + ",\"templateVersion\":" + TemplateModel.JsonUtil.quote(templateVersion)

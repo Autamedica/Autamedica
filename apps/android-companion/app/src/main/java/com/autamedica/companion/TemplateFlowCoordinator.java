@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Process-scoped coordinator wiring TemplateExecutionEngine, FlowDeduplicationStore (SQLite),
@@ -24,6 +25,7 @@ final class TemplateFlowCoordinator {
 
     private final TemplateExecutionEngine engine = new TemplateExecutionEngine();
     private final FlowDeduplicationStore dedupStore = new FlowDeduplicationStore(null);
+    private final AtomicBoolean runInFlight = new AtomicBoolean(false);
     private final ExecutorService runner = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "autamedica-template-runner");
         t.setDaemon(true);
@@ -45,7 +47,7 @@ final class TemplateFlowCoordinator {
     }
 
     boolean isRunning() {
-        return engine.isRunning();
+        return runInFlight.get() || engine.isRunning();
     }
 
     String getUiSummaryLine() {
@@ -73,9 +75,11 @@ final class TemplateFlowCoordinator {
 
     boolean stopActiveRun(String source) {
         boolean requested = engine.requestStop(source);
-        AccessibilityControlService a11y = AccessibilityControlService.getInstance();
-        if (a11y != null) {
-            a11y.hideFlowOverlay();
+        if (requested) {
+            AccessibilityControlService a11y = AccessibilityControlService.getInstance();
+            if (a11y != null) {
+                a11y.hideFlowOverlay();
+            }
         }
         return requested;
     }
@@ -124,58 +128,79 @@ final class TemplateFlowCoordinator {
                 .put("reason", "accessibility_unavailable")
                 .put("error", "Accesibilidad desactivada; no se reactiva automáticamente (compatibilidad #1086).");
         }
-        if (engine.isRunning()) {
+        if (!runInFlight.compareAndSet(false, true)) {
             return new JSONObject()
                 .put("ok", false)
                 .put("reason", "already_running")
                 .put("error", "Ya hay un flujo de templates en ejecución.");
         }
 
-        String runId = "run-" + UUID.randomUUID().toString().substring(0, 8);
-        String templateId = args.optString("template_id", WhatsAppForwardFlow.TEMPLATE_ID).trim();
-        int displayId = args.optInt("display_id", Display.DEFAULT_DISPLAY);
-        int windowId = args.optInt("window_id", -1);
-        long overlayTimeoutMs = Math.max(10_000L, Math.min(600_000L,
-            args.optLong("keep_screen_on_ms", DEFAULT_OVERLAY_TIMEOUT_MS)));
-        boolean sync = args.optBoolean("sync", true);
+        boolean handoffSucceeded = false;
+        try {
+            String runId = "run-" + UUID.randomUUID().toString().substring(0, 8);
+            String templateId = args.optString("template_id", WhatsAppForwardFlow.TEMPLATE_ID).trim();
+            int displayId = args.optInt("display_id", Display.DEFAULT_DISPLAY);
+            int windowId = args.optInt("window_id", -1);
+            long overlayTimeoutMs = Math.max(10_000L, Math.min(600_000L,
+                args.optLong("keep_screen_on_ms", DEFAULT_OVERLAY_TIMEOUT_MS)));
+            boolean sync = args.optBoolean("sync", true);
 
-        WhatsAppForwardFlow.UiDriver driver = createAndroidDriver(a11y, displayId, windowId);
-        FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+            WhatsAppForwardFlow.UiDriver driver = createAndroidDriver(a11y, displayId, windowId);
+            FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+            TemplateExecutionEngine.RunSnapshot[] resultHolder = new TemplateExecutionEngine.RunSnapshot[1];
 
-        Runnable task;
-        if (WhatsAppForwardFlow.TEMPLATE_ID.equals(templateId)) {
-            WhatsAppForwardFlow.ForwardRequest req = parseForwardRequest(runId, args);
-            task = () -> {
-                a11y.showFlowOverlay(overlayTimeoutMs, () -> engine.requestStop("overlay_stop_button"));
-                try {
-                    engine.runWhatsAppForward(req, driver, dedupStore, guard);
-                } finally {
-                    a11y.hideFlowOverlay();
-                }
-            };
-        } else {
-            TemplateModel.TemplateDefinition def = parseDeclarativeTemplate(templateId, args);
-            boolean authIrreversible = args.optBoolean("authorized_irreversible", false);
-            task = () -> {
-                a11y.showFlowOverlay(overlayTimeoutMs, () -> engine.requestStop("overlay_stop_button"));
-                try {
-                    engine.runTemplate(runId, def, driver, guard, authIrreversible);
-                } finally {
-                    a11y.hideFlowOverlay();
-                }
-            };
+            Runnable task;
+            if (WhatsAppForwardFlow.TEMPLATE_ID.equals(templateId)) {
+                WhatsAppForwardFlow.ForwardRequest req = parseForwardRequest(runId, args);
+                task = () -> {
+                    try {
+                        a11y.showFlowOverlay(overlayTimeoutMs, () -> engine.requestStop("overlay_stop_button"));
+                        resultHolder[0] = engine.runWhatsAppForward(req, driver, dedupStore, guard);
+                    } finally {
+                        try {
+                            a11y.hideFlowOverlay();
+                        } finally {
+                            runInFlight.set(false);
+                        }
+                    }
+                };
+            } else {
+                TemplateModel.TemplateDefinition def = parseDeclarativeTemplate(templateId, args);
+                boolean authIrreversible = args.optBoolean("authorized_irreversible", false);
+                task = () -> {
+                    try {
+                        a11y.showFlowOverlay(overlayTimeoutMs, () -> engine.requestStop("overlay_stop_button"));
+                        resultHolder[0] = engine.runTemplate(runId, def, driver, guard, authIrreversible);
+                    } finally {
+                        try {
+                            a11y.hideFlowOverlay();
+                        } finally {
+                            runInFlight.set(false);
+                        }
+                    }
+                };
+            }
+
+            if (sync) {
+                handoffSucceeded = true;
+                task.run();
+                TemplateExecutionEngine.RunSnapshot snap = resultHolder[0] != null
+                    ? resultHolder[0]
+                    : engine.getLastSnapshot();
+                return new JSONObject(snap.toJson());
+            }
+            runner.execute(task);
+            handoffSucceeded = true;
+            return new JSONObject()
+                .put("ok", true)
+                .put("runId", runId)
+                .put("templateId", templateId)
+                .put("state", "started");
+        } finally {
+            if (!handoffSucceeded) {
+                runInFlight.set(false);
+            }
         }
-
-        if (sync) {
-            task.run();
-            return new JSONObject(engine.getLastSnapshot().toJson());
-        }
-        runner.execute(task);
-        return new JSONObject()
-            .put("ok", true)
-            .put("runId", runId)
-            .put("templateId", templateId)
-            .put("state", "started");
     }
 
     private static WhatsAppForwardFlow.ForwardRequest parseForwardRequest(String runId, JSONObject args) {
