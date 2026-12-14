@@ -6,8 +6,8 @@ Companion Android nativo para Codex CLI dentro de Debian/Termux. Combina Android
 
 - Android AccessibilityService: árbol de accesibilidad, acciones, gestos y capturas.
 - Chromium Android WebView: navegador con acceso normal a Internet mediante Wi-Fi o datos móviles.
-- CDP de Chromium: socket abstracto nativo de WebView, conectado a través de un proxy TCP autenticado en `127.0.0.1:18766`.
-- Control Android: servidor autenticado en `127.0.0.1:18765`.
+- Control Android: servidor autenticado en `127.0.0.1:18765` (siempre activo) y, cuando la VPN de Tailscale está conectada, un listener adicional únicamente en la IPv4 Tailscale `100.64.0.0/10:18765` (`tailscale*`/`tun*`/`utun*`). Nunca se bindea a `0.0.0.0`, Wi-Fi, LAN ni datos móviles.
+- CDP de Chromium: socket abstracto nativo de WebView, conectado a través de un proxy TCP autenticado **exclusivamente en loopback `127.0.0.1:18766`** (`cdpLoopbackOnly: true`). No se expone por Tailscale.
 - MCP STDIO: ejecutado por Codex en Debian proot.
 - Playwright Core 1.65.1: se conecta a CDP y ofrece API Page/Locator además de comandos CDP directos.
 - ADB solo se usa para instalación, actualización y depuración inicial. No se necesita durante la operación normal.
@@ -39,18 +39,40 @@ Para reducir los cierres agresivos de Xiaomi:
 
 El modo pantalla apagada no utiliza un SCREEN_DIM_WAKE_LOCK ni mantiene encendida la pantalla. El bloqueo parcial mantiene la CPU activa, pero Android Doze, MIUI y el propio sitio web pueden diferir o suspender tráfico/JavaScript. Para trabajos prolongados con red, la exclusión de ahorro de batería del dispositivo mejora la continuidad; no existe API que garantice que el sistema nunca mate un proceso.
 
-## Seguridad
+## Seguridad y acceso por Tailscale
 
-- Los servidores HTTP/CDP escuchan exclusivamente en loopback IPv4 `127.0.0.1`, no en Wi-Fi.
-- Autenticación Bearer de 256 bits y comparación en tiempo constante.
+- Loopback `127.0.0.1:18765` se mantiene siempre activo para Codex/Termux en el propio teléfono.
+- Listener Tailscale adicional (`ControlBridgeListenerManager` + `TailscaleNetworkPolicy`):
+  - Solo bindea una dirección IPv4 dentro de `100.64.0.0/10` perteneciente a una interfaz VPN (`tailscale*`, `tun*` o `utun*`). Se excluyen explícitamente `wlan*`, `eth*`, `lo` e interfaces celulares (`rmnet*`, `ccmni*`) para evitar exponer CGNAT del operador móvil.
+  - Defensa en profundidad: toda conexión entrante en el listener Tailscale se valida por IP origen (`100.64.0.0/10`) **antes** de leer el socket HTTP o despachar al pool. Si el origen está fuera de ese rango, la conexión se cierra sin respuesta.
+  - Reconciliación dinámica sin duplicar sockets: si Tailscale se desconecta, el listener Tailscale se cierra mientras loopback sigue vivo; si la IP Tailscale cambia, el listener anterior se cierra y se rebindea a la nueva IP `100.64.0.0/10`.
+  - Nunca se usa `0.0.0.0`, ni se escucha en Wi-Fi/LAN/datos móviles.
+- **CDP (`127.0.0.1:18766`) permanece loopback-only** en este PR para no ampliar la superficie de depuración remota de WebView.
+- Autenticación Bearer de 256 bits con comparación en tiempo constante (`MessageDigest.isEqual`) y HTTP `401 Unauthorized` sin token o con token incorrecto tanto en loopback como en Tailscale.
+- La pantalla principal enmascara el token (muestra solo prefijo/sufijo y longitud); nunca se escribe el token, el header `Authorization`, PII ni contenido de pantalla/notificaciones en logs.
 - El proxy CDP exige el token antes de abrir el socket abstracto Chromium.
-- No abrir el puerto CDP en el router ni publicar el token.
+- No abrir puertos en el router ni publicar el token.
 - `WebView.setWebContentsDebuggingEnabled(true)` se habilita intencionalmente para CDP. Android documenta que la depuración WebView permite inspeccionar y modificar contenido y que supone una consideración de seguridad; este uso está delimitado al proxy local autenticado.
 - No se ocultan límites impuestos por sitios web, WebView, sistema Android, certificados, DRM o controles de seguridad del sitio.
 
+### Verificar acceso por Tailscale (desde un par autorizado en la tailnet)
+
+```bash
+# Sin token: debe devolver HTTP 401
+curl -sS -o /dev/null -w "%{http_code}\n" "http://<TAILSCALE_IP>:18765/v1/health"
+
+# Con token Bearer (cargado desde archivo privado, sin pegarlo en el comando/chat):
+curl -sS -H "Authorization: Bearer $(cat ~/.companion_token)" "http://<TAILSCALE_IP>:18765/v1/health"
+```
+
+### Desactivar acceso por Tailscale inmediatamente
+
+- Desconectá la VPN de Tailscale en el teléfono: el listener Tailscale se cierra en el siguiente ciclo de supervisión (≤3 s) y el Control Bridge queda exclusivamente en `127.0.0.1:18765`.
+- Adicionalmente, tocá **“Rotar token y revocar conexiones anteriores”** en la app para invalidar el Bearer anterior de inmediato.
+
 ## Construcción
 
-GitHub Actions construye el APK debug con Android SDK 35, JDK 17 y Gradle 8.9. El artefacto se publica con el nombre `autamedica-android-companion-debug`.
+GitHub Actions construye el APK debug y ejecuta los tests unitarios JUnit (`:app:testDebugUnitTest`) automáticamente con Android SDK 35, JDK 17 y Gradle 8.9. El artefacto se publica con el nombre `autamedica-android-companion-repair` (incluye `app-debug.apk` y `app-repair.apk`).
 
 ## Instalación del APK
 

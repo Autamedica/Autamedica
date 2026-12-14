@@ -233,9 +233,12 @@ public final class CompanionRuntimeService extends Service {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
+        String bridgeText = CompanionBridgeHost.isTailscaleListening()
+            ? "Bridge loopback+Tailscale :" + BuildConfig.CONTROL_PORT
+            : "Bridge loopback :" + BuildConfig.CONTROL_PORT;
         builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle("Autamedica Companion " + BuildConfig.VERSION_NAME + " activo")
-            .setContentText("Bridge :" + BuildConfig.CONTROL_PORT + ", CDP :" + BuildConfig.CDP_PORT + " y sesión persistente activos")
+            .setContentText(bridgeText + ", CDP solo loopback :" + BuildConfig.CDP_PORT)
             .setContentIntent(openPending)
             .setOngoing(true)
             .addAction(android.R.drawable.ic_media_pause, "Detener sesión", stopPending);

@@ -26,13 +26,16 @@ import java.security.SecureRandom;
 public final class MainActivity extends Activity {
     private static final String TOKEN_KEY = "control_token";
     private final android.os.Handler handler = new android.os.Handler();
+    private String currentToken = "";
     private TextView statusView;
     private Button resumeHitlButton;
 
     private final Runnable refreshStatus = new Runnable() {
         @Override public void run() {
             if (statusView != null) {
-                boolean serverUp = CompanionBridgeHost.isServerRunning();
+                boolean loopbackUp = CompanionBridgeHost.isLoopbackListening();
+                boolean tailscaleUp = CompanionBridgeHost.isTailscaleListening();
+                String tailscaleHost = CompanionBridgeHost.getTailscaleBindHost();
                 boolean fgsUp = CompanionRuntimeService.isRunning();
                 boolean a11yUp = AccessibilityControlService.isConnected();
                 boolean notifUp = CompanionNotificationListener.isConnected();
@@ -40,8 +43,15 @@ public final class MainActivity extends Activity {
 
                 StringBuilder sb = new StringBuilder();
                 sb.append("Versión: ").append(BuildConfig.VERSION_NAME).append("\n");
-                sb.append("Control Bridge: ").append(serverUp ? "ACTIVO (127.0.0.1:" + BuildConfig.CONTROL_PORT + ")" : "iniciando...").append("\n");
-                sb.append("Chromium CDP: 127.0.0.1:").append(BuildConfig.CDP_PORT).append("\n");
+                sb.append("Control Bridge (loopback): ")
+                    .append(loopbackUp ? "ACTIVO (127.0.0.1:" + BuildConfig.CONTROL_PORT + ")" : "iniciando...")
+                    .append("\n");
+                sb.append("Control Bridge (Tailscale): ")
+                    .append(tailscaleUp && !tailscaleHost.isEmpty()
+                        ? "ACTIVO (" + tailscaleHost + ":" + BuildConfig.CONTROL_PORT + ")"
+                        : "INACTIVO (solo loopback)")
+                    .append("\n");
+                sb.append("Chromium CDP: 127.0.0.1:").append(BuildConfig.CDP_PORT).append(" (solo loopback)\n");
                 sb.append("Segundo plano (FGS): ").append(fgsUp ? "ACTIVO" : "detenido").append("\n");
                 sb.append("Accesibilidad: ").append(a11yUp ? "ACTIVA" : "pendiente de autorización").append("\n");
                 sb.append("Notificaciones: ").append(notifUp ? "CONECTADAS" : "pendiente").append("\n");
@@ -64,7 +74,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        String token = getOrCreateToken();
+        currentToken = getOrCreateToken();
         // Start local HTTP/CDP bridge immediately (even before Accessibility is enabled)
         CompanionBridgeHost.ensureStarted(this);
 
@@ -181,8 +191,8 @@ public final class MainActivity extends Activity {
         root.addView(tokenTitle, matchWrap());
 
         TextView tokenView = new TextView(this);
-        tokenView.setText(token);
-        tokenView.setTextIsSelectable(true);
+        tokenView.setText(TailscaleNetworkPolicy.maskToken(currentToken));
+        tokenView.setTextIsSelectable(false);
         tokenView.setTextSize(12);
         tokenView.setPadding(dp(12), dp(12), dp(12), dp(12));
         tokenView.setBackgroundColor(0xFFEAF0F6);
@@ -192,8 +202,9 @@ public final class MainActivity extends Activity {
         copy.setText("Copiar token MCP/CDP");
         copy.setOnClickListener(v -> {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard != null) {
-                clipboard.setPrimaryClip(ClipData.newPlainText("Autamedica Companion token", tokenView.getText()));
+            String toCopy = !currentToken.isEmpty() ? currentToken : SecureVault.get(this, TOKEN_KEY, "");
+            if (clipboard != null && !toCopy.isEmpty()) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("Autamedica Companion token", toCopy));
                 copy.setText("Token copiado");
             }
         });
@@ -205,7 +216,8 @@ public final class MainActivity extends Activity {
             String replacement = createToken();
             try {
                 SecureVault.put(this, TOKEN_KEY, replacement);
-                tokenView.setText(replacement);
+                currentToken = replacement;
+                tokenView.setText(TailscaleNetworkPolicy.maskToken(currentToken));
                 copy.setText("Copiar token MCP/CDP");
             } catch (Exception error) {
                 tokenView.setText("No se pudo guardar el token seguro: " + error.getClass().getSimpleName());
@@ -257,7 +269,7 @@ public final class MainActivity extends Activity {
         root.addView(showSecrets, matchWrap());
 
         TextView instructions = new TextView(this);
-        instructions.setText("\nEl servidor local vive en el Foreground Service para sobrevivir suspensiones de Accesibilidad en MIUI. Las claves se cifran con Android Keystore (AES-256-GCM) y los CAPTCHAs/2FA siempre pausan para intervención manual.");
+        instructions.setText("\nEl servidor local vive en el Foreground Service para sobrevivir suspensiones de Accesibilidad en MIUI. Tailscale (si está activo) solo escucha en 100.64.0.0/10 con Bearer obligatorio; CDP permanece solo en loopback. Las claves se cifran con Android Keystore (AES-256-GCM) y los CAPTCHAs/2FA siempre pausan para intervención manual.");
         instructions.setTextSize(13);
         instructions.setPadding(0, dp(16), 0, 0);
         root.addView(instructions, matchWrap());
