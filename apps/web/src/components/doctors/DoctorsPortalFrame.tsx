@@ -19,6 +19,7 @@ import DoctorNotificationsBell from "@/components/doctors/DoctorNotificationsBel
 import {
   Activity,
   ArrowRight,
+  BookOpen,
   Calculator,
   Calendar,
   Check,
@@ -47,6 +48,7 @@ type ActiveSection =
   | "consultations"
   | "prescriptions"
   | "medical-orders"
+  | "vademecum"
   | "community"
   | "accounting"
   | "subscription"
@@ -475,6 +477,12 @@ export function DoctorsPortalFrame({
         label: isBrazilianPortal ? "Exames" : "Exámenes",
         icon: ClipboardList,
         key: "medical-orders",
+      },
+      {
+        href: "/doctors/vademecum",
+        label: "Vademécum",
+        icon: BookOpen,
+        key: "vademecum",
       },
     ],
     [stats?.todayCount, isBrazilianPortal],
