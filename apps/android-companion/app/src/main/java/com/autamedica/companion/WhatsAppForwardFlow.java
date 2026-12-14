@@ -455,13 +455,40 @@ final class WhatsAppForwardFlow {
             eligibleQueue.add(row);
         }
 
+        List<String> missingTargetTitles = new ArrayList<>();
+        if (!req.sendToAllGroups) {
+            Set<String> seenMissingKeys = new LinkedHashSet<>();
+            for (String requestedTitle : req.targetGroups) {
+                String key = FlowDeduplicationStore.normalizeTargetKey(requestedTitle);
+                if (key.isEmpty() || exclusionKeys.contains(key) || seenMissingKeys.contains(key)) {
+                    continue;
+                }
+                if (!discovered.containsKey(key)) {
+                    seenMissingKeys.add(key);
+                    String trimmed = TemplateModel.safe(requestedTitle).trim();
+                    missingTargetTitles.add(trimmed);
+                    skipped.add(new SkippedEntry(trimmed, "target_not_found"));
+                }
+            }
+        }
+
         for (DiscoveredRow row : eligibleQueue) {
             pending.add(row.displayTitle);
         }
         int eligibleCount = eligibleQueue.size();
         if (eligibleQueue.isEmpty()) {
-            String emptyStatus = enumerationTruncated ? "scan_truncated" : "no_pending_groups";
-            String emptyReason = enumerationTruncated ? "max_scrolls_reached" : "";
+            String emptyStatus;
+            String emptyReason;
+            if (enumerationTruncated) {
+                emptyStatus = "scan_truncated";
+                emptyReason = "max_scrolls_reached";
+            } else if (!missingTargetTitles.isEmpty()) {
+                emptyStatus = "targets_not_found";
+                emptyReason = "missing_targets_count=" + missingTargetTitles.size();
+            } else {
+                emptyStatus = "no_pending_groups";
+                emptyReason = "";
+            }
             return buildReport(emptyStatus, req, discovered.size(), 0,
                 sentVerified, skipped, pending, 0, emptyReason, -1,
                 driver.nowMs() - startMs, enumerationTruncated);
@@ -615,10 +642,15 @@ final class WhatsAppForwardFlow {
         String finalReason;
         if (!pending.isEmpty()) {
             finalStatus = "batch_completed";
-            finalReason = enumerationTruncated ? "max_scrolls_reached" : "";
+            finalReason = enumerationTruncated
+                ? "max_scrolls_reached"
+                : (!missingTargetTitles.isEmpty() ? "missing_targets_count=" + missingTargetTitles.size() : "");
         } else if (enumerationTruncated) {
             finalStatus = "scan_truncated";
             finalReason = "max_scrolls_reached";
+        } else if (!missingTargetTitles.isEmpty()) {
+            finalStatus = "targets_not_found";
+            finalReason = "missing_targets_count=" + missingTargetTitles.size();
         } else {
             finalStatus = "completed";
             finalReason = "";

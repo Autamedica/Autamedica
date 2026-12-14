@@ -696,6 +696,53 @@ public class TemplateEngineTest {
         }
     }
 
+    @Test
+    public void whatsAppForwardReportsTargetsNotFoundWhenRequestedGroupMissing() {
+        List<FakePickerItem> items = Arrays.asList(
+            new FakePickerItem("Grupo Real", "2 participantes", true, true),
+            new FakePickerItem("Grupo Otro", "3 participantes", true, true)
+        );
+        FakeWhatsAppDriver partialDriver = new FakeWhatsAppDriver(items);
+        FlowDeduplicationStore partialDedup = new FlowDeduplicationStore(new FlowDeduplicationStore.InMemoryBackend());
+        FlowConcurrencyGuard partialGuard = new FlowConcurrencyGuard();
+        partialGuard.startMonitoring(WhatsAppForwardFlow.WHATSAPP_PACKAGE);
+
+        WhatsAppForwardFlow.ForwardReport partialReport = WhatsAppForwardFlow.execute(
+            new WhatsAppForwardFlow.ForwardRequest(
+                "run-missing-partial", "promo-missing", "Mis Mensajes", "img-m", "hash-m",
+                Arrays.asList("Grupo Real", "Grupo Inexistente"), false, Collections.emptyList(),
+                5, true, 10
+            ),
+            partialDriver, partialDedup, partialGuard
+        );
+
+        assertEquals("targets_not_found", partialReport.status);
+        assertEquals(Collections.singletonList("Grupo Real"), partialReport.sentVerified);
+        String partialJson = partialReport.toJson();
+        assertTrue(partialJson.contains("\"ok\":false"));
+        assertTrue(partialJson.contains("\"target_not_found\""));
+        assertTrue(partialJson.contains("\"pausedReason\":\"missing_targets_count=1\""));
+
+        FakeWhatsAppDriver noneDriver = new FakeWhatsAppDriver(items);
+        FlowDeduplicationStore noneDedup = new FlowDeduplicationStore(new FlowDeduplicationStore.InMemoryBackend());
+        FlowConcurrencyGuard noneGuard = new FlowConcurrencyGuard();
+        noneGuard.startMonitoring(WhatsAppForwardFlow.WHATSAPP_PACKAGE);
+
+        WhatsAppForwardFlow.ForwardReport noneReport = WhatsAppForwardFlow.execute(
+            new WhatsAppForwardFlow.ForwardRequest(
+                "run-missing-all", "promo-missing-all", "Mis Mensajes", "img-ma", "hash-ma",
+                Collections.singletonList("No Existe"), false, Collections.emptyList(),
+                5, true, 10
+            ),
+            noneDriver, noneDedup, noneGuard
+        );
+
+        assertEquals("targets_not_found", noneReport.status);
+        assertTrue(noneReport.sentVerified.isEmpty());
+        assertEquals(0, noneDriver.sends);
+        assertTrue(noneReport.toJson().contains("\"ok\":false"));
+    }
+
     private static TemplateModel.UiNode node(
             String path, String pkg, String cls, String viewId, String text, String desc,
             boolean visible, boolean enabled, boolean editable, boolean checked, boolean selected,
