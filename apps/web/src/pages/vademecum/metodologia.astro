@@ -1,0 +1,201 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import {
+  DEFAULT_TOP_FEATURED_VALIDATORS,
+  NO_STORE_CACHE_CONTROL,
+  PUBLIC_SEO_CACHE_CONTROL,
+  SITE_ORIGIN,
+  fetchPublicVademecumList,
+  formatIsoDateEs,
+} from '@/lib/vademecum-public';
+
+export const prerender = false;
+
+const canonicalUrl = `${SITE_ORIGIN}/vademecum/metodologia`;
+const result = await fetchPublicVademecumList(Astro.locals.runtime?.env, { limit: 1, offset: 0 });
+Astro.response.headers.set(
+  'Cache-Control',
+  result ? PUBLIC_SEO_CACHE_CONTROL : NO_STORE_CACHE_CONTROL,
+);
+
+const coverage = result?.coverage ?? null;
+const topFeaturedLimit = result?.featured_validators_limit ?? DEFAULT_TOP_FEATURED_VALIDATORS;
+
+const pageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'MedicalWebPage',
+  name: 'Metodología del Vademécum Clínico AutaMedica',
+  url: canonicalUrl,
+  inLanguage: 'es',
+  dateModified: coverage?.last_activity_at ?? '2026-12-14T00:00:00Z',
+  description: 'Cómo se curan, publican y validan las interacciones medicamentosas en AutaMedica con revisión abierta entre médicos verificados y desacuerdo visible.',
+  publisher: {
+    '@type': 'Organization',
+    name: 'AutaMedica',
+    url: SITE_ORIGIN,
+  },
+};
+---
+
+<Layout
+  localeOverride="es"
+  title="Metodología del Vademécum Clínico | AutaMedica"
+  description="Conocé la fuente bibliográfica, el modelo abierto de validación entre médicos verificados, la política de desacuerdo visible y la separación entre conteo global y opt-in público."
+  canonical={canonicalUrl}
+  ogImage="/images/seo/og-main.png"
+  robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(pageSchema).replace(/</g, '\\u003c')} />
+  <Navbar localeOverride="es" showLanguageSwitcher={false} />
+
+  <main class="min-h-screen bg-slate-50 pb-20 pt-24 text-slate-900">
+    <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+      <nav aria-label="Migas de pan" class="mb-4 text-xs text-slate-500">
+        <a href="/vademecum" class="font-medium text-[#0284C7] hover:underline">Vademécum</a>
+        <span class="mx-2">/</span>
+        <span>Metodología</span>
+      </nav>
+
+      <article class="space-y-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
+        <header>
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#0284C7]">
+            Transparencia editorial y clínica
+          </p>
+          <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+            Metodología del Vademécum Clínico y validación entre pares
+          </h1>
+          <p class="mt-4 text-base leading-7 text-slate-600">
+            El Vademécum de AutaMedica combina una base farmacológica estructurada con un modelo de revisión
+            abierta entre médicos verificados. Publicamos tanto el consenso como los matices y desacuerdos para
+            priorizar la transparencia por encima de una apariencia de certeza absoluta.
+          </p>
+        </header>
+
+        {coverage && (
+          <section class="grid grid-cols-1 gap-4 rounded-2xl border border-sky-200 bg-sky-50/70 p-5 sm:grid-cols-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Publicadas validadas</p>
+              <p class="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+                {coverage.validated_interactions_count}
+                <span class="text-base font-medium text-slate-500"> / {coverage.total_published_interactions}</span>
+              </p>
+            </div>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Médicos validadores</p>
+              <p class="mt-1 text-2xl font-bold tabular-nums text-slate-900">{coverage.active_validators_count}</p>
+            </div>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Última actividad</p>
+              <p class="mt-1 text-base font-semibold text-slate-900">{formatIsoDateEs(coverage.last_activity_at)}</p>
+            </div>
+          </section>
+        )}
+
+        <section class="space-y-3 border-t border-slate-100 pt-6">
+          <h2 class="text-xl font-bold text-slate-900">1. Fuente primaria y curaduría inicial</h2>
+          <p class="text-sm leading-7 text-slate-700">
+            La estructura clínica inicial se elabora a partir de <strong>Goodman &amp; Gilman: Las bases farmacológicas
+            de la terapéutica (14ª edición)</strong>, identificando capítulo, páginas, mecanismo, magnitud (cuando está
+            documentada en la fuente), ventana de aparición, consecuencia clínica, conducta recomendada y monitoreo.
+            Solo los registros curados en estado <code>approved_published</code> por Eduardo Marques como curador inicial
+            se muestran en las páginas públicas y en la cola abierta de validación.
+          </p>
+          <p class="text-sm leading-7 text-slate-700">
+            Las interacciones abarcan los tres patrones presentes en la base clínica: combinaciones fármaco↔fármaco,
+            fármaco↔familia terapéutica y disparadores no prescriptibles como etanol o jugo de toronja (pomelo).
+          </p>
+        </section>
+
+        <section class="space-y-3 border-t border-slate-100 pt-6">
+          <h2 class="text-xl font-bold text-slate-900">2. Validación abierta modelo Wikipedia (sin aprobador central)</h2>
+          <p class="text-sm leading-7 text-slate-700">
+            Cada médico con matrícula verificada y habilitada (<code>MN</code>/<code>MP</code> en Argentina o
+            <code>CRM</code> validado en Brasil, además de cualquier jurisdicción aprobada por el predicado canónico de
+            la plataforma) puede revisar interacciones publicadas y emitir un veredicto inmediato:
+          </p>
+          <ul class="list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">
+            <li><strong>Correcta:</strong> coincide con la evidencia clínica, severidad y conducta indicada.</li>
+            <li><strong>Correcta con matiz:</strong> válida en lo esencial, acompañada de una aclaración clínica útil.</li>
+            <li><strong>Incorrecta:</strong> señala un error o desacuerdo relevante que queda visible públicamente.</li>
+          </ul>
+          <p class="text-sm leading-7 text-slate-700">
+            Las validaciones <strong>no</strong> dependen de una aprobación manual central ni de Eduardo como gate.
+            Cada profesional solo escribe su propia fila, toda modificación queda registrada en un historial inmutable
+            (append-only) y cualquier par verificado puede disputar, revertir o restaurar mediante quórum y eventos
+            separados trazables.
+          </p>
+        </section>
+
+        <section class="space-y-3 border-t border-slate-100 pt-6">
+          <h2 class="text-xl font-bold text-slate-900">3. Top {topFeaturedLimit} validadores destacados (sin cerrar la validación)</h2>
+          <p class="text-sm leading-7 text-slate-700">
+            Para mantener cada ficha legible, la página pública destaca hasta{' '}
+            <strong>{topFeaturedLimit} médicos verificados</strong> con perfil público activo
+            (<code>TOP_FEATURED_VALIDATORS = {topFeaturedLimit}</code>, parámetro configurable y reversible). Ese tope
+            aplica únicamente a la visibilidad destacada: <strong>nunca cierra la validación</strong> ni descarta
+            aportes adicionales del consenso global.
+          </p>
+          <p class="text-sm leading-7 text-slate-700">
+            El orden de destacados <strong>no premia el clic más rápido</strong>: prioriza validaciones que aportan
+            matiz o comentario clínico útil y luego actividad sostenida no marcada por abuso.
+          </p>
+        </section>
+
+        <section class="space-y-3 border-t border-slate-100 pt-6">
+          <h2 class="text-xl font-bold text-slate-900">4. Conteo global separado del opt-in público</h2>
+          <p class="text-sm leading-7 text-slate-700">
+            La atribución nominal en páginas públicas es estrictamente voluntaria: solo mostramos nombre, especialidad,
+            jurisdicción (<code>care_country</code> + <code>uf_brazil</code> o <code>enrollment_jurisdiction</code>),
+            matrícula verificada y enlace al perfil público cuando el médico activa explícitamente su perfil público.
+            Si un médico validó pero no activó su perfil público, su voto igual suma al consenso numérico y su nota de
+            matiz o desacuerdo se muestra de forma anónima como “Médico verificado”.
+          </p>
+        </section>
+
+        <section class="space-y-3 border-t border-slate-100 pt-6">
+          <h2 class="text-xl font-bold text-slate-900">5. Control anti-abuso e intervención editorial</h2>
+          <p class="text-sm leading-7 text-slate-700">
+            Las ráfagas automatizadas o revisiones con duración implausible disparan banderas anti-abuso separadas que
+            excluyen temporalmente esas filas del consenso activo hasta revisión entre pares o intervención editorial
+            auditada. El fundador o equipo editor actúa solo como un editor más ante abuso, nunca como filtro previo de
+            las validaciones clínicas.
+          </p>
+        </section>
+
+        <section class="space-y-3 border-t border-slate-100 pt-6">
+          <h2 class="text-xl font-bold text-slate-900">6. Idioma y alcance</h2>
+          <p class="text-sm leading-7 text-slate-700">
+            Actualmente el contenido curado de interacciones y familias está publicado en español. No generamos
+            traducciones automáticas ni declaramos <code>hreflang=&quot;pt-BR&quot;</code> hacia páginas en español;
+            solo se habilitarán variantes en portugués cuando exista texto clínico curado y aprobado en ese idioma.
+          </p>
+        </section>
+
+        <footer class="flex flex-wrap gap-3 border-t border-slate-100 pt-6">
+          <a
+            href="/vademecum"
+            class="inline-flex items-center rounded-xl bg-[#0EA5E9] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0284C7]"
+          >
+            Explorar interacciones
+          </a>
+          <a
+            href="/doctors/vademecum"
+            class="inline-flex items-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
+          >
+            Ir a cola de validación médica
+          </a>
+          <a
+            href="/consulta-medica-online"
+            class="inline-flex items-center rounded-xl border border-sky-300 bg-sky-50 px-5 py-2.5 text-sm font-semibold text-[#0284C7] transition hover:bg-sky-100"
+          >
+            Consultar con un médico
+          </a>
+        </footer>
+      </article>
+    </div>
+  </main>
+
+  <Footer localeOverride="es" />
+</Layout>

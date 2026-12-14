@@ -15,9 +15,32 @@ export type PublicProfileViewData = {
   professional_experience?: unknown;
   academic_activity?: unknown;
   uf_brazil?: string | null;
+  enrollment_jurisdiction?: string | null;
   rqe_number?: string | null;
   licenses?: unknown;
   testimonials?: unknown;
+  vademecum_validations?: unknown;
+};
+
+export type PublicDoctorValidationEntry = {
+  interaction_id: string;
+  slug: string;
+  drug_a_name_es: string;
+  drug_a_monograph_status?: string | null;
+  target_type: 'drug' | 'family';
+  target_name_es: string;
+  target_monograph_status?: string | null;
+  severity_tier: string;
+  verdict: 'correct' | 'correct_with_nuance' | 'incorrect';
+  nuance_comment: string | null;
+  validated_at?: string;
+  updated_at?: string;
+};
+
+export type PublicDoctorValidationsSummary = {
+  total_active: number;
+  last_validated_at: string | null;
+  recent: PublicDoctorValidationEntry[];
 };
 
 export type EditorialEntry = {
@@ -241,4 +264,71 @@ export function shouldShowTestimonials(
 ): boolean {
   return isTestimonialsEnabled(profile.care_country, flags)
     && toVerifiedTestimonials(profile.testimonials).length > 0;
+}
+
+export function formatJurisdictionLocation(
+  profile: Pick<PublicProfileViewData, 'care_country' | 'uf_brazil' | 'enrollment_jurisdiction'>,
+  _isPortuguese = false,
+): string {
+  if (profile.care_country === 'BR') {
+    const uf = typeof profile.uf_brazil === 'string' ? profile.uf_brazil.trim().toUpperCase() : '';
+    return uf ? `${uf}, Brasil` : 'Brasil';
+  }
+  const jurisdiction = typeof profile.enrollment_jurisdiction === 'string'
+    ? profile.enrollment_jurisdiction.trim()
+    : '';
+  return jurisdiction ? `${jurisdiction}, Argentina` : 'Argentina';
+}
+
+export function toPublicDoctorValidations(value: unknown): PublicDoctorValidationsSummary {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { total_active: 0, last_validated_at: null, recent: [] };
+  }
+  const record = value as Record<string, unknown>;
+  const rawTotal = typeof record.total_active === 'number' && Number.isFinite(record.total_active)
+    ? Math.max(0, Math.trunc(record.total_active))
+    : 0;
+  const lastValidatedAt = typeof record.last_validated_at === 'string' && record.last_validated_at.trim()
+    ? record.last_validated_at
+    : null;
+  const rawRecent = Array.isArray(record.recent) ? record.recent : [];
+
+  const recent: PublicDoctorValidationEntry[] = rawRecent.flatMap((item): PublicDoctorValidationEntry[] => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+    const row = item as Record<string, unknown>;
+    const interactionId = typeof row.interaction_id === 'string' ? row.interaction_id.trim() : '';
+    const slug = typeof row.slug === 'string' ? row.slug.trim() : '';
+    const drugA = typeof row.drug_a_name_es === 'string' ? row.drug_a_name_es.trim() : '';
+    const targetName = typeof row.target_name_es === 'string' ? row.target_name_es.trim() : '';
+    const targetType = row.target_type === 'family' ? 'family' : 'drug';
+    const severityTier = typeof row.severity_tier === 'string' ? row.severity_tier.trim() : 'minor';
+    const verdict = row.verdict === 'incorrect'
+      ? 'incorrect'
+      : row.verdict === 'correct_with_nuance'
+        ? 'correct_with_nuance'
+        : 'correct';
+    if (!interactionId || !slug || !drugA || !targetName) return [];
+    return [{
+      interaction_id: interactionId,
+      slug,
+      drug_a_name_es: drugA,
+      drug_a_monograph_status: typeof row.drug_a_monograph_status === 'string' ? row.drug_a_monograph_status : null,
+      target_type: targetType,
+      target_name_es: targetName,
+      target_monograph_status: typeof row.target_monograph_status === 'string' ? row.target_monograph_status : null,
+      severity_tier: severityTier,
+      verdict,
+      nuance_comment: typeof row.nuance_comment === 'string' && row.nuance_comment.trim()
+        ? row.nuance_comment.trim()
+        : null,
+      validated_at: typeof row.validated_at === 'string' ? row.validated_at : undefined,
+      updated_at: typeof row.updated_at === 'string' ? row.updated_at : undefined,
+    }];
+  });
+
+  return {
+    total_active: Math.max(rawTotal, recent.length),
+    last_validated_at: lastValidatedAt,
+    recent,
+  };
 }

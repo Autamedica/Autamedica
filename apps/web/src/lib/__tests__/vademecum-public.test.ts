@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildDoctorProfileHref,
+  buildInteractionQuestionTitle,
+  buildInteractionShortAnswer,
+  buildInteractionStructuredData,
+  buildVademecumHreflangAlternates,
+  escapeXml,
+  formatSeverityMeta,
+  formatTargetKindLabel,
+  formatValidatorLicenses,
+  formatValidatorLocation,
+  slugifyPublicSegment,
+  type PublicVademecumDetail,
+} from '../vademecum-public';
+
+describe('vademecum-public (#1093)', () => {
+  it('slugifies ES/PT diacritics deterministically', () => {
+    expect(slugifyPublicSegment('Ácido acetilsalicílico')).toBe('acido-acetilsalicilico');
+    expect(slugifyPublicSegment('Jugo de toronja (pomelo)')).toBe('jugo-de-toronja-pomelo');
+  });
+
+  it('builds canonical doctor profile links matching [doctorSlug].astro', () => {
+    const id = '550e8400-e29b-41d4-a716-446655440000';
+    expect(buildDoctorProfileHref({
+      id,
+      care_country: 'BR',
+      first_name: 'Ana',
+      last_name: 'Silva',
+    })).toBe(`/br/medicos/ana-silva-${id}`);
+
+    expect(buildDoctorProfileHref({
+      id,
+      care_country: 'AR',
+      full_name: 'Dr. Martín Pérez',
+    })).toBe(`/ar/medicos/dr-martin-perez-${id}`);
+  });
+
+  it('formats natural patient questions for drug, family, and trigger interactions', () => {
+    expect(buildInteractionQuestionTitle({
+      drug_a_id: 'DRG-IBUPROFENO',
+      drug_a_name_es: 'Ibuprofeno',
+      target_type: 'drug',
+      target_drug_id: 'DRG-LOSARTAN',
+      target_drug_name_es: 'Losartán',
+    })).toBe('¿Puedo tomar ibuprofeno con losartán?');
+
+    expect(buildInteractionQuestionTitle({
+      drug_a_id: 'DRG-ETANOL',
+      drug_a_name_es: 'Etanol',
+      drug_a_monograph_status: 'interaction_trigger',
+      target_type: 'drug',
+      target_drug_id: 'DRG-METOPROLOL',
+      target_drug_name_es: 'Metoprolol',
+    })).toBe('¿Puedo tomar etanol si uso metoprolol?');
+
+    expect(buildInteractionQuestionTitle({
+      drug_a_id: 'DRG-SIMVASTATINA',
+      drug_a_name_es: 'Simvastatina',
+      target_type: 'drug',
+      target_drug_id: 'DRG-JUGO-TORONJA',
+      target_drug_name_es: 'Jugo de toronja (pomelo)',
+      target_drug_monograph_status: 'interaction_trigger',
+    })).toBe('¿Puedo tomar jugo de toronja (pomelo) si tomo simvastatina?');
+
+    expect(buildInteractionQuestionTitle({
+      drug_a_id: 'DRG-WARFARINA',
+      drug_a_name_es: 'Warfarina',
+      target_type: 'family',
+      target_family_name_es: 'AINEs',
+    })).toBe('¿Puedo combinar warfarina con aines?');
+
+    expect(formatTargetKindLabel({
+      drug_a_id: 'DRG-ETANOL',
+      drug_a_name_es: 'Etanol',
+      drug_a_monograph_status: 'interaction_trigger',
+      target_type: 'drug',
+    })).toBe('Alimento / Sustancia ↔ Fármaco');
+  });
+
+  it('formats validator location without city and verifies licenses strictly by country', () => {
+    expect(formatValidatorLocation({ care_country: 'BR', uf_brazil: 'sp' })).toBe('SP, Brasil');
+    expect(formatValidatorLocation({ care_country: 'AR', enrollment_jurisdiction: 'CABA' })).toBe('CABA, Argentina');
+    expect(formatValidatorLocation({ care_country: 'AR' })).toBe('Argentina');
+
+    expect(formatValidatorLicenses({
+      care_country: 'BR',
+      uf_brazil: 'rs',
+      licenses: [
+        { license_type: 'CRM', license_number: '12345' },
+        { license_type: 'MN', license_number: '99999' },
+      ],
+    })).toEqual(['CRM/RS 12345']);
+
+    expect(formatValidatorLicenses({
+      care_country: 'AR',
+      licenses: [
+        { license_type: 'MN', license_number: '54321' },
+        { license_type: 'CRM', license_number: '12345' },
+      ],
+    })).toEqual(['MN 54321']);
+  });
+
+  it('never emits hreflang pt-BR when curated PT translation is absent', () => {
+    const canonical = 'https://www.autamedica.com/vademecum/interacciones/etanol-y-metoprolol';
+    expect(buildVademecumHreflangAlternates(canonical, false)).toEqual([]);
+    expect(buildVademecumHreflangAlternates('https://evil.example/x', true)).toEqual([]);
+  });
+
+  it('builds MedicalWebPage + FAQPage JSON-LD without aggregateRating or MedicalOrganization', () => {
+    const detail: PublicVademecumDetail = {
+      canonical_slug: 'etanol-y-metoprolol',
+      has_curated_pt_translation: false,
+      interaction: {
+        id: 'INT-CH27-ETANOL-METOPROLOL',
+        source_chapter_id: 'CH-27',
+        source_chapter_title: 'Etanol',
+        source_pages: 'pp. 961-983',
+        source_section: 'Interacciones',
+        drug_a_id: 'DRG-ETANOL',
+        drug_a_name_es: 'Etanol',
+        drug_a_monograph_status: 'interaction_trigger',
+        drug_a_dcb_pt: null,
+        target_type: 'drug',
+        target_drug_id: 'DRG-METOPROLOL',
+        target_drug_name_es: 'Metoprolol',
+        target_drug_monograph_status: 'validated_monograph',
+        target_drug_dcb_pt: 'metoprolol',
+        target_family_id: null,
+        target_family_name_es: null,
+        interaction_type: 'pharmacodynamic',
+        severity_tier: 'moderate_monitor',
+        clinical_consequence: 'Mayor riesgo de hipotensión ortostática y mareos.',
+        onset_window: 'hours',
+        action_now: 'Evitar consumo excesivo de alcohol y vigilar síntomas.',
+        monitoring_required: 'Presión arterial y frecuencia cardíaca.',
+        patient_risk_modifiers: ['Adultos mayores'],
+        mechanism: 'Efecto aditivo sobre el tono vascular y el sistema nervioso central.',
+        aucr_or_magnitude: null,
+        evidence_level: 'clinical',
+        bibliographic_ref: 'Goodman & Gilman 14e',
+        updated_at: '2026-12-13T05:00:00Z',
+      },
+      consensus: {
+        total_validations: 2,
+        correct_count: 1,
+        correct_with_nuance_count: 1,
+        incorrect_count: 0,
+        last_validated_at: '2026-12-14T10:00:00Z',
+        featured_validators_limit: 20,
+        featured_count: 1,
+        featured_slots_remaining: 19,
+      },
+      featured_validators: [
+        {
+          doctor_id: '550e8400-e29b-41d4-a716-446655440000',
+          first_name: 'Sint',
+          last_name: 'Uno',
+          full_name: 'Sint Uno',
+          specialty: 'Cardiología',
+          care_country: 'BR',
+          uf_brazil: 'SP',
+          licenses: [{ license_type: 'CRM', license_number: '12345' }],
+          verdict: 'correct_with_nuance',
+          nuance_comment: 'Advertir al iniciar tratamiento.',
+          created_at: '2026-12-14T09:00:00Z',
+          updated_at: '2026-12-14T10:00:00Z',
+          active_validations_total: 4,
+        },
+      ],
+      disagreement_notes: [],
+      related_interactions: [],
+    };
+
+    const jsonLd = buildInteractionStructuredData(
+      detail,
+      'https://www.autamedica.com/vademecum/interacciones/etanol-y-metoprolol',
+    );
+    const serialized = JSON.stringify(jsonLd);
+    expect(serialized).toContain('MedicalWebPage');
+    expect(serialized).toContain('FAQPage');
+    expect(serialized).toContain('CRM/SP 12345');
+    expect(serialized).not.toContain('aggregateRating');
+    expect(serialized).not.toContain('MedicalOrganization');
+    expect(serialized).not.toContain('MedicalBusiness');
+    expect(buildInteractionShortAnswer(detail.interaction)).toContain('monitoreo');
+    expect(formatSeverityMeta('contraindicated').shortLabel).toBe('Contraindicada');
+  });
+
+  it('escapes XML special characters safely for dynamic sitemap output', () => {
+    expect(escapeXml('a&b<c>"d"\'e')).toBe('a&amp;b&lt;c&gt;&quot;d&quot;&apos;e');
+  });
+});

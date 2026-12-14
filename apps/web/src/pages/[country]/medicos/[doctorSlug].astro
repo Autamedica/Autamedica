@@ -4,19 +4,27 @@ import { createAstroAdminClient } from '@/lib/supabase';
 import {
   dedupeCertificationsAgainstFocus,
   formatDisplayName,
+  formatJurisdictionLocation,
   formatSpecialtyLabel,
   getPublicProfileCredentials,
   getVisibleProfileSections,
   shouldShowConsultationCta,
   shouldShowTestimonials,
   toEditorialEntries,
+  toPublicDoctorValidations,
   toStringEntries,
   toVerifiedTestimonials,
 } from '@/lib/doctors/public-profile-view';
+import {
+  NO_STORE_CACHE_CONTROL,
+  PUBLIC_SEO_CACHE_CONTROL,
+  buildInteractionHref,
+  formatIsoDateEs,
+  formatVerdictLabel,
+} from '@/lib/vademecum-public';
 import { logger } from '@autamedica/shared';
 
 export const prerender = false;
-Astro.response.headers.set('Cache-Control', 'no-store');
 
 type PublicProfile = {
   id: string;
@@ -42,6 +50,7 @@ type PublicProfile = {
   enrollment_jurisdiction?: string | null;
   licenses?: unknown;
   testimonials?: unknown;
+  vademecum_validations?: unknown;
 };
 
 function stringValue(value: unknown): string {
@@ -133,6 +142,10 @@ const acceptsConsultations = profile ? shouldShowConsultationCta(profile) : fals
 const consultationHref = '/consulta-medica-online?doctor_id=' + encodeURIComponent(doctorId ?? '') + '&care_country=' + country;
 
 if (!profile) Astro.response.status = 404;
+Astro.response.headers.set(
+  'Cache-Control',
+  profile ? PUBLIC_SEO_CACHE_CONTROL : NO_STORE_CACHE_CONTROL,
+);
 
 const specialty = formatSpecialtyLabel(profile?.specialty, isPortuguese);
 const subspecialty = stringValue(profile?.subspecialty);
@@ -158,9 +171,30 @@ const sections = profile
   : { practice: false, education: false, experience: false, academic: false, verification: false };
 const initials = computeInitials(name);
 const countryLabel = country === 'BR' ? 'Brasil' : 'Argentina';
+const locationLabel = profile
+  ? formatJurisdictionLocation(profile, isPortuguese)
+  : countryLabel;
+const addressRegion = profile
+  ? (country === 'BR' ? stringValue(profile.uf_brazil).toUpperCase() : stringValue(profile.enrollment_jurisdiction))
+  : '';
+const vademecumValidations = toPublicDoctorValidations(profile?.vademecum_validations);
 const authorityLabel = country === 'BR'
   ? (isPortuguese ? 'CFM · Conselho Federal de Medicina' : 'CFM · Consejo Federal de Medicina')
   : (isPortuguese ? 'SISA · Ministério da Saúde' : 'SISA · Ministerio de Salud');
+
+function validationSeverityClass(tier: string): string {
+  if (tier === 'contraindicated') return 'vad-sev-contraindicated';
+  if (tier === 'major_action_required') return 'vad-sev-major';
+  if (tier === 'moderate_monitor') return 'vad-sev-moderate';
+  return 'vad-sev-minor';
+}
+
+function validationSeverityLabel(tier: string): string {
+  if (tier === 'contraindicated') return isPortuguese ? 'Contraindicada' : 'Contraindicada';
+  if (tier === 'major_action_required') return isPortuguese ? 'Maior' : 'Mayor';
+  if (tier === 'moderate_monitor') return isPortuguese ? 'Moderada' : 'Moderada';
+  return isPortuguese ? 'Menor' : 'Menor';
+}
 
 const title = profile
   ? `${name} · ${headline || specialty} | AutaMedica`
@@ -179,7 +213,11 @@ const physicianJsonLd = profile && canonical ? {
   medicalSpecialty: specialty,
   url: canonical,
   description,
-  address: { '@type': 'PostalAddress', addressCountry: country },
+  address: {
+    '@type': 'PostalAddress',
+    addressCountry: country,
+    ...(addressRegion ? { addressRegion } : {}),
+  },
   identifier: [
     ...licenses.map((license) => ({ '@type': 'PropertyValue', name: license.split(' ')[0], value: license })),
     ...(rqeNumber ? [{ '@type': 'PropertyValue', name: 'RQE', value: rqeNumber }] : []),
@@ -215,7 +253,7 @@ const copyLabels = {
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                   <path d="m9 12 2 2 4-4" />
                 </svg>
-                {licenses[0]} · {countryLabel}
+                {licenses[0]} · {locationLabel}
               </span>
             )}
             <button
@@ -289,7 +327,7 @@ const copyLabels = {
                 {rqeNumber && (
                   <span class="hero-badge">RQE {rqeNumber}</span>
                 )}
-                <span class="hero-badge">{countryLabel}</span>
+                <span class="hero-badge">{locationLabel}</span>
                 {yearsExperience > 0 && (
                   <span class="hero-badge">
                     {isPortuguese ? `${yearsExperience}+ anos de atuação` : `${yearsExperience}+ años de trayectoria`}
@@ -428,6 +466,52 @@ const copyLabels = {
               </section>
             )}
 
+            {vademecumValidations.total_active > 0 && (
+              <section class="editorial-card" aria-labelledby="vademecum-validations-heading">
+                <div class="card-header card-header-split">
+                  <div>
+                    <span class="card-kicker">{isPortuguese ? 'VADEMÉCUM CLÍNICO · REVISÃO POR PARES' : 'VADEMÉCUM CLÍNICO · REVISIÓN ENTRE PARES'}</span>
+                    <h2 id="vademecum-validations-heading">
+                      {isPortuguese
+                        ? `Interações clínicas validadas (${vademecumValidations.total_active})`
+                        : `Interacciones clínicas validadas (${vademecumValidations.total_active})`}
+                    </h2>
+                  </div>
+                  <a class="vad-method-link" href="/vademecum/metodologia">
+                    {isPortuguese ? 'Ver metodologia' : 'Ver metodología'}
+                  </a>
+                </div>
+                <p class="vad-summary">
+                  {isPortuguese
+                    ? `Contribuições públicas registradas por matrícula verificada em interações publicadas do Vademécum AutaMedica.`
+                    : `Validaciones públicas registradas con matrícula verificada en interacciones publicadas del Vademécum AutaMedica.`}
+                </p>
+                <ul class="vad-list">
+                  {vademecumValidations.recent.map((entry) => (
+                    <li class="vad-item">
+                      <a class="vad-item-link" href={buildInteractionHref(entry.slug)}>
+                        <div class="vad-item-top">
+                          <span class="vad-pair">{entry.drug_a_name_es} + {entry.target_name_es}</span>
+                          <span class={`vad-pill ${validationSeverityClass(entry.severity_tier)}`}>
+                            {validationSeverityLabel(entry.severity_tier)}
+                          </span>
+                        </div>
+                        <div class="vad-item-meta">
+                          <span class="vad-verdict">{formatVerdictLabel(entry.verdict)}</span>
+                          {entry.updated_at && (
+                            <span class="vad-date">{formatIsoDateEs(entry.updated_at)}</span>
+                          )}
+                        </div>
+                        {entry.nuance_comment && (
+                          <p class="vad-note">“{entry.nuance_comment}”</p>
+                        )}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             {showTestimonials && testimonials.length > 0 && (
               <section class="editorial-card" aria-labelledby="testimonials-heading">
                 <div class="card-header">
@@ -479,7 +563,7 @@ const copyLabels = {
                   </div>
                   <div>
                     <dt>{isPortuguese ? 'Jurisdição' : 'Jurisdicción'}</dt>
-                    <dd>{countryLabel}</dd>
+                    <dd>{locationLabel}</dd>
                   </div>
                   <div>
                     <dt>Status</dt>
@@ -1359,6 +1443,119 @@ const copyLabels = {
     font-size: 14px;
     font-weight: 650;
     text-decoration: none;
+  }
+
+  .vad-method-link {
+    color: #0284C7;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .vad-method-link:hover {
+    text-decoration: underline;
+  }
+
+  .vad-summary {
+    margin: 0 0 16px;
+    color: #475569;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .vad-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .vad-item-link {
+    display: block;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-decoration: none;
+    color: inherit;
+    background: #F8FAFC;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .vad-item-link:hover {
+    border-color: #38BDF8;
+    background: #F0F9FF;
+  }
+
+  .vad-item-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .vad-pair {
+    font-size: 15px;
+    font-weight: 600;
+    color: #0F172A;
+  }
+
+  .vad-pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+
+  .vad-sev-contraindicated {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    color: #B91C1C;
+  }
+
+  .vad-sev-major {
+    background: #FFFBEB;
+    border-color: #FDE68A;
+    color: #92400E;
+  }
+
+  .vad-sev-moderate {
+    background: #F0F9FF;
+    border-color: #BAE6FD;
+    color: #0284C7;
+  }
+
+  .vad-sev-minor {
+    background: #F1F5F9;
+    border-color: #CBD5E1;
+    color: #334155;
+  }
+
+  .vad-item-meta {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+    color: #64748B;
+  }
+
+  .vad-verdict {
+    font-weight: 600;
+    color: #0284C7;
+  }
+
+  .vad-note {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #334155;
   }
 
   @media (max-width: 900px) {

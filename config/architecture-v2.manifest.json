@@ -207,6 +207,7 @@
         "apps/web/src/components/patients/tours/**",
         "apps/web/src/pages/blog/**",
         "apps/web/src/pages/companies/**",
+        "apps/web/src/pages/vademecum/**",
         "apps/web/src/pages/*.astro",
         "apps/web/src/components/legal/**",
         "apps/web/src/components/seo/**"
@@ -297,6 +298,7 @@
         "apps/web/src/lib/supabase.ts",
         "apps/web/src/lib/supabase-browser.ts",
         "apps/web/src/lib/utils.ts",
+        "apps/web/src/lib/vademecum-public.ts",
         "packages/auth/**",
         "packages/shared/**",
         "packages/ui/**",
