@@ -42,6 +42,12 @@ final class WhatsAppForwardFlow {
         boolean setText(TemplateModel.UiNode node, String value);
         boolean scrollForward();
         boolean scrollBackward();
+        default boolean scrollForwardForItem(String itemViewId) {
+            return scrollForward();
+        }
+        default boolean scrollBackwardForItem(String itemViewId) {
+            return scrollBackward();
+        }
         default boolean pressBack() {
             return false;
         }

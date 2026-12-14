@@ -530,8 +530,38 @@ final class LocalControlServer {
                     if (!packageName.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+"))
                         throw new IllegalArgumentException("invalid package name");
                     int displayId = args.optInt("display_id", 0);
-                    boolean ok = openApp(packageName, displayId);
-                    respondJson(output, ok ? 200 : 409, new JSONObject().put("ok", ok).put("displayId", Math.max(0, displayId)));
+                    boolean dispatched = openApp(packageName, displayId);
+                    if (!dispatched) {
+                        respondJson(output, 409, new JSONObject().put("ok", false).put("displayId", Math.max(0, displayId)));
+                        return;
+                    }
+                    if (a11yOpt != null && displayId <= 0) {
+                        String activePkg = "";
+                        long deadline = SystemClock.uptimeMillis() + 700L;
+                        while (SystemClock.uptimeMillis() < deadline) {
+                            try {
+                                activePkg = a11yOpt.getActivePackageOnTarget(0, -1);
+                            } catch (Exception ignored) {}
+                            if (packageName.equals(activePkg)) break;
+                            SystemClock.sleep(100L);
+                        }
+                        if (!packageName.equals(activePkg)) {
+                            respondJson(output, 409, new JSONObject()
+                                .put("ok", false)
+                                .put("reason", "background_launch_blocked")
+                                .put("requestedPackage", packageName)
+                                .put("activePackage", activePkg == null ? "" : activePkg)
+                                .put("displayId", Math.max(0, displayId))
+                                .put("hint", "Habilitá 'Mostrar ventanas emergentes en segundo plano' (MIUIOP 10021) para Autamedica Companion en Ajustes MIUI."));
+                            return;
+                        }
+                        respondJson(output, 200, new JSONObject()
+                            .put("ok", true)
+                            .put("displayId", Math.max(0, displayId))
+                            .put("activePackage", activePkg));
+                        return;
+                    }
+                    respondJson(output, 200, new JSONObject().put("ok", true).put("displayId", Math.max(0, displayId)));
                     return;
                 }
                 case "/v1/url": {

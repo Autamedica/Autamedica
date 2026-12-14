@@ -28,7 +28,8 @@ final class ElementSelectorResolver {
 
     private static final String[] WA_STRUCTURAL_VIEW_ID_TOKENS = {
         "group_badge", "group_icon", "group_photo", "group_avatar",
-        "group_subtitle", "community_icon", "community_badge", "contactpicker_row_group"
+        "group_subtitle", "community_icon", "community_badge", "contactpicker_row_group",
+        "subgroup_contact_photo", "community_announcement_group_photo", "group_contact_photo"
     };
 
     private static final String[] WA_GROUP_DESC_TOKENS = {
@@ -59,6 +60,18 @@ final class ElementSelectorResolver {
         return lower.contains("contact_name")
             || lower.contains("row_name")
             || lower.endsWith(":id/title");
+    }
+
+    static boolean isHorizontalScrollContainer(String className, String viewId) {
+        String cls = TemplateModel.safe(className).toLowerCase(Locale.ROOT);
+        String vid = TemplateModel.safe(viewId).toLowerCase(Locale.ROOT);
+        if (cls.contains("viewpager") || cls.contains("horizontalscrollview") || cls.contains("tablayout")) {
+            return true;
+        }
+        return vid.contains(":id/pager")
+            || vid.contains("view_pager")
+            || vid.contains("filter_recycler_view")
+            || vid.contains("horizontal");
     }
 
     /**

@@ -800,6 +800,14 @@ final class TemplateFlowCoordinator {
                 return a11y.scrollTemplateDirection(false, displayId, windowId);
             }
 
+            @Override public boolean scrollForwardForItem(String itemViewId) {
+                return a11y.scrollTemplateDirection(true, itemViewId, displayId, windowId);
+            }
+
+            @Override public boolean scrollBackwardForItem(String itemViewId) {
+                return a11y.scrollTemplateDirection(false, itemViewId, displayId, windowId);
+            }
+
             @Override public boolean pressBack() {
                 try {
                     return a11y.globalAction(AccessibilityService.GLOBAL_ACTION_BACK);
@@ -809,7 +817,8 @@ final class TemplateFlowCoordinator {
             }
 
             @Override public boolean openApp(String packageName) {
-                Context ctx = appContext;
+                Context ctx = AccessibilityControlService.getInstance();
+                if (ctx == null) ctx = appContext;
                 if (ctx == null || packageName == null || !packageName.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) {
                     return false;
                 }
@@ -831,7 +840,8 @@ final class TemplateFlowCoordinator {
             }
 
             @Override public boolean openUrl(String url) {
-                Context ctx = appContext;
+                Context ctx = AccessibilityControlService.getInstance();
+                if (ctx == null) ctx = appContext;
                 if (ctx == null || url == null || url.length() > 2048) return false;
                 try {
                     Uri uri = Uri.parse(url);

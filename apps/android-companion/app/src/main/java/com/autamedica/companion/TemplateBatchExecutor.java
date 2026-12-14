@@ -274,6 +274,8 @@ final class TemplateBatchExecutor {
             if (!norm.isEmpty()) exclusionTokens.add(norm);
         }
 
+        String itemViewId = cfg.itemSelector.viewId;
+
         // Phase 1: Discover candidate items via bounded scrolling.
         Map<String, DiscoveredItem> discovered = new LinkedHashMap<>();
         int staleScrolls = 0;
@@ -310,9 +312,9 @@ final class TemplateBatchExecutor {
             } else {
                 staleScrolls = 0;
             }
-            guard.beginOwnAction(driver.nowMs(), 900L);
-            boolean scrolled = driver.scrollForward();
-            guard.endOwnAction(driver.nowMs());
+            guard.beginOwnScroll(driver.nowMs(), 1_500L);
+            boolean scrolled = driver.scrollForwardForItem(itemViewId);
+            guard.endOwnScroll(driver.nowMs());
             if (!scrolled) break;
             scrollsPerformed++;
         }
@@ -654,6 +656,7 @@ final class TemplateBatchExecutor {
             TemplateModel.Selector itemSelector,
             FlowConcurrencyGuard guard,
             int maxBackScrolls) {
+        String itemViewId = itemSelector != null ? itemSelector.viewId : "";
         Set<String> prevKeys = captureVisibleItemKeys(driver.captureNodes(), itemSelector);
         int stale = 0;
         for (int s = 0; s < maxBackScrolls; s++) {
@@ -663,9 +666,9 @@ final class TemplateBatchExecutor {
             if (pre != FlowConcurrencyGuard.CheckResult.OK) {
                 return pre;
             }
-            guard.beginOwnAction(driver.nowMs(), 900L);
-            boolean scrolled = driver.scrollBackward();
-            guard.endOwnAction(driver.nowMs());
+            guard.beginOwnScroll(driver.nowMs(), 1_500L);
+            boolean scrolled = driver.scrollBackwardForItem(itemViewId);
+            guard.endOwnScroll(driver.nowMs());
             if (!scrolled) break;
             Set<String> currentKeys = captureVisibleItemKeys(driver.captureNodes(), itemSelector);
             if (currentKeys.equals(prevKeys)) {
@@ -685,6 +688,7 @@ final class TemplateBatchExecutor {
             int maxScrolls,
             WhatsAppForwardFlow.UiDriver driver,
             FlowConcurrencyGuard guard) {
+        String itemViewId = itemSelector != null ? itemSelector.viewId : "";
         List<TemplateModel.UiNode> initialNodes = driver.captureNodes();
         if (isItemVisible(initialNodes, itemSelector, item)) {
             return new LocateResult(true, FlowConcurrencyGuard.CheckResult.OK);
@@ -699,9 +703,9 @@ final class TemplateBatchExecutor {
             if (pre != FlowConcurrencyGuard.CheckResult.OK) {
                 return new LocateResult(false, pre);
             }
-            guard.beginOwnAction(driver.nowMs(), 900L);
-            boolean scrolled = driver.scrollForward();
-            guard.endOwnAction(driver.nowMs());
+            guard.beginOwnScroll(driver.nowMs(), 1_500L);
+            boolean scrolled = driver.scrollForwardForItem(itemViewId);
+            guard.endOwnScroll(driver.nowMs());
             if (!scrolled) break;
             List<TemplateModel.UiNode> nodes = driver.captureNodes();
             if (isItemVisible(nodes, itemSelector, item)) {
@@ -726,9 +730,9 @@ final class TemplateBatchExecutor {
             if (pre != FlowConcurrencyGuard.CheckResult.OK) {
                 return new LocateResult(false, pre);
             }
-            guard.beginOwnAction(driver.nowMs(), 900L);
-            boolean scrolled = driver.scrollBackward();
-            guard.endOwnAction(driver.nowMs());
+            guard.beginOwnScroll(driver.nowMs(), 1_500L);
+            boolean scrolled = driver.scrollBackwardForItem(itemViewId);
+            guard.endOwnScroll(driver.nowMs());
             if (!scrolled) break;
             List<TemplateModel.UiNode> nodes = driver.captureNodes();
             if (isItemVisible(nodes, itemSelector, item)) {

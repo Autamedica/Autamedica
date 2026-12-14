@@ -964,9 +964,9 @@ final class TemplateExecutionEngine {
                 );
             }
             case SCROLL_FORWARD: {
-                guard.beginOwnAction(driver.nowMs(), 900L);
+                guard.beginOwnScroll(driver.nowMs(), 1_500L);
                 boolean ok = driver.scrollForward();
-                guard.endOwnAction(driver.nowMs());
+                guard.endOwnScroll(driver.nowMs());
                 return new TemplateModel.StepOutcome(
                     index, step.id, step.action,
                     ok ? TemplateModel.ResolutionStatus.OK : TemplateModel.ResolutionStatus.NOT_FOUND,
@@ -974,9 +974,9 @@ final class TemplateExecutionEngine {
                 );
             }
             case SCROLL_BACKWARD: {
-                guard.beginOwnAction(driver.nowMs(), 900L);
+                guard.beginOwnScroll(driver.nowMs(), 1_500L);
                 boolean ok = driver.scrollBackward();
-                guard.endOwnAction(driver.nowMs());
+                guard.endOwnScroll(driver.nowMs());
                 return new TemplateModel.StepOutcome(
                     index, step.id, step.action,
                     ok ? TemplateModel.ResolutionStatus.OK : TemplateModel.ResolutionStatus.NOT_FOUND,

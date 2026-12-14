@@ -32,6 +32,7 @@ final class FlowConcurrencyGuard {
     private String expectedPackage = "";
     private boolean monitoring;
     private long ownActionUntilMs;
+    private long ownScrollUntilMs;
     private boolean stopRequested;
     private boolean pausedByUser;
     private String pauseReason = "";
@@ -43,6 +44,7 @@ final class FlowConcurrencyGuard {
             this.expectedPackage = TemplateModel.safe(expectedPackage);
             this.monitoring = true;
             this.ownActionUntilMs = 0L;
+            this.ownScrollUntilMs = 0L;
             this.stopRequested = false;
             this.pausedByUser = false;
             this.pauseReason = "";
@@ -55,6 +57,7 @@ final class FlowConcurrencyGuard {
         synchronized (lock) {
             this.monitoring = false;
             this.ownActionUntilMs = 0L;
+            this.ownScrollUntilMs = 0L;
         }
     }
 
@@ -75,6 +78,22 @@ final class FlowConcurrencyGuard {
         synchronized (lock) {
             // Keep a minimal post-dispatch settling grace window (120ms) for queued a11y events.
             this.ownActionUntilMs = Math.min(this.ownActionUntilMs, nowMs + 120L);
+        }
+    }
+
+    void beginOwnScroll(long nowMs, long windowMs) {
+        synchronized (lock) {
+            long clamped = Math.max(0L, Math.min(5_000L, windowMs));
+            this.ownActionUntilMs = Math.max(this.ownActionUntilMs, nowMs + clamped);
+            this.ownScrollUntilMs = Math.max(this.ownScrollUntilMs, nowMs + clamped);
+        }
+    }
+
+    void endOwnScroll(long nowMs) {
+        synchronized (lock) {
+            // Keep touch/click guard tight (120ms), but allow 1200ms for async RecyclerView scroll-settle events.
+            this.ownActionUntilMs = Math.min(this.ownActionUntilMs, nowMs + 120L);
+            this.ownScrollUntilMs = nowMs + 1_200L;
         }
     }
 
@@ -103,10 +122,18 @@ final class FlowConcurrencyGuard {
                 return;
             }
 
-            boolean isUserInteractionEvent = eventType == EVENT_TYPE_VIEW_CLICKED
-                || eventType == EVENT_TYPE_TOUCH_INTERACTION_START
-                || eventType == EVENT_TYPE_VIEW_SCROLLED;
-            if (isUserInteractionEvent && nowMs > ownActionUntilMs) {
+            if (eventType == EVENT_TYPE_VIEW_SCROLLED) {
+                long scrollDeadline = Math.max(ownActionUntilMs, ownScrollUntilMs);
+                if (nowMs > scrollDeadline) {
+                    pausedByUser = true;
+                    pauseReason = "user_interaction_detected";
+                }
+                return;
+            }
+
+            boolean isUserTouchOrClick = eventType == EVENT_TYPE_VIEW_CLICKED
+                || eventType == EVENT_TYPE_TOUCH_INTERACTION_START;
+            if (isUserTouchOrClick && nowMs > ownActionUntilMs) {
                 pausedByUser = true;
                 pauseReason = "user_interaction_detected";
             }

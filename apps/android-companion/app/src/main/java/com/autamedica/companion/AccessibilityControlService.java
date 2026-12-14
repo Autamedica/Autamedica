@@ -1840,7 +1840,11 @@ public final class AccessibilityControlService extends AccessibilityService {
                 AccessibilityNodeInfo root = resolveRootForTarget(displayId, windowId);
                 if (root == null) return ActionResult.fail("no_active_window", "No active accessibility window");
                 try {
-                    target = findBestScrollableNode(root, 0);
+                    boolean verticalOnly = "forward".equals(dir)
+                        || "backward".equals(dir)
+                        || "up".equals(dir)
+                        || "down".equals(dir);
+                    target = findBestScrollableNode(root, 0, verticalOnly);
                 } finally {
                     root.recycle();
                 }
@@ -1859,6 +1863,11 @@ public final class AccessibilityControlService extends AccessibilityService {
     }
 
     private boolean performDirectionalScroll(AccessibilityNodeInfo scrollable, String dir) {
+        boolean isVertical = "forward".equals(dir) || "down".equals(dir)
+            || "backward".equals(dir) || "up".equals(dir);
+        boolean horizontalContainer = ElementSelectorResolver.isHorizontalScrollContainer(
+            safe(scrollable.getClassName()), safe(scrollable.getViewIdResourceName())
+        );
         int primaryAction;
         int fallbackAction;
         switch (dir) {
@@ -1883,13 +1892,14 @@ public final class AccessibilityControlService extends AccessibilityService {
                 break;
         }
         if (scrollable.performAction(primaryAction)) return true;
+        if (isVertical && horizontalContainer) return false;
         return scrollable.performAction(fallbackAction);
     }
 
     private AccessibilityNodeInfo findScrollableSelfOrRelative(AccessibilityNodeInfo node) {
         if (node == null) return null;
         if (node.isScrollable()) return node;
-        AccessibilityNodeInfo desc = findBestScrollableNode(node, 0);
+        AccessibilityNodeInfo desc = findBestScrollableNode(node, 0, false);
         if (desc != null) return desc;
         AccessibilityNodeInfo current = node.getParent();
         int depth = 0;
@@ -1905,15 +1915,27 @@ public final class AccessibilityControlService extends AccessibilityService {
     }
 
     private AccessibilityNodeInfo findBestScrollableNode(AccessibilityNodeInfo root, int depth) {
+        return findBestScrollableNode(root, depth, false);
+    }
+
+    private AccessibilityNodeInfo findBestScrollableNode(
+            AccessibilityNodeInfo root,
+            int depth,
+            boolean verticalOnly) {
         AccessibilityNodeInfo[] best = new AccessibilityNodeInfo[1];
         long[] bestArea = new long[]{-1L};
-        scanBestScrollable(root, depth, best, bestArea);
+        scanBestScrollable(root, depth, verticalOnly, best, bestArea);
         return best[0];
     }
 
-    private void scanBestScrollable(AccessibilityNodeInfo node, int depth, AccessibilityNodeInfo[] best, long[] bestArea) {
+    private void scanBestScrollable(
+            AccessibilityNodeInfo node,
+            int depth,
+            boolean verticalOnly,
+            AccessibilityNodeInfo[] best,
+            long[] bestArea) {
         if (node == null || depth > MAX_TREE_DEPTH) return;
-        if (node.isScrollable()) {
+        if (node.isScrollable() && (!verticalOnly || isVerticalScrollableCandidate(node))) {
             Rect r = new Rect();
             node.getBoundsInScreen(r);
             long area = (long) Math.max(0, r.width()) * (long) Math.max(0, r.height());
@@ -1926,9 +1948,76 @@ public final class AccessibilityControlService extends AccessibilityService {
         for (int i = 0; i < node.getChildCount(); i++) {
             AccessibilityNodeInfo child = node.getChild(i);
             if (child == null) continue;
-            scanBestScrollable(child, depth + 1, best, bestArea);
+            scanBestScrollable(child, depth + 1, verticalOnly, best, bestArea);
             child.recycle();
         }
+    }
+
+    private boolean isVerticalScrollableCandidate(AccessibilityNodeInfo node) {
+        if (node == null || !node.isScrollable()) return false;
+        if (ElementSelectorResolver.isHorizontalScrollContainer(
+                safe(node.getClassName()), safe(node.getViewIdResourceName()))) {
+            return false;
+        }
+        List<AccessibilityNodeInfo.AccessibilityAction> actions = node.getActionList();
+        if (actions != null) {
+            boolean hasVert = false;
+            boolean hasHoriz = false;
+            for (AccessibilityNodeInfo.AccessibilityAction act : actions) {
+                int id = act.getId();
+                if (id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.getId()
+                        || id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.getId()) {
+                    hasVert = true;
+                } else if (id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.getId()
+                        || id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.getId()) {
+                    hasHoriz = true;
+                }
+            }
+            if (hasHoriz && !hasVert) return false;
+        }
+        return true;
+    }
+
+    private AccessibilityNodeInfo findFirstNodeByViewId(AccessibilityNodeInfo node, String viewId, int depth) {
+        if (node == null || depth > MAX_TREE_DEPTH) return null;
+        if (viewId.equals(safe(node.getViewIdResourceName())) && node.isVisibleToUser()) {
+            return AccessibilityNodeInfo.obtain(node);
+        }
+        int count = node.getChildCount();
+        for (int i = 0; i < count; i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child == null) continue;
+            AccessibilityNodeInfo found = findFirstNodeByViewId(child, viewId, depth + 1);
+            child.recycle();
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private AccessibilityNodeInfo findVerticalScrollableAncestorOfViewId(
+            AccessibilityNodeInfo root,
+            String viewId,
+            int depth) {
+        if (root == null || viewId == null || viewId.isEmpty()) return null;
+        AccessibilityNodeInfo match = findFirstNodeByViewId(root, viewId, depth);
+        if (match == null) return null;
+        if (isVerticalScrollableCandidate(match)) {
+            return match;
+        }
+        AccessibilityNodeInfo current = match.getParent();
+        match.recycle();
+        int hops = 0;
+        while (current != null && hops < 10) {
+            if (isVerticalScrollableCandidate(current)) {
+                return current;
+            }
+            AccessibilityNodeInfo parent = current.getParent();
+            current.recycle();
+            current = parent;
+            hops++;
+        }
+        if (current != null) current.recycle();
+        return null;
     }
 
     ActionResult scrollUntil(
@@ -2568,13 +2657,22 @@ public final class AccessibilityControlService extends AccessibilityService {
     }
 
     boolean scrollTemplateDirection(boolean forward, int displayId, int windowId) {
+        return scrollTemplateDirection(forward, "", displayId, windowId);
+    }
+
+    boolean scrollTemplateDirection(boolean forward, String preferredItemViewId, int displayId, int windowId) {
         try {
             return Boolean.TRUE.equals(onMain(() -> {
                 AccessibilityNodeInfo root = resolveRootForTarget(displayId, windowId);
                 if (root == null) return false;
                 AccessibilityNodeInfo target = null;
                 try {
-                    target = findBestScrollableNode(root, 0);
+                    if (preferredItemViewId != null && !preferredItemViewId.isEmpty()) {
+                        target = findVerticalScrollableAncestorOfViewId(root, preferredItemViewId, 0);
+                    }
+                    if (target == null) {
+                        target = findBestScrollableNode(root, 0, true);
+                    }
                     if (target == null) return false;
                     return performDirectionalScroll(target, forward ? "forward" : "backward");
                 } finally {

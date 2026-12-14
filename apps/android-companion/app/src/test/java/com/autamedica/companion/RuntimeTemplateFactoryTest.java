@@ -1122,4 +1122,237 @@ public class RuntimeTemplateFactoryTest {
         assertTrue(missingSnap.pausedReason.contains("missing_variable"));
         assertEquals(0, clicks.get());
     }
+
+    @Test
+    public void horizontalScrollContainerClassifierRejectsViewPagerAndDetectsSubgroupPhoto() {
+        assertTrue(ElementSelectorResolver.isHorizontalScrollContainer(
+            "androidx.viewpager.widget.ViewPager", "com.whatsapp:id/pager"
+        ));
+        assertTrue(ElementSelectorResolver.isHorizontalScrollContainer(
+            "android.widget.HorizontalScrollView", ""
+        ));
+        assertTrue(ElementSelectorResolver.isHorizontalScrollContainer(
+            "androidx.recyclerview.widget.RecyclerView",
+            "com.whatsapp:id/conversations_swipe_to_reveal_filter_recycler_view"
+        ));
+        assertFalse(ElementSelectorResolver.isHorizontalScrollContainer(
+            "androidx.recyclerview.widget.RecyclerView", "android:id/list"
+        ));
+        assertTrue(ElementSelectorResolver.containsWhatsAppGroupMarker(
+            "com.whatsapp:id/subgroup_contact_photo", "", ""
+        ));
+        assertTrue(ElementSelectorResolver.containsWhatsAppGroupMarker(
+            "com.whatsapp:id/community_announcement_group_photo", "", ""
+        ));
+    }
+
+    @Test
+    public void flowConcurrencyGuardToleratesProgrammaticScrollSettleWhilePausingOnHumanTouch() {
+        FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+        guard.startMonitoring("com.whatsapp");
+        guard.beginOwnScroll(1_000L, 1_500L);
+        guard.endOwnScroll(1_050L);
+
+        // Trailing async TYPE_VIEW_SCROLLED settle at +600ms must NOT false-pause.
+        guard.onExternalAccessibilityEvent(
+            FlowConcurrencyGuard.EVENT_TYPE_VIEW_SCROLLED, "com.whatsapp", "RecyclerView", 1_650L
+        );
+        assertEquals(
+            FlowConcurrencyGuard.CheckResult.OK,
+            guard.checkPreStep(0, true, true, false)
+        );
+
+        // Genuine human touch at +200ms (> 120ms ownActionUntilMs) MUST pause immediately.
+        guard.onExternalAccessibilityEvent(
+            FlowConcurrencyGuard.EVENT_TYPE_TOUCH_INTERACTION_START, "com.whatsapp", "MotionEvent", 1_250L
+        );
+        assertEquals(
+            FlowConcurrencyGuard.CheckResult.PAUSED_USER_INTERACTION,
+            guard.checkPreStep(0, true, true, false)
+        );
+
+        // Scroll outside the 1200ms settle window MUST pause cleanly.
+        FlowConcurrencyGuard guardLate = new FlowConcurrencyGuard();
+        guardLate.startMonitoring("com.whatsapp");
+        guardLate.beginOwnScroll(1_000L, 1_500L);
+        guardLate.endOwnScroll(1_050L);
+        guardLate.onExternalAccessibilityEvent(
+            FlowConcurrencyGuard.EVENT_TYPE_VIEW_SCROLLED, "com.whatsapp", "RecyclerView", 2_400L
+        );
+        assertEquals(
+            FlowConcurrencyGuard.CheckResult.PAUSED_USER_INTERACTION,
+            guardLate.checkPreStep(0, true, true, false)
+        );
+    }
+
+    @Test
+    public void batchExecutorPassesItemViewIdToDirectionalScrollAndSurvivesAsyncScrollSettle() {
+        final int PAGE_SIZE = 5;
+        final List<TemplateModel.UiNode> allRows = new ArrayList<>();
+        final Set<String> activeGroups = new LinkedHashSet<>();
+        final Set<String> deletedGroups = new LinkedHashSet<>();
+        final List<String> recordedScrollItemViewIds = new ArrayList<>();
+        final AtomicLong clock = new AtomicLong(1_000L);
+        final int[] offset = {0};
+        final FakeWhatsAppDeleteDriver.Screen[] screen = {FakeWhatsAppDeleteDriver.Screen.LIST};
+        final String[] currentChat = {""};
+        final FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+
+        int idx = 0;
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Contacto Uno", "", false));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Contacto Dos", "", false));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Contacto Tres", "", false));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Guardia Clínica", "", true));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Cátedra Farmacología", "", true));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Avisos-General", "", true));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Clases Gratuitas 2026", "", true));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Activo Uno", "", true));
+        activeGroups.add("Activo Uno");
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Activo Dos", "", true));
+        activeGroups.add("Activo Dos");
+        for (int g = 1; g <= 19; g++) {
+            allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Grupo Settle " + g, "", true));
+        }
+
+        WhatsAppForwardFlow.UiDriver driver = new WhatsAppForwardFlow.UiDriver() {
+            private List<TemplateModel.UiNode> currentVisibleRows() {
+                List<TemplateModel.UiNode> remaining = new ArrayList<>();
+                for (TemplateModel.UiNode row : allRows) {
+                    if (!deletedGroups.contains(row.text)) remaining.add(row);
+                }
+                int startIdx = Math.max(0, Math.min(offset[0], Math.max(0, remaining.size() - PAGE_SIZE)));
+                int endIdx = Math.min(remaining.size(), startIdx + PAGE_SIZE);
+                return new ArrayList<>(remaining.subList(startIdx, endIdx));
+            }
+
+            @Override public List<TemplateModel.UiNode> captureNodes() {
+                clock.addAndGet(5L);
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.LIST) return currentVisibleRows();
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.CHAT) {
+                    if (activeGroups.contains(currentChat[0])) {
+                        return Collections.singletonList(
+                            node("1.0", "com.whatsapp", "EditText", "com.whatsapp:id/entry", "Escribir mensaje", "", false)
+                        );
+                    }
+                    return Collections.singletonList(
+                        node("1.0", "com.whatsapp", "TextView", "com.whatsapp:id/read_only_banner", "Ya no eres participante de este grupo", "", false)
+                    );
+                }
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.CONTEXT) {
+                    return Collections.singletonList(
+                        node("2.0", "com.whatsapp", "ImageButton", "com.whatsapp:id/menuitem_delete", "", "Eliminar", false)
+                    );
+                }
+                return Collections.singletonList(
+                    node("3.0", "com.whatsapp", "Button", "android:id/button1", "Eliminar grupo", "", false)
+                );
+            }
+            @Override public String getActivePackage() { return "com.whatsapp"; }
+            @Override public boolean isAccessibilityConnected() { return true; }
+            @Override public boolean isScreenInteractive() { return true; }
+            @Override public boolean isDeviceLocked() { return false; }
+            @Override public boolean clickNode(TemplateModel.UiNode n) {
+                clock.addAndGet(10L);
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.LIST) {
+                    currentChat[0] = n.text;
+                    screen[0] = FakeWhatsAppDeleteDriver.Screen.CHAT;
+                    return true;
+                }
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.CONTEXT && "com.whatsapp:id/menuitem_delete".equals(n.viewId)) {
+                    screen[0] = FakeWhatsAppDeleteDriver.Screen.CONFIRM;
+                    return true;
+                }
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.CONFIRM && "Eliminar grupo".equals(n.text)) {
+                    deletedGroups.add(currentChat[0]);
+                    screen[0] = FakeWhatsAppDeleteDriver.Screen.LIST;
+                    return true;
+                }
+                return false;
+            }
+            @Override public boolean longClickNode(TemplateModel.UiNode n) {
+                clock.addAndGet(10L);
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.LIST) {
+                    currentChat[0] = n.text;
+                    screen[0] = FakeWhatsAppDeleteDriver.Screen.CONTEXT;
+                    return true;
+                }
+                return false;
+            }
+            @Override public boolean setText(TemplateModel.UiNode n, String value) { return false; }
+            @Override public boolean scrollForward() {
+                clock.addAndGet(10L);
+                int remainingSize = allRows.size() - deletedGroups.size();
+                if (offset[0] + PAGE_SIZE >= remainingSize) return false;
+                offset[0] = Math.min(remainingSize - PAGE_SIZE, offset[0] + PAGE_SIZE);
+                guard.onExternalAccessibilityEvent(
+                    FlowConcurrencyGuard.EVENT_TYPE_VIEW_SCROLLED,
+                    "com.whatsapp",
+                    "androidx.recyclerview.widget.RecyclerView",
+                    clock.get() + 500L
+                );
+                return true;
+            }
+            @Override public boolean scrollBackward() {
+                clock.addAndGet(10L);
+                if (offset[0] <= 0) return false;
+                offset[0] = Math.max(0, offset[0] - PAGE_SIZE);
+                guard.onExternalAccessibilityEvent(
+                    FlowConcurrencyGuard.EVENT_TYPE_VIEW_SCROLLED,
+                    "com.whatsapp",
+                    "androidx.recyclerview.widget.RecyclerView",
+                    clock.get() + 500L
+                );
+                return true;
+            }
+            @Override public boolean scrollForwardForItem(String itemViewId) {
+                recordedScrollItemViewIds.add(itemViewId);
+                return scrollForward();
+            }
+            @Override public boolean scrollBackwardForItem(String itemViewId) {
+                recordedScrollItemViewIds.add(itemViewId);
+                return scrollBackward();
+            }
+            @Override public boolean pressBack() {
+                clock.addAndGet(5L);
+                screen[0] = FakeWhatsAppDeleteDriver.Screen.LIST;
+                return true;
+            }
+            @Override public boolean tapCoordinate(float x, float y) { return false; }
+            @Override public long nowMs() { return clock.get(); }
+            @Override public void sleepMs(long millis) { clock.addAndGet(millis); }
+        };
+
+        TemplateModel.TemplateDefinition base = buildWhatsAppDeleteTemplate();
+        TemplateModel.BatchConfig cfg = new TemplateModel.BatchConfig(
+            base.batchConfig.itemSelector,
+            5,
+            15,
+            true,
+            Arrays.asList("Guardia", "Cátedra", "Avisos-General", "Clases Gratuitas"),
+            "whatsapp_delete_groups:settle:v1",
+            base.batchConfig.cleanupSteps
+        );
+        TemplateModel.TemplateDefinition def = new TemplateModel.TemplateDefinition(
+            base.id, base.version, base.expectedPackage, base.description, base.steps,
+            base.executionMode, base.defaultVariables, cfg, false, 0L, 0L, base.rawDefinitionJson
+        );
+
+        guard.startMonitoring("com.whatsapp");
+        TemplateBatchExecutor.BatchReport report = TemplateBatchExecutor.execute(
+            new TemplateBatchExecutor.BatchRequest("run-settle", def, Collections.emptyMap(),
+                5, Collections.emptyList(), true, false),
+            new TemplateExecutionEngine(),
+            driver,
+            new FlowDeduplicationStore(null),
+            guard
+        );
+
+        assertEquals("batch_completed", report.status);
+        assertEquals(5, report.completed);
+        assertEquals(14, report.remaining);
+        assertFalse(recordedScrollItemViewIds.isEmpty());
+        for (String id : recordedScrollItemViewIds) {
+            assertEquals("com.whatsapp:id/conversations_row_contact_name", id);
+        }
+    }
 }

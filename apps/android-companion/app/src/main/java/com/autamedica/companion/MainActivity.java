@@ -204,6 +204,24 @@ public final class MainActivity extends Activity {
         });
         root.addView(autostart, matchWrap());
 
+        Button miuiBgPopup = new Button(this);
+        miuiBgPopup.setText("Permisos MIUI (ventanas en segundo plano)");
+        miuiBgPopup.setOnClickListener(v -> {
+            try {
+                Intent perm = new Intent("miui.intent.action.APP_PERM_EDITOR");
+                perm.setClassName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.permissions.PermissionsEditorActivity"
+                );
+                perm.putExtra("extra_pkgname", getPackageName());
+                startActivity(perm);
+            } catch (Exception ignored) {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+            }
+        });
+        root.addView(miuiBgPopup, matchWrap());
+
         TextView tokenTitle = new TextView(this);
         tokenTitle.setText("Token privado de emparejamiento");
         tokenTitle.setTextSize(15);
