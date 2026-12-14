@@ -4,6 +4,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@autamedica/types'
 import { logger } from '@autamedica/shared'
+import {
+  type VademecumBoostRpcClient,
+  computeEffectiveVisibilityScore,
+  fetchDoctorsVademecumBoostMap,
+} from '@/lib/doctors/lib/vademecum-boost'
 import type { IDoctorsRepository } from '@/lib/patients/ports/doctors.port'
 import type { DoctorLicensePill } from '@/components/patients/appointments/appointment-modal.types'
 
@@ -21,7 +26,11 @@ export interface DoctorSummary {
   license_number: string | null
   avatar_url: string | null
   overall_score: number
+  base_overall_score?: number
   rank_position: number | null
+  vademecum_validations_count: number
+  vademecum_visibility_boost: number
+  is_vademecum_validator: boolean
   has_prescription_digital: boolean
   license_pills: DoctorLicensePill[]
 }
@@ -167,6 +176,11 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
         }
       }
 
+      const boostMap = await fetchDoctorsVademecumBoostMap(
+        supabase as unknown as VademecumBoostRpcClient,
+        doctorIds,
+      )
+
       const doctors = doctorRows
         .map((row) => {
           const firstName = row.profile?.first_name ?? ''
@@ -181,8 +195,12 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
             ? row.doctor_ranking_metrics[0]
             : row.doctor_ranking_metrics
 
-          const overallScore = metrics?.overall_score ? Number(metrics.overall_score) : 0
+          const baseOverallScore = metrics?.overall_score ? Number(metrics.overall_score) : 0
           const rankPosition = metrics?.rank_position ? Number(metrics.rank_position) : null
+          const vademecumBoost = boostMap.get(row.id)
+          const activeValidationsCount = vademecumBoost?.active_validations_count ?? 0
+          const visibilityBoost = vademecumBoost?.visibility_boost ?? 0
+          const effectiveOverallScore = computeEffectiveVisibilityScore(baseOverallScore, visibilityBoost)
 
           return {
             id: row.id,
@@ -195,15 +213,27 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
             label: fullName ? `Dr. ${fullName}` : 'Profesional disponible',
             license_number: row.license_number ?? null,
             avatar_url: row.profile?.avatar_url ?? null,
-            overall_score: overallScore,
+            overall_score: effectiveOverallScore,
+            base_overall_score: baseOverallScore,
             rank_position: rankPosition,
+            vademecum_validations_count: activeValidationsCount,
+            vademecum_visibility_boost: visibilityBoost,
+            is_vademecum_validator: activeValidationsCount > 0,
             has_prescription_digital: hasPrescriptionDigital,
             license_pills: licensePills,
           }
         })
 
       return doctors
-        .sort((a, b) => a.label.localeCompare(b.label, 'es'))
+        .sort((a, b) => {
+          if (a.has_availability !== b.has_availability) {
+            return a.has_availability ? -1 : 1
+          }
+          if (b.overall_score !== a.overall_score) {
+            return b.overall_score - a.overall_score
+          }
+          return a.label.localeCompare(b.label, 'es')
+        })
     },
   }
 }

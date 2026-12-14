@@ -402,6 +402,14 @@ export function CreateAppointmentModal({
                                 Sin horarios disponibles
                               </span>
                             )}
+                            {!isPending && !isDemo && doc.is_vademecum_validator && (
+                              <span
+                                className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-sky-600/15 w-fit"
+                                title="Médico activo en validación por pares del vademécum clínico"
+                              >
+                                Validador del Vademécum
+                              </span>
+                            )}
                           </div>
                           {!isPending && !isDemo && doc.license_pills && doc.license_pills.length > 0 && (
                             <div className="flex flex-wrap items-center gap-1.5 mt-1.5">

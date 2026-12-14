@@ -9,6 +9,11 @@ import {
   type BadgeRow,
   type ProfileRow,
 } from '../lib/repos/ranking'
+import {
+  type DoctorVademecumBoostSummary,
+  buildVademecumValidatorBadge,
+  computeEffectiveVisibilityScore,
+} from '../lib/vademecum-boost'
 
 type AdminClient = SupabaseClient
 
@@ -19,6 +24,8 @@ interface RankedDoctor extends RankingMetricsRow {
   last_name: string | null
   is_current_user: boolean
   badges: BadgeRow[]
+  effective_score: number
+  vademecum_metrics: DoctorVademecumBoostSummary | null
 }
 
 interface CurrentDoctorSummary {
@@ -28,6 +35,18 @@ interface CurrentDoctorSummary {
   metrics: RankingMetricsRow | null
   badges: BadgeRow[]
   review_count: number
+  effective_score: number
+  vademecum_metrics: DoctorVademecumBoostSummary | null
+}
+
+function appendValidatorBadge(
+  badges: BadgeRow[],
+  summary: DoctorVademecumBoostSummary | null,
+): BadgeRow[] {
+  const derived = buildVademecumValidatorBadge(summary)
+  if (!derived) return badges
+  if (badges.some((b) => b.badge === 'vademecum_validator')) return badges
+  return [...badges, derived]
 }
 
 export interface RankingResult {
@@ -56,6 +75,25 @@ export const rankingService = {
 
     const topRanked = await rankingRepo.getTopRanked(admin, 20)
 
+    const allBoostDoctorIds = Array.from(
+      new Set([
+        ...(currentDoctor ? [currentDoctor.id] : []),
+        ...topRanked.map((r) => r.doctor_id),
+      ]),
+    )
+    const vademecumBoostMap = allBoostDoctorIds.length > 0
+      ? await rankingRepo.getVademecumBoostByDoctorIds(admin, allBoostDoctorIds)
+      : new Map<string, DoctorVademecumBoostSummary>()
+
+    const myVademecumMetrics = currentDoctor
+      ? (vademecumBoostMap.get(currentDoctor.id) ?? null)
+      : null
+    const myEffectiveScore = computeEffectiveVisibilityScore(
+      myMetrics?.overall_score ?? 0,
+      myVademecumMetrics?.visibility_boost ?? 0,
+    )
+    const enrichedMyBadges = appendValidatorBadge(myBadges, myVademecumMetrics)
+
     let rankedDoctors: RankedDoctor[] = []
     if (topRanked.length > 0) {
       const doctorIds = topRanked.map((r) => r.doctor_id)
@@ -80,19 +118,38 @@ export const rankingService = {
         badgesByDoctor.set(badge.doctor_id, existing)
       }
 
-      rankedDoctors = topRanked.map((metrics) => {
-        const doctor = doctorMap.get(metrics.doctor_id)
-        const profile = doctor?.user_id ? profileMap.get(doctor.user_id) : null
-        return {
-          ...metrics,
-          specialty: doctor?.specialty ?? null,
-          years_experience: doctor?.years_experience ?? null,
-          first_name: profile?.first_name ?? null,
-          last_name: profile?.last_name ?? null,
-          is_current_user: currentDoctor ? metrics.doctor_id === currentDoctor.id : false,
-          badges: badgesByDoctor.get(metrics.doctor_id) ?? [],
-        }
-      })
+      rankedDoctors = topRanked
+        .map((metrics) => {
+          const doctor = doctorMap.get(metrics.doctor_id)
+          const profile = doctor?.user_id ? profileMap.get(doctor.user_id) : null
+          const vademecumMetrics = vademecumBoostMap.get(metrics.doctor_id) ?? null
+          const effectiveScore = computeEffectiveVisibilityScore(
+            metrics.overall_score ?? 0,
+            vademecumMetrics?.visibility_boost ?? 0,
+          )
+          return {
+            ...metrics,
+            specialty: doctor?.specialty ?? null,
+            years_experience: doctor?.years_experience ?? null,
+            first_name: profile?.first_name ?? null,
+            last_name: profile?.last_name ?? null,
+            is_current_user: currentDoctor ? metrics.doctor_id === currentDoctor.id : false,
+            badges: appendValidatorBadge(badgesByDoctor.get(metrics.doctor_id) ?? [], vademecumMetrics),
+            effective_score: effectiveScore,
+            vademecum_metrics: vademecumMetrics,
+          }
+        })
+        .sort((a, b) => {
+          if (b.effective_score !== a.effective_score) {
+            return b.effective_score - a.effective_score
+          }
+          const rankA = a.rank_position ?? Number.MAX_SAFE_INTEGER
+          const rankB = b.rank_position ?? Number.MAX_SAFE_INTEGER
+          if (rankA !== rankB) {
+            return rankA - rankB
+          }
+          return a.doctor_id.localeCompare(b.doctor_id)
+        })
     }
 
     return {
@@ -101,8 +158,10 @@ export const rankingService = {
         specialty: currentDoctor.specialty,
         years_experience: currentDoctor.years_experience,
         metrics: myMetrics,
-        badges: myBadges,
+        badges: enrichedMyBadges,
         review_count: myReviewCount,
+        effective_score: myEffectiveScore,
+        vademecum_metrics: myVademecumMetrics,
       } : null,
       ranked_doctors: rankedDoctors,
     }
