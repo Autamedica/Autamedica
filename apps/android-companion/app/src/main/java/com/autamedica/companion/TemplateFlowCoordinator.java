@@ -736,7 +736,7 @@ final class TemplateFlowCoordinator {
         return idx >= 0 && idx + 1 < safe.length() ? safe.substring(idx + 1) : "";
     }
 
-    private static WhatsAppForwardFlow.UiDriver createAndroidDriver(
+    private WhatsAppForwardFlow.UiDriver createAndroidDriver(
             AccessibilityControlService a11y,
             int displayId,
             int windowId) {
