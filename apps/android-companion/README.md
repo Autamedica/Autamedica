@@ -164,7 +164,7 @@ Para eliminar el toque ciego por coordenadas y la tipeada en buscadores, el Comp
 - **Flujo piloto `whatsapp_forward_groups@1.0.0` (`WhatsAppForwardFlow`):**
   - Enumera filas únicamente haciendo scroll por nodos (**0 tipeo de búsquedas**).
   - Clasifica `GROUP_ACTIVE`, `GROUP_NO_LONGER_PARTICIPANT`, `GROUP_ADMIN_ONLY`, `INDIVIDUAL_CONTACT` y `AMBIGUOUS` (fail-closed: nunca selecciona contactos individuales ni filas ambiguas).
-  - Ejecuta en tandas `<= 5`, valida antes de enviar (`seleccionados == esperados`, `0` excluidos, `0` contactos, `0` duplicados), exige `authorized_to_send: true` para disparar el envío y devuelve reporte con denominador completo (`totalDiscovered`, `eligibleGroups`, `sentVerified`, `skipped`, `pending`).
+  - Ejecuta **una tanda verificada (`<= 5`) por invocación** (porque WhatsApp cierra el picker al enviar), exige `expected_package == com.whatsapp` antes de cada acción, valida antes de enviar (`seleccionados == esperados`, `0` excluidos, `0` contactos, `0` duplicados), exige `authorized_to_send: true`, **confirma el cierre del picker / desaparición de `Enviar` y chips** antes de escribir en `dedup_deliveries` (`send_unconfirmed` si no cierra en 5 s, sin duplicar estado), y devuelve `batch_completed` (si quedan `pending`) o `completed` con denominador completo.
 - **Endpoints Bridge (mismo loopback + Tailscale `100.64.0.0/10` + Bearer de `#1085`, sin shell ni puertos nuevos):**
   - `GET /v1/templates`
   - `GET /v1/study/capture?display_id=0&window_id=-1`

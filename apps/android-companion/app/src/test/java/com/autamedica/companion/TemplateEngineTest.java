@@ -190,6 +190,86 @@ public class TemplateEngineTest {
     }
 
     @Test
+    public void genericTemplateEngineRejectsEmptyExpectedPackageAndWrongForegroundApp() {
+        TemplateExecutionEngine engine = new TemplateExecutionEngine();
+        List<TemplateModel.UiNode> screen = Collections.singletonList(
+            node("0.1", "com.example.app", "Button", "com.example.app:id/next",
+                "Siguiente", "", true, true, false, false, false, false, "", false)
+        );
+        FakeGenericDriver driver = new FakeGenericDriver(screen);
+
+        TemplateModel.TemplateDefinition missingPkgDef = new TemplateModel.TemplateDefinition(
+            "no_pkg", "1.0.0", "", "Missing package",
+            Collections.singletonList(
+                new TemplateModel.TemplateStep(
+                    "s1", TemplateModel.StepAction.CLICK,
+                    TemplateModel.Selector.builder().viewId("com.example.app:id/next").build(),
+                    "", 500L, false, null, null
+                )
+            )
+        );
+        TemplateExecutionEngine.RunSnapshot missingPkgRun =
+            engine.runTemplate("r-nopkg", missingPkgDef, driver, new FlowConcurrencyGuard(), true);
+        assertEquals("expected_package_required", missingPkgRun.state);
+        assertEquals(0, driver.clicks);
+
+        driver.activePackage = "com.android.settings";
+        TemplateModel.TemplateDefinition validPkgDef = new TemplateModel.TemplateDefinition(
+            "wrong_fg", "1.0.0", "com.example.app", "Wrong foreground app",
+            Collections.singletonList(
+                new TemplateModel.TemplateStep(
+                    "s1", TemplateModel.StepAction.CLICK,
+                    TemplateModel.Selector.builder().viewId("com.example.app:id/next").build(),
+                    "", 500L, false, null, null
+                )
+            )
+        );
+        TemplateExecutionEngine.RunSnapshot mismatchRun =
+            engine.runTemplate("r-mismatch", validPkgDef, driver, new FlowConcurrencyGuard(), true);
+        assertEquals("package_mismatch", mismatchRun.state);
+        assertTrue(mismatchRun.pausedReason.contains("com.android.settings"));
+        assertEquals(0, driver.clicks);
+    }
+
+    @Test
+    public void whatsappForwardFlowRejectsWrongForegroundAppAndUnconfirmedSendDoesNotWriteDedup() {
+        List<FakePickerItem> items = Arrays.asList(
+            new FakePickerItem("Grupo Familia", "Você, Ana, João", true, true),
+            new FakePickerItem("Grupo Trabalho", "8 participantes", true, true)
+        );
+        FlowDeduplicationStore dedup = new FlowDeduplicationStore(new FlowDeduplicationStore.InMemoryBackend());
+        FakeWhatsAppDriver wrongAppDriver = new FakeWhatsAppDriver(items);
+        wrongAppDriver.activePackage = "com.android.chrome";
+        WhatsAppForwardFlow.ForwardReport mismatch = WhatsAppForwardFlow.execute(
+            new WhatsAppForwardFlow.ForwardRequest(
+                "run-wrong-app", "promo-x", "Mis Mensajes", "img-x", "hash-x",
+                Collections.emptyList(), true, Collections.emptyList(), 5, true, 10
+            ),
+            wrongAppDriver, dedup, new FlowConcurrencyGuard()
+        );
+        assertEquals("package_mismatch", mismatch.status);
+        assertEquals(0, wrongAppDriver.clicks);
+        assertEquals(0, wrongAppDriver.sends);
+        assertEquals(0, dedup.countAll());
+
+        // Stuck Send (picker stays open with Send + chips visible) must NOT record dedup!
+        FakeWhatsAppDriver stuckDriver = new FakeWhatsAppDriver(items);
+        stuckDriver.simulateSendStuck = true;
+        WhatsAppForwardFlow.ForwardReport unconfirmed = WhatsAppForwardFlow.execute(
+            new WhatsAppForwardFlow.ForwardRequest(
+                "run-stuck", "promo-y", "Mis Mensajes", "img-y", "hash-y",
+                Collections.emptyList(), true, Collections.emptyList(), 5, true, 10
+            ),
+            stuckDriver, dedup, new FlowConcurrencyGuard()
+        );
+        assertEquals("send_unconfirmed", unconfirmed.status);
+        assertEquals(1, stuckDriver.sends);
+        assertEquals(0, unconfirmed.sentVerified.size());
+        assertEquals(2, unconfirmed.pending.size());
+        assertEquals(0, dedup.countAll());
+    }
+
+    @Test
     public void whatsappForwardFlowSendsInBatchesOfFiveZeroContactsZeroDuplicatesAndValidatesPreSend() {
         List<FakePickerItem> items = Arrays.asList(
             new FakePickerItem("Grupo Familia", "Você, Ana, João", true, true),
@@ -224,7 +304,7 @@ public class TemplateEngineTest {
         assertEquals(0, dedup.countAll());
         assertEquals(0, driver.typedTextCalls); // ZERO search typing!
 
-        // 2. Authorized run executes 2 batches (5 + 2 = 7 verified), skipping contact/excluded/admin/left/ambiguous.
+        // 2. Authorized run executes 1 verified batch (<=5) per picker invocation.
         driver.resetSelectionAndCounts();
         guard = new FlowConcurrencyGuard();
         WhatsAppForwardFlow.ForwardRequest authReq = new WhatsAppForwardFlow.ForwardRequest(
@@ -232,28 +312,47 @@ public class TemplateEngineTest {
             Collections.emptyList(), true, Collections.singletonList("Grupo Excluido"),
             5, true, 15
         );
-        WhatsAppForwardFlow.ForwardReport report = WhatsAppForwardFlow.execute(authReq, driver, dedup, guard);
-        assertEquals("completed", report.status);
-        assertEquals(2, report.batchesExecuted);
-        assertEquals(7, report.sentVerified.size());
-        assertEquals(0, report.pending.size());
-        assertFalse(report.sentVerified.contains("SOLAR"));
-        assertFalse(report.sentVerified.contains("Grupo Excluido"));
-        assertFalse(report.sentVerified.contains("Grupo Antigo"));
-        assertFalse(report.sentVerified.contains("Grupo Avisos"));
-        assertFalse(report.sentVerified.contains("Grupo Duplicado"));
-        assertFalse(report.usedCoordinateFallback);
+        WhatsAppForwardFlow.ForwardReport batch1 = WhatsAppForwardFlow.execute(authReq, driver, dedup, guard);
+        assertEquals("batch_completed", batch1.status);
+        assertEquals(1, batch1.batchesExecuted);
+        assertEquals(5, batch1.sentVerified.size());
+        assertEquals(2, batch1.pending.size());
+        assertFalse(driver.pickerOpen);
+        assertFalse(batch1.sentVerified.contains("SOLAR"));
+        assertFalse(batch1.sentVerified.contains("Grupo Excluido"));
+        assertFalse(batch1.sentVerified.contains("Grupo Antigo"));
+        assertFalse(batch1.sentVerified.contains("Grupo Avisos"));
+        assertFalse(batch1.sentVerified.contains("Grupo Duplicado"));
+        assertFalse(batch1.usedCoordinateFallback);
         assertEquals(0, driver.typedTextCalls);
+        assertEquals(1, driver.sends);
+        assertEquals(5, dedup.countAll());
+        assertTrue(batch1.toJson().contains("\"totalDiscovered\":12"));
+
+        // Reopen forward picker for batch 2 (remaining 2 groups).
+        driver.reopenForwardPicker();
+        WhatsAppForwardFlow.ForwardReport batch2 = WhatsAppForwardFlow.execute(
+            new WhatsAppForwardFlow.ForwardRequest(
+                "run-2", "promo-img-1", "Mis Mensajes", "img-1", "hash-abc",
+                Collections.emptyList(), true, Collections.singletonList("Grupo Excluido"),
+                5, true, 15
+            ),
+            driver, dedup, new FlowConcurrencyGuard()
+        );
+        assertEquals("completed", batch2.status);
+        assertEquals(1, batch2.batchesExecuted);
+        assertEquals(2, batch2.sentVerified.size());
+        assertEquals(0, batch2.pending.size());
         assertEquals(2, driver.sends);
         assertEquals(7, dedup.countAll());
-        assertTrue(report.toJson().contains("\"totalDiscovered\":12"));
 
         // 3. Re-running with same flowId + contentHash sends 0 duplicates.
-        driver.resetSelectionAndCounts();
+        driver.reopenForwardPicker();
+        int sendsBeforeRerun = driver.sends;
         WhatsAppForwardFlow.ForwardReport rerun = WhatsAppForwardFlow.execute(authReq, driver, dedup, new FlowConcurrencyGuard());
         assertEquals("no_pending_groups", rerun.status);
         assertEquals(0, rerun.sentVerified.size());
-        assertEquals(0, driver.sends);
+        assertEquals(sendsBeforeRerun, driver.sends);
 
         // 4. Pre-send validation gate blocks Send if an unexpected/contact chip is selected.
         FlowDeduplicationStore freshDedup = new FlowDeduplicationStore(new FlowDeduplicationStore.InMemoryBackend());
@@ -345,6 +444,9 @@ public class TemplateEngineTest {
         int sends;
         int clicks;
         int typedTextCalls;
+        String activePackage = "com.whatsapp";
+        boolean pickerOpen = true;
+        boolean simulateSendStuck = false;
         String injectRogueSelectedChip;
         java.util.function.IntConsumer onClickHook;
 
@@ -360,13 +462,27 @@ public class TemplateEngineTest {
             sends = 0;
             clicks = 0;
             typedTextCalls = 0;
+            activePackage = "com.whatsapp";
+            pickerOpen = true;
+            simulateSendStuck = false;
             injectRogueSelectedChip = null;
             onClickHook = null;
             for (FakePickerItem item : items) item.selected = false;
         }
 
+        void reopenForwardPicker() {
+            offset = 0;
+            pickerOpen = true;
+            for (FakePickerItem item : items) item.selected = false;
+        }
+
         @Override public List<TemplateModel.UiNode> captureNodes() {
             List<TemplateModel.UiNode> out = new ArrayList<>();
+            if (!pickerOpen) {
+                out.add(node("chat.root", "com.whatsapp", "TextView", "com.whatsapp:id/conversation_title",
+                    "Conversa", "", true, true, false, false, false, false, "", false));
+                return out;
+            }
             Set<String> selectedNames = new LinkedHashSet<>();
             for (FakePickerItem item : items) {
                 if (item.selected) selectedNames.add(item.title);
@@ -396,7 +512,7 @@ public class TemplateEngineTest {
             return out;
         }
 
-        @Override public String getActivePackage() { return "com.whatsapp"; }
+        @Override public String getActivePackage() { return activePackage; }
         @Override public boolean isAccessibilityConnected() { return true; }
         @Override public boolean isScreenInteractive() { return true; }
         @Override public boolean isDeviceLocked() { return false; }
@@ -404,8 +520,11 @@ public class TemplateEngineTest {
         @Override public boolean clickNode(TemplateModel.UiNode node) {
             if ("btn.send".equals(node.path)) {
                 sends++;
-                for (FakePickerItem item : items) item.selected = false;
-                offset = 0;
+                if (!simulateSendStuck) {
+                    pickerOpen = false;
+                    for (FakePickerItem item : items) item.selected = false;
+                    offset = 0;
+                }
                 return true;
             }
             if (node.path.startsWith("row.")) {
@@ -441,6 +560,7 @@ public class TemplateEngineTest {
     private static final class FakeGenericDriver implements WhatsAppForwardFlow.UiDriver {
         private final List<TemplateModel.UiNode> nodes;
         private long clock = 1_000L;
+        String activePackage = "com.example.app";
         int clicks;
         int coordinateTaps;
 
@@ -449,7 +569,7 @@ public class TemplateEngineTest {
         }
 
         @Override public List<TemplateModel.UiNode> captureNodes() { return nodes; }
-        @Override public String getActivePackage() { return "com.example.app"; }
+        @Override public String getActivePackage() { return activePackage; }
         @Override public boolean isAccessibilityConnected() { return true; }
         @Override public boolean isScreenInteractive() { return true; }
         @Override public boolean isDeviceLocked() { return false; }

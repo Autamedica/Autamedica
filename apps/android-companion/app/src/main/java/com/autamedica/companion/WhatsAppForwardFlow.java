@@ -26,6 +26,7 @@ final class WhatsAppForwardFlow {
     static final String TEMPLATE_ID = "whatsapp_forward_groups";
     static final String TEMPLATE_VERSION = "1.0.0";
     static final int MAX_WHATSAPP_BATCH_SIZE = 5;
+    static final long SEND_CONFIRM_TIMEOUT_MS = 5_000L;
 
     interface UiDriver {
         List<TemplateModel.UiNode> captureNodes();
@@ -184,7 +185,7 @@ final class WhatsAppForwardFlow {
             }
             skippedJson.append(']');
 
-            return "{\"ok\":" + ("completed".equals(status) || "no_pending_groups".equals(status))
+            return "{\"ok\":" + ("completed".equals(status) || "batch_completed".equals(status) || "no_pending_groups".equals(status))
                 + ",\"templateId\":" + TemplateModel.JsonUtil.quote(TEMPLATE_ID)
                 + ",\"templateVersion\":" + TemplateModel.JsonUtil.quote(TEMPLATE_VERSION)
                 + ",\"status\":" + TemplateModel.JsonUtil.quote(status)
@@ -305,6 +306,14 @@ final class WhatsAppForwardFlow {
             if (!key.isEmpty()) explicitTargetKeys.add(key);
         }
 
+        // Verify WhatsApp is actually in foreground before reading or scrolling anything.
+        String initialPkg = TemplateModel.safe(driver.getActivePackage());
+        if (!WHATSAPP_PACKAGE.equals(initialPkg)) {
+            return buildReport("package_mismatch", req, 0, 0,
+                sentVerified, skipped, pending, 0,
+                "expected=" + WHATSAPP_PACKAGE + ":actual=" + initialPkg, 0, driver.nowMs() - startMs);
+        }
+
         // Phase 1: Enumerate picker rows strictly by scrolling nodes (zero search typing).
         Map<String, DiscoveredRow> discovered = new LinkedHashMap<>();
         int stepCounter = 0;
@@ -320,6 +329,13 @@ final class WhatsAppForwardFlow {
                 return buildReport(FlowConcurrencyGuard.toReasonCode(pre), req, discovered.size(), 0,
                     sentVerified, skipped, pending, batchesExecuted, guard.getPauseReason(),
                     guard.getPausedAtStep(), driver.nowMs() - startMs);
+            }
+            String currentPkg = TemplateModel.safe(driver.getActivePackage());
+            if (!WHATSAPP_PACKAGE.equals(currentPkg)) {
+                return buildReport("package_mismatch", req, discovered.size(), 0,
+                    sentVerified, skipped, pending, batchesExecuted,
+                    "expected=" + WHATSAPP_PACKAGE + ":actual=" + currentPkg,
+                    stepCounter - 1, driver.nowMs() - startMs);
             }
 
             List<PickerRow> visibleRows = extractPickerRows(driver.captureNodes());
@@ -403,106 +419,176 @@ final class WhatsAppForwardFlow {
                 sentVerified, skipped, pending, 0, "", -1, driver.nowMs() - startMs);
         }
 
-        // Phase 3: Select and validate in batches of <= batchLimit (max 5).
-        int batchStart = 0;
-        while (batchStart < eligibleQueue.size()) {
-            int batchEnd = Math.min(eligibleQueue.size(), batchStart + req.batchLimit);
-            List<DiscoveredRow> batch = eligibleQueue.subList(batchStart, batchEnd);
-            Set<String> expectedBatchKeys = new LinkedHashSet<>();
-            for (DiscoveredRow item : batch) expectedBatchKeys.add(item.key);
+        // Phase 3: Execute AT MOST ONE verified batch (<= batchLimit, max 5) per invocation.
+        // Real WhatsApp closes the forward picker after clicking Send, so callers reopen the
+        // forward picker for subsequent pending groups when status == "batch_completed".
+        int batchEnd = Math.min(eligibleQueue.size(), req.batchLimit);
+        List<DiscoveredRow> batch = eligibleQueue.subList(0, batchEnd);
+        Set<String> expectedBatchKeys = new LinkedHashSet<>();
+        for (DiscoveredRow item : batch) expectedBatchKeys.add(item.key);
 
-            for (DiscoveredRow item : batch) {
-                FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
-                    stepCounter++,
-                    driver.isAccessibilityConnected(),
-                    driver.isScreenInteractive(),
-                    driver.isDeviceLocked()
-                );
-                if (pre != FlowConcurrencyGuard.CheckResult.OK) {
-                    return buildReport(FlowConcurrencyGuard.toReasonCode(pre), req, discovered.size(),
-                        eligibleCount, sentVerified, skipped, pending, batchesExecuted,
-                        guard.getPauseReason(), guard.getPausedAtStep(), driver.nowMs() - startMs);
-                }
-
-                ElementSelectorResolver.ResolutionResult found = locateUniqueRowAcrossScrolls(item, req.maxScrolls, driver, guard);
-                if (!found.isOk()) {
-                    String status = found.status == TemplateModel.ResolutionStatus.AMBIGUOUS ? "ambiguous" : "not_found";
-                    return buildReport(status, req, discovered.size(), eligibleCount,
-                        sentVerified, skipped, pending, batchesExecuted,
-                        found.reason + ":" + item.displayTitle, stepCounter - 1, driver.nowMs() - startMs);
-                }
-
-                if (!found.node.selected && !found.node.checked) {
-                    guard.beginOwnAction(driver.nowMs(), 900L);
-                    boolean clicked = driver.clickNode(found.node);
-                    guard.endOwnAction(driver.nowMs());
-                    if (!clicked) {
-                        return buildReport("action_failed", req, discovered.size(), eligibleCount,
-                            sentVerified, skipped, pending, batchesExecuted,
-                            "click_failed:" + item.displayTitle, stepCounter - 1, driver.nowMs() - startMs);
-                    }
-                }
-            }
-
-            // Pre-send validation gate: selected MUST equal expected batch, 0 excluded, 0 contacts, 0 duplicates.
-            String validationError = validateSelectedBeforeSend(
-                driver.captureNodes(), discovered, expectedBatchKeys, exclusionKeys, dedup, req
-            );
-            if (validationError != null) {
-                return buildReport("validation_failed", req, discovered.size(), eligibleCount,
-                    sentVerified, skipped, pending, batchesExecuted,
-                    validationError, stepCounter, driver.nowMs() - startMs);
-            }
-
-            if (!req.authorizedToSend) {
-                return buildReport("awaiting_authorization", req, discovered.size(), eligibleCount,
-                    sentVerified, skipped, pending, batchesExecuted,
-                    "authorization_required_before_send", stepCounter, driver.nowMs() - startMs);
-            }
-
-            FlowConcurrencyGuard.CheckResult preSend = guard.checkPreStep(
+        for (DiscoveredRow item : batch) {
+            FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
                 stepCounter++,
                 driver.isAccessibilityConnected(),
                 driver.isScreenInteractive(),
                 driver.isDeviceLocked()
             );
-            if (preSend != FlowConcurrencyGuard.CheckResult.OK) {
-                return buildReport(FlowConcurrencyGuard.toReasonCode(preSend), req, discovered.size(),
+            if (pre != FlowConcurrencyGuard.CheckResult.OK) {
+                return buildReport(FlowConcurrencyGuard.toReasonCode(pre), req, discovered.size(),
                     eligibleCount, sentVerified, skipped, pending, batchesExecuted,
                     guard.getPauseReason(), guard.getPausedAtStep(), driver.nowMs() - startMs);
             }
-
-            ElementSelectorResolver.ResolutionResult sendBtn = resolveSendButton(driver.captureNodes());
-            if (!sendBtn.isOk()) {
-                return buildReport(
-                    sendBtn.status == TemplateModel.ResolutionStatus.AMBIGUOUS ? "ambiguous" : "not_found",
-                    req, discovered.size(), eligibleCount,
+            String activePkg = TemplateModel.safe(driver.getActivePackage());
+            if (!WHATSAPP_PACKAGE.equals(activePkg)) {
+                return buildReport("package_mismatch", req, discovered.size(), eligibleCount,
                     sentVerified, skipped, pending, batchesExecuted,
-                    "send_button:" + sendBtn.reason, stepCounter - 1, driver.nowMs() - startMs
-                );
+                    "expected=" + WHATSAPP_PACKAGE + ":actual=" + activePkg,
+                    stepCounter - 1, driver.nowMs() - startMs);
             }
 
-            guard.beginOwnAction(driver.nowMs(), 1_200L);
-            boolean sentClicked = driver.clickNode(sendBtn.node);
-            guard.endOwnAction(driver.nowMs());
-            if (!sentClicked) {
-                return buildReport("send_failed", req, discovered.size(), eligibleCount,
+            ElementSelectorResolver.ResolutionResult found = locateUniqueRowAcrossScrolls(item, req.maxScrolls, driver, guard);
+            if (!found.isOk()) {
+                String status = found.status == TemplateModel.ResolutionStatus.AMBIGUOUS ? "ambiguous" : "not_found";
+                return buildReport(status, req, discovered.size(), eligibleCount,
                     sentVerified, skipped, pending, batchesExecuted,
-                    "send_click_failed", stepCounter - 1, driver.nowMs() - startMs);
+                    found.reason + ":" + item.displayTitle, stepCounter - 1, driver.nowMs() - startMs);
             }
 
-            long sentAt = driver.nowMs();
-            for (DiscoveredRow item : batch) {
-                dedup.recordSent(req.flowId, item.key, req.contentHash, sentAt, req.runId);
-                sentVerified.add(item.displayTitle);
-                pending.remove(item.displayTitle);
+            if (!found.node.selected && !found.node.checked) {
+                guard.beginOwnAction(driver.nowMs(), 900L);
+                boolean clicked = driver.clickNode(found.node);
+                guard.endOwnAction(driver.nowMs());
+                if (!clicked) {
+                    return buildReport("action_failed", req, discovered.size(), eligibleCount,
+                        sentVerified, skipped, pending, batchesExecuted,
+                        "click_failed:" + item.displayTitle, stepCounter - 1, driver.nowMs() - startMs);
+                }
             }
-            batchesExecuted++;
-            batchStart = batchEnd;
         }
 
-        return buildReport("completed", req, discovered.size(), eligibleCount,
+        // Pre-send validation gate: selected MUST equal expected batch, 0 excluded, 0 contacts, 0 duplicates.
+        String validationError = validateSelectedBeforeSend(
+            driver.captureNodes(), discovered, expectedBatchKeys, exclusionKeys, dedup, req
+        );
+        if (validationError != null) {
+            return buildReport("validation_failed", req, discovered.size(), eligibleCount,
+                sentVerified, skipped, pending, batchesExecuted,
+                validationError, stepCounter, driver.nowMs() - startMs);
+        }
+
+        if (!req.authorizedToSend) {
+            return buildReport("awaiting_authorization", req, discovered.size(), eligibleCount,
+                sentVerified, skipped, pending, batchesExecuted,
+                "authorization_required_before_send", stepCounter, driver.nowMs() - startMs);
+        }
+
+        FlowConcurrencyGuard.CheckResult preSend = guard.checkPreStep(
+            stepCounter++,
+            driver.isAccessibilityConnected(),
+            driver.isScreenInteractive(),
+            driver.isDeviceLocked()
+        );
+        if (preSend != FlowConcurrencyGuard.CheckResult.OK) {
+            return buildReport(FlowConcurrencyGuard.toReasonCode(preSend), req, discovered.size(),
+                eligibleCount, sentVerified, skipped, pending, batchesExecuted,
+                guard.getPauseReason(), guard.getPausedAtStep(), driver.nowMs() - startMs);
+        }
+        String preSendPkg = TemplateModel.safe(driver.getActivePackage());
+        if (!WHATSAPP_PACKAGE.equals(preSendPkg)) {
+            return buildReport("package_mismatch", req, discovered.size(), eligibleCount,
+                sentVerified, skipped, pending, batchesExecuted,
+                "expected=" + WHATSAPP_PACKAGE + ":actual=" + preSendPkg,
+                stepCounter - 1, driver.nowMs() - startMs);
+        }
+
+        ElementSelectorResolver.ResolutionResult sendBtn = resolveSendButton(driver.captureNodes());
+        if (!sendBtn.isOk()) {
+            return buildReport(
+                sendBtn.status == TemplateModel.ResolutionStatus.AMBIGUOUS ? "ambiguous" : "not_found",
+                req, discovered.size(), eligibleCount,
+                sentVerified, skipped, pending, batchesExecuted,
+                "send_button:" + sendBtn.reason, stepCounter - 1, driver.nowMs() - startMs
+            );
+        }
+
+        guard.beginOwnAction(driver.nowMs(), 1_200L);
+        boolean sentClicked = driver.clickNode(sendBtn.node);
+        guard.endOwnAction(driver.nowMs());
+        if (!sentClicked) {
+            return buildReport("send_failed", req, discovered.size(), eligibleCount,
+                sentVerified, skipped, pending, batchesExecuted,
+                "send_click_failed", stepCounter - 1, driver.nowMs() - startMs);
+        }
+
+        // Confirm that WhatsApp actually completed the forward transition (picker closed,
+        // Send button gone, no selected chips/rows left) BEFORE writing dedup or sentVerified.
+        boolean confirmed = confirmSendCompleted(driver, guard, stepCounter);
+        if (!confirmed) {
+            String unconfirmedReason = guard.isPausedOrStopped()
+                ? guard.getPauseReason()
+                : "send_not_confirmed_within_timeout";
+            return buildReport("send_unconfirmed", req, discovered.size(), eligibleCount,
+                sentVerified, skipped, pending, batchesExecuted,
+                unconfirmedReason, stepCounter, driver.nowMs() - startMs);
+        }
+
+        long sentAt = driver.nowMs();
+        for (DiscoveredRow item : batch) {
+            dedup.recordSent(req.flowId, item.key, req.contentHash, sentAt, req.runId);
+            sentVerified.add(item.displayTitle);
+            pending.remove(item.displayTitle);
+        }
+        batchesExecuted = 1;
+
+        String finalStatus = pending.isEmpty() ? "completed" : "batch_completed";
+        return buildReport(finalStatus, req, discovered.size(), eligibleCount,
             sentVerified, skipped, pending, batchesExecuted, "", -1, driver.nowMs() - startMs);
+    }
+
+    private static boolean confirmSendCompleted(
+            UiDriver driver,
+            FlowConcurrencyGuard guard,
+            int stepIndex) {
+        long deadline = driver.nowMs() + SEND_CONFIRM_TIMEOUT_MS;
+        while (true) {
+            FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
+                stepIndex,
+                driver.isAccessibilityConnected(),
+                driver.isScreenInteractive(),
+                driver.isDeviceLocked()
+            );
+            if (pre != FlowConcurrencyGuard.CheckResult.OK) {
+                return false;
+            }
+            if (!WHATSAPP_PACKAGE.equals(TemplateModel.safe(driver.getActivePackage()))) {
+                return false;
+            }
+            List<TemplateModel.UiNode> postNodes = driver.captureNodes();
+            boolean sendGone = resolveSendButton(postNodes).status == TemplateModel.ResolutionStatus.NOT_FOUND;
+            boolean chipsGone = collectSelectedKeys(postNodes).isEmpty();
+            boolean pickerRowsGone = extractPickerRows(postNodes).isEmpty();
+            if (sendGone && chipsGone && pickerRowsGone) {
+                return true;
+            }
+            if (driver.nowMs() >= deadline) {
+                return false;
+            }
+            driver.sleepMs(50L);
+        }
+    }
+
+    private static Set<String> collectSelectedKeys(List<TemplateModel.UiNode> nodes) {
+        Set<String> selectedKeys = new LinkedHashSet<>();
+        if (nodes == null) return selectedKeys;
+        for (TemplateModel.UiNode node : nodes) {
+            if (node == null || !node.visible) continue;
+            if ((isPickerRowNode(node) && (node.selected || node.checked)) || isSelectedChipNode(node)) {
+                String key = FlowDeduplicationStore.normalizeTargetKey(node.text);
+                if (!key.isEmpty()) selectedKeys.add(key);
+            }
+        }
+        return selectedKeys;
     }
 
     private static ElementSelectorResolver.ResolutionResult locateUniqueRowAcrossScrolls(
@@ -555,14 +641,7 @@ final class WhatsAppForwardFlow {
             Set<String> exclusionKeys,
             FlowDeduplicationStore dedup,
             ForwardRequest req) {
-        Set<String> selectedKeys = new LinkedHashSet<>();
-        for (TemplateModel.UiNode node : nodes) {
-            if (node == null || !node.visible) continue;
-            if ((isPickerRowNode(node) && (node.selected || node.checked)) || isSelectedChipNode(node)) {
-                String key = FlowDeduplicationStore.normalizeTargetKey(node.text);
-                if (!key.isEmpty()) selectedKeys.add(key);
-            }
-        }
+        Set<String> selectedKeys = collectSelectedKeys(nodes);
 
         for (String selectedKey : selectedKeys) {
             if (exclusionKeys.contains(selectedKey)) {

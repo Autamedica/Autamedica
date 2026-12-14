@@ -200,7 +200,10 @@ final class TemplateFlowCoordinator {
 
     private static TemplateModel.TemplateDefinition parseDeclarativeTemplate(String templateId, JSONObject args) throws Exception {
         String version = args.optString("template_version", "1.0.0");
-        String expectedPkg = args.optString("expected_package", "");
+        String expectedPkg = args.optString("expected_package", "").trim();
+        if (expectedPkg.isEmpty()) {
+            throw new IllegalArgumentException("Template '" + templateId + "' requires non-empty 'expected_package'");
+        }
         String description = args.optString("description", "Template declarativo enviado por Bridge");
         JSONArray rawSteps = args.optJSONArray("steps");
         if (rawSteps == null || rawSteps.length() == 0) {

@@ -162,6 +162,44 @@ final class TemplateExecutionEngine {
             WhatsAppForwardFlow.UiDriver driver,
             FlowConcurrencyGuard guard,
             boolean authorizedIrreversible) {
+        if (def == null || def.expectedPackage.trim().isEmpty()) {
+            long now = driver.nowMs();
+            RunSnapshot rejected = new RunSnapshot(
+                runId,
+                def == null ? "" : def.id,
+                def == null ? "" : def.version,
+                "expected_package_required",
+                -1,
+                "expected_package_required",
+                false,
+                now,
+                now,
+                "{\"ok\":false,\"status\":\"expected_package_required\",\"pausedReason\":\"expected_package_required\"}"
+            );
+            lastSnapshot = rejected;
+            return rejected;
+        }
+        String initialPkg = TemplateModel.safe(driver.getActivePackage());
+        if (!def.expectedPackage.equals(initialPkg)) {
+            long now = driver.nowMs();
+            String reason = "expected=" + def.expectedPackage + ":actual=" + initialPkg;
+            RunSnapshot rejected = new RunSnapshot(
+                runId,
+                def.id,
+                def.version,
+                "package_mismatch",
+                -1,
+                reason,
+                false,
+                now,
+                now,
+                "{\"ok\":false,\"status\":\"package_mismatch\",\"pausedReason\":"
+                    + TemplateModel.JsonUtil.quote(reason) + "}"
+            );
+            lastSnapshot = rejected;
+            return rejected;
+        }
+
         synchronized (stateLock) {
             if (active) {
                 return new RunSnapshot(
@@ -200,6 +238,17 @@ final class TemplateExecutionEngine {
                     outcomes.add(new TemplateModel.StepOutcome(
                         i, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
                         finalState, "", "", false, driver.nowMs() - stepStart
+                    ));
+                    break;
+                }
+
+                String activePkg = TemplateModel.safe(driver.getActivePackage());
+                if (!def.expectedPackage.equals(activePkg)) {
+                    finalState = "package_mismatch";
+                    pausedReason = "expected=" + def.expectedPackage + ":actual=" + activePkg;
+                    outcomes.add(new TemplateModel.StepOutcome(
+                        i, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                        pausedReason, activePkg, "", false, driver.nowMs() - stepStart
                     ));
                     break;
                 }
