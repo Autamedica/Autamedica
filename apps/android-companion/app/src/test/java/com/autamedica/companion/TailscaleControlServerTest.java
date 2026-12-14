@@ -22,6 +22,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.*;
@@ -412,6 +413,116 @@ public class TailscaleControlServerTest {
     }
 
     @Test
+    public void unauthenticatedTailscaleRequestWithBodyReturns401WithoutReadingBody() throws Exception {
+        final byte[] headerBytes = (
+            "POST /v1/click HTTP/1.1\r\n"
+            + "Host: 100.124.201.43:18765\r\n"
+            + "Content-Length: 1024\r\n"
+            + "Connection: keep-alive\r\n\r\n"
+        ).getBytes(StandardCharsets.US_ASCII);
+        AtomicInteger bodyBytesRead = new AtomicInteger(0);
+        InputStream headerThenCountedBody = new InputStream() {
+            private int headerOffset = 0;
+
+            @Override public int read() {
+                if (headerOffset < headerBytes.length) {
+                    return headerBytes[headerOffset++] & 0xFF;
+                }
+                bodyBytesRead.incrementAndGet();
+                return -1;
+            }
+
+            @Override public int read(byte[] b, int off, int len) {
+                if (headerOffset < headerBytes.length) {
+                    int n = Math.min(len, headerBytes.length - headerOffset);
+                    System.arraycopy(headerBytes, headerOffset, b, off, n);
+                    headerOffset += n;
+                    return n;
+                }
+                bodyBytesRead.addAndGet(Math.max(1, len));
+                return -1;
+            }
+
+            @Override public int available() {
+                return Math.max(0, headerBytes.length - headerOffset);
+            }
+        };
+
+        TrackingSocket socket = new TrackingSocket(InetAddress.getByName("100.73.239.40"), headerThenCountedBody);
+        AtomicBoolean dispatched = new AtomicBoolean(false);
+        BridgeHttpFraming.handleSocket(
+            socket,
+            TailscaleNetworkPolicy.ListenerKind.TAILSCALE,
+            () -> true,
+            () -> "valid-token",
+            (m, p, q, b, o, ka) -> dispatched.set(true),
+            null
+        );
+
+        String resp = socket.output.toString(StandardCharsets.UTF_8.name());
+        assertTrue(socket.closed);
+        assertFalse(dispatched.get());
+        assertEquals("Unauthorized Tailscale request must never read body bytes", 0, bodyBytesRead.get());
+        assertTrue(resp.startsWith("HTTP/1.1 401 Unauthorized\r\n"));
+        assertTrue(resp.contains("Connection: close\r\n"));
+    }
+
+    @Test
+    public void unauthenticatedTailscaleSlowTrickleHitsCumulativePreAuthDeadline() throws Exception {
+        final byte[] rawReq = (
+            "GET /v1/health HTTP/1.1\r\n"
+            + "Host: 100.124.201.43:18765\r\n"
+            + "Connection: close\r\n\r\n"
+        ).getBytes(StandardCharsets.US_ASCII);
+        InputStream slowTrickle = new InputStream() {
+            private int offset = 0;
+
+            @Override public int read() throws IOException {
+                if (offset >= rawReq.length) return -1;
+                try {
+                    Thread.sleep(25L);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    return -1;
+                }
+                return rawReq[offset++] & 0xFF;
+            }
+
+            @Override public int read(byte[] b, int off, int len) throws IOException {
+                if (len <= 0) return 0;
+                int next = read();
+                if (next < 0) return -1;
+                b[off] = (byte) next;
+                return 1;
+            }
+
+            @Override public int available() {
+                return 0;
+            }
+        };
+
+        TrackingSocket socket = new TrackingSocket(InetAddress.getByName("100.73.239.40"), slowTrickle);
+        AtomicBoolean dispatched = new AtomicBoolean(false);
+        long startMs = System.currentTimeMillis();
+        BridgeHttpFraming.handleSocket(
+            socket,
+            TailscaleNetworkPolicy.ListenerKind.TAILSCALE,
+            () -> true,
+            () -> "valid-token",
+            (m, p, q, b, o, ka) -> dispatched.set(true),
+            null,
+            80
+        );
+        long elapsedMs = System.currentTimeMillis() - startMs;
+
+        assertTrue(socket.closed);
+        assertFalse(dispatched.get());
+        assertEquals(0, socket.output.size());
+        assertTrue("Slow trickle must abort on cumulative deadline (elapsed=" + elapsedMs + "ms)", elapsedMs < 1_000L);
+        assertTrue("Socket timeout should tighten toward remaining pre-auth deadline", !socket.timeoutsSet.isEmpty());
+    }
+
+    @Test
     public void maskTokenNeverExposesFullSecret() {
         assertEquals("(sin token)", TailscaleNetworkPolicy.maskToken(null));
         assertEquals("(sin token)", TailscaleNetworkPolicy.maskToken(""));
@@ -523,17 +634,24 @@ public class TailscaleControlServerTest {
         volatile boolean readCalled;
 
         TrackingSocket(InetAddress remoteAddress, byte[] rawInput) {
+            this(remoteAddress, new ByteArrayInputStream(rawInput));
+        }
+
+        TrackingSocket(InetAddress remoteAddress, InputStream delegate) {
             this.remoteAddress = remoteAddress;
-            ByteArrayInputStream delegate = new ByteArrayInputStream(rawInput);
             this.input = new InputStream() {
-                @Override public int read() {
+                @Override public int read() throws IOException {
                     readCalled = true;
                     return delegate.read();
                 }
 
-                @Override public int read(byte[] b, int off, int len) {
+                @Override public int read(byte[] b, int off, int len) throws IOException {
                     readCalled = true;
                     return delegate.read(b, off, len);
+                }
+
+                @Override public int available() throws IOException {
+                    return delegate.available();
                 }
             };
         }

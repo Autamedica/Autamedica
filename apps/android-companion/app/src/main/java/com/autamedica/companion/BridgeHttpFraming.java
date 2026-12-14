@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -19,6 +20,7 @@ import java.util.function.BooleanSupplier;
  */
 final class BridgeHttpFraming {
     static final int MAX_BODY = 1024 * 1024;
+    static final int MAX_HEADER_COUNT = 64;
     static final int MAX_KEEPALIVE_REQUESTS = 64;
     static final int SOCKET_TIMEOUT_MS = 30_000;
     static final int UNAUTHENTICATED_TAILSCALE_TIMEOUT_MS = 5_000;
@@ -50,7 +52,19 @@ final class BridgeHttpFraming {
             TokenSupplier tokenSupplier,
             RequestDispatcher dispatcher,
             LogSink log) {
+        handleSocket(socket, kind, isRunning, tokenSupplier, dispatcher, log, UNAUTHENTICATED_TAILSCALE_TIMEOUT_MS);
+    }
+
+    static void handleSocket(
+            Socket socket,
+            TailscaleNetworkPolicy.ListenerKind kind,
+            BooleanSupplier isRunning,
+            TokenSupplier tokenSupplier,
+            RequestDispatcher dispatcher,
+            LogSink log,
+            int preAuthTimeoutMs) {
         if (socket == null) return;
+        int effectivePreAuthMs = Math.max(1, preAuthTimeoutMs);
         try (Socket client = socket) {
             // Defense in depth: reject unauthorized peer source before reading any bytes.
             if (!TailscaleNetworkPolicy.isAllowedRemoteAddress(kind, client.getInetAddress())) {
@@ -61,8 +75,11 @@ final class BridgeHttpFraming {
             }
             client.setTcpNoDelay(true);
             boolean isTailscale = kind == TailscaleNetworkPolicy.ListenerKind.TAILSCALE;
-            client.setSoTimeout(isTailscale ? UNAUTHENTICATED_TAILSCALE_TIMEOUT_MS : SOCKET_TIMEOUT_MS);
+            client.setSoTimeout(isTailscale ? effectivePreAuthMs : SOCKET_TIMEOUT_MS);
             boolean authenticated = !isTailscale;
+            long preAuthDeadlineNanos = isTailscale
+                ? System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(effectivePreAuthMs)
+                : 0L;
             InputStream input = new BufferedInputStream(client.getInputStream(), 8192);
             OutputStream output = client.getOutputStream();
             for (int reqCount = 0; reqCount < MAX_KEEPALIVE_REQUESTS && isRunning.getAsBoolean(); reqCount++) {
@@ -70,6 +87,7 @@ final class BridgeHttpFraming {
                     client,
                     kind,
                     authenticated,
+                    authenticated ? 0L : preAuthDeadlineNanos,
                     input,
                     output,
                     reqCount < MAX_KEEPALIVE_REQUESTS - 1,
@@ -81,7 +99,7 @@ final class BridgeHttpFraming {
                 if (!outcome.keepAlive) break;
             }
         } catch (SocketTimeoutException ignored) {
-            // Normal idle keep-alive or pre-auth timeout close.
+            // Normal idle keep-alive or pre-auth deadline close.
         } catch (Exception error) {
             if (log != null) {
                 log.warn("Bridge connection closed: " + error.getClass().getSimpleName());
@@ -103,6 +121,7 @@ final class BridgeHttpFraming {
             Socket client,
             TailscaleNetworkPolicy.ListenerKind kind,
             boolean alreadyAuthenticated,
+            long preAuthDeadlineNanos,
             InputStream input,
             OutputStream output,
             boolean allowKeepAlive,
@@ -113,7 +132,7 @@ final class BridgeHttpFraming {
         boolean keepAlive = false;
         boolean authenticated = alreadyAuthenticated;
         try {
-            String requestLine = readLine(input);
+            String requestLine = readLine(client, input, preAuthDeadlineNanos);
             if (requestLine == null || requestLine.isEmpty()) {
                 return new RequestOutcome(false, authenticated);
             }
@@ -128,8 +147,14 @@ final class BridgeHttpFraming {
             String path = pathAndQuery[0];
             Map<String, String> query = parseQuery(pathAndQuery.length > 1 ? pathAndQuery[1] : "");
             Map<String, String> headers = new HashMap<>();
+            int headerCount = 0;
             String line;
-            while ((line = readLine(input)) != null && !line.isEmpty()) {
+            while ((line = readLine(client, input, preAuthDeadlineNanos)) != null && !line.isEmpty()) {
+                headerCount++;
+                if (headerCount > MAX_HEADER_COUNT) {
+                    writeResponse(output, 400, "application/json", "", jsonErrorBytes("too many headers"), false);
+                    return new RequestOutcome(false, authenticated);
+                }
                 int separator = line.indexOf(':');
                 if (separator > 0) {
                     headers.put(
@@ -145,16 +170,13 @@ final class BridgeHttpFraming {
             try {
                 contentLength = Integer.parseInt(headers.getOrDefault("content-length", "0"));
             } catch (NumberFormatException ignored) {}
-            if (contentLength < 0 || contentLength > MAX_BODY) {
-                writeResponse(output, 413, "application/json", "", jsonErrorBytes("body too large"), false);
-                return new RequestOutcome(false, authenticated);
-            }
-            byte[] body = readBytes(input, contentLength);
 
+            // Authorize BEFORE reading any request body bytes so unauthenticated peers
+            // cannot hold workers open by streaming or trickling a body.
             String expected = tokenSupplier == null ? "" : tokenSupplier.getExpectedToken();
             String supplied = headers.getOrDefault("authorization", "");
             if (!TailscaleNetworkPolicy.isAuthorizedBearer(expected, supplied)) {
-                boolean responseKeepAlive = !isTailscale && keepAlive;
+                boolean responseKeepAlive = !isTailscale && keepAlive && contentLength == 0;
                 writeResponse(output, 401, "application/json", "", jsonErrorBytes("unauthorized"), responseKeepAlive);
                 return new RequestOutcome(responseKeepAlive, authenticated);
             }
@@ -163,6 +185,12 @@ final class BridgeHttpFraming {
                 authenticated = true;
                 client.setSoTimeout(SOCKET_TIMEOUT_MS);
             }
+
+            if (contentLength < 0 || contentLength > MAX_BODY) {
+                writeResponse(output, 413, "application/json", "", jsonErrorBytes("body too large"), false);
+                return new RequestOutcome(false, authenticated);
+            }
+            byte[] body = readBytes(input, contentLength);
 
             dispatcher.dispatch(method, path, query, body, output, keepAlive);
             return new RequestOutcome(keepAlive, authenticated);
@@ -212,11 +240,25 @@ final class BridgeHttpFraming {
         return out;
     }
 
-    static String readLine(InputStream input) throws Exception {
+    static String readLine(Socket client, InputStream input, long deadlineNanos) throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         int previous = -1;
+        if (deadlineNanos > 0L && System.nanoTime() >= deadlineNanos) {
+            throw new SocketTimeoutException("pre-auth deadline exceeded");
+        }
         while (bytes.size() < 8192) {
+            if (deadlineNanos > 0L && input.available() == 0) {
+                long remainingNanos = deadlineNanos - System.nanoTime();
+                if (remainingNanos <= 0L) {
+                    throw new SocketTimeoutException("pre-auth deadline exceeded");
+                }
+                int remainingMs = (int) Math.min(Integer.MAX_VALUE, Math.max(1L, (remainingNanos + 999_999L) / 1_000_000L));
+                client.setSoTimeout(remainingMs);
+            }
             int value = input.read();
+            if (deadlineNanos > 0L && System.nanoTime() >= deadlineNanos) {
+                throw new SocketTimeoutException("pre-auth deadline exceeded");
+            }
             if (value < 0) break;
             if (previous == 13 && value == 10) {
                 byte[] data = bytes.toByteArray();
