@@ -187,12 +187,64 @@ BEGIN
   UPDATE public.profiles SET role = 'admin', active = true WHERE user_id = v_admin_uid;
 
   INSERT INTO public.doctors (id, user_id, license_type, license_number, uf_brazil, specialty, active, public_profile_enabled, public_profile_updated_by)
-  VALUES
-    (v_doc1_id, v_doc1_uid, 'CRM', 'V1092-1-' || left(v_suffix, 6), 'SP', 'Cardiologia', true, true, v_doc1_uid),
-    (v_doc2_id, v_doc2_uid, 'CRM', 'V1092-2-' || left(v_suffix, 6), 'RJ', 'Clínica Médica', true, true, v_doc2_uid),
-    (v_doc3_id, v_doc3_uid, 'CRM', 'V1092-3-' || left(v_suffix, 6), 'RS', 'Clínica Médica', true, false, v_doc3_uid),
-    (v_doc_burst_id, v_doc_burst_uid, 'CRM', 'V1092-4-' || left(v_suffix, 6), 'MG', 'Clínica Médica', true, true, v_doc_burst_uid),
-    (v_doc_unver_id, v_doc_unver_uid, 'CRM', 'V1092-5-' || left(v_suffix, 6), 'SP', 'Clínica Médica', true, false, v_doc_unver_uid);
+  VALUES (v_doc1_id, v_doc1_uid, 'CRM', 'V1092-1-' || left(v_suffix, 6), 'SP', 'Cardiologia', true, true, v_doc1_uid)
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = EXCLUDED.uf_brazil,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = EXCLUDED.public_profile_enabled,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by
+  RETURNING id INTO v_doc1_id;
+
+  INSERT INTO public.doctors (id, user_id, license_type, license_number, uf_brazil, specialty, active, public_profile_enabled, public_profile_updated_by)
+  VALUES (v_doc2_id, v_doc2_uid, 'CRM', 'V1092-2-' || left(v_suffix, 6), 'RJ', 'Clínica Médica', true, true, v_doc2_uid)
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = EXCLUDED.uf_brazil,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = EXCLUDED.public_profile_enabled,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by
+  RETURNING id INTO v_doc2_id;
+
+  INSERT INTO public.doctors (id, user_id, license_type, license_number, uf_brazil, specialty, active, public_profile_enabled, public_profile_updated_by)
+  VALUES (v_doc3_id, v_doc3_uid, 'CRM', 'V1092-3-' || left(v_suffix, 6), 'RS', 'Clínica Médica', true, false, v_doc3_uid)
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = EXCLUDED.uf_brazil,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = EXCLUDED.public_profile_enabled,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by
+  RETURNING id INTO v_doc3_id;
+
+  INSERT INTO public.doctors (id, user_id, license_type, license_number, uf_brazil, specialty, active, public_profile_enabled, public_profile_updated_by)
+  VALUES (v_doc_burst_id, v_doc_burst_uid, 'CRM', 'V1092-4-' || left(v_suffix, 6), 'MG', 'Clínica Médica', true, true, v_doc_burst_uid)
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = EXCLUDED.uf_brazil,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = EXCLUDED.public_profile_enabled,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by
+  RETURNING id INTO v_doc_burst_id;
+
+  INSERT INTO public.doctors (id, user_id, license_type, license_number, uf_brazil, specialty, active, public_profile_enabled, public_profile_updated_by)
+  VALUES (v_doc_unver_id, v_doc_unver_uid, 'CRM', 'V1092-5-' || left(v_suffix, 6), 'SP', 'Clínica Médica', true, false, v_doc_unver_uid)
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = EXCLUDED.uf_brazil,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = EXCLUDED.public_profile_enabled,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by
+  RETURNING id INTO v_doc_unver_id;
 
   INSERT INTO public.doctor_licenses (
     doctor_id, license_type, license_number, uf_brazil, status,
