@@ -1585,6 +1585,11 @@ public class RuntimeTemplateFactoryTest {
         assertEquals(3, secondaryClean.individualContactsSkipped);
         org.junit.Assert.assertTrue(secondaryClean.totalMs > 0);
         org.junit.Assert.assertNull(secondaryClean.pauseDetail);
+        String cleanJson = secondaryClean.toJson();
+        org.junit.Assert.assertTrue(cleanJson.contains("\"dryRun\":true"));
+        org.junit.Assert.assertTrue(cleanJson.contains("\"denominator\":"));
+        org.junit.Assert.assertTrue(cleanJson.contains("\"timings\":"));
+        org.junit.Assert.assertTrue(cleanJson.contains("dry_run_skipped_irreversible"));
 
         // Part B: genuine human touch on target display (205) pauses immediately with concrete
         // cause + PauseDetail evidence while preserving discovered denominators.

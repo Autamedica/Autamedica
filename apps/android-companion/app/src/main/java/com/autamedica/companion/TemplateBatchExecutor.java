@@ -447,6 +447,7 @@ final class TemplateBatchExecutor {
             boolean itemSkippedByPrecondition = false;
             boolean itemAbortedRun = false;
             boolean itemFailed = false;
+            boolean skippedIrreversibleInDryRun = false;
             String itemReason = "ok";
 
             LocateResult loc = ensureItemVisible(item, cfg.itemSelector, cfg.maxScrolls, driver, guard);
@@ -554,6 +555,7 @@ final class TemplateBatchExecutor {
 
                 if (step.irreversible) {
                     if (req.dryRun) {
+                        skippedIrreversibleInDryRun = true;
                         stepOutcomes.add(new TemplateModel.StepOutcome(
                             sIdx, step.id, step.action, TemplateModel.ResolutionStatus.OK,
                             "dry_run_skipped_irreversible", "", "", false, 0L
@@ -606,6 +608,25 @@ final class TemplateBatchExecutor {
                     itemFailed = true;
                     itemAbortedRun = true;
                     break;
+                }
+            }
+
+            if (!itemSkippedByPrecondition && !itemAbortedRun && skippedIrreversibleInDryRun) {
+                runCleanupSteps(cfg.cleanupSteps, itemVars, engine, driver, guard);
+                FlowConcurrencyGuard.CheckResult postCleanup = guard.checkPreStep(
+                    Math.max(0, def.steps.size() - 1),
+                    driver.isAccessibilityConnected(),
+                    driver.isScreenInteractive(),
+                    driver.isDeviceLocked()
+                );
+                if (postCleanup != FlowConcurrencyGuard.CheckResult.OK) {
+                    finalStatus = FlowConcurrencyGuard.toReasonCode(postCleanup);
+                    pausedReason = concreteReason(guard, finalStatus);
+                    pauseDetail = guard.getPauseDetail();
+                    pausedAtStep = Math.max(0, def.steps.size() - 1);
+                    itemReason = pausedReason;
+                    itemFailed = false;
+                    itemAbortedRun = true;
                 }
             }
 
