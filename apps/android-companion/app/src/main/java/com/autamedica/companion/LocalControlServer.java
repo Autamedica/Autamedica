@@ -198,7 +198,9 @@ final class LocalControlServer {
                 .put("notifications_v2").put("hitl_notification_actions")
                 .put("hitl_state_machine").put("sqlite_checkpoints")
                 .put("passive_gate_detection").put("session_persistence_v2")
-                .put("feature_flags").put("structured_run_logging"));
+                .put("feature_flags").put("structured_run_logging")
+                .put("template_engine").put("study_mode_redacted")
+                .put("flow_dedup_sqlite").put("whatsapp_forward_groups"));
             respondJson(output, 200, result);
             return;
         }
@@ -211,6 +213,33 @@ final class LocalControlServer {
             if (a11y == null) return;
             int displayId = (int) parseLong(query.get("display_id"), 0L);
             respondJson(output, 200, a11y.listWindows(displayId));
+            return;
+        }
+        if ("GET".equals(method) && "/v1/templates".equals(path)) {
+            respond(output, 200, "application/json; charset=utf-8",
+                TemplateFlowCoordinator.shared().listTemplatesJson().getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        if ("GET".equals(method) && "/v1/study/capture".equals(path)) {
+            AccessibilityControlService a11y = requireA11y(output);
+            if (a11y == null) return;
+            int displayId = (int) parseLong(query.get("display_id"), 0L);
+            int windowId = (int) parseLong(query.get("window_id"), -1L);
+            String json = TemplateFlowCoordinator.shared().captureStudyModeJson(displayId, windowId);
+            int status = json.contains("\"ok\":true") ? 200 : 503;
+            respond(output, status, "application/json; charset=utf-8", json.getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        if ("GET".equals(method) && "/v1/runs/status".equals(path)) {
+            respond(output, 200, "application/json; charset=utf-8",
+                TemplateFlowCoordinator.shared().getRunStatusJson().getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        if ("GET".equals(method) && "/v1/dedup/list".equals(path)) {
+            String flowId = query.getOrDefault("flow_id", "");
+            int limit = (int) parseLong(query.get("limit"), 100L);
+            respond(output, 200, "application/json; charset=utf-8",
+                TemplateFlowCoordinator.shared().listDedupJson(flowId, limit).getBytes(StandardCharsets.UTF_8));
             return;
         }
         if ("GET".equals(method) && ("/v1/ui".equals(path) || "/v1/ui/compact".equals(path))) {
@@ -871,6 +900,41 @@ final class LocalControlServer {
                     AccessibilityControlService a11y = requireA11y(output);
                     if (a11y == null) return;
                     handleBatch(a11y, output, args);
+                    return;
+                }
+                case "/v1/templates/run": {
+                    JSONObject runResult = TemplateFlowCoordinator.shared().startRunFromBridge(args);
+                    String reason = runResult.optString("reason", "");
+                    int status = "accessibility_unavailable".equals(reason) ? 503
+                        : "already_running".equals(reason) ? 409
+                        : 200;
+                    respondJson(output, status, runResult);
+                    return;
+                }
+                case "/v1/runs/stop": {
+                    String source = args.optString("source", "remote_bridge");
+                    boolean requested = TemplateFlowCoordinator.shared().stopActiveRun(source);
+                    respondJson(output, 200, new JSONObject()
+                        .put("ok", true)
+                        .put("stopRequested", requested)
+                        .put("status", new JSONObject(TemplateFlowCoordinator.shared().getRunStatusJson())));
+                    return;
+                }
+                case "/v1/dedup/clear": {
+                    String flowId = args.optString("flow_id", "").trim();
+                    boolean all = args.optBoolean("all", false);
+                    if (!all && flowId.isEmpty()) {
+                        respondJson(output, 400, new JSONObject()
+                            .put("ok", false)
+                            .put("reason", "flow_id_or_all_required")
+                            .put("error", "Indicá flow_id no vacío o all=true explícitamente para limpiar todo el registro anti-duplicado."));
+                        return;
+                    }
+                    int cleared = TemplateFlowCoordinator.shared().clearDedup(flowId, all);
+                    respondJson(output, 200, new JSONObject()
+                        .put("ok", true)
+                        .put("cleared", cleared)
+                        .put("remaining", TemplateFlowCoordinator.shared().getDedupCount()));
                     return;
                 }
                 default:

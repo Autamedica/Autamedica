@@ -2,6 +2,8 @@ package com.autamedica.companion;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
+import android.app.KeyguardManager;
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.ColorSpace;
 import android.graphics.Path;
@@ -11,6 +13,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Base64;
 import android.view.Display;
@@ -164,11 +167,29 @@ public final class AccessibilityControlService extends AccessibilityService {
         }
         if (isImePackage(pkg)) return;
 
+        // Forward structural concurrency signals ONLY (type, package, className — zero PII/text).
+        if (type == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            TemplateFlowCoordinator.shared().onAccessibilityEvent(
+                FlowConcurrencyGuard.EVENT_TYPE_VIEW_CLICKED, pkg, safe(event.getClassName()));
+            return;
+        }
+        if (type == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START) {
+            TemplateFlowCoordinator.shared().onAccessibilityEvent(
+                FlowConcurrencyGuard.EVENT_TYPE_TOUCH_INTERACTION_START, pkg, safe(event.getClassName()));
+            return;
+        }
+
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            eventBus.record("window_state_changed", pkg, safe(event.getClassName()), true);
+            String winCls = safe(event.getClassName());
+            lastWindowClass = winCls;
+            TemplateFlowCoordinator.shared().onAccessibilityEvent(
+                FlowConcurrencyGuard.EVENT_TYPE_WINDOW_STATE_CHANGED, pkg, winCls);
+            eventBus.record("window_state_changed", pkg, winCls, true);
         } else if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             eventBus.recordContentChanged(pkg);
         } else if (type == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+            TemplateFlowCoordinator.shared().onAccessibilityEvent(
+                FlowConcurrencyGuard.EVENT_TYPE_VIEW_SCROLLED, pkg, safe(event.getClassName()));
             eventBus.record("view_scrolled", pkg, safe(event.getClassName()), true);
         } else if (type == AccessibilityEvent.TYPE_ANNOUNCEMENT) {
             if (!event.isPassword()) {
@@ -212,11 +233,15 @@ public final class AccessibilityControlService extends AccessibilityService {
         return sb.toString().trim();
     }
 
+    private volatile FlowOverlayController flowOverlay;
+    private volatile String lastWindowClass = "";
+
     @Override public void onInterrupt() {
-        // Android controls the service lifecycle.
+        hideFlowOverlay();
     }
 
     @Override public void onDestroy() {
+        hideFlowOverlay();
         if (keyboardModeModified) {
             try {
                 getSoftKeyboardController().setShowMode(SHOW_MODE_AUTO);
@@ -400,6 +425,22 @@ public final class AccessibilityControlService extends AccessibilityService {
 
     String getActivePackageOnDisplay(int displayId) throws Exception {
         return onMain(() -> activePackageOnMain(displayId, -1));
+    }
+
+    String getActivePackageOnTarget(int displayId, int windowId) throws Exception {
+        return onMain(() -> activePackageOnMain(displayId, windowId));
+    }
+
+    String getActiveWindowSignatureOnTarget(int displayId, int windowId) throws Exception {
+        return onMain(() -> {
+            AccessibilityNodeInfo root = resolveRootForTarget(displayId, windowId);
+            if (root == null) return "";
+            try {
+                return safe(root.getPackageName()) + "#" + root.getWindowId() + "#" + lastWindowClass;
+            } finally {
+                root.recycle();
+            }
+        });
     }
 
     private String activePackageOnMain(int displayId, int windowId) {
@@ -2223,5 +2264,272 @@ public final class AccessibilityControlService extends AccessibilityService {
             return true;
         });
         return future.get(12, TimeUnit.SECONDS);
+    }
+
+    // ---- Template Engine & Study Mode bridge helpers (#1090) ----
+
+    boolean isScreenInteractive() {
+        PowerManager power = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        return power != null && power.isInteractive();
+    }
+
+    boolean isDeviceLocked() {
+        KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        return km != null && km.isKeyguardLocked();
+    }
+
+    void showFlowOverlay(long timeoutMs, Runnable onStop) {
+        FlowOverlayController controller = flowOverlay;
+        if (controller == null) {
+            synchronized (this) {
+                if (flowOverlay == null) {
+                    flowOverlay = new FlowOverlayController(this);
+                }
+                controller = flowOverlay;
+            }
+        }
+        controller.show(timeoutMs, onStop);
+    }
+
+    void hideFlowOverlay() {
+        FlowOverlayController controller = flowOverlay;
+        if (controller != null) {
+            controller.hide();
+        }
+    }
+
+    List<TemplateModel.UiNode> captureTemplateNodes(int displayId, int windowId) throws Exception {
+        return onMain(() -> {
+            AccessibilityNodeInfo root = resolveRootForTarget(displayId, windowId);
+            if (root == null) return Collections.emptyList();
+            List<TemplateModel.UiNode> out = new ArrayList<>();
+            try {
+                String rootPkg = safe(root.getPackageName());
+                collectTemplateNodesRecursive(root, "0", rootPkg, 0, out);
+            } finally {
+                root.recycle();
+            }
+            return out;
+        });
+    }
+
+    private void collectTemplateNodesRecursive(
+            AccessibilityNodeInfo node,
+            String path,
+            String fallbackPkg,
+            int depth,
+            List<TemplateModel.UiNode> out) {
+        if (node == null || depth > 24 || out.size() >= 600) return;
+
+        boolean isPassword = node.isPassword();
+        boolean clickable = node.isClickable();
+        boolean editable = node.isEditable();
+        boolean checkable = node.isCheckable();
+        boolean scrollable = node.isScrollable();
+        String viewId = safe(node.getViewIdResourceName());
+        String text = isPassword ? "" : safe(node.getText()).trim();
+        String desc = isPassword ? "" : safe(node.getContentDescription()).trim();
+        String hint = isPassword ? "" : safe(node.getHintText()).trim();
+        String stateDesc = (Build.VERSION.SDK_INT >= 30 && !isPassword)
+            ? safe(node.getStateDescription()).trim()
+            : "";
+        String subtitle = "";
+        boolean hasGroupMarker = containsGroupMarker(viewId, desc);
+
+        if (clickable && !isPassword && node.getChildCount() > 0 && node.getChildCount() <= 16) {
+            String[] rowSummary = summarizeRowChildren(node, 0);
+            if (text.isEmpty() && !rowSummary[0].isEmpty()) {
+                text = rowSummary[0];
+            }
+            if (!rowSummary[1].isEmpty()) {
+                subtitle = rowSummary[1];
+            }
+            if ("1".equals(rowSummary[2])) {
+                hasGroupMarker = true;
+            }
+        }
+
+        Rect bounds = new Rect();
+        node.getBoundsInScreen(bounds);
+        String pkg = safe(node.getPackageName());
+        if (pkg.isEmpty()) pkg = fallbackPkg;
+
+        boolean meaningful = clickable || node.isLongClickable() || editable || checkable
+            || scrollable || !viewId.isEmpty() || !text.isEmpty() || !desc.isEmpty();
+        if (meaningful) {
+            out.add(new TemplateModel.UiNode(
+                path,
+                pkg,
+                simpleClassName(node.getClassName()),
+                viewId,
+                text,
+                desc,
+                hint,
+                stateDesc,
+                new int[]{bounds.left, bounds.top, bounds.right, bounds.bottom},
+                node.isVisibleToUser(),
+                node.isEnabled(),
+                clickable,
+                node.isLongClickable(),
+                editable,
+                checkable,
+                node.isChecked(),
+                node.isSelected(),
+                scrollable,
+                isPassword,
+                subtitle,
+                hasGroupMarker
+            ));
+        }
+
+        int childCount = node.getChildCount();
+        for (int i = 0; i < childCount && out.size() < 600; i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child == null) continue;
+            try {
+                collectTemplateNodesRecursive(child, path + "." + i, pkg, depth + 1, out);
+            } finally {
+                child.recycle();
+            }
+        }
+    }
+
+    private String[] summarizeRowChildren(AccessibilityNodeInfo parent, int depth) {
+        String title = "";
+        String subtitle = "";
+        boolean groupMarker = false;
+        if (parent == null || depth > 3) return new String[]{"", "", "0"};
+
+        int count = parent.getChildCount();
+        for (int i = 0; i < count; i++) {
+            AccessibilityNodeInfo child = parent.getChild(i);
+            if (child == null) continue;
+            try {
+                String id = safe(child.getViewIdResourceName()).toLowerCase(Locale.ROOT);
+                String desc = child.isPassword() ? "" : safe(child.getContentDescription()).trim();
+                String txt = child.isPassword() ? "" : safe(child.getText()).trim();
+                if (containsGroupMarker(id, desc) || containsGroupMarker(txt, "")) {
+                    groupMarker = true;
+                }
+                if (!txt.isEmpty()) {
+                    if (id.contains("row_name") || id.contains("title") || title.isEmpty()) {
+                        if (title.isEmpty()) title = txt;
+                        else if (subtitle.isEmpty() && !txt.equals(title)) subtitle = txt;
+                    } else if (id.contains("row_sub") || id.contains("subtitle") || id.contains("status") || subtitle.isEmpty()) {
+                        if (!txt.equals(title) && subtitle.isEmpty()) subtitle = txt;
+                    }
+                }
+                if (child.getChildCount() > 0 && depth < 3) {
+                    String[] nested = summarizeRowChildren(child, depth + 1);
+                    if (title.isEmpty() && !nested[0].isEmpty()) title = nested[0];
+                    if (subtitle.isEmpty() && !nested[1].isEmpty() && !nested[1].equals(title)) subtitle = nested[1];
+                    if ("1".equals(nested[2])) groupMarker = true;
+                }
+            } finally {
+                child.recycle();
+            }
+        }
+        return new String[]{title, subtitle, groupMarker ? "1" : "0"};
+    }
+
+    private static boolean containsGroupMarker(String first, String second) {
+        String combined = (safe(first) + " " + safe(second)).toLowerCase(Locale.ROOT);
+        return combined.contains("group_badge")
+            || combined.contains("group_icon")
+            || combined.contains("group_photo")
+            || combined.contains("group_avatar")
+            || combined.contains("participants")
+            || combined.contains("participante")
+            || combined.contains("membro")
+            || combined.contains("member");
+    }
+
+    boolean clickTemplateNodePath(String path, int displayId, int windowId) {
+        if (path == null || path.isEmpty()) return false;
+        try {
+            return Boolean.TRUE.equals(onMain(() -> {
+                AccessibilityNodeInfo node = nodeAtPathOnTarget(path, displayId, windowId);
+                if (node == null) return false;
+                try {
+                    return clickNodeOrAncestor(node);
+                } finally {
+                    node.recycle();
+                }
+            }));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    boolean longClickTemplateNodePath(String path, int displayId, int windowId) {
+        if (path == null || path.isEmpty()) return false;
+        try {
+            return Boolean.TRUE.equals(onMain(() -> {
+                AccessibilityNodeInfo node = nodeAtPathOnTarget(path, displayId, windowId);
+                if (node == null) return false;
+                try {
+                    return longClickNodeOrAncestor(node);
+                } finally {
+                    node.recycle();
+                }
+            }));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    boolean setTextTemplateNodePath(String path, String value, int displayId, int windowId) {
+        if (path == null || path.isEmpty()) return false;
+        try {
+            return Boolean.TRUE.equals(onMain(() -> {
+                AccessibilityNodeInfo node = nodeAtPathOnTarget(path, displayId, windowId);
+                if (node == null) return false;
+                try {
+                    Bundle args = new Bundle();
+                    args.putCharSequence(
+                        AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                        value == null ? "" : value
+                    );
+                    boolean ok = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+                    if (!ok) {
+                        node.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+                        ok = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+                    }
+                    return ok;
+                } finally {
+                    node.recycle();
+                }
+            }));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    boolean scrollTemplateDirection(boolean forward, int displayId, int windowId) {
+        try {
+            return Boolean.TRUE.equals(onMain(() -> {
+                AccessibilityNodeInfo root = resolveRootForTarget(displayId, windowId);
+                if (root == null) return false;
+                AccessibilityNodeInfo target = null;
+                try {
+                    target = findBestScrollableNode(root, 0);
+                    if (target == null) return false;
+                    return performDirectionalScroll(target, forward ? "forward" : "backward");
+                } finally {
+                    if (target != null && target != root) target.recycle();
+                    root.recycle();
+                }
+            }));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    boolean tapTemplateCoordinate(float x, float y, int displayId) {
+        try {
+            return dispatchGestureBlocking(x, y, x, y, 80L, displayId);
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 }

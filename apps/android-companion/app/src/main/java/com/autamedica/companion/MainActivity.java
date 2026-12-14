@@ -29,6 +29,7 @@ public final class MainActivity extends Activity {
     private String currentToken = "";
     private TextView statusView;
     private Button resumeHitlButton;
+    private Button stopFlowButton;
 
     private final Runnable refreshStatus = new Runnable() {
         @Override public void run() {
@@ -59,11 +60,19 @@ public final class MainActivity extends Activity {
                 if (ctx.state == ExecutionStateMachine.State.AWAITING_USER && !ctx.pauseReason.isEmpty()) {
                     sb.append(" — ").append(ctx.pauseReason);
                 }
+                sb.append("\n");
+                sb.append("Flujo templates: ").append(TemplateFlowCoordinator.shared().getUiSummaryLine()).append("\n");
+                sb.append("Registro anti-duplicado: ").append(TemplateFlowCoordinator.shared().getDedupCount()).append(" envíos");
                 statusView.setText(sb.toString());
 
                 if (resumeHitlButton != null) {
                     resumeHitlButton.setVisibility(
                         ctx.state == ExecutionStateMachine.State.AWAITING_USER ? View.VISIBLE : View.GONE
+                    );
+                }
+                if (stopFlowButton != null) {
+                    stopFlowButton.setVisibility(
+                        TemplateFlowCoordinator.shared().isRunning() ? View.VISIBLE : View.GONE
                     );
                 }
             }
@@ -114,6 +123,15 @@ public final class MainActivity extends Activity {
             handler.post(refreshStatus);
         });
         root.addView(resumeHitlButton, matchWrap());
+
+        stopFlowButton = new Button(this);
+        stopFlowButton.setText("Detener flujo activo");
+        stopFlowButton.setVisibility(View.GONE);
+        stopFlowButton.setOnClickListener(v -> {
+            TemplateFlowCoordinator.shared().stopActiveRun("app_stop_button");
+            handler.post(refreshStatus);
+        });
+        root.addView(stopFlowButton, matchWrap());
 
         Button enable = new Button(this);
         enable.setText("1. Activar control de accesibilidad");
@@ -267,6 +285,15 @@ public final class MainActivity extends Activity {
             showSecrets.setText(names.isEmpty() ? "No hay claves guardadas" : String.join(", ", names));
         });
         root.addView(showSecrets, matchWrap());
+
+        Button clearDedup = new Button(this);
+        clearDedup.setText("Limpiar registro anti-duplicado");
+        clearDedup.setOnClickListener(v -> {
+            int cleared = TemplateFlowCoordinator.shared().clearDedup("", true);
+            clearDedup.setText("Registro limpiado (" + cleared + " entradas eliminadas)");
+            handler.post(refreshStatus);
+        });
+        root.addView(clearDedup, matchWrap());
 
         TextView instructions = new TextView(this);
         instructions.setText("\nEl servidor local vive en el Foreground Service para sobrevivir suspensiones de Accesibilidad en MIUI. Tailscale (si está activo) solo escucha en 100.64.0.0/10 con Bearer obligatorio; CDP permanece solo en loopback. Las claves se cifran con Android Keystore (AES-256-GCM) y los CAPTCHAs/2FA siempre pausan para intervención manual.");
