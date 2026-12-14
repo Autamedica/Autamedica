@@ -24,7 +24,10 @@ final class TemplateModel {
         WAIT_DISAPPEAR,
         WAIT_WINDOW_CHANGE,
         ASSERT_STATE,
-        BACK
+        BACK,
+        OPEN_APP,
+        OPEN_URL,
+        EXTRACT_TEXT
     }
 
     enum OnFailurePolicy {
@@ -206,6 +209,7 @@ final class TemplateModel {
         final List<Selector> preAssertAnyOf;
         final Selector postAssertGone;
         final OnFailurePolicy onPreconditionFail;
+        final String saveAs;
         final String value;
         final long timeoutMs;
         final boolean irreversible;
@@ -223,7 +227,7 @@ final class TemplateModel {
                 Float fallbackY) {
             this(
                 id, action, selector, Collections.emptyList(), Collections.emptyList(),
-                null, OnFailurePolicy.PAUSE_RUN, value, timeoutMs, irreversible, fallbackX, fallbackY
+                null, OnFailurePolicy.PAUSE_RUN, "", value, timeoutMs, irreversible, fallbackX, fallbackY
             );
         }
 
@@ -235,6 +239,26 @@ final class TemplateModel {
                 List<Selector> preAssertAnyOf,
                 Selector postAssertGone,
                 OnFailurePolicy onPreconditionFail,
+                String value,
+                long timeoutMs,
+                boolean irreversible,
+                Float fallbackX,
+                Float fallbackY) {
+            this(
+                id, action, selector, selectorAnyOf, preAssertAnyOf, postAssertGone,
+                onPreconditionFail, "", value, timeoutMs, irreversible, fallbackX, fallbackY
+            );
+        }
+
+        TemplateStep(
+                String id,
+                StepAction action,
+                Selector selector,
+                List<Selector> selectorAnyOf,
+                List<Selector> preAssertAnyOf,
+                Selector postAssertGone,
+                OnFailurePolicy onPreconditionFail,
+                String saveAs,
                 String value,
                 long timeoutMs,
                 boolean irreversible,
@@ -253,6 +277,7 @@ final class TemplateModel {
             this.onPreconditionFail = onPreconditionFail == null
                 ? OnFailurePolicy.PAUSE_RUN
                 : onPreconditionFail;
+            this.saveAs = safe(saveAs).trim();
             this.value = safe(value);
             this.timeoutMs = Math.max(0L, Math.min(30_000L, timeoutMs));
             this.irreversible = irreversible;
@@ -399,6 +424,83 @@ final class TemplateModel {
                 + ",\"createdAtMs\":" + createdAtMs
                 + ",\"updatedAtMs\":" + updatedAtMs
                 + "}";
+        }
+    }
+
+    static final class ChainPhase {
+        final String phaseId;
+        final String templateId;
+        final TemplateDefinition inlineDefinition;
+        final String openPackage;
+        final Map<String, String> inputBindings;
+        final List<String> exportVariables;
+        final boolean requiresExplicitAuthorization;
+        final int batchSizeOverride;
+        final List<String> extraExclusions;
+        final long launchTimeoutMs;
+
+        ChainPhase(
+                String phaseId,
+                String templateId,
+                TemplateDefinition inlineDefinition,
+                String openPackage,
+                Map<String, String> inputBindings,
+                List<String> exportVariables,
+                boolean requiresExplicitAuthorization,
+                int batchSizeOverride,
+                List<String> extraExclusions,
+                long launchTimeoutMs) {
+            this.phaseId = safe(phaseId).trim();
+            this.templateId = safe(templateId).trim();
+            this.inlineDefinition = inlineDefinition;
+            this.openPackage = safe(openPackage).trim();
+            this.inputBindings = inputBindings == null
+                ? Collections.emptyMap()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(inputBindings));
+            List<String> exports = new ArrayList<>();
+            if (exportVariables != null) {
+                for (String key : exportVariables) {
+                    String trimmed = safe(key).trim();
+                    if (!trimmed.isEmpty()) exports.add(trimmed);
+                }
+            }
+            this.exportVariables = Collections.unmodifiableList(exports);
+            this.requiresExplicitAuthorization = requiresExplicitAuthorization;
+            this.batchSizeOverride = batchSizeOverride;
+            List<String> ex = new ArrayList<>();
+            if (extraExclusions != null) {
+                for (String item : extraExclusions) {
+                    String trimmed = safe(item).trim();
+                    if (!trimmed.isEmpty()) ex.add(trimmed);
+                }
+            }
+            this.extraExclusions = Collections.unmodifiableList(ex);
+            this.launchTimeoutMs = Math.max(500L, Math.min(30_000L, launchTimeoutMs > 0L ? launchTimeoutMs : 5_000L));
+        }
+    }
+
+    static final class ChainDefinition {
+        final String id;
+        final String version;
+        final String description;
+        final List<ChainPhase> phases;
+        final Map<String, String> initialVariables;
+
+        ChainDefinition(
+                String id,
+                String version,
+                String description,
+                List<ChainPhase> phases,
+                Map<String, String> initialVariables) {
+            this.id = safe(id).trim();
+            this.version = safe(version).trim().isEmpty() ? "1.0.0" : safe(version).trim();
+            this.description = safe(description);
+            this.phases = phases == null
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(phases));
+            this.initialVariables = initialVariables == null
+                ? Collections.emptyMap()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(initialVariables));
         }
     }
 

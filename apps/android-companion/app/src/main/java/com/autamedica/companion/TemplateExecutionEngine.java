@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,6 +23,39 @@ import java.util.regex.Pattern;
 final class TemplateExecutionEngine {
     static final long POLL_INTERVAL_MS = 25L;
     private static final Pattern VAR_PATTERN = Pattern.compile("\\{\\{([a-zA-Z0-9_]+)\\}\\}");
+    private static final Pattern PACKAGE_PATTERN = Pattern.compile("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$");
+
+    static final class PhaseRunOutcome {
+        final String status;
+        final String pausedReason;
+        final int currentStep;
+        final boolean usedCoordinateFallback;
+        final long elapsedMs;
+        final int executedSteps;
+        final Map<String, String> extractedVariables;
+        final String reportJson;
+
+        PhaseRunOutcome(
+                String status,
+                String pausedReason,
+                int currentStep,
+                boolean usedCoordinateFallback,
+                long elapsedMs,
+                int executedSteps,
+                Map<String, String> extractedVariables,
+                String reportJson) {
+            this.status = TemplateModel.safe(status);
+            this.pausedReason = TemplateModel.safe(pausedReason);
+            this.currentStep = currentStep;
+            this.usedCoordinateFallback = usedCoordinateFallback;
+            this.elapsedMs = Math.max(0L, elapsedMs);
+            this.executedSteps = Math.max(0, executedSteps);
+            this.extractedVariables = extractedVariables == null
+                ? Collections.emptyMap()
+                : new LinkedHashMap<>(extractedVariables);
+            this.reportJson = TemplateModel.safe(reportJson).isEmpty() ? "{}" : reportJson;
+        }
+    }
 
     static final class RunSnapshot {
         final String runId;
@@ -84,6 +118,7 @@ final class TemplateExecutionEngine {
     }
 
     private final Map<String, TemplateModel.TemplateDefinition> catalog = new LinkedHashMap<>();
+    private final TemplateChainExecutor chainExecutor = new TemplateChainExecutor();
     private final Object stateLock = new Object();
     private volatile boolean active;
     private volatile FlowConcurrencyGuard activeGuard;
@@ -370,6 +405,180 @@ final class TemplateExecutionEngine {
         return snapshot;
     }
 
+    RunSnapshot runChain(
+            String chainRunId,
+            TemplateModel.ChainDefinition chain,
+            RuntimeTemplateRegistry registry,
+            Set<String> authorizedPhases,
+            boolean authorizedIrreversible,
+            boolean dryRun,
+            WhatsAppForwardFlow.UiDriver driver,
+            FlowDeduplicationStore dedup,
+            FlowConcurrencyGuard guard) {
+        synchronized (stateLock) {
+            if (active) {
+                return new RunSnapshot(
+                    chainRunId, chain == null ? "" : chain.id, chain == null ? "" : chain.version,
+                    "already_running", -1, "another_flow_active", false, driver.nowMs(), driver.nowMs(), "{}"
+                );
+            }
+            active = true;
+            activeGuard = guard;
+        }
+        long startedAt = driver.nowMs();
+        TemplateChainExecutor.ChainReport report;
+        try {
+            report = chainExecutor.executeChain(
+                chainRunId, chain, registry, authorizedPhases, authorizedIrreversible, dryRun,
+                this, driver, dedup, guard,
+                (partial, phaseIdx) -> lastSnapshot = new RunSnapshot(
+                    chainRunId, partial.chainId, partial.chainVersion, "running",
+                    phaseIdx, "", partial.usedCoordinateFallback, startedAt, 0L, partial.toJson()
+                )
+            );
+        } finally {
+            guard.stopMonitoring();
+            synchronized (stateLock) {
+                active = false;
+                if (activeGuard == guard) activeGuard = null;
+            }
+        }
+        long finishedAt = driver.nowMs();
+        RunSnapshot snap = new RunSnapshot(
+            chainRunId, report.chainId, report.chainVersion, report.status,
+            report.pendingPhaseIndex, report.pausedReason, report.usedCoordinateFallback,
+            startedAt, finishedAt, report.toJson()
+        );
+        lastSnapshot = snap;
+        return snap;
+    }
+
+    RunSnapshot resumeChain(
+            String chainRunId,
+            Set<String> additionalAuthorizedPhases,
+            Map<String, String> extraVariables,
+            RuntimeTemplateRegistry registry,
+            WhatsAppForwardFlow.UiDriver driver,
+            FlowDeduplicationStore dedup,
+            FlowConcurrencyGuard guard) {
+        synchronized (stateLock) {
+            if (active) {
+                return new RunSnapshot(
+                    chainRunId, "", "", "already_running", -1, "another_flow_active",
+                    false, driver.nowMs(), driver.nowMs(), "{}"
+                );
+            }
+            active = true;
+            activeGuard = guard;
+        }
+        long startedAt = driver.nowMs();
+        TemplateChainExecutor.ChainReport report;
+        try {
+            report = chainExecutor.resumeChain(
+                chainRunId, additionalAuthorizedPhases, extraVariables,
+                registry, this, driver, dedup, guard,
+                (partial, phaseIdx) -> lastSnapshot = new RunSnapshot(
+                    chainRunId, partial.chainId, partial.chainVersion, "running",
+                    phaseIdx, "", partial.usedCoordinateFallback, startedAt, 0L, partial.toJson()
+                )
+            );
+        } finally {
+            guard.stopMonitoring();
+            synchronized (stateLock) {
+                active = false;
+                if (activeGuard == guard) activeGuard = null;
+            }
+        }
+        long finishedAt = driver.nowMs();
+        RunSnapshot snap = new RunSnapshot(
+            chainRunId, report.chainId, report.chainVersion, report.status,
+            report.pendingPhaseIndex, report.pausedReason, report.usedCoordinateFallback,
+            startedAt, finishedAt, report.toJson()
+        );
+        lastSnapshot = snap;
+        return snap;
+    }
+
+    PhaseRunOutcome executeTemplateStepsForChain(
+            TemplateModel.TemplateDefinition def,
+            Map<String, String> variables,
+            WhatsAppForwardFlow.UiDriver driver,
+            FlowConcurrencyGuard guard,
+            boolean authorizedIrreversible,
+            String expectedPkgOverride) {
+        long startedAt = driver.nowMs();
+        String expectedPkg = TemplateModel.safe(expectedPkgOverride).trim().isEmpty()
+            ? def.expectedPackage
+            : expectedPkgOverride.trim();
+        String initialPkg = TemplateModel.safe(driver.getActivePackage());
+        if (!expectedPkg.isEmpty() && !expectedPkg.equals(initialPkg)) {
+            String reason = "expected=" + expectedPkg + ":actual=" + initialPkg;
+            return new PhaseRunOutcome(
+                "package_mismatch", reason, -1, false, driver.nowMs() - startedAt, 0,
+                Collections.emptyMap(),
+                "{\"ok\":false,\"status\":\"package_mismatch\",\"pausedReason\":"
+                    + TemplateModel.JsonUtil.quote(reason) + "}"
+            );
+        }
+
+        List<TemplateModel.StepOutcome> outcomes = new ArrayList<>();
+        Map<String, String> extracted = new LinkedHashMap<>();
+        String finalState = "completed";
+        String pausedReason = "";
+        int currentStep = -1;
+        boolean usedCoordFallback = false;
+        String baselineWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
+
+        for (int i = 0; i < def.steps.size(); i++) {
+            currentStep = i;
+            FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
+                i, driver.isAccessibilityConnected(), driver.isScreenInteractive(), driver.isDeviceLocked()
+            );
+            if (pre != FlowConcurrencyGuard.CheckResult.OK) {
+                finalState = FlowConcurrencyGuard.toReasonCode(pre);
+                pausedReason = finalState;
+                break;
+            }
+            TemplateModel.TemplateStep step;
+            try {
+                Map<String, String> mergedVars = new LinkedHashMap<>(def.defaultVariables);
+                if (variables != null) mergedVars.putAll(variables);
+                mergedVars.putAll(extracted);
+                step = resolveStepVariables(def.steps.get(i), mergedVars);
+            } catch (IllegalArgumentException missingVar) {
+                finalState = "missing_variable";
+                pausedReason = missingVar.getMessage();
+                break;
+            }
+            if (step.irreversible && !authorizedIrreversible) {
+                finalState = "authorization_required";
+                pausedReason = "authorization_required:" + step.id;
+                outcomes.add(new TemplateModel.StepOutcome(
+                    i, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                    pausedReason, "", "", false, 0L
+                ));
+                break;
+            }
+            if (step.action != TemplateModel.StepAction.WAIT_WINDOW_CHANGE) {
+                baselineWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
+            }
+            TemplateModel.StepOutcome outcome = executeSingleStep(i, step, driver, guard, baselineWindowSig, extracted);
+            outcomes.add(outcome);
+            if (outcome.usedCoordinateFallback) usedCoordFallback = true;
+            if (outcome.status != TemplateModel.ResolutionStatus.OK) {
+                finalState = outcome.statusCode();
+                pausedReason = outcome.message;
+                break;
+            }
+            if (step.action == TemplateModel.StepAction.WAIT_WINDOW_CHANGE) {
+                baselineWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
+            }
+        }
+        long elapsed = Math.max(0L, driver.nowMs() - startedAt);
+        String reportJson = buildGenericReportJson("chain-phase", def, finalState, pausedReason, usedCoordFallback, outcomes, elapsed);
+        return new PhaseRunOutcome(finalState, pausedReason, currentStep, usedCoordFallback, elapsed, outcomes.size(), extracted, reportJson);
+    }
+
     RunSnapshot runBatchTemplate(
             TemplateBatchExecutor.BatchRequest req,
             WhatsAppForwardFlow.UiDriver driver,
@@ -432,7 +641,17 @@ final class TemplateExecutionEngine {
             lastSnapshot = new RunSnapshot(
                 req.runId, def.id, def.version, "running", 0, "", false, startedAt, 0L, "{}"
             );
-            report = TemplateBatchExecutor.execute(req, this, driver, dedup, guard);
+            report = TemplateBatchExecutor.execute(
+                req,
+                this,
+                driver,
+                dedup,
+                guard,
+                (partial, stepIdx) -> lastSnapshot = new RunSnapshot(
+                    req.runId, def.id, def.version, "running", stepIdx, "",
+                    partial.usedCoordinateFallback, startedAt, 0L, partial.toJson()
+                )
+            );
         } finally {
             guard.stopMonitoring();
             synchronized (stateLock) {
@@ -477,7 +696,7 @@ final class TemplateExecutionEngine {
         String resolvedVal = interpolate(step.value, variables);
         return new TemplateModel.TemplateStep(
             step.id, step.action, resolvedPrimary, resolvedAnyOf, resolvedPre, resolvedGone,
-            step.onPreconditionFail, resolvedVal, step.timeoutMs, step.irreversible,
+            step.onPreconditionFail, step.saveAs, resolvedVal, step.timeoutMs, step.irreversible,
             step.fallbackX, step.fallbackY
         );
     }
@@ -522,8 +741,101 @@ final class TemplateExecutionEngine {
             WhatsAppForwardFlow.UiDriver driver,
             FlowConcurrencyGuard guard,
             String baselineWindowSig) {
+        return executeSingleStep(index, step, driver, guard, baselineWindowSig, null);
+    }
+
+    private TemplateModel.StepOutcome executeSingleStep(
+            int index,
+            TemplateModel.TemplateStep step,
+            WhatsAppForwardFlow.UiDriver driver,
+            FlowConcurrencyGuard guard,
+            String baselineWindowSig,
+            Map<String, String> outputVars) {
         long start = driver.nowMs();
         switch (step.action) {
+            case OPEN_APP: {
+                String pkg = TemplateModel.safe(step.value).trim();
+                if (!PACKAGE_PATTERN.matcher(pkg).matches()) {
+                    return new TemplateModel.StepOutcome(
+                        index, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                        "invalid_package_name", "", "", false, driver.nowMs() - start
+                    );
+                }
+                long waitMs = Math.max(500L, step.timeoutMs > 0L ? step.timeoutMs : 5_000L);
+                guard.beginOwnAction(driver.nowMs(), Math.max(1_000L, waitMs));
+                boolean opened = driver.openApp(pkg);
+                if (!opened) {
+                    guard.endOwnAction(driver.nowMs());
+                    return new TemplateModel.StepOutcome(
+                        index, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                        "app_launch_failed:" + pkg, "", "", false, driver.nowMs() - start
+                    );
+                }
+                guard.updateExpectedPackage(pkg);
+                long deadline = driver.nowMs() + waitMs;
+                while (!pkg.equals(TemplateModel.safe(driver.getActivePackage()))) {
+                    if (driver.nowMs() >= deadline) {
+                        guard.endOwnAction(driver.nowMs());
+                        return new TemplateModel.StepOutcome(
+                            index, step.id, step.action, TemplateModel.ResolutionStatus.NOT_FOUND,
+                            "app_launch_timeout:" + pkg, "", "", false, driver.nowMs() - start
+                        );
+                    }
+                    driver.sleepMs(POLL_INTERVAL_MS);
+                }
+                guard.endOwnAction(driver.nowMs());
+                return new TemplateModel.StepOutcome(
+                    index, step.id, step.action, TemplateModel.ResolutionStatus.OK,
+                    "opened_app:" + pkg, "", "", false, driver.nowMs() - start
+                );
+            }
+            case OPEN_URL: {
+                String url = TemplateModel.safe(step.value).trim();
+                boolean validScheme = url.startsWith("https://")
+                    || url.startsWith("http://")
+                    || url.startsWith("whatsapp://");
+                if (!validScheme || url.length() > 2048) {
+                    return new TemplateModel.StepOutcome(
+                        index, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                        "invalid_url", "", "", false, driver.nowMs() - start
+                    );
+                }
+                guard.beginOwnAction(driver.nowMs(), 1_000L);
+                boolean ok = driver.openUrl(url);
+                guard.endOwnAction(driver.nowMs());
+                return new TemplateModel.StepOutcome(
+                    index, step.id, step.action,
+                    ok ? TemplateModel.ResolutionStatus.OK : TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                    ok ? "opened_url" : "open_url_failed", "", "", false, driver.nowMs() - start
+                );
+            }
+            case EXTRACT_TEXT: {
+                if (step.saveAs.isEmpty()) {
+                    return new TemplateModel.StepOutcome(
+                        index, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                        "save_as_required", "", "", false, driver.nowMs() - start
+                    );
+                }
+                ElementSelectorResolver.ResolutionResult res = ElementSelectorResolver.resolveUniqueAnyOf(
+                    driver.captureNodes(), step.effectiveSelectors()
+                );
+                if (!res.isOk()) {
+                    return new TemplateModel.StepOutcome(
+                        index, step.id, step.action, res.status, res.reason,
+                        res.matchedText, res.matchedViewId, false, driver.nowMs() - start
+                    );
+                }
+                String extracted = !res.node.text.trim().isEmpty()
+                    ? res.node.text.trim()
+                    : res.node.contentDesc.trim();
+                if (outputVars != null) {
+                    outputVars.put(step.saveAs, extracted);
+                }
+                return new TemplateModel.StepOutcome(
+                    index, step.id, step.action, TemplateModel.ResolutionStatus.OK,
+                    "extracted:" + step.saveAs, res.matchedText, res.matchedViewId, false, driver.nowMs() - start
+                );
+            }
             case BACK: {
                 guard.beginOwnAction(driver.nowMs(), 900L);
                 boolean ok = driver.pressBack();

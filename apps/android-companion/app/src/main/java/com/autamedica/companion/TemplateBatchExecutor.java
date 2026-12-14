@@ -230,6 +230,10 @@ final class TemplateBatchExecutor {
         }
     }
 
+    interface ProgressListener {
+        void onItemProgress(BatchReport partialReport, int currentStepIndex);
+    }
+
     private TemplateBatchExecutor() {}
 
     static BatchReport execute(
@@ -238,6 +242,16 @@ final class TemplateBatchExecutor {
             WhatsAppForwardFlow.UiDriver driver,
             FlowDeduplicationStore dedup,
             FlowConcurrencyGuard guard) {
+        return execute(req, engine, driver, dedup, guard, null);
+    }
+
+    static BatchReport execute(
+            BatchRequest req,
+            TemplateExecutionEngine engine,
+            WhatsAppForwardFlow.UiDriver driver,
+            FlowDeduplicationStore dedup,
+            FlowConcurrencyGuard guard,
+            ProgressListener progressListener) {
         long runStart = driver.nowMs();
         TemplateModel.TemplateDefinition def = req.definition;
         TemplateModel.BatchConfig cfg = def.batchConfig;
@@ -484,6 +498,12 @@ final class TemplateBatchExecutor {
 
             if (itemSkippedByPrecondition) {
                 itemTimings.add(new ItemTiming(idx, item.redactedKey, "skipped_precondition", itemReason, itemDuration, stepOutcomes));
+                emitProgress(
+                    progressListener, req, def, runStart, driver.nowMs(),
+                    totalDiscovered, totalEligible, completed, failed, baseSkipped, preconditionSkipped,
+                    individualContactsSkipped, exclusionsSkipped, duplicatesSkipped, usedCoordFallback,
+                    totalItemMs, totalStepMs, maxStepMs, stepCount, itemTimings, -1
+                );
                 continue;
             }
             if (itemAbortedRun) {
@@ -497,6 +517,12 @@ final class TemplateBatchExecutor {
             }
             completed++;
             itemTimings.add(new ItemTiming(idx, item.redactedKey, req.dryRun ? "dry_run_ok" : "completed", "ok", itemDuration, stepOutcomes));
+            emitProgress(
+                progressListener, req, def, runStart, driver.nowMs(),
+                totalDiscovered, totalEligible, completed, failed, baseSkipped, preconditionSkipped,
+                individualContactsSkipped, exclusionsSkipped, duplicatesSkipped, usedCoordFallback,
+                totalItemMs, totalStepMs, maxStepMs, stepCount, itemTimings, def.steps.size() - 1
+            );
         }
 
         int processedItems = completed + preconditionSkipped + failed;
@@ -516,6 +542,45 @@ final class TemplateBatchExecutor {
             individualContactsSkipped, exclusionsSkipped, duplicatesSkipped, preconditionSkipped,
             usedCoordFallback, totalMs, avgItemMs, avgStepMs, maxStepMs, itemTimings
         );
+    }
+
+    private static void emitProgress(
+            ProgressListener listener,
+            BatchRequest req,
+            TemplateModel.TemplateDefinition def,
+            long runStart,
+            long now,
+            int totalDiscovered,
+            int totalEligible,
+            int completed,
+            int failed,
+            int baseSkipped,
+            int preconditionSkipped,
+            int individualContactsSkipped,
+            int exclusionsSkipped,
+            int duplicatesSkipped,
+            boolean usedCoordFallback,
+            long totalItemMs,
+            long totalStepMs,
+            long maxStepMs,
+            int stepCount,
+            List<ItemTiming> itemTimings,
+            int currentStepIndex) {
+        if (listener == null) return;
+        int processedItems = completed + preconditionSkipped + failed;
+        int remaining = Math.max(0, totalEligible - processedItems);
+        int totalSkipped = baseSkipped + preconditionSkipped;
+        long totalMs = Math.max(0L, now - runStart);
+        long avgItemMs = itemTimings.isEmpty() ? 0L : totalItemMs / itemTimings.size();
+        long avgStepMs = stepCount == 0 ? 0L : totalStepMs / stepCount;
+        BatchReport partial = new BatchReport(
+            "running", req.runId, def.id, def.version, req.dryRun, "", currentStepIndex,
+            totalDiscovered, totalEligible, completed, failed, totalSkipped, remaining,
+            individualContactsSkipped, exclusionsSkipped, duplicatesSkipped, preconditionSkipped,
+            usedCoordFallback, totalMs, avgItemMs, avgStepMs, maxStepMs,
+            new ArrayList<>(itemTimings)
+        );
+        listener.onItemProgress(partial, currentStepIndex);
     }
 
     private static void runCleanupSteps(

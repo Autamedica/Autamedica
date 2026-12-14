@@ -355,10 +355,22 @@ final class RuntimeTemplateRegistry {
             boolean needsLocator = step.action != TemplateModel.StepAction.SCROLL_FORWARD
                 && step.action != TemplateModel.StepAction.SCROLL_BACKWARD
                 && step.action != TemplateModel.StepAction.WAIT_WINDOW_CHANGE
-                && step.action != TemplateModel.StepAction.BACK;
+                && step.action != TemplateModel.StepAction.BACK
+                && step.action != TemplateModel.StepAction.OPEN_APP
+                && step.action != TemplateModel.StepAction.OPEN_URL;
             if (needsLocator && !step.hasLocator() && !step.hasExplicitCoordinateFallback()) {
                 throw new RegistryException(400, "step_locator_required",
                     "Step '" + step.id + "' requires selector, selector_any_of, or explicit fallback coordinates.");
+            }
+            if ((step.action == TemplateModel.StepAction.OPEN_APP
+                    || step.action == TemplateModel.StepAction.OPEN_URL)
+                    && step.value.trim().isEmpty()) {
+                throw new RegistryException(400, "step_value_required",
+                    "Step '" + step.id + "' requires non-empty value for " + step.action.name() + ".");
+            }
+            if (step.action == TemplateModel.StepAction.EXTRACT_TEXT && step.saveAs.isEmpty()) {
+                throw new RegistryException(400, "save_as_required",
+                    "Step '" + step.id + "' requires non-empty save_as for EXTRACT_TEXT.");
             }
         }
         if (def.isBatchMode()) {

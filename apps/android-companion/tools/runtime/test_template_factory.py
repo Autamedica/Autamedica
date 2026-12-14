@@ -77,6 +77,9 @@ class TemplateFactoryTest(unittest.TestCase):
         client.run_template("demo_tpl", batch_size=5, dry_run=True, authorized_irreversible=False)
         client.delete_template("demo_tpl")
         client.stop_run()
+        client.run_chain("multifunc_11", [{"phase_id": "p0", "template_id": "t0"}])
+        client.resume_chain("chain-1234", authorized_phases=["p_wa_send"])
+        client.chain_status()
 
         methods_and_paths = [(m, p) for m, p, _ in bridge.calls]
         self.assertEqual(
@@ -93,6 +96,9 @@ class TemplateFactoryTest(unittest.TestCase):
                 ("POST", "/v1/templates/demo_tpl/run"),
                 ("DELETE", "/v1/templates/demo_tpl"),
                 ("POST", "/v1/runs/stop"),
+                ("POST", "/v1/chains/run"),
+                ("POST", "/v1/chains/resume"),
+                ("GET", "/v1/chains/status"),
             ],
         )
 

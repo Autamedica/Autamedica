@@ -120,3 +120,58 @@ class TemplateFactoryClient:
 
     def stop_run(self, source: str = "template_factory_cli") -> dict[str, Any]:
         return self.bridge.post("/v1/runs/stop", {"source": source})
+
+    def run_chain(
+        self,
+        chain_id: str,
+        phases: list[dict[str, Any]],
+        *,
+        version: str = "1.0.0",
+        variables: dict[str, str] | None = None,
+        authorized_phases: list[str] | None = None,
+        authorized_irreversible: bool = False,
+        dry_run: bool = False,
+        sync: bool = True,
+        display_id: int = 0,
+        window_id: int = -1,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "chain_id": chain_id,
+            "version": version,
+            "phases": phases,
+            "authorized_irreversible": authorized_irreversible,
+            "dry_run": dry_run,
+            "sync": sync,
+            "display_id": display_id,
+            "window_id": window_id,
+        }
+        if variables is not None:
+            payload["variables"] = variables
+        if authorized_phases is not None:
+            payload["authorized_phases"] = authorized_phases
+        return _json_request(self.bridge, "POST", "/v1/chains/run", payload)
+
+    def resume_chain(
+        self,
+        chain_run_id: str,
+        *,
+        authorized_phases: list[str] | None = None,
+        variables: dict[str, str] | None = None,
+        sync: bool = True,
+        display_id: int = 0,
+        window_id: int = -1,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "chain_run_id": chain_run_id,
+            "sync": sync,
+            "display_id": display_id,
+            "window_id": window_id,
+        }
+        if authorized_phases is not None:
+            payload["authorized_phases"] = authorized_phases
+        if variables is not None:
+            payload["variables"] = variables
+        return _json_request(self.bridge, "POST", "/v1/chains/resume", payload)
+
+    def chain_status(self) -> dict[str, Any]:
+        return self.bridge.get("/v1/chains/status")

@@ -1,6 +1,11 @@
 package com.autamedica.companion;
 
 import android.accessibilityservice.AccessibilityService;
+import android.app.ActivityOptions;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.Display;
 
@@ -11,9 +16,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -33,6 +40,7 @@ final class TemplateFlowCoordinator {
     private final StudySessionRecorder studyRecorder = new StudySessionRecorder();
     private final FlowDeduplicationStore dedupStore = new FlowDeduplicationStore(null);
     private final AtomicBoolean runInFlight = new AtomicBoolean(false);
+    private volatile Context appContext;
     private final ExecutorService runner = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "autamedica-template-runner");
         t.setDaemon(true);
@@ -46,6 +54,12 @@ final class TemplateFlowCoordinator {
     private TemplateFlowCoordinator() {
         for (TemplateModel.TemplateDefinition builtIn : engine.listTemplates()) {
             registry.registerBuiltIn(builtIn);
+        }
+    }
+
+    void attachContext(Context context) {
+        if (context != null) {
+            this.appContext = context.getApplicationContext();
         }
     }
 
@@ -154,6 +168,175 @@ final class TemplateFlowCoordinator {
             items.add(new RuntimeTemplateRegistry.ImportItem(def, normalizeStoredDefinitionJson(obj)));
         }
         return registry.importAll(items, overwrite, System.currentTimeMillis());
+    }
+
+    boolean isStudySessionActive() {
+        return studyRecorder.isActive();
+    }
+
+    void onStudyUserAction(
+            String action,
+            String pkg,
+            String className,
+            String viewId,
+            int[] bounds,
+            int textLen,
+            int descLen) {
+        studyRecorder.recordUserAction(action, pkg, className, viewId, bounds, textLen, descLen, System.currentTimeMillis());
+    }
+
+    String getChainStatusJson() {
+        return engine.getLastSnapshot().toJson();
+    }
+
+    JSONObject startChainFromBridge(JSONObject args) throws Exception {
+        AccessibilityControlService a11y = AccessibilityControlService.getInstance();
+        if (a11y == null) {
+            return new JSONObject()
+                .put("ok", false)
+                .put("reason", "accessibility_unavailable")
+                .put("error", "Accesibilidad desactivada; no se reactiva automáticamente (compatibilidad #1086).");
+        }
+        if (!runInFlight.compareAndSet(false, true)) {
+            return new JSONObject()
+                .put("ok", false)
+                .put("reason", "already_running")
+                .put("error", "Ya hay un flujo de templates o cadena en ejecución.");
+        }
+        boolean handoffSucceeded = false;
+        try {
+            String chainRunId = "chain-" + UUID.randomUUID().toString().substring(0, 8);
+            TemplateModel.ChainDefinition chain = parseChainDefinition(args);
+            Set<String> authorizedPhases = new LinkedHashSet<>(readStringList(args, "authorized_phases"));
+            boolean authorizedIrreversible = args.optBoolean("authorized_irreversible", false);
+            boolean dryRun = args.optBoolean("dry_run", false);
+            int displayId = args.optInt("display_id", Display.DEFAULT_DISPLAY);
+            int windowId = args.optInt("window_id", -1);
+            long overlayTimeoutMs = Math.max(10_000L, Math.min(600_000L,
+                args.optLong("keep_screen_on_ms", DEFAULT_OVERLAY_TIMEOUT_MS)));
+            boolean sync = args.optBoolean("sync", true);
+
+            WhatsAppForwardFlow.UiDriver driver = createAndroidDriver(a11y, displayId, windowId);
+            FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+            TemplateExecutionEngine.RunSnapshot[] holder = new TemplateExecutionEngine.RunSnapshot[1];
+            Runnable task = () -> {
+                try {
+                    a11y.showFlowOverlay(overlayTimeoutMs, () -> engine.requestStop("overlay_stop_button"));
+                    holder[0] = engine.runChain(
+                        chainRunId, chain, registry, authorizedPhases, authorizedIrreversible, dryRun,
+                        driver, dedupStore, guard
+                    );
+                } finally {
+                    try { a11y.hideFlowOverlay(); } finally { runInFlight.set(false); }
+                }
+            };
+            if (sync) {
+                handoffSucceeded = true;
+                task.run();
+                return new JSONObject((holder[0] != null ? holder[0] : engine.getLastSnapshot()).toJson());
+            }
+            runner.execute(task);
+            handoffSucceeded = true;
+            return new JSONObject().put("ok", true).put("chainRunId", chainRunId).put("state", "started");
+        } finally {
+            if (!handoffSucceeded) runInFlight.set(false);
+        }
+    }
+
+    JSONObject resumeChainFromBridge(JSONObject args) throws Exception {
+        AccessibilityControlService a11y = AccessibilityControlService.getInstance();
+        if (a11y == null) {
+            return new JSONObject()
+                .put("ok", false)
+                .put("reason", "accessibility_unavailable")
+                .put("error", "Accesibilidad desactivada; no se reactiva automáticamente (compatibilidad #1086).");
+        }
+        String chainRunId = args.optString("chain_run_id", "").trim();
+        if (chainRunId.isEmpty()) {
+            throw new RuntimeTemplateRegistry.RegistryException(
+                400, "chain_run_id_required", "resume requires non-empty chain_run_id."
+            );
+        }
+        if (!runInFlight.compareAndSet(false, true)) {
+            return new JSONObject()
+                .put("ok", false)
+                .put("reason", "already_running")
+                .put("error", "Ya hay un flujo de templates o cadena en ejecución.");
+        }
+        boolean handoffSucceeded = false;
+        try {
+            Set<String> extraAuth = new LinkedHashSet<>(readStringList(args, "authorized_phases"));
+            Map<String, String> extraVars = readStringMap(args, "variables");
+            int displayId = args.optInt("display_id", Display.DEFAULT_DISPLAY);
+            int windowId = args.optInt("window_id", -1);
+            long overlayTimeoutMs = Math.max(10_000L, Math.min(600_000L,
+                args.optLong("keep_screen_on_ms", DEFAULT_OVERLAY_TIMEOUT_MS)));
+            boolean sync = args.optBoolean("sync", true);
+
+            WhatsAppForwardFlow.UiDriver driver = createAndroidDriver(a11y, displayId, windowId);
+            FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+            TemplateExecutionEngine.RunSnapshot[] holder = new TemplateExecutionEngine.RunSnapshot[1];
+            Runnable task = () -> {
+                try {
+                    a11y.showFlowOverlay(overlayTimeoutMs, () -> engine.requestStop("overlay_stop_button"));
+                    holder[0] = engine.resumeChain(
+                        chainRunId, extraAuth, extraVars, registry, driver, dedupStore, guard
+                    );
+                } finally {
+                    try { a11y.hideFlowOverlay(); } finally { runInFlight.set(false); }
+                }
+            };
+            if (sync) {
+                handoffSucceeded = true;
+                task.run();
+                return new JSONObject((holder[0] != null ? holder[0] : engine.getLastSnapshot()).toJson());
+            }
+            runner.execute(task);
+            handoffSucceeded = true;
+            return new JSONObject().put("ok", true).put("chainRunId", chainRunId).put("state", "resumed");
+        } finally {
+            if (!handoffSucceeded) runInFlight.set(false);
+        }
+    }
+
+    private static TemplateModel.ChainDefinition parseChainDefinition(JSONObject args) throws Exception {
+        String id = args.optString("chain_id", args.optString("id", "runtime_chain")).trim();
+        String version = args.optString("version", "1.0.0").trim();
+        String description = args.optString("description", "");
+        Map<String, String> initialVars = readStringMap(args, "variables");
+        JSONArray rawPhases = args.optJSONArray("phases");
+        if (rawPhases == null || rawPhases.length() == 0) {
+            throw new RuntimeTemplateRegistry.RegistryException(
+                400, "phases_required", "Chain requires non-empty 'phases' array."
+            );
+        }
+        if (rawPhases.length() > 30) {
+            throw new RuntimeTemplateRegistry.RegistryException(
+                400, "too_many_phases", "Chain max 30 phases."
+            );
+        }
+        List<TemplateModel.ChainPhase> phases = new ArrayList<>();
+        for (int i = 0; i < rawPhases.length(); i++) {
+            JSONObject p = rawPhases.getJSONObject(i);
+            String phaseId = p.optString("phase_id", p.optString("id", "phase_" + i)).trim();
+            String templateId = p.optString("template_id", "").trim();
+            TemplateModel.TemplateDefinition inlineDef = p.has("definition") && p.optJSONObject("definition") != null
+                ? parseDeclarativeTemplateFromJsonObject(p.getJSONObject("definition"), null)
+                : null;
+            phases.add(new TemplateModel.ChainPhase(
+                phaseId,
+                templateId,
+                inlineDef,
+                p.optString("open_package", "").trim(),
+                readStringMap(p, "input_bindings"),
+                readStringList(p, "export_variables"),
+                p.optBoolean("requires_explicit_authorization", false),
+                p.optInt("batch_size", 0),
+                readStringList(p, "exclusions"),
+                p.optLong("launch_timeout_ms", 5_000L)
+            ));
+        }
+        return new TemplateModel.ChainDefinition(id, version, description, phases, initialVars);
     }
 
     String getRunStatusJson() {
@@ -487,6 +670,7 @@ final class TemplateFlowCoordinator {
         Float fy = s.has("fallback_y") && !s.isNull("fallback_y") ? (float) s.getDouble("fallback_y") : null;
         return new TemplateModel.TemplateStep(
             stepId, action, selector, selectorAnyOf, preAssertAnyOf, postAssertGone, policy,
+            s.optString("save_as", ""),
             s.optString("value", ""),
             s.optLong("timeout_ms", 5_000L),
             s.optBoolean("irreversible", false),
@@ -616,6 +800,46 @@ final class TemplateFlowCoordinator {
             @Override public boolean pressBack() {
                 try {
                     return a11y.globalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+                } catch (Exception ignored) {
+                    return false;
+                }
+            }
+
+            @Override public boolean openApp(String packageName) {
+                Context ctx = appContext;
+                if (ctx == null || packageName == null || !packageName.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) {
+                    return false;
+                }
+                try {
+                    Intent intent = ctx.getPackageManager().getLaunchIntentForPackage(packageName);
+                    if (intent == null) return false;
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    if (displayId > 0 && Build.VERSION.SDK_INT >= 26) {
+                        ActivityOptions opts = ActivityOptions.makeBasic();
+                        opts.setLaunchDisplayId(displayId);
+                        ctx.startActivity(intent, opts.toBundle());
+                    } else {
+                        ctx.startActivity(intent);
+                    }
+                    return true;
+                } catch (Exception ignored) {
+                    return false;
+                }
+            }
+
+            @Override public boolean openUrl(String url) {
+                Context ctx = appContext;
+                if (ctx == null || url == null || url.length() > 2048) return false;
+                try {
+                    Uri uri = Uri.parse(url);
+                    String scheme = uri.getScheme();
+                    if (!"https".equals(scheme) && !"http".equals(scheme) && !"whatsapp".equals(scheme)) {
+                        return false;
+                    }
+                    Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    ctx.startActivity(intent);
+                    return true;
                 } catch (Exception ignored) {
                     return false;
                 }

@@ -58,6 +58,12 @@ final class FlowConcurrencyGuard {
         }
     }
 
+    void updateExpectedPackage(String newExpectedPackage) {
+        synchronized (lock) {
+            this.expectedPackage = TemplateModel.safe(newExpectedPackage).trim();
+        }
+    }
+
     void beginOwnAction(long nowMs, long windowMs) {
         synchronized (lock) {
             long clamped = Math.max(0L, Math.min(5_000L, windowMs));

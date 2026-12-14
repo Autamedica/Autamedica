@@ -202,6 +202,8 @@ final class LocalControlServer {
                 .put("template_engine").put("study_mode_redacted")
                 .put("runtime_template_factory").put("template_registry_sqlite")
                 .put("study_session_recorder").put("batch_template_executor")
+                .put("study_touch_recording").put("live_batch_progress")
+                .put("multi_app_chains").put("phase_authorization_resume")
                 .put("flow_dedup_sqlite").put("whatsapp_forward_groups"));
             respondJson(output, 200, result);
             return;
@@ -262,6 +264,11 @@ final class LocalControlServer {
         if ("GET".equals(method) && "/v1/runs/status".equals(path)) {
             respond(output, 200, "application/json; charset=utf-8",
                 TemplateFlowCoordinator.shared().getRunStatusJson().getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        if ("GET".equals(method) && "/v1/chains/status".equals(path)) {
+            respond(output, 200, "application/json; charset=utf-8",
+                TemplateFlowCoordinator.shared().getChainStatusJson().getBytes(StandardCharsets.UTF_8));
             return;
         }
         if ("GET".equals(method) && "/v1/dedup/list".equals(path)) {
@@ -982,6 +989,35 @@ final class LocalControlServer {
                 case "/v1/study/session/stop": {
                     respond(output, 200, "application/json; charset=utf-8",
                         TemplateFlowCoordinator.shared().stopStudySessionJson().getBytes(StandardCharsets.UTF_8));
+                    return;
+                }
+                case "/v1/chains/run": {
+                    try {
+                        JSONObject chainResult = TemplateFlowCoordinator.shared().startChainFromBridge(args);
+                        String reason = chainResult.optString("reason", "");
+                        int status = "accessibility_unavailable".equals(reason) ? 503
+                            : "already_running".equals(reason) ? 409
+                            : 200;
+                        respondJson(output, status, chainResult);
+                    } catch (RuntimeTemplateRegistry.RegistryException regErr) {
+                        respondJson(output, regErr.httpStatus, new JSONObject()
+                            .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
+                    }
+                    return;
+                }
+                case "/v1/chains/resume": {
+                    try {
+                        JSONObject resumeResult = TemplateFlowCoordinator.shared().resumeChainFromBridge(args);
+                        String reason = resumeResult.optString("reason", "");
+                        int status = "accessibility_unavailable".equals(reason) ? 503
+                            : "already_running".equals(reason) ? 409
+                            : "checkpoint_not_found".equals(resumeResult.optString("state", "")) ? 404
+                            : 200;
+                        respondJson(output, status, resumeResult);
+                    } catch (RuntimeTemplateRegistry.RegistryException regErr) {
+                        respondJson(output, regErr.httpStatus, new JSONObject()
+                            .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
+                    }
                     return;
                 }
                 case "/v1/runs/stop": {

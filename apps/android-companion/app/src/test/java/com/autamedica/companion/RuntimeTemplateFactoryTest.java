@@ -497,4 +497,300 @@ public class RuntimeTemplateFactoryTest {
             assertEquals("missing_variable:missing", ex.getMessage());
         }
     }
+
+    @Test
+    public void studySessionRecordsRedactedUserActionsAsSuggestedSteps() {
+        StudySessionRecorder recorder = new StudySessionRecorder();
+        assertFalse(recorder.isActive());
+        recorder.startSession("wa_touch_audit", "com.whatsapp", 10L);
+        assertTrue(recorder.isActive());
+
+        // Ignored packages (companion itself & keyboard)
+        recorder.recordUserAction("CLICK", "com.autamedica.companion.debug", "Button", "btn_stop", new int[]{0, 0, 10, 10}, 4, 0, 15L);
+        recorder.recordUserAction("CLICK", "com.google.android.inputmethod.latin", "Key", "", new int[]{0, 0, 10, 10}, 1, 0, 16L);
+
+        // Real actions recorded strictly without raw text/PII
+        recorder.recordUserAction("CLICK", "com.whatsapp", "TextView", "com.whatsapp:id/row", new int[]{0, 100, 1080, 220}, 18, 0, 20L);
+        recorder.recordUserAction("LONG_CLICK", "com.whatsapp", "TextView", "com.whatsapp:id/row", new int[]{0, 100, 1080, 220}, 18, 0, 30L);
+        recorder.recordUserAction("SCROLL", "com.whatsapp", "RecyclerView", "com.whatsapp:id/list", new int[]{0, 0, 1080, 2000}, 0, 0, 40L);
+
+        String json = recorder.stopSessionJson(50L);
+        assertFalse(recorder.isActive());
+        assertTrue(json.contains("\"actionCount\":3"));
+        assertTrue(json.contains("\"recordedActions\""));
+        assertTrue(json.contains("\"suggestedSteps\""));
+        assertTrue(json.contains("\"action\":\"LONG_CLICK\""));
+        assertTrue(json.contains("\"action\":\"SCROLL_FORWARD\""));
+        assertTrue(json.contains("\"textLen\":18"));
+        assertFalse(json.contains("inputmethod"));
+        assertFalse(json.contains("btn_stop"));
+    }
+
+    @Test
+    public void batchExecutorEmitsIncrementalLiveProgressAfterEachItem() {
+        TemplateExecutionEngine engine = new TemplateExecutionEngine();
+        TemplateModel.TemplateDefinition waDel = buildWhatsAppDeleteTemplate();
+        FakeWhatsAppDeleteDriver driver = new FakeWhatsAppDeleteDriver();
+        List<Integer> completedSeries = new ArrayList<>();
+        List<Integer> remainingSeries = new ArrayList<>();
+
+        TemplateBatchExecutor.BatchReport report = TemplateBatchExecutor.execute(
+            new TemplateBatchExecutor.BatchRequest("run-live", waDel, Collections.emptyMap(),
+                5, Collections.emptyList(), true, false),
+            engine,
+            driver,
+            new FlowDeduplicationStore(null),
+            new FlowConcurrencyGuard(),
+            (partial, stepIdx) -> {
+                if (!partial.items.isEmpty()
+                        && "completed".equals(partial.items.get(partial.items.size() - 1).status)) {
+                    completedSeries.add(partial.completed);
+                    remainingSeries.add(partial.remaining);
+                }
+            }
+        );
+
+        assertEquals("batch_completed", report.status);
+        assertEquals(Arrays.asList(1, 2, 3, 4, 5), completedSeries);
+        assertEquals(Arrays.asList(18, 17, 16, 15, 14), remainingSeries);
+    }
+
+    private static final class FakeMultiAppDriver implements WhatsAppForwardFlow.UiDriver {
+        final AtomicLong clock = new AtomicLong(5_000L);
+        String activePkg = "com.autamedica.android";
+        final List<String> enteredValues = new ArrayList<>();
+        final List<String> sentTargets = new ArrayList<>();
+        FlowConcurrencyGuard externalSwitchGuard;
+        boolean triggerUnexpectedSwitch;
+
+        @Override public List<TemplateModel.UiNode> captureNodes() {
+            clock.addAndGet(2L);
+            if (triggerUnexpectedSwitch && externalSwitchGuard != null) {
+                triggerUnexpectedSwitch = false;
+                externalSwitchGuard.onExternalAccessibilityEvent(
+                    FlowConcurrencyGuard.EVENT_TYPE_WINDOW_STATE_CHANGED,
+                    "com.random.attacker",
+                    "MainActivity",
+                    clock.get()
+                );
+            }
+            if ("com.autamedica.android".equals(activePkg)) {
+                return Arrays.asList(
+                    node("0.0", activePkg, "TextView", "com.autamedica.android:id/rx_code", "RX-SYNTH-9042", "", false),
+                    node("0.1", activePkg, "Button", "com.autamedica.android:id/rx_ok", "Validado", "", false)
+                );
+            }
+            if ("com.whatsapp".equals(activePkg)) {
+                return Arrays.asList(
+                    node("1.0", activePkg, "EditText", "com.whatsapp:id/entry", "", "Mensaje", false),
+                    node("1.1", activePkg, "ImageButton", "com.whatsapp:id/send", "Enviar", "Enviar", false)
+                );
+            }
+            if ("com.linkedin.android".equals(activePkg)) {
+                return Arrays.asList(
+                    node("2.0", activePkg, "EditText", "com.linkedin.android:id/compose_body", "", "Post", false),
+                    node("2.1", activePkg, "Button", "com.linkedin.android:id/post_submit", "Publicar", "Publicar", false)
+                );
+            }
+            return Collections.singletonList(
+                node("3.0", activePkg, "TextView", "com.google.android.youtube:id/title", "Video listo", "", false)
+            );
+        }
+
+        @Override public String getActivePackage() { return activePkg; }
+        @Override public boolean isAccessibilityConnected() { return true; }
+        @Override public boolean isScreenInteractive() { return true; }
+        @Override public boolean isDeviceLocked() { return false; }
+
+        @Override public boolean clickNode(TemplateModel.UiNode n) {
+            clock.addAndGet(5L);
+            if ("com.whatsapp:id/send".equals(n.viewId) || "com.linkedin.android:id/post_submit".equals(n.viewId)) {
+                sentTargets.add(n.viewId);
+            }
+            return true;
+        }
+
+        @Override public boolean longClickNode(TemplateModel.UiNode n) { return true; }
+
+        @Override public boolean setText(TemplateModel.UiNode n, String value) {
+            clock.addAndGet(4L);
+            enteredValues.add(n.viewId + "=" + value);
+            return true;
+        }
+
+        @Override public boolean scrollForward() { return true; }
+        @Override public boolean scrollBackward() { return true; }
+
+        @Override public boolean openApp(String packageName) {
+            clock.addAndGet(15L);
+            activePkg = packageName;
+            return true;
+        }
+
+        @Override public boolean tapCoordinate(float x, float y) { return false; }
+        @Override public long nowMs() { return clock.get(); }
+        @Override public void sleepMs(long millis) { clock.addAndGet(millis); }
+    }
+
+    private static TemplateModel.ChainPhase simplePhase(
+            String phaseId,
+            String pkg,
+            TemplateModel.TemplateStep step,
+            Map<String, String> inputBindings,
+            List<String> exports,
+            boolean requiresAuth) {
+        TemplateModel.TemplateDefinition def = new TemplateModel.TemplateDefinition(
+            "tpl_" + phaseId, "1.0.0", pkg, "phase " + phaseId, Collections.singletonList(step)
+        );
+        return new TemplateModel.ChainPhase(
+            phaseId, def.id, def, pkg, inputBindings, exports, requiresAuth, 0, Collections.emptyList(), 2_000L
+        );
+    }
+
+    @Test
+    public void multiAppChainExecutesElevenPhasesWithAuthGatesAndZeroAiReasoning() {
+        List<TemplateModel.ChainPhase> phases = Arrays.asList(
+            simplePhase("p01_am_home", "com.autamedica.android",
+                new TemplateModel.TemplateStep("assert_am", TemplateModel.StepAction.ASSERT_STATE,
+                    TemplateModel.Selector.builder().viewId("com.autamedica.android:id/rx_ok").build(),
+                    "", 1_000L, false, null, null),
+                Collections.emptyMap(), Collections.emptyList(), false),
+            simplePhase("p02_am_extract_rx", "com.autamedica.android",
+                new TemplateModel.TemplateStep("extract_rx", TemplateModel.StepAction.EXTRACT_TEXT,
+                    TemplateModel.Selector.builder().viewId("com.autamedica.android:id/rx_code").build(),
+                    Collections.emptyList(), Collections.emptyList(), null,
+                    TemplateModel.OnFailurePolicy.PAUSE_RUN, "rx_code", "", 1_000L, false, null, null),
+                Collections.emptyMap(), Collections.singletonList("rx_code"), false),
+            simplePhase("p03_am_check", "com.autamedica.android",
+                new TemplateModel.TemplateStep("check_ok", TemplateModel.StepAction.CLICK,
+                    TemplateModel.Selector.builder().viewId("com.autamedica.android:id/rx_ok").build(),
+                    "", 1_000L, false, null, null),
+                Collections.emptyMap(), Collections.emptyList(), false),
+            simplePhase("p04_wa_compose_doc1", "com.whatsapp",
+                new TemplateModel.TemplateStep("draft_doc1", TemplateModel.StepAction.SET_TEXT,
+                    TemplateModel.Selector.builder().viewId("com.whatsapp:id/entry").build(),
+                    "Receta {{msg_rx}}", 1_000L, false, null, null),
+                Collections.singletonMap("msg_rx", "{{rx_code}}"), Collections.emptyList(), false),
+            simplePhase("p05_wa_send_doc1", "com.whatsapp",
+                new TemplateModel.TemplateStep("send_doc1", TemplateModel.StepAction.CLICK,
+                    TemplateModel.Selector.builder().viewId("com.whatsapp:id/send").build(),
+                    "", 1_000L, true, null, null),
+                Collections.emptyMap(), Collections.emptyList(), true),
+            simplePhase("p06_wa_compose_doc2", "com.whatsapp",
+                new TemplateModel.TemplateStep("draft_doc2", TemplateModel.StepAction.SET_TEXT,
+                    TemplateModel.Selector.builder().viewId("com.whatsapp:id/entry").build(),
+                    "Copia {{rx_code}}", 1_000L, false, null, null),
+                Collections.emptyMap(), Collections.emptyList(), false),
+            simplePhase("p07_wa_send_doc2", "com.whatsapp",
+                new TemplateModel.TemplateStep("send_doc2", TemplateModel.StepAction.CLICK,
+                    TemplateModel.Selector.builder().viewId("com.whatsapp:id/send").build(),
+                    "", 1_000L, true, null, null),
+                Collections.emptyMap(), Collections.emptyList(), true),
+            simplePhase("p08_li_draft", "com.linkedin.android",
+                new TemplateModel.TemplateStep("draft_li", TemplateModel.StepAction.SET_TEXT,
+                    TemplateModel.Selector.builder().viewId("com.linkedin.android:id/compose_body").build(),
+                    "Update {{rx_code}}", 1_000L, false, null, null),
+                Collections.emptyMap(), Collections.emptyList(), false),
+            simplePhase("p09_li_publish", "com.linkedin.android",
+                new TemplateModel.TemplateStep("pub_li", TemplateModel.StepAction.CLICK,
+                    TemplateModel.Selector.builder().viewId("com.linkedin.android:id/post_submit").build(),
+                    "", 1_000L, true, null, null),
+                Collections.emptyMap(), Collections.emptyList(), true),
+            simplePhase("p10_yt_open", "com.google.android.youtube",
+                new TemplateModel.TemplateStep("yt_title", TemplateModel.StepAction.ASSERT_STATE,
+                    TemplateModel.Selector.builder().viewId("com.google.android.youtube:id/title").build(),
+                    "", 1_000L, false, null, null),
+                Collections.emptyMap(), Collections.emptyList(), false),
+            simplePhase("p11_yt_verify", "com.google.android.youtube",
+                new TemplateModel.TemplateStep("yt_verify", TemplateModel.StepAction.CLICK,
+                    TemplateModel.Selector.builder().viewId("com.google.android.youtube:id/title").build(),
+                    "", 1_000L, false, null, null),
+                Collections.emptyMap(), Collections.emptyList(), false)
+        );
+        TemplateModel.ChainDefinition chain = new TemplateModel.ChainDefinition(
+            "multifunc_11", "1.0.0", "Synthetic 11-phase chain (#1102)", phases, Collections.emptyMap()
+        );
+
+        TemplateExecutionEngine engine = new TemplateExecutionEngine();
+        RuntimeTemplateRegistry registry = new RuntimeTemplateRegistry();
+        FakeMultiAppDriver driver = new FakeMultiAppDriver();
+
+        // Run 1: executes phases 1..4 and pauses fail-closed BEFORE p05_wa_send_doc1
+        TemplateExecutionEngine.RunSnapshot r1 = engine.runChain(
+            "chain-11-test", chain, registry, Collections.emptySet(), false, false,
+            driver, new FlowDeduplicationStore(null), new FlowConcurrencyGuard()
+        );
+        assertEquals("awaiting_phase_authorization", r1.state);
+        assertEquals(4, r1.currentStep);
+        assertTrue(r1.reportJson.contains("\"pendingPhaseId\":\"p05_wa_send_doc1\""));
+        assertTrue(r1.reportJson.contains("\"completedPhases\":4"));
+        assertTrue(r1.reportJson.contains("\"remainingPhases\":7"));
+        assertTrue(r1.reportJson.contains("\"resumable\":true"));
+        assertEquals(0, driver.sentTargets.size());
+        assertTrue(driver.enteredValues.contains("com.whatsapp:id/entry=Receta RX-SYNTH-9042"));
+
+        // Resume with exact auth for BOTH WhatsApp sends -> pauses before LinkedIn publish
+        Set<String> waAuth = new LinkedHashSet<>(Arrays.asList("p05_wa_send_doc1", "p07_wa_send_doc2"));
+        TemplateExecutionEngine.RunSnapshot r2 = engine.resumeChain(
+            "chain-11-test", waAuth, Collections.emptyMap(), registry,
+            driver, new FlowDeduplicationStore(null), new FlowConcurrencyGuard()
+        );
+        assertEquals("awaiting_phase_authorization", r2.state);
+        assertTrue(r2.reportJson.contains("\"pendingPhaseId\":\"p09_li_publish\""));
+        assertTrue(r2.reportJson.contains("\"completedPhases\":8"));
+        assertEquals(2, driver.sentTargets.size());
+
+        // Resume with exact auth for LinkedIn publish -> completes all 11/11 phases with 0 AI reasoning!
+        TemplateExecutionEngine.RunSnapshot r3 = engine.resumeChain(
+            "chain-11-test", Collections.singleton("p09_li_publish"), Collections.emptyMap(), registry,
+            driver, new FlowDeduplicationStore(null), new FlowConcurrencyGuard()
+        );
+        assertEquals("completed", r3.state);
+        assertTrue(r3.reportJson.contains("\"totalPhases\":11"));
+        assertTrue(r3.reportJson.contains("\"completedPhases\":11"));
+        assertTrue(r3.reportJson.contains("\"remainingPhases\":0"));
+        assertTrue(r3.reportJson.contains("\"aiReasoningsUsed\":0"));
+        assertEquals(3, driver.sentTargets.size());
+        // Zero raw PII/extracted values in report JSON
+        assertFalse(r3.reportJson.contains("RX-SYNTH-9042"));
+    }
+
+    @Test
+    public void unexpectedExternalPackageSwitchStillPausesMultiAppChain() {
+        List<TemplateModel.ChainPhase> phases = Collections.singletonList(
+            simplePhase("p01_am_home", "com.autamedica.android",
+                new TemplateModel.TemplateStep("assert_am", TemplateModel.StepAction.ASSERT_STATE,
+                    TemplateModel.Selector.builder().viewId("com.autamedica.android:id/rx_ok").build(),
+                    "", 1_000L, false, null, null),
+                Collections.emptyMap(), Collections.emptyList(), false)
+        );
+        TemplateModel.ChainDefinition chain = new TemplateModel.ChainDefinition(
+            "unexpected_switch", "1.0.0", "", phases, Collections.emptyMap()
+        );
+        FakeMultiAppDriver driver = new FakeMultiAppDriver();
+        FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+        driver.externalSwitchGuard = guard;
+        driver.triggerUnexpectedSwitch = true;
+
+        TemplateExecutionEngine engine = new TemplateExecutionEngine();
+        // Assert step succeeds first, then add second phase to hit pre-step guard after hijack
+        TemplateModel.ChainDefinition twoPhase = new TemplateModel.ChainDefinition(
+            "unexpected_switch_2", "1.0.0", "",
+            Arrays.asList(
+                phases.get(0),
+                simplePhase("p02_am_check", "com.autamedica.android",
+                    new TemplateModel.TemplateStep("click_am", TemplateModel.StepAction.CLICK,
+                        TemplateModel.Selector.builder().viewId("com.autamedica.android:id/rx_ok").build(),
+                        "", 1_000L, false, null, null),
+                    Collections.emptyMap(), Collections.emptyList(), false)
+            ),
+            Collections.emptyMap()
+        );
+        TemplateExecutionEngine.RunSnapshot snap = engine.runChain(
+            "chain-hijack", twoPhase, new RuntimeTemplateRegistry(), Collections.emptySet(), false, false,
+            driver, new FlowDeduplicationStore(null), guard
+        );
+        assertEquals("paused_user_interaction", snap.state);
+        assertTrue(snap.reportJson.contains("\"resumable\":true"));
+    }
 }

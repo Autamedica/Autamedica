@@ -169,8 +169,13 @@ public final class AccessibilityControlService extends AccessibilityService {
 
         // Forward structural concurrency signals ONLY (type, package, className — zero PII/text).
         if (type == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            recordStudyEventIfActive(event, "CLICK", pkg);
             TemplateFlowCoordinator.shared().onAccessibilityEvent(
                 FlowConcurrencyGuard.EVENT_TYPE_VIEW_CLICKED, pkg, safe(event.getClassName()));
+            return;
+        }
+        if (type == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED) {
+            recordStudyEventIfActive(event, "LONG_CLICK", pkg);
             return;
         }
         if (type == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START) {
@@ -188,6 +193,7 @@ public final class AccessibilityControlService extends AccessibilityService {
         } else if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             eventBus.recordContentChanged(pkg);
         } else if (type == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+            recordStudyEventIfActive(event, "SCROLL", pkg);
             TemplateFlowCoordinator.shared().onAccessibilityEvent(
                 FlowConcurrencyGuard.EVENT_TYPE_VIEW_SCROLLED, pkg, safe(event.getClassName()));
             eventBus.record("view_scrolled", pkg, safe(event.getClassName()), true);
@@ -206,6 +212,7 @@ public final class AccessibilityControlService extends AccessibilityService {
             }
             eventBus.record("view_focused", pkg, detail, false);
         } else if (type == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {
+            recordStudyEventIfActive(event, "TEXT_CHANGED", pkg);
             if (!event.isPassword()) {
                 eventBus.record("text_changed", pkg, joinEventTexts(event), true);
             }
@@ -217,6 +224,55 @@ public final class AccessibilityControlService extends AccessibilityService {
                 }
             }
         }
+    }
+
+    private static void recordStudyEventIfActive(AccessibilityEvent event, String action, String pkg) {
+        if (event == null || !TemplateFlowCoordinator.shared().isStudySessionActive()) return;
+        String cls = safe(event.getClassName());
+        String viewId = "";
+        int[] bounds = new int[]{0, 0, 0, 0};
+        int textLen = 0;
+        int descLen = 0;
+        if (!event.isPassword()) {
+            CharSequence cd = event.getContentDescription();
+            if (cd != null) descLen = cd.length();
+            List<CharSequence> texts = event.getText();
+            if (texts != null) {
+                for (CharSequence t : texts) {
+                    if (t != null) textLen += t.length();
+                }
+            }
+        }
+        AccessibilityNodeInfo src = null;
+        try {
+            src = event.getSource();
+            if (src != null) {
+                if (src.getViewIdResourceName() != null) {
+                    viewId = src.getViewIdResourceName();
+                }
+                if (cls.isEmpty() && src.getClassName() != null) {
+                    cls = safe(src.getClassName());
+                }
+                Rect r = new Rect();
+                src.getBoundsInScreen(r);
+                bounds = new int[]{r.left, r.top, r.right, r.bottom};
+                if (!src.isPassword() && !event.isPassword()) {
+                    if (textLen == 0 && src.getText() != null) {
+                        textLen = src.getText().length();
+                    }
+                    if (descLen == 0 && src.getContentDescription() != null) {
+                        descLen = src.getContentDescription().length();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Never disrupt accessibility delivery on transient recycled nodes.
+        } finally {
+            if (src != null) {
+                try { src.recycle(); } catch (Throwable ignored) {}
+            }
+        }
+        TemplateFlowCoordinator.shared().onStudyUserAction(action, pkg, cls, viewId, bounds, textLen, descLen);
     }
 
     private static String joinEventTexts(AccessibilityEvent event) {
