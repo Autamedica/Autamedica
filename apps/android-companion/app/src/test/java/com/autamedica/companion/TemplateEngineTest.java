@@ -83,11 +83,17 @@ public class TemplateEngineTest {
         assertTrue("Structural viewId must be preserved", waJson.contains("com.whatsapp:id/contactpicker_row_name"));
 
         ElementSelectorResolver.StudyCapture appCapture =
-            ElementSelectorResolver.captureStudyTree("com.autamedica.android", "LoginActivity",
-                Arrays.asList(nodes.get(1), nodes.get(2)));
+            ElementSelectorResolver.captureStudyTree("com.autamedica.android", "PatientActivity",
+                Arrays.asList(
+                    nodes.get(1),
+                    node("0.3", "com.autamedica.android", "TextView", "com.autamedica.android:id/row_label",
+                        "Juan Perez", "Etiqueta", true, true, false, false, false, false, "", false)
+                ));
         String appJson = appCapture.toJson();
         assertFalse(appJson.contains("S3cretPass!"));
-        assertTrue("Short non-sensitive button label stays readable", appJson.contains("\"text\":\"OK\""));
+        assertFalse("Short patient label in non-messaging app must also be redacted", appJson.contains("Juan Perez"));
+        assertTrue(appJson.contains("[redacted:len=10]"));
+        assertTrue(appJson.contains("com.autamedica.android:id/row_label"));
     }
 
     @Test
@@ -373,6 +379,54 @@ public class TemplateEngineTest {
         assertEquals("max_scrolls_reached", report.pausedReason);
         assertTrue(report.toJson().contains("\"enumerationTruncated\":true"));
         assertNotEquals("Truncated scan must NEVER report completed", "completed", report.status);
+    }
+
+    @Test
+    public void whatsappForwardFlowRejectsMissingContentIdentity() {
+        List<FakePickerItem> items = Collections.singletonList(
+            new FakePickerItem("Grupo Familia", "5 participantes", true, true)
+        );
+        FlowDeduplicationStore dedup = new FlowDeduplicationStore(new FlowDeduplicationStore.InMemoryBackend());
+        FakeWhatsAppDriver driver = new FakeWhatsAppDriver(items);
+        WhatsAppForwardFlow.ForwardReport report = WhatsAppForwardFlow.execute(
+            new WhatsAppForwardFlow.ForwardRequest(
+                "run-no-content", "promo-empty", "", "", "",
+                Collections.emptyList(), true, Collections.emptyList(), 5, true, 10
+            ),
+            driver, dedup, new FlowConcurrencyGuard()
+        );
+        assertEquals("content_identity_required", report.status);
+        assertEquals(0, driver.clicks);
+        assertEquals(0, driver.sends);
+        assertEquals(0, dedup.countAll());
+    }
+
+    @Test
+    public void genericTemplateEngineWaitWindowChangeDetectsInAppDialogOrActivityTransition() {
+        TemplateExecutionEngine engine = new TemplateExecutionEngine();
+        List<TemplateModel.UiNode> screen = Collections.singletonList(
+            node("0.1", "com.example.app", "Button", "com.example.app:id/open",
+                "Abrir", "", true, true, false, false, false, false, "", false)
+        );
+        FakeGenericDriver driver = new FakeGenericDriver(screen);
+        driver.windowSignatureSequence = Arrays.asList(
+            "com.example.app#10#MainActivity",
+            "com.example.app#10#MainActivity",
+            "com.example.app#11#ConfirmDialog"
+        );
+        TemplateModel.TemplateDefinition def = new TemplateModel.TemplateDefinition(
+            "wait_dialog", "1.0.0", "com.example.app", "In-app window change",
+            Collections.singletonList(
+                new TemplateModel.TemplateStep(
+                    "wait_confirm", TemplateModel.StepAction.WAIT_WINDOW_CHANGE,
+                    null, "", 500L, false, null, null
+                )
+            )
+        );
+        TemplateExecutionEngine.RunSnapshot snap =
+            engine.runTemplate("r-win", def, driver, new FlowConcurrencyGuard(), false);
+        assertEquals("completed", snap.state);
+        assertTrue(snap.toJson().contains("\"window_changed\""));
     }
 
     @Test
@@ -667,6 +721,8 @@ public class TemplateEngineTest {
         private final List<TemplateModel.UiNode> nodes;
         private long clock = 1_000L;
         String activePackage = "com.example.app";
+        List<String> windowSignatureSequence;
+        private int windowPollIndex;
         int clicks;
         int coordinateTaps;
 
@@ -676,6 +732,13 @@ public class TemplateEngineTest {
 
         @Override public List<TemplateModel.UiNode> captureNodes() { return nodes; }
         @Override public String getActivePackage() { return activePackage; }
+        @Override public String getActiveWindowSignature() {
+            if (windowSignatureSequence == null || windowSignatureSequence.isEmpty()) {
+                return activePackage;
+            }
+            int idx = Math.min(windowPollIndex++, windowSignatureSequence.size() - 1);
+            return windowSignatureSequence.get(idx);
+        }
         @Override public boolean isAccessibilityConnected() { return true; }
         @Override public boolean isScreenInteractive() { return true; }
         @Override public boolean isDeviceLocked() { return false; }

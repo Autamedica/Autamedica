@@ -291,6 +291,7 @@ final class ElementSelectorResolver {
             List<TemplateModel.UiNode> rawNodes) {
         String safePkg = TemplateModel.safe(packageName);
         boolean messagingPkg = isMessagingOrNotificationPackage(safePkg);
+        // Keep messagingPkg referenced only via isSensitiveNode helpers; Study Mode always redacts text.
         List<StudyNode> out = new ArrayList<>();
         int scanned = rawNodes == null ? 0 : rawNodes.size();
         if (rawNodes != null) {
@@ -300,12 +301,13 @@ final class ElementSelectorResolver {
                     || node.checkable || node.scrollable || !node.viewId.isEmpty();
                 if (!actionable) continue;
 
-                boolean redact = messagingPkg || isSensitiveNode(node);
-                String t = redactTextIfNeeded(node.text, redact);
-                String d = redactTextIfNeeded(node.contentDesc, redact);
-                String h = redactTextIfNeeded(node.hint, redact);
-                String s = redactTextIfNeeded(node.stateDesc, redact);
-                boolean didRedact = redact || !t.equals(node.text) || !d.equals(node.contentDesc)
+                // Fail-closed redaction: redact ALL non-empty text fields in Study Mode across
+                // every app package so short patient/user identifiers can never leak.
+                String t = redactAlwaysIfPresent(node.text);
+                String d = redactAlwaysIfPresent(node.contentDesc);
+                String h = redactAlwaysIfPresent(node.hint);
+                String s = redactAlwaysIfPresent(node.stateDesc);
+                boolean didRedact = !t.equals(node.text) || !d.equals(node.contentDesc)
                     || !h.equals(node.hint) || !s.equals(node.stateDesc);
 
                 out.add(new StudyNode(
@@ -356,24 +358,9 @@ final class ElementSelectorResolver {
         return lower.contains("systemui");
     }
 
-    private static String redactTextIfNeeded(String value, boolean forceRedact) {
+    private static String redactAlwaysIfPresent(String value) {
         String safeVal = TemplateModel.safe(value);
         if (safeVal.isEmpty()) return "";
-        if (forceRedact || safeVal.length() > 32 || looksSensitiveLiteral(safeVal)) {
-            return "[redacted:len=" + safeVal.length() + "]";
-        }
-        return safeVal;
-    }
-
-    private static boolean looksSensitiveLiteral(String value) {
-        if (value.contains("@")) return true;
-        int digits = 0;
-        for (int i = 0; i < value.length(); i++) {
-            if (Character.isDigit(value.charAt(i))) {
-                digits++;
-                if (digits >= 6) return true;
-            }
-        }
-        return false;
+        return "[redacted:len=" + safeVal.length() + "]";
     }
 }

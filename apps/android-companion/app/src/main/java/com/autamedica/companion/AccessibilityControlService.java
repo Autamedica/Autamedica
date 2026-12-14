@@ -180,9 +180,11 @@ public final class AccessibilityControlService extends AccessibilityService {
         }
 
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            String winCls = safe(event.getClassName());
+            lastWindowClass = winCls;
             TemplateFlowCoordinator.shared().onAccessibilityEvent(
-                FlowConcurrencyGuard.EVENT_TYPE_WINDOW_STATE_CHANGED, pkg, safe(event.getClassName()));
-            eventBus.record("window_state_changed", pkg, safe(event.getClassName()), true);
+                FlowConcurrencyGuard.EVENT_TYPE_WINDOW_STATE_CHANGED, pkg, winCls);
+            eventBus.record("window_state_changed", pkg, winCls, true);
         } else if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             eventBus.recordContentChanged(pkg);
         } else if (type == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
@@ -232,6 +234,7 @@ public final class AccessibilityControlService extends AccessibilityService {
     }
 
     private volatile FlowOverlayController flowOverlay;
+    private volatile String lastWindowClass = "";
 
     @Override public void onInterrupt() {
         hideFlowOverlay();
@@ -426,6 +429,18 @@ public final class AccessibilityControlService extends AccessibilityService {
 
     String getActivePackageOnTarget(int displayId, int windowId) throws Exception {
         return onMain(() -> activePackageOnMain(displayId, windowId));
+    }
+
+    String getActiveWindowSignatureOnTarget(int displayId, int windowId) throws Exception {
+        return onMain(() -> {
+            AccessibilityNodeInfo root = resolveRootForTarget(displayId, windowId);
+            if (root == null) return "";
+            try {
+                return safe(root.getPackageName()) + "#" + root.getWindowId() + "#" + lastWindowClass;
+            } finally {
+                root.recycle();
+            }
+        });
     }
 
     private String activePackageOnMain(int displayId, int windowId) {

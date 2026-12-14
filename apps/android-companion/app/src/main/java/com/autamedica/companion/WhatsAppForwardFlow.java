@@ -31,6 +31,9 @@ final class WhatsAppForwardFlow {
     interface UiDriver {
         List<TemplateModel.UiNode> captureNodes();
         String getActivePackage();
+        default String getActiveWindowSignature() {
+            return getActivePackage();
+        }
         boolean isAccessibilityConnected();
         boolean isScreenInteractive();
         boolean isDeviceLocked();
@@ -105,9 +108,15 @@ final class WhatsAppForwardFlow {
             this.flowId = TemplateModel.safe(flowId).isEmpty() ? TEMPLATE_ID : flowId.trim();
             this.sourceChat = TemplateModel.safe(sourceChat);
             this.messageHint = TemplateModel.safe(messageHint);
-            this.contentHash = TemplateModel.safe(contentHash).isEmpty()
-                ? FlowDeduplicationStore.sha256Hex(this.sourceChat + "|" + this.messageHint)
-                : contentHash.trim();
+            String trimmedHash = TemplateModel.safe(contentHash).trim();
+            if (!trimmedHash.isEmpty()) {
+                this.contentHash = trimmedHash;
+            } else if (!this.sourceChat.trim().isEmpty() || !this.messageHint.trim().isEmpty()) {
+                this.contentHash = FlowDeduplicationStore.sha256Hex(this.sourceChat.trim() + "|" + this.messageHint.trim());
+            } else {
+                // Fail closed: never collapse unrelated forwarded messages onto a constant "|" hash.
+                this.contentHash = "";
+            }
             this.targetGroups = targetGroups == null ? Collections.emptyList() : new ArrayList<>(targetGroups);
             this.sendToAllGroups = sendToAllGroups;
             this.exclusions = exclusions == null ? Collections.emptyList() : new ArrayList<>(exclusions);
@@ -310,6 +319,12 @@ final class WhatsAppForwardFlow {
         for (String target : req.targetGroups) {
             String key = FlowDeduplicationStore.normalizeTargetKey(target);
             if (!key.isEmpty()) explicitTargetKeys.add(key);
+        }
+        // Fail closed: require an explicit content_hash or message metadata for safe deduplication.
+        if (req.contentHash.isEmpty()) {
+            return buildReport("content_identity_required", req, 0, 0,
+                sentVerified, skipped, pending, 0,
+                "content_hash_or_message_metadata_required", 0, driver.nowMs() - startMs);
         }
         // Fail closed: send_to_all=false with an empty target list must NEVER send to all groups.
         if (!req.sendToAllGroups && explicitTargetKeys.isEmpty()) {

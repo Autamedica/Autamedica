@@ -284,6 +284,14 @@ final class TemplateFlowCoordinator {
                 }
             }
 
+            @Override public String getActiveWindowSignature() {
+                try {
+                    return a11y.getActiveWindowSignatureOnTarget(displayId, windowId);
+                } catch (Exception ignored) {
+                    return getActivePackage();
+                }
+            }
+
             @Override public boolean isAccessibilityConnected() {
                 return AccessibilityControlService.isConnected();
             }

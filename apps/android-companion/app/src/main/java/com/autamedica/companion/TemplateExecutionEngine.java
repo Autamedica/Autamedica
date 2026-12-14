@@ -375,7 +375,7 @@ final class TemplateExecutionEngine {
             case WAIT_DISAPPEAR:
                 return waitForCondition(index, step, driver, guard, false, start);
             case WAIT_WINDOW_CHANGE: {
-                String beforePkg = TemplateModel.safe(driver.getActivePackage());
+                String beforeWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
                 long deadline = start + step.timeoutMs;
                 while (driver.nowMs() <= deadline) {
                     FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
@@ -387,18 +387,18 @@ final class TemplateExecutionEngine {
                             FlowConcurrencyGuard.toReasonCode(pre), "", "", false, driver.nowMs() - start
                         );
                     }
-                    String currentPkg = TemplateModel.safe(driver.getActivePackage());
-                    if (!currentPkg.equals(beforePkg)) {
+                    String currentWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
+                    if (!currentWindowSig.equals(beforeWindowSig)) {
                         return new TemplateModel.StepOutcome(
                             index, step.id, step.action, TemplateModel.ResolutionStatus.OK,
-                            "window_changed", currentPkg, "", false, driver.nowMs() - start
+                            "window_changed", "", "", false, driver.nowMs() - start
                         );
                     }
                     driver.sleepMs(40L);
                 }
                 return new TemplateModel.StepOutcome(
                     index, step.id, step.action, TemplateModel.ResolutionStatus.NOT_FOUND,
-                    "window_change_timeout", beforePkg, "", false, driver.nowMs() - start
+                    "window_change_timeout", "", "", false, driver.nowMs() - start
                 );
             }
             case ASSERT_STATE:
