@@ -793,4 +793,333 @@ public class RuntimeTemplateFactoryTest {
         assertEquals("paused_user_interaction", snap.state);
         assertTrue(snap.reportJson.contains("\"resumable\":true"));
     }
+
+    @Test
+    public void whatsappGroupMarkerClassifierDetectsNonParticipantGroupsWithZeroIndividualFalsePositives() {
+        assertTrue(ElementSelectorResolver.isRowTitleViewId("com.whatsapp:id/conversations_row_contact_name"));
+        assertTrue(ElementSelectorResolver.isRowTitleViewId("com.whatsapp:id/contactpicker_row_name"));
+        assertTrue(ElementSelectorResolver.isRowTitleViewId("com.example:id/title"));
+        assertFalse(ElementSelectorResolver.isRowTitleViewId("com.whatsapp:id/single_msg_tv"));
+
+        assertTrue(ElementSelectorResolver.containsWhatsAppGroupMarker("com.whatsapp:id/group_badge", "", ""));
+        assertTrue(ElementSelectorResolver.containsWhatsAppGroupMarker("com.whatsapp:id/contact_photo", "Foto del grupo", ""));
+        assertTrue(ElementSelectorResolver.containsWhatsAppGroupMarker("com.whatsapp:id/contact_photo", "12 participantes", ""));
+        assertTrue(ElementSelectorResolver.containsWhatsAppGroupMarker("com.whatsapp:id/single_msg_tv", "", "Ya no eres participante"));
+        assertTrue(ElementSelectorResolver.containsWhatsAppGroupMarker("com.whatsapp:id/single_msg_tv", "", "No puedes enviar mensajes"));
+        assertTrue(ElementSelectorResolver.containsWhatsAppGroupMarker("com.whatsapp:id/single_msg_tv", "", "Você não participa mais"));
+        assertTrue(ElementSelectorResolver.containsWhatsAppGroupMarker("com.whatsapp:id/single_msg_tv", "", "Saliste del grupo"));
+        assertTrue(ElementSelectorResolver.containsWhatsAppGroupMarker("com.whatsapp:id/single_msg_tv", "", "Saliste"));
+
+        assertFalse(ElementSelectorResolver.containsWhatsAppGroupMarker("com.whatsapp:id/contact_photo", "Foto de perfil", ""));
+        assertFalse(ElementSelectorResolver.containsWhatsAppGroupMarker("com.whatsapp:id/single_msg_tv", "", "saliste ya de casa?"));
+        assertFalse(ElementSelectorResolver.containsWhatsAppGroupMarker("com.whatsapp:id/single_msg_tv", "", "soy miembro del gym"));
+        assertFalse(ElementSelectorResolver.containsWhatsAppGroupMarker("com.whatsapp:id/single_msg_tv", "", "Nos vemos mañana a las 10"));
+    }
+
+    @Test
+    public void executeSingleStepPollsThroughAsyncUiTransitionDelayAndStopsOnTouch() {
+        final AtomicLong clock = new AtomicLong(1_000L);
+        final AtomicInteger clicks = new AtomicInteger(0);
+        final AtomicInteger captures = new AtomicInteger(0);
+        final FlowConcurrencyGuard[] touchGuardHolder = new FlowConcurrencyGuard[1];
+
+        WhatsAppForwardFlow.UiDriver asyncDriver = new WhatsAppForwardFlow.UiDriver() {
+            @Override public List<TemplateModel.UiNode> captureNodes() {
+                int c = captures.incrementAndGet();
+                if (touchGuardHolder[0] != null && c == 3) {
+                    touchGuardHolder[0].onExternalAccessibilityEvent(
+                        FlowConcurrencyGuard.EVENT_TYPE_TOUCH_INTERACTION_START,
+                        "com.whatsapp",
+                        "MotionEvent",
+                        clock.get() + 500L
+                    );
+                }
+                if (clock.get() < 1_150L) {
+                    return Collections.emptyList();
+                }
+                return Collections.singletonList(
+                    node("0.1", "com.whatsapp", "Button", "android:id/button1", "Eliminar grupo", "", false)
+                );
+            }
+            @Override public String getActivePackage() { return "com.whatsapp"; }
+            @Override public boolean isAccessibilityConnected() { return true; }
+            @Override public boolean isScreenInteractive() { return true; }
+            @Override public boolean isDeviceLocked() { return false; }
+            @Override public boolean clickNode(TemplateModel.UiNode n) { clicks.incrementAndGet(); return true; }
+            @Override public boolean longClickNode(TemplateModel.UiNode n) { return false; }
+            @Override public boolean setText(TemplateModel.UiNode n, String value) { return false; }
+            @Override public boolean scrollForward() { return false; }
+            @Override public boolean scrollBackward() { return false; }
+            @Override public boolean tapCoordinate(float x, float y) { return false; }
+            @Override public long nowMs() { return clock.get(); }
+            @Override public void sleepMs(long millis) { clock.addAndGet(millis); }
+        };
+
+        TemplateModel.TemplateDefinition def = new TemplateModel.TemplateDefinition(
+            "async_dialog", "1.0.0", "com.whatsapp", "Async modal click",
+            Collections.singletonList(
+                new TemplateModel.TemplateStep(
+                    "confirm_modal",
+                    TemplateModel.StepAction.CLICK,
+                    TemplateModel.Selector.builder().textEquals("Eliminar grupo").requireVisible(Boolean.TRUE).build(),
+                    "", 1_000L, false, null, null
+                )
+            )
+        );
+
+        TemplateExecutionEngine engine = new TemplateExecutionEngine();
+        TemplateExecutionEngine.RunSnapshot okRun = engine.runTemplate(
+            "run-async-ok", def, asyncDriver, new FlowConcurrencyGuard(), true
+        );
+        assertEquals("completed", okRun.state);
+        assertEquals(1, clicks.get());
+        assertTrue((okRun.finishedAtMs - okRun.startedAtMs) >= 150L);
+        assertTrue((okRun.finishedAtMs - okRun.startedAtMs) < 1_000L);
+
+        // Reset clock before button appears; simulate user touch on capture #3.
+        clock.set(1_000L);
+        clicks.set(0);
+        captures.set(0);
+        FlowConcurrencyGuard touchGuard = new FlowConcurrencyGuard();
+        touchGuardHolder[0] = touchGuard;
+
+        TemplateExecutionEngine.RunSnapshot pausedRun = engine.runTemplate(
+            "run-async-touch", def, asyncDriver, touchGuard, true
+        );
+        assertEquals("paused_user_interaction", pausedRun.state);
+        assertEquals(0, clicks.get());
+    }
+
+    @Test
+    public void batchExecutorHandlesMultiPagePaginationScrollBackAndRelocation() {
+        final int PAGE_SIZE = 5;
+        final List<TemplateModel.UiNode> allRows = new ArrayList<>();
+        final Set<String> activeGroups = new LinkedHashSet<>();
+        final Set<String> deletedGroups = new LinkedHashSet<>();
+        final List<String> touchedNames = new ArrayList<>();
+        final AtomicLong clock = new AtomicLong(1_000L);
+        final int[] offset = {0};
+        final int[] scrollBackwardCount = {0};
+        final FakeWhatsAppDeleteDriver.Screen[] screen = {FakeWhatsAppDeleteDriver.Screen.LIST};
+        final String[] currentChat = {""};
+
+        int idx = 0;
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Contacto Uno", "", false));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Contacto Dos", "", false));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Contacto Tres", "", false));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Guardia Clínica", "", true));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Cátedra Farmacología", "", true));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Avisos-General", "", true));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Clases Gratuitas 2026", "", true));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Activo Uno", "", true));
+        activeGroups.add("Activo Uno");
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Activo Dos", "", true));
+        activeGroups.add("Activo Dos");
+        for (int g = 1; g <= 19; g++) {
+            allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Grupo Viejo " + g, "", true));
+        }
+
+        WhatsAppForwardFlow.UiDriver pagedDriver = new WhatsAppForwardFlow.UiDriver() {
+            private List<TemplateModel.UiNode> currentVisibleRows() {
+                List<TemplateModel.UiNode> remaining = new ArrayList<>();
+                for (TemplateModel.UiNode row : allRows) {
+                    if (!deletedGroups.contains(row.text)) remaining.add(row);
+                }
+                int startIdx = Math.max(0, Math.min(offset[0], Math.max(0, remaining.size() - PAGE_SIZE)));
+                int endIdx = Math.min(remaining.size(), startIdx + PAGE_SIZE);
+                return new ArrayList<>(remaining.subList(startIdx, endIdx));
+            }
+
+            @Override public List<TemplateModel.UiNode> captureNodes() {
+                clock.addAndGet(5L);
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.LIST) {
+                    return currentVisibleRows();
+                }
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.CHAT) {
+                    if (activeGroups.contains(currentChat[0])) {
+                        return Collections.singletonList(
+                            node("1.0", "com.whatsapp", "EditText", "com.whatsapp:id/entry", "Escribir mensaje", "", false)
+                        );
+                    }
+                    return Collections.singletonList(
+                        node("1.0", "com.whatsapp", "TextView", "com.whatsapp:id/read_only_banner", "Ya no eres participante de este grupo", "", false)
+                    );
+                }
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.CONTEXT) {
+                    return Collections.singletonList(
+                        node("2.0", "com.whatsapp", "ImageButton", "com.whatsapp:id/menuitem_delete", "", "Eliminar", false)
+                    );
+                }
+                return Collections.singletonList(
+                    node("3.0", "com.whatsapp", "Button", "android:id/button1", "Eliminar grupo", "", false)
+                );
+            }
+            @Override public String getActivePackage() { return "com.whatsapp"; }
+            @Override public boolean isAccessibilityConnected() { return true; }
+            @Override public boolean isScreenInteractive() { return true; }
+            @Override public boolean isDeviceLocked() { return false; }
+            @Override public boolean clickNode(TemplateModel.UiNode n) {
+                clock.addAndGet(10L);
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.LIST) {
+                    currentChat[0] = n.text;
+                    touchedNames.add(n.text);
+                    screen[0] = FakeWhatsAppDeleteDriver.Screen.CHAT;
+                    return true;
+                }
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.CONTEXT && "com.whatsapp:id/menuitem_delete".equals(n.viewId)) {
+                    screen[0] = FakeWhatsAppDeleteDriver.Screen.CONFIRM;
+                    return true;
+                }
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.CONFIRM && "Eliminar grupo".equals(n.text)) {
+                    deletedGroups.add(currentChat[0]);
+                    screen[0] = FakeWhatsAppDeleteDriver.Screen.LIST;
+                    return true;
+                }
+                return false;
+            }
+            @Override public boolean longClickNode(TemplateModel.UiNode n) {
+                clock.addAndGet(10L);
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.LIST) {
+                    currentChat[0] = n.text;
+                    screen[0] = FakeWhatsAppDeleteDriver.Screen.CONTEXT;
+                    return true;
+                }
+                return false;
+            }
+            @Override public boolean setText(TemplateModel.UiNode n, String value) { return false; }
+            @Override public boolean scrollForward() {
+                clock.addAndGet(10L);
+                int remainingSize = allRows.size() - deletedGroups.size();
+                if (offset[0] + PAGE_SIZE >= remainingSize) return false;
+                offset[0] = Math.min(remainingSize - PAGE_SIZE, offset[0] + PAGE_SIZE);
+                return true;
+            }
+            @Override public boolean scrollBackward() {
+                clock.addAndGet(10L);
+                if (offset[0] <= 0) return false;
+                scrollBackwardCount[0]++;
+                offset[0] = Math.max(0, offset[0] - PAGE_SIZE);
+                return true;
+            }
+            @Override public boolean pressBack() {
+                clock.addAndGet(5L);
+                screen[0] = FakeWhatsAppDeleteDriver.Screen.LIST;
+                return true;
+            }
+            @Override public boolean tapCoordinate(float x, float y) { return false; }
+            @Override public long nowMs() { return clock.get(); }
+            @Override public void sleepMs(long millis) { clock.addAndGet(millis); }
+        };
+
+        TemplateModel.TemplateDefinition base = buildWhatsAppDeleteTemplate();
+        TemplateModel.BatchConfig pagedCfg = new TemplateModel.BatchConfig(
+            base.batchConfig.itemSelector,
+            5,
+            15,
+            true,
+            Arrays.asList("Guardia", "Cátedra", "Avisos-General", "Clases Gratuitas"),
+            "whatsapp_delete_groups:paged:v1",
+            base.batchConfig.cleanupSteps
+        );
+        TemplateModel.TemplateDefinition pagedDef = new TemplateModel.TemplateDefinition(
+            base.id, base.version, base.expectedPackage, base.description, base.steps,
+            base.executionMode, base.defaultVariables, pagedCfg, false, 0L, 0L, base.rawDefinitionJson
+        );
+
+        TemplateBatchExecutor.BatchReport report = TemplateBatchExecutor.execute(
+            new TemplateBatchExecutor.BatchRequest("run-paged", pagedDef, Collections.emptyMap(),
+                5, Collections.emptyList(), true, false),
+            new TemplateExecutionEngine(),
+            pagedDriver,
+            new FlowDeduplicationStore(null),
+            new FlowConcurrencyGuard()
+        );
+
+        assertEquals("batch_completed", report.status);
+        assertEquals(28, report.totalDiscovered);
+        assertEquals(19, report.eligible);
+        assertEquals(5, report.completed);
+        assertEquals(14, report.remaining);
+        assertEquals(3, report.individualContactsSkipped);
+        assertEquals(4, report.exclusionsSkipped);
+        assertEquals(2, report.preconditionSkipped);
+        assertEquals(0, report.failed);
+        assertTrue(scrollBackwardCount[0] > 0);
+        assertTrue(report.totalMs < 30_000L);
+        assertFalse(touchedNames.contains("Contacto Uno"));
+        assertFalse(touchedNames.contains("Avisos-General"));
+    }
+
+    @Test
+    public void singleShotDeclarativeTemplateInterpolatesVariablesHonorsDryRunAndFailsClosedOnMissingVar() {
+        final AtomicLong clock = new AtomicLong(2_000L);
+        final String[] activePkg = {"com.miui.home"};
+        final String[] typedText = {""};
+        final AtomicInteger clicks = new AtomicInteger(0);
+
+        WhatsAppForwardFlow.UiDriver driver = new WhatsAppForwardFlow.UiDriver() {
+            @Override public List<TemplateModel.UiNode> captureNodes() {
+                if (!"com.example.target".equals(activePkg[0])) return Collections.emptyList();
+                return Arrays.asList(
+                    node("0.0", "com.example.target", "EditText", "com.example.target:id/box", "", "Campo", false),
+                    node("0.1", "com.example.target", "Button", "com.example.target:id/ok", "Confirmar", "", false)
+                );
+            }
+            @Override public String getActivePackage() { return activePkg[0]; }
+            @Override public boolean isAccessibilityConnected() { return true; }
+            @Override public boolean isScreenInteractive() { return true; }
+            @Override public boolean isDeviceLocked() { return false; }
+            @Override public boolean clickNode(TemplateModel.UiNode n) { clicks.incrementAndGet(); return true; }
+            @Override public boolean longClickNode(TemplateModel.UiNode n) { return false; }
+            @Override public boolean setText(TemplateModel.UiNode n, String value) { typedText[0] = value; return true; }
+            @Override public boolean scrollForward() { return false; }
+            @Override public boolean scrollBackward() { return false; }
+            @Override public boolean openApp(String packageName) { activePkg[0] = packageName; return true; }
+            @Override public boolean tapCoordinate(float x, float y) { return false; }
+            @Override public long nowMs() { return clock.get(); }
+            @Override public void sleepMs(long millis) { clock.addAndGet(millis); }
+        };
+
+        TemplateModel.TemplateDefinition def = new TemplateModel.TemplateDefinition(
+            "single_shot_vars", "1.0.0", "com.example.target", "Single shot vars & dry run",
+            Arrays.asList(
+                new TemplateModel.TemplateStep(
+                    "launch", TemplateModel.StepAction.OPEN_APP, null, "com.example.target", 1_000L, false, null, null
+                ),
+                new TemplateModel.TemplateStep(
+                    "enter_value", TemplateModel.StepAction.SET_TEXT,
+                    TemplateModel.Selector.builder().viewId("com.example.target:id/{{field_id}}").build(),
+                    "Hola {{target}}", 1_000L, false, null, null
+                ),
+                new TemplateModel.TemplateStep(
+                    "send_final", TemplateModel.StepAction.CLICK,
+                    TemplateModel.Selector.builder().textEquals("{{confirm_label}}").build(),
+                    "", 1_000L, true, null, null
+                )
+            )
+        );
+
+        Map<String, String> vars = new LinkedHashMap<>();
+        vars.put("field_id", "box");
+        vars.put("target", "Clinica");
+        vars.put("confirm_label", "Confirmar");
+
+        TemplateExecutionEngine engine = new TemplateExecutionEngine();
+        TemplateExecutionEngine.RunSnapshot drySnap = engine.runTemplate(
+            "run-dry", def, vars, driver, new FlowConcurrencyGuard(), false, true
+        );
+        assertEquals("completed", drySnap.state);
+        assertEquals("com.example.target", activePkg[0]);
+        assertEquals("Hola Clinica", typedText[0]);
+        assertEquals(0, clicks.get());
+        assertTrue(drySnap.reportJson.contains("dry_run_skipped_irreversible"));
+
+        TemplateExecutionEngine.RunSnapshot missingSnap = engine.runTemplate(
+            "run-missing", def, Collections.singletonMap("field_id", "box"),
+            driver, new FlowConcurrencyGuard(), false, true
+        );
+        assertEquals("missing_variable", missingSnap.state);
+        assertTrue(missingSnap.pausedReason.contains("missing_variable"));
+        assertEquals(0, clicks.get());
+    }
 }

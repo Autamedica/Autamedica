@@ -521,10 +521,13 @@ final class TemplateFlowCoordinator {
                         }
                     };
                 } else {
+                    Map<String, String> vars = readStringMap(args, "variables");
                     task = () -> {
                         try {
                             a11y.showFlowOverlay(overlayTimeoutMs, () -> engine.requestStop("overlay_stop_button"));
-                            resultHolder[0] = engine.runTemplate(runId, def, driver, guard, authIrreversible);
+                            resultHolder[0] = engine.runTemplate(
+                                runId, def, vars, driver, guard, authIrreversible, dryRun
+                            );
                         } finally {
                             try {
                                 a11y.hideFlowOverlay();

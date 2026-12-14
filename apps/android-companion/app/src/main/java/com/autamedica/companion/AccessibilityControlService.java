@@ -2361,7 +2361,7 @@ public final class AccessibilityControlService extends AccessibilityService {
             List<TemplateModel.UiNode> out = new ArrayList<>();
             try {
                 String rootPkg = safe(root.getPackageName());
-                collectTemplateNodesRecursive(root, "0", rootPkg, 0, out);
+                collectTemplateNodesRecursive(root, "0", rootPkg, 0, "", false, out);
             } finally {
                 root.recycle();
             }
@@ -2374,6 +2374,8 @@ public final class AccessibilityControlService extends AccessibilityService {
             String path,
             String fallbackPkg,
             int depth,
+            String inheritedRowSubtitle,
+            boolean inheritedRowGroupMarker,
             List<TemplateModel.UiNode> out) {
         if (node == null || depth > 24 || out.size() >= 600) return;
 
@@ -2390,9 +2392,10 @@ public final class AccessibilityControlService extends AccessibilityService {
             ? safe(node.getStateDescription()).trim()
             : "";
         String subtitle = "";
-        boolean hasGroupMarker = containsGroupMarker(viewId, desc);
+        boolean hasGroupMarker = ElementSelectorResolver.containsWhatsAppGroupMarker(viewId, desc, text);
 
-        if (clickable && !isPassword && node.getChildCount() > 0 && node.getChildCount() <= 16) {
+        boolean isRowContainer = clickable && !isPassword && node.getChildCount() > 0 && node.getChildCount() <= 16;
+        if (isRowContainer) {
             String[] rowSummary = summarizeRowChildren(node, 0);
             if (text.isEmpty() && !rowSummary[0].isEmpty()) {
                 text = rowSummary[0];
@@ -2404,6 +2407,18 @@ public final class AccessibilityControlService extends AccessibilityService {
                 hasGroupMarker = true;
             }
         }
+
+        if (ElementSelectorResolver.isRowTitleViewId(viewId)) {
+            if (subtitle.isEmpty() && !inheritedRowSubtitle.isEmpty()) {
+                subtitle = inheritedRowSubtitle;
+            }
+            if (inheritedRowGroupMarker) {
+                hasGroupMarker = true;
+            }
+        }
+
+        String nextInheritedSubtitle = (isRowContainer && !subtitle.isEmpty()) ? subtitle : inheritedRowSubtitle;
+        boolean nextInheritedGroupMarker = isRowContainer ? (hasGroupMarker || inheritedRowGroupMarker) : inheritedRowGroupMarker;
 
         Rect bounds = new Rect();
         node.getBoundsInScreen(bounds);
@@ -2443,7 +2458,10 @@ public final class AccessibilityControlService extends AccessibilityService {
             AccessibilityNodeInfo child = node.getChild(i);
             if (child == null) continue;
             try {
-                collectTemplateNodesRecursive(child, path + "." + i, pkg, depth + 1, out);
+                collectTemplateNodesRecursive(
+                    child, path + "." + i, pkg, depth + 1,
+                    nextInheritedSubtitle, nextInheritedGroupMarker, out
+                );
             } finally {
                 child.recycle();
             }
@@ -2464,7 +2482,7 @@ public final class AccessibilityControlService extends AccessibilityService {
                 String id = safe(child.getViewIdResourceName()).toLowerCase(Locale.ROOT);
                 String desc = child.isPassword() ? "" : safe(child.getContentDescription()).trim();
                 String txt = child.isPassword() ? "" : safe(child.getText()).trim();
-                if (containsGroupMarker(id, desc) || containsGroupMarker(txt, "")) {
+                if (ElementSelectorResolver.containsWhatsAppGroupMarker(id, desc, txt)) {
                     groupMarker = true;
                 }
                 if (!txt.isEmpty()) {
@@ -2486,18 +2504,6 @@ public final class AccessibilityControlService extends AccessibilityService {
             }
         }
         return new String[]{title, subtitle, groupMarker ? "1" : "0"};
-    }
-
-    private static boolean containsGroupMarker(String first, String second) {
-        String combined = (safe(first) + " " + safe(second)).toLowerCase(Locale.ROOT);
-        return combined.contains("group_badge")
-            || combined.contains("group_icon")
-            || combined.contains("group_photo")
-            || combined.contains("group_avatar")
-            || combined.contains("participants")
-            || combined.contains("participante")
-            || combined.contains("membro")
-            || combined.contains("member");
     }
 
     boolean clickTemplateNodePath(String path, int displayId, int windowId) {

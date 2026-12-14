@@ -16,6 +16,7 @@
     "default_exclusions": [
       "Guardia",
       "Cátedra",
+      "Avisos-General",
       "Clases Gratuitas"
     ],
     "dedup_scope": "whatsapp_delete_groups:non_participant:v1",

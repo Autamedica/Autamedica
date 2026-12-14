@@ -277,6 +277,7 @@ final class TemplateBatchExecutor {
         // Phase 1: Discover candidate items via bounded scrolling.
         Map<String, DiscoveredItem> discovered = new LinkedHashMap<>();
         int staleScrolls = 0;
+        int scrollsPerformed = 0;
         for (int scroll = 0; scroll <= cfg.maxScrolls; scroll++) {
             FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
                 0, driver.isAccessibilityConnected(), driver.isScreenInteractive(), driver.isDeviceLocked()
@@ -313,6 +314,7 @@ final class TemplateBatchExecutor {
             boolean scrolled = driver.scrollForward();
             guard.endOwnAction(driver.nowMs());
             if (!scrolled) break;
+            scrollsPerformed++;
         }
 
         // Phase 2: Deterministic fail-closed classification.
@@ -350,6 +352,16 @@ final class TemplateBatchExecutor {
             );
         }
 
+        if (scrollsPerformed > 0) {
+            FlowConcurrencyGuard.CheckResult backCheck = scrollToTop(
+                driver, cfg.itemSelector, guard, scrollsPerformed + 2
+            );
+            if (backCheck != FlowConcurrencyGuard.CheckResult.OK) {
+                String reason = FlowConcurrencyGuard.toReasonCode(backCheck);
+                return buildEmpty(reason, req, reason, 0, runStart, driver.nowMs());
+            }
+        }
+
         // Phase 3: Execute up to effectiveBatchSize eligible items sequentially.
         int completed = 0;
         int failed = 0;
@@ -382,7 +394,24 @@ final class TemplateBatchExecutor {
             boolean itemFailed = false;
             String itemReason = "ok";
 
-            for (int sIdx = 0; sIdx < def.steps.size(); sIdx++) {
+            LocateResult loc = ensureItemVisible(item, cfg.itemSelector, cfg.maxScrolls, driver, guard);
+            if (loc.guardFailure != FlowConcurrencyGuard.CheckResult.OK) {
+                finalStatus = FlowConcurrencyGuard.toReasonCode(loc.guardFailure);
+                pausedReason = finalStatus;
+                pausedAtStep = 0;
+                itemReason = finalStatus;
+                itemFailed = false;
+                itemAbortedRun = true;
+            } else if (!loc.found) {
+                finalStatus = "item_not_visible_after_scroll";
+                pausedReason = "item_not_visible_after_scroll";
+                pausedAtStep = 0;
+                itemReason = pausedReason;
+                itemFailed = true;
+                itemAbortedRun = true;
+            }
+
+            for (int sIdx = 0; !itemAbortedRun && sIdx < def.steps.size(); sIdx++) {
                 FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
                     sIdx, driver.isAccessibilityConnected(), driver.isScreenInteractive(), driver.isDeviceLocked()
                 );
@@ -411,12 +440,30 @@ final class TemplateBatchExecutor {
                 // Step-level pre-assertion (e.g. verify non-participant before deleting).
                 if (!step.preAssertAnyOf.isEmpty()) {
                     long assertStart = driver.nowMs();
-                    ElementSelectorResolver.ResolutionResult preRes =
-                        ElementSelectorResolver.resolveUniqueAnyOf(driver.captureNodes(), step.preAssertAnyOf);
+                    long pollTimeoutMs = Math.min(step.timeoutMs > 0L ? step.timeoutMs : 2_000L, 5_000L);
+                    TemplateExecutionEngine.ResolutionOrGuard polled =
+                        TemplateExecutionEngine.resolveWithBoundedPolling(
+                            sIdx, step.preAssertAnyOf, pollTimeoutMs, driver, guard, assertStart
+                        );
                     long assertElapsed = driver.nowMs() - assertStart;
                     totalStepMs += assertElapsed;
                     maxStepMs = Math.max(maxStepMs, assertElapsed);
                     stepCount++;
+                    if (polled.guardReason != null) {
+                        stepOutcomes.add(new TemplateModel.StepOutcome(
+                            sIdx, step.id + ":pre_assert", TemplateModel.StepAction.ASSERT_STATE,
+                            TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                            polled.guardReason, "", "", false, assertElapsed
+                        ));
+                        finalStatus = polled.guardReason;
+                        pausedReason = polled.guardReason;
+                        pausedAtStep = sIdx;
+                        itemReason = polled.guardReason;
+                        itemFailed = false;
+                        itemAbortedRun = true;
+                        break;
+                    }
+                    ElementSelectorResolver.ResolutionResult preRes = polled.resolution;
                     stepOutcomes.add(new TemplateModel.StepOutcome(
                         sIdx, step.id + ":pre_assert", TemplateModel.StepAction.ASSERT_STATE,
                         preRes.status, preRes.reason, preRes.matchedText, preRes.matchedViewId, false, assertElapsed
@@ -474,6 +521,15 @@ final class TemplateBatchExecutor {
                 if (outcome.usedCoordinateFallback) usedCoordFallback = true;
 
                 if (outcome.status != TemplateModel.ResolutionStatus.OK) {
+                    if (TemplateExecutionEngine.isGuardPauseReason(outcome.message)) {
+                        finalStatus = outcome.message;
+                        pausedReason = outcome.message;
+                        pausedAtStep = sIdx;
+                        itemReason = outcome.message;
+                        itemFailed = false;
+                        itemAbortedRun = true;
+                        break;
+                    }
                     if (outcome.status != TemplateModel.ResolutionStatus.AMBIGUOUS
                             && step.onPreconditionFail == TemplateModel.OnFailurePolicy.SKIP_ITEM
                             && step.action == TemplateModel.StepAction.ASSERT_STATE) {
@@ -581,6 +637,144 @@ final class TemplateBatchExecutor {
             new ArrayList<>(itemTimings)
         );
         listener.onItemProgress(partial, currentStepIndex);
+    }
+
+    private static final class LocateResult {
+        final boolean found;
+        final FlowConcurrencyGuard.CheckResult guardFailure;
+
+        LocateResult(boolean found, FlowConcurrencyGuard.CheckResult guardFailure) {
+            this.found = found;
+            this.guardFailure = guardFailure;
+        }
+    }
+
+    private static FlowConcurrencyGuard.CheckResult scrollToTop(
+            WhatsAppForwardFlow.UiDriver driver,
+            TemplateModel.Selector itemSelector,
+            FlowConcurrencyGuard guard,
+            int maxBackScrolls) {
+        Set<String> prevKeys = captureVisibleItemKeys(driver.captureNodes(), itemSelector);
+        int stale = 0;
+        for (int s = 0; s < maxBackScrolls; s++) {
+            FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
+                0, driver.isAccessibilityConnected(), driver.isScreenInteractive(), driver.isDeviceLocked()
+            );
+            if (pre != FlowConcurrencyGuard.CheckResult.OK) {
+                return pre;
+            }
+            guard.beginOwnAction(driver.nowMs(), 900L);
+            boolean scrolled = driver.scrollBackward();
+            guard.endOwnAction(driver.nowMs());
+            if (!scrolled) break;
+            Set<String> currentKeys = captureVisibleItemKeys(driver.captureNodes(), itemSelector);
+            if (currentKeys.equals(prevKeys)) {
+                stale++;
+                if (stale >= MAX_STALE_SCROLLS) break;
+            } else {
+                stale = 0;
+                prevKeys = currentKeys;
+            }
+        }
+        return FlowConcurrencyGuard.CheckResult.OK;
+    }
+
+    private static LocateResult ensureItemVisible(
+            DiscoveredItem item,
+            TemplateModel.Selector itemSelector,
+            int maxScrolls,
+            WhatsAppForwardFlow.UiDriver driver,
+            FlowConcurrencyGuard guard) {
+        List<TemplateModel.UiNode> initialNodes = driver.captureNodes();
+        if (isItemVisible(initialNodes, itemSelector, item)) {
+            return new LocateResult(true, FlowConcurrencyGuard.CheckResult.OK);
+        }
+
+        Set<String> prevKeys = captureVisibleItemKeys(initialNodes, itemSelector);
+        int stale = 0;
+        for (int s = 0; s < maxScrolls; s++) {
+            FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
+                0, driver.isAccessibilityConnected(), driver.isScreenInteractive(), driver.isDeviceLocked()
+            );
+            if (pre != FlowConcurrencyGuard.CheckResult.OK) {
+                return new LocateResult(false, pre);
+            }
+            guard.beginOwnAction(driver.nowMs(), 900L);
+            boolean scrolled = driver.scrollForward();
+            guard.endOwnAction(driver.nowMs());
+            if (!scrolled) break;
+            List<TemplateModel.UiNode> nodes = driver.captureNodes();
+            if (isItemVisible(nodes, itemSelector, item)) {
+                return new LocateResult(true, FlowConcurrencyGuard.CheckResult.OK);
+            }
+            Set<String> currentKeys = captureVisibleItemKeys(nodes, itemSelector);
+            if (currentKeys.equals(prevKeys)) {
+                stale++;
+                if (stale >= MAX_STALE_SCROLLS) break;
+            } else {
+                stale = 0;
+                prevKeys = currentKeys;
+            }
+        }
+
+        prevKeys = captureVisibleItemKeys(driver.captureNodes(), itemSelector);
+        stale = 0;
+        for (int s = 0; s < maxScrolls; s++) {
+            FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
+                0, driver.isAccessibilityConnected(), driver.isScreenInteractive(), driver.isDeviceLocked()
+            );
+            if (pre != FlowConcurrencyGuard.CheckResult.OK) {
+                return new LocateResult(false, pre);
+            }
+            guard.beginOwnAction(driver.nowMs(), 900L);
+            boolean scrolled = driver.scrollBackward();
+            guard.endOwnAction(driver.nowMs());
+            if (!scrolled) break;
+            List<TemplateModel.UiNode> nodes = driver.captureNodes();
+            if (isItemVisible(nodes, itemSelector, item)) {
+                return new LocateResult(true, FlowConcurrencyGuard.CheckResult.OK);
+            }
+            Set<String> currentKeys = captureVisibleItemKeys(nodes, itemSelector);
+            if (currentKeys.equals(prevKeys)) {
+                stale++;
+                if (stale >= MAX_STALE_SCROLLS) break;
+            } else {
+                stale = 0;
+                prevKeys = currentKeys;
+            }
+        }
+
+        return new LocateResult(false, FlowConcurrencyGuard.CheckResult.OK);
+    }
+
+    private static Set<String> captureVisibleItemKeys(
+            List<TemplateModel.UiNode> nodes,
+            TemplateModel.Selector itemSelector) {
+        Set<String> keys = new LinkedHashSet<>();
+        if (nodes == null) return keys;
+        for (TemplateModel.UiNode node : nodes) {
+            if (node == null || !matchesItemSelector(node, itemSelector)) continue;
+            String rawName = !node.text.trim().isEmpty() ? node.text.trim() : node.contentDesc.trim();
+            if (!rawName.isEmpty()) {
+                keys.add(TemplateModel.normalizeMatchText(rawName));
+            }
+        }
+        return keys;
+    }
+
+    private static boolean isItemVisible(
+            List<TemplateModel.UiNode> nodes,
+            TemplateModel.Selector itemSelector,
+            DiscoveredItem item) {
+        if (nodes == null || item == null) return false;
+        for (TemplateModel.UiNode node : nodes) {
+            if (node == null || !matchesItemSelector(node, itemSelector)) continue;
+            String rawName = !node.text.trim().isEmpty() ? node.text.trim() : node.contentDesc.trim();
+            if (item.normalizedKey.equals(TemplateModel.normalizeMatchText(rawName))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void runCleanupSteps(

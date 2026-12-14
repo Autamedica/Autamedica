@@ -26,7 +26,69 @@ final class ElementSelectorResolver {
         "com.facebook.orca", "com.google.android.apps.messaging", "com.google.android.gm"
     };
 
+    private static final String[] WA_STRUCTURAL_VIEW_ID_TOKENS = {
+        "group_badge", "group_icon", "group_photo", "group_avatar",
+        "group_subtitle", "community_icon", "community_badge", "contactpicker_row_group"
+    };
+
+    private static final String[] WA_GROUP_DESC_TOKENS = {
+        "group_badge", "group_icon", "group_photo", "group_avatar",
+        "participants", "participante", "membro", "member",
+        "grupo", "group", "comunidad", "community"
+    };
+
+    private static final String[] WA_NON_PARTICIPANT_PHRASES = {
+        "ya no eres participante",
+        "no puedes enviar mensajes",
+        "saliste del grupo",
+        "saliste de este grupo",
+        "te eliminaron del grupo",
+        "fuiste eliminado del grupo",
+        "voce nao participa mais",
+        "voce nao pode enviar mensagens",
+        "voce saiu do grupo",
+        "voce foi removido",
+        "you're no longer a participant",
+        "you are no longer a participant"
+    };
+
     private ElementSelectorResolver() {}
+
+    static boolean isRowTitleViewId(String viewId) {
+        String lower = TemplateModel.safe(viewId).toLowerCase(Locale.ROOT);
+        return lower.contains("contact_name")
+            || lower.contains("row_name")
+            || lower.endsWith(":id/title");
+    }
+
+    /**
+     * Classifies whether a row or child node unambiguously indicates a WhatsApp group
+     * without matching free-form 1-on-1 message preview substrings.
+     */
+    static boolean containsWhatsAppGroupMarker(String viewId, String contentDesc, String text) {
+        String normId = TemplateModel.normalizeMatchText(viewId);
+        if (!normId.isEmpty()) {
+            for (String token : WA_STRUCTURAL_VIEW_ID_TOKENS) {
+                if (normId.contains(token)) return true;
+            }
+        }
+        String normDesc = TemplateModel.normalizeMatchText(contentDesc);
+        if (!normDesc.isEmpty()) {
+            for (String token : WA_GROUP_DESC_TOKENS) {
+                if (normDesc.contains(token)) return true;
+            }
+        }
+        String normText = TemplateModel.normalizeMatchText(text);
+        if (!normText.isEmpty()) {
+            if ("saliste".equals(normText) || "voce saiu".equals(normText) || "you left".equals(normText)) {
+                return true;
+            }
+            for (String phrase : WA_NON_PARTICIPANT_PHRASES) {
+                if (normText.contains(phrase)) return true;
+            }
+        }
+        return false;
+    }
 
     static final class ResolutionResult {
         final TemplateModel.ResolutionStatus status;

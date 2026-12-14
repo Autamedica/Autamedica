@@ -211,12 +211,81 @@ final class TemplateExecutionEngine {
         }
     }
 
+    static boolean isGuardPauseReason(String reason) {
+        return "paused_user_interaction".equals(reason)
+            || "stopped_by_user_or_bridge".equals(reason)
+            || "screen_locked_or_off".equals(reason)
+            || "accessibility_unavailable".equals(reason);
+    }
+
+    static final class ResolutionOrGuard {
+        final ElementSelectorResolver.ResolutionResult resolution;
+        final String guardReason;
+
+        ResolutionOrGuard(ElementSelectorResolver.ResolutionResult resolution, String guardReason) {
+            this.resolution = resolution;
+            this.guardReason = guardReason;
+        }
+    }
+
+    static ResolutionOrGuard resolveWithBoundedPolling(
+            int index,
+            List<TemplateModel.Selector> selectors,
+            long timeoutMs,
+            WhatsAppForwardFlow.UiDriver driver,
+            FlowConcurrencyGuard guard,
+            long start) {
+        long clampedTimeout = Math.max(0L, timeoutMs);
+        long deadline = start + clampedTimeout;
+        int maxIterations = (int) Math.min(2000L, (clampedTimeout / POLL_INTERVAL_MS) + 5L);
+        ElementSelectorResolver.ResolutionResult last = new ElementSelectorResolver.ResolutionResult(
+            TemplateModel.ResolutionStatus.NOT_FOUND, null, 0, "element_not_found", "", ""
+        );
+        for (int iter = 0; iter < maxIterations; iter++) {
+            FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
+                index,
+                driver.isAccessibilityConnected(),
+                driver.isScreenInteractive(),
+                driver.isDeviceLocked()
+            );
+            if (pre != FlowConcurrencyGuard.CheckResult.OK) {
+                return new ResolutionOrGuard(null, FlowConcurrencyGuard.toReasonCode(pre));
+            }
+            ElementSelectorResolver.ResolutionResult res =
+                ElementSelectorResolver.resolveUniqueAnyOf(driver.captureNodes(), selectors);
+            last = res;
+            if (res.status != TemplateModel.ResolutionStatus.NOT_FOUND) {
+                return new ResolutionOrGuard(res, null);
+            }
+            long now = driver.nowMs();
+            if (now >= deadline) {
+                return new ResolutionOrGuard(res, null);
+            }
+            long sleepFor = Math.min(POLL_INTERVAL_MS, Math.max(1L, deadline - now));
+            driver.sleepMs(sleepFor);
+        }
+        return new ResolutionOrGuard(last, null);
+    }
+
     RunSnapshot runTemplate(
             String runId,
             TemplateModel.TemplateDefinition def,
             WhatsAppForwardFlow.UiDriver driver,
             FlowConcurrencyGuard guard,
             boolean authorizedIrreversible) {
+        return runTemplate(
+            runId, def, Collections.emptyMap(), driver, guard, authorizedIrreversible, false
+        );
+    }
+
+    RunSnapshot runTemplate(
+            String runId,
+            TemplateModel.TemplateDefinition def,
+            Map<String, String> variables,
+            WhatsAppForwardFlow.UiDriver driver,
+            FlowConcurrencyGuard guard,
+            boolean authorizedIrreversible,
+            boolean dryRun) {
         if (def == null || def.expectedPackage.trim().isEmpty()) {
             long now = driver.nowMs();
             RunSnapshot rejected = new RunSnapshot(
@@ -235,7 +304,9 @@ final class TemplateExecutionEngine {
             return rejected;
         }
         String initialPkg = TemplateModel.safe(driver.getActivePackage());
-        if (!def.expectedPackage.equals(initialPkg)) {
+        boolean startsWithOpenApp = !def.steps.isEmpty()
+            && def.steps.get(0).action == TemplateModel.StepAction.OPEN_APP;
+        if (!startsWithOpenApp && !def.expectedPackage.equals(initialPkg)) {
             long now = driver.nowMs();
             String reason = "expected=" + def.expectedPackage + ":actual=" + initialPkg;
             RunSnapshot rejected = new RunSnapshot(
@@ -269,17 +340,19 @@ final class TemplateExecutionEngine {
         long startedAt = driver.nowMs();
         boolean usedCoordFallback = false;
         List<TemplateModel.StepOutcome> outcomes = new ArrayList<>();
+        Map<String, String> extractedVars = new LinkedHashMap<>();
+        String currentExpectedPkg = def.expectedPackage;
         String finalState = "completed";
         String pausedReason = "";
         int currentStep = 0;
         String baselineWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
-        guard.startMonitoring(def.expectedPackage);
+        guard.startMonitoring(startsWithOpenApp ? initialPkg : def.expectedPackage);
 
         try {
             updateSnapshot(runId, def, "running", 0, "", false, startedAt, 0L, "[]");
             for (int i = 0; i < def.steps.size(); i++) {
                 currentStep = i;
-                TemplateModel.TemplateStep step = def.steps.get(i);
+                TemplateModel.TemplateStep rawStep = def.steps.get(i);
                 long stepStart = driver.nowMs();
 
                 FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
@@ -292,44 +365,79 @@ final class TemplateExecutionEngine {
                     finalState = FlowConcurrencyGuard.toReasonCode(pre);
                     pausedReason = guard.getPauseReason();
                     outcomes.add(new TemplateModel.StepOutcome(
-                        i, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                        i, rawStep.id, rawStep.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
                         finalState, "", "", false, driver.nowMs() - stepStart
                     ));
                     break;
                 }
 
-                String activePkg = TemplateModel.safe(driver.getActivePackage());
-                if (!def.expectedPackage.equals(activePkg)) {
-                    finalState = "package_mismatch";
-                    pausedReason = "expected=" + def.expectedPackage + ":actual=" + activePkg;
+                TemplateModel.TemplateStep step;
+                try {
+                    Map<String, String> mergedVars = new LinkedHashMap<>(def.defaultVariables);
+                    if (variables != null) mergedVars.putAll(variables);
+                    mergedVars.putAll(extractedVars);
+                    step = resolveStepVariables(rawStep, mergedVars);
+                } catch (IllegalArgumentException missingVar) {
+                    finalState = "missing_variable";
+                    pausedReason = missingVar.getMessage();
                     outcomes.add(new TemplateModel.StepOutcome(
-                        i, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
-                        pausedReason, activePkg, "", false, driver.nowMs() - stepStart
-                    ));
-                    break;
-                }
-
-                if (step.irreversible && !authorizedIrreversible) {
-                    finalState = "awaiting_authorization";
-                    pausedReason = "authorization_required:" + step.id;
-                    outcomes.add(new TemplateModel.StepOutcome(
-                        i, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                        i, rawStep.id, rawStep.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
                         pausedReason, "", "", false, driver.nowMs() - stepStart
                     ));
                     break;
                 }
 
+                if (step.action != TemplateModel.StepAction.OPEN_APP
+                        && step.action != TemplateModel.StepAction.OPEN_URL) {
+                    String activePkg = TemplateModel.safe(driver.getActivePackage());
+                    if (!currentExpectedPkg.equals(activePkg)) {
+                        finalState = "package_mismatch";
+                        pausedReason = "expected=" + currentExpectedPkg + ":actual=" + activePkg;
+                        outcomes.add(new TemplateModel.StepOutcome(
+                            i, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                            pausedReason, activePkg, "", false, driver.nowMs() - stepStart
+                        ));
+                        break;
+                    }
+                }
+
+                if (step.irreversible) {
+                    if (dryRun) {
+                        outcomes.add(new TemplateModel.StepOutcome(
+                            i, step.id, step.action, TemplateModel.ResolutionStatus.OK,
+                            "dry_run_skipped_irreversible", "", "", false, 0L
+                        ));
+                        continue;
+                    }
+                    if (!authorizedIrreversible) {
+                        finalState = "awaiting_authorization";
+                        pausedReason = "authorization_required:" + step.id;
+                        outcomes.add(new TemplateModel.StepOutcome(
+                            i, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                            pausedReason, "", "", false, driver.nowMs() - stepStart
+                        ));
+                        break;
+                    }
+                }
+
                 if (step.action != TemplateModel.StepAction.WAIT_WINDOW_CHANGE) {
                     baselineWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
                 }
-                TemplateModel.StepOutcome outcome = executeSingleStep(i, step, driver, guard, baselineWindowSig);
+                TemplateModel.StepOutcome outcome = executeSingleStep(
+                    i, step, driver, guard, baselineWindowSig, extractedVars
+                );
                 outcomes.add(outcome);
                 if (outcome.usedCoordinateFallback) usedCoordFallback = true;
 
                 if (outcome.status != TemplateModel.ResolutionStatus.OK) {
-                    finalState = outcome.statusCode();
+                    finalState = isGuardPauseReason(outcome.message)
+                        ? outcome.message
+                        : outcome.statusCode();
                     pausedReason = outcome.message;
                     break;
+                }
+                if (step.action == TemplateModel.StepAction.OPEN_APP) {
+                    currentExpectedPkg = step.value.trim();
                 }
                 if (step.action == TemplateModel.StepAction.WAIT_WINDOW_CHANGE) {
                     baselineWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
@@ -566,7 +674,9 @@ final class TemplateExecutionEngine {
             outcomes.add(outcome);
             if (outcome.usedCoordinateFallback) usedCoordFallback = true;
             if (outcome.status != TemplateModel.ResolutionStatus.OK) {
-                finalState = outcome.statusCode();
+                finalState = isGuardPauseReason(outcome.message)
+                    ? outcome.message
+                    : outcome.statusCode();
                 pausedReason = outcome.message;
                 break;
             }
@@ -816,9 +926,16 @@ final class TemplateExecutionEngine {
                         "save_as_required", "", "", false, driver.nowMs() - start
                     );
                 }
-                ElementSelectorResolver.ResolutionResult res = ElementSelectorResolver.resolveUniqueAnyOf(
-                    driver.captureNodes(), step.effectiveSelectors()
+                ResolutionOrGuard polled = resolveWithBoundedPolling(
+                    index, step.effectiveSelectors(), step.timeoutMs, driver, guard, start
                 );
+                if (polled.guardReason != null) {
+                    return new TemplateModel.StepOutcome(
+                        index, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                        polled.guardReason, "", "", false, driver.nowMs() - start
+                    );
+                }
+                ElementSelectorResolver.ResolutionResult res = polled.resolution;
                 if (!res.isOk()) {
                     return new TemplateModel.StepOutcome(
                         index, step.id, step.action, res.status, res.reason,
@@ -905,9 +1022,16 @@ final class TemplateExecutionEngine {
             case LONG_CLICK:
             case SET_TEXT:
             default: {
-                ElementSelectorResolver.ResolutionResult res = ElementSelectorResolver.resolveUniqueAnyOf(
-                    driver.captureNodes(), step.effectiveSelectors()
+                ResolutionOrGuard polled = resolveWithBoundedPolling(
+                    index, step.effectiveSelectors(), step.timeoutMs, driver, guard, start
                 );
+                if (polled.guardReason != null) {
+                    return new TemplateModel.StepOutcome(
+                        index, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,
+                        polled.guardReason, "", "", false, driver.nowMs() - start
+                    );
+                }
+                ElementSelectorResolver.ResolutionResult res = polled.resolution;
                 if (!res.isOk()) {
                     if (res.status == TemplateModel.ResolutionStatus.NOT_FOUND
                             && step.action == TemplateModel.StepAction.CLICK
