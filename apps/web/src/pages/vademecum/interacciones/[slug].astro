@@ -1,0 +1,366 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import {
+  NO_STORE_CACHE_CONTROL,
+  PUBLIC_SEO_CACHE_CONTROL,
+  SITE_ORIGIN,
+  buildDoctorProfileHref,
+  buildInteractionHref,
+  buildInteractionQuestionTitle,
+  buildInteractionShortAnswer,
+  buildInteractionStructuredData,
+  buildVademecumHreflangAlternates,
+  fetchPublicVademecumDetail,
+  formatIsoDateEs,
+  formatSeverityMeta,
+  formatTargetKindLabel,
+  formatValidatorLicenses,
+  formatValidatorLocation,
+  formatVerdictLabel,
+} from '@/lib/vademecum-public';
+
+export const prerender = false;
+
+const rawSlug = String(Astro.params.slug ?? '').trim();
+const detail = rawSlug
+  ? await fetchPublicVademecumDetail(Astro.locals.runtime?.env, rawSlug)
+  : null;
+
+if (!detail) {
+  Astro.response.status = 404;
+  Astro.response.headers.set('Cache-Control', NO_STORE_CACHE_CONTROL);
+} else if (rawSlug !== detail.canonical_slug) {
+  return Astro.redirect(buildInteractionHref(detail.canonical_slug), 301);
+} else {
+  Astro.response.headers.set('Cache-Control', PUBLIC_SEO_CACHE_CONTROL);
+}
+
+const interaction = detail?.interaction ?? null;
+const consensus = detail?.consensus ?? null;
+const featuredValidators = detail?.featured_validators ?? [];
+const disagreementNotes = detail?.disagreement_notes ?? [];
+const relatedInteractions = detail?.related_interactions ?? [];
+
+const canonicalUrl = detail ? `${SITE_ORIGIN}${buildInteractionHref(detail.canonical_slug)}` : undefined;
+const questionTitle = interaction ? buildInteractionQuestionTitle(interaction) : 'Interacción no encontrada';
+const shortAnswer = interaction ? buildInteractionShortAnswer(interaction) : '';
+const sev = interaction ? formatSeverityMeta(interaction.severity_tier) : null;
+const kindLabel = interaction ? formatTargetKindLabel(interaction) : '';
+const targetLabel = interaction
+  ? (interaction.target_type === 'family'
+      ? (interaction.target_family_name_es ?? interaction.target_family_id ?? 'Familia terapéutica')
+      : (interaction.target_drug_name_es ?? interaction.target_drug_id ?? 'Fármaco'))
+  : '';
+const pageTitle = interaction
+  ? `${questionTitle} | Vademécum AutaMedica`
+  : 'Interacción no disponible | Vademécum AutaMedica';
+const pageDescription = interaction
+  ? `${shortAnswer} ${interaction.clinical_consequence}`.slice(0, 160)
+  : 'Esta interacción no está publicada o no se encuentra disponible.';
+const jsonLd = detail && canonicalUrl ? buildInteractionStructuredData(detail, canonicalUrl) : null;
+const hreflangAlternates = detail && canonicalUrl
+  ? buildVademecumHreflangAlternates(canonicalUrl, detail.has_curated_pt_translation)
+  : [];
+---
+
+<Layout
+  localeOverride="es"
+  title={pageTitle}
+  description={pageDescription}
+  canonical={canonicalUrl}
+  ogImage="/images/seo/og-main.png"
+  hreflangAlternates={hreflangAlternates}
+  robots={detail ? 'index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1' : 'noindex, nofollow'}
+>
+  {jsonLd && <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
+  <Navbar localeOverride="es" showLanguageSwitcher={false} />
+
+  <main class="min-h-screen bg-slate-50 pb-20 pt-24 text-slate-900">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      {detail && interaction && consensus && sev ? (
+        <>
+          <nav aria-label="Migas de pan" class="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+            <a href="/vademecum" class="font-medium text-[#0284C7] hover:underline">Vademécum</a>
+            <span aria-hidden="true">/</span>
+            <span>Interacciones</span>
+            <span aria-hidden="true">/</span>
+            <span class="text-slate-700">{interaction.drug_a_name_es} + {targetLabel}</span>
+          </nav>
+
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <article class="space-y-6 lg:col-span-8">
+              <header class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${sev.badgeClass}`}>
+                    {sev.label}
+                  </span>
+                  <span class="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+                    {kindLabel}
+                  </span>
+                </div>
+
+                <h1 class="mt-4 text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl">
+                  {questionTitle}
+                </h1>
+
+                <p class="mt-2 text-sm text-slate-500">
+                  {interaction.drug_a_name_es} ↔ {targetLabel} · Interacción {interaction.interaction_type === 'pharmacokinetic' ? 'farmacocinética' : interaction.interaction_type === 'pharmacodynamic' ? 'farmacodinámica' : 'mixta'}
+                </p>
+
+                <div class={`mt-5 rounded-2xl border p-4 sm:p-5 ${sev.borderClass}`}>
+                  <p class="text-xs font-bold uppercase tracking-wide text-slate-700">Respuesta corta</p>
+                  <p class="mt-1.5 text-sm font-medium leading-6 text-slate-900">{shortAnswer}</p>
+                </div>
+              </header>
+
+              <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                <h2 class="text-xl font-bold text-slate-900">Qué puede pasar y qué hacer</h2>
+
+                <dl class="mt-5 space-y-5 text-sm leading-6">
+                  <div>
+                    <dt class="font-semibold text-slate-900">Consecuencia clínica</dt>
+                    <dd class="mt-1 text-slate-700">{interaction.clinical_consequence}</dd>
+                  </div>
+
+                  <div>
+                    <dt class="font-semibold text-slate-900">Conducta recomendada</dt>
+                    <dd class="mt-1 text-slate-700">{interaction.action_now}</dd>
+                  </div>
+
+                  <div>
+                    <dt class="font-semibold text-slate-900">Monitoreo y controles</dt>
+                    <dd class="mt-1 text-slate-700">{interaction.monitoring_required}</dd>
+                  </div>
+
+                  {interaction.patient_risk_modifiers.length > 0 && (
+                    <div>
+                      <dt class="font-semibold text-slate-900">Factores que aumentan el riesgo</dt>
+                      <dd class="mt-2 flex flex-wrap gap-2">
+                        {interaction.patient_risk_modifiers.map((modifier) => (
+                          <span class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700">
+                            {modifier}
+                          </span>
+                        ))}
+                      </dd>
+                    </div>
+                  )}
+
+                  <div class="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+                    <div>
+                      <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Mecanismo</dt>
+                      <dd class="mt-1 text-slate-700">{interaction.mechanism}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Aparición / magnitud</dt>
+                      <dd class="mt-1 text-slate-700">
+                        {interaction.onset_window !== 'not_specified_in_source' ? interaction.onset_window : 'No especificado en la fuente'}
+                        {interaction.aucr_or_magnitude ? ` · ${interaction.aucr_or_magnitude}` : ''}
+                      </dd>
+                    </div>
+                  </div>
+                </dl>
+
+                <p class="mt-6 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-500">
+                  Fuente bibliográfica: {interaction.bibliographic_ref} ({interaction.source_chapter_id}: {interaction.source_chapter_title}, {interaction.source_pages}). Nivel de evidencia: {interaction.evidence_level}.
+                </p>
+              </section>
+
+              <section id="consenso" class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#0284C7]">Revisión abierta entre pares</p>
+                    <h2 class="mt-1 text-xl font-bold text-slate-900">
+                      {consensus.total_validations > 0
+                        ? `Validada por ${consensus.total_validations} ${consensus.total_validations === 1 ? 'médico verificado' : 'médicos verificados'}`
+                        : 'Aún sin validaciones registradas'}
+                    </h2>
+                  </div>
+                  <a href="/vademecum/metodologia" class="text-xs font-semibold text-[#0284C7] hover:underline">
+                    Cómo funciona →
+                  </a>
+                </div>
+
+                <div class="mt-4 grid grid-cols-3 gap-3 text-center">
+                  <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                    <p class="text-xl font-bold tabular-nums text-slate-900">{consensus.correct_count}</p>
+                    <p class="text-xs text-slate-600">Correcta</p>
+                  </div>
+                  <div class="rounded-2xl border border-sky-200 bg-sky-50/70 p-3">
+                    <p class="text-xl font-bold tabular-nums text-[#0284C7]">{consensus.correct_with_nuance_count}</p>
+                    <p class="text-xs text-slate-600">Con matiz</p>
+                  </div>
+                  <div class="rounded-2xl border border-amber-200 bg-amber-50 p-3">
+                    <p class="text-xl font-bold tabular-nums text-amber-800">{consensus.incorrect_count}</p>
+                    <p class="text-xs text-slate-600">Incorrecta</p>
+                  </div>
+                </div>
+
+                <p class="mt-3 text-xs text-slate-500">
+                  Última validación registrada: {formatIsoDateEs(consensus.last_validated_at)}.
+                  La validación es abierta sin cupo para el consenso; se destacan hasta {consensus.featured_validators_limit} médicos con perfil público activo.
+                </p>
+
+                {disagreementNotes.length > 0 && (
+                  <div class="mt-6 space-y-3 border-t border-slate-100 pt-5">
+                    <h3 class="text-sm font-bold text-slate-900">
+                      Matices clínicos y desacuerdos visibles ({disagreementNotes.length})
+                    </h3>
+                    {disagreementNotes.map((note) => {
+                      const noteLicenses = note.is_public_validator
+                        ? formatValidatorLicenses({
+                            care_country: note.care_country ?? 'AR',
+                            uf_brazil: note.uf_brazil,
+                            licenses: note.licenses,
+                          })
+                        : [];
+                      const noteHref = note.is_public_validator && note.doctor_id && note.care_country
+                        ? buildDoctorProfileHref({
+                            id: note.doctor_id,
+                            care_country: note.care_country,
+                            first_name: note.first_name,
+                            last_name: note.last_name,
+                            full_name: note.full_name,
+                          })
+                        : null;
+
+                      return (
+                        <article class={`rounded-2xl border p-4 text-sm ${note.verdict === 'incorrect' ? 'border-amber-200 bg-amber-50/70' : 'border-sky-200 bg-sky-50/60'}`}>
+                          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class={`font-bold ${note.verdict === 'incorrect' ? 'text-amber-900' : 'text-[#0284C7]'}`}>
+                              {formatVerdictLabel(note.verdict)}
+                            </span>
+                            <span class="text-slate-500">{formatIsoDateEs(note.updated_at)}</span>
+                          </div>
+                          <p class="mt-2 leading-6 text-slate-800">{note.nuance_comment}</p>
+                          <p class="mt-2 text-xs text-slate-600">
+                            {noteHref && note.full_name ? (
+                              <a href={noteHref} class="font-semibold text-[#0284C7] hover:underline">
+                                {note.full_name}
+                              </a>
+                            ) : (
+                              <span>Médico verificado (perfil privado)</span>
+                            )}
+                            {noteLicenses.length > 0 && ` · ${noteLicenses[0]}`}
+                          </p>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {featuredValidators.length > 0 && (
+                  <div class="mt-6 border-t border-slate-100 pt-5">
+                    <h3 class="text-sm font-bold text-slate-900">
+                      Médicos verificados destacados ({featuredValidators.length} / {consensus.featured_validators_limit})
+                    </h3>
+                    <ul class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {featuredValidators.map((validator) => {
+                        const valLicenses = formatValidatorLicenses(validator);
+                        const valLocation = formatValidatorLocation(validator);
+                        const valHref = buildDoctorProfileHref(validator);
+                        return (
+                          <li class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                            <a href={valHref} class="text-sm font-semibold text-slate-900 hover:text-[#0284C7] hover:underline">
+                              {validator.full_name}
+                            </a>
+                            {validator.specialty && (
+                              <p class="mt-0.5 text-xs text-slate-600">{validator.specialty}</p>
+                            )}
+                            <p class="mt-1.5 text-xs font-medium text-slate-700">
+                              {valLicenses.join(' · ') || 'Matrícula verificada'} · {valLocation}
+                            </p>
+                            <p class="mt-1 text-xs text-[#0284C7] font-semibold">
+                              {formatVerdictLabel(validator.verdict)}
+                            </p>
+                            {validator.nuance_comment && (
+                              <p class="mt-1.5 text-xs leading-5 text-slate-600">“{validator.nuance_comment}”</p>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            </article>
+
+            <aside class="space-y-5 lg:col-span-4">
+              <section class="rounded-3xl border border-sky-200 bg-white p-6 shadow-sm">
+                <p class="text-xs font-bold uppercase tracking-wide text-[#0284C7]">Orientación médica</p>
+                <h2 class="mt-2 text-lg font-bold text-slate-900">¿Tomás estos medicamentos?</h2>
+                <p class="mt-2 text-sm leading-6 text-slate-600">
+                  Un médico puede evaluar tu caso completo, dosis y alternativas seguras por videoconsulta.
+                </p>
+                <a
+                  href="/consulta-medica-online"
+                  class="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-[#0EA5E9] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#0284C7]"
+                >
+                  Solicitar consulta online
+                </a>
+                <p class="mt-3 text-xs leading-5 text-slate-500">
+                  Esta página es informativa y no reemplaza la indicación médica individual.
+                </p>
+              </section>
+
+              <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h2 class="text-base font-bold text-slate-900">Para médicos verificados</h2>
+                <p class="mt-2 text-sm leading-6 text-slate-600">
+                  Podés validar esta interacción, sumar matices clínicos o registrar un desacuerdo trazable.
+                </p>
+                <a
+                  href="/doctors/vademecum"
+                  class="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
+                >
+                  Validar en el portal médico
+                </a>
+              </section>
+
+              {relatedInteractions.length > 0 && (
+                <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <h2 class="text-base font-bold text-slate-900">Interacciones relacionadas</h2>
+                  <ul class="mt-3 space-y-2.5">
+                    {relatedInteractions.map((rel) => {
+                      const relSev = formatSeverityMeta(rel.severity_tier);
+                      return (
+                        <li>
+                          <a
+                            href={buildInteractionHref(rel.slug)}
+                            class="block rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm transition hover:border-sky-300 hover:bg-sky-50/50"
+                          >
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="font-semibold text-slate-900">{rel.drug_a_name_es} + {rel.target_name_es}</span>
+                              <span class={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${relSev.badgeClass}`}>
+                                {relSev.shortLabel}
+                              </span>
+                            </div>
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+            </aside>
+          </div>
+        </>
+      ) : (
+        <section class="mx-auto max-w-xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <h1 class="text-2xl font-bold text-slate-900">Interacción no disponible</h1>
+          <p class="mt-3 text-sm leading-6 text-slate-600">
+            Esta interacción no existe o todavía no está publicada en el vademécum público.
+          </p>
+          <a
+            href="/vademecum"
+            class="mt-6 inline-flex items-center rounded-xl bg-[#0EA5E9] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0284C7]"
+          >
+            Volver al índice de interacciones
+          </a>
+        </section>
+      )}
+    </div>
+  </main>
+
+  <Footer localeOverride="es" />
+</Layout>

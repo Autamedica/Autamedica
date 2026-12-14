@@ -44,13 +44,22 @@ function parseLines(value: unknown, maxItems: number, maxLength: number): string
   return null;
 }
 
+function isTablePending(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { code?: string; message?: string; details?: string };
+  const text = [candidate.message, candidate.details].filter(Boolean).join(' ').toLowerCase();
+  return candidate.code === '42P01'
+    || candidate.code === 'PGRST205'
+    || (text.includes('relation') && text.includes('does not exist'));
+}
+
 // Supabase's generated Database types predate the additive migration on this branch.
 // The route uses a server-only admin client and a strictly allowlisted column set.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function getDoctor(admin: any, userId: string) {
   return admin
     .from('doctors')
-    .select('id,care_country,specialty,subspecialty,bio,years_experience,education,certifications,clinical_focus_areas,professional_experience,academic_activity,public_profile_enabled,public_profile_accepts_consultations,public_profile_headline,public_profile_published_at,public_profile_updated_at')
+    .select('id,care_country,uf_brazil,enrollment_jurisdiction,specialty,subspecialty,bio,years_experience,education,certifications,clinical_focus_areas,professional_experience,academic_activity,public_profile_enabled,public_profile_accepts_consultations,public_profile_headline,public_profile_published_at,public_profile_updated_at')
     .eq('user_id', userId)
     .maybeSingle();
 }
@@ -73,10 +82,41 @@ export const GET: APIRoute = async ({ request, locals }) => {
       .maybeSingle();
     if (profileError) throw profileError;
 
+    const { data: licenseRows, error: licenseError } = await admin
+      .from('doctor_licenses')
+      .select('license_type,license_number,cfm_validation_status')
+      .eq('doctor_id', data.id)
+      .eq('status', 'active');
+    if (licenseError && !isTablePending(licenseError)) throw licenseError;
+
+    const verifiedLicenses = (Array.isArray(licenseRows) ? licenseRows : [])
+      .filter((row: { license_type?: string; cfm_validation_status?: string }) => (
+        (data.care_country === 'AR' && (row.license_type === 'MN' || row.license_type === 'MP'))
+        || (data.care_country === 'BR' && row.license_type === 'CRM' && row.cfm_validation_status === 'valid')
+      ))
+      .map((row: { license_type?: string; license_number?: string }) => ({
+        license_type: row.license_type ?? null,
+        license_number: row.license_number ?? null,
+      }));
+
+    const { count: validationsCount, error: validationsError } = await admin
+      .from('vademecum_interaction_validations')
+      .select('id', { count: 'exact', head: true })
+      .eq('doctor_id', data.id)
+      .eq('status', 'active')
+      .eq('abuse_flag_active', false);
+    if (validationsError && !isTablePending(validationsError)) {
+      logger.warn('[api/doctors/public-profile] vademecum count unavailable', { error: validationsError });
+    }
+
     return jsonResponse({
       data: {
         id: data.id,
         care_country: data.care_country,
+        uf_brazil: data.care_country === 'BR' ? data.uf_brazil ?? null : null,
+        enrollment_jurisdiction: data.care_country === 'AR' ? data.enrollment_jurisdiction ?? null : null,
+        licenses: verifiedLicenses,
+        vademecum_validations_count: validationsError ? 0 : (validationsCount ?? 0),
         first_name: profile?.first_name ?? null,
         last_name: profile?.last_name ?? null,
         avatar_url: profile?.avatar_url ?? null,

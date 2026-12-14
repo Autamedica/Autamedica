@@ -10,6 +10,10 @@ type PublicProfileEditorData = {
   avatar_url?: string | null
   // Generated from the saved credential; null until the license data is complete.
   care_country: 'AR' | 'BR' | null
+  uf_brazil?: string | null
+  enrollment_jurisdiction?: string | null
+  licenses?: Array<{ license_type?: string | null; license_number?: string | null }>
+  vademecum_validations_count?: number
   bio?: string | null
   years_experience?: number | null
   education?: unknown
@@ -131,6 +135,32 @@ export function PublicProfileEditor() {
     if (!profile?.care_country) return ''
     const fullName = [profile.first_name, profile.last_name].filter(Boolean).join(' ')
     return '/' + profile.care_country.toLowerCase() + '/medicos/' + (slugify(fullName) || 'perfil') + '-' + profile.id
+  }, [profile])
+
+  const formattedLicenses = useMemo(() => {
+    if (!profile?.care_country || !Array.isArray(profile.licenses)) return []
+    return profile.licenses.flatMap((entry) => {
+      const type = typeof entry?.license_type === 'string' ? entry.license_type.trim().toUpperCase() : ''
+      const number = typeof entry?.license_number === 'string' ? entry.license_number.trim() : ''
+      if (!type || !number) return []
+      if (profile.care_country === 'BR' && type === 'CRM') {
+        const uf = typeof profile.uf_brazil === 'string' ? profile.uf_brazil.trim().toUpperCase() : ''
+        return [uf ? `CRM/${uf} ${number}` : `CRM ${number}`]
+      }
+      return [`${type} ${number}`]
+    })
+  }, [profile])
+
+  const jurisdictionLabel = useMemo(() => {
+    if (!profile?.care_country) return ''
+    if (profile.care_country === 'BR') {
+      const uf = typeof profile.uf_brazil === 'string' ? profile.uf_brazil.trim().toUpperCase() : ''
+      return uf ? `${uf}, Brasil` : 'Brasil'
+    }
+    const jur = typeof profile.enrollment_jurisdiction === 'string'
+      ? profile.enrollment_jurisdiction.trim()
+      : ''
+    return jur ? `${jur}, Argentina` : 'Argentina'
   }, [profile])
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -272,6 +302,31 @@ export function PublicProfileEditor() {
           </div>
         ) : (
           <form onSubmit={save} className="mt-6 space-y-4">
+            <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 text-sm text-am-surface-800">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-am-surface-900">
+                    {isPortuguese ? 'Registro verificado e Vademécum' : 'Matrícula verificada y Vademécum'}
+                  </p>
+                  <p className="mt-1 text-xs text-am-surface-600">
+                    {formattedLicenses.length > 0 ? formattedLicenses.join(' · ') : (isPortuguese ? 'Registro pendente de validação' : 'Matrícula pendiente de verificación')}
+                    {jurisdictionLabel ? ` · ${jurisdictionLabel}` : ''}
+                  </p>
+                </div>
+                <a
+                  href="/doctors/vademecum"
+                  className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0284C7] hover:bg-sky-50"
+                >
+                  {isPortuguese ? 'Validar interações' : 'Validar interacciones'}
+                </a>
+              </div>
+              <p className="mt-2 text-xs text-am-surface-600">
+                {isPortuguese
+                  ? `Interações validadas ativas: ${profile.vademecum_validations_count ?? 0}. Ao publicar seu perfil, suas validações aparecem com link para cada interação pública.`
+                  : `Interacciones validadas activas: ${profile.vademecum_validations_count ?? 0}. Al publicar tu perfil, tus validaciones aparecen enlazadas a cada página pública de interacción.`}
+              </p>
+            </div>
+
             <p className="text-sm leading-6 text-am-surface-600">{copy.hint}</p>
 
             <label className="block border-t border-am-surface-200 py-4 text-sm font-semibold text-am-surface-800">

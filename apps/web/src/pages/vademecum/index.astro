@@ -1,0 +1,333 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import {
+  DEFAULT_TOP_FEATURED_VALIDATORS,
+  NO_STORE_CACHE_CONTROL,
+  PUBLIC_SEO_CACHE_CONTROL,
+  SITE_ORIGIN,
+  buildInteractionHref,
+  buildInteractionQuestionTitle,
+  fetchPublicVademecumList,
+  formatIsoDateEs,
+  formatSeverityMeta,
+  formatTargetKindLabel,
+} from '@/lib/vademecum-public';
+
+export const prerender = false;
+
+const PAGE_SIZE = 30;
+const canonicalUrl = `${SITE_ORIGIN}/vademecum`;
+
+const searchQuery = Astro.url.searchParams.get('q')?.trim() ?? '';
+const severityFilter = Astro.url.searchParams.get('severidad')?.trim() ?? '';
+const targetTypeFilter = Astro.url.searchParams.get('tipo')?.trim() ?? '';
+const rawPage = Number.parseInt(Astro.url.searchParams.get('pagina') ?? '1', 10);
+const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+const offset = (page - 1) * PAGE_SIZE;
+
+const result = await fetchPublicVademecumList(Astro.locals.runtime?.env, {
+  search: searchQuery || null,
+  severity: severityFilter || null,
+  targetType: targetTypeFilter || null,
+  limit: PAGE_SIZE,
+  offset,
+});
+
+Astro.response.headers.set(
+  'Cache-Control',
+  result ? PUBLIC_SEO_CACHE_CONTROL : NO_STORE_CACHE_CONTROL,
+);
+
+const items = result?.items ?? [];
+const total = result?.total ?? 0;
+const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+const coverage = result?.coverage ?? null;
+const topFeaturedLimit = result?.featured_validators_limit ?? DEFAULT_TOP_FEATURED_VALIDATORS;
+const coveragePct = coverage && coverage.total_published_interactions > 0
+  ? Math.round((coverage.validated_interactions_count / coverage.total_published_interactions) * 100)
+  : 0;
+
+function pageHref(nextPage: number): string {
+  const params = new URLSearchParams();
+  if (searchQuery) params.set('q', searchQuery);
+  if (severityFilter) params.set('severidad', severityFilter);
+  if (targetTypeFilter) params.set('tipo', targetTypeFilter);
+  if (nextPage > 1) params.set('pagina', String(nextPage));
+  const qs = params.toString();
+  return qs ? `/vademecum?${qs}` : '/vademecum';
+}
+
+const pageSchema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: 'Vademécum clínico de interacciones medicamentosas | AutaMedica',
+      url: canonicalUrl,
+      inLanguage: 'es',
+      description: 'Índice público de interacciones medicamentosas publicadas con revisión abierta entre médicos verificados (Goodman & Gilman 14ª ed.).',
+      publisher: {
+        '@type': 'Organization',
+        name: 'AutaMedica',
+        url: SITE_ORIGIN,
+      },
+    },
+    {
+      '@type': 'MedicalWebPage',
+      name: 'Interacciones medicamentosas verificadas entre pares',
+      url: canonicalUrl,
+      inLanguage: 'es',
+      dateModified: coverage?.last_activity_at ?? '2026-12-14T00:00:00Z',
+    },
+  ],
+};
+---
+
+<Layout
+  localeOverride="es"
+  title="Vademécum de Interacciones Medicamentosas | AutaMedica"
+  description="Consultá interacciones medicamentosas publicadas (fármaco↔fármaco, familia terapéutica y disparadores como alcohol o jugo de toronja) con revisión abierta entre médicos verificados."
+  canonical={canonicalUrl}
+  ogImage="/images/seo/og-main.png"
+  robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(pageSchema).replace(/</g, '\\u003c')} />
+  <Navbar localeOverride="es" showLanguageSwitcher={false} />
+
+  <main class="min-h-screen bg-slate-50 pb-20 pt-24 text-slate-900">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <header class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#0284C7]">
+          <span>Vademécum clínico público</span>
+          <span aria-hidden="true">·</span>
+          <span>Goodman &amp; Gilman 14ª ed.</span>
+        </div>
+
+        <h1 class="mt-3 max-w-3xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          Interacciones medicamentosas con revisión abierta entre médicos verificados
+        </h1>
+
+        <p class="mt-4 max-w-3xl text-base leading-7 text-slate-600">
+          Información clínica de consulta pública sobre combinaciones entre fármacos, familias terapéuticas y
+          disparadores cotidianos como alcohol o jugo de toronja. Cada ficha muestra el consenso entre pares,
+          los matices clínicos y también cualquier desacuerdo registrado.
+        </p>
+
+        {coverage && (
+          <section
+            aria-label="Sello de cobertura en vivo"
+            class="mt-6 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 sm:p-5"
+          >
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Cobertura validada</p>
+                  <p class="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+                    {coverage.validated_interactions_count}
+                    <span class="text-base font-medium text-slate-500"> / {coverage.total_published_interactions}</span>
+                  </p>
+                  <p class="mt-0.5 text-xs text-slate-600">{coveragePct}% de interacciones publicadas con al menos una revisión</p>
+                </div>
+
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Médicos validadores activos</p>
+                  <p class="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+                    {coverage.active_validators_count}
+                  </p>
+                  <p class="mt-0.5 text-xs text-slate-600">
+                    {coverage.total_active_validations} validaciones activas (hasta {topFeaturedLimit} visibles destacadas por ficha)
+                  </p>
+                </div>
+
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Última actividad</p>
+                  <p class="mt-1 text-lg font-semibold text-slate-900">
+                    {formatIsoDateEs(coverage.last_activity_at)}
+                  </p>
+                  <p class="mt-0.5 text-xs text-slate-600">
+                    {coverage.interactions_with_disagreement_count} fichas con matices o desacuerdos visibles
+                  </p>
+                </div>
+              </div>
+
+              <a
+                href="/vademecum/metodologia"
+                class="inline-flex shrink-0 items-center rounded-xl border border-sky-300 bg-white px-4 py-2 text-sm font-semibold text-[#0284C7] transition hover:bg-sky-50"
+              >
+                Ver metodología →
+              </a>
+            </div>
+          </section>
+        )}
+
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a
+            href="/consulta-medica-online"
+            class="inline-flex items-center rounded-xl bg-[#0EA5E9] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0284C7]"
+          >
+            Consultar con un médico online
+          </a>
+          <a
+            href="/doctors/vademecum"
+            class="inline-flex items-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
+          >
+            Soy médico verificado: validar interacciones
+          </a>
+        </div>
+      </header>
+
+      <section class="mt-8" aria-label="Buscar y filtrar interacciones">
+        <form method="get" action="/vademecum" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+            <label class="md:col-span-6">
+              <span class="sr-only">Buscar medicamento, familia o interacción</span>
+              <input
+                type="search"
+                name="q"
+                value={searchQuery}
+                placeholder="Buscar por fármaco, familia o disparador (ej. ibuprofeno, etanol, AINEs)..."
+                class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-sky-100"
+              />
+            </label>
+
+            <label class="md:col-span-3">
+              <span class="sr-only">Filtrar por severidad</span>
+              <select
+                name="severidad"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-sky-100"
+              >
+                <option value="" selected={!severityFilter}>Todas las severidades</option>
+                <option value="contraindicated" selected={severityFilter === 'contraindicated'}>Contraindicada</option>
+                <option value="major_action_required" selected={severityFilter === 'major_action_required'}>Mayor · requiere acción</option>
+                <option value="moderate_monitor" selected={severityFilter === 'moderate_monitor'}>Moderada · monitorear</option>
+                <option value="minor" selected={severityFilter === 'minor'}>Menor</option>
+              </select>
+            </label>
+
+            <label class="md:col-span-2">
+              <span class="sr-only">Filtrar por tipo</span>
+              <select
+                name="tipo"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-sky-100"
+              >
+                <option value="" selected={!targetTypeFilter}>Todos los tipos</option>
+                <option value="drug" selected={targetTypeFilter === 'drug'}>Fármaco / disparador</option>
+                <option value="family" selected={targetTypeFilter === 'family'}>Familia terapéutica</option>
+              </select>
+            </label>
+
+            <button
+              type="submit"
+              class="rounded-xl bg-[#0EA5E9] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0284C7] md:col-span-1"
+            >
+              Filtrar
+            </button>
+          </div>
+        </form>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+          <p>
+            {result
+              ? `Mostrando ${items.length} de ${total} interacciones publicadas.`
+              : 'No pudimos cargar el índice en este momento.'}
+          </p>
+          {(searchQuery || severityFilter || targetTypeFilter) && (
+            <a href="/vademecum" class="font-semibold text-[#0284C7] hover:underline">Limpiar filtros</a>
+          )}
+        </div>
+
+        {!result ? (
+          <div class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+            El catálogo público de interacciones no está disponible temporalmente. Reintentá en unos minutos.
+          </div>
+        ) : items.length === 0 ? (
+          <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+            No encontramos interacciones publicadas que coincidan con los filtros aplicados.
+          </div>
+        ) : (
+          <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {items.map((item) => {
+              const sev = formatSeverityMeta(item.severity_tier);
+              const question = buildInteractionQuestionTitle(item);
+              const kindLabel = formatTargetKindLabel(item);
+              const targetLabel = item.target_type === 'family'
+                ? (item.target_family_name_es ?? item.target_family_id ?? 'Familia')
+                : (item.target_drug_name_es ?? item.target_drug_id ?? 'Fármaco');
+
+              return (
+                <article class="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-sky-300 hover:shadow-md">
+                  <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${sev.badgeClass}`}>
+                        {sev.shortLabel}
+                      </span>
+                      <span class="text-xs font-medium text-slate-500">{kindLabel}</span>
+                    </div>
+
+                    <h2 class="mt-3 text-lg font-semibold leading-snug text-slate-900 group-hover:text-[#0284C7]">
+                      <a href={buildInteractionHref(item.slug)} class="focus:outline-none">
+                        {question}
+                      </a>
+                    </h2>
+
+                    <p class="mt-1 text-xs font-medium text-slate-500">
+                      {item.drug_a_name_es} ↔ {targetLabel}
+                    </p>
+
+                    <p class="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">
+                      {item.clinical_consequence}
+                    </p>
+                  </div>
+
+                  <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                    <span>
+                      {item.total_validations > 0
+                        ? `Validada por ${item.total_validations} ${item.total_validations === 1 ? 'médico' : 'médicos'}`
+                        : 'Abierta a revisión entre pares'}
+                      {item.incorrect_count > 0 && (
+                        <strong class="ml-1.5 text-amber-800">· {item.incorrect_count} con desacuerdo</strong>
+                      )}
+                    </span>
+                    <a
+                      href={buildInteractionHref(item.slug)}
+                      class="font-semibold text-[#0284C7] hover:underline"
+                    >
+                      Ver ficha →
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <nav aria-label="Paginación" class="mt-8 flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm">
+            {page > 1 ? (
+              <a href={pageHref(page - 1)} class="font-semibold text-[#0284C7] hover:underline">← Anterior</a>
+            ) : (
+              <span class="text-slate-400">← Anterior</span>
+            )}
+            <span class="text-slate-600">Página {page} de {totalPages}</span>
+            {page < totalPages ? (
+              <a href={pageHref(page + 1)} class="font-semibold text-[#0284C7] hover:underline">Siguiente →</a>
+            ) : (
+              <span class="text-slate-400">Siguiente →</span>
+            )}
+          </nav>
+        )}
+      </section>
+
+      <aside class="mt-10 rounded-2xl border border-slate-200 bg-white p-5 text-xs leading-6 text-slate-600">
+        <strong class="text-slate-800">Aviso informativo:</strong> esta guía es material educativo basado en
+        bibliografía farmacológica de referencia y revisión abierta entre médicos verificados. No reemplaza una
+        evaluación clínica presencial o por videoconsulta. No suspendas ni modifiques un tratamiento indicado sin
+        consultar a un profesional.
+      </aside>
+    </div>
+  </main>
+
+  <Footer localeOverride="es" />
+</Layout>

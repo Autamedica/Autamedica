@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   dedupeCertificationsAgainstFocus,
   formatDisplayName,
+  formatJurisdictionLocation,
   formatSpecialtyLabel,
   getPublicProfileCredentials,
   getVisibleProfileSections,
   isTestimonialsEnabled,
   shouldShowConsultationCta,
   shouldShowTestimonials,
+  toPublicDoctorValidations,
   toVerifiedTestimonials,
   toEditorialEntries,
   toStringEntries,
@@ -176,5 +178,40 @@ describe('executive and editorial public profile helpers', () => {
     expect(shouldShowConsultationCta({ care_country: 'BR' })).toBe(true);
     expect(shouldShowConsultationCta({ care_country: 'BR', public_profile_accepts_consultations: true })).toBe(true);
     expect(shouldShowConsultationCta({ care_country: 'BR', public_profile_accepts_consultations: false })).toBe(false);
+  });
+});
+
+describe('jurisdiction location and vademecum validations (#1093)', () => {
+  it('formats jurisdiction location from care_country + uf_brazil / enrollment_jurisdiction without city', () => {
+    expect(formatJurisdictionLocation({ care_country: 'BR', uf_brazil: 'rs' })).toBe('RS, Brasil');
+    expect(formatJurisdictionLocation({ care_country: 'BR', uf_brazil: null })).toBe('Brasil');
+    expect(formatJurisdictionLocation({ care_country: 'AR', enrollment_jurisdiction: 'CABA' })).toBe('CABA, Argentina');
+    expect(formatJurisdictionLocation({ care_country: 'AR', enrollment_jurisdiction: null })).toBe('Argentina');
+  });
+
+  it('normalizes validated vademecum interactions safely', () => {
+    const empty = toPublicDoctorValidations(null);
+    expect(empty).toEqual({ total_active: 0, last_validated_at: null, recent: [] });
+
+    const parsed = toPublicDoctorValidations({
+      total_active: 2,
+      last_validated_at: '2026-12-14T12:00:00Z',
+      recent: [
+        {
+          interaction_id: 'INT-CH27-ETANOL-METOPROLOL',
+          slug: 'etanol-y-metoprolol',
+          drug_a_name_es: 'Etanol',
+          target_type: 'drug',
+          target_name_es: 'Metoprolol',
+          severity_tier: 'moderate_monitor',
+          verdict: 'correct_with_nuance',
+          nuance_comment: '  Advertir mareos.  ',
+        },
+        { interaction_id: '', slug: '' },
+      ],
+    });
+    expect(parsed.total_active).toBe(2);
+    expect(parsed.recent).toHaveLength(1);
+    expect(parsed.recent[0]?.nuance_comment).toBe('Advertir mareos.');
   });
 });

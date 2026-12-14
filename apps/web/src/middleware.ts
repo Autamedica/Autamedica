@@ -62,6 +62,9 @@ const PUBLIC_ROUTES = [
   "/api/health",
   "/api/verify", // Public QR/document verification endpoints for recipients without an account.
   "/verify",
+  "/vademecum",
+  "/ar/medicos",
+  "/br/medicos",
   "/doctors/pricing",
   "/reserva-saude",
   "/j", // QR codes de socios: públicos, sin autenticación.

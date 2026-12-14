@@ -1,7 +1,17 @@
 import type { APIRoute } from 'astro';
+import {
+  buildDoctorProfileHref,
+  buildInteractionHref,
+  escapeXml,
+  fetchPublicVademecumSitemapEntries,
+} from '@/lib/vademecum-public';
+
+export const prerender = false;
 
 const ROUTES: Array<{ path: string; priority: string; changefreq: string; lastmod?: string }> = [
   { path: '/', priority: '1.0', changefreq: 'daily' },
+  { path: '/vademecum', priority: '0.90', changefreq: 'daily' },
+  { path: '/vademecum/metodologia', priority: '0.80', changefreq: 'weekly' },
   { path: '/nosotros', priority: '0.9', changefreq: 'monthly' },
   { path: '/patients', priority: '0.9', changefreq: 'weekly' },
   { path: '/doctors', priority: '0.9', changefreq: 'weekly' },
@@ -135,21 +145,38 @@ function resolveLastmod(): string {
   return Number.isNaN(parsed.getTime()) ? FALLBACK_LASTMOD : parsed.toISOString();
 }
 
-function buildSitemapXml(base: URL): string {
+function buildSitemapXml(
+  base: URL,
+  dynamicUrls: Array<{ urlPath: string; priority: string; changefreq: string; lastmod?: string }>,
+): string {
   const lastmod = resolveLastmod();
   const baseUrl = base.toString().replace(/\/$/, '');
+  const seen = new Set<string>();
 
-  const urls = ROUTES.map(({ path, priority, changefreq, lastmod: routeLastmodOverride }) => {
-    const loc = path === '/' ? `${baseUrl}/` : `${baseUrl}${path}`;
-    const routeLastmod = routeLastmodOverride ?? lastmod;
-    return [
+  const staticEntries = ROUTES.map((entry) => ({
+    urlPath: entry.path,
+    priority: entry.priority,
+    changefreq: entry.changefreq,
+    lastmod: entry.lastmod,
+  }));
+
+  const urls = [...staticEntries, ...dynamicUrls].flatMap(({ urlPath, priority, changefreq, lastmod: routeLastmodOverride }) => {
+    const loc = urlPath === '/' ? `${baseUrl}/` : `${baseUrl}${urlPath}`;
+    if (seen.has(loc)) return [];
+    seen.add(loc);
+    const routeLastmod = (() => {
+      if (!routeLastmodOverride) return lastmod;
+      const parsed = new Date(routeLastmodOverride);
+      return Number.isNaN(parsed.getTime()) ? lastmod : parsed.toISOString();
+    })();
+    return [[
       '  <url>',
-      `    <loc>${loc}</loc>`,
-      `    <lastmod>${routeLastmod}</lastmod>`,
+      `    <loc>${escapeXml(loc)}</loc>`,
+      `    <lastmod>${escapeXml(routeLastmod)}</lastmod>`,
       `    <changefreq>${changefreq}</changefreq>`,
       `    <priority>${priority}</priority>`,
       '  </url>',
-    ].join('\n');
+    ].join('\n')];
   }).join('\n');
 
   return [
@@ -160,13 +187,28 @@ function buildSitemapXml(base: URL): string {
   ].join('\n');
 }
 
-export const GET: APIRoute = ({ site }) => {
+export const GET: APIRoute = async ({ site, locals }) => {
   const siteUrl = site ?? new URL('https://www.autamedica.com');
+  const dynamicEntries = await fetchPublicVademecumSitemapEntries(locals?.runtime?.env);
+  const dynamicUrls = [
+    ...dynamicEntries.interactions.map((entry) => ({
+      urlPath: buildInteractionHref(entry.slug),
+      priority: '0.80',
+      changefreq: 'weekly',
+      lastmod: entry.lastmod,
+    })),
+    ...dynamicEntries.doctors.map((doctor) => ({
+      urlPath: buildDoctorProfileHref(doctor),
+      priority: '0.75',
+      changefreq: 'weekly',
+      lastmod: doctor.lastmod,
+    })),
+  ];
 
-  return new Response(buildSitemapXml(siteUrl), {
+  return new Response(buildSitemapXml(siteUrl, dynamicUrls), {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': 'public, max-age=900, s-maxage=1800, stale-while-revalidate=3600',
     },
   });
 };
