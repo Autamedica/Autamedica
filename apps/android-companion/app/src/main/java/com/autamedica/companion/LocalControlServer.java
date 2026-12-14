@@ -22,19 +22,11 @@ import android.view.Display;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.InetAddress;
-import java.net.ServerSocket;
 import java.net.Socket;
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -42,75 +34,66 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Authenticated loopback-only HTTP/1.1 keep-alive control server (Companion Execution Engine 7.0).
+ * Authenticated HTTP/1.1 keep-alive control server (Companion Execution Engine 7.0).
  *
- * Hosted independently of AccessibilityControlService so health, WebView/CDP, SecureVault,
- * NotificationListener v2, EventBus, and HITL state machine stay reachable even if MIUI/Android
- * unbinds Accessibility.
+ * Always listens on loopback (127.0.0.1:PORT) and dynamically binds an additional listener
+ * strictly on a validated Tailscale IPv4 address (100.64.0.0/10) when present. CDP remains
+ * loopback-only. Hosted independently of AccessibilityControlService so health, WebView/CDP,
+ * SecureVault, NotificationListener v2, EventBus, and HITL state machine stay reachable even
+ * if MIUI/Android unbinds Accessibility.
  */
 final class LocalControlServer {
     private static final int PORT = BuildConfig.CONTROL_PORT;
-    private static final int MAX_BODY = 1024 * 1024;
-    private static final int MAX_KEEPALIVE_REQUESTS = 64;
     private static final ThreadLocal<Boolean> CURRENT_KEEP_ALIVE = new ThreadLocal<>();
     private final Context appContext;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final ExecutorService clients = new ThreadPoolExecutor(
-        4, 24, 60L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(64)
-    );
-    private volatile boolean running;
-    private ServerSocket serverSocket;
+    private final ControlBridgeListenerManager listenerManager;
 
     LocalControlServer(Context context) {
         this.appContext = context.getApplicationContext();
+        this.listenerManager = new ControlBridgeListenerManager(
+            PORT,
+            TailscaleNetworkPolicy::discoverTailscaleBindAddress,
+            null,
+            ControlBridgeListenerManager.DEFAULT_POLL_INTERVAL_MS,
+            this::handle,
+            new ControlBridgeListenerManager.LogSink() {
+                @Override public void warn(String message) {
+                    android.util.Log.w("AutamedicaCompanion", message);
+                }
+
+                @Override public void error(String message, Throwable error) {
+                    android.util.Log.e("AutamedicaCompanion", message, error);
+                }
+            }
+        );
     }
 
     void start() {
-        if (running) return;
-        running = true;
-        Thread acceptThread = new Thread(() -> {
-            while (running) {
-                try {
-                    ServerSocket candidate = new ServerSocket();
-                    candidate.setReuseAddress(true);
-                    candidate.bind(new java.net.InetSocketAddress(InetAddress.getByName("127.0.0.1"), PORT), 32);
-                    serverSocket = candidate;
-                    while (running) {
-                        Socket socket = candidate.accept();
-                        clients.execute(() -> handle(socket));
-                    }
-                } catch (Exception error) {
-                    if (running) {
-                        android.util.Log.e("AutamedicaCompanion", "Local server listener failed; retrying", error);
-                        try { Thread.sleep(1500); }
-                        catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); break; }
-                    }
-                } finally {
-                    ServerSocket current = serverSocket;
-                    serverSocket = null;
-                    if (current != null) try { current.close(); } catch (Exception ignored) {}
-                }
-            }
-        }, "autamedica-local-accept");
-        acceptThread.setDaemon(true);
-        acceptThread.start();
+        listenerManager.start();
     }
 
     void stop() {
-        running = false;
-        try { if (serverSocket != null) serverSocket.close(); } catch (Exception ignored) {}
-        clients.shutdownNow();
+        listenerManager.stop();
     }
 
     boolean isListening() {
-        ServerSocket current = serverSocket;
-        return running && current != null && !current.isClosed();
+        return listenerManager.isLoopbackListening();
+    }
+
+    boolean isLoopbackListening() {
+        return listenerManager.isLoopbackListening();
+    }
+
+    boolean isTailscaleListening() {
+        return listenerManager.isTailscaleListening();
+    }
+
+    String getTailscaleBindHost() {
+        return listenerManager.getTailscaleBindHost();
     }
 
     private <T> T onMain(Callable<T> work) throws Exception {
@@ -123,90 +106,26 @@ final class LocalControlServer {
         return future.get(8, TimeUnit.SECONDS);
     }
 
-    private void handle(Socket socket) {
-        try (Socket client = socket) {
-            client.setTcpNoDelay(true);
-            client.setSoTimeout(30000);
-            InputStream input = new BufferedInputStream(client.getInputStream(), 8192);
-            OutputStream output = client.getOutputStream();
-            for (int reqCount = 0; reqCount < MAX_KEEPALIVE_REQUESTS && running; reqCount++) {
-                boolean keepAlive = handleSingleRequest(input, output, reqCount < MAX_KEEPALIVE_REQUESTS - 1);
-                if (!keepAlive) break;
-            }
-        } catch (java.net.SocketTimeoutException ignored) {
-            // Normal idle keep-alive close.
-        } catch (Exception error) {
-            android.util.Log.w("AutamedicaCompanion", "Local connection closed: " + error.getClass().getSimpleName());
-        } finally {
-            CURRENT_KEEP_ALIVE.remove();
-        }
-    }
-
-    private boolean handleSingleRequest(InputStream input, OutputStream output, boolean allowKeepAlive) {
-        boolean keepAlive = false;
-        try {
-            String requestLine = readLine(input);
-            if (requestLine == null || requestLine.isEmpty()) return false;
-            String[] parts = requestLine.split(" ");
-            if (parts.length < 2) {
-                CURRENT_KEEP_ALIVE.set(Boolean.FALSE);
-                respond(output, 400, "application/json", jsonError("bad request"));
-                return false;
-            }
-            String method = parts[0].toUpperCase(Locale.ROOT);
-            String httpVersion = parts.length >= 3 ? parts[2].toUpperCase(Locale.ROOT) : "HTTP/1.1";
-            String[] pathAndQuery = parts[1].split("\\?", 2);
-            String path = pathAndQuery[0];
-            Map<String, String> query = parseQuery(pathAndQuery.length > 1 ? pathAndQuery[1] : "");
-            Map<String, String> headers = new HashMap<>();
-            String line;
-            while ((line = readLine(input)) != null && !line.isEmpty()) {
-                int separator = line.indexOf(':');
-                if (separator > 0) headers.put(line.substring(0, separator).trim().toLowerCase(Locale.ROOT),
-                    line.substring(separator + 1).trim());
-            }
-            String connHeader = headers.getOrDefault("connection", "").toLowerCase(Locale.ROOT);
-            keepAlive = allowKeepAlive && shouldKeepAlive(httpVersion, connHeader);
-            CURRENT_KEEP_ALIVE.set(keepAlive);
-
-            int contentLength = 0;
-            try { contentLength = Integer.parseInt(headers.getOrDefault("content-length", "0")); }
-            catch (NumberFormatException ignored) {}
-            if (contentLength < 0 || contentLength > MAX_BODY) {
-                CURRENT_KEEP_ALIVE.set(Boolean.FALSE);
-                respond(output, 413, "application/json", jsonError("body too large"));
-                return false;
-            }
-            byte[] body = readBytes(input, contentLength);
-
-            String expected = SecureVault.get(appContext, "control_token", "");
-            String supplied = headers.getOrDefault("authorization", "");
-            if (expected.isEmpty() || !constantTimeEquals("Bearer " + expected, supplied)) {
-                respond(output, 401, "application/json", jsonError("unauthorized"));
-                return keepAlive;
-            }
-
-            dispatchRequest(method, path, query, body, output);
-            return keepAlive;
-        } catch (java.net.SocketTimeoutException timeout) {
-            return false;
-        } catch (Exception error) {
-            android.util.Log.w("AutamedicaCompanion", "Local request failed: " + error.getClass().getSimpleName());
-            try {
-                CURRENT_KEEP_ALIVE.set(Boolean.FALSE);
-                JSONObject errBody = new JSONObject()
-                    .put("ok", false)
-                    .put("error", error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage());
-                respondJson(output, 500, errBody);
-            } catch (Exception ignored) {}
-            return false;
-        }
+    private void handle(Socket socket, TailscaleNetworkPolicy.ListenerKind kind) {
+        BridgeHttpFraming.handleSocket(
+            socket,
+            kind,
+            listenerManager::isRunning,
+            () -> SecureVault.get(appContext, "control_token", ""),
+            (method, path, query, body, output, keepAlive) -> {
+                CURRENT_KEEP_ALIVE.set(keepAlive);
+                try {
+                    dispatchRequest(method, path, query, body, output);
+                } finally {
+                    CURRENT_KEEP_ALIVE.remove();
+                }
+            },
+            message -> android.util.Log.w("AutamedicaCompanion", message)
+        );
     }
 
     static boolean shouldKeepAlive(String httpVersion, String connectionHeaderLower) {
-        if (connectionHeaderLower != null && connectionHeaderLower.contains("close")) return false;
-        if (connectionHeaderLower != null && connectionHeaderLower.contains("keep-alive")) return true;
-        return httpVersion != null && httpVersion.contains("1.1");
+        return BridgeHttpFraming.shouldKeepAlive(httpVersion, connectionHeaderLower);
     }
 
     private AccessibilityControlService requireA11y(OutputStream output) throws Exception {
@@ -241,8 +160,13 @@ final class LocalControlServer {
             result.put("serverHostedBy", CompanionBridgeHost.hostOwnerLabel());
             result.put("bind", "127.0.0.1");
             result.put("port", PORT);
+            result.put("loopbackListening", isLoopbackListening());
+            result.put("tailscaleListening", isTailscaleListening());
+            result.put("tailscaleBind", getTailscaleBindHost());
+            result.put("tailscalePort", PORT);
             result.put("cdpBind", "127.0.0.1");
             result.put("cdpPort", LocalCdpProxy.PORT);
+            result.put("cdpLoopbackOnly", true);
             result.put("browserEngine", "Android System WebView / Chromium");
             result.put("internetPermission", true);
             result.put("browserActivityReady", BrowserActivity.isReady());
@@ -1693,25 +1617,6 @@ final class LocalControlServer {
         return types;
     }
 
-    private static Map<String, String> parseQuery(String qs) {
-        Map<String, String> out = new HashMap<>();
-        if (qs == null || qs.isEmpty()) return out;
-        for (String pair : qs.split("&")) {
-            int eq = pair.indexOf('=');
-            try {
-                if (eq > 0) {
-                    out.put(
-                        URLDecoder.decode(pair.substring(0, eq), "UTF-8"),
-                        URLDecoder.decode(pair.substring(eq + 1), "UTF-8")
-                    );
-                } else if (!pair.isEmpty()) {
-                    out.put(URLDecoder.decode(pair, "UTF-8"), "1");
-                }
-            } catch (Exception ignored) {}
-        }
-        return out;
-    }
-
     private static long parseLong(String value, long fallback) {
         if (value == null || value.isEmpty()) return fallback;
         try { return Long.parseLong(value); }
@@ -1724,62 +1629,22 @@ final class LocalControlServer {
         catch (NumberFormatException ignored) { return fallback; }
     }
 
-    private static String readLine(InputStream input) throws Exception {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        int previous = -1;
-        while (bytes.size() < 8192) {
-            int value = input.read();
-            if (value < 0) break;
-            if (previous == 13 && value == 10) {
-                byte[] data = bytes.toByteArray();
-                return new String(data, 0, Math.max(0, data.length - 1), StandardCharsets.US_ASCII);
-            }
-            bytes.write(value);
-            previous = value;
-        }
-        return bytes.size() == 0 ? null : bytes.toString(StandardCharsets.US_ASCII.name());
-    }
-
-    private static byte[] readBytes(InputStream input, int count) throws Exception {
-        byte[] data = new byte[count];
-        int offset = 0;
-        while (offset < count) {
-            int read = input.read(data, offset, count - offset);
-            if (read < 0) throw new IllegalStateException("incomplete HTTP body");
-            offset += read;
-        }
-        return data;
-    }
-
     private static void respond(OutputStream output, int status, String type, byte[] body) throws Exception {
         respondWithHeaders(output, status, type, "", body);
     }
 
     private static void respondWithHeaders(OutputStream output, int status, String type, String extraHeaders, byte[] body) throws Exception {
-        String label = status == 200 ? "OK" : status == 400 ? "Bad Request" : status == 401 ? "Unauthorized" :
-            status == 404 ? "Not Found" : status == 408 ? "Request Timeout" :
-            status == 409 ? "Action Failed" : status == 413 ? "Payload Too Large" :
-            status == 503 ? "Service Unavailable" : "Internal Server Error";
-        boolean keepAlive = Boolean.TRUE.equals(CURRENT_KEEP_ALIVE.get());
-        String conn = keepAlive ? "Connection: keep-alive\r\nKeep-Alive: timeout=30, max=" + MAX_KEEPALIVE_REQUESTS + "\r\n"
-            : "Connection: close\r\n";
-        String headers = "HTTP/1.1 " + status + " " + label + "\r\n"
-            + "Content-Type: " + type + "\r\n"
-            + "Content-Length: " + body.length + "\r\n"
-            + "Cache-Control: no-store\r\n"
-            + (extraHeaders == null ? "" : extraHeaders)
-            + conn + "\r\n";
-        output.write(headers.getBytes(StandardCharsets.US_ASCII));
-        output.write(body);
-        output.flush();
+        BridgeHttpFraming.writeResponse(
+            output,
+            status,
+            type,
+            extraHeaders,
+            body,
+            Boolean.TRUE.equals(CURRENT_KEEP_ALIVE.get())
+        );
     }
 
     private static byte[] jsonError(String message) {
-        try { return new JSONObject().put("ok", false).put("error", message).toString().getBytes(StandardCharsets.UTF_8); }
-        catch (Exception ignored) { return "{\"ok\":false}".getBytes(StandardCharsets.UTF_8); }
-    }
-
-    private static boolean constantTimeEquals(String a, String b) throws Exception {
-        return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
+        return BridgeHttpFraming.jsonErrorBytes(message);
     }
 }

@@ -59,6 +59,21 @@ final class CompanionBridgeHost {
         return srv != null && srv.isListening();
     }
 
+    static boolean isLoopbackListening() {
+        LocalControlServer srv = controlServer;
+        return srv != null && srv.isLoopbackListening();
+    }
+
+    static boolean isTailscaleListening() {
+        LocalControlServer srv = controlServer;
+        return srv != null && srv.isTailscaleListening();
+    }
+
+    static String getTailscaleBindHost() {
+        LocalControlServer srv = controlServer;
+        return srv == null ? "" : srv.getTailscaleBindHost();
+    }
+
     static boolean isCdpListening() {
         LocalCdpProxy proxy = cdpProxy;
         return proxy != null && proxy.isListening();
