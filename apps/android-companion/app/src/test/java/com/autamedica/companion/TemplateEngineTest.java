@@ -427,6 +427,30 @@ public class TemplateEngineTest {
             engine.runTemplate("r-win", def, driver, new FlowConcurrencyGuard(), false);
         assertEquals("completed", snap.state);
         assertTrue(snap.toJson().contains("\"window_changed\""));
+
+        // Synchronous dialog transition triggered by preceding CLICK must also be detected.
+        FakeGenericDriver syncDriver = new FakeGenericDriver(screen);
+        syncDriver.currentWindowSignature = "com.example.app#20#MainActivity";
+        syncDriver.windowSignatureOnClick = "com.example.app#21#ConfirmDialog";
+        TemplateModel.TemplateDefinition clickThenWait = new TemplateModel.TemplateDefinition(
+            "click_then_wait_dialog", "1.0.0", "com.example.app", "Click opens dialog synchronously",
+            Arrays.asList(
+                new TemplateModel.TemplateStep(
+                    "open_dialog", TemplateModel.StepAction.CLICK,
+                    TemplateModel.Selector.builder().viewId("com.example.app:id/open").build(),
+                    "", 500L, false, null, null
+                ),
+                new TemplateModel.TemplateStep(
+                    "wait_confirm", TemplateModel.StepAction.WAIT_WINDOW_CHANGE,
+                    null, "", 500L, false, null, null
+                )
+            )
+        );
+        TemplateExecutionEngine.RunSnapshot syncSnap =
+            engine.runTemplate("r-win-sync", clickThenWait, syncDriver, new FlowConcurrencyGuard(), false);
+        assertEquals("completed", syncSnap.state);
+        assertEquals(1, syncDriver.clicks);
+        assertTrue(syncSnap.toJson().contains("\"window_changed\""));
     }
 
     @Test
@@ -722,6 +746,8 @@ public class TemplateEngineTest {
         private long clock = 1_000L;
         String activePackage = "com.example.app";
         List<String> windowSignatureSequence;
+        String currentWindowSignature;
+        String windowSignatureOnClick;
         private int windowPollIndex;
         int clicks;
         int coordinateTaps;
@@ -733,16 +759,22 @@ public class TemplateEngineTest {
         @Override public List<TemplateModel.UiNode> captureNodes() { return nodes; }
         @Override public String getActivePackage() { return activePackage; }
         @Override public String getActiveWindowSignature() {
-            if (windowSignatureSequence == null || windowSignatureSequence.isEmpty()) {
-                return activePackage;
+            if (windowSignatureSequence != null && !windowSignatureSequence.isEmpty()) {
+                int idx = Math.min(windowPollIndex++, windowSignatureSequence.size() - 1);
+                return windowSignatureSequence.get(idx);
             }
-            int idx = Math.min(windowPollIndex++, windowSignatureSequence.size() - 1);
-            return windowSignatureSequence.get(idx);
+            return currentWindowSignature != null ? currentWindowSignature : activePackage;
         }
         @Override public boolean isAccessibilityConnected() { return true; }
         @Override public boolean isScreenInteractive() { return true; }
         @Override public boolean isDeviceLocked() { return false; }
-        @Override public boolean clickNode(TemplateModel.UiNode node) { clicks++; return true; }
+        @Override public boolean clickNode(TemplateModel.UiNode node) {
+            clicks++;
+            if (windowSignatureOnClick != null) {
+                currentWindowSignature = windowSignatureOnClick;
+            }
+            return true;
+        }
         @Override public boolean longClickNode(TemplateModel.UiNode node) { return false; }
         @Override public boolean setText(TemplateModel.UiNode node, String value) { return false; }
         @Override public boolean scrollForward() { return false; }

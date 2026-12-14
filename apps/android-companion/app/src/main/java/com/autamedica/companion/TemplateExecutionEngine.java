@@ -217,6 +217,7 @@ final class TemplateExecutionEngine {
         String finalState = "completed";
         String pausedReason = "";
         int currentStep = 0;
+        String baselineWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
         guard.startMonitoring(def.expectedPackage);
 
         try {
@@ -263,7 +264,10 @@ final class TemplateExecutionEngine {
                     break;
                 }
 
-                TemplateModel.StepOutcome outcome = executeSingleStep(i, step, driver, guard);
+                if (step.action != TemplateModel.StepAction.WAIT_WINDOW_CHANGE) {
+                    baselineWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
+                }
+                TemplateModel.StepOutcome outcome = executeSingleStep(i, step, driver, guard, baselineWindowSig);
                 outcomes.add(outcome);
                 if (outcome.usedCoordinateFallback) usedCoordFallback = true;
 
@@ -271,6 +275,9 @@ final class TemplateExecutionEngine {
                     finalState = outcome.statusCode();
                     pausedReason = outcome.message;
                     break;
+                }
+                if (step.action == TemplateModel.StepAction.WAIT_WINDOW_CHANGE) {
+                    baselineWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
                 }
             }
         } finally {
@@ -347,7 +354,8 @@ final class TemplateExecutionEngine {
             int index,
             TemplateModel.TemplateStep step,
             WhatsAppForwardFlow.UiDriver driver,
-            FlowConcurrencyGuard guard) {
+            FlowConcurrencyGuard guard,
+            String baselineWindowSig) {
         long start = driver.nowMs();
         switch (step.action) {
             case SCROLL_FORWARD: {
@@ -375,7 +383,10 @@ final class TemplateExecutionEngine {
             case WAIT_DISAPPEAR:
                 return waitForCondition(index, step, driver, guard, false, start);
             case WAIT_WINDOW_CHANGE: {
-                String beforeWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
+                String beforeWindowSig = TemplateModel.safe(baselineWindowSig);
+                if (beforeWindowSig.isEmpty()) {
+                    beforeWindowSig = TemplateModel.safe(driver.getActiveWindowSignature());
+                }
                 long deadline = start + step.timeoutMs;
                 while (driver.nowMs() <= deadline) {
                     FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
