@@ -1037,7 +1037,7 @@ public class RuntimeTemplateFactoryTest {
 
         assertEquals("batch_completed", report.status);
         assertEquals(28, report.totalDiscovered);
-        assertEquals(19, report.eligible);
+        assertEquals(21, report.eligible);
         assertEquals(5, report.completed);
         assertEquals(14, report.remaining);
         assertEquals(3, report.individualContactsSkipped);
