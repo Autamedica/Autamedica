@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.HealthAndSafety
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,11 +45,17 @@ import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.ClinicalJurisdictionResolution
 import com.autamedica.android.domain.model.DoctorEligibility
 import com.autamedica.android.domain.model.resolveClinicalJurisdictionState
+import com.autamedica.android.presentation.doctors.common.DoctorEmissionDomain
+import com.autamedica.android.presentation.doctors.common.DoctorEmissionPrimaryButton
+import com.autamedica.android.presentation.doctors.common.DoctorEmissionTopBar
+import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.doctors.components.EventualPatientDniSelectorCard
 import com.autamedica.android.presentation.doctors.components.MemedPrescriberWebView
 import com.autamedica.android.presentation.doctors.components.ShareDocumentToPatientButton
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 private val COMMON_CERT_DIAGNOSES_RES = listOf(
     R.string.cert_diag_gastroenteritis,
@@ -72,6 +80,7 @@ fun CreateCertificateScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     val diagnosisFocusRequester = remember { FocusRequester() }
+    var showRegulatoryInfoDialog by remember { mutableStateOf(false) }
 
     val jurisdictionState = resolveClinicalJurisdictionState(
         eligibility = uiState.doctorEligibility,
@@ -93,50 +102,25 @@ fun CreateCertificateScreen(
 
     Scaffold(
         modifier = modifier,
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         topBar = {
-            Column {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text(
-                                text = stringResource(
-                                    if (isBrazil) R.string.cert_create_title_br else R.string.cert_create_title_ar
-                                ),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = AuTextPrimary,
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (isBrazil) R.string.cert_create_legal_br else R.string.cert_create_legal_ar
-                                ),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AuTextSecondary,
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.minimumInteractiveComponentSize(),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.clinical_ops_back),
-                                tint = AuTextPrimary,
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = AuSurface),
-                )
-                HorizontalDivider(color = AuBorder)
-            }
+            DoctorEmissionTopBar(
+                title = stringResource(
+                    if (isBrazil) R.string.cert_create_title_br else R.string.cert_create_title_ar
+                ),
+                backContentDescription = stringResource(R.string.clinical_ops_back),
+                onBack = onBack,
+                infoContentDescription = stringResource(R.string.clinical_info_action),
+                onInfoClick = { showRegulatoryInfoDialog = true },
+            )
         },
         bottomBar = {
             Surface(
-                color = AuSurface,
-                border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.35f)),
+                color = AutamedicaTokens.Colors.Surface,
+                border = BorderStroke(
+                    AutamedicaTokens.Sizing.BorderHairline,
+                    AutamedicaTokens.Colors.Border,
+                ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -144,8 +128,11 @@ fun CreateCertificateScreen(
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .imePadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(
+                            horizontal = AutamedicaTokens.Spacing.Md,
+                            vertical = AutamedicaTokens.Spacing.Sm,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     val errorMessage = uiState.createErrorRes?.let { resId ->
                         if (uiState.createErrorArg != null) stringResource(resId, uiState.createErrorArg!!)
@@ -154,9 +141,12 @@ fun CreateCertificateScreen(
 
                     errorMessage?.let { err ->
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = ErrorContainer,
-                            border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.45f)),
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            color = AutamedicaTokens.Colors.DangerTint,
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.Colors.DangerBorder,
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .semantics { liveRegion = LiveRegionMode.Assertive }
@@ -166,12 +156,17 @@ fun CreateCertificateScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Default.Warning, contentDescription = null, tint = AuDangerText, modifier = Modifier.size(16.dp))
+                                Icon(
+                                    Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = AutamedicaTokens.Colors.DangerVivid,
+                                    modifier = Modifier.size(16.dp),
+                                )
                                 Text(
                                     text = err,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = AuDangerText,
-                                    fontWeight = FontWeight.Medium
+                                    color = AutamedicaTokens.Colors.DangerText,
+                                    fontWeight = FontWeight.Medium,
                                 )
                             }
                         }
@@ -182,85 +177,54 @@ fun CreateCertificateScreen(
 
                     when (jurisdictionState) {
                         ClinicalJurisdictionResolution.BR -> {
-                            Button(
-                                onClick = { viewModel.openMemedForBrazilCertificate() },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                                    .heightIn(min = 52.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryDark, contentColor = Color.White),
+                            DoctorEmissionPrimaryButton(
+                                text = stringResource(
+                                    if (uiState.isOpeningMemed) {
+                                        R.string.cert_create_memed_opening
+                                    } else {
+                                        R.string.cert_create_memed_icp_btn
+                                    },
+                                ),
+                                domain = DoctorEmissionDomain.CERTIFICATE,
                                 enabled = !uiState.isOpeningMemed && canIssue,
-                            ) {
-                                if (uiState.isOpeningMemed) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        color = Color.White,
-                                        strokeWidth = 2.dp,
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(stringResource(R.string.cert_create_memed_opening), fontWeight = FontWeight.Bold)
-                                } else {
-                                    Icon(Icons.Outlined.HealthAndSafety, contentDescription = null, modifier = Modifier.size(20.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(stringResource(R.string.cert_create_memed_icp_btn), fontWeight = FontWeight.Bold)
-                                }
-                            }
+                                isLoading = uiState.isOpeningMemed,
+                                leadingIcon = Icons.Outlined.HealthAndSafety,
+                                onClick = { viewModel.openMemedForBrazilCertificate() },
+                            )
                         }
                         ClinicalJurisdictionResolution.AR -> {
-                            Button(
-                                onClick = { viewModel.onSubmitCertificate() },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                                    .heightIn(min = 52.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryDark, contentColor = Color.White),
+                            DoctorEmissionPrimaryButton(
+                                text = stringResource(
+                                    if (uiState.isSubmitting) {
+                                        R.string.cert_create_submitting
+                                    } else {
+                                        R.string.cert_create_submit_ar
+                                    },
+                                ),
+                                domain = DoctorEmissionDomain.CERTIFICATE,
                                 enabled = !uiState.isSubmitting && canIssue,
-                            ) {
-                                if (uiState.isSubmitting) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        color = Color.White,
-                                        strokeWidth = 2.dp
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(stringResource(R.string.cert_create_submitting))
-                                } else {
-                                    Icon(Icons.Outlined.HealthAndSafety, contentDescription = null, modifier = Modifier.size(20.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(R.string.cert_create_submit_ar),
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                            }
+                                isLoading = uiState.isSubmitting,
+                                leadingIcon = Icons.Outlined.HealthAndSafety,
+                                onClick = { viewModel.onSubmitCertificate() },
+                            )
                         }
                         ClinicalJurisdictionResolution.LOADING -> {
-                            Button(
-                                onClick = {},
+                            DoctorEmissionPrimaryButton(
+                                text = stringResource(R.string.doctor_eligibility_verifying_title),
+                                domain = DoctorEmissionDomain.CERTIFICATE,
                                 enabled = false,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                                    .heightIn(min = 52.dp),
-                                shape = RoundedCornerShape(12.dp),
-                            ) {
-                                Text(stringResource(R.string.doctor_eligibility_verifying_title), fontWeight = FontWeight.SemiBold)
-                            }
+                                isLoading = true,
+                                onClick = {},
+                            )
                         }
                         ClinicalJurisdictionResolution.UNRESOLVED -> {
-                            Button(
+                            DoctorEmissionPrimaryButton(
+                                text = stringResource(R.string.doctor_eligibility_retry_action),
+                                domain = DoctorEmissionDomain.CERTIFICATE,
+                                enabled = true,
+                                isLoading = false,
                                 onClick = { viewModel.loadEligibility() },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                                    .heightIn(min = 52.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryDark, contentColor = Color.White),
-                            ) {
-                                Text(stringResource(R.string.doctor_eligibility_retry_action), fontWeight = FontWeight.Bold)
-                            }
+                            )
                         }
                     }
                 }
@@ -273,15 +237,17 @@ fun CreateCertificateScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
         ) {
-            // 1. Regulatory Verification Status Banner (fail-closed)
-            DoctorRegulatoryBanner(
-                eligibility = uiState.doctorEligibility,
-                isLoadingEligibility = uiState.isLoadingEligibility,
-                onRetryEligibility = { viewModel.loadEligibility() },
-            )
+            // 1. Regulatory Verification Status Banner (fail-closed: only visible when loading or ineligible)
+            if (uiState.isLoadingEligibility || uiState.doctorEligibility == null || uiState.doctorEligibility?.isEligible != true) {
+                DoctorRegulatoryBanner(
+                    eligibility = uiState.doctorEligibility,
+                    isLoadingEligibility = uiState.isLoadingEligibility,
+                    onRetryEligibility = { viewModel.loadEligibility() },
+                )
+            }
 
             // 2. Patient Selector Card (Remote cursor-paginated search + DNI/CPF eventual lookup)
             EventualPatientDniSelectorCard(
@@ -306,36 +272,40 @@ fun CreateCertificateScreen(
 
             if (isBrazil) {
                 Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = PrimaryContainer.copy(alpha = 0.45f)),
-                    border = BorderStroke(1.dp, PrimaryDark.copy(alpha = 0.3f)),
+                    shape = AutamedicaTokens.Shapes.Card,
+                    colors = CardDefaults.cardColors(containerColor = AutamedicaTokens.Colors.Surface),
+                    border = BorderStroke(
+                        AutamedicaTokens.Sizing.BorderHairline,
+                        AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.4f),
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.HealthAndSafety,
-                                contentDescription = null,
-                                tint = PrimaryDark,
-                                modifier = Modifier.size(20.dp),
+                            VividFunctionIconBadge(
+                                icon = Icons.Outlined.HealthAndSafety,
+                                containerColor = AutamedicaTokens.Colors.CertificateVivid,
+                                size = 34.dp,
+                                iconSize = 18.dp,
+                                cornerRadius = AutamedicaTokens.Radius.Sm,
                             )
                             Text(
                                 text = stringResource(R.string.cert_create_br_icp_card_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                             )
                         }
                         Text(
                             text = stringResource(R.string.cert_create_br_icp_card_body),
                             style = MaterialTheme.typography.bodySmall,
-                            color = AuTextSecondary,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                 }
@@ -348,7 +318,6 @@ fun CreateCertificateScreen(
 
                 // 4. Days of Rest & Period (if applicable)
                 DaysOfRestSection(
-                    certificateType = uiState.certificateType,
                     daysOfRest = uiState.daysOfRest,
                     restHours = uiState.restHours,
                     restPeriodUnit = uiState.restPeriodUnit,
@@ -368,10 +337,6 @@ fun CreateCertificateScreen(
                     hideDiagnosis = uiState.hideDiagnosis,
                     isDiagnosisError = uiState.isDiagnosisValidationError,
                     diagnosisFocusRequester = diagnosisFocusRequester,
-                    jurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
-                        countryCode = uiState.doctorEligibility?.countryCode,
-                        doctorLicense = uiState.doctorEligibility?.doctorLicense
-                    ),
                     onDiagnosisChange = { viewModel.onDiagnosisChange(it) },
                     onCid10CodeChange = { viewModel.onDiagnosisCodeChange(it) },
                     onToggleHide = { viewModel.onToggleHideDiagnosis(it) }
@@ -379,20 +344,20 @@ fun CreateCertificateScreen(
 
                 // 6. Clinical Observations
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = AuSurface,
-                    border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.35f)),
+                    shape = AutamedicaTokens.Shapes.Card,
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)
                     ) {
                         Text(
                             text = stringResource(R.string.cert_obs_section_title),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary
+                            color = AutamedicaTokens.Colors.TextPrimary
                         )
                         OutlinedTextField(
                             value = uiState.observations,
@@ -401,13 +366,15 @@ fun CreateCertificateScreen(
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 2,
                             maxLines = 4,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = PrimaryDark,
-                                unfocusedBorderColor = AuInputBorder,
-                                focusedLabelColor = PrimaryDark,
-                                unfocusedLabelColor = AuTextSecondary,
-                                unfocusedPlaceholderColor = AuTextSecondary,
+                                focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                                unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+                                focusedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
+                                unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+                                focusedLabelColor = AutamedicaTokens.Colors.CertificateText,
+                                unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
+                                unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
                             )
                         )
                     }
@@ -416,6 +383,59 @@ fun CreateCertificateScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+
+    if (showRegulatoryInfoDialog) {
+        val headerJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
+            countryCode = uiState.doctorEligibility?.countryCode,
+            doctorLicense = uiState.doctorEligibility?.doctorLicense,
+        )
+        AlertDialog(
+            onDismissRequest = { showRegulatoryInfoDialog = false },
+            title = {
+                Text(
+                    text = stringResource(
+                        if (isBrazil) R.string.cert_create_title_br else R.string.cert_create_title_ar,
+                    ),
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(
+                            if (isBrazil) R.string.cert_create_legal_br else R.string.cert_create_legal_ar,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                    )
+                    uiState.doctorEligibility?.doctorLicense?.let { license ->
+                        Text(
+                            text = stringResource(
+                                com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                    .certificateLicenseActiveRes(headerJurisdiction),
+                                license,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AutamedicaTokens.Colors.CertificateText,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showRegulatoryInfoDialog = false },
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.rx_regulatory_info_close),
+                        fontWeight = FontWeight.Bold,
+                        color = AutamedicaTokens.Colors.CertificateText,
+                    )
+                }
+            },
+        )
     }
 
     // Success Dialog
@@ -733,40 +753,32 @@ private fun CertificateTypeSelectorSection(
     onSelectType: (CertificateType) -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.35f)),
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(PrimaryContainer, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Outlined.Description, contentDescription = null, tint = PrimaryDark, modifier = Modifier.size(18.dp))
-                }
-                Column {
-                    Text(
-                        text = stringResource(R.string.cert_type_section_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary
-                    )
-                    Text(
-                        text = stringResource(R.string.cert_type_section_subtitle),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AuTextSecondary
-                    )
-                }
+                VividFunctionIconBadge(
+                    icon = Icons.Outlined.Description,
+                    containerColor = AutamedicaTokens.Colors.CertificateVivid,
+                    size = 32.dp,
+                    iconSize = 18.dp,
+                    cornerRadius = AutamedicaTokens.Radius.Sm,
+                )
+                Text(
+                    text = stringResource(R.string.cert_type_section_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = AutamedicaTokens.Colors.TextPrimary
+                )
             }
 
             FlowRow(
@@ -795,19 +807,19 @@ private fun CertificateTypeSelectorSection(
                             { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                         } else null,
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = AuBackground,
-                            labelColor = AuTextPrimary,
-                            selectedContainerColor = PrimaryDark,
-                            selectedLabelColor = Color.White,
-                            selectedLeadingIconColor = Color.White,
+                            containerColor = AutamedicaTokens.Colors.Background,
+                            labelColor = AutamedicaTokens.Colors.TextPrimary,
+                            selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
+                            selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
+                            selectedLeadingIconColor = AutamedicaTokens.Colors.TextPrimary,
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = isSelected,
-                            borderColor = AuInputBorder,
-                            selectedBorderColor = PrimaryDark,
-                            borderWidth = 1.dp,
-                            selectedBorderWidth = 1.5.dp,
+                            borderColor = AutamedicaTokens.Colors.Border,
+                            selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
+                            borderWidth = AutamedicaTokens.Sizing.BorderHairline,
+                            selectedBorderWidth = AutamedicaTokens.Sizing.BorderInteractive,
                         ),
                     )
                 }
@@ -819,7 +831,6 @@ private fun CertificateTypeSelectorSection(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DaysOfRestSection(
-    certificateType: CertificateType,
     daysOfRest: Int,
     restHours: Int,
     restPeriodUnit: String,
@@ -832,23 +843,57 @@ private fun DaysOfRestSection(
 ) {
     val presetDays = listOf(1, 2, 3, 5, 7, 14, 30)
     val presetHours = listOf(1, 2, 4, 6, 8, 12, 24)
+    val todayDate = remember { LocalDate.now() }
+    val yesterdayDate = remember(todayDate) { todayDate.minusDays(1) }
+    val todayStr = remember(todayDate) { todayDate.format(DateTimeFormatter.ISO_LOCAL_DATE) }
+    val yesterdayStr = remember(yesterdayDate) { yesterdayDate.format(DateTimeFormatter.ISO_LOCAL_DATE) }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.35f)),
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
         ) {
-            Text(
-                text = stringResource(R.string.cert_rest_section_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = AuTextPrimary
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.cert_rest_section_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = AutamedicaTokens.Colors.TextPrimary,
+                )
+                if (restPeriodUnit == "days" && daysOfRest > 0 && endDate != null) {
+                    Surface(
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        color = AutamedicaTokens.Colors.CertificateTint,
+                        border = BorderStroke(
+                            AutamedicaTokens.Sizing.BorderHairline,
+                            AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.4f),
+                        ),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cert_return_badge, endDate),
+                            style = AutamedicaTokens.Typography.Caption,
+                            fontWeight = FontWeight.Bold,
+                            color = AutamedicaTokens.Colors.CertificateText,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(
+                                horizontal = AutamedicaTokens.Spacing.Xs,
+                                vertical = 4.dp,
+                            ),
+                        )
+                    }
+                }
+            }
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -859,36 +904,69 @@ private fun DaysOfRestSection(
                     selected = restPeriodUnit == "days",
                     onClick = { onRestPeriodUnitChange("days") },
                     modifier = Modifier.minimumInteractiveComponentSize().heightIn(min = 48.dp),
-                    label = { Text(stringResource(R.string.cert_rest_unit_days)) },
+                    label = {
+                        Text(
+                            stringResource(R.string.cert_rest_unit_days),
+                            fontWeight = if (restPeriodUnit == "days") FontWeight.Bold else FontWeight.Medium,
+                        )
+                    },
                     colors = FilterChipDefaults.filterChipColors(
-                        containerColor = AuBackground,
-                        labelColor = AuTextPrimary,
-                        selectedContainerColor = PrimaryDark,
-                        selectedLabelColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.Background,
+                        labelColor = AutamedicaTokens.Colors.TextPrimary,
+                        selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
+                        selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = restPeriodUnit == "days",
+                        borderColor = AutamedicaTokens.Colors.Border,
+                        selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                     ),
                 )
                 FilterChip(
                     selected = restPeriodUnit == "hours",
                     onClick = { onRestPeriodUnitChange("hours") },
                     modifier = Modifier.minimumInteractiveComponentSize().heightIn(min = 48.dp),
-                    label = { Text(stringResource(R.string.cert_rest_unit_hours)) },
+                    label = {
+                        Text(
+                            stringResource(R.string.cert_rest_unit_hours),
+                            fontWeight = if (restPeriodUnit == "hours") FontWeight.Bold else FontWeight.Medium,
+                        )
+                    },
                     colors = FilterChipDefaults.filterChipColors(
-                        containerColor = AuBackground,
-                        labelColor = AuTextPrimary,
-                        selectedContainerColor = PrimaryDark,
-                        selectedLabelColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.Background,
+                        labelColor = AutamedicaTokens.Colors.TextPrimary,
+                        selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
+                        selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = restPeriodUnit == "hours",
+                        borderColor = AutamedicaTokens.Colors.Border,
+                        selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                     ),
                 )
                 FilterChip(
                     selected = restPeriodUnit == "none",
                     onClick = { onRestPeriodUnitChange("none") },
                     modifier = Modifier.minimumInteractiveComponentSize().heightIn(min = 48.dp),
-                    label = { Text(stringResource(R.string.cert_rest_unit_none)) },
+                    label = {
+                        Text(
+                            stringResource(R.string.cert_rest_unit_none),
+                            fontWeight = if (restPeriodUnit == "none") FontWeight.Bold else FontWeight.Medium,
+                        )
+                    },
                     colors = FilterChipDefaults.filterChipColors(
-                        containerColor = AuBackground,
-                        labelColor = AuTextPrimary,
-                        selectedContainerColor = PrimaryDark,
-                        selectedLabelColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.Background,
+                        labelColor = AutamedicaTokens.Colors.TextPrimary,
+                        selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
+                        selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = restPeriodUnit == "none",
+                        borderColor = AutamedicaTokens.Colors.Border,
+                        selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                     ),
                 )
             }
@@ -905,15 +983,29 @@ private fun DaysOfRestSection(
                             2 -> stringResource(R.string.cert_rest_48h)
                             else -> stringResource(R.string.cert_rest_days_format, days)
                         }
+                        val isDaySelected = daysOfRest == days
                         FilterChip(
-                            selected = daysOfRest == days,
+                            selected = isDaySelected,
                             onClick = { onDaysChange(days) },
                             modifier = Modifier.minimumInteractiveComponentSize(),
-                            label = { Text(chipText) },
+                            label = {
+                                Text(
+                                    chipText,
+                                    fontWeight = if (isDaySelected) FontWeight.Bold else FontWeight.Medium,
+                                )
+                            },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PrimaryDark,
-                                selectedLabelColor = Color.White,
-                            )
+                                containerColor = AutamedicaTokens.Colors.Background,
+                                labelColor = AutamedicaTokens.Colors.TextPrimary,
+                                selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
+                                selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = isDaySelected,
+                                borderColor = AutamedicaTokens.Colors.Border,
+                                selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
+                            ),
                         )
                     }
                 }
@@ -923,24 +1015,101 @@ private fun DaysOfRestSection(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     presetHours.forEach { hours ->
+                        val isHourSelected = restHours == hours
                         FilterChip(
-                            selected = restHours == hours,
+                            selected = isHourSelected,
                             onClick = { onHoursChange(hours) },
                             modifier = Modifier.minimumInteractiveComponentSize(),
-                            label = { Text(stringResource(R.string.cert_rest_hours_format, hours)) },
+                            label = {
+                                Text(
+                                    stringResource(R.string.cert_rest_hours_format, hours),
+                                    fontWeight = if (isHourSelected) FontWeight.Bold else FontWeight.Medium,
+                                )
+                            },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PrimaryDark,
-                                selectedLabelColor = Color.White,
-                            )
+                                containerColor = AutamedicaTokens.Colors.Background,
+                                labelColor = AutamedicaTokens.Colors.TextPrimary,
+                                selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
+                                selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = isHourSelected,
+                                borderColor = AutamedicaTokens.Colors.Border,
+                                selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            if (restPeriodUnit == "days" || restPeriodUnit == "hours") {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
+                    Text(
+                        text = stringResource(R.string.cert_start_section_title),
+                        style = AutamedicaTokens.Typography.Caption,
+                        fontWeight = FontWeight.Bold,
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = startDate == todayStr,
+                            onClick = { onStartDateChange(todayStr) },
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                            label = {
+                                Text(
+                                    stringResource(R.string.cert_start_today),
+                                    fontWeight = if (startDate == todayStr) FontWeight.Bold else FontWeight.Medium,
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = AutamedicaTokens.Colors.Background,
+                                labelColor = AutamedicaTokens.Colors.TextPrimary,
+                                selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
+                                selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = startDate == todayStr,
+                                borderColor = AutamedicaTokens.Colors.Border,
+                                selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
+                            ),
+                        )
+                        FilterChip(
+                            selected = startDate == yesterdayStr,
+                            onClick = { onStartDateChange(yesterdayStr) },
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                            label = {
+                                Text(
+                                    stringResource(R.string.cert_start_yesterday),
+                                    fontWeight = if (startDate == yesterdayStr) FontWeight.Bold else FontWeight.Medium,
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = AutamedicaTokens.Colors.Background,
+                                labelColor = AutamedicaTokens.Colors.TextPrimary,
+                                selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
+                                selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = startDate == yesterdayStr,
+                                borderColor = AutamedicaTokens.Colors.Border,
+                                selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
+                            ),
                         )
                     }
                 }
             }
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = AuSurfaceHover,
-                border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.35f)),
+                shape = AutamedicaTokens.Shapes.Tag,
+                color = AutamedicaTokens.Colors.SurfaceMuted,
+                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -955,13 +1124,13 @@ private fun DaysOfRestSection(
                             Text(
                                 stringResource(R.string.cert_rest_start_date_label),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AuTextSecondary
+                                color = AutamedicaTokens.Colors.TextSecondary
                             )
                             Text(
                                 startDate,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
-                                color = AuTextPrimary
+                                color = AutamedicaTokens.Colors.TextPrimary
                             )
                         }
                     }
@@ -974,13 +1143,13 @@ private fun DaysOfRestSection(
                                 Text(
                                     stringResource(R.string.cert_rest_end_date_label),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = AuTextSecondary
+                                    color = AutamedicaTokens.Colors.TextSecondary
                                 )
                                 Text(
                                     endDate,
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = AuSuccessText
+                                    color = AutamedicaTokens.Colors.CertificateText
                                 )
                             }
                         }
@@ -991,13 +1160,13 @@ private fun DaysOfRestSection(
                             Text(
                                 stringResource(R.string.cert_rest_unit_hours),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AuTextSecondary
+                                color = AutamedicaTokens.Colors.TextSecondary
                             )
                             Text(
                                 stringResource(R.string.cert_rest_hours_format, restHours),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
-                                color = AuSuccessText
+                                color = AutamedicaTokens.Colors.CertificateText
                             )
                         }
                     }
@@ -1019,24 +1188,22 @@ private fun DiagnosisAndPrivacySection(
     onDiagnosisChange: (String) -> Unit,
     onCid10CodeChange: (String) -> Unit,
     onToggleHide: (Boolean) -> Unit,
-    jurisdiction: com.autamedica.android.domain.model.RegulatoryJurisdiction =
-        com.autamedica.android.domain.model.RegulatoryJurisdiction.GENERIC,
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.35f)),
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
         ) {
             Text(
                 text = stringResource(R.string.cert_diag_section_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = AuTextPrimary
+                color = AutamedicaTokens.Colors.TextPrimary
             )
 
             // Common diagnoses chips
@@ -1052,11 +1219,25 @@ private fun DiagnosisAndPrivacySection(
                         selected = isSelected,
                         onClick = { onDiagnosisChange(diagText) },
                         modifier = Modifier.minimumInteractiveComponentSize(),
-                        label = { Text(diagText, style = MaterialTheme.typography.labelSmall) },
+                        label = {
+                            Text(
+                                diagText,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            )
+                        },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryDark,
-                            selectedLabelColor = Color.White,
-                        )
+                            containerColor = AutamedicaTokens.Colors.Background,
+                            labelColor = AutamedicaTokens.Colors.TextPrimary,
+                            selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
+                            selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = AutamedicaTokens.Colors.Border,
+                            selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
+                        ),
                     )
                 }
             }
@@ -1071,12 +1252,14 @@ private fun DiagnosisAndPrivacySection(
                     .focusRequester(diagnosisFocusRequester),
                 minLines = 2,
                 maxLines = 4,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = PrimaryDark,
-                    unfocusedBorderColor = AuInputBorder,
-                    errorBorderColor = AuDangerText,
-                    unfocusedPlaceholderColor = AuTextSecondary,
+                    focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                    unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+                    focusedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
+                    unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+                    errorBorderColor = AutamedicaTokens.Colors.DangerVivid,
+                    unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
                 )
             )
 
@@ -1089,24 +1272,30 @@ private fun DiagnosisAndPrivacySection(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     maxLines = 1,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = PrimaryDark,
-                        unfocusedBorderColor = AuInputBorder,
-                        focusedLabelColor = PrimaryDark,
-                        unfocusedLabelColor = AuTextSecondary,
-                        unfocusedPlaceholderColor = AuTextSecondary,
+                        focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                        unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+                        focusedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
+                        unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+                        focusedLabelColor = AutamedicaTokens.Colors.CertificateText,
+                        unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
+                        unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
                     )
                 )
             }
 
-            // Secreto Médico Switch Card
+            // Secreto Médico Switch Card (compact single-line toggle)
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (hideDiagnosis) SuccessContainer else AuSurfaceHover,
+                shape = AutamedicaTokens.Shapes.Tag,
+                color = if (hideDiagnosis) AutamedicaTokens.Colors.CertificateTint else AutamedicaTokens.Colors.SurfaceMuted,
                 border = BorderStroke(
-                    1.dp,
-                    if (hideDiagnosis) AuSuccessText.copy(alpha = 0.45f) else AuInputBorder.copy(alpha = 0.35f),
+                    AutamedicaTokens.Sizing.BorderHairline,
+                    if (hideDiagnosis) {
+                        AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.45f)
+                    } else {
+                        AutamedicaTokens.Colors.Border
+                    },
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1118,39 +1307,33 @@ private fun DiagnosisAndPrivacySection(
                     .minimumInteractiveComponentSize(),
             ) {
                 Row(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(
+                        horizontal = AutamedicaTokens.Spacing.Sm,
+                        vertical = AutamedicaTokens.Spacing.Xs,
+                    ),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Lock,
                         contentDescription = null,
-                        tint = if (hideDiagnosis) AuSuccessText else AuTextSecondary,
-                        modifier = Modifier.size(24.dp)
+                        tint = if (hideDiagnosis) AutamedicaTokens.Colors.CertificateText else AutamedicaTokens.Colors.TextSecondary,
+                        modifier = Modifier.size(20.dp)
                     )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.cert_privacy_hide_diagnosis_title),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary
-                        )
-                        Text(
-                            text = stringResource(
-                                com.autamedica.android.domain.model.RegulatoryJurisdictionCopy.certificateHideDiagnosisSubtitleRes(
-                                    jurisdiction
-                                )
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextSecondary
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.cert_privacy_hide_diagnosis_title),
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
                     Switch(
                         checked = hideDiagnosis,
                         onCheckedChange = null,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
-                            checkedTrackColor = AuSuccessText,
+                            checkedTrackColor = AutamedicaTokens.Colors.CertificateVivid,
                         )
                     )
                 }

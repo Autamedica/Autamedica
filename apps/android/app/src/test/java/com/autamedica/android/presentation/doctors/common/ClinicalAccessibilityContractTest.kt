@@ -198,7 +198,7 @@ class ClinicalAccessibilityContractTest {
 
         // Single selectable radio card without nested clickable RadioButton duplication
         assertTrue(orderCreate.contains("Role.RadioButton"))
-        assertTrue(orderCreate.contains("onClick = null"))
+        assertFalse(orderCreate.contains("RadioButton("))
 
         // Localized DNI/CPF selector, valid theme tokens & no hardcoded AR phone placeholders
         assertFalse(patientSelector.contains("+54 9 11"))

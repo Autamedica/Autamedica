@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Medication
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material3.*
@@ -52,6 +51,7 @@ import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.PendingClinicalVerificationBanner
+import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionItem
 import com.autamedica.android.presentation.theme.*
@@ -120,24 +120,17 @@ fun DoctorPrescriptionsScreen(
 
     Scaffold(
         modifier = modifier,
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.doctor_rx_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
-                        )
-                        Text(
-                            text = stringResource(R.string.doctor_rx_subtitle),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextSecondary,
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.doctor_rx_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = AutamedicaTokens.Colors.TextPrimary,
+                    )
                 },
                 navigationIcon = {
                     if (showBackButton) {
@@ -148,7 +141,7 @@ fun DoctorPrescriptionsScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.doctor_rx_action_back),
-                                tint = AuTextPrimary,
+                                tint = AutamedicaTokens.Colors.TextPrimary,
                             )
                         }
                     }
@@ -164,21 +157,21 @@ fun DoctorPrescriptionsScreen(
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = stringResource(R.string.doctor_rx_action_refresh),
-                            tint = PrimaryDark,
+                            tint = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AuBackground),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Background),
             )
         },
         floatingActionButton = {
             if (canIssuePrescriptions) {
                 ExtendedFloatingActionButton(
                     onClick = onNavigateToCreatePrescription,
-                    containerColor = PrimaryDark,
-                    contentColor = Color.White,
+                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text(stringResource(R.string.doctor_rx_action_new), fontWeight = FontWeight.SemiBold) },
+                    text = { Text(stringResource(R.string.doctor_rx_action_new), fontWeight = FontWeight.Bold) },
                 )
             }
         }
@@ -227,12 +220,12 @@ fun DoctorPrescriptionsScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = AuSurface,
-                    unfocusedContainerColor = AuSurface,
-                    focusedBorderColor = PrimaryDark,
-                    unfocusedBorderColor = AuInputBorder,
+                    focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                    unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+                    focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
+                    unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
                 ),
             )
 
@@ -254,22 +247,22 @@ fun DoctorPrescriptionsScreen(
                     label = stringResource(R.string.doctor_rx_filter_active, uiState.activeCount),
                     selected = uiState.selectedStatusFilter == "activa",
                     onClick = { viewModel.onStatusFilterChanged("activa") },
-                    accentColor = AuSuccessText,
-                    accentContainer = SuccessContainer,
+                    accentColor = AutamedicaTokens.Colors.CertificateText,
+                    accentContainer = AutamedicaTokens.Colors.CertificateTint,
                 )
                 FilterChipItem(
                     label = stringResource(R.string.doctor_rx_filter_dispensed, uiState.dispensedCount),
                     selected = uiState.selectedStatusFilter == "dispensada",
                     onClick = { viewModel.onStatusFilterChanged("dispensada") },
-                    accentColor = PrimaryDark,
-                    accentContainer = PrimaryContainer,
+                    accentColor = AutamedicaTokens.Colors.RxText,
+                    accentContainer = AutamedicaTokens.Colors.RxSurface,
                 )
                 FilterChipItem(
                     label = stringResource(R.string.doctor_rx_filter_cancelled, uiState.cancelledCount),
                     selected = uiState.selectedStatusFilter == "cancelada",
                     onClick = { viewModel.onStatusFilterChanged("cancelada") },
-                    accentColor = AuDangerText,
-                    accentContainer = ErrorContainer,
+                    accentColor = AutamedicaTokens.Colors.DangerText,
+                    accentContainer = AutamedicaTokens.Colors.DangerTint,
                 )
             }
 
@@ -412,9 +405,9 @@ private fun MetricsHeader(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuBorder),
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
     ) {
         Row(
             modifier = Modifier
@@ -423,13 +416,13 @@ private fun MetricsHeader(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MetricPill(count = total, label = stringResource(R.string.doctor_rx_metric_total), color = AuTextPrimary)
-            Box(modifier = Modifier.width(1.dp).height(28.dp).background(AuBorder))
-            MetricPill(count = active, label = stringResource(R.string.doctor_rx_metric_active), color = AuSuccessText)
-            Box(modifier = Modifier.width(1.dp).height(28.dp).background(AuBorder))
-            MetricPill(count = dispensed, label = stringResource(R.string.doctor_rx_metric_dispensed), color = PrimaryDark)
-            Box(modifier = Modifier.width(1.dp).height(28.dp).background(AuBorder))
-            MetricPill(count = cancelled, label = stringResource(R.string.doctor_rx_metric_cancelled), color = AuDangerText)
+            MetricPill(count = total, label = stringResource(R.string.doctor_rx_metric_total), color = AutamedicaTokens.Colors.TextPrimary)
+            Box(modifier = Modifier.width(1.dp).height(28.dp).background(AutamedicaTokens.Colors.Border))
+            MetricPill(count = active, label = stringResource(R.string.doctor_rx_metric_active), color = AutamedicaTokens.Colors.CertificateText)
+            Box(modifier = Modifier.width(1.dp).height(28.dp).background(AutamedicaTokens.Colors.Border))
+            MetricPill(count = dispensed, label = stringResource(R.string.doctor_rx_metric_dispensed), color = AutamedicaTokens.Colors.RxText)
+            Box(modifier = Modifier.width(1.dp).height(28.dp).background(AutamedicaTokens.Colors.Border))
+            MetricPill(count = cancelled, label = stringResource(R.string.doctor_rx_metric_cancelled), color = AutamedicaTokens.Colors.DangerText)
         }
     }
 }
@@ -446,7 +439,7 @@ private fun MetricPill(count: Int, label: String, color: Color) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = AuTextSecondary,
+            color = AutamedicaTokens.Colors.TextSecondary,
         )
     }
 }
@@ -456,14 +449,17 @@ private fun FilterChipItem(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    accentColor: Color = PrimaryDark,
-    accentContainer: Color = PrimaryContainer,
+    accentColor: Color = AutamedicaTokens.Colors.RxText,
+    accentContainer: Color = AutamedicaTokens.Colors.RxSurface,
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(999.dp),
-        color = if (selected) accentContainer else AuSurface,
-        border = BorderStroke(1.dp, if (selected) accentColor else AuInputBorder.copy(alpha = 0.5f)),
+        shape = AutamedicaTokens.Shapes.Pill,
+        color = if (selected) accentContainer else AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            if (selected) accentColor else AutamedicaTokens.Colors.Border,
+        ),
         modifier = Modifier
             .minimumInteractiveComponentSize()
             .semantics { role = Role.Tab },
@@ -473,7 +469,7 @@ private fun FilterChipItem(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) accentColor else AuTextSecondary,
+            color = if (selected) accentColor else AutamedicaTokens.Colors.TextSecondary,
             maxLines = 1,
             softWrap = false,
         )
@@ -493,20 +489,20 @@ private fun DoctorPrescriptionCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(
-            1.dp,
+            AutamedicaTokens.Sizing.BorderHairline,
             when {
-                prescription.isActive -> AuSuccess.copy(alpha = 0.4f)
-                isDispensed -> Color(0xFF0284C7).copy(alpha = 0.3f)
-                else -> AuBorder
+                prescription.isActive -> AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.45f)
+                isDispensed -> AutamedicaTokens.Colors.RxBorder
+                else -> AutamedicaTokens.Colors.Border
             }
         ),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
         ) {
             // Card Header: CUIR + Status Pill
             Row(
@@ -523,13 +519,13 @@ private fun DoctorPrescriptionCard(
                         imageVector = Icons.Outlined.QrCode,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = PrimaryDark
+                        tint = AutamedicaTokens.Colors.RxVivid
                     )
                     Text(
                         text = prescription.cuir ?: "ID: ${prescription.id.take(8)}",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -542,7 +538,7 @@ private fun DoctorPrescriptionCard(
                                 imageVector = Icons.Default.ContentCopy,
                                 contentDescription = stringResource(R.string.doctor_rx_card_copy_cuir),
                                 modifier = Modifier.size(16.dp),
-                                tint = AuTextSecondary
+                                tint = AutamedicaTokens.Colors.TextSecondary
                             )
                         }
                     }
@@ -551,42 +547,28 @@ private fun DoctorPrescriptionCard(
                 StatusBadge(prescription)
             }
 
-            HorizontalDivider(color = AuBorder.copy(alpha = 0.6f))
+            HorizontalDivider(color = AutamedicaTokens.Colors.Border)
 
-            // Patient details row
+            // Patient & Domain Icon Row (no resting CPF/DNI clutter)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = PortalPatients.copy(alpha = 0.15f),
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Outlined.Person,
-                            contentDescription = null,
-                            tint = PortalPatients,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = prescription.patientName ?: stringResource(R.string.doctor_rx_card_default_patient),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AuTextPrimary
-                    )
-                    prescription.patientDni?.takeIf { it.isNotBlank() }?.let { dni ->
-                        Text(
-                            text = stringResource(R.string.doctor_rx_card_dni_prefix, dni),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextTertiary
-                        )
-                    }
-                }
+                VividFunctionIconBadge(
+                    icon = Icons.Outlined.Medication,
+                    containerColor = AutamedicaTokens.Colors.RxVivid,
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                )
+                Text(
+                    text = prescription.patientName ?: stringResource(R.string.doctor_rx_card_default_patient),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AutamedicaTokens.Colors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
             }
 
             // Diagnosis
@@ -767,11 +749,11 @@ private fun MedicationItemRow(item: PrescriptionItem, index: Int) {
 @Composable
 private fun StatusBadge(prescription: Prescription) {
     val (label, bg, fg) = when {
-        prescription.isCancelled -> Triple(stringResource(R.string.doctor_rx_badge_cancelled), ErrorContainer, AuDangerText)
-        prescription.isDispensed -> Triple(stringResource(R.string.doctor_rx_badge_dispensed), PrimaryContainer, PrimaryDark)
-        prescription.isActive -> Triple(stringResource(R.string.doctor_rx_badge_active), SuccessContainer, AuSuccessText)
-        prescription.isExpired -> Triple(stringResource(R.string.doctor_rx_badge_expired), AuSurfaceHover, AuTextSecondary)
-        else -> Triple(prescription.status.uppercase(), AuSurfaceHover, AuTextSecondary)
+        prescription.isCancelled -> Triple(stringResource(R.string.doctor_rx_badge_cancelled), AutamedicaTokens.Colors.DangerTint, AutamedicaTokens.Colors.DangerText)
+        prescription.isDispensed -> Triple(stringResource(R.string.doctor_rx_badge_dispensed), AutamedicaTokens.Colors.RxSurface, AutamedicaTokens.Colors.RxText)
+        prescription.isActive -> Triple(stringResource(R.string.doctor_rx_badge_active), AutamedicaTokens.Colors.CertificateTint, AutamedicaTokens.Colors.CertificateText)
+        prescription.isExpired -> Triple(stringResource(R.string.doctor_rx_badge_expired), AutamedicaTokens.Colors.SurfaceMuted, AutamedicaTokens.Colors.TextSecondary)
+        else -> Triple(prescription.status.uppercase(), AutamedicaTokens.Colors.SurfaceMuted, AutamedicaTokens.Colors.TextSecondary)
     }
 
     Surface(

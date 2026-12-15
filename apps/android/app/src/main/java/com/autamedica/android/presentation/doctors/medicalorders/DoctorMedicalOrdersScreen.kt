@@ -1,7 +1,5 @@
 package com.autamedica.android.presentation.doctors.medicalorders
 
-import com.autamedica.android.presentation.common.maskPatientDocument
-
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -25,7 +23,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.MedicalServices
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material3.*
@@ -47,6 +44,8 @@ import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.PendingClinicalVerificationBanner
+import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
+import com.autamedica.android.presentation.doctors.common.vividIconAndColors
 import com.autamedica.android.domain.model.MedicalOrder
 import com.autamedica.android.domain.model.StudyType
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
@@ -119,24 +118,17 @@ fun DoctorMedicalOrdersScreen(
 
     Scaffold(
         modifier = modifier,
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.doctor_orders_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
-                        )
-                        Text(
-                            text = stringResource(R.string.doctor_orders_subtitle, uiState.orders.size),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextSecondary,
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.doctor_orders_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = AutamedicaTokens.Colors.TextPrimary,
+                    )
                 },
                 navigationIcon = {
                     if (showBackButton) {
@@ -147,7 +139,7 @@ fun DoctorMedicalOrdersScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.doctor_orders_action_back),
-                                tint = AuTextPrimary,
+                                tint = AutamedicaTokens.Colors.TextPrimary,
                             )
                         }
                     }
@@ -163,30 +155,23 @@ fun DoctorMedicalOrdersScreen(
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = stringResource(R.string.doctor_orders_action_refresh),
-                            tint = AuTextSecondary,
+                            tint = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AuSurface),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Background),
             )
         },
         floatingActionButton = {
             if (canIssueOrders) {
-                FloatingActionButton(
+                ExtendedFloatingActionButton(
                     onClick = onNavigateToCreateOrder,
-                    containerColor = PrimaryDark,
+                    containerColor = AutamedicaTokens.Colors.OrdersVivid,
                     contentColor = Color.White,
                     shape = RoundedCornerShape(16.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.doctor_orders_action_new))
-                        Text(stringResource(R.string.doctor_orders_action_new), fontWeight = FontWeight.Bold)
-                    }
-                }
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.doctor_orders_action_new), fontWeight = FontWeight.Bold) },
+                )
             }
         }
     ) { paddingValues ->
@@ -229,13 +214,13 @@ fun DoctorMedicalOrdersScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = AuSurface,
-                    unfocusedContainerColor = AuSurface,
-                    focusedBorderColor = PrimaryDark,
-                    unfocusedBorderColor = AuInputBorder,
-                    unfocusedPlaceholderColor = AuTextSecondary,
+                    focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                    unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+                    focusedBorderColor = AutamedicaTokens.Colors.OrdersVivid,
+                    unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+                    unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
                 )
             )
 
@@ -271,19 +256,19 @@ fun DoctorMedicalOrdersScreen(
                         label = {
                             Text(
                                 text = "$filterLabel ($count)",
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryDark,
+                            selectedContainerColor = AutamedicaTokens.Colors.OrdersVivid,
                             selectedLabelColor = Color.White,
-                            containerColor = AuSurface,
-                            labelColor = AuTextSecondary,
+                            containerColor = AutamedicaTokens.Colors.Surface,
+                            labelColor = AutamedicaTokens.Colors.TextSecondary,
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = isSelected,
-                            borderColor = if (isSelected) PrimaryDark else AuInputBorder.copy(alpha = 0.5f),
+                            borderColor = if (isSelected) AutamedicaTokens.Colors.OrdersVivid else AutamedicaTokens.Colors.Border,
                         ),
                     )
                 }
@@ -451,30 +436,31 @@ fun MedicalOrderCard(
     val context = LocalContext.current
 
     val (badgeBg, badgeColor, badgeText) = when (order.status.lowercase()) {
-        "signed", "sent" -> Triple(SuccessContainer, AuSuccessText, stringResource(R.string.doctor_orders_badge_signed))
-        "draft" -> Triple(PrimaryContainer, PrimaryDark, stringResource(R.string.doctor_orders_badge_draft))
-        "cancelled" -> Triple(ErrorContainer, AuDangerText, stringResource(R.string.doctor_orders_badge_cancelled))
-        else -> Triple(AuSurfaceHover, AuTextSecondary, order.status.replaceFirstChar { it.uppercase() })
+        "signed", "sent" -> Triple(AutamedicaTokens.Colors.CertificateTint, AutamedicaTokens.Colors.CertificateText, stringResource(R.string.doctor_orders_badge_signed))
+        "draft" -> Triple(AutamedicaTokens.Colors.OrdersSurface, AutamedicaTokens.Colors.OrdersText, stringResource(R.string.doctor_orders_badge_draft))
+        "cancelled" -> Triple(AutamedicaTokens.Colors.DangerTint, AutamedicaTokens.Colors.DangerText, stringResource(R.string.doctor_orders_badge_cancelled))
+        else -> Triple(AutamedicaTokens.Colors.SurfaceMuted, AutamedicaTokens.Colors.TextSecondary, order.status.replaceFirstChar { it.uppercase() })
     }
 
-    val (studyBg, studyColor, studyLabel) = when (order.studyType) {
-        StudyType.LABORATORY -> Triple(PrimaryContainer, PrimaryDark, stringResource(R.string.doctor_orders_filter_lab))
-        StudyType.IMAGING -> Triple(PrimaryContainer, PrimaryDark, stringResource(R.string.doctor_orders_filter_imaging))
-        StudyType.CARDIOLOGY -> Triple(AuSurfaceHover, AuTextSecondary, stringResource(R.string.doctor_orders_filter_cardiology))
-        StudyType.OTHER -> Triple(PrimaryContainer, PrimaryDark, stringResource(R.string.doctor_orders_filter_other))
+    val (studyIcon, studyVivid, studySoft) = order.studyType.vividIconAndColors()
+    val (studyLabel, studyLabelColor) = when (order.studyType) {
+        StudyType.LABORATORY -> stringResource(R.string.doctor_orders_filter_lab) to AutamedicaTokens.Colors.OrdersText
+        StudyType.IMAGING -> stringResource(R.string.doctor_orders_filter_imaging) to AutamedicaTokens.Colors.RxText
+        StudyType.CARDIOLOGY -> stringResource(R.string.doctor_orders_filter_cardiology) to AutamedicaTokens.Colors.DangerText
+        StudyType.OTHER -> stringResource(R.string.doctor_orders_filter_other) to AutamedicaTokens.Colors.OrdersText
     }
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = AuSurface),
-        border = BorderStroke(1.dp, AuBorder),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = AutamedicaTokens.Shapes.Card,
+        colors = CardDefaults.cardColors(containerColor = AutamedicaTokens.Colors.Surface),
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(AutamedicaTokens.Spacing.Md),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Header Row: Study Type Chip and Status Badge
@@ -484,15 +470,15 @@ fun MedicalOrderCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = studyBg,
-                    border = BorderStroke(1.dp, studyColor.copy(alpha = 0.3f)),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
+                    color = studySoft,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, studyVivid.copy(alpha = 0.35f)),
                 ) {
                     Text(
                         text = studyLabel,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = studyColor,
+                        color = studyLabelColor,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
@@ -522,47 +508,36 @@ fun MedicalOrderCard(
                 }
             }
 
-            // Patient Info
+            // Patient & Specialty Vivid Icon Row (date-only subtitle, zero resting CPF/DNI clutter)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(PortalDoctorsSoft),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Person,
-                        contentDescription = null,
-                        tint = PortalDoctors,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                VividFunctionIconBadge(
+                    icon = studyIcon,
+                    containerColor = studyVivid,
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                )
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = order.patientName ?: stringResource(R.string.doctor_orders_card_patient_default),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = buildString {
-                            order.patientDni?.let { append("${stringResource(R.string.doctor_create_order_patient_dni_short, maskPatientDocument(it))} · ") }
-                            append(order.createdAt.take(10))
-                        },
+                        text = order.createdAt.take(10),
                         style = MaterialTheme.typography.bodySmall,
-                        color = AuTextTertiary,
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                 }
             }
 
-            HorizontalDivider(color = AuBorder)
+            HorizontalDivider(color = AutamedicaTokens.Colors.Border)
 
             // Practices List
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -635,7 +610,7 @@ fun MedicalOrderCard(
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
-                            color = PrimaryDark,
+                            color = AutamedicaTokens.Colors.OrdersText,
                         )
                         IconButton(
                             onClick = {
@@ -666,7 +641,7 @@ fun MedicalOrderCard(
                         Icon(
                             Icons.Outlined.QrCode,
                             contentDescription = stringResource(R.string.doctor_orders_view_qr_desc),
-                            tint = PrimaryDark,
+                            tint = AutamedicaTokens.Colors.OrdersVivid,
                             modifier = Modifier.size(20.dp),
                         )
                     }

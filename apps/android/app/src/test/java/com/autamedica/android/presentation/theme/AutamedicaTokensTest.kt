@@ -53,12 +53,28 @@ class AutamedicaTokensTest {
         assertThat(relativeLuminance(Color.White)).isWithin(1e-6).of(1.0)
         assertThat(relativeLuminance(Color.Black)).isWithin(1e-6).of(0.0)
 
-        // Primary electric cyan CTA: >= 4.5:1 text contrast and >= 3.0:1 boundary contrast on white
+        // Primary celeste CTA: >= 4.5:1 text contrast and >= 3.0:1 boundary contrast on white
         assertThat(contrastRatio(AutamedicaTokens.Colors.OnBrandCyan, AutamedicaTokens.Colors.BrandCyan))
+            .isAtLeast(4.5)
+        assertThat(contrastRatio(AutamedicaTokens.Colors.OnBrandCeleste, AutamedicaTokens.Colors.BrandCeleste))
             .isAtLeast(4.5)
         assertThat(contrastRatio(AutamedicaTokens.Colors.BrandCyan, AutamedicaTokens.Colors.Background))
             .isAtLeast(3.0)
         assertThat(contrastRatio(AutamedicaTokens.Colors.OnBrandCyan, AutamedicaTokens.Colors.BrandCyanPressed))
+            .isAtLeast(4.5)
+
+        // Vivid Certificate & Order CTAs + domain badge contrast
+        assertThat(contrastRatio(AutamedicaTokens.Colors.TextPrimary, AutamedicaTokens.Colors.CertificateBright))
+            .isAtLeast(7.0)
+        assertThat(contrastRatio(AutamedicaTokens.Colors.OnDanger, AutamedicaTokens.Colors.OrdersVivid))
+            .isAtLeast(7.0)
+        assertThat(contrastRatio(AutamedicaTokens.Colors.OnDanger, AutamedicaTokens.Colors.DangerVivid))
+            .isAtLeast(4.5)
+        assertThat(contrastRatio(AutamedicaTokens.Colors.CertificateText, AutamedicaTokens.Colors.CertificateTint))
+            .isAtLeast(4.5)
+        assertThat(contrastRatio(AutamedicaTokens.Colors.OrdersText, AutamedicaTokens.Colors.OrdersSurface))
+            .isAtLeast(4.5)
+        assertThat(contrastRatio(AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface))
             .isAtLeast(4.5)
 
         // Affirmative green
@@ -202,6 +218,26 @@ class AutamedicaTokensTest {
         "WarningBorder" to AutamedicaTokens.Colors.WarningBorder,
         "WarningContent" to AutamedicaTokens.Colors.WarningContent,
         "WarningSecondaryText" to AutamedicaTokens.Colors.WarningSecondaryText,
+        "BrandCeleste" to AutamedicaTokens.Colors.BrandCeleste,
+        "BrandCelestePressed" to AutamedicaTokens.Colors.BrandCelestePressed,
+        "OnBrandCeleste" to AutamedicaTokens.Colors.OnBrandCeleste,
+        "RxVivid" to AutamedicaTokens.Colors.RxVivid,
+        "RxSurface" to AutamedicaTokens.Colors.RxSurface,
+        "RxBorder" to AutamedicaTokens.Colors.RxBorder,
+        "RxText" to AutamedicaTokens.Colors.RxText,
+        "CertificateVivid" to AutamedicaTokens.Colors.CertificateVivid,
+        "CertificateBright" to AutamedicaTokens.Colors.CertificateBright,
+        "CertificateTint" to AutamedicaTokens.Colors.CertificateTint,
+        "CertificateText" to AutamedicaTokens.Colors.CertificateText,
+        "OrdersVivid" to AutamedicaTokens.Colors.OrdersVivid,
+        "OrdersSurface" to AutamedicaTokens.Colors.OrdersSurface,
+        "OrdersBorder" to AutamedicaTokens.Colors.OrdersBorder,
+        "OrdersText" to AutamedicaTokens.Colors.OrdersText,
+        "ImagingVivid" to AutamedicaTokens.Colors.ImagingVivid,
+        "CardioVivid" to AutamedicaTokens.Colors.CardioVivid,
+        "OtherOrdersVivid" to AutamedicaTokens.Colors.OtherOrdersVivid,
+        "DangerVivid" to AutamedicaTokens.Colors.DangerVivid,
+        "DangerTint" to AutamedicaTokens.Colors.DangerTint,
     )
 
     private fun relativeLuminance(color: Color): Double {

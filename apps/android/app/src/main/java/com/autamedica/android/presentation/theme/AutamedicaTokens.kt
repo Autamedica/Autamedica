@@ -124,8 +124,69 @@ object AutamedicaTokens {
         /** Secondary body ink (`10.35:1` on white). */
         val TextSecondary: Color = Color(0xFF334155)
 
-        /** Muted caption & inactive icon/label ink (`4.76:1` on white, `4.55:1` on [SurfaceSubtle]). */
-        val TextMuted: Color = Color(0xFF64748B)
+        /** Muted caption & inactive icon/label ink (`7.6:1` on white, `7.1:1` on [SurfaceSubtle]). */
+        val TextMuted: Color = Color(0xFF475569)
+
+        // ── Figma v3 Vivid Functional Tokens (Issue #1110) ──
+        /** Primary Celeste CTA alias (`#009CD8`). */
+        val BrandCeleste: Color = BrandCyan
+
+        /** Pressed Celeste CTA alias (`#0082B4`). */
+        val BrandCelestePressed: Color = BrandCyanPressed
+
+        /** Near-black high-contrast ink over [BrandCeleste] (`#050505`). */
+        val OnBrandCeleste: Color = OnBrandCyan
+
+        /** Vivid sky celeste icon badge for Prescriptions (`#0095E8`). */
+        val RxVivid: Color = Color(0xFF0095E8)
+
+        /** Soft celeste chip/banner surface (`#E0F2FE`). */
+        val RxSurface: Color = Color(0xFFE0F2FE)
+
+        /** Soft celeste chip/banner border (`#BAE6FD`). */
+        val RxBorder: Color = Color(0xFFBAE6FD)
+
+        /** WCAG AA dark celeste text on light surfaces (`#0369A1`). */
+        val RxText: Color = Color(0xFF0369A1)
+
+        /** Vivid green icon badge & active switch track for Certificates (`#00A846`). */
+        val CertificateVivid: Color = Color(0xFF00A846)
+
+        /** Bright vivid green for active day tiles & Certificate CTA (`#00C853`, `9.35:1` with [TextPrimary]). */
+        val CertificateBright: Color = Color(0xFF00C853)
+
+        /** Soft mint surface for active Certificate pills & safe strips (`#ECFDF3`). */
+        val CertificateTint: Color = Color(0xFFECFDF3)
+
+        /** WCAG AA dark green text on white & [CertificateTint] (`#0A7A34`). */
+        val CertificateText: Color = Color(0xFF0A7A34)
+
+        /** Vivid violet for Medical Orders / Laboratory badge & Order CTA (`#6D28D9`). */
+        val OrdersVivid: Color = Color(0xFF6D28D9)
+
+        /** Soft violet surface for selected order chips/cards (`#F3EEFF`). */
+        val OrdersSurface: Color = Color(0xFFF3EEFF)
+
+        /** Soft violet border for order cards/chips (`#DDD6FE`). */
+        val OrdersBorder: Color = Color(0xFFDDD6FE)
+
+        /** WCAG AAA dark violet text on light surfaces (`#5B21B6`). */
+        val OrdersText: Color = Color(0xFF5B21B6)
+
+        /** Vivid electric celeste-aqua icon badge for Imaging orders (`#00A3C4`). */
+        val ImagingVivid: Color = Color(0xFF00A3C4)
+
+        /** Vivid crimson icon badge for Cardiology orders (`#E60039`). */
+        val CardioVivid: Color = Color(0xFFE60039)
+
+        /** Vivid magenta icon badge for Other clinical orders (`#C026D3`). */
+        val OtherOrdersVivid: Color = Color(0xFFC026D3)
+
+        /** Vivid radioactive crimson for Contraindicated/Major badges, borders & swap CTAs (`#E5002B`). */
+        val DangerVivid: Color = Color(0xFFE5002B)
+
+        /** Crisp rose alert surface tint (`#FFF5F5`). */
+        val DangerTint: Color = Color(0xFFFFF5F5)
 
         /** Disabled pill fill (tapping a disabled control still explains why it is unavailable). */
         val DisabledSurface: Color = Color(0xFFF1F5F9)

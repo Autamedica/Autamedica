@@ -3,12 +3,12 @@
     <!-- =================================================================== -->
     <!-- 1. RECETAS MÉDICAS EMITIDAS (DoctorPrescriptionsScreen)            -->
     <!-- =================================================================== -->
-    <string name="doctor_rx_title">Receitas Médicas Emitidas</string>
+    <string name="doctor_rx_title">Receitas</string>
     <string name="doctor_rx_subtitle">Consulta e gestão de receitas médicas</string>
     <string name="doctor_rx_action_back">Voltar</string>
     <string name="doctor_rx_action_refresh">Atualizar</string>
-    <string name="doctor_rx_action_new">Nova Receita</string>
-    <string name="doctor_rx_search_placeholder">Pesquisar por paciente, documento, CUIR ou medicamento...</string>
+    <string name="doctor_rx_action_new">Nova receita</string>
+    <string name="doctor_rx_search_placeholder">Pesquisar receita ou paciente...</string>
     <string name="doctor_rx_search_desc">Pesquisar</string>
     <string name="doctor_rx_clear_search_desc">Limpar</string>
 
@@ -63,11 +63,11 @@
     <!-- =================================================================== -->
     <!-- 2. EMISIÓN DE RECETA DIGITAL (CreatePrescriptionScreen)              -->
     <!-- =================================================================== -->
-    <string name="doctor_create_rx_title">Emitir Receita Digital</string>
+    <string name="doctor_create_rx_title">Receita</string>
     <string name="doctor_create_rx_subtitle">Decreto 63/2024 · Lei 27.553</string>
     <string name="doctor_create_rx_action_back">Voltar</string>
-    <string name="doctor_create_rx_submitting">A assinar e a gerar CUIR...</string>
-    <string name="doctor_create_rx_submit_button">Assinar e Emitir Receita Oficial</string>
+    <string name="doctor_create_rx_submitting">A emitir receita...</string>
+    <string name="doctor_create_rx_submit_button">Emitir receita</string>
 
     <!-- Regulatory Banner -->
     <string name="doctor_create_rx_regulatory_eligible_title">Prescritor Habilitado · SISA REFEPS</string>
@@ -120,12 +120,12 @@
     <!-- =================================================================== -->
     <!-- 3. ÓRDENES MÉDICAS EMITIDAS (DoctorMedicalOrdersScreen)            -->
     <!-- =================================================================== -->
-    <string name="doctor_orders_title">Pedidos Médicos</string>
+    <string name="doctor_orders_title">Pedidos</string>
     <string name="doctor_orders_subtitle">%1$d pedidos emitidos</string>
     <string name="doctor_orders_action_back">Voltar</string>
     <string name="doctor_orders_action_refresh">Atualizar</string>
-    <string name="doctor_orders_action_new">Novo Pedido</string>
-    <string name="doctor_orders_search_placeholder">Pesquisar por paciente, documento, exame ou CUIR...</string>
+    <string name="doctor_orders_action_new">Novo pedido</string>
+    <string name="doctor_orders_search_placeholder">Pesquisar exame ou paciente...</string>
     <string name="doctor_orders_clear_search_desc">Limpar</string>
 
     <!-- Order Filters -->
@@ -167,11 +167,11 @@
     <!-- =================================================================== -->
     <!-- 4. CREACIÓN DE ORDEN MÉDICA (CreateMedicalOrderScreen)              -->
     <!-- =================================================================== -->
-    <string name="doctor_create_order_title">Novo Pedido Médico</string>
+    <string name="doctor_create_order_title">Pedido</string>
     <string name="doctor_create_order_subtitle">Exames e Procedimentos Diagnósticos</string>
     <string name="doctor_create_order_action_back">Voltar</string>
-    <string name="doctor_create_order_submitting">A emitir pedido médico...</string>
-    <string name="doctor_create_order_submit_button">Emitir Pedido Oficial</string>
+    <string name="doctor_create_order_submitting">A emitir pedido...</string>
+    <string name="doctor_create_order_submit_button">Emitir pedido</string>
     <string name="doctor_create_order_success_toast">Pedido médico emitido com sucesso</string>
 
     <!-- Patient Selector -->
@@ -189,11 +189,11 @@
     <string name="doctor_create_order_study_type_title">Tipo de exame</string>
     <string name="doctor_create_order_type_lab_name">Laboratório</string>
     <string name="doctor_create_order_type_lab_desc">Análises clínicas, sangue, urina e serologias</string>
-    <string name="doctor_create_order_type_imaging_name">Diagnóstico por Imagem</string>
+    <string name="doctor_create_order_type_imaging_name">Imagem</string>
     <string name="doctor_create_order_type_imaging_desc">Ecografias, Raios X, Tomografias e Ressonâncias</string>
     <string name="doctor_create_order_type_cardiology_name">Cardiologia</string>
     <string name="doctor_create_order_type_cardiology_desc">ECG, Ecocardiograma, Ergometria e Holter</string>
-    <string name="doctor_create_order_type_other_name">Outros exames</string>
+    <string name="doctor_create_order_type_other_name">Outros</string>
     <string name="doctor_create_order_type_other_desc">Exames especializados e procedimentos</string>
 
     <!-- Practices Section -->
@@ -248,7 +248,7 @@
     <string name="doctor_orders_val_cancel_error">Não foi possível cancelar o pedido: %1$s</string>
 
     <string name="doctor_create_rx_farmalink_single_item_note">O Farmalink AR admite 1 medicamento por receita eletrónica.</string>
-    <string name="doctor_create_rx_memed_btn">Emitir Receita Digital</string>
+    <string name="doctor_create_rx_memed_btn">Emitir receita</string>
     <string name="doctor_create_rx_memed_opening">Abrindo emissor digital...</string>
     <string name="doctor_create_rx_memed_select_patient">Selecione um paciente antes de continuar.</string>
     <string name="doctor_create_rx_memed_title">Receita Digital Oficial</string>

@@ -53,6 +53,8 @@ import com.autamedica.android.domain.model.ClinicalJurisdictionResolution
 import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.model.resolveClinicalJurisdictionState
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
+import com.autamedica.android.presentation.doctors.common.DoctorEmissionTopBar
+import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.doctors.components.EventualPatientDniSelectorCard
 import com.autamedica.android.presentation.doctors.components.MemedPrescriberWebView
 import com.autamedica.android.presentation.doctors.components.ShareDocumentToPatientButton
@@ -123,48 +125,15 @@ fun CreatePrescriptionScreen(
 
     Scaffold(
         modifier = modifier,
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         topBar = {
-            Column {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(R.string.doctor_create_rx_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.minimumInteractiveComponentSize(),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.doctor_create_rx_action_back),
-                                tint = AuTextPrimary,
-                            )
-                        }
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = { showRegulatoryInfoDialog = true },
-                            modifier = Modifier.minimumInteractiveComponentSize(),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Info,
-                                contentDescription = stringResource(R.string.rx_regulatory_info_action),
-                                tint = PrimaryDark,
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = AuSurface),
-                )
-                HorizontalDivider(color = AuBorder)
-            }
+            DoctorEmissionTopBar(
+                title = stringResource(R.string.doctor_create_rx_title),
+                backContentDescription = stringResource(R.string.doctor_create_rx_action_back),
+                onBack = onBack,
+                infoContentDescription = stringResource(R.string.rx_regulatory_info_action),
+                onInfoClick = { showRegulatoryInfoDialog = true },
+            )
         },
         bottomBar = {
             val createErrorText = when {
@@ -347,9 +316,9 @@ fun CreatePrescriptionScreen(
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
                             .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, PrimaryDark),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryDark),
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxVivid),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = AutamedicaTokens.Colors.RxText),
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -642,9 +611,9 @@ private fun DoctorRegulatoryBanner(
 ) {
     if (isLoadingEligibility) {
         Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = PrimaryContainer,
-            border = BorderStroke(1.dp, PrimaryDark.copy(alpha = 0.35f)),
+            shape = AutamedicaTokens.Shapes.Card,
+            color = AutamedicaTokens.Colors.RxSurface,
+            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics { liveRegion = LiveRegionMode.Polite },
@@ -656,7 +625,7 @@ private fun DoctorRegulatoryBanner(
             ) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = PrimaryDark,
+                    color = AutamedicaTokens.Colors.RxVivid,
                     strokeWidth = 2.dp,
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -664,12 +633,12 @@ private fun DoctorRegulatoryBanner(
                         text = stringResource(R.string.doctor_eligibility_verifying_title),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = PrimaryDark,
+                        color = AutamedicaTokens.Colors.RxText,
                     )
                     Text(
                         text = stringResource(R.string.doctor_eligibility_verifying_subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
             }
@@ -679,9 +648,9 @@ private fun DoctorRegulatoryBanner(
 
     if (eligibility == null) {
         Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = ErrorContainer,
-            border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.35f)),
+            shape = AutamedicaTokens.Shapes.Card,
+            color = AutamedicaTokens.Colors.DangerTint,
+            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DangerBorder),
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics { liveRegion = LiveRegionMode.Assertive },
@@ -697,7 +666,7 @@ private fun DoctorRegulatoryBanner(
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = null,
-                        tint = AuDangerText,
+                        tint = AutamedicaTokens.Colors.DangerVivid,
                         modifier = Modifier.size(20.dp),
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -705,12 +674,12 @@ private fun DoctorRegulatoryBanner(
                             text = stringResource(R.string.doctor_eligibility_unresolved_title),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = AuDangerText,
+                            color = AutamedicaTokens.Colors.DangerText,
                         )
                         Text(
                             text = stringResource(R.string.doctor_eligibility_unresolved_subtitle),
                             style = MaterialTheme.typography.bodySmall,
-                            color = AuTextSecondary,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                 }
@@ -720,8 +689,8 @@ private fun DoctorRegulatoryBanner(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .heightIn(min = 48.dp),
-                        border = BorderStroke(1.dp, AuDangerText),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = AuDangerText),
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DangerVivid),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = AutamedicaTokens.Colors.DangerText),
                     ) {
                         Text(
                             text = stringResource(R.string.doctor_eligibility_retry_action),
@@ -873,23 +842,23 @@ private fun MedicationItemFormCard(
 ) {
     var medicationSuggestionsExpanded by remember { mutableStateOf(false) }
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = AuSurface,
-        unfocusedContainerColor = AuSurface,
-        focusedBorderColor = PrimaryDark,
-        unfocusedBorderColor = AuInputBorder,
-        focusedLabelColor = PrimaryDark,
-        unfocusedLabelColor = AuTextSecondary,
-        unfocusedPlaceholderColor = AuTextSecondary,
+        focusedContainerColor = AutamedicaTokens.Colors.Surface,
+        unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+        focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
+        unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+        focusedLabelColor = AutamedicaTokens.Colors.RxText,
+        unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
+        unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
     )
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.35f)),
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -897,13 +866,19 @@ private fun MedicationItemFormCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Outlined.Medication, contentDescription = null, tint = PrimaryDark, modifier = Modifier.size(18.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
+                    VividFunctionIconBadge(
+                        icon = Icons.Outlined.Medication,
+                        containerColor = AutamedicaTokens.Colors.RxVivid,
+                        size = 32.dp,
+                        iconSize = 18.dp,
+                        cornerRadius = AutamedicaTokens.Radius.Sm,
+                    )
                     Text(
                         text = stringResource(R.string.doctor_create_rx_medication_item_title, itemNumber),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary
+                        color = AutamedicaTokens.Colors.TextPrimary
                     )
                 }
                 if (canDelete) {
@@ -914,21 +889,21 @@ private fun MedicationItemFormCard(
                         Icon(
                             Icons.Default.Delete,
                             contentDescription = stringResource(R.string.doctor_create_rx_delete_item_desc),
-                            tint = AuDangerText,
+                            tint = AutamedicaTokens.Colors.DangerVivid,
                             modifier = Modifier.size(20.dp),
                         )
                     }
                 }
             }
 
-            HorizontalDivider(color = AuInputBorder.copy(alpha = 0.25f))
+            HorizontalDivider(color = AutamedicaTokens.Colors.Border)
 
             // 1. Medication Name (single upstream Vademecum search in AR; inline fallback when disabled)
             if (useSingleExternalVademecumSearch) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = AuSurfaceHover,
-                    border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.45f)),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                    color = AutamedicaTokens.Colors.SurfaceMuted,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -1152,20 +1127,23 @@ private fun DiagnosisSelectorSection(
     val requiredDesc = stringResource(R.string.a11y_required_field)
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, if (isError) AuDangerText else AuInputBorder.copy(alpha = 0.35f)),
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(
+            width = if (isError) AutamedicaTokens.Sizing.BorderInteractive else AutamedicaTokens.Sizing.BorderHairline,
+            color = if (isError) AutamedicaTokens.Colors.DangerVivid else AutamedicaTokens.Colors.Border,
+        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 text = stringResource(R.string.doctor_create_rx_diagnosis_title),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
             )
 
             OutlinedTextField(
@@ -1179,7 +1157,7 @@ private fun DiagnosisSelectorSection(
                 supportingText = {
                     Text(
                         text = stringResource(R.string.doctor_create_rx_diagnosis_supporting),
-                        color = if (isError) AuDangerText else AuTextSecondary,
+                        color = if (isError) AutamedicaTokens.Colors.DangerVivid else AutamedicaTokens.Colors.TextMuted,
                     )
                 },
                 isError = isError,
@@ -1187,17 +1165,17 @@ private fun DiagnosisSelectorSection(
                     .fillMaxWidth()
                     .focusRequester(focusRequester)
                     .semantics { stateDescription = requiredDesc },
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = AuSurface,
-                    unfocusedContainerColor = AuSurface,
-                    focusedBorderColor = PrimaryDark,
-                    unfocusedBorderColor = AuInputBorder,
-                    errorBorderColor = AuDangerText,
-                    errorLabelColor = AuDangerText,
-                    focusedLabelColor = PrimaryDark,
-                    unfocusedLabelColor = AuTextSecondary,
-                    unfocusedPlaceholderColor = AuTextSecondary,
+                    focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                    unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+                    focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
+                    unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+                    errorBorderColor = AutamedicaTokens.Colors.DangerVivid,
+                    errorLabelColor = AutamedicaTokens.Colors.DangerVivid,
+                    focusedLabelColor = AutamedicaTokens.Colors.RxText,
+                    unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
+                    unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
                 )
             )
 
@@ -1294,19 +1272,19 @@ private fun SelectablePresetChip(
         },
         shape = RoundedCornerShape(10.dp),
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = AuBackground,
-            labelColor = AuTextPrimary,
-            selectedContainerColor = PrimaryContainer,
-            selectedLabelColor = PrimaryDark,
-            selectedLeadingIconColor = PrimaryDark,
+            containerColor = AutamedicaTokens.Colors.Background,
+            labelColor = AutamedicaTokens.Colors.TextPrimary,
+            selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
+            selectedLabelColor = AutamedicaTokens.Colors.RxText,
+            selectedLeadingIconColor = AutamedicaTokens.Colors.RxVivid,
         ),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,
             selected = selected,
-            borderColor = AuInputBorder,
-            selectedBorderColor = PrimaryDark,
-            borderWidth = 1.dp,
-            selectedBorderWidth = 1.5.dp,
+            borderColor = AutamedicaTokens.Colors.Border,
+            selectedBorderColor = AutamedicaTokens.Colors.RxVivid,
+            borderWidth = AutamedicaTokens.Sizing.BorderHairline,
+            selectedBorderWidth = AutamedicaTokens.Sizing.BorderInteractive,
         ),
     )
 }

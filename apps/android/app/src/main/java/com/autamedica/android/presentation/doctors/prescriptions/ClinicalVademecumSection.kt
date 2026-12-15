@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,13 +42,8 @@ import com.autamedica.android.domain.model.ClinicalSheetStatus
 import com.autamedica.android.domain.model.VademecumCatalogItem
 import com.autamedica.android.domain.model.canAddClinicalMedication
 import com.autamedica.android.domain.model.hasCompleteClinicalRegimenAssessment
-import com.autamedica.android.presentation.theme.AuDangerText
-import com.autamedica.android.presentation.theme.AuInputBorder
-import com.autamedica.android.presentation.theme.AuSuccessText
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.PrimaryDark
+import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
 fun ClinicalVademecumSection(
@@ -61,35 +57,36 @@ fun ClinicalVademecumSection(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = AuSurface),
-        border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.65f)),
+        shape = AutamedicaTokens.Shapes.Card,
+        colors = CardDefaults.cardColors(containerColor = AutamedicaTokens.Colors.Surface),
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Medication,
-                    contentDescription = null,
-                    tint = PrimaryDark,
-                    modifier = Modifier.size(21.dp),
+                VividFunctionIconBadge(
+                    icon = Icons.Outlined.Medication,
+                    containerColor = AutamedicaTokens.Colors.RxVivid,
+                    size = 34.dp,
+                    iconSize = 18.dp,
+                    cornerRadius = AutamedicaTokens.Radius.Sm,
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.rx_vademecum_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
                     Text(
                         text = stringResource(R.string.rx_vademecum_subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
             }
@@ -104,18 +101,28 @@ fun ClinicalVademecumSection(
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     label = { Text(stringResource(R.string.rx_vademecum_search_label)) },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
+                        unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+                        focusedLabelColor = AutamedicaTokens.Colors.RxText,
+                        unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
+                    ),
                 )
                 Button(
                     onClick = onSearch,
                     enabled = state.query.isNotBlank() && !state.isSearching,
                     contentPadding = ButtonDefaults.ContentPadding,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                        contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                    ),
                 ) {
                     if (state.isSearching) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = Color.White,
+                            color = AutamedicaTokens.Colors.OnBrandCeleste,
                             strokeWidth = 2.dp,
                         )
                     } else {
@@ -141,9 +148,16 @@ fun ClinicalVademecumSection(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(
-                        1.dp,
-                        if (state.selectedItem?.medicationId == item.medicationId) PrimaryDark
-                        else AuInputBorder,
+                        width = if (state.selectedItem?.medicationId == item.medicationId) {
+                            AutamedicaTokens.Sizing.BorderInteractive
+                        } else {
+                            AutamedicaTokens.Sizing.BorderHairline
+                        },
+                        color = if (state.selectedItem?.medicationId == item.medicationId) {
+                            AutamedicaTokens.Colors.RxVivid
+                        } else {
+                            AutamedicaTokens.Colors.Border
+                        },
                     ),
                 ) {
                     Column(
@@ -152,7 +166,7 @@ fun ClinicalVademecumSection(
                     ) {
                         Text(
                             text = item.displayName,
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                             fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -164,7 +178,7 @@ fun ClinicalVademecumSection(
                         if (subtitle.isNotBlank()) {
                             Text(
                                 text = subtitle,
-                                color = AuTextSecondary,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -183,7 +197,7 @@ fun ClinicalVademecumSection(
             }
 
             state.selectedItem?.let { selected ->
-                HorizontalDivider(color = AuInputBorder.copy(alpha = 0.5f))
+                HorizontalDivider(color = AutamedicaTokens.Colors.Border)
                 SelectedClinicalDrug(
                     item = selected,
                     sheet = state.clinicalSheet,
@@ -217,7 +231,7 @@ private fun SelectedClinicalDrug(
             text = item.displayName,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = AuTextPrimary,
+            color = AutamedicaTokens.Colors.TextPrimary,
         )
         val subtitle = listOfNotNull(
             item.activeIngredients.takeIf { it.isNotEmpty() }?.joinToString(" + "),
@@ -225,7 +239,7 @@ private fun SelectedClinicalDrug(
             item.dosageForm,
         ).joinToString(" · ")
         if (subtitle.isNotBlank()) {
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = AuTextSecondary)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = AutamedicaTokens.Colors.TextSecondary)
         }
 
         if (isLoadingSheet) {
@@ -276,7 +290,11 @@ private fun SelectedClinicalDrug(
                 onClick = onAdd,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = canAddToPrescription,
-                shape = RoundedCornerShape(12.dp),
+                shape = AutamedicaTokens.Shapes.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                ),
             ) {
                 Text(stringResource(R.string.rx_vademecum_use_medication))
             }
@@ -287,7 +305,7 @@ private fun SelectedClinicalDrug(
 @Composable
 private fun ClinicalSheetContent(sheet: ClinicalDrugSheet) {
     sheet.populationNote?.takeIf { it.isNotBlank() }?.let {
-        Text(it, style = MaterialTheme.typography.bodySmall, color = AuTextSecondary)
+        Text(it, style = MaterialTheme.typography.bodySmall, color = AutamedicaTokens.Colors.TextSecondary)
     }
     ClinicalListSection(stringResource(R.string.rx_vademecum_indications), sheet.indications)
 
@@ -306,7 +324,7 @@ private fun ClinicalSheetContent(sheet: ClinicalDrugSheet) {
             ClinicalListSection(null, posology.adjustmentsAndNotes)
         }
     }
-    ClinicalListSection(stringResource(R.string.rx_vademecum_contraindications), sheet.contraindications, AuDangerText)
+    ClinicalListSection(stringResource(R.string.rx_vademecum_contraindications), sheet.contraindications, AutamedicaTokens.Colors.DangerVivid)
     ClinicalListSection(stringResource(R.string.rx_vademecum_precautions), sheet.precautions)
 }
 
@@ -318,7 +336,7 @@ private fun SafetyAssessmentContent(
     patientIdForEvaluation: String?,
     candidateMedicationId: String,
 ) {
-    HorizontalDivider(color = AuInputBorder.copy(alpha = 0.5f))
+    HorizontalDivider(color = AutamedicaTokens.Colors.Border)
     ClinicalSectionTitle(stringResource(R.string.rx_vademecum_safety_title))
     if (isEvaluating) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -412,7 +430,7 @@ private fun SafetyAssessmentContent(
 private fun ClinicalListSection(
     title: String?,
     values: List<String>,
-    titleColor: Color = AuTextSecondary,
+    titleColor: Color = AutamedicaTokens.Colors.TextSecondary,
 ) {
     if (values.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -421,7 +439,7 @@ private fun ClinicalListSection(
             Text(
                 text = "• $value",
                 style = MaterialTheme.typography.bodySmall,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
             )
         }
     }
@@ -433,11 +451,11 @@ private fun ClinicalLabelValue(label: String, value: String) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = AuTextSecondary)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = AutamedicaTokens.Colors.TextSecondary)
         Text(
             value,
             style = MaterialTheme.typography.bodySmall,
-            color = AuTextPrimary,
+            color = AutamedicaTokens.Colors.TextPrimary,
             fontWeight = FontWeight.SemiBold,
         )
     }
@@ -446,7 +464,7 @@ private fun ClinicalLabelValue(label: String, value: String) {
 @Composable
 private fun ClinicalSectionTitle(
     title: String,
-    color: Color = AuTextSecondary,
+    color: Color = AutamedicaTokens.Colors.TextSecondary,
 ) {
     Text(
         text = title,
@@ -463,16 +481,16 @@ private fun ClinicalStatusBanner(
     isError: Boolean,
 ) {
     val tint = when {
-        isError -> AuDangerText
-        severity == ClinicalSeverity.LOW -> AuSuccessText
-        severity == ClinicalSeverity.MODERATE -> PrimaryDark
-        else -> AuDangerText
+        isError -> AutamedicaTokens.Colors.DangerVivid
+        severity == ClinicalSeverity.LOW -> AutamedicaTokens.Colors.CertificateVivid
+        severity == ClinicalSeverity.MODERATE -> AutamedicaTokens.Colors.RxVivid
+        else -> AutamedicaTokens.Colors.DangerVivid
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = tint.copy(alpha = 0.07f),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.35f)),
+        shape = AutamedicaTokens.Shapes.Tag,
+        color = tint.copy(alpha = 0.08f),
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, tint.copy(alpha = 0.35f)),
     ) {
         Row(
             modifier = Modifier.padding(10.dp),
@@ -488,7 +506,7 @@ private fun ClinicalStatusBanner(
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
             )
         }
     }

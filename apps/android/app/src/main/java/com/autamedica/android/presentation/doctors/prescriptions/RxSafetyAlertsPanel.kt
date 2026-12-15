@@ -67,6 +67,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +79,8 @@ import com.autamedica.android.domain.model.GuardiaDecisionTier
 import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.VademecumGuardiaLocalizer
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
+import com.autamedica.android.presentation.doctors.common.DoctorEmissionDomain
+import com.autamedica.android.presentation.doctors.common.DoctorEmissionPrimaryButton
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.util.Locale
 
@@ -362,8 +366,8 @@ fun RxSafetyAlertsPanel(
                                         .minimumInteractiveComponentSize()
                                         .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                                     border = BorderStroke(
-                                        AutamedicaTokens.Sizing.BorderHairline,
-                                        AutamedicaTokens.Colors.DangerBorder,
+                                        AutamedicaTokens.Sizing.BorderInteractive,
+                                        AutamedicaTokens.Colors.DangerVivid,
                                     ),
                                     colors = ButtonDefaults.outlinedButtonColors(
                                         contentColor = AutamedicaTokens.Colors.DangerText,
@@ -817,19 +821,19 @@ private fun SummaryFilterChip(
     onClick: () -> Unit,
 ) {
     val containerColor = when {
-        selected && isDanger -> AutamedicaTokens.Colors.Danger
+        selected && isDanger -> AutamedicaTokens.Colors.DangerVivid
         selected -> AutamedicaTokens.Colors.TextPrimary
-        isDanger -> AutamedicaTokens.Colors.DangerSurface
-        else -> AutamedicaTokens.Colors.SurfaceSubtle
+        isDanger -> AutamedicaTokens.Colors.DangerTint
+        else -> AutamedicaTokens.Colors.SurfaceMuted
     }
     val contentColor = when {
-        selected && isDanger -> AutamedicaTokens.Colors.OnDanger
+        selected && isDanger -> Color.White
         selected -> AutamedicaTokens.Colors.Background
         isDanger -> AutamedicaTokens.Colors.DangerText
         else -> AutamedicaTokens.Colors.TextPrimary
     }
     val borderColor = when {
-        selected && isDanger -> AutamedicaTokens.Colors.Danger
+        selected && isDanger -> AutamedicaTokens.Colors.DangerVivid
         selected -> AutamedicaTokens.Colors.TextPrimary
         isDanger -> AutamedicaTokens.Colors.DangerBorder
         else -> AutamedicaTokens.Colors.BorderStrong
@@ -915,15 +919,18 @@ private fun SafetyAlertCardView(
         return
     }
 
+    val isBlockingAlert = card.kind == SafetyAlertKind.CONTRAINDICATED ||
+        card.kind == SafetyAlertKind.MAJOR
     val containerColor = when (card.kind) {
-        SafetyAlertKind.CONTRAINDICATED -> AutamedicaTokens.Colors.DangerSurface.copy(alpha = 0.55f)
+        SafetyAlertKind.CONTRAINDICATED -> AutamedicaTokens.Colors.DangerTint
+        SafetyAlertKind.MAJOR -> AutamedicaTokens.Colors.DangerTint.copy(alpha = 0.65f)
         else -> AutamedicaTokens.Colors.Surface
     }
     val borderColor = when (card.kind) {
-        SafetyAlertKind.CONTRAINDICATED -> AutamedicaTokens.Colors.Danger
+        SafetyAlertKind.CONTRAINDICATED -> AutamedicaTokens.Colors.DangerVivid
         SafetyAlertKind.MAJOR -> AutamedicaTokens.Colors.DangerBorder
         SafetyAlertKind.MODERATE,
-        SafetyAlertKind.DUPLICATION -> AutamedicaTokens.Colors.WarningBorder
+        SafetyAlertKind.DUPLICATION -> AutamedicaTokens.Colors.BorderStrong
         SafetyAlertKind.ADR -> AutamedicaTokens.Colors.Border
     }
     val borderWidth = if (card.kind == SafetyAlertKind.CONTRAINDICATED) {
@@ -986,14 +993,37 @@ private fun SafetyAlertCardView(
 
             val line2Raw = if (isExpanded) card.detailAction else card.action
             if (line2Raw.isNotBlank()) {
-                Text(
-                    text = stringResource(R.string.rx_alerts_action_prefix, line2Raw),
-                    style = AutamedicaTokens.Typography.Caption,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AutamedicaTokens.Colors.TextSecondary,
-                    maxLines = if (isExpanded) Int.MAX_VALUE else 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                val actionLabel = stringResource(R.string.rx_alerts_action_prefix, line2Raw)
+                if (isBlockingAlert) {
+                    Surface(
+                        shape = AutamedicaTokens.Shapes.Tag,
+                        color = Color.White,
+                        border = BorderStroke(
+                            AutamedicaTokens.Sizing.BorderHairline,
+                            AutamedicaTokens.Colors.Border,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = actionLabel,
+                            style = AutamedicaTokens.Typography.Caption,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AutamedicaTokens.Colors.TextPrimary,
+                            maxLines = if (isExpanded) Int.MAX_VALUE else 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
+                        )
+                    }
+                } else {
+                    Text(
+                        text = actionLabel,
+                        style = AutamedicaTokens.Typography.Caption,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                        maxLines = if (isExpanded) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
             if (isExpanded) {
@@ -1059,18 +1089,29 @@ private fun SafetyAlertCardView(
                 }
 
                 if (replaceableSuggestion != null) {
-                    OutlinedButton(
+                    val replaceDesc = stringResource(
+                        R.string.rx_alerts_apply_button,
+                        replaceableSuggestion.problematicName,
+                        replaceableSuggestion.alternativeName,
+                    )
+                    Button(
                         onClick = { onRequestReplacement(replaceableSuggestion) },
                         shape = AutamedicaTokens.Shapes.Pill,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
-                            .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
-                        border = BorderStroke(
-                            AutamedicaTokens.Sizing.BorderInteractive,
-                            AutamedicaTokens.Colors.BorderInteractive,
-                        ),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = AutamedicaTokens.Colors.TextPrimary,
+                            .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight)
+                            .semantics { contentDescription = replaceDesc },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isBlockingAlert) {
+                                AutamedicaTokens.Colors.DangerVivid
+                            } else {
+                                AutamedicaTokens.Colors.BrandCeleste
+                            },
+                            contentColor = if (isBlockingAlert) {
+                                Color.White
+                            } else {
+                                AutamedicaTokens.Colors.OnBrandCeleste
+                            },
                         ),
                     ) {
                         Icon(
@@ -1080,13 +1121,9 @@ private fun SafetyAlertCardView(
                         )
                         Spacer(Modifier.width(AutamedicaTokens.Spacing.Xxs))
                         Text(
-                            text = stringResource(
-                                R.string.rx_alerts_apply_button,
-                                replaceableSuggestion.problematicName,
-                                replaceableSuggestion.alternativeName,
-                            ),
+                            text = stringResource(R.string.rx_alerts_swap_action),
                             style = AutamedicaTokens.Typography.Caption,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
@@ -1109,33 +1146,39 @@ private fun SeverityBadge(kind: SafetyAlertKind) {
     }
     val containerColor: Color
     val contentColor: Color
+    val borderColor: Color?
     val icon: ImageVector
     when (kind) {
         SafetyAlertKind.CONTRAINDICATED -> {
-            containerColor = AutamedicaTokens.Colors.Danger
-            contentColor = AutamedicaTokens.Colors.OnDanger
+            containerColor = AutamedicaTokens.Colors.DangerVivid
+            contentColor = Color.White
+            borderColor = null
             icon = Icons.Rounded.Warning
         }
         SafetyAlertKind.MAJOR -> {
-            containerColor = AutamedicaTokens.Colors.DangerSurface
+            containerColor = AutamedicaTokens.Colors.DangerTint
             contentColor = AutamedicaTokens.Colors.DangerText
+            borderColor = AutamedicaTokens.Colors.DangerBorder
             icon = Icons.Rounded.Warning
         }
         SafetyAlertKind.MODERATE,
         SafetyAlertKind.DUPLICATION -> {
-            containerColor = AutamedicaTokens.Colors.WarningSurface
-            contentColor = AutamedicaTokens.Colors.WarningContent
+            containerColor = AutamedicaTokens.Colors.SurfaceMuted
+            contentColor = AutamedicaTokens.Colors.TextPrimary
+            borderColor = AutamedicaTokens.Colors.BorderStrong
             icon = Icons.Rounded.Info
         }
         SafetyAlertKind.ADR -> {
             containerColor = AutamedicaTokens.Colors.SurfaceMuted
             contentColor = AutamedicaTokens.Colors.TextSecondary
+            borderColor = AutamedicaTokens.Colors.Border
             icon = Icons.Outlined.Info
         }
     }
     Surface(
         shape = AutamedicaTokens.Shapes.Pill,
         color = containerColor,
+        border = borderColor?.let { BorderStroke(AutamedicaTokens.Sizing.BorderHairline, it) },
         modifier = Modifier.wrapContentWidth(),
     ) {
         Row(
@@ -1615,33 +1658,33 @@ private fun RxEmissionStatusLine(
             }
             val summary = parts.joinToString(" · ")
             if (uiState.safetyOverrideReason.isBlank()) {
-                containerColor = AutamedicaTokens.Colors.DangerSurface
-                borderColor = AutamedicaTokens.Colors.DangerBorder
+                containerColor = AutamedicaTokens.Colors.DangerTint
+                borderColor = AutamedicaTokens.Colors.DangerVivid
                 textColor = AutamedicaTokens.Colors.DangerText
                 icon = Icons.Rounded.Warning
                 statusText = stringResource(R.string.rx_alerts_status_blocked, summary)
                 clickableJump = true
             } else {
-                containerColor = AutamedicaTokens.Colors.SuccessSurface
-                borderColor = AutamedicaTokens.Colors.SuccessBorder
-                textColor = AutamedicaTokens.Colors.SuccessText
+                containerColor = AutamedicaTokens.Colors.CertificateTint
+                borderColor = AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.4f)
+                textColor = AutamedicaTokens.Colors.CertificateText
                 icon = Icons.Rounded.CheckCircle
                 statusText = stringResource(R.string.rx_alerts_status_justified, summary)
                 clickableJump = false
             }
         }
         eval?.overallDecision == GuardiaDecisionTier.CLEAR -> {
-            containerColor = AutamedicaTokens.Colors.SuccessSurface
-            borderColor = AutamedicaTokens.Colors.SuccessBorder
-            textColor = AutamedicaTokens.Colors.SuccessText
+            containerColor = AutamedicaTokens.Colors.CertificateTint
+            borderColor = AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.35f)
+            textColor = AutamedicaTokens.Colors.CertificateText
             icon = Icons.Rounded.CheckCircle
             statusText = stringResource(R.string.rx_alerts_status_clear)
             clickableJump = false
         }
         else -> {
-            containerColor = AutamedicaTokens.Colors.WarningSurface
-            borderColor = AutamedicaTokens.Colors.WarningBorder
-            textColor = AutamedicaTokens.Colors.WarningContent
+            containerColor = AutamedicaTokens.Colors.SurfaceMuted
+            borderColor = AutamedicaTokens.Colors.Border
+            textColor = AutamedicaTokens.Colors.TextSecondary
             icon = Icons.Rounded.Info
             statusText = stringResource(R.string.rx_alerts_status_review)
             clickableJump = false
@@ -1694,59 +1737,13 @@ private fun RxPrimaryEmitButton(
     isBlockedGate: Boolean,
     onClick: () -> Unit,
 ) {
-    val containerColor = when {
-        !enabled -> AutamedicaTokens.Colors.DisabledSurface
-        isBlockedGate -> AutamedicaTokens.Colors.DisabledSurface
-        else -> AutamedicaTokens.Colors.BrandCyan
-    }
-    val contentColor = when {
-        !enabled -> AutamedicaTokens.Colors.DisabledContent
-        isBlockedGate -> AutamedicaTokens.Colors.DisabledContent
-        else -> AutamedicaTokens.Colors.OnBrandCyan
-    }
-    val border = if (isBlockedGate || !enabled) {
-        BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DisabledBorder)
-    } else {
-        null
-    }
-
-    Button(
-        onClick = onClick,
+    DoctorEmissionPrimaryButton(
+        text = text,
+        domain = DoctorEmissionDomain.PRESCRIPTION,
         enabled = enabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .heightIn(min = 52.dp),
-        shape = AutamedicaTokens.Shapes.Pill,
-        border = border,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-            disabledContainerColor = AutamedicaTokens.Colors.DisabledSurface,
-            disabledContentColor = AutamedicaTokens.Colors.DisabledContent,
-        ),
-    ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-                color = contentColor,
-                strokeWidth = 2.dp,
-            )
-            Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))
-        } else {
-            Icon(
-                imageVector = if (isBlockedGate) Icons.Rounded.Warning else Icons.Outlined.HealthAndSafety,
-                contentDescription = null,
-                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-            )
-            Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))
-        }
-        Text(
-            text = text,
-            style = AutamedicaTokens.Typography.BodyStrong,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+        isLoading = isLoading,
+        isBlocked = isBlockedGate,
+        leadingIcon = Icons.Outlined.HealthAndSafety,
+        onClick = onClick,
+    )
 }

@@ -51,10 +51,11 @@
     <string name="report_saved_success">Reporte guardado exitosamente.</string>
 
     <!-- 4. Certificados Médicos / Atestados (DoctorCertificates & CreateCertificate) -->
-    <string name="cert_screen_title">Atestados Médicos Emitidos</string>
+    <string name="cert_screen_title">Certificados</string>
+    <string name="clinical_info_action">Información</string>
     <string name="cert_header_counts">%1$d registrados · %2$d documentos</string>
-    <string name="cert_action_new_certificate">Nuevo Atestado</string>
-    <string name="cert_search_placeholder">Buscar por paciente, DNI, CUIR o diagnóstico...</string>
+    <string name="cert_action_new_certificate">Nuevo certificado</string>
+    <string name="cert_search_placeholder">Buscar certificado o paciente...</string>
     <string name="cert_filter_all">Todos (%1$d)</string>
     <string name="cert_filter_valid">Válidos (%1$d)</string>
     <string name="cert_filter_cancelled">Cancelados (%1$d)</string>
@@ -105,7 +106,7 @@
     <string name="cert_patient_search_placeholder">Buscar paciente por nombre o DNI...</string>
     <string name="cert_patient_loading">Cargando pacientes del consultorio...</string>
     <string name="cert_patient_empty">No se encontraron pacientes con ese criterio</string>
-    <string name="cert_type_section_title">Tipo de Atestado / Certificación</string>
+    <string name="cert_type_section_title">Motivo</string>
     <string name="cert_type_section_subtitle">Determina el alcance legal e institucional del documento</string>
     <string name="cert_type_reposo_laboral">Reposo Laboral</string>
     <string name="cert_type_reposo_escolar">Reposo Escolar / Universitario</string>
@@ -113,7 +114,11 @@
     <string name="cert_type_constancia_atencion">Constancia de Atención</string>
     <string name="cert_type_tratamiento">Tratamiento Prolongado</string>
     <string name="cert_type_otro">Certificado Médico</string>
-    <string name="cert_rest_section_title">Duración y Período de Reposo</string>
+    <string name="cert_rest_section_title">Días</string>
+    <string name="cert_start_section_title">Inicio</string>
+    <string name="cert_start_today">Hoy</string>
+    <string name="cert_start_yesterday">Ayer</string>
+    <string name="cert_return_badge">Retorno: %1$s</string>
     <string name="cert_rest_24h">24 hs</string>
     <string name="cert_rest_48h">48 hs</string>
     <string name="cert_rest_days_format">%1$d días</string>
@@ -128,9 +133,9 @@
     <string name="cert_diag_placeholder">Describa el diagnóstico, cuadro o aptitud clínica...</string>
     <string name="cert_cid10_optional_label">CID-10 (opcional)</string>
     <string name="cert_cid10_optional_placeholder">Informe o código CID-10 opcional</string>
-    <string name="cert_privacy_hide_diagnosis_title">Ocultar diagnóstico en documento final</string>
+    <string name="cert_privacy_hide_diagnosis_title">Ocultar diagnóstico</string>
     <string name="cert_privacy_hide_diagnosis_subtitle">Garantía de Secreto Médico y confidencialidad ante empleadores (secreto médico profesional)</string>
-    <string name="cert_obs_section_title">Indicaciones y Observaciones Clínicas (Opcional)</string>
+    <string name="cert_obs_section_title">Observación</string>
     <string name="cert_obs_placeholder">Ej: Reposo domiciliario con hidratación continua. Presentar en RRHH.</string>
     <string name="cert_success_dialog_title">Borrador guardado</string>
     <string name="cert_success_dialog_body">El documento está pendiente de firma y no tiene validez como certificado oficial.</string>
@@ -219,13 +224,13 @@
     <string name="in_call_chat_send_error">No se pudo enviar. Verifica la conexión del chat.</string>
 
     <!-- Jurisdiction-aware Certificate Issuance & Memed ICP-Brasil -->
-    <string name="cert_create_title_ar">Emitir certificado médico electrónico</string>
+    <string name="cert_create_title_ar">Certificado</string>
     <string name="cert_create_legal_ar">Firma electrónica verificada · Ley 27.553</string>
-    <string name="cert_create_submit_ar">Firmar y emitir certificado oficial</string>
-    <string name="cert_create_title_br">Emitir Certificado Digital</string>
+    <string name="cert_create_submit_ar">Emitir certificado</string>
+    <string name="cert_create_title_br">Certificado</string>
     <string name="cert_create_legal_br">Firma digital oficial · CFM 2.381/2024</string>
-    <string name="cert_create_submit_br">Emitir Certificado Digital</string>
-    <string name="cert_create_memed_icp_btn">Emitir Certificado Digital</string>
+    <string name="cert_create_submit_br">Emitir certificado</string>
+    <string name="cert_create_memed_icp_btn">Emitir certificado</string>
     <string name="cert_create_br_icp_card_title">Emisión de Certificado Digital</string>
     <string name="cert_create_br_icp_card_body">1. Seleccioná o registrá un paciente de Brasil con CPF válido.\n2. Tocá «Emitir Certificado Digital» para completar y firmar con validez legal (CFM 2.381/2024). El documento se guarda automáticamente en AutaMedica.</string>
     <string name="cert_create_memed_opening">Abriendo emisor digital...</string>
