@@ -23,6 +23,14 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const { queue, coverage, error } = await getValidationQueueAndCoverage(rpcClient, parsed.value)
     if (error) {
       const mapped = mapValidationRpcError(error)
+      if (mapped.status >= 500) {
+        logger.error('[api/doctors/vademecum/queue] GET RPC error', {
+          rpcCode: error.code ?? null,
+          rpcMessage: error.message ?? null,
+          mappedCode: mapped.code,
+          mappedStatus: mapped.status,
+        })
+      }
       return jsonFail(mapped.code, mapped.message, mapped.status)
     }
     return jsonOk({ queue, coverage })

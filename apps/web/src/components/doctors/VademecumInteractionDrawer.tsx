@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { logger } from "@autamedica/shared";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -12,6 +13,18 @@ import {
   X,
 } from "lucide-react";
 import { ApiError, fetchApi } from "@/lib/api-client";
+import {
+  type VademecumUiLocale,
+  type VademecumValidationCopy,
+  formatHistoryActionLabel,
+  formatSeverityBadge,
+  formatValidationDate,
+  formatValidationStatusLabel,
+  formatVerdictLabel,
+  getVademecumValidationCopy,
+  resolveVademecumLocale,
+  resolveVademecumValidationUiError,
+} from "@/lib/doctors/lib/vademecum-validation-ui";
 import type {
   PeerEventResult,
   PeerEventType,
@@ -22,98 +35,31 @@ import type {
 
 interface VademecumInteractionDrawerProps {
   interactionId: string | null;
+  locale?: VademecumUiLocale;
   onClose: () => void;
   onUpdated: () => void;
 }
 
-const VERDICT_OPTIONS: Array<{
-  value: ValidationVerdict;
-  label: string;
-  description: string;
-}> = [
-  {
-    value: "correct",
-    label: "Correcta",
-    description: "El contenido, severidad y conducta coinciden con la evidencia.",
-  },
-  {
-    value: "correct_with_nuance",
-    label: "Correcta con matiz",
-    description: "Correcta en lo esencial, con aclaración clínica útil.",
-  },
-  {
-    value: "incorrect",
-    label: "Incorrecta",
-    description: "Presenta un error o desacuerdo clínico que debe quedar visible.",
-  },
-];
-
-function formatVerdictLabel(verdict: string | null | undefined): string {
-  if (verdict === "correct") return "Correcta";
-  if (verdict === "correct_with_nuance") return "Correcta con matiz";
-  if (verdict === "incorrect") return "Incorrecta";
-  return "Sin veredicto";
-}
-
-function formatSeverityLabel(severity: string): string {
-  if (severity === "contraindicated") return "Contraindicada";
-  if (severity === "major_action_required") return "Mayor";
-  if (severity === "moderate_monitor") return "Moderada";
-  return "Menor";
-}
-
-function formatSeverityClasses(severity: string): string {
-  if (severity === "contraindicated") return "border-red-200 bg-red-50 text-red-700";
-  if (severity === "major_action_required") return "border-amber-200 bg-amber-50 text-amber-800";
-  if (severity === "moderate_monitor") return "border-sky-200 bg-sky-50 text-[#0284C7]";
-  return "border-slate-200 bg-slate-100 text-slate-700";
-}
-
-function formatTargetLabel(detail: VademecumConsensusDetail): string {
+function formatTargetLabel(
+  detail: VademecumConsensusDetail,
+  copy: VademecumValidationCopy,
+): string {
   const { interaction } = detail;
   if (interaction.target_type === "family") {
-    return `${interaction.target_family_name_es ?? interaction.target_family_id ?? "Familia"} (familia)`;
+    return `${interaction.target_family_name_es ?? interaction.target_family_id ?? copy.queue.defaultFamilyName} ${copy.queue.familyTag}`;
   }
-  return interaction.target_drug_name_es ?? interaction.target_drug_id ?? "Fármaco";
-}
-
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "—";
-  return parsed.toLocaleString("es-AR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  });
-}
-
-function mapUiError(err: unknown): string {
-  if (err instanceof ApiError) {
-    if (err.message === "validation_locked_pending_peer_review") {
-      return "Tu validación está revertida o marcada para revisión entre pares y no puede reabrirse desde acá.";
-    }
-    if (err.message === "cannot_moderate_own_validation") {
-      return "No podés disputar ni revertir tu propia validación.";
-    }
-    if (err.message === "peer_event_reason_invalid_length") {
-      return "El motivo debe tener entre 10 y 2000 caracteres.";
-    }
-    if (err.message === "doctor_verification_required") {
-      return "Solo médicos con matrícula verificada y activa pueden validar o moderar.";
-    }
-    if (err.message === "admin_editor_role_required") {
-      return "Esta acción editorial requiere rol administrador.";
-    }
-    return err.message;
-  }
-  return "No se pudo completar la operación. Reintentá en unos segundos.";
+  return interaction.target_drug_name_es ?? interaction.target_drug_id ?? copy.queue.defaultDrugName;
 }
 
 export function VademecumInteractionDrawer({
   interactionId,
+  locale,
   onClose,
   onUpdated,
 }: VademecumInteractionDrawerProps) {
+  const resolvedLocale = resolveVademecumLocale(locale);
+  const copy = getVademecumValidationCopy(resolvedLocale);
+
   const [detail, setDetail] = useState<VademecumConsensusDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,6 +74,17 @@ export function VademecumInteractionDrawer({
   const [eventType, setEventType] = useState<PeerEventType>("peer_dispute");
   const [eventReason, setEventReason] = useState("");
   const [eventSubmitting, setEventSubmitting] = useState(false);
+
+  const reportUnexpectedUiError = useCallback((err: unknown, action: string) => {
+    const resolved = resolveVademecumValidationUiError(err, resolvedLocale);
+    if (resolved.shouldReport && !(err instanceof ApiError)) {
+      logger.error(`[VademecumInteractionDrawer] unexpected ${action} failure`, {
+        kind: resolved.kind,
+        technicalCode: resolved.technicalCode,
+      });
+    }
+    setError(resolved.message);
+  }, [resolvedLocale]);
 
   const loadDetail = useCallback(async (targetId: string) => {
     setLoading(true);
@@ -147,11 +104,11 @@ export function VademecumInteractionDrawer({
         setNuanceComment("");
       }
     } catch (err) {
-      setError(mapUiError(err));
+      reportUnexpectedUiError(err, "loadDetail");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [reportUnexpectedUiError]);
 
   useEffect(() => {
     if (!interactionId) {
@@ -166,10 +123,9 @@ export function VademecumInteractionDrawer({
 
   if (!interactionId) return null;
 
-  const isLocked = Boolean(
-    detail?.my_validation
-      && (detail.my_validation.status !== "active" || detail.my_validation.abuse_flag_active),
-  );
+  const myStatus = detail?.my_validation?.status;
+  const myAbuseFlagActive = detail?.my_validation?.abuse_flag_active === true;
+  const isLocked = Boolean(myStatus && myStatus !== "active") || myAbuseFlagActive;
 
   const handleSubmitValidation = async (event: FormEvent) => {
     event.preventDefault();
@@ -192,17 +148,15 @@ export function VademecumInteractionDrawer({
           },
         },
       );
-      if (result.abuse_flagged) {
-        setSaveNotice(
-          "Validación guardada en historial con señal automática anti-abuso: queda excluida del consenso hasta revisión entre pares.",
-        );
-      } else {
-        setSaveNotice("Validación guardada y aplicada inmediatamente al consenso.");
-      }
+      setSaveNotice(
+        result.abuse_flagged
+          ? copy.drawer.abuseFlagSavedNotice
+          : copy.drawer.validationSavedNotice,
+      );
       await loadDetail(interactionId);
       onUpdated();
     } catch (err) {
-      setError(mapUiError(err));
+      reportUnexpectedUiError(err, "submitValidation");
     } finally {
       setSubmitting(false);
     }
@@ -225,26 +179,35 @@ export function VademecumInteractionDrawer({
       );
       setSaveNotice(
         result.state_changed
-          ? `Evento registrado. Estado actualizado a: ${result.status}.`
-          : `Evento registrado (${result.quorum_count}/${result.quorum_required || 1} votos de quórum).`,
+          ? copy.drawer.eventStateChangedNotice(
+              formatValidationStatusLabel(result.status, resolvedLocale),
+            )
+          : copy.drawer.eventQuorumNotice(
+              result.quorum_count,
+              result.quorum_required || 1,
+            ),
       );
       setModeratingValidationId(null);
       setEventReason("");
       await loadDetail(interactionId);
       onUpdated();
     } catch (err) {
-      setError(mapUiError(err));
+      reportUnexpectedUiError(err, "submitPeerEvent");
     } finally {
       setEventSubmitting(false);
     }
   };
+
+  const severityBadge = detail
+    ? formatSeverityBadge(detail.interaction.severity_tier, resolvedLocale)
+    : null;
 
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
-      aria-label="Detalle y validación de interacción"
+      aria-label={copy.drawer.dialogAriaLabel}
     >
       <div className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
@@ -254,18 +217,18 @@ export function VademecumInteractionDrawer({
             </p>
             {detail ? (
               <h2 className="mt-1 text-lg font-semibold text-slate-900">
-                {detail.interaction.drug_a_name_es} + {formatTargetLabel(detail)}
+                {detail.interaction.drug_a_name_es} + {formatTargetLabel(detail, copy)}
               </h2>
             ) : (
               <h2 className="mt-1 text-lg font-semibold text-slate-900">
-                Revisar interacción
+                {copy.drawer.defaultTitle}
               </h2>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar panel"
+            aria-label={copy.drawer.closeAriaLabel}
             className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />
@@ -276,7 +239,7 @@ export function VademecumInteractionDrawer({
           {loading && !detail ? (
             <div className="flex items-center justify-center py-16 text-sm text-slate-500">
               <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0EA5E9]" />
-              Cargando detalle clínico e historial…
+              {copy.drawer.loadingDetail}
             </div>
           ) : null}
 
@@ -299,13 +262,17 @@ export function VademecumInteractionDrawer({
             <>
               <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${formatSeverityClasses(detail.interaction.severity_tier)}`}
-                  >
-                    {formatSeverityLabel(detail.interaction.severity_tier)}
-                  </span>
+                  {severityBadge ? (
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${severityBadge.className}`}
+                    >
+                      {severityBadge.label}
+                    </span>
+                  ) : null}
                   <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs text-slate-600">
-                    {detail.interaction.target_type === "family" ? "Fármaco ↔ Familia" : "Fármaco ↔ Fármaco"}
+                    {detail.interaction.target_type === "family"
+                      ? copy.drawer.typeDrugToFamily
+                      : copy.drawer.typeDrugToDrug}
                   </span>
                   <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs text-slate-600">
                     {detail.interaction.source_chapter_id} · {detail.interaction.source_pages}
@@ -313,49 +280,57 @@ export function VademecumInteractionDrawer({
                 </div>
 
                 <div>
-                  <p className="text-xs font-semibold uppercase text-slate-500">Consecuencia clínica</p>
+                  <p className="text-xs font-semibold uppercase text-slate-500">
+                    {copy.drawer.clinicalConsequenceLabel}
+                  </p>
                   <p className="mt-0.5 text-sm text-slate-800">{detail.interaction.clinical_consequence}</p>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase text-slate-500">Acción inmediata</p>
+                  <p className="text-xs font-semibold uppercase text-slate-500">
+                    {copy.drawer.immediateActionLabel}
+                  </p>
                   <p className="mt-0.5 text-sm text-slate-800">{detail.interaction.action_now}</p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <p className="text-xs font-semibold uppercase text-slate-500">Monitoreo</p>
+                    <p className="text-xs font-semibold uppercase text-slate-500">
+                      {copy.drawer.monitoringLabel}
+                    </p>
                     <p className="mt-0.5 text-sm text-slate-700">{detail.interaction.monitoring_required}</p>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold uppercase text-slate-500">Mecanismo</p>
+                    <p className="text-xs font-semibold uppercase text-slate-500">
+                      {copy.drawer.mechanismLabel}
+                    </p>
                     <p className="mt-0.5 text-sm text-slate-700">{detail.interaction.mechanism}</p>
                   </div>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Fuente: {detail.interaction.bibliographic_ref}
+                  {copy.drawer.sourcePrefix} {detail.interaction.bibliographic_ref}
                 </p>
               </section>
 
               <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl border border-slate-200 p-3">
-                  <p className="text-xs text-slate-500">Consenso activo</p>
+                  <p className="text-xs text-slate-500">{copy.drawer.consensusActiveLabel}</p>
                   <p className="mt-1 text-xl font-semibold text-slate-900">
                     {detail.consensus.total_validations}
                   </p>
                 </div>
                 <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-3">
-                  <p className="text-xs text-[#0284C7]">Correcta</p>
+                  <p className="text-xs text-[#0284C7]">{copy.drawer.consensusCorrectLabel}</p>
                   <p className="mt-1 text-xl font-semibold text-slate-900">
                     {detail.consensus.correct_count}
                   </p>
                 </div>
                 <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
-                  <p className="text-xs text-amber-800">Con matiz</p>
+                  <p className="text-xs text-amber-800">{copy.drawer.consensusNuanceLabel}</p>
                   <p className="mt-1 text-xl font-semibold text-slate-900">
                     {detail.consensus.correct_with_nuance_count}
                   </p>
                 </div>
                 <div className="rounded-xl border border-red-200 bg-red-50/50 p-3">
-                  <p className="text-xs text-red-700">Incorrecta</p>
+                  <p className="text-xs text-red-700">{copy.drawer.consensusIncorrectLabel}</p>
                   <p className="mt-1 text-xl font-semibold text-slate-900">
                     {detail.consensus.incorrect_count}
                   </p>
@@ -365,10 +340,15 @@ export function VademecumInteractionDrawer({
               <form onSubmit={handleSubmitValidation} className="space-y-4 rounded-xl border border-slate-200 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-slate-900">
-                    {detail.my_validation ? "Actualizar tu validación" : "Registrar tu validación"}
+                    {detail.my_validation
+                      ? copy.drawer.updateValidationTitle
+                      : copy.drawer.registerValidationTitle}
                   </h3>
                   <span className="text-xs text-slate-500">
-                    Top {detail.consensus.featured_validators_limit} destacados · {detail.consensus.featured_slots_remaining} cupos libres
+                    {copy.drawer.featuredSummary(
+                      detail.consensus.featured_validators_limit,
+                      detail.consensus.featured_slots_remaining,
+                    )}
                   </span>
                 </div>
 
@@ -376,13 +356,15 @@ export function VademecumInteractionDrawer({
                   <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
-                      Estado actual: <strong>{detail.my_validation?.status}</strong>. Solo otros pares (por quórum) o intervención editorial pueden restaurar esta fila.
+                      {copy.drawer.lockedNoticePrefix}{" "}
+                      <strong>{formatValidationStatusLabel(myStatus, resolvedLocale)}</strong>.{" "}
+                      {copy.drawer.lockedNoticeSuffix}
                     </span>
                   </div>
                 ) : null}
 
                 <div className="grid gap-2 sm:grid-cols-3">
-                  {VERDICT_OPTIONS.map((option) => {
+                  {copy.drawer.verdictOptions.map((option) => {
                     const selected = verdict === option.value;
                     return (
                       <button
@@ -405,7 +387,7 @@ export function VademecumInteractionDrawer({
 
                 <div>
                   <label htmlFor="vademecum-nuance" className="block text-xs font-medium text-slate-700">
-                    Matiz o nota clínica (opcional, máx. 2000 caracteres)
+                    {copy.drawer.nuanceLabel}
                   </label>
                   <textarea
                     id="vademecum-nuance"
@@ -414,15 +396,13 @@ export function VademecumInteractionDrawer({
                     disabled={isLocked}
                     value={nuanceComment}
                     onChange={(e) => setNuanceComment(e.target.value)}
-                    placeholder="Ej.: ajustar monitoreo según función renal, interacción con alimentos, etc."
+                    placeholder={copy.drawer.nuancePlaceholder}
                     className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-200 disabled:bg-slate-100"
                   />
                 </div>
 
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs text-slate-500">
-                    Vale al guardarse (sin aprobación central). Cada cambio queda en el historial.
-                  </p>
+                  <p className="text-xs text-slate-500">{copy.drawer.immediateRuleNote}</p>
                   <button
                     type="submit"
                     disabled={submitting || isLocked}
@@ -433,18 +413,18 @@ export function VademecumInteractionDrawer({
                     ) : (
                       <CheckCircle2 className="mr-2 h-4 w-4" />
                     )}
-                    Guardar validación
+                    {copy.drawer.saveButton}
                   </button>
                 </div>
               </form>
 
               <section className="space-y-3">
                 <h3 className="text-sm font-semibold text-slate-900">
-                  Validaciones de pares ({detail.all_peer_validations.length})
+                  {copy.drawer.peerValidationsTitle(detail.all_peer_validations.length)}
                 </h3>
                 {detail.all_peer_validations.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-slate-300 p-4 text-xs text-slate-500">
-                    Todavía no hay validaciones registradas para esta interacción.
+                    {copy.drawer.noPeerValidations}
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -452,19 +432,21 @@ export function VademecumInteractionDrawer({
                       <div key={peer.id} className="rounded-xl border border-slate-200 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="text-sm font-medium text-slate-900">
-                            {peer.doctor_name || "Médico verificado"}
+                            {peer.doctor_name || copy.drawer.verifiedDoctorFallback}
                             {peer.specialty ? (
                               <span className="ml-2 text-xs font-normal text-slate-500">{peer.specialty}</span>
                             ) : null}
                           </div>
                           <div className="flex items-center gap-1.5">
                             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                              {formatVerdictLabel(peer.verdict)}
+                              {formatVerdictLabel(peer.verdict, resolvedLocale)}
                             </span>
                             {peer.status !== "active" || peer.abuse_flag_active ? (
                               <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
                                 <AlertTriangle className="mr-1 h-3 w-3" />
-                                {peer.abuse_flag_active ? "Señal abuso" : peer.status}
+                                {peer.abuse_flag_active
+                                  ? copy.drawer.abuseSignalBadge
+                                  : formatValidationStatusLabel(peer.status, resolvedLocale)}
                               </span>
                             ) : null}
                           </div>
@@ -475,8 +457,9 @@ export function VademecumInteractionDrawer({
                         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                           <span className="inline-flex items-center gap-1">
                             <Clock className="h-3 w-3" />
-                            Rev. {peer.revision_number} · {formatDate(peer.updated_at)}
-                            {!peer.public_profile_enabled ? " · solo consenso numérico" : ""}
+                            {copy.drawer.revisionPrefix} {peer.revision_number} ·{" "}
+                            {formatValidationDate(peer.updated_at, resolvedLocale)}
+                            {!peer.public_profile_enabled ? ` ${copy.drawer.consensusOnlyBadge}` : ""}
                           </span>
                           {!peer.is_mine ? (
                             <button
@@ -489,7 +472,7 @@ export function VademecumInteractionDrawer({
                               className="inline-flex items-center font-medium text-[#0284C7] hover:underline"
                             >
                               <Flag className="mr-1 h-3 w-3" />
-                              Disputar / moderar
+                              {copy.drawer.disputeModerateButton}
                             </button>
                           ) : null}
                         </div>
@@ -502,14 +485,14 @@ export function VademecumInteractionDrawer({
                   <form onSubmit={handleSubmitPeerEvent} className="space-y-3 rounded-xl border border-sky-200 bg-sky-50/40 p-4">
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-semibold uppercase tracking-wide text-[#0284C7]">
-                        Registrar evento de pares (no sobrescribe el voto original)
+                        {copy.drawer.moderationFormTitle}
                       </h4>
                       <button
                         type="button"
                         onClick={() => setModeratingValidationId(null)}
                         className="text-xs text-slate-500 hover:text-slate-700"
                       >
-                        Cancelar
+                        {copy.drawer.cancelButton}
                       </button>
                     </div>
                     <select
@@ -517,13 +500,13 @@ export function VademecumInteractionDrawer({
                       onChange={(e) => setEventType(e.target.value as PeerEventType)}
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                     >
-                      <option value="peer_dispute">Disputar con comentario</option>
-                      <option value="peer_revert">Votar reversión entre pares</option>
-                      <option value="peer_restore">Votar restauración entre pares</option>
-                      <option value="abuse_flag">Marcar señal de abuso</option>
-                      {detail.is_admin ? <option value="editor_revert">Reversión editorial (admin)</option> : null}
-                      {detail.is_admin ? <option value="editor_restore">Restauración editorial (admin)</option> : null}
-                      {detail.is_admin ? <option value="abuse_clear">Limpiar bandera de abuso (admin)</option> : null}
+                      {copy.drawer.peerEventOptions
+                        .filter((option) => !option.adminOnly || detail.is_admin)
+                        .map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
                     </select>
                     <textarea
                       rows={2}
@@ -532,7 +515,7 @@ export function VademecumInteractionDrawer({
                       required
                       value={eventReason}
                       onChange={(e) => setEventReason(e.target.value)}
-                      placeholder="Explicá el motivo clínico o de abuso (mín. 10 caracteres)."
+                      placeholder={copy.drawer.moderationReasonPlaceholder}
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
                     />
                     <button
@@ -541,7 +524,7 @@ export function VademecumInteractionDrawer({
                       className="inline-flex items-center rounded-full bg-[#0EA5E9] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0284C7] disabled:opacity-60"
                     >
                       {eventSubmitting ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-                      Registrar evento
+                      {copy.drawer.submitEventButton}
                     </button>
                   </form>
                 ) : null}
@@ -550,19 +533,23 @@ export function VademecumInteractionDrawer({
               <section className="space-y-2">
                 <h3 className="inline-flex items-center text-sm font-semibold text-slate-900">
                   <History className="mr-1.5 h-4 w-4 text-slate-500" />
-                  Historial inmutable ({detail.history.length})
+                  {copy.drawer.historyTitle(detail.history.length)}
                 </h3>
                 {detail.history.length === 0 ? (
-                  <p className="text-xs text-slate-500">Sin movimientos previos.</p>
+                  <p className="text-xs text-slate-500">{copy.drawer.noHistory}</p>
                 ) : (
                   <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                     {detail.history.slice(0, 15).map((entry) => (
                       <li key={entry.id} className="px-3 py-2 text-xs text-slate-600">
-                        <span className="font-semibold text-slate-800">{entry.action}</span>
+                        <span className="font-semibold text-slate-800">
+                          {formatHistoryActionLabel(entry.action, resolvedLocale)}
+                        </span>
                         {" · "}
-                        {entry.previous_verdict ? `${formatVerdictLabel(entry.previous_verdict)} → ` : ""}
-                        {formatVerdictLabel(entry.new_verdict)}
-                        {` · Rev. ${entry.revision_number} · ${formatDate(entry.created_at)}`}
+                        {entry.previous_verdict
+                          ? `${formatVerdictLabel(entry.previous_verdict, resolvedLocale)} → `
+                          : ""}
+                        {formatVerdictLabel(entry.new_verdict, resolvedLocale)}
+                        {` · ${copy.drawer.historyRevisionPrefix} ${entry.revision_number} · ${formatValidationDate(entry.created_at, resolvedLocale)}`}
                         {entry.reason ? <p className="mt-0.5 text-slate-500">{entry.reason}</p> : null}
                       </li>
                     ))}

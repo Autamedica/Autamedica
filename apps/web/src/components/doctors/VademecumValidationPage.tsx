@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { logger } from "@autamedica/shared";
 import {
   AlertCircle,
   BookOpen,
   CheckCircle2,
+  Clock,
   Loader2,
+  RefreshCw,
   Search,
   ShieldAlert,
 } from "lucide-react";
@@ -14,6 +17,14 @@ import { DoctorsPortalFrame } from "@/components/doctors/DoctorsPortalFrame";
 import { VademecumInteractionDrawer } from "@/components/doctors/VademecumInteractionDrawer";
 import { ApiError, fetchApi } from "@/lib/api-client";
 import type { VademecumValidatorMetricsData } from "@/lib/doctors/lib/vademecum-boost";
+import {
+  type VademecumUiLocale,
+  type VademecumValidationCopy,
+  formatSeverityBadge,
+  getVademecumValidationCopy,
+  resolveVademecumLocale,
+  resolveVademecumValidationUiError,
+} from "@/lib/doctors/lib/vademecum-validation-ui";
 import type {
   VademecumCoverageSummary,
   VademecumQueueItem,
@@ -30,44 +41,38 @@ interface MetricsApiData {
   metrics: VademecumValidatorMetricsData | null;
 }
 
+export interface VademecumValidationPageProps {
+  locale?: string;
+}
+
 const PAGE_SIZE = 25;
 
-function severityBadge(tier: string): { label: string; className: string } {
-  if (tier === "contraindicated") {
-    return { label: "Contraindicada", className: "border-red-200 bg-red-50 text-red-700" };
-  }
-  if (tier === "major_action_required") {
-    return { label: "Mayor", className: "border-amber-200 bg-amber-50 text-amber-800" };
-  }
-  if (tier === "moderate_monitor") {
-    return { label: "Moderada", className: "border-sky-200 bg-sky-50 text-[#0284C7]" };
-  }
-  return { label: "Menor", className: "border-slate-200 bg-slate-100 text-slate-700" };
-}
-
-function targetDisplay(item: VademecumQueueItem): string {
+function targetDisplay(item: VademecumQueueItem, copy: VademecumValidationCopy): string {
   if (item.target_type === "family") {
-    return `${item.target_family_name_es ?? item.target_family_id ?? "Familia"} (familia)`;
+    return `${item.target_family_name_es ?? item.target_family_id ?? copy.queue.defaultFamilyName} ${copy.queue.familyTag}`;
   }
-  return item.target_drug_name_es ?? item.target_drug_id ?? "Fármaco";
+  return item.target_drug_name_es ?? item.target_drug_id ?? copy.queue.defaultDrugName;
 }
 
-function SectionFallback() {
+function SectionFallback({ message }: { message: string }) {
   return (
     <div
       role="alert"
       className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700"
     >
-      No pudimos mostrar el módulo de validación del vademécum. Reintentá en unos instantes.
+      {message}
     </div>
   );
 }
 
-function VademecumValidationContent() {
+function VademecumValidationContent({ locale }: { locale: VademecumUiLocale }) {
+  const copy = getVademecumValidationCopy(locale);
+
   const [data, setData] = useState<QueueApiData | null>(null);
   const [metricsData, setMetricsData] = useState<VademecumValidatorMetricsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [serviceUnavailableMessage, setServiceUnavailableMessage] = useState<string | null>(null);
   const [verificationBlocked, setVerificationBlocked] = useState(false);
 
   const [severity, setSeverity] = useState("");
@@ -89,6 +94,7 @@ function VademecumValidationContent() {
   const fetchQueue = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setServiceUnavailableMessage(null);
     setVerificationBlocked(false);
 
     const params = new URLSearchParams();
@@ -103,17 +109,24 @@ function VademecumValidationContent() {
       const response = await fetchApi<QueueApiData>(`/api/doctors/vademecum/queue?${params.toString()}`);
       setData(response);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 403 && err.message === "doctor_verification_required") {
+      const resolved = resolveVademecumValidationUiError(err, locale);
+      if (resolved.shouldReport && !(err instanceof ApiError)) {
+        logger.error("[VademecumValidationPage] unexpected queue failure", {
+          kind: resolved.kind,
+          technicalCode: resolved.technicalCode,
+        });
+      }
+      if (resolved.kind === "verification_required") {
         setVerificationBlocked(true);
-      } else if (err instanceof ApiError) {
-        setError(err.message);
+      } else if (resolved.kind === "service_unavailable") {
+        setServiceUnavailableMessage(resolved.message);
       } else {
-        setError("No se pudo cargar la cola de validación.");
+        setError(resolved.message);
       }
     } finally {
       setLoading(false);
     }
-  }, [offset, onlyUnvalidated, search, severity, targetType]);
+  }, [locale, offset, onlyUnvalidated, search, severity, targetType]);
 
   const fetchMetrics = useCallback(async () => {
     try {
@@ -137,16 +150,48 @@ function VademecumValidationContent() {
         <div className="flex items-start gap-3">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
           <div>
-            <h2 className="text-base font-semibold">Matrícula verificada requerida</h2>
-            <p className="mt-1 text-sm text-amber-800">
-              Para validar interacciones del vademécum entre pares necesitás contar con matrícula activa y verificada (MN/MP validada en SISA o CRM validado en CFM).
-            </p>
+            <h2 className="text-base font-semibold">{copy.verificationRequiredTitle}</h2>
+            <p className="mt-1 text-sm text-amber-800">{copy.verificationRequiredBody}</p>
             <a
               href="/doctors/perfil"
               className="mt-4 inline-flex items-center rounded-full bg-[#0EA5E9] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0284C7]"
             >
-              Revisar mi perfil y matrícula
+              {copy.verificationRequiredCta}
             </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (serviceUnavailableMessage && !data) {
+    return (
+      <div
+        role="status"
+        data-testid="vademecum-validation-unavailable"
+        className="rounded-2xl border border-sky-200 bg-sky-50 p-6 text-slate-900 shadow-sm"
+      >
+        <div className="flex items-start gap-3">
+          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#0284C7]" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-semibold text-slate-900">
+              {copy.serviceUnavailableTitle}
+            </h2>
+            <p className="mt-1 text-sm text-slate-700">{serviceUnavailableMessage}</p>
+            <p className="mt-1 text-xs text-slate-500">{copy.serviceUnavailableHint}</p>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void fetchQueue()}
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#0EA5E9] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0284C7] disabled:opacity-60"
+            >
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+              {copy.retryLabel}
+            </button>
           </div>
         </div>
       </div>
@@ -163,32 +208,34 @@ function VademecumValidationContent() {
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">Interacciones validadas</p>
+          <p className="text-xs font-medium text-slate-500">{copy.kpis.validatedTitle}</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">
             {coverage ? `${coverage.validated_interactions_count} / ${coverage.total_published_interactions}` : "—"}
           </p>
-          <p className="mt-1 text-xs text-[#0284C7]">{coverage ? `${coveragePct}% de cobertura publicada` : ""}</p>
+          <p className="mt-1 text-xs text-[#0284C7]">
+            {coverage ? `${coveragePct}${copy.kpis.publishedCoverageSuffix}` : ""}
+          </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">Validadores activos</p>
+          <p className="text-xs font-medium text-slate-500">{copy.kpis.activeValidatorsTitle}</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">
             {coverage ? coverage.active_validators_count : "—"}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Modelo Wikipedia sin aprobador central</p>
+          <p className="mt-1 text-xs text-slate-500">{copy.kpis.activeValidatorsSubtitle}</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">Con matiz o desacuerdo</p>
+          <p className="text-xs font-medium text-slate-500">{copy.kpis.withDisagreementTitle}</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">
             {coverage ? coverage.interactions_with_disagreement_count : "—"}
           </p>
-          <p className="mt-1 text-xs text-slate-500">El desacuerdo permanece visible</p>
+          <p className="mt-1 text-xs text-slate-500">{copy.kpis.withDisagreementSubtitle}</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">Destacados por interacción</p>
+          <p className="text-xs font-medium text-slate-500">{copy.kpis.featuredPerInteractionTitle}</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">
             {coverage ? `Top ${coverage.featured_validators_limit}` : "—"}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Validación abierta sin cupo para consenso</p>
+          <p className="mt-1 text-xs text-slate-500">{copy.kpis.featuredPerInteractionSubtitle}</p>
         </div>
       </div>
 
@@ -196,24 +243,25 @@ function VademecumValidationContent() {
         <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-4 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="max-w-2xl">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Reconocimiento interno y guardia (regla pública)
-              </h2>
+              <h2 className="text-sm font-semibold text-slate-900">{copy.metrics.title}</h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-700">
-                La presencia viva (guardia activa + heartbeat ≤ 120s) siempre manda: validar nunca asigna ofertas a médicos ausentes y el boost está explícitamente topeado (+{metricsData.policy.visibility_boost_max_points} pts en ranking interno / +{(metricsData.policy.dispatch_boost_cap * 100).toFixed(0)}% en fila de guardia) para no deformar la distribución. Las validaciones revertidas o marcadas por abuso aportan 0.
+                {copy.metrics.ruleDescription(
+                  metricsData.policy.visibility_boost_max_points,
+                  (metricsData.policy.dispatch_boost_cap * 100).toFixed(0),
+                )}
               </p>
             </div>
             {metricsData.my_metrics ? (
               <span
                 className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                   metricsData.my_metrics.has_live_dispatch_presence
-                    ? "bg-emerald-100 text-emerald-800"
+                    ? "bg-sky-100 text-[#0284C7]"
                     : "bg-slate-200 text-slate-700"
                 }`}
               >
                 {metricsData.my_metrics.has_live_dispatch_presence
-                  ? "Presencia viva activa"
-                  : "Sin presencia viva en guardia"}
+                  ? copy.metrics.livePresenceActive
+                  : copy.metrics.livePresenceInactive}
               </span>
             ) : null}
           </div>
@@ -222,21 +270,29 @@ function VademecumValidationContent() {
             {metricsData.my_metrics ? (
               <>
                 <div className="rounded-xl border border-white bg-white p-3">
-                  <p className="text-[11px] font-medium text-slate-500">Mi boost visibilidad</p>
+                  <p className="text-[11px] font-medium text-slate-500">
+                    {copy.metrics.myVisibilityBoostTitle}
+                  </p>
                   <p className="mt-0.5 text-lg font-bold text-slate-900">
                     +{metricsData.my_metrics.visibility_boost.toFixed(2)} / +{metricsData.policy.visibility_boost_max_points}
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    {metricsData.my_metrics.active_validations_count} activas · {metricsData.my_metrics.critical_validations_count} críticas
+                    {copy.metrics.myVisibilityBoostMeta(
+                      metricsData.my_metrics.active_validations_count,
+                      metricsData.my_metrics.critical_validations_count,
+                    )}
                   </p>
                 </div>
                 <div className="rounded-xl border border-white bg-white p-3">
-                  <p className="text-[11px] font-medium text-slate-500">Mi boost guardia</p>
+                  <p className="text-[11px] font-medium text-slate-500">
+                    {copy.metrics.myDispatchBoostTitle}
+                  </p>
                   <p className="mt-0.5 text-lg font-bold text-slate-900">
                     +{(metricsData.my_metrics.dispatch_boost * 100).toFixed(1)}% / +{(metricsData.policy.dispatch_boost_cap * 100).toFixed(0)}%
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Tiempo medio: {metricsData.my_metrics.avg_review_duration_ms !== null
+                    {copy.metrics.avgDurationPrefix}{" "}
+                    {metricsData.my_metrics.avg_review_duration_ms !== null
                       ? `${(metricsData.my_metrics.avg_review_duration_ms / 1000).toFixed(1)} s`
                       : "—"}
                   </p>
@@ -244,23 +300,31 @@ function VademecumValidationContent() {
               </>
             ) : null}
             <div className="rounded-xl border border-white bg-white p-3">
-              <p className="text-[11px] font-medium text-slate-500">Consenso denso (≥ 3)</p>
+              <p className="text-[11px] font-medium text-slate-500">
+                {copy.metrics.denseConsensusTitle}
+              </p>
               <p className="mt-0.5 text-lg font-bold text-slate-900">
                 {metricsData.telemetry.dense_consensus_interactions_count}
               </p>
               <p className="text-[11px] text-slate-500">
-                Promedio global: {metricsData.telemetry.avg_review_duration_ms !== null
+                {copy.metrics.globalAvgPrefix}{" "}
+                {metricsData.telemetry.avg_review_duration_ms !== null
                   ? `${(metricsData.telemetry.avg_review_duration_ms / 1000).toFixed(1)} s`
                   : "—"}
               </p>
             </div>
             <div className="rounded-xl border border-white bg-white p-3">
-              <p className="text-[11px] font-medium text-slate-500">Señales de control</p>
+              <p className="text-[11px] font-medium text-slate-500">
+                {copy.metrics.controlSignalsTitle}
+              </p>
               <p className="mt-0.5 text-lg font-bold text-slate-900">
-                {metricsData.telemetry.open_abuse_signals_count} abuso · {metricsData.telemetry.peer_reverted_count} rev.
+                {copy.metrics.controlSignalsValues(
+                  metricsData.telemetry.open_abuse_signals_count,
+                  metricsData.telemetry.peer_reverted_count,
+                )}
               </p>
               <p className="text-[11px] text-slate-500">
-                {metricsData.telemetry.peer_disputed_events_count} disputas registradas
+                {metricsData.telemetry.peer_disputed_events_count} {copy.metrics.disputesRegisteredSuffix}
               </p>
             </div>
           </div>
@@ -275,7 +339,7 @@ function VademecumValidationContent() {
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Buscar fármaco, familia o ID (ej.: etanol, warfarina)..."
+              placeholder={copy.filters.searchPlaceholder}
               className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-200"
             />
           </div>
@@ -285,14 +349,14 @@ function VademecumValidationContent() {
               setSeverity(e.target.value);
               setOffset(0);
             }}
-            aria-label="Filtrar por severidad"
+            aria-label={copy.filters.severityAriaLabel}
             className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none"
           >
-            <option value="">Todas las severidades</option>
-            <option value="contraindicated">Contraindicadas</option>
-            <option value="major_action_required">Mayores</option>
-            <option value="moderate_monitor">Moderadas</option>
-            <option value="minor">Menores</option>
+            <option value="">{copy.filters.allSeverities}</option>
+            <option value="contraindicated">{copy.filters.severityContraindicated}</option>
+            <option value="major_action_required">{copy.filters.severityMajor}</option>
+            <option value="moderate_monitor">{copy.filters.severityModerate}</option>
+            <option value="minor">{copy.filters.severityMinor}</option>
           </select>
           <select
             value={targetType}
@@ -300,12 +364,12 @@ function VademecumValidationContent() {
               setTargetType(e.target.value);
               setOffset(0);
             }}
-            aria-label="Filtrar por tipo"
+            aria-label={copy.filters.targetTypeAriaLabel}
             className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none"
           >
-            <option value="">Fármaco y familia</option>
-            <option value="drug">Fármaco ↔ Fármaco</option>
-            <option value="family">Fármaco ↔ Familia</option>
+            <option value="">{copy.filters.allTypes}</option>
+            <option value="drug">{copy.filters.typeDrugToDrug}</option>
+            <option value="family">{copy.filters.typeDrugToFamily}</option>
           </select>
         </div>
         <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
@@ -318,14 +382,50 @@ function VademecumValidationContent() {
             }}
             className="h-4 w-4 rounded border-slate-300 text-[#0EA5E9] focus:ring-[#0EA5E9]"
           />
-          Mostrar solo interacciones sin mi validación
+          {copy.filters.onlyUnvalidatedLabel}
         </label>
       </div>
 
+      {serviceUnavailableMessage ? (
+        <div
+          role="status"
+          data-testid="vademecum-validation-unavailable"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-slate-800"
+        >
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 shrink-0 text-[#0284C7]" />
+            <span>{serviceUnavailableMessage}</span>
+          </div>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void fetchQueue()}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#0EA5E9] px-3 py-1 text-xs font-semibold text-white hover:bg-[#0284C7] disabled:opacity-60"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {copy.retryLabel}
+          </button>
+        </div>
+      ) : null}
+
       {error ? (
-        <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void fetchQueue()}
+            className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-white px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {copy.retryLabel}
+          </button>
         </div>
       ) : null}
 
@@ -333,19 +433,19 @@ function VademecumValidationContent() {
         {loading && !data ? (
           <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-sm text-slate-500">
             <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0EA5E9]" />
-            Cargando interacciones publicadas…
+            {copy.queue.loading}
           </div>
         ) : null}
 
         {queue?.items.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
             <BookOpen className="mx-auto mb-2 h-6 w-6 text-slate-400" />
-            No se encontraron interacciones publicadas con estos filtros.
+            {copy.queue.empty}
           </div>
         ) : null}
 
         {queue?.items.map((item) => {
-          const badge = severityBadge(item.severity_tier);
+          const badge = formatSeverityBadge(item.severity_tier, locale);
           return (
             <button
               key={item.id}
@@ -363,28 +463,34 @@ function VademecumValidationContent() {
                     {item.my_validation ? (
                       <span className="inline-flex items-center rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-[#0284C7]">
                         <CheckCircle2 className="mr-1 h-3 w-3" />
-                        Validada por vos
+                        {copy.queue.validatedByMeBadge}
                       </span>
                     ) : null}
                   </div>
                   <h3 className="mt-2 text-base font-semibold text-slate-900">
-                    {item.drug_a_name_es} + {targetDisplay(item)}
+                    {item.drug_a_name_es} + {targetDisplay(item, copy)}
                   </h3>
                   <p className="mt-1 line-clamp-2 text-sm text-slate-600">{item.clinical_consequence}</p>
                 </div>
                 <div className="shrink-0 text-right text-xs text-slate-500">
-                  <p className="font-semibold text-slate-800">{item.total_validations} validaciones</p>
+                  <p className="font-semibold text-slate-800">
+                    {copy.queue.validationsCountLabel(item.total_validations)}
+                  </p>
                   <p className="mt-0.5">
-                    {item.featured_slots_remaining} cupos destacados libres
+                    {copy.queue.featuredSlotsFreeLabel(item.featured_slots_remaining)}
                   </p>
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                 <span>
-                  {item.source_chapter_id} · {item.source_pages} · Goodman & Gilman 14e
+                  {copy.queue.sourceFooter(item.source_chapter_id, item.source_pages)}
                 </span>
                 <span>
-                  Correcta: {item.correct_count} · Matiz: {item.correct_with_nuance_count} · Incorrecta: {item.incorrect_count}
+                  {copy.queue.breakdownLabel(
+                    item.correct_count,
+                    item.correct_with_nuance_count,
+                    item.incorrect_count,
+                  )}
                 </span>
               </div>
             </button>
@@ -395,7 +501,11 @@ function VademecumValidationContent() {
       {(queue?.total ?? 0) > PAGE_SIZE ? (
         <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
           <span>
-            Mostrando {offset + 1}–{Math.min(offset + PAGE_SIZE, queue?.total ?? 0)} de {queue?.total ?? 0}
+            {copy.queue.showingRange(
+              offset + 1,
+              Math.min(offset + PAGE_SIZE, queue?.total ?? 0),
+              queue?.total ?? 0,
+            )}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -404,7 +514,7 @@ function VademecumValidationContent() {
               onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
               className="rounded-full border border-slate-300 px-3 py-1 text-xs font-medium hover:bg-slate-50 disabled:opacity-50"
             >
-              Anterior
+              {copy.queue.previousPage}
             </button>
             <button
               type="button"
@@ -412,7 +522,7 @@ function VademecumValidationContent() {
               onClick={() => setOffset(offset + PAGE_SIZE)}
               className="rounded-full border border-slate-300 px-3 py-1 text-xs font-medium hover:bg-slate-50 disabled:opacity-50"
             >
-              Siguiente
+              {copy.queue.nextPage}
             </button>
           </div>
         </div>
@@ -420,6 +530,7 @@ function VademecumValidationContent() {
 
       <VademecumInteractionDrawer
         interactionId={selectedInteractionId}
+        locale={locale}
         onClose={() => setSelectedInteractionId(null)}
         onUpdated={() => {
           void fetchQueue();
@@ -430,15 +541,25 @@ function VademecumValidationContent() {
   );
 }
 
-export function VademecumValidationPage() {
+export function VademecumValidationPage({ locale }: VademecumValidationPageProps = {}) {
+  const [resolvedLocale, setResolvedLocale] = useState<VademecumUiLocale>(() =>
+    resolveVademecumLocale(locale),
+  );
+
+  useEffect(() => {
+    setResolvedLocale(resolveVademecumLocale(locale));
+  }, [locale]);
+
+  const copy = getVademecumValidationCopy(resolvedLocale);
+
   return (
     <DoctorsPortalFrame
-      title="Vademécum clínico"
-      description="Validación abierta entre pares verificados sobre interacciones publicadas (fuente Goodman & Gilman 14e)."
+      title={copy.portalTitle}
+      description={copy.portalDescription}
       activeSection="vademecum"
     >
-      <ErrorBoundary fallback={<SectionFallback />}>
-        <VademecumValidationContent />
+      <ErrorBoundary fallback={<SectionFallback message={copy.fallbackError} />}>
+        <VademecumValidationContent locale={resolvedLocale} />
       </ErrorBoundary>
     </DoctorsPortalFrame>
   );

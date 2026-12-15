@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   TOP_FEATURED_VALIDATORS,
+  isMissingValidationSchemaError,
   isValidInteractionId,
   isValidUuid,
   isValidationFailure,
@@ -146,6 +147,47 @@ describe('vademecum-validation.service (#1092)', () => {
       status: 500,
       code: 'INTERNAL',
       message: 'vademecum_validation_error',
+    })
+  })
+
+  it('detects missing schema/RPC errors and maps them to 503 SERVICE_UNAVAILABLE (#1104)', () => {
+    expect(isMissingValidationSchemaError({ code: 'PGRST202', message: 'Could not find the function' })).toBe(true)
+    expect(isMissingValidationSchemaError({ code: '42883', message: 'function does not exist' })).toBe(true)
+    expect(isMissingValidationSchemaError({ code: '42P01', message: 'relation does not exist' })).toBe(true)
+    expect(isMissingValidationSchemaError({ code: 'PGRST205', message: 'Could not find the table' })).toBe(true)
+    expect(isMissingValidationSchemaError({ code: '42703', message: 'column does not exist' })).toBe(true)
+    expect(isMissingValidationSchemaError({ code: 'PGRST204', message: 'schema cache' })).toBe(true)
+    expect(
+      isMissingValidationSchemaError({
+        message: 'Could not find the function public.get_vademecum_validation_queue in the schema cache',
+      }),
+    ).toBe(true)
+
+    expect(isMissingValidationSchemaError({ code: '42501', message: 'doctor_verification_required' })).toBe(false)
+    expect(isMissingValidationSchemaError({ code: '22023', message: 'invalid_verdict' })).toBe(false)
+    expect(isMissingValidationSchemaError({ code: 'XX000', message: 'internal failure' })).toBe(false)
+    expect(isMissingValidationSchemaError(null)).toBe(false)
+    expect(isMissingValidationSchemaError(undefined)).toBe(false)
+
+    expect(
+      mapValidationRpcError({
+        code: 'PGRST202',
+        message: 'Could not find the function public.get_vademecum_validation_queue in the schema cache',
+      }),
+    ).toEqual({
+      status: 503,
+      code: 'SERVICE_UNAVAILABLE',
+      message: 'vademecum_validation_unavailable',
+    })
+    expect(
+      mapValidationRpcError({
+        code: '42P01',
+        message: 'relation "public.vademecum_interaction_validations" does not exist',
+      }),
+    ).toEqual({
+      status: 503,
+      code: 'SERVICE_UNAVAILABLE',
+      message: 'vademecum_validation_unavailable',
     })
   })
 })

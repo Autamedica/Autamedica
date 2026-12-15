@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockWithAuthRole = vi.fn()
+const mockLogger = vi.hoisted(() => ({
+  warn: vi.fn(),
+  error: vi.fn(),
+  info: vi.fn(),
+  debug: vi.fn(),
+}))
 
 vi.mock('@/lib/api-auth', () => ({
   DOCTOR_ROLES: ['doctor', 'organization_admin', 'platform_admin', 'admin'],
@@ -9,7 +15,7 @@ vi.mock('@/lib/api-auth', () => ({
 }))
 
 vi.mock('@autamedica/shared', () => ({
-  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
+  logger: mockLogger,
 }))
 
 import { GET } from './queue'
@@ -91,5 +97,39 @@ describe('GET /api/doctors/vademecum/queue (#1092)', () => {
     } as never)
 
     expect(res.status).toBe(403)
+    expect(mockLogger.error).not.toHaveBeenCalled()
+  })
+
+  it('returns 503 SERVICE_UNAVAILABLE and logs technical error without PII when RPC is missing (#1104)', async () => {
+    const rpc = vi.fn(async () => ({
+      data: null,
+      error: {
+        code: 'PGRST202',
+        message: 'Could not find the function public.get_vademecum_validation_queue in the schema cache',
+      },
+    }))
+    mockWithAuthRole.mockResolvedValue({ user: { id: 'u1' }, supabase: { rpc } })
+
+    const res = await GET({
+      request: new Request('https://doctor.autamedica.com/api/doctors/vademecum/queue'),
+      locals: {},
+    } as never)
+    const body = (await res.json()) as {
+      success: boolean
+      error: { code: string; message: string }
+    }
+
+    expect(res.status).toBe(503)
+    expect(body.success).toBe(false)
+    expect(body.error.code).toBe('SERVICE_UNAVAILABLE')
+    expect(body.error.message).toBe('vademecum_validation_unavailable')
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      '[api/doctors/vademecum/queue] GET RPC error',
+      expect.objectContaining({
+        rpcCode: 'PGRST202',
+        mappedCode: 'SERVICE_UNAVAILABLE',
+        mappedStatus: 503,
+      }),
+    )
   })
 })

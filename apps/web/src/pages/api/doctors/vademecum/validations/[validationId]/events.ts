@@ -35,6 +35,14 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     const { data, error } = await recordValidationPeerEvent(rpcClient, validationId, parsed.value)
     if (error) {
       const mapped = mapValidationRpcError(error)
+      if (mapped.status >= 500) {
+        logger.error('[api/doctors/vademecum/validations/events] POST RPC error', {
+          rpcCode: error.code ?? null,
+          rpcMessage: error.message ?? null,
+          mappedCode: mapped.code,
+          mappedStatus: mapped.status,
+        })
+      }
       return jsonFail(mapped.code, mapped.message, mapped.status)
     }
     return jsonOk(data)

@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockWithAuthRole = vi.fn()
+const mockLogger = vi.hoisted(() => ({
+  warn: vi.fn(),
+  error: vi.fn(),
+  info: vi.fn(),
+  debug: vi.fn(),
+}))
 
 vi.mock('@/lib/api-auth', () => ({
   DOCTOR_ROLES: ['doctor', 'organization_admin', 'platform_admin', 'admin'],
@@ -9,7 +15,7 @@ vi.mock('@/lib/api-auth', () => ({
 }))
 
 vi.mock('@autamedica/shared', () => ({
-  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
+  logger: mockLogger,
 }))
 
 import { GET } from './metrics'
@@ -47,6 +53,7 @@ describe('GET /api/doctors/vademecum/metrics (#1094)', () => {
     } as never)
 
     expect(res.status).toBe(403)
+    expect(mockLogger.error).not.toHaveBeenCalled()
   })
 
   it('returns policy, caller metrics, and telemetry from caller RPC', async () => {
@@ -107,5 +114,29 @@ describe('GET /api/doctors/vademecum/metrics (#1094)', () => {
     expect(body.success).toBe(true)
     expect(body.data.available).toBe(false)
     expect(body.data.metrics).toBeNull()
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      '[api/doctors/vademecum/metrics] RPC unavailable',
+      expect.objectContaining({ rpcCode: 'PGRST202' }),
+    )
+    expect(mockLogger.error).not.toHaveBeenCalled()
+  })
+
+  it('returns 500 and logs technical error on unexpected RPC failure (#1104)', async () => {
+    const rpc = vi.fn(async () => ({
+      data: null,
+      error: { code: 'XX000', message: 'unexpected db error' },
+    }))
+    mockWithAuthRole.mockResolvedValue({ user: { id: 'u1' }, supabase: { rpc } })
+
+    const res = await GET({
+      request: new Request('https://doctor.autamedica.com/api/doctors/vademecum/metrics'),
+      locals: {},
+    } as never)
+
+    expect(res.status).toBe(500)
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      '[api/doctors/vademecum/metrics] GET RPC error',
+      expect.objectContaining({ rpcCode: 'XX000', mappedStatus: 500 }),
+    )
   })
 })

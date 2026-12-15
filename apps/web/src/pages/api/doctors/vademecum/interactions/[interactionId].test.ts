@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockWithAuthRole = vi.fn()
+const mockLogger = vi.hoisted(() => ({
+  warn: vi.fn(),
+  error: vi.fn(),
+  info: vi.fn(),
+  debug: vi.fn(),
+}))
 
 vi.mock('@/lib/api-auth', () => ({
   DOCTOR_ROLES: ['doctor', 'organization_admin', 'platform_admin', 'admin'],
@@ -9,7 +15,7 @@ vi.mock('@/lib/api-auth', () => ({
 }))
 
 vi.mock('@autamedica/shared', () => ({
-  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
+  logger: mockLogger,
 }))
 
 import { GET, POST } from './[interactionId]'
@@ -93,5 +99,48 @@ describe('/api/doctors/vademecum/interactions/[interactionId] (#1092)', () => {
     } as never)
 
     expect(res.status).toBe(400)
+    expect(mockLogger.error).not.toHaveBeenCalled()
+  })
+
+  it('returns 503 SERVICE_UNAVAILABLE and logs technical error on GET/POST when RPC is missing (#1104)', async () => {
+    const rpc = vi.fn(async () => ({
+      data: null,
+      error: {
+        code: 'PGRST202',
+        message: 'Could not find the function public.get_vademecum_interaction_consensus in the schema cache',
+      },
+    }))
+    mockWithAuthRole.mockResolvedValue({ user: { id: 'u1' }, supabase: { rpc } })
+
+    const getRes = await GET({
+      params: { interactionId: 'INT-CH27-ETANOL-METOPROLOL' },
+      request: new Request('https://doctor.autamedica.com/api/doctors/vademecum/interactions/INT-CH27-ETANOL-METOPROLOL'),
+      locals: {},
+    } as never)
+    const getBody = (await getRes.json()) as { error: { code: string; message: string } }
+    expect(getRes.status).toBe(503)
+    expect(getBody.error.code).toBe('SERVICE_UNAVAILABLE')
+    expect(getBody.error.message).toBe('vademecum_validation_unavailable')
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      '[api/doctors/vademecum/interactions] GET RPC error',
+      expect.objectContaining({ rpcCode: 'PGRST202', mappedStatus: 503 }),
+    )
+
+    const postRes = await POST({
+      params: { interactionId: 'INT-CH27-ETANOL-METOPROLOL' },
+      request: new Request('https://doctor.autamedica.com/api/doctors/vademecum/interactions/INT-CH27-ETANOL-METOPROLOL', {
+        method: 'POST',
+        body: JSON.stringify({ verdict: 'correct' }),
+      }),
+      locals: {},
+    } as never)
+    const postBody = (await postRes.json()) as { error: { code: string; message: string } }
+    expect(postRes.status).toBe(503)
+    expect(postBody.error.code).toBe('SERVICE_UNAVAILABLE')
+    expect(postBody.error.message).toBe('vademecum_validation_unavailable')
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      '[api/doctors/vademecum/interactions] POST RPC error',
+      expect.objectContaining({ rpcCode: 'PGRST202', mappedStatus: 503 }),
+    )
   })
 })
