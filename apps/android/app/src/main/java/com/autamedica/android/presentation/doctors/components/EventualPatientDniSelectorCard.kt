@@ -690,6 +690,7 @@ fun EventualPatientDniSelectorCard(
             }
         }
     }
+    }
 
     if (expanded) {
         PatientSelectorModalSheet(

@@ -556,7 +556,7 @@ fun MedicalOrderCard(
                             modifier = Modifier
                                 .size(5.dp)
                                 .clip(CircleShape)
-                                .background(studyColor)
+                                .background(studyVivid)
                         )
                         Text(
                             text = practice.name,
