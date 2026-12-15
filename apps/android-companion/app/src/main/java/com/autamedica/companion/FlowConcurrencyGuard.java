@@ -76,7 +76,6 @@ final class FlowConcurrencyGuard {
     private long ownActionUntilMs;
     private long ownScrollUntilMs;
     private long ownClickSettleUntilMs;
-    private int pendingOwnViewClicks;
     private boolean stopRequested;
     private boolean pausedByUser;
     private String pauseReason = "";
@@ -111,7 +110,6 @@ final class FlowConcurrencyGuard {
             this.ownActionUntilMs = 0L;
             this.ownScrollUntilMs = 0L;
             this.ownClickSettleUntilMs = 0L;
-            this.pendingOwnViewClicks = 0;
             this.stopRequested = false;
             this.pausedByUser = false;
             this.pauseReason = "";
@@ -128,7 +126,6 @@ final class FlowConcurrencyGuard {
             this.ownActionUntilMs = 0L;
             this.ownScrollUntilMs = 0L;
             this.ownClickSettleUntilMs = 0L;
-            this.pendingOwnViewClicks = 0;
         }
     }
 
@@ -172,7 +169,6 @@ final class FlowConcurrencyGuard {
         synchronized (lock) {
             long clamped = Math.max(0L, Math.min(5_000L, windowMs));
             this.ownActionUntilMs = Math.max(this.ownActionUntilMs, nowMs + clamped);
-            this.pendingOwnViewClicks = Math.min(4, this.pendingOwnViewClicks + 1);
             this.ownClickSettleUntilMs = Math.max(this.ownClickSettleUntilMs, nowMs + Math.max(1_500L, clamped));
         }
     }
@@ -180,12 +176,12 @@ final class FlowConcurrencyGuard {
     void endOwnClick(long nowMs, boolean dispatched) {
         synchronized (lock) {
             // Keep human touch/window-switch guard tight (120ms), while allowing up to 1500ms
-            // for Android to deliver the 1-for-1 async TYPE_VIEW_CLICKED IPC callback for our click.
+            // for Android/WhatsApp to deliver nested async TYPE_VIEW_CLICKED callbacks for our click.
             this.ownActionUntilMs = Math.min(this.ownActionUntilMs, nowMs + 120L);
-            if (!dispatched) {
-                if (this.pendingOwnViewClicks > 0) this.pendingOwnViewClicks--;
-            } else {
+            if (dispatched) {
                 this.ownClickSettleUntilMs = Math.max(this.ownClickSettleUntilMs, nowMs + 1_500L);
+            } else {
+                this.ownClickSettleUntilMs = Math.min(this.ownClickSettleUntilMs, nowMs + 120L);
             }
         }
     }
@@ -249,17 +245,10 @@ final class FlowConcurrencyGuard {
                 return;
             }
 
-            if (eventType == EVENT_TYPE_VIEW_CLICKED) {
-                if (nowMs <= ownActionUntilMs) {
-                    if (pendingOwnViewClicks > 0) pendingOwnViewClicks--;
-                    return;
-                }
-                if (pendingOwnViewClicks > 0
-                        && nowMs <= ownClickSettleUntilMs
-                        && (expectedPackage.isEmpty() || pkg.equals(expectedPackage))) {
-                    pendingOwnViewClicks--;
-                    return;
-                }
+            if (eventType == EVENT_TYPE_VIEW_CLICKED
+                    && nowMs <= ownClickSettleUntilMs
+                    && (expectedPackage.isEmpty() || pkg.equals(expectedPackage))) {
+                return;
             }
 
             boolean isUserTouchOrClick = eventType == EVENT_TYPE_VIEW_CLICKED
