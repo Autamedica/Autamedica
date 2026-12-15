@@ -42,6 +42,21 @@ final class WhatsAppForwardFlow {
         boolean setText(TemplateModel.UiNode node, String value);
         boolean scrollForward();
         boolean scrollBackward();
+        default boolean scrollForwardForItem(String itemViewId) {
+            return scrollForward();
+        }
+        default boolean scrollBackwardForItem(String itemViewId) {
+            return scrollBackward();
+        }
+        default boolean pressBack() {
+            return false;
+        }
+        default boolean openApp(String packageName) {
+            return false;
+        }
+        default boolean openUrl(String url) {
+            return false;
+        }
         boolean tapCoordinate(float x, float y);
         long nowMs();
         void sleepMs(long millis);

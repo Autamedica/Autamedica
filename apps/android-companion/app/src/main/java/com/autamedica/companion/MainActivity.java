@@ -62,6 +62,8 @@ public final class MainActivity extends Activity {
                 }
                 sb.append("\n");
                 sb.append("Flujo templates: ").append(TemplateFlowCoordinator.shared().getUiSummaryLine()).append("\n");
+                sb.append("Templates registrados: ").append(TemplateFlowCoordinator.shared().getTotalTemplateCount())
+                    .append(" (").append(TemplateFlowCoordinator.shared().getRuntimeTemplateCount()).append(" runtime)\n");
                 sb.append("Registro anti-duplicado: ").append(TemplateFlowCoordinator.shared().getDedupCount()).append(" envíos");
                 statusView.setText(sb.toString());
 
@@ -201,6 +203,24 @@ public final class MainActivity extends Activity {
             }
         });
         root.addView(autostart, matchWrap());
+
+        Button miuiBgPopup = new Button(this);
+        miuiBgPopup.setText("Permisos MIUI (ventanas en segundo plano)");
+        miuiBgPopup.setOnClickListener(v -> {
+            try {
+                Intent perm = new Intent("miui.intent.action.APP_PERM_EDITOR");
+                perm.setClassName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.permissions.PermissionsEditorActivity"
+                );
+                perm.putExtra("extra_pkgname", getPackageName());
+                startActivity(perm);
+            } catch (Exception ignored) {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+            }
+        });
+        root.addView(miuiBgPopup, matchWrap());
 
         TextView tokenTitle = new TextView(this);
         tokenTitle.setText("Token privado de emparejamiento");

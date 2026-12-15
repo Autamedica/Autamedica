@@ -17,13 +17,15 @@ import java.util.List;
 final class SqliteExecutionStore extends SQLiteOpenHelper
         implements ExecutionStateMachine.ContextPersistence,
                    ExecutionStateMachine.LogSink,
-                   FlowDeduplicationStore.Backend {
+                   FlowDeduplicationStore.Backend,
+                   RuntimeTemplateRegistry.Backend {
 
     private static final String DB_NAME = "companion_runtime.db";
-    private static final int DB_VERSION = 2;
+    private static final int DB_VERSION = 3;
     private static final String TABLE_CHECKPOINTS = "checkpoints";
     private static final String TABLE_EVENTS = "job_events";
     private static final String TABLE_DEDUP = "dedup_deliveries";
+    private static final String TABLE_RUNTIME_TEMPLATES = "runtime_templates";
     private static final int MAX_STORED_EVENTS = 1000;
 
     private static volatile SqliteExecutionStore sharedInstance;
@@ -73,12 +75,88 @@ final class SqliteExecutionStore extends SQLiteOpenHelper
         );
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_job_events_ts ON " + TABLE_EVENTS + "(id DESC)");
         ensureDedupTable(db);
+        ensureRuntimeTemplatesTable(db);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         // Additive schema evolution only.
         ensureDedupTable(db);
+        ensureRuntimeTemplatesTable(db);
+    }
+
+    private static void ensureRuntimeTemplatesTable(SQLiteDatabase db) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS " + TABLE_RUNTIME_TEMPLATES + " ("
+            + "id TEXT PRIMARY KEY, "
+            + "version TEXT NOT NULL, "
+            + "expected_package TEXT NOT NULL, "
+            + "execution_mode TEXT NOT NULL, "
+            + "raw_json TEXT NOT NULL, "
+            + "created_at_ms INTEGER NOT NULL, "
+            + "updated_at_ms INTEGER NOT NULL)"
+        );
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_runtime_tpl_updated ON "
+            + TABLE_RUNTIME_TEMPLATES + "(updated_at_ms DESC)");
+    }
+
+    @Override
+    public synchronized void save(RuntimeTemplateRegistry.PersistedTemplate row) {
+        if (row == null || row.id.isEmpty()) return;
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("id", row.id);
+        cv.put("version", row.version);
+        cv.put("expected_package", row.expectedPackage);
+        cv.put("execution_mode", row.executionMode);
+        cv.put("raw_json", row.rawJson);
+        cv.put("created_at_ms", row.createdAtMs);
+        cv.put("updated_at_ms", row.updatedAtMs);
+        db.insertWithOnConflict(TABLE_RUNTIME_TEMPLATES, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    @Override
+    public synchronized boolean delete(String templateId) {
+        String safeId = TemplateModel.safe(templateId).trim();
+        if (safeId.isEmpty()) return false;
+        int deleted = getWritableDatabase().delete(
+            TABLE_RUNTIME_TEMPLATES,
+            "id = ?",
+            new String[]{safeId}
+        );
+        return deleted > 0;
+    }
+
+    @Override
+    public synchronized List<RuntimeTemplateRegistry.PersistedTemplate> loadAll() {
+        SQLiteDatabase db = getReadableDatabase();
+        List<RuntimeTemplateRegistry.PersistedTemplate> out = new ArrayList<>();
+        try (Cursor c = db.query(
+                TABLE_RUNTIME_TEMPLATES,
+                new String[]{"id", "version", "expected_package", "execution_mode", "raw_json", "created_at_ms", "updated_at_ms"},
+                null, null, null, null, "created_at_ms ASC, id ASC")) {
+            while (c.moveToNext()) {
+                out.add(new RuntimeTemplateRegistry.PersistedTemplate(
+                    c.getString(0),
+                    c.getString(1),
+                    c.getString(2),
+                    c.getString(3),
+                    c.getString(4),
+                    c.getLong(5),
+                    c.getLong(6)
+                ));
+            }
+        }
+        return out;
+    }
+
+    @Override
+    public synchronized int count() {
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_RUNTIME_TEMPLATES, null)) {
+            if (c.moveToFirst()) return c.getInt(0);
+            return 0;
+        }
     }
 
     private static void ensureDedupTable(SQLiteDatabase db) {

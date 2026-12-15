@@ -2,8 +2,10 @@ package com.autamedica.companion;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Pure-Java fail-closed selector matcher and PII-redacted Study Mode capture (#1090).
@@ -24,7 +26,104 @@ final class ElementSelectorResolver {
         "com.facebook.orca", "com.google.android.apps.messaging", "com.google.android.gm"
     };
 
+    private static final String[] WA_STRUCTURAL_VIEW_ID_TOKENS = {
+        "group_badge", "group_icon", "group_photo", "group_avatar",
+        "group_subtitle", "community_icon", "community_badge", "contactpicker_row_group",
+        "subgroup_contact_photo", "community_announcement_group_photo", "group_contact_photo"
+    };
+
+    private static final String[] WA_GROUP_DESC_TOKENS = {
+        "group_badge", "group_icon", "group_photo", "group_avatar",
+        "participants", "participante", "membro", "member",
+        "grupo", "group", "comunidad", "community"
+    };
+
+    private static final String[] WA_NON_PARTICIPANT_PHRASES = {
+        "ya no eres participante",
+        "no puedes enviar mensajes",
+        "saliste del grupo",
+        "saliste de este grupo",
+        "te eliminaron del grupo",
+        "fuiste eliminado del grupo",
+        "voce nao participa mais",
+        "voce nao pode enviar mensagens",
+        "voce saiu do grupo",
+        "voce foi removido",
+        "you're no longer a participant",
+        "you are no longer a participant"
+    };
+
     private ElementSelectorResolver() {}
+
+    static boolean isRowTitleViewId(String viewId) {
+        String lower = TemplateModel.safe(viewId).toLowerCase(Locale.ROOT);
+        return lower.contains("contact_name")
+            || lower.contains("row_name")
+            || lower.endsWith(":id/title");
+    }
+
+    static boolean isHorizontalScrollContainer(String className, String viewId) {
+        String cls = TemplateModel.safe(className).toLowerCase(Locale.ROOT);
+        String vid = TemplateModel.safe(viewId).toLowerCase(Locale.ROOT);
+        if (cls.contains("viewpager") || cls.contains("horizontalscrollview") || cls.contains("tablayout")) {
+            return true;
+        }
+        return vid.contains(":id/pager")
+            || vid.contains("view_pager")
+            || vid.contains("filter_recycler_view")
+            || vid.contains("horizontal");
+    }
+
+    static boolean isVerticalScrollableNode(
+            String className,
+            String viewId,
+            boolean scrollable,
+            boolean visibleToUser,
+            int left,
+            int top,
+            int right,
+            int bottom,
+            boolean hasVerticalScrollAction,
+            boolean hasHorizontalScrollAction) {
+        if (!scrollable || !visibleToUser) return false;
+        int width = right - left;
+        int height = bottom - top;
+        if (width <= 0 || height <= 0) return false;
+        if (isHorizontalScrollContainer(className, viewId)) return false;
+        if (hasHorizontalScrollAction && !hasVerticalScrollAction) return false;
+        // Reject wide horizontal filter/chip/avatar strips (e.g., [0, 256, 1080, 409]) unless explicit vertical actions exist.
+        if (!hasVerticalScrollAction && width >= height * 2) return false;
+        return true;
+    }
+
+    /**
+     * Classifies whether a row or child node unambiguously indicates a WhatsApp group
+     * without matching free-form 1-on-1 message preview substrings.
+     */
+    static boolean containsWhatsAppGroupMarker(String viewId, String contentDesc, String text) {
+        String normId = TemplateModel.normalizeMatchText(viewId);
+        if (!normId.isEmpty()) {
+            for (String token : WA_STRUCTURAL_VIEW_ID_TOKENS) {
+                if (normId.contains(token)) return true;
+            }
+        }
+        String normDesc = TemplateModel.normalizeMatchText(contentDesc);
+        if (!normDesc.isEmpty()) {
+            for (String token : WA_GROUP_DESC_TOKENS) {
+                if (normDesc.contains(token)) return true;
+            }
+        }
+        String normText = TemplateModel.normalizeMatchText(text);
+        if (!normText.isEmpty()) {
+            if ("saliste".equals(normText) || "voce saiu".equals(normText) || "you left".equals(normText)) {
+                return true;
+            }
+            for (String phrase : WA_NON_PARTICIPANT_PHRASES) {
+                if (normText.contains(phrase)) return true;
+            }
+        }
+        return false;
+    }
 
     static final class ResolutionResult {
         final TemplateModel.ResolutionStatus status;
@@ -107,6 +206,89 @@ final class ElementSelectorResolver {
         );
     }
 
+    /**
+     * Resolves a unique node across alternative selectors (e.g. es-AR / pt-BR locale variants).
+     * Still strictly fail-closed: if more than one distinct node matches across all alternatives,
+     * returns AMBIGUOUS and NEVER picks the first match silently.
+     */
+    static ResolutionResult resolveUniqueAnyOf(
+            List<TemplateModel.UiNode> nodes,
+            List<TemplateModel.Selector> selectors) {
+        if (selectors == null || selectors.isEmpty()) {
+            return new ResolutionResult(
+                TemplateModel.ResolutionStatus.VALIDATION_FAILED, null, 0,
+                "selector_empty", "", ""
+            );
+        }
+        if (selectors.size() == 1) {
+            return resolveUnique(nodes, selectors.get(0));
+        }
+        if (nodes == null || nodes.isEmpty()) {
+            return new ResolutionResult(
+                TemplateModel.ResolutionStatus.NOT_FOUND, null, 0,
+                "no_nodes_available", "", ""
+            );
+        }
+
+        boolean anyValidSelector = false;
+        Map<String, TemplateModel.UiNode> distinctMatches = new LinkedHashMap<>();
+        List<TemplateModel.Selector> matchingSelectors = new ArrayList<>();
+        for (TemplateModel.Selector selector : selectors) {
+            if (selector == null || !selector.hasAnyLocator()) continue;
+            anyValidSelector = true;
+            for (TemplateModel.UiNode node : nodes) {
+                if (node == null) continue;
+                if (matchesLocator(node, selector)) {
+                    String key = !node.path.isEmpty()
+                        ? node.path
+                        : (node.viewId + "@" + System.identityHashCode(node));
+                    distinctMatches.put(key, node);
+                    if (!matchingSelectors.contains(selector)) {
+                        matchingSelectors.add(selector);
+                    }
+                }
+            }
+        }
+        if (!anyValidSelector) {
+            return new ResolutionResult(
+                TemplateModel.ResolutionStatus.VALIDATION_FAILED, null, 0,
+                "selector_empty", "", ""
+            );
+        }
+        if (distinctMatches.isEmpty()) {
+            return new ResolutionResult(
+                TemplateModel.ResolutionStatus.NOT_FOUND, null, 0,
+                "element_not_found", "", ""
+            );
+        }
+        if (distinctMatches.size() > 1) {
+            TemplateModel.UiNode first = distinctMatches.values().iterator().next();
+            return new ResolutionResult(
+                TemplateModel.ResolutionStatus.AMBIGUOUS, null, distinctMatches.size(),
+                "multiple_matches:" + distinctMatches.size(),
+                first.text, first.viewId
+            );
+        }
+
+        TemplateModel.UiNode single = distinctMatches.values().iterator().next();
+        String lastFailure = "validation_failed";
+        for (TemplateModel.Selector selector : matchingSelectors) {
+            if (!matchesLocator(single, selector)) continue;
+            String failedPredicate = validatePredicates(single, selector);
+            if (failedPredicate == null) {
+                return new ResolutionResult(
+                    TemplateModel.ResolutionStatus.OK, single, 1,
+                    "ok", single.text, single.viewId
+                );
+            }
+            lastFailure = failedPredicate;
+        }
+        return new ResolutionResult(
+            TemplateModel.ResolutionStatus.VALIDATION_FAILED, single, 1,
+            lastFailure, single.text, single.viewId
+        );
+    }
+
     private static boolean matchesLocator(TemplateModel.UiNode node, TemplateModel.Selector selector) {
         if (!selector.viewId.isEmpty() && !selector.viewId.equals(node.viewId)) {
             return false;
@@ -115,20 +297,21 @@ final class ElementSelectorResolver {
             return false;
         }
         if (!selector.textEquals.isEmpty()) {
-            if (!node.text.trim().equalsIgnoreCase(selector.textEquals.trim())) {
+            if (!TemplateModel.normalizeMatchText(node.text)
+                    .equals(TemplateModel.normalizeMatchText(selector.textEquals))) {
                 return false;
             }
         }
         if (!selector.textContains.isEmpty()) {
-            String needle = selector.textContains.trim().toLowerCase(Locale.ROOT);
-            String hay = node.text.toLowerCase(Locale.ROOT);
+            String needle = TemplateModel.normalizeMatchText(selector.textContains);
+            String hay = TemplateModel.normalizeMatchText(node.text);
             if (!hay.contains(needle)) {
                 return false;
             }
         }
         if (!selector.contentDescContains.isEmpty()) {
-            String needle = selector.contentDescContains.trim().toLowerCase(Locale.ROOT);
-            String hay = node.contentDesc.toLowerCase(Locale.ROOT);
+            String needle = TemplateModel.normalizeMatchText(selector.contentDescContains);
+            String hay = TemplateModel.normalizeMatchText(node.contentDesc);
             if (!hay.contains(needle)) {
                 return false;
             }
@@ -224,6 +407,20 @@ final class ElementSelectorResolver {
         }
 
         String toJson() {
+            StringBuilder suggested = new StringBuilder("{");
+            boolean first = true;
+            if (!viewId.isEmpty()) {
+                suggested.append("\"view_id\":").append(TemplateModel.JsonUtil.quote(viewId));
+                first = false;
+            }
+            if (!className.isEmpty()) {
+                if (!first) suggested.append(',');
+                suggested.append("\"class_name\":").append(TemplateModel.JsonUtil.quote(className));
+                first = false;
+            }
+            if (!first) suggested.append(',');
+            suggested.append("\"require_visible\":").append(visible).append('}');
+
             return "{\"path\":" + TemplateModel.JsonUtil.quote(path)
                 + ",\"class\":" + TemplateModel.JsonUtil.quote(className)
                 + ",\"viewId\":" + TemplateModel.JsonUtil.quote(viewId)
@@ -244,6 +441,7 @@ final class ElementSelectorResolver {
                 + ",\"description\":" + TemplateModel.JsonUtil.quote(contentDesc)
                 + ",\"hint\":" + TemplateModel.JsonUtil.quote(hint)
                 + ",\"stateDescription\":" + TemplateModel.JsonUtil.quote(stateDesc)
+                + ",\"suggestedSelector\":" + suggested
                 + "}";
         }
     }
@@ -251,12 +449,29 @@ final class ElementSelectorResolver {
     static final class StudyCapture {
         final String packageName;
         final String windowClass;
+        final int displayId;
+        final int windowId;
+        final long capturedAtMs;
         final int totalScanned;
         final List<StudyNode> actionableNodes;
 
         StudyCapture(String packageName, String windowClass, int totalScanned, List<StudyNode> actionableNodes) {
+            this(packageName, windowClass, 0, -1, 0L, totalScanned, actionableNodes);
+        }
+
+        StudyCapture(
+                String packageName,
+                String windowClass,
+                int displayId,
+                int windowId,
+                long capturedAtMs,
+                int totalScanned,
+                List<StudyNode> actionableNodes) {
             this.packageName = TemplateModel.safe(packageName);
             this.windowClass = TemplateModel.safe(windowClass);
+            this.displayId = displayId;
+            this.windowId = windowId;
+            this.capturedAtMs = capturedAtMs;
             this.totalScanned = totalScanned;
             this.actionableNodes = Collections.unmodifiableList(new ArrayList<>(actionableNodes));
         }
@@ -273,6 +488,9 @@ final class ElementSelectorResolver {
                 + ",\"piiRedacted\":true"
                 + ",\"package\":" + TemplateModel.JsonUtil.quote(packageName)
                 + ",\"windowClass\":" + TemplateModel.JsonUtil.quote(windowClass)
+                + ",\"displayId\":" + displayId
+                + ",\"windowId\":" + windowId
+                + ",\"capturedAtMs\":" + capturedAtMs
                 + ",\"totalScanned\":" + totalScanned
                 + ",\"actionableCount\":" + actionableNodes.size()
                 + ",\"nodes\":" + nodesJson
@@ -288,6 +506,16 @@ final class ElementSelectorResolver {
     static StudyCapture captureStudyTree(
             String packageName,
             String windowClass,
+            List<TemplateModel.UiNode> rawNodes) {
+        return captureStudyTree(packageName, windowClass, 0, -1, 0L, rawNodes);
+    }
+
+    static StudyCapture captureStudyTree(
+            String packageName,
+            String windowClass,
+            int displayId,
+            int windowId,
+            long capturedAtMs,
             List<TemplateModel.UiNode> rawNodes) {
         String safePkg = TemplateModel.safe(packageName);
         boolean messagingPkg = isMessagingOrNotificationPackage(safePkg);
@@ -334,7 +562,7 @@ final class ElementSelectorResolver {
                 ));
             }
         }
-        return new StudyCapture(safePkg, windowClass, scanned, out);
+        return new StudyCapture(safePkg, windowClass, displayId, windowId, capturedAtMs, scanned, out);
     }
 
     static boolean isSensitiveNode(TemplateModel.UiNode node) {

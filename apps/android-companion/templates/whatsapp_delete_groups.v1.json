@@ -1,0 +1,136 @@
+{
+  "id": "whatsapp_delete_groups",
+  "version": "1.0.0",
+  "expected_package": "com.whatsapp",
+  "description": "Elimina tandas de hasta 5 grupos de WhatsApp donde el usuario ya no participa, verificando no-participación antes de borrar, excluyendo Guardia/Cátedra/Clases Gratuitas, 0 contactos individuales, anti-duplicado SQLite y reporte con denominador y tiempos.",
+  "execution_mode": "batch_items",
+  "variables": {},
+  "batch_config": {
+    "item_selector": {
+      "view_id": "com.whatsapp:id/conversations_row_contact_name",
+      "require_visible": true
+    },
+    "batch_size": 5,
+    "max_scrolls": 15,
+    "require_group_only": true,
+    "default_exclusions": [
+      "Guardia",
+      "Cátedra",
+      "Avisos-General",
+      "Clases Gratuitas"
+    ],
+    "dedup_scope": "whatsapp_delete_groups:non_participant:v1",
+    "cleanup_steps": [
+      {
+        "id": "back_to_list",
+        "action": "BACK",
+        "timeout_ms": 2000
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "open_group_chat",
+      "action": "CLICK",
+      "selector": {
+        "view_id": "com.whatsapp:id/conversations_row_contact_name",
+        "text_equals": "{{item_text}}",
+        "require_visible": true
+      },
+      "timeout_ms": 3000
+    },
+    {
+      "id": "verify_non_participant",
+      "action": "ASSERT_STATE",
+      "selector_any_of": [
+        {
+          "text_contains": "Ya no eres participante",
+          "require_visible": true
+        },
+        {
+          "text_contains": "No puedes enviar mensajes",
+          "require_visible": true
+        },
+        {
+          "text_contains": "Você não participa mais",
+          "require_visible": true
+        },
+        {
+          "text_contains": "Você não pode enviar mensagens",
+          "require_visible": true
+        }
+      ],
+      "on_precondition_fail": "SKIP_ITEM",
+      "timeout_ms": 2000
+    },
+    {
+      "id": "back_for_context_delete",
+      "action": "BACK",
+      "timeout_ms": 2000
+    },
+    {
+      "id": "select_group_for_delete",
+      "action": "LONG_CLICK",
+      "selector": {
+        "view_id": "com.whatsapp:id/conversations_row_contact_name",
+        "text_equals": "{{item_text}}",
+        "require_visible": true
+      },
+      "timeout_ms": 3000
+    },
+    {
+      "id": "tap_delete_icon",
+      "action": "CLICK",
+      "selector_any_of": [
+        {
+          "view_id": "com.whatsapp:id/menuitem_delete",
+          "require_visible": true,
+          "require_enabled": true
+        },
+        {
+          "content_desc_contains": "Eliminar",
+          "require_visible": true,
+          "require_enabled": true
+        },
+        {
+          "content_desc_contains": "Apagar",
+          "require_visible": true,
+          "require_enabled": true
+        }
+      ],
+      "timeout_ms": 3000
+    },
+    {
+      "id": "confirm_delete_group",
+      "action": "CLICK",
+      "irreversible": true,
+      "selector_any_of": [
+        {
+          "text_equals": "Eliminar grupo",
+          "require_visible": true,
+          "require_enabled": true
+        },
+        {
+          "text_equals": "Eliminar chat",
+          "require_visible": true,
+          "require_enabled": true
+        },
+        {
+          "text_equals": "Apagar grupo",
+          "require_visible": true,
+          "require_enabled": true
+        },
+        {
+          "text_equals": "Apagar conversa",
+          "require_visible": true,
+          "require_enabled": true
+        }
+      ],
+      "post_assert_gone": {
+        "view_id": "com.whatsapp:id/menuitem_delete",
+        "require_visible": true
+      },
+      "timeout_ms": 3000
+    }
+  ]
+}

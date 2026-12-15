@@ -200,6 +200,10 @@ final class LocalControlServer {
                 .put("passive_gate_detection").put("session_persistence_v2")
                 .put("feature_flags").put("structured_run_logging")
                 .put("template_engine").put("study_mode_redacted")
+                .put("runtime_template_factory").put("template_registry_sqlite")
+                .put("study_session_recorder").put("batch_template_executor")
+                .put("study_touch_recording").put("live_batch_progress")
+                .put("multi_app_chains").put("phase_authorization_resume")
                 .put("flow_dedup_sqlite").put("whatsapp_forward_groups"));
             respondJson(output, 200, result);
             return;
@@ -220,6 +224,28 @@ final class LocalControlServer {
                 TemplateFlowCoordinator.shared().listTemplatesJson().getBytes(StandardCharsets.UTF_8));
             return;
         }
+        if ("GET".equals(method) && "/v1/templates/export".equals(path)) {
+            try {
+                String optionalId = query.getOrDefault("id", "");
+                respond(output, 200, "application/json; charset=utf-8",
+                    TemplateFlowCoordinator.shared().exportTemplatesJson(optionalId).getBytes(StandardCharsets.UTF_8));
+            } catch (RuntimeTemplateRegistry.RegistryException regErr) {
+                respondJson(output, regErr.httpStatus, new JSONObject()
+                    .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
+            }
+            return;
+        }
+        if ("GET".equals(method) && path.startsWith("/v1/templates/") && path.indexOf('/', "/v1/templates/".length()) < 0) {
+            String templateId = path.substring("/v1/templates/".length()).trim();
+            try {
+                respond(output, 200, "application/json; charset=utf-8",
+                    TemplateFlowCoordinator.shared().getTemplateJson(templateId).getBytes(StandardCharsets.UTF_8));
+            } catch (RuntimeTemplateRegistry.RegistryException regErr) {
+                respondJson(output, regErr.httpStatus, new JSONObject()
+                    .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
+            }
+            return;
+        }
         if ("GET".equals(method) && "/v1/study/capture".equals(path)) {
             AccessibilityControlService a11y = requireA11y(output);
             if (a11y == null) return;
@@ -230,9 +256,19 @@ final class LocalControlServer {
             respond(output, status, "application/json; charset=utf-8", json.getBytes(StandardCharsets.UTF_8));
             return;
         }
+        if ("GET".equals(method) && "/v1/study/session/current".equals(path)) {
+            respond(output, 200, "application/json; charset=utf-8",
+                TemplateFlowCoordinator.shared().getStudySessionJson().getBytes(StandardCharsets.UTF_8));
+            return;
+        }
         if ("GET".equals(method) && "/v1/runs/status".equals(path)) {
             respond(output, 200, "application/json; charset=utf-8",
                 TemplateFlowCoordinator.shared().getRunStatusJson().getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        if ("GET".equals(method) && "/v1/chains/status".equals(path)) {
+            respond(output, 200, "application/json; charset=utf-8",
+                TemplateFlowCoordinator.shared().getChainStatusJson().getBytes(StandardCharsets.UTF_8));
             return;
         }
         if ("GET".equals(method) && "/v1/dedup/list".equals(path)) {
@@ -494,8 +530,38 @@ final class LocalControlServer {
                     if (!packageName.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+"))
                         throw new IllegalArgumentException("invalid package name");
                     int displayId = args.optInt("display_id", 0);
-                    boolean ok = openApp(packageName, displayId);
-                    respondJson(output, ok ? 200 : 409, new JSONObject().put("ok", ok).put("displayId", Math.max(0, displayId)));
+                    boolean dispatched = openApp(packageName, displayId);
+                    if (!dispatched) {
+                        respondJson(output, 409, new JSONObject().put("ok", false).put("displayId", Math.max(0, displayId)));
+                        return;
+                    }
+                    if (a11yOpt != null && displayId <= 0) {
+                        String activePkg = "";
+                        long deadline = SystemClock.uptimeMillis() + 700L;
+                        while (SystemClock.uptimeMillis() < deadline) {
+                            try {
+                                activePkg = a11yOpt.getActivePackageOnTarget(0, -1);
+                            } catch (Exception ignored) {}
+                            if (packageName.equals(activePkg)) break;
+                            SystemClock.sleep(100L);
+                        }
+                        if (!packageName.equals(activePkg)) {
+                            respondJson(output, 409, new JSONObject()
+                                .put("ok", false)
+                                .put("reason", "background_launch_blocked")
+                                .put("requestedPackage", packageName)
+                                .put("activePackage", activePkg == null ? "" : activePkg)
+                                .put("displayId", Math.max(0, displayId))
+                                .put("hint", "Habilitá 'Mostrar ventanas emergentes en segundo plano' (MIUIOP 10021) para Autamedica Companion en Ajustes MIUI."));
+                            return;
+                        }
+                        respondJson(output, 200, new JSONObject()
+                            .put("ok", true)
+                            .put("displayId", Math.max(0, displayId))
+                            .put("activePackage", activePkg));
+                        return;
+                    }
+                    respondJson(output, 200, new JSONObject().put("ok", true).put("displayId", Math.max(0, displayId)));
                     return;
                 }
                 case "/v1/url": {
@@ -902,13 +968,86 @@ final class LocalControlServer {
                     handleBatch(a11y, output, args);
                     return;
                 }
+                case "/v1/templates": {
+                    try {
+                        JSONObject created = TemplateFlowCoordinator.shared().createTemplateFromBridge(args);
+                        respondJson(output, 201, created);
+                    } catch (RuntimeTemplateRegistry.RegistryException regErr) {
+                        respondJson(output, regErr.httpStatus, new JSONObject()
+                            .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
+                    }
+                    return;
+                }
+                case "/v1/templates/import": {
+                    try {
+                        String imported = TemplateFlowCoordinator.shared().importTemplatesFromBridge(args);
+                        respond(output, 200, "application/json; charset=utf-8", imported.getBytes(StandardCharsets.UTF_8));
+                    } catch (RuntimeTemplateRegistry.RegistryException regErr) {
+                        respondJson(output, regErr.httpStatus, new JSONObject()
+                            .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
+                    }
+                    return;
+                }
                 case "/v1/templates/run": {
-                    JSONObject runResult = TemplateFlowCoordinator.shared().startRunFromBridge(args);
-                    String reason = runResult.optString("reason", "");
-                    int status = "accessibility_unavailable".equals(reason) ? 503
-                        : "already_running".equals(reason) ? 409
-                        : 200;
-                    respondJson(output, status, runResult);
+                    try {
+                        JSONObject runResult = TemplateFlowCoordinator.shared().startRunFromBridge(args);
+                        String reason = runResult.optString("reason", "");
+                        int status = "accessibility_unavailable".equals(reason) ? 503
+                            : "already_running".equals(reason) ? 409
+                            : "template_not_found".equals(reason) ? 404
+                            : 200;
+                        respondJson(output, status, runResult);
+                    } catch (RuntimeTemplateRegistry.RegistryException regErr) {
+                        respondJson(output, regErr.httpStatus, new JSONObject()
+                            .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
+                    }
+                    return;
+                }
+                case "/v1/study/session/start": {
+                    respond(output, 200, "application/json; charset=utf-8",
+                        TemplateFlowCoordinator.shared().startStudySession(args).getBytes(StandardCharsets.UTF_8));
+                    return;
+                }
+                case "/v1/study/session/snapshot": {
+                    AccessibilityControlService a11y = requireA11y(output);
+                    if (a11y == null) return;
+                    String json = TemplateFlowCoordinator.shared().captureStudySessionSnapshot(args);
+                    int status = json.contains("\"ok\":true") ? 200 : 409;
+                    respond(output, status, "application/json; charset=utf-8", json.getBytes(StandardCharsets.UTF_8));
+                    return;
+                }
+                case "/v1/study/session/stop": {
+                    respond(output, 200, "application/json; charset=utf-8",
+                        TemplateFlowCoordinator.shared().stopStudySessionJson().getBytes(StandardCharsets.UTF_8));
+                    return;
+                }
+                case "/v1/chains/run": {
+                    try {
+                        JSONObject chainResult = TemplateFlowCoordinator.shared().startChainFromBridge(args);
+                        String reason = chainResult.optString("reason", "");
+                        int status = "accessibility_unavailable".equals(reason) ? 503
+                            : "already_running".equals(reason) ? 409
+                            : 200;
+                        respondJson(output, status, chainResult);
+                    } catch (RuntimeTemplateRegistry.RegistryException regErr) {
+                        respondJson(output, regErr.httpStatus, new JSONObject()
+                            .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
+                    }
+                    return;
+                }
+                case "/v1/chains/resume": {
+                    try {
+                        JSONObject resumeResult = TemplateFlowCoordinator.shared().resumeChainFromBridge(args);
+                        String reason = resumeResult.optString("reason", "");
+                        int status = "accessibility_unavailable".equals(reason) ? 503
+                            : "already_running".equals(reason) ? 409
+                            : "checkpoint_not_found".equals(resumeResult.optString("state", "")) ? 404
+                            : 200;
+                        respondJson(output, status, resumeResult);
+                    } catch (RuntimeTemplateRegistry.RegistryException regErr) {
+                        respondJson(output, regErr.httpStatus, new JSONObject()
+                            .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
+                    }
                     return;
                 }
                 case "/v1/runs/stop": {
@@ -938,9 +1077,51 @@ final class LocalControlServer {
                     return;
                 }
                 default:
+                    if (path.startsWith("/v1/templates/") && path.endsWith("/run")) {
+                        String idPart = path.substring("/v1/templates/".length(), path.length() - "/run".length()).trim();
+                        if (!idPart.isEmpty() && idPart.indexOf('/') < 0) {
+                            try {
+                                JSONObject runResult = TemplateFlowCoordinator.shared().startRunByIdFromBridge(idPart, args);
+                                String reason = runResult.optString("reason", "");
+                                int status = "accessibility_unavailable".equals(reason) ? 503
+                                    : "already_running".equals(reason) ? 409
+                                    : "template_not_found".equals(reason) ? 404
+                                    : 200;
+                                respondJson(output, status, runResult);
+                            } catch (RuntimeTemplateRegistry.RegistryException regErr) {
+                                respondJson(output, regErr.httpStatus, new JSONObject()
+                                    .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
+                            }
+                            return;
+                        }
+                    }
                     respond(output, 404, "application/json", jsonError("unknown endpoint"));
                     return;
             }
+        }
+        if ("PUT".equals(method) && path.startsWith("/v1/templates/") && path.indexOf('/', "/v1/templates/".length()) < 0) {
+            String templateId = path.substring("/v1/templates/".length()).trim();
+            String bodyStr = body.length == 0 ? "{}" : new String(body, StandardCharsets.UTF_8);
+            JSONObject args = new JSONObject(bodyStr);
+            try {
+                JSONObject updated = TemplateFlowCoordinator.shared().updateTemplateFromBridge(templateId, args);
+                respondJson(output, 200, updated);
+            } catch (RuntimeTemplateRegistry.RegistryException regErr) {
+                respondJson(output, regErr.httpStatus, new JSONObject()
+                    .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
+            }
+            return;
+        }
+        if ("DELETE".equals(method) && path.startsWith("/v1/templates/") && path.indexOf('/', "/v1/templates/".length()) < 0) {
+            String templateId = path.substring("/v1/templates/".length()).trim();
+            try {
+                JSONObject deleted = TemplateFlowCoordinator.shared().deleteTemplateFromBridge(templateId);
+                respondJson(output, 200, deleted);
+            } catch (RuntimeTemplateRegistry.RegistryException regErr) {
+                respondJson(output, regErr.httpStatus, new JSONObject()
+                    .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
+            }
+            return;
         }
         respond(output, 404, "application/json", jsonError("unknown endpoint"));
     }

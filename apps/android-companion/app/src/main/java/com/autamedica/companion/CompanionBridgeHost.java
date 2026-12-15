@@ -116,6 +116,7 @@ final class CompanionBridgeHost {
         });
         SqliteExecutionStore store = SqliteExecutionStore.getInstance(ctx);
         ExecutionStateMachine.shared().attachPersistence(store, store, CompanionEventBus.shared());
+        TemplateFlowCoordinator.shared().attachContext(ctx);
         TemplateFlowCoordinator.shared().attachStorage(store);
         subsystemsInitialized = true;
     }
