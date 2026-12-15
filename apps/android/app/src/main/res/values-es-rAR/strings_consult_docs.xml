@@ -50,7 +50,7 @@
 
     <string name="doctor_quick_action_pending_cta">Pendiente</string>
 
-    <string name="doctor_dni_selector_title">Destinatario del documento</string>
+    <string name="doctor_dni_selector_title">Paciente</string>
     <string name="doctor_dni_selector_subtitle">Paciente vinculado o emisión rápida por DNI</string>
     <string name="doctor_dni_quick_add_btn">Emitir por DNI sin turno</string>
     <string name="doctor_dni_delivery_badge">Envío: %1$s</string>

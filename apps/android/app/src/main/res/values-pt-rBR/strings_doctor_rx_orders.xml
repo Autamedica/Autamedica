@@ -71,7 +71,7 @@
 
     <!-- Regulatory Banner -->
     <string name="doctor_create_rx_regulatory_eligible_title">Profissional habilitado · CRM / CFM</string>
-    <string name="doctor_create_rx_regulatory_not_eligible_title">Status de Validação Profissional</string>
+    <string name="doctor_create_rx_regulatory_not_eligible_title">Falta habilitação</string>
     <string name="doctor_create_rx_regulatory_license_info">CRM: %1$s · Validação profissional e assinatura digital</string>
     <string name="doctor_create_rx_regulatory_fallback_reason">Verifique seu CRM e a validação CFM no perfil profissional.</string>
     <string name="doctor_create_rx_regulatory_registered">Registrado</string>
@@ -295,10 +295,10 @@
     <string name="doctor_create_rx_safety_hepatic_label">Insuf. Hepática</string>
     <string name="doctor_create_rx_safety_override_label">Justificativa clínica obrigatória *</string>
     <string name="doctor_create_rx_safety_override_placeholder">Documente a conduta clínica ou escolha uma alternativa justificada...</string>
-    <string name="doctor_create_rx_safety_eval_failed">Não foi possível consultar o motor clínico do Vademécum.</string>
+    <string name="doctor_create_rx_safety_eval_failed">Indisponível agora. Tente novamente.</string>
     <string name="doctor_create_rx_safety_pending_approval">Conteúdo clínico ainda em revisão/aprovação (%1$d pendentes); não é marcado como seguro até ser publicado.</string>
     <string name="doctor_create_rx_safety_incomplete_coverage">Cobertura incompleta para: %1$s. Valide manualmente antes de emitir.</string>
-    <string name="doctor_create_rx_safety_verified_clear">Tratamento completo verificado (%1$d medicamentos avaliados): sem interações nem alertas críticos detectados.</string>
+    <string name="doctor_create_rx_safety_verified_clear">Sem alertas (%1$d avaliados)</string>
     <string name="doctor_create_rx_no_med_selected">Nenhum medicamento selecionado</string>
     <string name="doctor_create_rx_vademecum_validated">Validado no Vademécum clínico</string>
     <string name="doctor_create_rx_vademecum_hint">Busque e valide o medicamento no painel Vademécum clínico acima.</string>

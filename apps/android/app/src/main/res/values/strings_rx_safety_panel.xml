@@ -3,8 +3,8 @@
     <!-- Safety alerts panel on the prescription issuing screen -->
     <string name="rx_alerts_title">Alertas de seguridad</string>
     <string name="rx_alerts_chip_all">Todos</string>
-    <string name="rx_alerts_show_detail">Ver detalle</string>
-    <string name="rx_alerts_hide_detail">Ocultar detalle</string>
+    <string name="rx_alerts_show_detail">Ver más</string>
+    <string name="rx_alerts_hide_detail">Ocultar</string>
     <string name="rx_alerts_action_prefix">Conducta: %1$s</string>
     <string name="rx_alerts_detail_adjustment">Ajuste: %1$s</string>
     <string name="rx_alerts_source">Fuente: %1$s</string>
@@ -15,9 +15,9 @@
     <string name="rx_alerts_confirm_no">Cancelar</string>
     <string name="rx_alerts_applied">Reemplazado: %1$s por %2$s</string>
     <string name="rx_alerts_undo">Deshacer</string>
-    <string name="rx_alerts_status_evaluating">Evaluando la seguridad del tratamiento…</string>
-    <string name="rx_alerts_status_clear">Sin alertas graves — listo para emitir</string>
-    <string name="rx_alerts_status_review">Hay alertas para revisar antes de emitir</string>
+    <string name="rx_alerts_status_evaluating">Evaluando seguridad…</string>
+    <string name="rx_alerts_status_clear">Sin alertas graves</string>
+    <string name="rx_alerts_status_review">Revisá las alertas</string>
     <string name="rx_alerts_status_blocked">%1$s — justificá para emitir</string>
     <string name="rx_alerts_status_justified">%1$s — justificación informada</string>
     <string name="rx_alerts_cta_blocked">Justificá para emitir</string>
@@ -28,14 +28,14 @@
     <string name="rx_alerts_tag_moderate">Precaución</string>
     <string name="rx_alerts_tag_duplication">Duplicidad</string>
     <string name="rx_alerts_tag_adr">RAM</string>
-    <string name="rx_alerts_context_toggle">Comedicación y contexto clínico</string>
+    <string name="rx_alerts_context_toggle">Contexto clínico</string>
     <string name="rx_alerts_dismiss_notice">Cerrar aviso</string>
     <string name="rx_summary_title">Receta a firmar</string>
     <string name="rx_summary_diagnosis">Diagnóstico: %1$s</string>
     <string name="rx_summary_expand">Mostrar resumen de la receta</string>
     <string name="rx_summary_collapse">Ocultar resumen de la receta</string>
-    <string name="rx_summary_empty">Sin medicamentos cargados</string>
-    <string name="rx_summary_br_memed_note">Prescripción y firma digital en el emisor Memed</string>
+    <string name="rx_summary_empty">Sin medicamentos</string>
+    <string name="rx_summary_br_memed_note">Emisión por Memed</string>
     <string name="rx_regulatory_info_action">Información normativa</string>
     <string name="rx_regulatory_info_title">Validez y marco normativo</string>
     <string name="rx_regulatory_info_close">Entendido</string>
