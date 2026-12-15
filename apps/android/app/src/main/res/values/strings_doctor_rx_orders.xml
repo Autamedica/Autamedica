@@ -71,7 +71,7 @@
 
     <!-- Regulatory Banner -->
     <string name="doctor_create_rx_regulatory_eligible_title">Prescriptor Habilitado · SISA REFEPS</string>
-    <string name="doctor_create_rx_regulatory_not_eligible_title">Estado de Validación Profesional</string>
+    <string name="doctor_create_rx_regulatory_not_eligible_title">Falta habilitación</string>
     <string name="doctor_create_rx_regulatory_license_info">Matrícula: MN %1$s · Firma digital y CUIR habilitados</string>
     <string name="doctor_create_rx_regulatory_fallback_reason">Verifique su matrícula en el perfil para cumplir Decreto 63/2024</string>
     <string name="doctor_create_rx_regulatory_registered">Registrada</string>
@@ -295,11 +295,10 @@
     <string name="doctor_create_rx_safety_hepatic_label">Insuf. Hepática</string>
     <string name="doctor_create_rx_safety_override_label">Justificación clínica obligatoria *</string>
     <string name="doctor_create_rx_safety_override_placeholder">Documentá por qué indicás este esquema o elegí una alternativa justificada...</string>
-    <string name="doctor_create_rx_safety_offline_error">Evaluación Vademécum no disponible en este momento: %1$s</string>
-    <string name="doctor_create_rx_safety_eval_failed">No se pudo consultar el motor clínico Vademécum.</string>
+    <string name="doctor_create_rx_safety_eval_failed">No disponible ahora. Reintentá.</string>
     <string name="doctor_create_rx_safety_pending_approval">Contenido clínico aún en revisión/aprobación (%1$d pendientes); no se marca como seguro hasta ser publicado.</string>
     <string name="doctor_create_rx_safety_incomplete_coverage">Cobertura incompleta para: %1$s. Validá manualmente antes de emitir.</string>
-    <string name="doctor_create_rx_safety_verified_clear">Tratamiento completo verificado (%1$d fármacos evaluados): sin interacciones ni alertas críticas detectadas.</string>
+    <string name="doctor_create_rx_safety_verified_clear">Sin alertas (%1$d evaluados)</string>
     <string name="doctor_create_rx_no_med_selected">Sin medicamento seleccionado</string>
     <string name="doctor_create_rx_vademecum_validated">Validado en Vademécum clínico</string>
     <string name="doctor_create_rx_vademecum_hint">Buscá y validá el medicamento en el panel Vademécum clínico arriba.</string>

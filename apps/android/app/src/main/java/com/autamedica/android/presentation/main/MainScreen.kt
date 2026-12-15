@@ -266,6 +266,12 @@ fun MainScreen(
                     if (isDoctor) {
                         doctorTabs.forEachIndexed { index, tab ->
                             val isSelected = !showDoctorMessages && selectedTab == index
+                            val (tabSelectedTint, tabIndicatorTint) = when (index) {
+                                1 -> Color(0xFF15803D) to Color(0xFFF0FDF4)
+                                2 -> Color(0xFF0369A1) to Color(0xFFE0F2FE)
+                                3 -> Color(0xFF4F46E5) to Color(0xFFEEF2FF)
+                                else -> Color(0xFF0284C7) to Color(0xFFE0F2FE)
+                            }
                             NavigationBarItem(
                                 selected = isSelected,
                                 onClick = {
@@ -291,11 +297,11 @@ fun MainScreen(
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = PortalPatientsAction,
-                                    selectedTextColor = PortalPatientsAction,
-                                    unselectedIconColor = Color(0xFF64748B),
+                                    selectedIconColor = tabSelectedTint,
+                                    selectedTextColor = tabSelectedTint,
+                                    unselectedIconColor = Color(0xFF475569),
                                     unselectedTextColor = Color(0xFF64748B),
-                                    indicatorColor = PrimaryContainer,
+                                    indicatorColor = tabIndicatorTint,
                                 ),
                             )
                         }

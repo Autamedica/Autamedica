@@ -47,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -62,15 +61,9 @@ import com.autamedica.android.domain.model.formatDoctorCredentialLabel
 import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
 import com.autamedica.android.presentation.theme.PortalDoctorsAction
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuCyan
-import com.autamedica.android.presentation.theme.AuCyanSoft
-import com.autamedica.android.presentation.theme.AuEmerald
-import com.autamedica.android.presentation.theme.AuNavy
-import com.autamedica.android.presentation.theme.AuNavySurface
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalDoctors
 
 /**
@@ -143,21 +136,13 @@ fun DoctorCockpitHeader(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    // Glow exterior cuando está en guardia
+                    // Ring exterior cuando está en guardia
                     if (isOnDuty) {
                         Box(
                             modifier = Modifier
                                 .size(62.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    Brush.sweepGradient(
-                                        listOf(
-                                            AuEmerald.copy(alpha = pulseAlpha * 0.7f),
-                                            AuCyan.copy(alpha = pulseAlpha * 0.9f),
-                                            AuEmerald.copy(alpha = pulseAlpha * 0.7f),
-                                        )
-                                    )
-                                )
+                                .background(AutamedicaTokens.Colors.Success.copy(alpha = pulseAlpha * 0.85f))
                         )
                     } else {
                         Box(
@@ -202,7 +187,7 @@ fun DoctorCockpitHeader(
                                     text = extractDoctorInitials(doctorName),
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if (isOnDuty) AuEmerald else PortalDoctors,
+                                    color = if (isOnDuty) AutamedicaTokens.Colors.Success else PortalDoctorsAction,
                                 )
                             }
                         }
@@ -214,7 +199,7 @@ fun DoctorCockpitHeader(
                             .size(14.dp)
                             .align(Alignment.BottomEnd)
                             .clip(CircleShape)
-                            .background(if (isOnDuty) AuEmerald else Color(0xFF94A3B8))
+                            .background(if (isOnDuty) AutamedicaTokens.Colors.Success else Color(0xFF94A3B8))
                             .border(2.dp, Color.White, CircleShape)
                     )
                 }
@@ -302,7 +287,7 @@ fun DoctorCockpitHeader(
             label = "dutyCardBg"
         )
         val cardBorderColor by animateColorAsState(
-            targetValue = if (isOnDuty) com.autamedica.android.presentation.theme.PortalPatientsAction else AuBorder,
+            targetValue = if (isOnDuty) AutamedicaTokens.Colors.SuccessBorder else AutamedicaTokens.Colors.Border,
             animationSpec = tween(350),
             label = "dutyCardBorder"
         )
@@ -310,12 +295,6 @@ fun DoctorCockpitHeader(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = if (isOnDuty) 6.dp else 2.dp,
-                    shape = RoundedCornerShape(24.dp),
-                    ambientColor = if (isOnDuty) AuCyan.copy(alpha = 0.10f) else Color(0x0A000000),
-                    spotColor = if (isOnDuty) AuEmerald.copy(alpha = 0.25f) else Color(0x15000000),
-                )
                 .clickable(
                     enabled = !isLoading && (guardApproved == true || isOnDuty),
                     onClick = {
@@ -323,7 +302,7 @@ fun DoctorCockpitHeader(
                         onToggleOnDuty(!isOnDuty)
                     }
                 ),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = cardBgColor),
             border = BorderStroke(if (isOnDuty) 1.5.dp else 1.dp, cardBorderColor),
         ) {
@@ -331,7 +310,7 @@ fun DoctorCockpitHeader(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -342,13 +321,13 @@ fun DoctorCockpitHeader(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f),
                     ) {
-                        // Icono prominente con efecto pulsante
+                        // Icono prominente con color semántico
                         Box(
                             modifier = Modifier
                                 .size(46.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(
-                                    if (isOnDuty) AuEmerald.copy(alpha = 0.15f)
+                                    if (isOnDuty) AutamedicaTokens.Colors.SuccessSurface
                                     else Color(0xFFF1F5F9)
                                 ),
                             contentAlignment = Alignment.Center,
@@ -356,7 +335,7 @@ fun DoctorCockpitHeader(
                             Icon(
                                 imageVector = Icons.Outlined.PowerSettingsNew,
                                 contentDescription = null,
-                                tint = if (isOnDuty) AuEmerald else Color(0xFF64748B),
+                                tint = if (isOnDuty) AutamedicaTokens.Colors.Success else Color(0xFF64748B),
                                 modifier = Modifier.size(24.dp),
                             )
                         }
@@ -372,11 +351,10 @@ fun DoctorCockpitHeader(
                                         else -> stringResource(R.string.ui_doctor_guard_disconnected)
                                     },
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = 0.5.sp,
+                                        fontSize = 15.5.sp,
+                                        fontWeight = FontWeight.Bold,
                                     ),
-                                    color = Color(0xFF0F172A),
+                                    color = AutamedicaTokens.Colors.TextPrimary,
                                 )
                                 if (isOnDuty) {
                                     Spacer(modifier = Modifier.width(8.dp))
@@ -384,7 +362,7 @@ fun DoctorCockpitHeader(
                                         modifier = Modifier
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(AuEmerald.copy(alpha = pulseAlpha))
+                                            .background(AutamedicaTokens.Colors.Success.copy(alpha = pulseAlpha))
                                     )
                                 }
                             }
@@ -398,7 +376,7 @@ fun DoctorCockpitHeader(
                                     else -> stringResource(R.string.ui_doctor_guard_activate_hint)
                                 },
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = if (isOnDuty) com.autamedica.android.presentation.theme.PortalPatientsAction else Color(0xFF64748B),
+                                color = if (isOnDuty) AutamedicaTokens.Colors.SuccessText else AutamedicaTokens.Colors.TextMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -411,10 +389,9 @@ fun DoctorCockpitHeader(
                         CircularProgressIndicator(
                             modifier = Modifier.size(28.dp),
                             strokeWidth = 2.5.dp,
-                            color = if (isOnDuty) AuCyan else PortalDoctors,
+                            color = PortalDoctorsAction,
                         )
                     } else {
-                        // Switch táctil de escala Uber Driver (1.25f para comodidad de pulgar)
                         Switch(
                             checked = isOnDuty,
                             enabled = guardApproved == true || isOnDuty,
@@ -422,10 +399,10 @@ fun DoctorCockpitHeader(
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onToggleOnDuty(isChecked)
                             },
-                            modifier = Modifier.scale(1.25f),
+                            modifier = Modifier.scale(1.15f),
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
-                                checkedTrackColor = AuEmerald,
+                                checkedTrackColor = AutamedicaTokens.Colors.Success,
                                 uncheckedThumbColor = Color.White,
                                 uncheckedTrackColor = Color(0xFFCBD5E1),
                                 checkedBorderColor = Color.Transparent,
@@ -435,13 +412,13 @@ fun DoctorCockpitHeader(
                     }
                 }
 
-                // Fila 3: Pill de Telemetría de Presencia en tiempo real (Fondo claro luminoso)
+                // Fila 3: Pill de Telemetría de Presencia en tiempo real
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (isOnDuty) Color(0xFFECFDF5) else Color(0xFFF8FAFC),
+                    color = if (isOnDuty) AutamedicaTokens.Colors.SuccessSurface else AutamedicaTokens.Colors.SurfaceSubtle,
                     border = BorderStroke(
                         1.dp,
-                        if (isOnDuty) AuEmerald.copy(alpha = 0.35f) else Color(0xFFE2E8F0)
+                        if (isOnDuty) AutamedicaTokens.Colors.SuccessBorder else AutamedicaTokens.Colors.Border
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -452,7 +429,7 @@ fun DoctorCockpitHeader(
                         Icon(
                             imageVector = Icons.Filled.Sensors,
                             contentDescription = null,
-                            tint = if (isOnDuty) AuEmerald else Color(0xFF64748B),
+                            tint = if (isOnDuty) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.TextMuted,
                             modifier = Modifier.size(14.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -460,10 +437,10 @@ fun DoctorCockpitHeader(
                             text = if (isOnDuty) stringResource(R.string.ui_doctor_duty_connected)
                             else stringResource(R.string.ui_doctor_duty_disconnected),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontWeight = if (isOnDuty) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 11.5.sp,
+                                fontWeight = if (isOnDuty) FontWeight.SemiBold else FontWeight.Normal,
                             ),
-                            color = if (isOnDuty) Color(0xFF065F46) else Color(0xFF64748B),
+                            color = if (isOnDuty) AutamedicaTokens.Colors.SuccessText else AutamedicaTokens.Colors.TextMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

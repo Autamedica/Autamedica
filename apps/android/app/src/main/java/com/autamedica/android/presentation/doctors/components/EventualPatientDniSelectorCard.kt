@@ -194,44 +194,17 @@ fun EventualPatientDniSelectorCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        text = stringResource(
-                            if (isBrazil) R.string.reg_patient_selector_subtitle_br
-                            else R.string.reg_patient_selector_subtitle_ar,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AuTextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                if (selectedPatient != null && !showDniQuickForm) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = SuccessContainer,
-                        border = BorderStroke(1.dp, AuSuccessText.copy(alpha = 0.35f)),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = null,
-                                tint = AuSuccessText,
-                                modifier = Modifier.size(13.dp),
-                            )
-                            Text(
-                                text = selectedStateText,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = AuSuccessText,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
+                    if (selectedPatient == null || showDniQuickForm) {
+                        Text(
+                            text = stringResource(
+                                if (isBrazil) R.string.reg_patient_selector_subtitle_br
+                                else R.string.reg_patient_selector_subtitle_ar,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AuTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }

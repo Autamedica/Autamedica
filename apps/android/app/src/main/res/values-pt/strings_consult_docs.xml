@@ -48,10 +48,9 @@
     <string name="doctor_header_agenda_cd">Ver agenda médica</string>
     <string name="doctor_header_messages_cd">Ver mensagens com pacientes</string>
 
-    <string name="doctor_quick_action_issue_cta">Emitir</string>
     <string name="doctor_quick_action_pending_cta">Pendente</string>
 
-    <string name="doctor_dni_selector_title">Destinatário do documento</string>
+    <string name="doctor_dni_selector_title">Paciente</string>
     <string name="doctor_dni_selector_subtitle">Paciente vinculado ou emissão avulsa por CPF</string>
     <string name="doctor_dni_quick_add_btn">Emitir por CPF avulso</string>
     <string name="doctor_dni_delivery_badge">Envio: %1$s</string>

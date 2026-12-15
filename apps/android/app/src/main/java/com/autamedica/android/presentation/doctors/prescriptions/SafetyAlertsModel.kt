@@ -1,11 +1,44 @@
 package com.autamedica.android.presentation.doctors.prescriptions
 
+import com.autamedica.android.R
+import com.autamedica.android.domain.model.ClinicalSeverity
 import com.autamedica.android.domain.model.GuardiaContextAlert
 import com.autamedica.android.domain.model.GuardiaDuplicationAlert
 import com.autamedica.android.domain.model.GuardiaInteractionAlert
+import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.RegimenEvaluationResult
 import com.autamedica.android.domain.model.VademecumGuardiaLocalizer
 import java.util.Locale
+
+fun SafetyAlertKind.isDefaultExpandedAlert(): Boolean =
+    this == SafetyAlertKind.CONTRAINDICATED || this == SafetyAlertKind.MAJOR
+
+fun SafetyAlertKind.isCompactRowAlert(): Boolean =
+    this == SafetyAlertKind.ADR
+
+fun buildClinicalContextSummaryParts(
+    context: GuardiaPatientContextInput,
+    comedicationCount: Int,
+    pregnantLabel: String,
+    lactatingLabel: String,
+    hepaticLabel: String,
+    egfrFormatter: (Int) -> String,
+    comedCountFormatter: (Int) -> String,
+): List<String> = buildList {
+    if (context.isPregnant) add(pregnantLabel)
+    if (context.isLactating) add(lactatingLabel)
+    if (!context.hepaticChildPugh.isNullOrBlank()) add(hepaticLabel)
+    context.egfrMlMin?.toInt()?.takeIf { it > 0 }?.let { add(egfrFormatter(it)) }
+    if (comedicationCount > 0) add(comedCountFormatter(comedicationCount))
+}
+
+fun clinicalSeverityLabelRes(severity: ClinicalSeverity): Int = when (severity) {
+    ClinicalSeverity.CONTRAINDICATED -> R.string.rx_vademecum_severity_contraindicated
+    ClinicalSeverity.HIGH -> R.string.rx_vademecum_severity_high
+    ClinicalSeverity.MODERATE -> R.string.rx_vademecum_severity_moderate
+    ClinicalSeverity.LOW -> R.string.rx_vademecum_severity_low
+    ClinicalSeverity.NONE -> R.string.rx_vademecum_severity_none
+}
 
 /**
  * Presentation-only model for the safety alerts panel.

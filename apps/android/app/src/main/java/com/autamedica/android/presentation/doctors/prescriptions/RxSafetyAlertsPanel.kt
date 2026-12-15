@@ -80,15 +80,12 @@ import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.util.Locale
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun rememberSafetyDisplayLocale(isBrazil: Boolean): Locale {
     val configuration = LocalConfiguration.current
-    return remember(isBrazil, configuration) {
-        if (isBrazil) {
-            Locale.forLanguageTag("pt-BR")
-        } else {
-            configuration.locales.takeIf { it.size() > 0 }?.get(0) ?: Locale.getDefault()
-        }
+    return remember(configuration) {
+        configuration.locales.takeIf { it.size() > 0 }?.get(0) ?: Locale.getDefault()
     }
 }
 
@@ -108,6 +105,8 @@ fun RxSafetyAlertsPanel(
     onUndoDrugReplacement: () -> Unit,
     onDismissReplacementNotice: () -> Unit,
     modifier: Modifier = Modifier,
+    overrideEditorExpanded: Boolean = false,
+    onOverrideEditorExpandedChange: (Boolean) -> Unit = {},
 ) {
     val displayLocale = rememberSafetyDisplayLocale(isBrazil)
     val eval = uiState.regimenEvaluation
@@ -116,9 +115,10 @@ fun RxSafetyAlertsPanel(
     }
 
     var selectedKind by remember { mutableStateOf<SafetyAlertKind?>(null) }
-    var expandedCardIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var toggledCardIds by remember(alertsModel) { mutableStateOf<Set<String>>(emptySet()) }
     var pendingReplacement by remember { mutableStateOf<SafetyAlertSuggestion?>(null) }
-    var contextExpanded by remember { mutableStateOf(true) }
+    var contextExpanded by remember { mutableStateOf(false) }
+    var hasInteractedWithOverride by remember(eval?.overallDecision) { mutableStateOf(false) }
     var egfrText by remember(uiState.patientSafetyContext.egfrMlMin) {
         mutableStateOf(uiState.patientSafetyContext.egfrMlMin?.toInt()?.toString().orEmpty())
     }
@@ -200,12 +200,9 @@ fun RxSafetyAlertsPanel(
             }
 
             if (uiState.regimenEvaluationError != null) {
-                val errorText = if (uiState.regimenEvaluationError.isBlank()) {
-                    stringResource(R.string.doctor_create_rx_safety_eval_failed)
-                } else {
-                    stringResource(R.string.doctor_create_rx_safety_offline_error, uiState.regimenEvaluationError)
-                }
-                NeutralStatusNotice(message = errorText)
+                NeutralStatusNotice(
+                    message = stringResource(R.string.doctor_create_rx_safety_eval_failed),
+                )
             } else if (eval != null) {
                 when (eval.overallDecision) {
                     GuardiaDecisionTier.PENDING_CLINICAL_APPROVAL -> {
@@ -272,14 +269,23 @@ fun RxSafetyAlertsPanel(
                             selectedKind = next
                             val filtered = alertsModel.cardsFor(next)
                             if (filtered.size == 1) {
-                                expandedCardIds = expandedCardIds + filtered.single().id
+                                val single = filtered.single()
+                                toggledCardIds = if (single.kind.isDefaultExpandedAlert()) {
+                                    toggledCardIds - single.id
+                                } else {
+                                    toggledCardIds + single.id
+                                }
                             }
                         },
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                         visibleCards.forEach { card ->
-                            val isExpanded = card.id in expandedCardIds
+                            val isExpanded = if (card.kind.isDefaultExpandedAlert()) {
+                                card.id !in toggledCardIds
+                            } else {
+                                card.id in toggledCardIds
+                            }
                             val replaceableSuggestion = remember(card.suggestions, uiState.items, uiState.manualComedications) {
                                 card.suggestions.firstOrNull { uiState.canReplaceDrug(it) }
                             }
@@ -288,10 +294,10 @@ fun RxSafetyAlertsPanel(
                                 isExpanded = isExpanded,
                                 replaceableSuggestion = replaceableSuggestion,
                                 onToggleExpand = {
-                                    expandedCardIds = if (isExpanded) {
-                                        expandedCardIds - card.id
+                                    toggledCardIds = if (card.id in toggledCardIds) {
+                                        toggledCardIds - card.id
                                     } else {
-                                        expandedCardIds + card.id
+                                        toggledCardIds + card.id
                                     }
                                 },
                                 onRequestReplacement = { suggestion ->
@@ -303,6 +309,7 @@ fun RxSafetyAlertsPanel(
                 }
 
                 if (eval.overallDecision.isBlockingOrRequiresOverride) {
+                    val showOverrideField = overrideEditorExpanded || uiState.safetyOverrideReason.isNotBlank()
                     val blockingTitles = remember(alertsModel) {
                         val primary = alertsModel.cards
                             .filter { it.kind == SafetyAlertKind.CONTRAINDICATED || it.kind == SafetyAlertKind.MAJOR }
@@ -313,49 +320,162 @@ fun RxSafetyAlertsPanel(
                                 .map { it.title }
                         }
                     }
+                    LaunchedEffect(showOverrideField) {
+                        if (showOverrideField && uiState.safetyOverrideReason.isBlank()) {
+                            runCatching {
+                                overrideBringIntoViewRequester.bringIntoView()
+                                overrideFocusRequester.requestFocus()
+                            }
+                        }
+                    }
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         modifier = Modifier
                             .fillMaxWidth()
                             .bringIntoViewRequester(overrideBringIntoViewRequester),
                     ) {
-                        if (blockingTitles.isNotEmpty()) {
-                            Text(
-                                text = stringResource(
-                                    R.string.rx_alerts_required_by,
-                                    blockingTitles.joinToString(" · "),
+                        if (!showOverrideField) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                            ) {
+                                if (blockingTitles.isNotEmpty()) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.rx_alerts_required_by,
+                                            blockingTitles.joinToString(" · "),
+                                        ),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextSecondary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                } else {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                                OutlinedButton(
+                                    onClick = { onOverrideEditorExpandedChange(true) },
+                                    shape = AutamedicaTokens.Shapes.Pill,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                                    border = BorderStroke(
+                                        AutamedicaTokens.Sizing.BorderHairline,
+                                        AutamedicaTokens.Colors.DangerBorder,
+                                    ),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = AutamedicaTokens.Colors.DangerText,
+                                    ),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.rx_alerts_override_trigger),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                            ) {
+                                if (blockingTitles.isNotEmpty()) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.rx_alerts_required_by,
+                                            blockingTitles.joinToString(" · "),
+                                        ),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.DangerText,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                } else {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                                if (uiState.safetyOverrideReason.isBlank()) {
+                                    TextButton(
+                                        onClick = { onOverrideEditorExpandedChange(false) },
+                                        modifier = Modifier.minimumInteractiveComponentSize(),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.rx_alerts_override_cancel),
+                                            style = AutamedicaTokens.Typography.Caption,
+                                            color = AutamedicaTokens.Colors.TextSecondary,
+                                        )
+                                    }
+                                }
+                            }
+                            OutlinedTextField(
+                                value = uiState.safetyOverrideReason,
+                                onValueChange = {
+                                    hasInteractedWithOverride = true
+                                    onOverrideReasonChange(it)
+                                },
+                                label = { Text(stringResource(R.string.doctor_create_rx_safety_override_label)) },
+                                placeholder = { Text(stringResource(R.string.doctor_create_rx_safety_override_placeholder)) },
+                                isError = hasInteractedWithOverride && uiState.safetyOverrideReason.isBlank(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(overrideFocusRequester),
+                                minLines = 2,
+                                shape = AutamedicaTokens.Shapes.Card,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                                    unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+                                    focusedBorderColor = AutamedicaTokens.Colors.BorderInteractive,
+                                    unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+                                    errorBorderColor = AutamedicaTokens.Colors.Danger,
+                                    errorLabelColor = AutamedicaTokens.Colors.DangerText,
                                 ),
-                                style = AutamedicaTokens.Typography.Caption,
-                                color = AutamedicaTokens.Colors.DangerText,
-                                fontWeight = FontWeight.SemiBold,
                             )
                         }
-                        OutlinedTextField(
-                            value = uiState.safetyOverrideReason,
-                            onValueChange = onOverrideReasonChange,
-                            label = { Text(stringResource(R.string.doctor_create_rx_safety_override_label)) },
-                            placeholder = { Text(stringResource(R.string.doctor_create_rx_safety_override_placeholder)) },
-                            isError = uiState.safetyOverrideReason.isBlank(),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(overrideFocusRequester),
-                            minLines = 2,
-                            shape = AutamedicaTokens.Shapes.Card,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = AutamedicaTokens.Colors.Surface,
-                                unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
-                                focusedBorderColor = AutamedicaTokens.Colors.BorderInteractive,
-                                unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
-                                errorBorderColor = AutamedicaTokens.Colors.Danger,
-                                errorLabelColor = AutamedicaTokens.Colors.DangerText,
-                            ),
-                        )
                     }
                 }
             }
 
             // 2. Comedications & clinical safety context (below alerts summary so alerts come first)
             HorizontalDivider(color = AutamedicaTokens.Colors.Border)
+
+            val pregnantLabel = stringResource(R.string.doctor_create_rx_safety_pregnant)
+            val lactatingLabel = stringResource(R.string.doctor_create_rx_safety_lactating)
+            val hepaticLabel = stringResource(R.string.doctor_create_rx_safety_hepatic_label)
+            val egfrFormatted = uiState.patientSafetyContext.egfrMlMin?.toInt()?.takeIf { it > 0 }?.let {
+                stringResource(R.string.rx_alerts_context_egfr_chip, it)
+            }
+            val comedCountFormatted = if (uiState.allComedications.isNotEmpty()) {
+                pluralStringResource(
+                    R.plurals.rx_alerts_context_comed_count,
+                    uiState.allComedications.size,
+                    uiState.allComedications.size,
+                )
+            } else {
+                null
+            }
+            val contextSummaryParts = remember(
+                uiState.patientSafetyContext,
+                uiState.allComedications.size,
+                pregnantLabel,
+                lactatingLabel,
+                hepaticLabel,
+                egfrFormatted,
+                comedCountFormatted,
+            ) {
+                buildClinicalContextSummaryParts(
+                    context = uiState.patientSafetyContext,
+                    comedicationCount = uiState.allComedications.size,
+                    pregnantLabel = pregnantLabel,
+                    lactatingLabel = lactatingLabel,
+                    hepaticLabel = hepaticLabel,
+                    egfrFormatter = { egfrFormatted.orEmpty() },
+                    comedCountFormatter = { comedCountFormatted.orEmpty() },
+                ).filter { it.isNotBlank() }
+            }
 
             Row(
                 modifier = Modifier
@@ -366,12 +486,29 @@ fun RxSafetyAlertsPanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
-                Text(
-                    text = stringResource(R.string.rx_alerts_context_toggle),
-                    style = AutamedicaTokens.Typography.BodyStrong,
-                    color = AutamedicaTokens.Colors.TextPrimary,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.rx_alerts_context_toggle),
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextPrimary,
+                    )
+                    if (!contextExpanded) {
+                        Text(
+                            text = if (contextSummaryParts.isEmpty()) {
+                                stringResource(R.string.rx_alerts_context_summary_empty)
+                            } else {
+                                stringResource(
+                                    R.string.rx_alerts_context_summary_filled,
+                                    contextSummaryParts.joinToString(" · "),
+                                )
+                            },
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 Icon(
                     imageVector = if (contextExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                     contentDescription = null,
@@ -731,6 +868,57 @@ private fun SafetyAlertCardView(
     onToggleExpand: () -> Unit,
     onRequestReplacement: (SafetyAlertSuggestion) -> Unit,
 ) {
+    if (card.kind.isCompactRowAlert() && !isExpanded) {
+        val compactText = listOf(card.what, card.title).filter { it.isNotBlank() }.joinToString(" · ")
+        Surface(
+            onClick = onToggleExpand,
+            shape = AutamedicaTokens.Shapes.Card,
+            color = AutamedicaTokens.Colors.Surface,
+            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+            modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize(),
+        ) {
+            Row(
+                modifier = Modifier.padding(
+                    horizontal = AutamedicaTokens.Spacing.Sm,
+                    vertical = AutamedicaTokens.Spacing.Xs,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+            ) {
+                SeverityBadge(kind = card.kind)
+                Text(
+                    text = compactText,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.rx_alerts_adr_view_action),
+                    style = AutamedicaTokens.Typography.Caption,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AutamedicaTokens.Colors.TextSecondary,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ExpandMore,
+                    contentDescription = stringResource(R.string.rx_alerts_show_detail),
+                    tint = AutamedicaTokens.Colors.TextSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+        return
+    }
+
+    val containerColor = when (card.kind) {
+        SafetyAlertKind.CONTRAINDICATED -> AutamedicaTokens.Colors.DangerSurface.copy(alpha = 0.55f)
+        else -> AutamedicaTokens.Colors.Surface
+    }
     val borderColor = when (card.kind) {
         SafetyAlertKind.CONTRAINDICATED -> AutamedicaTokens.Colors.Danger
         SafetyAlertKind.MAJOR -> AutamedicaTokens.Colors.DangerBorder
@@ -746,7 +934,7 @@ private fun SafetyAlertCardView(
 
     Surface(
         shape = AutamedicaTokens.Shapes.Card,
-        color = AutamedicaTokens.Colors.Surface,
+        color = containerColor,
         border = BorderStroke(borderWidth, borderColor),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -841,7 +1029,8 @@ private fun SafetyAlertCardView(
                     card.detailAction != card.action ||
                     !card.detailAdjustment.isNullOrBlank() ||
                     card.duplicationNotes.isNotEmpty() ||
-                    card.sourceLines.isNotEmpty()
+                    card.sourceLines.isNotEmpty() ||
+                    card.kind.isCompactRowAlert()
 
                 if (hasMoreDetail) {
                     TextButton(
