@@ -1966,7 +1966,7 @@ public final class AccessibilityControlService extends AccessibilityService {
                 break;
         }
         if (scrollable.performAction(primaryAction)) return true;
-        if (isVertical && horizontalContainer) return false;
+        if (isVertical && (horizontalContainer || !isVerticalScrollableCandidate(scrollable))) return false;
         return scrollable.performAction(fallbackAction);
     }
 
@@ -2029,14 +2029,12 @@ public final class AccessibilityControlService extends AccessibilityService {
 
     private boolean isVerticalScrollableCandidate(AccessibilityNodeInfo node) {
         if (node == null || !node.isScrollable()) return false;
-        if (ElementSelectorResolver.isHorizontalScrollContainer(
-                safe(node.getClassName()), safe(node.getViewIdResourceName()))) {
-            return false;
-        }
+        Rect r = new Rect();
+        node.getBoundsInScreen(r);
+        boolean hasVert = false;
+        boolean hasHoriz = false;
         List<AccessibilityNodeInfo.AccessibilityAction> actions = node.getActionList();
         if (actions != null) {
-            boolean hasVert = false;
-            boolean hasHoriz = false;
             for (AccessibilityNodeInfo.AccessibilityAction act : actions) {
                 int id = act.getId();
                 if (id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.getId()
@@ -2047,9 +2045,19 @@ public final class AccessibilityControlService extends AccessibilityService {
                     hasHoriz = true;
                 }
             }
-            if (hasHoriz && !hasVert) return false;
         }
-        return true;
+        return ElementSelectorResolver.isVerticalScrollableNode(
+            safe(node.getClassName()),
+            safe(node.getViewIdResourceName()),
+            node.isScrollable(),
+            node.isVisibleToUser(),
+            r.left,
+            r.top,
+            r.right,
+            r.bottom,
+            hasVert,
+            hasHoriz
+        );
     }
 
     private AccessibilityNodeInfo findFirstNodeByViewId(AccessibilityNodeInfo node, String viewId, int depth) {
@@ -2741,10 +2749,10 @@ public final class AccessibilityControlService extends AccessibilityService {
                 if (root == null) return false;
                 AccessibilityNodeInfo target = null;
                 try {
-                    if (preferredItemViewId != null && !preferredItemViewId.isEmpty()) {
-                        target = findVerticalScrollableAncestorOfViewId(root, preferredItemViewId, 0);
-                    }
-                    if (target == null) {
+                    String preferred = preferredItemViewId != null ? preferredItemViewId.trim() : "";
+                    if (!preferred.isEmpty()) {
+                        target = findVerticalScrollableAncestorOfViewId(root, preferred, 0);
+                    } else {
                         target = findBestScrollableNode(root, 0, true);
                     }
                     if (target == null) return false;

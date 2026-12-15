@@ -25,6 +25,9 @@ import java.util.Set;
  */
 final class TemplateBatchExecutor {
     private static final int MAX_STALE_SCROLLS = 2;
+    private static final long SCROLL_SETTLE_TIMEOUT_MS = 450L;
+    private static final long SCROLL_SETTLE_POLL_MS = 50L;
+    private static final long LIST_READY_TIMEOUT_MS = 2_000L;
 
     static final class BatchRequest {
         final String runId;
@@ -319,6 +322,7 @@ final class TemplateBatchExecutor {
         Map<String, DiscoveredItem> discovered = new LinkedHashMap<>();
         int staleScrolls = 0;
         int scrollsPerformed = 0;
+        List<TemplateModel.UiNode> nextNodes = null;
         for (int scroll = 0; scroll <= cfg.maxScrolls; scroll++) {
             FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
                 0, driver.isAccessibilityConnected(), driver.isScreenInteractive(), driver.isDeviceLocked()
@@ -334,7 +338,8 @@ final class TemplateBatchExecutor {
                 );
             }
 
-            List<TemplateModel.UiNode> nodes = driver.captureNodes();
+            List<TemplateModel.UiNode> nodes = nextNodes != null ? nextNodes : driver.captureNodes();
+            nextNodes = null;
             int added = 0;
             if (nodes != null) {
                 for (TemplateModel.UiNode node : nodes) {
@@ -357,11 +362,26 @@ final class TemplateBatchExecutor {
             } else {
                 staleScrolls = 0;
             }
+            Set<String> prevKeys = captureVisibleItemKeys(nodes, cfg.itemSelector);
             guard.beginOwnScroll(driver.nowMs(), 1_500L);
             boolean scrolled = driver.scrollForwardForItem(itemViewId);
             guard.endOwnScroll(driver.nowMs());
             if (!scrolled) break;
             scrollsPerformed++;
+            SettleResult settled = waitForScrollSettle(
+                driver, cfg.itemSelector, prevKeys, guard, SCROLL_SETTLE_TIMEOUT_MS
+            );
+            if (settled.guardFailure != FlowConcurrencyGuard.CheckResult.OK) {
+                String status = FlowConcurrencyGuard.toReasonCode(settled.guardFailure);
+                String reason = concreteReason(guard, status);
+                return new BatchReport(
+                    status, req.runId, def.id, def.version, req.dryRun, reason, 0,
+                    discovered.size(), 0, 0, 0, 0, 0,
+                    0, 0, 0, 0, false, Math.max(0L, driver.nowMs() - runStart),
+                    0L, 0L, 0L, new ArrayList<>(), guard.getPauseDetail()
+                );
+            }
+            nextNodes = settled.nodes;
         }
 
         // Phase 2: Deterministic fail-closed classification.
@@ -736,6 +756,76 @@ final class TemplateBatchExecutor {
         }
     }
 
+    private static final class SettleResult {
+        final List<TemplateModel.UiNode> nodes;
+        final Set<String> visibleKeys;
+        final FlowConcurrencyGuard.CheckResult guardFailure;
+
+        SettleResult(
+                List<TemplateModel.UiNode> nodes,
+                Set<String> visibleKeys,
+                FlowConcurrencyGuard.CheckResult guardFailure) {
+            this.nodes = nodes;
+            this.visibleKeys = visibleKeys;
+            this.guardFailure = guardFailure;
+        }
+    }
+
+    private static SettleResult waitForItemListVisible(
+            WhatsAppForwardFlow.UiDriver driver,
+            TemplateModel.Selector itemSelector,
+            FlowConcurrencyGuard guard,
+            long timeoutMs) {
+        return pollVisibleItems(driver, itemSelector, null, guard, timeoutMs);
+    }
+
+    private static SettleResult waitForScrollSettle(
+            WhatsAppForwardFlow.UiDriver driver,
+            TemplateModel.Selector itemSelector,
+            Set<String> prevKeys,
+            FlowConcurrencyGuard guard,
+            long timeoutMs) {
+        return pollVisibleItems(
+            driver,
+            itemSelector,
+            prevKeys == null ? new LinkedHashSet<>() : prevKeys,
+            guard,
+            timeoutMs
+        );
+    }
+
+    private static SettleResult pollVisibleItems(
+            WhatsAppForwardFlow.UiDriver driver,
+            TemplateModel.Selector itemSelector,
+            Set<String> previousKeys,
+            FlowConcurrencyGuard guard,
+            long timeoutMs) {
+        long deadline = driver.nowMs() + Math.max(0L, timeoutMs);
+        List<TemplateModel.UiNode> lastNodes = new ArrayList<>();
+        Set<String> lastKeys = new LinkedHashSet<>();
+        for (int iter = 0; iter < 45; iter++) {
+            FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
+                0, driver.isAccessibilityConnected(), driver.isScreenInteractive(), driver.isDeviceLocked()
+            );
+            if (pre != FlowConcurrencyGuard.CheckResult.OK) {
+                return new SettleResult(lastNodes, lastKeys, pre);
+            }
+            lastNodes = driver.captureNodes();
+            lastKeys = captureVisibleItemKeys(lastNodes, itemSelector);
+            boolean ready = !lastKeys.isEmpty() && (previousKeys == null || !lastKeys.equals(previousKeys));
+            if (ready) {
+                return new SettleResult(lastNodes, lastKeys, FlowConcurrencyGuard.CheckResult.OK);
+            }
+            long now = driver.nowMs();
+            if (now >= deadline) {
+                return new SettleResult(lastNodes, lastKeys, FlowConcurrencyGuard.CheckResult.OK);
+            }
+            long sleepFor = Math.min(SCROLL_SETTLE_POLL_MS, Math.max(1L, deadline - now));
+            driver.sleepMs(sleepFor);
+        }
+        return new SettleResult(lastNodes, lastKeys, FlowConcurrencyGuard.CheckResult.OK);
+    }
+
     private static FlowConcurrencyGuard.CheckResult scrollToTop(
             WhatsAppForwardFlow.UiDriver driver,
             TemplateModel.Selector itemSelector,
@@ -755,7 +845,13 @@ final class TemplateBatchExecutor {
             boolean scrolled = driver.scrollBackwardForItem(itemViewId);
             guard.endOwnScroll(driver.nowMs());
             if (!scrolled) break;
-            Set<String> currentKeys = captureVisibleItemKeys(driver.captureNodes(), itemSelector);
+            SettleResult settled = waitForScrollSettle(
+                driver, itemSelector, prevKeys, guard, SCROLL_SETTLE_TIMEOUT_MS
+            );
+            if (settled.guardFailure != FlowConcurrencyGuard.CheckResult.OK) {
+                return settled.guardFailure;
+            }
+            Set<String> currentKeys = settled.visibleKeys;
             if (currentKeys.equals(prevKeys)) {
                 stale++;
                 if (stale >= MAX_STALE_SCROLLS) break;
@@ -774,12 +870,16 @@ final class TemplateBatchExecutor {
             WhatsAppForwardFlow.UiDriver driver,
             FlowConcurrencyGuard guard) {
         String itemViewId = itemSelector != null ? itemSelector.viewId : "";
-        List<TemplateModel.UiNode> initialNodes = driver.captureNodes();
+        SettleResult ready = waitForItemListVisible(driver, itemSelector, guard, LIST_READY_TIMEOUT_MS);
+        if (ready.guardFailure != FlowConcurrencyGuard.CheckResult.OK) {
+            return new LocateResult(false, ready.guardFailure);
+        }
+        List<TemplateModel.UiNode> initialNodes = ready.nodes;
         if (isItemVisible(initialNodes, itemSelector, item)) {
             return new LocateResult(true, FlowConcurrencyGuard.CheckResult.OK);
         }
 
-        Set<String> prevKeys = captureVisibleItemKeys(initialNodes, itemSelector);
+        Set<String> prevKeys = ready.visibleKeys;
         int stale = 0;
         for (int s = 0; s < maxScrolls; s++) {
             FlowConcurrencyGuard.CheckResult pre = guard.checkPreStep(
@@ -792,11 +892,16 @@ final class TemplateBatchExecutor {
             boolean scrolled = driver.scrollForwardForItem(itemViewId);
             guard.endOwnScroll(driver.nowMs());
             if (!scrolled) break;
-            List<TemplateModel.UiNode> nodes = driver.captureNodes();
-            if (isItemVisible(nodes, itemSelector, item)) {
+            SettleResult settled = waitForScrollSettle(
+                driver, itemSelector, prevKeys, guard, SCROLL_SETTLE_TIMEOUT_MS
+            );
+            if (settled.guardFailure != FlowConcurrencyGuard.CheckResult.OK) {
+                return new LocateResult(false, settled.guardFailure);
+            }
+            if (isItemVisible(settled.nodes, itemSelector, item)) {
                 return new LocateResult(true, FlowConcurrencyGuard.CheckResult.OK);
             }
-            Set<String> currentKeys = captureVisibleItemKeys(nodes, itemSelector);
+            Set<String> currentKeys = settled.visibleKeys;
             if (currentKeys.equals(prevKeys)) {
                 stale++;
                 if (stale >= MAX_STALE_SCROLLS) break;
@@ -819,11 +924,16 @@ final class TemplateBatchExecutor {
             boolean scrolled = driver.scrollBackwardForItem(itemViewId);
             guard.endOwnScroll(driver.nowMs());
             if (!scrolled) break;
-            List<TemplateModel.UiNode> nodes = driver.captureNodes();
-            if (isItemVisible(nodes, itemSelector, item)) {
+            SettleResult settled = waitForScrollSettle(
+                driver, itemSelector, prevKeys, guard, SCROLL_SETTLE_TIMEOUT_MS
+            );
+            if (settled.guardFailure != FlowConcurrencyGuard.CheckResult.OK) {
+                return new LocateResult(false, settled.guardFailure);
+            }
+            if (isItemVisible(settled.nodes, itemSelector, item)) {
                 return new LocateResult(true, FlowConcurrencyGuard.CheckResult.OK);
             }
-            Set<String> currentKeys = captureVisibleItemKeys(nodes, itemSelector);
+            Set<String> currentKeys = settled.visibleKeys;
             if (currentKeys.equals(prevKeys)) {
                 stale++;
                 if (stale >= MAX_STALE_SCROLLS) break;

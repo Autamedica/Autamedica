@@ -1618,4 +1618,242 @@ public class RuntimeTemplateFactoryTest {
         assertEquals(14, primaryClean.remaining);
         org.junit.Assert.assertNull(primaryClean.pauseDetail);
     }
+
+    @Test
+    public void elementSelectorRejectsHorizontalBoundsAndOffscreenScrollContainers() {
+        org.junit.Assert.assertTrue(ElementSelectorResolver.isVerticalScrollableNode(
+            "androidx.recyclerview.widget.RecyclerView",
+            "android:id/list",
+            true,
+            true,
+            0, 432, 1080, 2164,
+            true,
+            false
+        ));
+        org.junit.Assert.assertFalse(ElementSelectorResolver.isVerticalScrollableNode(
+            "androidx.viewpager.widget.ViewPager",
+            "com.whatsapp:id/pager",
+            true,
+            true,
+            0, 90, 1080, 2164,
+            false,
+            true
+        ));
+        // Offscreen sibling list inside ViewPager (width == 0)
+        org.junit.Assert.assertFalse(ElementSelectorResolver.isVerticalScrollableNode(
+            "androidx.recyclerview.widget.RecyclerView",
+            "com.whatsapp:id/updates_list",
+            true,
+            true,
+            1080, 90, 1080, 2164,
+            true,
+            false
+        ));
+        // Wide horizontal strip without explicit vertical actions (bounds [0, 256, 1080, 409])
+        org.junit.Assert.assertFalse(ElementSelectorResolver.isVerticalScrollableNode(
+            "androidx.recyclerview.widget.RecyclerView",
+            "",
+            true,
+            true,
+            0, 256, 1080, 409,
+            false,
+            false
+        ));
+        // Container supporting only horizontal scroll actions
+        org.junit.Assert.assertFalse(ElementSelectorResolver.isVerticalScrollableNode(
+            "androidx.recyclerview.widget.RecyclerView",
+            "",
+            true,
+            true,
+            0, 200, 1080, 1000,
+            false,
+            true
+        ));
+        // Non-visible container
+        org.junit.Assert.assertFalse(ElementSelectorResolver.isVerticalScrollableNode(
+            "androidx.recyclerview.widget.RecyclerView",
+            "android:id/list",
+            true,
+            false,
+            0, 432, 1080, 2164,
+            true,
+            false
+        ));
+    }
+
+    @Test
+    public void batchExecutorWaitsForAsyncScrollSettleAndPostBackListRecovery() {
+        final int PAGE_SIZE = 5;
+        final List<TemplateModel.UiNode> allRows = new ArrayList<>();
+        final Set<String> activeGroups = new LinkedHashSet<>();
+        final AtomicLong clock = new AtomicLong(10_000L);
+        final int[] offset = {0};
+        final int[] pendingOffset = {0};
+        final long[] pendingScrollApplyAtMs = {0L};
+        final long[] listReadyAtMs = {10_000L};
+        final int[] prematureScrollWhileTransition = {0};
+        final FakeWhatsAppDeleteDriver.Screen[] screen = {FakeWhatsAppDeleteDriver.Screen.LIST};
+        final String[] currentChat = {""};
+        final FlowConcurrencyGuard guard = new FlowConcurrencyGuard();
+
+        int idx = 0;
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Contacto Uno", "", false));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Contacto Dos", "", false));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Contacto Tres", "", false));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Guardia Clínica", "", true));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Cátedra Farmacología", "", true));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Avisos-General", "", true));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Clases Gratuitas 2026", "", true));
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Activo Uno", "", true));
+        activeGroups.add("Activo Uno");
+        allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Activo Dos", "", true));
+        activeGroups.add("Activo Dos");
+        for (int g = 1; g <= 19; g++) {
+            allRows.add(node("0." + idx++, "com.whatsapp", "TextView", "com.whatsapp:id/conversations_row_contact_name", "Grupo Settle " + g, "", true));
+        }
+
+        WhatsAppForwardFlow.UiDriver asyncDriver = new WhatsAppForwardFlow.UiDriver() {
+            private void applyPendingScrollIfReady() {
+                if (pendingScrollApplyAtMs[0] > 0L && clock.get() >= pendingScrollApplyAtMs[0]) {
+                    offset[0] = pendingOffset[0];
+                    pendingScrollApplyAtMs[0] = 0L;
+                }
+            }
+
+            private List<TemplateModel.UiNode> currentVisibleRows() {
+                int startIdx = Math.max(0, Math.min(offset[0], Math.max(0, allRows.size() - PAGE_SIZE)));
+                int endIdx = Math.min(allRows.size(), startIdx + PAGE_SIZE);
+                return new ArrayList<>(allRows.subList(startIdx, endIdx));
+            }
+
+            @Override public List<TemplateModel.UiNode> captureNodes() {
+                clock.addAndGet(5L);
+                applyPendingScrollIfReady();
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.LIST) {
+                    if (clock.get() < listReadyAtMs[0]) {
+                        return Collections.singletonList(
+                            node("0.0", "com.whatsapp", "FrameLayout", "", "", "", false)
+                        );
+                    }
+                    return currentVisibleRows();
+                }
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.CHAT) {
+                    if (activeGroups.contains(currentChat[0])) {
+                        return Collections.singletonList(
+                            node("1.0", "com.whatsapp", "EditText", "com.whatsapp:id/entry", "Escribir mensaje", "", false)
+                        );
+                    }
+                    return Collections.singletonList(
+                        node("1.0", "com.whatsapp", "TextView", "com.whatsapp:id/read_only_banner", "Ya no eres participante de este grupo", "", false)
+                    );
+                }
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.CONTEXT) {
+                    return Collections.singletonList(
+                        node("2.0", "com.whatsapp", "ImageButton", "com.whatsapp:id/menuitem_delete", "", "Eliminar", false)
+                    );
+                }
+                return Collections.singletonList(
+                    node("3.0", "com.whatsapp", "Button", "android:id/button1", "Eliminar grupo", "", false)
+                );
+            }
+            @Override public String getActivePackage() { return "com.whatsapp"; }
+            @Override public boolean isAccessibilityConnected() { return true; }
+            @Override public boolean isScreenInteractive() { return true; }
+            @Override public boolean isDeviceLocked() { return false; }
+            @Override public boolean clickNode(TemplateModel.UiNode n) {
+                clock.addAndGet(10L);
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.LIST) {
+                    currentChat[0] = n.text;
+                    screen[0] = FakeWhatsAppDeleteDriver.Screen.CHAT;
+                    return true;
+                }
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.CONTEXT && "com.whatsapp:id/menuitem_delete".equals(n.viewId)) {
+                    screen[0] = FakeWhatsAppDeleteDriver.Screen.CONFIRM;
+                    return true;
+                }
+                return false;
+            }
+            @Override public boolean longClickNode(TemplateModel.UiNode n) {
+                clock.addAndGet(10L);
+                if (screen[0] == FakeWhatsAppDeleteDriver.Screen.LIST) {
+                    currentChat[0] = n.text;
+                    screen[0] = FakeWhatsAppDeleteDriver.Screen.CONTEXT;
+                    return true;
+                }
+                return false;
+            }
+            @Override public boolean setText(TemplateModel.UiNode n, String value) { return false; }
+            @Override public boolean scrollForward() {
+                clock.addAndGet(5L);
+                applyPendingScrollIfReady();
+                if (screen[0] != FakeWhatsAppDeleteDriver.Screen.LIST || clock.get() < listReadyAtMs[0]) {
+                    prematureScrollWhileTransition[0]++;
+                    return false;
+                }
+                if (offset[0] + PAGE_SIZE >= allRows.size()) return false;
+                pendingOffset[0] = Math.min(allRows.size() - PAGE_SIZE, offset[0] + PAGE_SIZE);
+                pendingScrollApplyAtMs[0] = clock.get() + 150L;
+                return true;
+            }
+            @Override public boolean scrollBackward() {
+                clock.addAndGet(5L);
+                applyPendingScrollIfReady();
+                if (screen[0] != FakeWhatsAppDeleteDriver.Screen.LIST || clock.get() < listReadyAtMs[0]) {
+                    prematureScrollWhileTransition[0]++;
+                    return false;
+                }
+                if (offset[0] <= 0) return false;
+                pendingOffset[0] = Math.max(0, offset[0] - PAGE_SIZE);
+                pendingScrollApplyAtMs[0] = clock.get() + 150L;
+                return true;
+            }
+            @Override public boolean scrollForwardForItem(String itemViewId) { return scrollForward(); }
+            @Override public boolean scrollBackwardForItem(String itemViewId) { return scrollBackward(); }
+            @Override public boolean pressBack() {
+                clock.addAndGet(5L);
+                screen[0] = FakeWhatsAppDeleteDriver.Screen.LIST;
+                listReadyAtMs[0] = clock.get() + 250L;
+                return true;
+            }
+            @Override public boolean tapCoordinate(float x, float y) { return false; }
+            @Override public long nowMs() { return clock.get(); }
+            @Override public void sleepMs(long millis) { clock.addAndGet(millis); }
+        };
+
+        TemplateModel.TemplateDefinition base = buildWhatsAppDeleteTemplate();
+        TemplateModel.BatchConfig cfg = new TemplateModel.BatchConfig(
+            base.batchConfig.itemSelector,
+            5,
+            15,
+            true,
+            Arrays.asList("Guardia", "Cátedra", "Avisos-General", "Clases Gratuitas"),
+            "whatsapp_delete_groups:async-recovery:v1",
+            base.batchConfig.cleanupSteps
+        );
+        TemplateModel.TemplateDefinition def = new TemplateModel.TemplateDefinition(
+            base.id, base.version, base.expectedPackage, base.description, base.steps,
+            base.executionMode, base.defaultVariables, cfg, false, 0L, 0L, base.rawDefinitionJson
+        );
+
+        guard.startMonitoring("com.whatsapp");
+        TemplateBatchExecutor.BatchReport report = TemplateBatchExecutor.execute(
+            new TemplateBatchExecutor.BatchRequest(
+                "run-async-recovery", def, Collections.emptyMap(), 5, Collections.emptyList(), false, true
+            ),
+            new TemplateExecutionEngine(),
+            asyncDriver,
+            new FlowDeduplicationStore(null),
+            guard
+        );
+
+        assertEquals("batch_completed", report.status);
+        assertEquals(5, report.completed);
+        assertEquals(2, report.preconditionSkipped);
+        assertEquals(0, report.failed);
+        assertEquals(14, report.remaining);
+        assertEquals(3, report.individualContactsSkipped);
+        assertEquals(28, report.totalDiscovered);
+        assertEquals(0, prematureScrollWhileTransition[0]);
+        org.junit.Assert.assertTrue(report.toJson().contains("dry_run_skipped_irreversible"));
+    }
 }

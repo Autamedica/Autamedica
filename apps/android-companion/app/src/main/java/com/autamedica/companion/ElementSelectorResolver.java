@@ -74,6 +74,28 @@ final class ElementSelectorResolver {
             || vid.contains("horizontal");
     }
 
+    static boolean isVerticalScrollableNode(
+            String className,
+            String viewId,
+            boolean scrollable,
+            boolean visibleToUser,
+            int left,
+            int top,
+            int right,
+            int bottom,
+            boolean hasVerticalScrollAction,
+            boolean hasHorizontalScrollAction) {
+        if (!scrollable || !visibleToUser) return false;
+        int width = right - left;
+        int height = bottom - top;
+        if (width <= 0 || height <= 0) return false;
+        if (isHorizontalScrollContainer(className, viewId)) return false;
+        if (hasHorizontalScrollAction && !hasVerticalScrollAction) return false;
+        // Reject wide horizontal filter/chip/avatar strips (e.g., [0, 256, 1080, 409]) unless explicit vertical actions exist.
+        if (!hasVerticalScrollAction && width >= height * 2) return false;
+        return true;
+    }
+
     /**
      * Classifies whether a row or child node unambiguously indicates a WhatsApp group
      * without matching free-form 1-on-1 message preview substrings.
