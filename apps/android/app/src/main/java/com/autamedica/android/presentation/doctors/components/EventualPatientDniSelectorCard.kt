@@ -100,6 +100,7 @@ import com.autamedica.android.domain.model.PatientSearchNormalizer
 import com.autamedica.android.domain.model.PatientSelectorErrorKind
 import com.autamedica.android.domain.model.PrescriptionPatientItem
 import com.autamedica.android.presentation.doctors.common.PatientSelectorUiState
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDangerText
@@ -151,318 +152,266 @@ fun EventualPatientDniSelectorCard(
     val selectedStateText = stringResource(R.string.doctor_dni_selected_state)
     val notSelectedStateText = stringResource(R.string.doctor_dni_not_selected_state)
 
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(
-            width = if (selectedPatient != null) 1.5.dp else 1.dp,
-            color = if (selectedPatient != null) PrimaryDark.copy(alpha = 0.45f) else AuInputBorder.copy(alpha = 0.35f),
-        ),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // Compact, balanced section header: never wraps into vertical columns or inflates card height
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+    if (selectedPatient != null && !showDniQuickForm) {
+        // Compact daily PatientStrip: secondary weight, pure white canvas, no masked CPF clutter
+        Column(modifier = modifier.fillMaxWidth()) {
+            Surface(
+                color = AutamedicaTokens.Colors.Background,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .semantics {
+                        role = Role.Button
+                        stateDescription = selectedStateText
+                    }
+                    .clickable { onExpandedChange(true) },
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(PrimaryContainer),
-                    contentAlignment = Alignment.Center,
+                Row(
+                    modifier = Modifier.padding(vertical = AutamedicaTokens.Spacing.Xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Person,
-                        contentDescription = null,
-                        tint = PrimaryDark,
-                        modifier = Modifier.size(18.dp),
+                    PatientSmallAvatar(
+                        fullName = selectedPatient.fullName,
+                        avatarUrl = selectedPatient.avatarUrl,
+                        size = 32.dp,
                     )
+
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = selectedPatient.fullName,
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                            color = AutamedicaTokens.Colors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        selectedPatient.coverageName?.takeIf { it.isNotBlank() }?.let { cov ->
+                            Text(
+                                text = "· $cov",
+                                style = AutamedicaTokens.Typography.Caption,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AutamedicaTokens.Colors.RxText,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.clinical_ops_change),
+                            style = AutamedicaTokens.Typography.Caption,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AutamedicaTokens.Colors.RxText,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = null,
+                            tint = AutamedicaTokens.Colors.RxText,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(
+                thickness = AutamedicaTokens.Sizing.BorderHairline,
+                color = AutamedicaTokens.Colors.Border,
+            )
+        }
+    } else {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = AutamedicaTokens.Colors.Background,
+            border = BorderStroke(
+                width = AutamedicaTokens.Sizing.BorderHairline,
+                color = AutamedicaTokens.Colors.BorderStrong,
+            ),
+            modifier = modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(AutamedicaTokens.Colors.RxSurface),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Person,
+                            contentDescription = null,
+                            tint = AutamedicaTokens.Colors.RxVivid,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.doctor_dni_selector_title),
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                            color = AutamedicaTokens.Colors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (showDniQuickForm) {
+                            Text(
+                                text = stringResource(
+                                    if (isBrazil) R.string.reg_patient_selector_subtitle_br
+                                    else R.string.reg_patient_selector_subtitle_ar,
+                                ),
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.doctor_dni_selector_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = AuTextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (selectedPatient == null || showDniQuickForm) {
+                if (!showDniQuickForm) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = AutamedicaTokens.Colors.Background,
+                        border = BorderStroke(
+                            AutamedicaTokens.Sizing.BorderInteractive,
+                            AutamedicaTokens.Colors.BorderStrong,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = 56.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .semantics {
+                                role = Role.Button
+                                stateDescription = notSelectedStateText
+                            }
+                            .clickable { onExpandedChange(true) },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(AutamedicaTokens.Colors.RxSurface),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (isLoadingPatients) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        color = AutamedicaTokens.Colors.RxVivid,
+                                        strokeWidth = 2.dp,
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Search,
+                                        contentDescription = null,
+                                        tint = AutamedicaTokens.Colors.RxText,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (isLoadingPatients) {
+                                        stringResource(R.string.doctor_create_order_patient_loading)
+                                    } else {
+                                        stringResource(R.string.doctor_dni_trigger_title)
+                                    },
+                                    style = AutamedicaTokens.Typography.BodyStrong,
+                                    color = AutamedicaTokens.Colors.TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (isBrazil) R.string.reg_patient_trigger_subtitle_br
+                                        else R.string.reg_patient_trigger_subtitle_ar,
+                                    ),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = AutamedicaTokens.Colors.TextMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(AutamedicaTokens.Colors.RxSurface),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = AutamedicaTokens.Colors.RxText,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            showDniQuickForm = true
+                            onExpandedChange(false)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(
+                            AutamedicaTokens.Sizing.BorderHairline,
+                            AutamedicaTokens.Colors.BorderStrong,
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = AutamedicaTokens.Colors.Background,
+                            contentColor = AutamedicaTokens.Colors.TextPrimary,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            tint = AutamedicaTokens.Colors.RxText,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(
-                                if (isBrazil) R.string.reg_patient_selector_subtitle_br
-                                else R.string.reg_patient_selector_subtitle_ar,
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextSecondary,
+                            text = stringResource(R.string.doctor_dni_quick_add_btn),
+                            fontWeight = FontWeight.SemiBold,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
-            }
 
-            if (selectedPatient != null && !showDniQuickForm) {
-                // Full-card interactive Selected Patient control
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = PrimaryContainer.copy(alpha = 0.42f),
-                    border = BorderStroke(1.5.dp, PrimaryDark),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .heightIn(min = 64.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .semantics {
-                            role = Role.Button
-                            stateDescription = selectedStateText
-                        }
-                        .clickable { onExpandedChange(true) },
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.BottomEnd) {
-                            PatientSmallAvatar(
-                                fullName = selectedPatient.fullName,
-                                avatarUrl = selectedPatient.avatarUrl,
-                                size = 44.dp,
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clip(CircleShape)
-                                    .background(PrimaryDark)
-                                    .border(1.5.dp, AuBackground, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(11.dp),
-                                )
-                            }
-                        }
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = selectedPatient.fullName,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = AuTextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val formattedDoc = PatientSearchNormalizer.formatCpfIfApplicable(selectedPatient.dni)
-                            val coverage = selectedPatient.coverageName?.takeIf { it.isNotBlank() }
-                            if (formattedDoc != null || coverage != null) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    formattedDoc?.let { doc ->
-                                        Text(
-                                            text = stringResource(R.string.doctor_dni_document_prefix, doc),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = AuTextSecondary,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                        )
-                                    }
-                                    coverage?.let { cov ->
-                                        Text(
-                                            text = if (formattedDoc != null) "· $cov" else cov,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = PrimaryDark,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                            }
-                            selectedPatient.contact?.takeIf { it.isNotBlank() }?.let { contact ->
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = SuccessContainer,
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.doctor_dni_delivery_badge, contact),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = AuSuccessText,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = AuBackground,
-                            border = BorderStroke(1.dp, PrimaryDark),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.clinical_ops_change),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = PrimaryDark,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.ArrowDropDown,
-                                    contentDescription = null,
-                                    tint = PrimaryDark,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-            } else if (!showDniQuickForm) {
-                // Unselected state: high-affordance primary search trigger + explicit quick-add action
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = AuBackground,
-                    border = BorderStroke(1.5.dp, PrimaryDark),
-                    shadowElevation = 1.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .heightIn(min = 58.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .semantics {
-                            role = Role.Button
-                            stateDescription = notSelectedStateText
-                        }
-                        .clickable { onExpandedChange(true) },
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(PrimaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (isLoadingPatients) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    color = PrimaryDark,
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Outlined.Search,
-                                    contentDescription = null,
-                                    tint = PrimaryDark,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (isLoadingPatients) {
-                                    stringResource(R.string.doctor_create_order_patient_loading)
-                                } else {
-                                    stringResource(R.string.doctor_dni_trigger_title)
-                                },
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = PrimaryDark,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (isBrazil) R.string.reg_patient_trigger_subtitle_br
-                                    else R.string.reg_patient_trigger_subtitle_ar,
-                                ),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AuTextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(PrimaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = PrimaryDark,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        showDniQuickForm = true
-                        onExpandedChange(false)
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, PrimaryDark.copy(alpha = 0.7f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = AuBackground,
-                        contentColor = PrimaryDark,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        tint = PrimaryDark,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.doctor_dni_quick_add_btn),
-                        fontWeight = FontWeight.Bold,
-                        color = PrimaryDark,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            // Expandable DNI/CPF + Sex + WhatsApp/Email panel for non-registered people
-            AnimatedVisibility(visible = showDniQuickForm) {
+                // Expandable DNI/CPF + Sex + WhatsApp/Email panel for non-registered people
+                AnimatedVisibility(visible = showDniQuickForm) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = AuBackground,
@@ -740,6 +689,7 @@ fun EventualPatientDniSelectorCard(
                 }
             }
         }
+    }
     }
 
     if (expanded) {

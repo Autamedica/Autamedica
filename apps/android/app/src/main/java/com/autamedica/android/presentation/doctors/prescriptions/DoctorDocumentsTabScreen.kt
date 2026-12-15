@@ -43,14 +43,10 @@ import com.autamedica.android.R
 import com.autamedica.android.presentation.doctors.certificates.DoctorCertificatesScreen
 import com.autamedica.android.presentation.doctors.medicalorders.DoctorMedicalOrdersScreen
 import com.autamedica.android.presentation.main.DoctorDocumentSegment
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.PortalPatientsAction
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
- * Unified Doctor Documents hub inside the "Recetas" bottom tab.
- * Mirrors the Patient 3-button document switcher (Recetas · Certificados · Órdenes)
- * in high-contrast AutaMedica Blue (#0369A1, 5.93:1).
+ * Unified Doctor Documents hub inside the documents bottom tab.
  */
 @Composable
 fun DoctorDocumentsTabScreen(
@@ -68,44 +64,55 @@ fun DoctorDocumentsTabScreen(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color.White,
-            border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
+            color = AutamedicaTokens.Colors.Background,
         ) {
-            Row(
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = AutamedicaTokens.Colors.SurfaceMuted,
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .height(IntrinsicSize.Min)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                DoctorDocumentSegmentButton(
-                    icon = Icons.Outlined.Medication,
-                    label = stringResource(R.string.docs_tab_prescriptions_short),
-                    selected = selectedSegment == DoctorDocumentSegment.PRESCRIPTIONS,
-                    onClick = { onSelectSegment(DoctorDocumentSegment.PRESCRIPTIONS) },
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                )
-                DoctorDocumentSegmentButton(
-                    icon = Icons.Outlined.Verified,
-                    label = stringResource(R.string.docs_tab_certificates_short),
-                    selected = selectedSegment == DoctorDocumentSegment.CERTIFICATES,
-                    onClick = { onSelectSegment(DoctorDocumentSegment.CERTIFICATES) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                )
-                DoctorDocumentSegmentButton(
-                    icon = Icons.AutoMirrored.Outlined.Assignment,
-                    label = stringResource(R.string.docs_tab_orders_short),
-                    selected = selectedSegment == DoctorDocumentSegment.ORDERS,
-                    onClick = { onSelectSegment(DoctorDocumentSegment.ORDERS) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                )
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    DoctorDocumentSegmentButton(
+                        icon = Icons.Outlined.Medication,
+                        label = stringResource(R.string.docs_tab_prescriptions_short),
+                        selected = selectedSegment == DoctorDocumentSegment.PRESCRIPTIONS,
+                        activeIconColor = AutamedicaTokens.Colors.RxVivid,
+                        onClick = { onSelectSegment(DoctorDocumentSegment.PRESCRIPTIONS) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                    DoctorDocumentSegmentButton(
+                        icon = Icons.Outlined.Verified,
+                        label = stringResource(R.string.docs_tab_certificates_short),
+                        selected = selectedSegment == DoctorDocumentSegment.CERTIFICATES,
+                        activeIconColor = AutamedicaTokens.Colors.CertificateVivid,
+                        onClick = { onSelectSegment(DoctorDocumentSegment.CERTIFICATES) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                    DoctorDocumentSegmentButton(
+                        icon = Icons.AutoMirrored.Outlined.Assignment,
+                        label = stringResource(R.string.docs_tab_orders_short),
+                        selected = selectedSegment == DoctorDocumentSegment.ORDERS,
+                        activeIconColor = AutamedicaTokens.Colors.OrdersVivid,
+                        onClick = { onSelectSegment(DoctorDocumentSegment.ORDERS) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                }
             }
         }
 
@@ -141,16 +148,17 @@ private fun DoctorDocumentSegmentButton(
     icon: ImageVector,
     label: String,
     selected: Boolean,
+    activeIconColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) PortalPatientsAction else Color.White,
-        border = BorderStroke(1.dp, if (selected) PortalPatientsAction else AuBorder),
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) Color.White else Color.Transparent,
+        border = if (selected) BorderStroke(1.dp, AutamedicaTokens.Colors.Border) else null,
         shadowElevation = if (selected) 1.dp else 0.dp,
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick),
     ) {
         Column(
@@ -163,7 +171,7 @@ private fun DoctorDocumentSegmentButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (selected) Color.White else PortalPatientsAction,
+                tint = if (selected) activeIconColor else AutamedicaTokens.Colors.TextSecondary,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -172,7 +180,7 @@ private fun DoctorDocumentSegmentButton(
                 style = MaterialTheme.typography.labelMedium,
                 fontSize = 11.5.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                color = if (selected) Color.White else AuTextPrimary,
+                color = if (selected) AutamedicaTokens.Colors.TextPrimary else AutamedicaTokens.Colors.TextSecondary,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,

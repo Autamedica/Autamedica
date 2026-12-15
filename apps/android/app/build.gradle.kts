@@ -55,8 +55,8 @@ android {
         applicationId = "com.autamedica.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 61
-        versionName = "1.2.51"
+        versionCode = 62
+        versionName = "1.2.52"
 
         resourceConfigurations += listOf("es", "es-rAR", "pt", "pt-rBR" )
 
