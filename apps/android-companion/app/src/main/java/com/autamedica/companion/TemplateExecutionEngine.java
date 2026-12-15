@@ -1052,9 +1052,9 @@ final class TemplateExecutionEngine {
                     if (res.status == TemplateModel.ResolutionStatus.NOT_FOUND
                             && step.action == TemplateModel.StepAction.CLICK
                             && step.hasExplicitCoordinateFallback()) {
-                        guard.beginOwnAction(driver.nowMs(), 900L);
+                        guard.beginOwnClick(driver.nowMs(), 900L);
                         boolean tapped = driver.tapCoordinate(step.fallbackX, step.fallbackY);
-                        guard.endOwnAction(driver.nowMs());
+                        guard.endOwnClick(driver.nowMs(), tapped);
                         return new TemplateModel.StepOutcome(
                             index, step.id, step.action,
                             tapped ? TemplateModel.ResolutionStatus.OK : TemplateModel.ResolutionStatus.NOT_FOUND,
@@ -1073,7 +1073,13 @@ final class TemplateExecutionEngine {
                         "ok", res.matchedText, res.matchedViewId, false, driver.nowMs() - start
                     );
                 }
-                guard.beginOwnAction(driver.nowMs(), 900L);
+                boolean isClickAction = step.action == TemplateModel.StepAction.CLICK
+                    || step.action == TemplateModel.StepAction.LONG_CLICK;
+                if (isClickAction) {
+                    guard.beginOwnClick(driver.nowMs(), 900L);
+                } else {
+                    guard.beginOwnAction(driver.nowMs(), 900L);
+                }
                 boolean ok;
                 if (step.action == TemplateModel.StepAction.CLICK) {
                     ok = driver.clickNode(res.node);
@@ -1082,7 +1088,11 @@ final class TemplateExecutionEngine {
                 } else {
                     ok = driver.setText(res.node, step.value);
                 }
-                guard.endOwnAction(driver.nowMs());
+                if (isClickAction) {
+                    guard.endOwnClick(driver.nowMs(), ok);
+                } else {
+                    guard.endOwnAction(driver.nowMs());
+                }
                 if (!ok) {
                     return new TemplateModel.StepOutcome(
                         index, step.id, step.action, TemplateModel.ResolutionStatus.VALIDATION_FAILED,

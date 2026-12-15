@@ -75,6 +75,8 @@ final class FlowConcurrencyGuard {
     private boolean monitoring;
     private long ownActionUntilMs;
     private long ownScrollUntilMs;
+    private long ownClickSettleUntilMs;
+    private int pendingOwnViewClicks;
     private boolean stopRequested;
     private boolean pausedByUser;
     private String pauseReason = "";
@@ -108,6 +110,8 @@ final class FlowConcurrencyGuard {
             this.monitoring = true;
             this.ownActionUntilMs = 0L;
             this.ownScrollUntilMs = 0L;
+            this.ownClickSettleUntilMs = 0L;
+            this.pendingOwnViewClicks = 0;
             this.stopRequested = false;
             this.pausedByUser = false;
             this.pauseReason = "";
@@ -123,6 +127,8 @@ final class FlowConcurrencyGuard {
             this.monitoring = false;
             this.ownActionUntilMs = 0L;
             this.ownScrollUntilMs = 0L;
+            this.ownClickSettleUntilMs = 0L;
+            this.pendingOwnViewClicks = 0;
         }
     }
 
@@ -159,6 +165,28 @@ final class FlowConcurrencyGuard {
             // Keep touch/click guard tight (120ms), but allow 1200ms for async RecyclerView scroll-settle events.
             this.ownActionUntilMs = Math.min(this.ownActionUntilMs, nowMs + 120L);
             this.ownScrollUntilMs = nowMs + 1_200L;
+        }
+    }
+
+    void beginOwnClick(long nowMs, long windowMs) {
+        synchronized (lock) {
+            long clamped = Math.max(0L, Math.min(5_000L, windowMs));
+            this.ownActionUntilMs = Math.max(this.ownActionUntilMs, nowMs + clamped);
+            this.pendingOwnViewClicks = Math.min(4, this.pendingOwnViewClicks + 1);
+            this.ownClickSettleUntilMs = Math.max(this.ownClickSettleUntilMs, nowMs + Math.max(1_500L, clamped));
+        }
+    }
+
+    void endOwnClick(long nowMs, boolean dispatched) {
+        synchronized (lock) {
+            // Keep human touch/window-switch guard tight (120ms), while allowing up to 1500ms
+            // for Android to deliver the 1-for-1 async TYPE_VIEW_CLICKED IPC callback for our click.
+            this.ownActionUntilMs = Math.min(this.ownActionUntilMs, nowMs + 120L);
+            if (!dispatched) {
+                if (this.pendingOwnViewClicks > 0) this.pendingOwnViewClicks--;
+            } else {
+                this.ownClickSettleUntilMs = Math.max(this.ownClickSettleUntilMs, nowMs + 1_500L);
+            }
         }
     }
 
@@ -219,6 +247,19 @@ final class FlowConcurrencyGuard {
                     nowMs, pkg, winCls
                 );
                 return;
+            }
+
+            if (eventType == EVENT_TYPE_VIEW_CLICKED) {
+                if (nowMs <= ownActionUntilMs) {
+                    if (pendingOwnViewClicks > 0) pendingOwnViewClicks--;
+                    return;
+                }
+                if (pendingOwnViewClicks > 0
+                        && nowMs <= ownClickSettleUntilMs
+                        && (expectedPackage.isEmpty() || pkg.equals(expectedPackage))) {
+                    pendingOwnViewClicks--;
+                    return;
+                }
             }
 
             boolean isUserTouchOrClick = eventType == EVENT_TYPE_VIEW_CLICKED

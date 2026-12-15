@@ -1856,4 +1856,63 @@ public class RuntimeTemplateFactoryTest {
         assertEquals(0, prematureScrollWhileTransition[0]);
         org.junit.Assert.assertTrue(report.toJson().contains("dry_run_skipped_irreversible"));
     }
+
+    @Test
+    public void flowConcurrencyGuardAbsorbsSingleDelayedOwnClickWhilePausingOnTouchOrSecondClick() {
+        FlowConcurrencyGuard guard1 = new FlowConcurrencyGuard();
+        guard1.startMonitoring("com.whatsapp");
+        guard1.beginOwnClick(1_000L, 900L);
+        guard1.endOwnClick(1_050L, true);
+        // First delayed TYPE_VIEW_CLICKED IPC arrives +815ms later (within 1500ms settle window) -> absorbed.
+        guard1.onExternalAccessibilityEvent(
+            FlowConcurrencyGuard.EVENT_TYPE_VIEW_CLICKED,
+            "com.whatsapp",
+            "android.widget.LinearLayout",
+            FlowConcurrencyGuard.DEFAULT_DISPLAY_ID,
+            1_865L
+        );
+        assertEquals(FlowConcurrencyGuard.CheckResult.OK, guard1.checkPreStep(1, true, true, false));
+        org.junit.Assert.assertNull(guard1.getPauseDetail());
+
+        // Second unexpected TYPE_VIEW_CLICKED in the same window MUST pause with concrete evidence.
+        guard1.onExternalAccessibilityEvent(
+            FlowConcurrencyGuard.EVENT_TYPE_VIEW_CLICKED,
+            "com.whatsapp",
+            "android.widget.LinearLayout",
+            FlowConcurrencyGuard.DEFAULT_DISPLAY_ID,
+            1_900L
+        );
+        assertEquals(FlowConcurrencyGuard.CheckResult.PAUSED_USER_INTERACTION, guard1.checkPreStep(1, true, true, false));
+        assertEquals("view_clicked@display=0:pkg=com.whatsapp", guard1.getConcretePauseReason());
+        org.junit.Assert.assertNotNull(guard1.getPauseDetail());
+
+        // Genuine human touch at +200ms (> 120ms ownActionUntilMs) MUST still pause immediately.
+        FlowConcurrencyGuard guard2 = new FlowConcurrencyGuard();
+        guard2.startMonitoring("com.whatsapp");
+        guard2.beginOwnClick(1_000L, 900L);
+        guard2.endOwnClick(1_050L, true);
+        guard2.onExternalAccessibilityEvent(
+            FlowConcurrencyGuard.EVENT_TYPE_TOUCH_INTERACTION_START,
+            "com.whatsapp",
+            "MotionEvent",
+            FlowConcurrencyGuard.DEFAULT_DISPLAY_ID,
+            1_250L
+        );
+        assertEquals(FlowConcurrencyGuard.CheckResult.PAUSED_USER_INTERACTION, guard2.checkPreStep(1, true, true, false));
+        assertEquals("touch_interaction_start@display=0:pkg=com.whatsapp", guard2.getConcretePauseReason());
+
+        // Late TYPE_VIEW_CLICKED past 1500ms settle window MUST still pause.
+        FlowConcurrencyGuard guard3 = new FlowConcurrencyGuard();
+        guard3.startMonitoring("com.whatsapp");
+        guard3.beginOwnClick(1_000L, 900L);
+        guard3.endOwnClick(1_050L, true);
+        guard3.onExternalAccessibilityEvent(
+            FlowConcurrencyGuard.EVENT_TYPE_VIEW_CLICKED,
+            "com.whatsapp",
+            "android.widget.LinearLayout",
+            FlowConcurrencyGuard.DEFAULT_DISPLAY_ID,
+            2_700L
+        );
+        assertEquals(FlowConcurrencyGuard.CheckResult.PAUSED_USER_INTERACTION, guard3.checkPreStep(1, true, true, false));
+    }
 }
