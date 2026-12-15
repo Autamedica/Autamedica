@@ -1,11 +1,15 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import { VademecumValidationPage } from '@/components/doctors/VademecumValidationPage';
+import {
+  getVademecumValidationCopy,
+  resolveVademecumLocale,
+} from '@/lib/doctors/lib/vademecum-validation-ui';
 
-const title = 'Vademécum — Validación entre pares | Portal Médico | AutaMedica';
-const description = 'Cola priorizada de interacciones publicadas (Goodman & Gilman 14e) para validación abierta entre médicos verificados.';
+const locale = resolveVademecumLocale(Astro.locals.locale);
+const copy = getVademecumValidationCopy(locale);
 ---
 
-<Layout title={title} description={description}>
-  <VademecumValidationPage client:load />
+<Layout title={copy.pageMetaTitle} description={copy.pageMetaDescription}>
+  <VademecumValidationPage client:load locale={locale} />
 </Layout>

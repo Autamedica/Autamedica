@@ -18,9 +18,21 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const { metrics, error } = await getValidatorMetrics(rpcClient)
     if (error) {
       if (isMissingBoostRpcError(error)) {
+        logger.warn('[api/doctors/vademecum/metrics] RPC unavailable', {
+          rpcCode: error.code ?? null,
+          rpcMessage: error.message ?? null,
+        })
         return jsonOk({ metrics: null, available: false })
       }
       const mapped = mapValidationRpcError(error)
+      if (mapped.status >= 500) {
+        logger.error('[api/doctors/vademecum/metrics] GET RPC error', {
+          rpcCode: error.code ?? null,
+          rpcMessage: error.message ?? null,
+          mappedCode: mapped.code,
+          mappedStatus: mapped.status,
+        })
+      }
       return jsonFail(mapped.code, mapped.message, mapped.status)
     }
     return jsonOk({ metrics, available: true })

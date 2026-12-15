@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockWithAuthRole = vi.fn()
+const mockLogger = vi.hoisted(() => ({
+  warn: vi.fn(),
+  error: vi.fn(),
+  info: vi.fn(),
+  debug: vi.fn(),
+}))
 
 vi.mock('@/lib/api-auth', () => ({
   DOCTOR_ROLES: ['doctor', 'organization_admin', 'platform_admin', 'admin'],
@@ -9,7 +15,7 @@ vi.mock('@/lib/api-auth', () => ({
 }))
 
 vi.mock('@autamedica/shared', () => ({
-  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
+  logger: mockLogger,
 }))
 
 import { POST } from './events'
@@ -105,5 +111,38 @@ describe('POST /api/doctors/vademecum/validations/[validationId]/events (#1092)'
     } as never)
 
     expect(res.status).toBe(403)
+    expect(mockLogger.error).not.toHaveBeenCalled()
+  })
+
+  it('returns 503 SERVICE_UNAVAILABLE and logs technical error when RPC is missing (#1104)', async () => {
+    const rpc = vi.fn(async () => ({
+      data: null,
+      error: {
+        code: 'PGRST202',
+        message: 'Could not find the function public.record_vademecum_validation_peer_event in the schema cache',
+      },
+    }))
+    mockWithAuthRole.mockResolvedValue({ user: { id: 'u1' }, supabase: { rpc } })
+
+    const res = await POST({
+      params: { validationId: VALID_ID },
+      request: new Request(`https://doctor.autamedica.com/api/doctors/vademecum/validations/${VALID_ID}/events`, {
+        method: 'POST',
+        body: JSON.stringify({
+          eventType: 'peer_dispute',
+          reason: 'Solicito revisar la interacción con fuente primaria.',
+        }),
+      }),
+      locals: {},
+    } as never)
+    const body = (await res.json()) as { error: { code: string; message: string } }
+
+    expect(res.status).toBe(503)
+    expect(body.error.code).toBe('SERVICE_UNAVAILABLE')
+    expect(body.error.message).toBe('vademecum_validation_unavailable')
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      '[api/doctors/vademecum/validations/events] POST RPC error',
+      expect.objectContaining({ rpcCode: 'PGRST202', mappedStatus: 503 }),
+    )
   })
 })

@@ -4,6 +4,7 @@ import { DOCTOR_ROLES, isAuthed, withAuthRole } from '@/lib/api-auth'
 import { badRequest, jsonFail, jsonOk } from '@/lib/api-helpers'
 import {
   type VademecumRpcClient,
+  type VademecumRpcError,
   getInteractionConsensusDetail,
   isValidInteractionId,
   isValidationFailure,
@@ -11,6 +12,19 @@ import {
   upsertInteractionValidation,
   validateValidationPayload,
 } from '@/lib/doctors/services/vademecum-validation.service'
+
+function failFromRpc(method: 'GET' | 'POST', error: VademecumRpcError): Response {
+  const mapped = mapValidationRpcError(error)
+  if (mapped.status >= 500) {
+    logger.error(`[api/doctors/vademecum/interactions] ${method} RPC error`, {
+      rpcCode: error.code ?? null,
+      rpcMessage: error.message ?? null,
+      mappedCode: mapped.code,
+      mappedStatus: mapped.status,
+    })
+  }
+  return jsonFail(mapped.code, mapped.message, mapped.status)
+}
 
 export const GET: APIRoute = async ({ params, request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals)
@@ -25,8 +39,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
     const rpcClient = auth.supabase as unknown as VademecumRpcClient
     const { data, error } = await getInteractionConsensusDetail(rpcClient, interactionId)
     if (error) {
-      const mapped = mapValidationRpcError(error)
-      return jsonFail(mapped.code, mapped.message, mapped.status)
+      return failFromRpc('GET', error)
     }
     return jsonOk(data)
   } catch (err) {
@@ -58,8 +71,7 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     const rpcClient = auth.supabase as unknown as VademecumRpcClient
     const { data, error } = await upsertInteractionValidation(rpcClient, interactionId, parsed.value)
     if (error) {
-      const mapped = mapValidationRpcError(error)
-      return jsonFail(mapped.code, mapped.message, mapped.status)
+      return failFromRpc('POST', error)
     }
     return jsonOk(data)
   } catch (err) {

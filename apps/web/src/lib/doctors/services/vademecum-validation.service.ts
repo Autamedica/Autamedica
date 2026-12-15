@@ -285,6 +285,7 @@ export interface MappedRpcError {
     | 'NOT_FOUND'
     | 'VALIDATION'
     | 'CONFLICT'
+    | 'SERVICE_UNAVAILABLE'
     | 'INTERNAL'
   message: string
 }
@@ -424,7 +425,35 @@ export function validatePeerEventPayload(raw: unknown): ValidationCheckResult<Va
   }
 }
 
+const MISSING_VALIDATION_SCHEMA_CODES = new Set([
+  '42883',
+  'PGRST202',
+  '42P01',
+  'PGRST205',
+  '42703',
+  'PGRST204',
+])
+
+const MISSING_VALIDATION_SCHEMA_RE =
+  /could not find the function|could not find the table|schema cache|relation .* does not exist|function .* does not exist/i
+
+export function isMissingValidationSchemaError(
+  error: VademecumRpcError | null | undefined,
+): boolean {
+  if (!error) return false
+  const code = error.code ?? ''
+  if (MISSING_VALIDATION_SCHEMA_CODES.has(code)) {
+    return true
+  }
+  const message = error.message ?? ''
+  return MISSING_VALIDATION_SCHEMA_RE.test(message)
+}
+
 export function mapValidationRpcError(error: VademecumRpcError): MappedRpcError {
+  if (isMissingValidationSchemaError(error)) {
+    return { status: 503, code: 'SERVICE_UNAVAILABLE', message: 'vademecum_validation_unavailable' }
+  }
+
   const code = error.code ?? ''
   const msg = error.message ?? ''
 
