@@ -21,7 +21,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.HealthAndSafety
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.QrCode
@@ -78,6 +78,8 @@ fun CreatePrescriptionScreen(
     val diagnosisFocusRequester = remember { FocusRequester() }
     val overrideFocusRequester = remember { FocusRequester() }
     val overrideBringIntoViewRequester = remember { BringIntoViewRequester() }
+    var showRegulatoryInfoDialog by remember { mutableStateOf(false) }
+    var overrideEditorRequested by remember { mutableStateOf(false) }
 
     val jurisdictionState = resolveClinicalJurisdictionState(
         eligibility = uiState.doctorEligibility,
@@ -87,6 +89,12 @@ fun CreatePrescriptionScreen(
     val isArgentina = jurisdictionState == ClinicalJurisdictionResolution.AR
     val effectivePatientId = uiState.selectedPatient?.patientId
         ?: uiState.patientId.takeIf { it.isNotBlank() }
+
+    LaunchedEffect(uiState.regimenEvaluation?.overallDecision) {
+        if (uiState.regimenEvaluation?.overallDecision?.isBlockingOrRequiresOverride != true) {
+            overrideEditorRequested = false
+        }
+    }
 
     LaunchedEffect(patientId, renewFromPrescriptionId) {
         viewModel.initCreatePrescription(patientId, renewFromPrescriptionId)
@@ -120,26 +128,14 @@ fun CreatePrescriptionScreen(
             Column {
                 TopAppBar(
                     title = {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.doctor_create_rx_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = AuTextPrimary,
-                            )
-                            val headerJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
-                                countryCode = uiState.doctorEligibility?.countryCode,
-                                doctorLicense = uiState.doctorEligibility?.doctorLicense,
-                            )
-                            Text(
-                                text = stringResource(
-                                    com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
-                                        .prescriptionCreateSubtitleRes(headerJurisdiction)
-                                ),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AuTextSecondary,
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.doctor_create_rx_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = AuTextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     navigationIcon = {
                         IconButton(
@@ -150,6 +146,18 @@ fun CreatePrescriptionScreen(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.doctor_create_rx_action_back),
                                 tint = AuTextPrimary,
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = { showRegulatoryInfoDialog = true },
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = stringResource(R.string.rx_regulatory_info_action),
+                                tint = PrimaryDark,
                             )
                         }
                     },
@@ -198,6 +206,7 @@ fun CreatePrescriptionScreen(
                     }
                 },
                 onJumpToOverride = {
+                    overrideEditorRequested = true
                     coroutineScope.launch {
                         overrideBringIntoViewRequester.bringIntoView()
                         runCatching { overrideFocusRequester.requestFocus() }
@@ -222,15 +231,17 @@ fun CreatePrescriptionScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. SISA / REFEPS / CFM Regulatory Verification Status Banner (fail-closed)
-            DoctorRegulatoryBanner(
-                eligibility = uiState.doctorEligibility,
-                isLoadingEligibility = uiState.isLoadingEligibility,
-                onRetryEligibility = { viewModel.loadEligibility() },
-            )
+            // 1. SISA / REFEPS / CFM Regulatory Verification Status Banner (shown only when loading or fail-closed)
+            if (uiState.isLoadingEligibility || uiState.doctorEligibility == null || uiState.doctorEligibility?.isEligible != true) {
+                DoctorRegulatoryBanner(
+                    eligibility = uiState.doctorEligibility,
+                    isLoadingEligibility = uiState.isLoadingEligibility,
+                    onRetryEligibility = { viewModel.loadEligibility() },
+                )
+            }
 
             // 2. Patient Selector Card (Remote cursor-paginated search + DNI/CPF eventual lookup)
             EventualPatientDniSelectorCard(
@@ -254,46 +265,13 @@ fun CreatePrescriptionScreen(
             )
 
             if (isBrazil) {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = PrimaryContainer.copy(alpha = 0.45f)),
-                    border = BorderStroke(1.dp, PrimaryDark.copy(alpha = 0.3f)),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.HealthAndSafety,
-                                contentDescription = null,
-                                tint = PrimaryDark,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.doctor_create_rx_br_icp_card_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = AuTextPrimary,
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.doctor_create_rx_br_icp_card_body),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextSecondary,
-                        )
-                    }
-                }
-
                 RxSafetyAlertsPanel(
                     uiState = uiState,
                     isBrazil = isBrazil,
                     overrideFocusRequester = overrideFocusRequester,
                     overrideBringIntoViewRequester = overrideBringIntoViewRequester,
+                    overrideEditorExpanded = overrideEditorRequested,
+                    onOverrideEditorExpandedChange = { overrideEditorRequested = it },
                     onComedicationQueryChange = viewModel::onManualComedicationQueryChanged,
                     onAddComedication = viewModel::onAddManualComedication,
                     onRemoveManualComedication = viewModel::onRemoveManualComedication,
@@ -397,6 +375,8 @@ fun CreatePrescriptionScreen(
                     isBrazil = isBrazil,
                     overrideFocusRequester = overrideFocusRequester,
                     overrideBringIntoViewRequester = overrideBringIntoViewRequester,
+                    overrideEditorExpanded = overrideEditorRequested,
+                    onOverrideEditorExpandedChange = { overrideEditorRequested = it },
                     onComedicationQueryChange = viewModel::onManualComedicationQueryChanged,
                     onAddComedication = viewModel::onAddManualComedication,
                     onRemoveManualComedication = viewModel::onRemoveManualComedication,
@@ -553,6 +533,103 @@ fun CreatePrescriptionScreen(
             exchangeUrl = memedSession.exchangeUrl,
             onRetryHandoff = viewModel::retryMemedHandoff,
             onClose = { viewModel.onMemedClosed() },
+        )
+    }
+
+    if (showRegulatoryInfoDialog) {
+        val headerJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
+            countryCode = uiState.doctorEligibility?.countryCode,
+            doctorLicense = uiState.doctorEligibility?.doctorLicense,
+        )
+        val eligibility = uiState.doctorEligibility
+        AlertDialog(
+            onDismissRequest = { showRegulatoryInfoDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = PrimaryDark,
+                )
+            },
+            title = {
+                Text(
+                    text = stringResource(R.string.rx_regulatory_info_title),
+                    fontWeight = FontWeight.Bold,
+                    color = AuTextPrimary,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(
+                            com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                .prescriptionCreateSubtitleRes(headerJurisdiction)
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AuTextSecondary,
+                    )
+                    if (eligibility?.isEligible == true) {
+                        val license = eligibility.doctorLicense
+                            ?: stringResource(R.string.doctor_create_rx_regulatory_registered)
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = SuccessContainer,
+                            border = BorderStroke(1.dp, AuSuccessText.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                            .prescriptionEligibleTitleRes(headerJurisdiction)
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AuSuccessText,
+                                )
+                                Text(
+                                    text = stringResource(
+                                        com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+                                            .prescriptionLicenseInfoRes(headerJurisdiction),
+                                        license,
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AuTextSecondary,
+                                )
+                            }
+                        }
+                    }
+                    if (isBrazil) {
+                        HorizontalDivider(color = AuBorder)
+                        Text(
+                            text = stringResource(R.string.doctor_create_rx_br_icp_card_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = AuTextPrimary,
+                        )
+                        Text(
+                            text = stringResource(R.string.doctor_create_rx_br_icp_card_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AuTextSecondary,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showRegulatoryInfoDialog = false },
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.rx_regulatory_info_close),
+                        fontWeight = FontWeight.Bold,
+                        color = PrimaryDark,
+                    )
+                }
+            },
         )
     }
 }

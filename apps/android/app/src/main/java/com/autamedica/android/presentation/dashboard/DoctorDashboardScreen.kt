@@ -131,11 +131,12 @@ import com.autamedica.android.domain.model.PatientSummary
 import com.autamedica.android.domain.model.PharmacyConsultationRequest
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
+import androidx.compose.material3.minimumInteractiveComponentSize
 import com.autamedica.android.presentation.dashboard.components.DoctorCockpitHeader
 import com.autamedica.android.presentation.dashboard.components.LivePatientRadarDrawer
-import com.autamedica.android.presentation.dashboard.components.NubankClinicalMetricsSection
 import com.autamedica.android.presentation.dashboard.components.QuickClinicalActionsBar
 import com.autamedica.android.presentation.dashboard.components.UberIncomingDispatchAlert
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
@@ -275,19 +276,41 @@ fun DoctorDashboardScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onNavigateToDoctorAgenda) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarMonth,
-                            contentDescription = stringResource(R.string.doctor_header_agenda_cd),
-                            tint = com.autamedica.android.presentation.theme.PortalPatientsAction,
-                        )
+                    IconButton(
+                        onClick = onNavigateToDoctorAgenda,
+                        modifier = Modifier.minimumInteractiveComponentSize(),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFFE0F2FE)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CalendarMonth,
+                                contentDescription = stringResource(R.string.doctor_header_agenda_cd),
+                                tint = Color(0xFF0284C7),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
-                    IconButton(onClick = onNavigateToDoctorMessages) {
-                        Box {
+                    IconButton(
+                        onClick = onNavigateToDoctorMessages,
+                        modifier = Modifier.minimumInteractiveComponentSize(),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFFEEF2FF)),
+                            contentAlignment = Alignment.Center,
+                        ) {
                             Icon(
                                 imageVector = Icons.Outlined.Email,
                                 contentDescription = stringResource(R.string.doctor_header_messages_cd),
-                                tint = com.autamedica.android.presentation.theme.PortalPatientsAction,
+                                tint = Color(0xFF4F46E5),
+                                modifier = Modifier.size(20.dp),
                             )
                             if (uiState.unreadMessagesCount > 0) {
                                 Box(
@@ -295,7 +318,7 @@ fun DoctorDashboardScreen(
                                         .size(8.dp)
                                         .align(Alignment.TopEnd)
                                         .clip(CircleShape)
-                                        .background(com.autamedica.android.presentation.theme.PortalPatientsAction),
+                                        .background(AutamedicaTokens.Colors.Danger),
                                 )
                             }
                         }
@@ -477,8 +500,8 @@ fun DoctorDashboardScreen(
                     }
 
                     LazyColumn(
-                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 140.dp),
-                        verticalArrangement = Arrangement.spacedBy(22.dp),
+                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 140.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
                         // 1. COCKPIT HEADER & STATUS RING (Uber Driver + Epic Haiku)
                         if (!uiState.acceptedDispatchRoomId.isNullOrBlank()) {
@@ -573,14 +596,6 @@ fun DoctorDashboardScreen(
                                 onNavigateToCreateAppointment = onNavigateToDoctorAgenda,
                             )
                         }
-
-                        // 5. MÉTRICAS DEL DÍA AL FINAL (Fila compacta de 3 números, oculta si están en 0)
-                        item {
-                            NubankClinicalMetricsSection(
-                                stats = uiState.stats,
-                                statsAvailable = uiState.statsAvailable,
-                            )
-                        }
                     }
                 }
             }
@@ -609,8 +624,8 @@ private fun DispatchAlertReadinessBanner(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color(0xFFFFFBEB),
-        border = BorderStroke(1.dp, Color(0xFFF59E0B)),
+        color = Color(0xFFF0F9FF),
+        border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
     ) {
         Row(
             modifier = Modifier
@@ -619,12 +634,20 @@ private fun DispatchAlertReadinessBanner(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.NotificationsActive,
-                contentDescription = null,
-                tint = Color(0xFFB45309),
-                modifier = Modifier.size(22.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFFE0F2FE)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.NotificationsActive,
+                    contentDescription = null,
+                    tint = Color(0xFF0284C7),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -632,19 +655,22 @@ private fun DispatchAlertReadinessBanner(
                 Text(
                     text = stringResource(R.string.doctor_guard_alert_readiness_title),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFF78350F),
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
                 Text(
                     text = bodyText,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF92400E),
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
             }
-            TextButton(onClick = onConfigure) {
+            TextButton(
+                onClick = onConfigure,
+                modifier = Modifier.minimumInteractiveComponentSize(),
+            ) {
                 Text(
                     text = stringResource(R.string.doctor_guard_alert_readiness_cta),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFFB45309),
+                    color = com.autamedica.android.presentation.theme.PortalPatientsAction,
                 )
             }
         }

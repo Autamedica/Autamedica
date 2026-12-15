@@ -295,7 +295,6 @@
     <string name="doctor_create_rx_safety_hepatic_label">Insuf. Hepática</string>
     <string name="doctor_create_rx_safety_override_label">Justificación clínica obligatoria *</string>
     <string name="doctor_create_rx_safety_override_placeholder">Documentá por qué indicás este esquema o elegí una alternativa justificada...</string>
-    <string name="doctor_create_rx_safety_offline_error">Evaluación Vademécum no disponible en este momento: %1$s</string>
     <string name="doctor_create_rx_safety_eval_failed">No se pudo consultar el motor clínico Vademécum.</string>
     <string name="doctor_create_rx_safety_pending_approval">Contenido clínico aún en revisión/aprobación (%1$d pendientes); no se marca como seguro hasta ser publicado.</string>
     <string name="doctor_create_rx_safety_incomplete_coverage">Cobertura incompleta para: %1$s. Validá manualmente antes de emitir.</string>
