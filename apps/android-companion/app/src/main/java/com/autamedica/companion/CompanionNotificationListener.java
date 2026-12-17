@@ -12,8 +12,14 @@ import android.service.notification.StatusBarNotification;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import org.json.JSONException;
+
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public final class CompanionNotificationListener extends NotificationListenerService {
     private static final int MAX_EVENTS = 80;
@@ -36,6 +42,90 @@ public final class CompanionNotificationListener extends NotificationListenerSer
             }
         }
         return result;
+    }
+
+    /**
+     * Compact, deduplicated view of recent notifications (#1112): repeated posts with the same
+     * package + title + text collapse into the most recent one with a {@code count}, and only the
+     * fields needed to read and act on a notification are returned. {@code limit} counts unique items.
+     */
+    public static JSONArray getRecentCompact(int limit) throws JSONException {
+        int cap = Math.max(1, Math.min(MAX_EVENTS, limit));
+        List<JSONObject> snapshot;
+        synchronized (RECENT) {
+            snapshot = new ArrayList<>(RECENT);
+        }
+        List<String> keys = new ArrayList<>(snapshot.size());
+        for (JSONObject item : snapshot) {
+            keys.add(dedupKey(item.optString("package", ""), item.optString("title", ""), item.optString("text", "")));
+        }
+        int[] counts = collapseDuplicates(keys, cap);
+        JSONArray result = new JSONArray();
+        for (int i = 0; i < snapshot.size(); i++) {
+            if (counts[i] > 0) result.put(compactItem(snapshot.get(i), counts[i]));
+        }
+        return result;
+    }
+
+    static String dedupKey(String pkg, String title, String text) {
+        return normalizeForDedup(pkg) + '\u0001' + normalizeForDedup(title) + '\u0001' + normalizeForDedup(text);
+    }
+
+    private static String normalizeForDedup(String value) {
+        return value == null ? "" : value.trim().replaceAll("\\s+", " ");
+    }
+
+    /**
+     * For keys ordered newest-first, returns per-index counts: {@code counts[i] > 0} marks index i as
+     * the representative (first occurrence) of its key among the first {@code cap} unique keys, with
+     * the number of collapsed occurrences; every other index is 0.
+     */
+    static int[] collapseDuplicates(List<String> keys, int cap) {
+        int[] counts = new int[keys.size()];
+        Map<String, Integer> representative = new HashMap<>();
+        int unique = 0;
+        for (int i = 0; i < keys.size(); i++) {
+            String key = keys.get(i);
+            Integer rep = representative.get(key);
+            if (rep != null) {
+                if (rep >= 0) counts[rep]++;
+                continue;
+            }
+            if (unique < cap) {
+                representative.put(key, i);
+                counts[i] = 1;
+                unique++;
+            } else {
+                representative.put(key, -1);
+            }
+        }
+        return counts;
+    }
+
+    private static JSONObject compactItem(JSONObject src, int count) throws JSONException {
+        JSONObject out = new JSONObject();
+        out.put("key", src.optString("key", ""));
+        out.put("package", src.optString("package", ""));
+        out.put("postTime", src.optLong("postTime", 0L));
+        out.put("title", src.optString("title", ""));
+        String bigText = src.optString("bigText", "");
+        out.put("text", bigText.isEmpty() ? src.optString("text", "") : truncate(bigText, 500));
+        out.put("count", count);
+        JSONArray actions = src.optJSONArray("actions");
+        if (actions != null && actions.length() > 0) {
+            JSONArray compactActions = new JSONArray();
+            for (int i = 0; i < actions.length(); i++) {
+                JSONObject a = actions.optJSONObject(i);
+                if (a == null) continue;
+                JSONObject ca = new JSONObject();
+                ca.put("index", a.optInt("index", i));
+                ca.put("title", a.optString("title", ""));
+                if (a.optBoolean("hasRemoteInput", false)) ca.put("hasRemoteInput", true);
+                compactActions.put(ca);
+            }
+            if (compactActions.length() > 0) out.put("actions", compactActions);
+        }
+        return out;
     }
 
     public static JSONArray getActive(int limit) {

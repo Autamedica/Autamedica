@@ -152,7 +152,7 @@ final class LocalControlServer {
         if ("GET".equals(method) && "/v1/health".equals(path)) {
             JSONObject result = new JSONObject();
             result.put("ok", true);
-            result.put("apiVersion", 9);
+            result.put("apiVersion", 10);
             result.put("versionName", BuildConfig.VERSION_NAME);
             result.put("engine", "Companion Execution Engine 7.0 (Autonomous & Full A11y)");
             result.put("accessibility", a11yOpt != null);
@@ -178,6 +178,24 @@ final class LocalControlServer {
             result.put("ignoringBatteryOptimizations", isIgnoringBatteryOptimizations());
             result.put("runtimeServiceRunning", CompanionRuntimeService.isRunning());
             result.put("hitlState", ExecutionStateMachine.shared().getContext().state.name());
+            JSONArray globalActions = new JSONArray();
+            for (String name : AccessibilityControlService.supportedGlobalActionNames(Build.VERSION.SDK_INT)) {
+                globalActions.put(name);
+            }
+            result.put("globalActions", globalActions);
+            boolean wakeAvailable = ScreenWakeController.isAvailable(appContext);
+            result.put("wakeAvailable", wakeAvailable);
+            result.put("wake", new JSONObject()
+                .put("available", wakeAvailable)
+                .put("endpoint", "POST /v1/wake")
+                .put("globalActionAlias", "wake")
+                .put("wakeLockHeld", ScreenWakeController.isWakeLockHeld())
+                .put("requiresAccessibility", false));
+            result.put("screenshotDefault", new JSONObject()
+                .put("format", ScreenshotRequestOptions.DEFAULT_FORMAT)
+                .put("quality", ScreenshotRequestOptions.DEFAULT_QUALITY)
+                .put("maxWidth", ScreenshotRequestOptions.DEFAULT_MAX_WIDTH)
+                .put("fullParam", "full=1"));
             result.put("eventBusSeq", bus.getLatestSeq());
             result.put("uiGeneration", bus.getGeneration());
             result.put("capabilities", new JSONArray()
@@ -204,7 +222,9 @@ final class LocalControlServer {
                 .put("study_session_recorder").put("batch_template_executor")
                 .put("study_touch_recording").put("live_batch_progress")
                 .put("multi_app_chains").put("phase_authorization_resume")
-                .put("flow_dedup_sqlite").put("whatsapp_forward_groups"));
+                .put("flow_dedup_sqlite").put("whatsapp_forward_groups")
+                .put("global_actions_v2").put("wake")
+                .put("screenshot_compressed_default").put("notifications_recent_dedup"));
             respondJson(output, 200, result);
             return;
         }
@@ -367,10 +387,14 @@ final class LocalControlServer {
         }
         if ("GET".equals(method) && "/v1/notifications/recent".equals(path)) {
             int limit = (int) parseLong(query.get("limit"), 50L);
+            boolean full = isTruthy(query.get("full"));
             respondJson(output, 200, new JSONObject()
                 .put("ok", true)
                 .put("connected", CompanionNotificationListener.isConnected())
-                .put("notifications", CompanionNotificationListener.getRecent(limit)));
+                .put("mode", full ? "full" : "compact_dedup")
+                .put("notifications", full
+                    ? CompanionNotificationListener.getRecent(limit)
+                    : CompanionNotificationListener.getRecentCompact(limit)));
             return;
         }
         if ("GET".equals(method) && "/v1/notifications/active".equals(path)) {
@@ -430,15 +454,16 @@ final class LocalControlServer {
             if (a11y == null) return;
             int displayId = (int) parseLong(query.get("display_id"), 0L);
             int windowId = (int) parseLong(query.get("window_id"), -1L);
-            float scale = parseFloat(query.get("scale"), 1.0f);
-            String format = query.getOrDefault("format", "png");
-            int quality = (int) parseLong(query.get("quality"), 75L);
+            ScreenshotRequestOptions opts = ScreenshotRequestOptions.fromQuery(query);
             boolean fresh = isTruthy(query.get("fresh"));
-            AccessibilityControlService.ScreenshotPayload shot =
-                a11y.captureScreenshot(displayId, windowId, scale, format, quality, fresh);
+            AccessibilityControlService.ScreenshotPayload shot = a11y.captureScreenshot(
+                displayId, windowId, opts.scale, opts.format, opts.quality, fresh, opts.maxWidth);
             String extraHeaders = "X-Screenshot-Cached: " + (shot.cached ? "1" : "0") + "\r\n"
                 + "X-Screenshot-Width: " + shot.width + "\r\n"
                 + "X-Screenshot-Height: " + shot.height + "\r\n"
+                + "X-Screenshot-Source-Width: " + shot.sourceWidth + "\r\n"
+                + "X-Screenshot-Source-Height: " + shot.sourceHeight + "\r\n"
+                + "X-Screenshot-Full: " + (opts.full ? "1" : "0") + "\r\n"
                 + "X-Ui-Generation: " + shot.generation + "\r\n";
             respondWithHeaders(output, 200, shot.contentType, extraHeaders, shot.bytes);
             return;
@@ -925,13 +950,22 @@ final class LocalControlServer {
                     ));
                     return;
                 }
+                case "/v1/wake": {
+                    JSONObject wake = wakeScreen(args);
+                    respondJson(output, wake.optBoolean("ok") ? 200 : 409, wake);
+                    return;
+                }
                 case "/v1/global_action": {
+                    String globalName = args.optString("name", args.optString("action", ""));
+                    if ("wake".equals(globalName.trim().toLowerCase(Locale.ROOT))) {
+                        // Not an accessibility global action; served by the wake-lock path so it works without A11y.
+                        JSONObject wake = wakeScreen(args);
+                        respondJson(output, wake.optBoolean("ok") ? 200 : 409, wake);
+                        return;
+                    }
                     AccessibilityControlService a11y = requireA11y(output);
                     if (a11y == null) return;
-                    respondAction(output, a11y.globalActionByName(
-                        args.optString("name", args.optString("action", "")),
-                        optStr(args, "expected_package")
-                    ));
+                    respondAction(output, a11y.globalActionByName(globalName, optStr(args, "expected_package")));
                     return;
                 }
                 case "/v1/back": {
@@ -1667,6 +1701,72 @@ final class LocalControlServer {
         }
     }
 
+    /**
+     * POST /v1/wake (#1112): turns the screen on even when it is off/locked. Acquires a timed screen
+     * wake lock and, if the screen is still off (activity=auto) or on request (activity=always),
+     * launches the transient WakeActivity (showWhenLocked + turnScreenOn). Never dismisses the keyguard.
+     */
+    private JSONObject wakeScreen(JSONObject args) throws Exception {
+        long holdMs = ScreenWakeController.clampHoldMs(args.optLong("duration_ms", ScreenWakeController.DEFAULT_HOLD_MS));
+        String activityMode = ScreenWakeController.normalizeActivityMode(args.opt("activity"));
+        boolean interactiveBefore = isScreenInteractive();
+        boolean lockedBefore = isDeviceLocked();
+
+        boolean wakeLockAcquired = false;
+        String wakeLockError = "";
+        try {
+            ScreenWakeController.acquireScreenWakeLock(appContext, holdMs);
+            wakeLockAcquired = true;
+        } catch (RuntimeException error) {
+            wakeLockError = error.getClass().getSimpleName() + ": " + error.getMessage();
+            android.util.Log.w("AutamedicaCompanion", "wake lock acquire failed", error);
+        }
+        boolean interactive = waitForScreenInteractive(interactiveBefore ? 0L : 700L);
+
+        boolean activityRequested = "always".equals(activityMode) || ("auto".equals(activityMode) && !interactive);
+        boolean activityLaunched = false;
+        String activityError = "";
+        if (activityRequested) {
+            try {
+                activityLaunched = onMain(() -> {
+                    activityLaunchContext().startActivity(ScreenWakeController.buildWakeActivityIntent(appContext, holdMs));
+                    return true;
+                });
+            } catch (Exception error) {
+                activityError = error.getClass().getSimpleName() + ": " + error.getMessage();
+                android.util.Log.w("AutamedicaCompanion", "wake activity launch failed", error);
+            }
+            interactive = waitForScreenInteractive(2000L);
+        }
+
+        JSONObject out = new JSONObject()
+            .put("ok", interactive)
+            .put("screenInteractiveBefore", interactiveBefore)
+            .put("screenInteractive", interactive)
+            .put("deviceLockedBefore", lockedBefore)
+            .put("deviceLocked", isDeviceLocked())
+            .put("holdMs", holdMs)
+            .put("wakeLockAcquired", wakeLockAcquired)
+            .put("activityMode", activityMode)
+            .put("activityLaunched", activityLaunched);
+        if (!wakeLockError.isEmpty()) out.put("wakeLockError", wakeLockError);
+        if (!activityError.isEmpty()) out.put("activityError", activityError);
+        if (!interactive) {
+            out.put("reason", "screen_still_off");
+            out.put("hint", "Verificá 'Mostrar en pantalla de bloqueo' y 'Ventanas emergentes en segundo plano' (MIUI) para Autamedica Companion.");
+        }
+        return out;
+    }
+
+    private boolean waitForScreenInteractive(long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + Math.max(0L, timeoutMs);
+        while (true) {
+            if (isScreenInteractive()) return true;
+            if (SystemClock.uptimeMillis() >= deadline) return false;
+            Thread.sleep(100L);
+        }
+    }
+
     private Context activityLaunchContext() {
         AccessibilityControlService a11y = AccessibilityControlService.getInstance();
         return a11y != null ? a11y : appContext;
@@ -1865,12 +1965,6 @@ final class LocalControlServer {
     private static long parseLong(String value, long fallback) {
         if (value == null || value.isEmpty()) return fallback;
         try { return Long.parseLong(value); }
-        catch (NumberFormatException ignored) { return fallback; }
-    }
-
-    private static float parseFloat(String value, float fallback) {
-        if (value == null || value.isEmpty()) return fallback;
-        try { return Float.parseFloat(value); }
         catch (NumberFormatException ignored) { return fallback; }
     }
 
