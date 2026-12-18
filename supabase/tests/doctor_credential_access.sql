@@ -10,6 +10,7 @@ DECLARE
   license text := 'CI-' || left(owner_uid::text, 8);
   snapshot jsonb;
   item text;
+  rejected_constraint text;
 BEGIN
   IF current_setting('autamedica.isolated_test', true) IS DISTINCT FROM 'on' THEN
     RAISE EXCEPTION 'isolated_test must be on';
@@ -103,8 +104,18 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   RESET ROLE;
 
+  -- Exact full days already fail the database CHECK. A legacy template with
+  -- seconds is still 00:00–23:59 at the precision used by the clients.
+  BEGIN
+    INSERT INTO public.doctor_availability (doctor_id, day_of_week, start_time, end_time, slot_duration, is_active)
+      VALUES (doctor, 0, '00:00', '23:59', 30, true);
+    RAISE EXCEPTION 'Full-day availability must be rejected';
+  EXCEPTION WHEN check_violation THEN
+    GET STACKED DIAGNOSTICS rejected_constraint = CONSTRAINT_NAME;
+    IF rejected_constraint IS DISTINCT FROM 'chk_no_full_day_availability' THEN RAISE; END IF;
+  END;
   INSERT INTO public.doctor_availability (doctor_id, day_of_week, start_time, end_time, slot_duration, is_active)
-    SELECT doctor, dow, '00:00', '23:59', 30, true FROM generate_series(0, 6) AS days(dow);
+    SELECT doctor, dow, '00:00:01', '23:59:01', 30, true FROM generate_series(0, 6) AS days(dow);
   SET LOCAL ROLE authenticated;
   BEGIN
     INSERT INTO public.appointments (patient_id, doctor_id, start_time, end_time, type, status)
