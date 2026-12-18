@@ -48,7 +48,6 @@ import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.doctors.common.vividIconAndColors
 import com.autamedica.android.presentation.doctors.components.EventualPatientDniSelectorCard
 import com.autamedica.android.presentation.theme.*
-import com.autamedica.android.presentation.theme.PortalDoctorsAction
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -279,7 +278,7 @@ fun CreateMedicalOrderScreen(
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = AutamedicaTokens.Colors.RxText,
+                            color = AutamedicaTokens.Colors.OrdersText,
                         )
                     }
                 }
@@ -292,7 +291,7 @@ fun CreateMedicalOrderScreen(
                     Text(
                         text = stringResource(R.string.rx_regulatory_info_close),
                         fontWeight = FontWeight.Bold,
-                        color = AutamedicaTokens.Colors.RxText,
+                        color = AutamedicaTokens.Colors.OrdersText,
                     )
                 }
             },
@@ -321,7 +320,7 @@ private fun StudyTypeSelectorCard(
             ) {
                 VividFunctionIconBadge(
                     icon = Icons.Outlined.MedicalServices,
-                    containerColor = PortalDoctorsAction,
+                    containerColor = AutamedicaTokens.Colors.OrdersVivid,
                     size = 32.dp,
                     iconSize = 18.dp,
                     cornerRadius = AutamedicaTokens.Radius.Sm,
@@ -428,7 +427,7 @@ private fun DynamicPracticesCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
-                Icon(Icons.Outlined.Description, contentDescription = null, tint = PortalDoctorsAction)
+                Icon(Icons.Outlined.Description, contentDescription = null, tint = AutamedicaTokens.Colors.OrdersVivid)
                 Text(
                     text = stringResource(R.string.doctor_create_order_practices_title),
                     style = MaterialTheme.typography.titleSmall,
@@ -488,16 +487,16 @@ private fun DynamicPracticesCard(
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = AutamedicaTokens.Colors.Background,
                                 labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                iconColor = PortalDoctorsAction,
-                                selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
-                                selectedLabelColor = AutamedicaTokens.Colors.RxText,
-                                selectedLeadingIconColor = PortalDoctorsAction,
+                                iconColor = AutamedicaTokens.Colors.OrdersVivid,
+                                selectedContainerColor = AutamedicaTokens.Colors.OrdersSurface,
+                                selectedLabelColor = AutamedicaTokens.Colors.OrdersText,
+                                selectedLeadingIconColor = AutamedicaTokens.Colors.OrdersVivid,
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = isSelected,
                                 borderColor = AutamedicaTokens.Colors.Border,
-                                selectedBorderColor = PortalDoctorsAction,
+                                selectedBorderColor = AutamedicaTokens.Colors.OrdersVivid,
                                 borderWidth = AutamedicaTokens.Sizing.BorderHairline,
                                 selectedBorderWidth = AutamedicaTokens.Sizing.BorderInteractive,
                             ),
@@ -524,9 +523,9 @@ private fun DynamicPracticesCard(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = AutamedicaTokens.Colors.Surface,
                             unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
-                            focusedBorderColor = PortalDoctorsAction,
+                            focusedBorderColor = AutamedicaTokens.Colors.OrdersVivid,
                             unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
-                            focusedLabelColor = AutamedicaTokens.Colors.RxText,
+                            focusedLabelColor = AutamedicaTokens.Colors.OrdersText,
                             unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
                             unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
                         )
@@ -554,8 +553,8 @@ private fun DynamicPracticesCard(
                     .minimumInteractiveComponentSize()
                     .heightIn(min = 48.dp),
                 shape = AutamedicaTokens.Shapes.Pill,
-                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, PortalDoctorsAction),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = AutamedicaTokens.Colors.RxText),
+                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.OrdersVivid),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = AutamedicaTokens.Colors.OrdersText),
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
@@ -620,11 +619,11 @@ private fun DiagnosisCard(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = AutamedicaTokens.Colors.Surface,
                     unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
-                    focusedBorderColor = PortalDoctorsAction,
+                    focusedBorderColor = AutamedicaTokens.Colors.OrdersVivid,
                     unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
                     errorBorderColor = AutamedicaTokens.Colors.DangerVivid,
                     errorLabelColor = AutamedicaTokens.Colors.DangerVivid,
-                    focusedLabelColor = AutamedicaTokens.Colors.RxText,
+                    focusedLabelColor = AutamedicaTokens.Colors.OrdersText,
                     unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
                     unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
                 )
@@ -666,9 +665,9 @@ private fun PreparationNotesCard(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = AutamedicaTokens.Colors.Surface,
                     unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
-                    focusedBorderColor = PortalDoctorsAction,
+                    focusedBorderColor = AutamedicaTokens.Colors.OrdersVivid,
                     unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
-                    focusedLabelColor = AutamedicaTokens.Colors.RxText,
+                    focusedLabelColor = AutamedicaTokens.Colors.OrdersText,
                     unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
                     unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
                 )
@@ -724,7 +723,7 @@ private fun OrderErrorBanner(
                     Text(
                         text = stringResource(actionLabelRes),
                         style = MaterialTheme.typography.labelSmall,
-                        color = AutamedicaTokens.Colors.RxText,
+                        color = AutamedicaTokens.Colors.OrdersText,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,

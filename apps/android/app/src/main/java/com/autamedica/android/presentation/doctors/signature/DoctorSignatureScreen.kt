@@ -90,6 +90,7 @@ import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
 import com.autamedica.android.presentation.doctors.common.DoctorSupport
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.doctors.common.credentialLabel
 
 private enum class SignatureInputMode { DRAW, UPLOAD }
@@ -328,12 +329,29 @@ private fun DoctorCredentialEditor(
             )
 
             // 5. Remote / Cryptographic Signing Notice
-            if (showVisual) Card(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.signature_remote_pending_notice),
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            if (showVisual) Surface(
+                shape = AutamedicaTokens.Shapes.Card,
+                color = AutamedicaTokens.Colors.SurfaceSubtle,
+                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = AutamedicaTokens.Colors.TextSecondary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.signature_remote_pending_notice),
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                    )
+                }
             }
 
             DoctorSupport()
@@ -346,8 +364,8 @@ private fun StatusPillBadge(
     configured: Boolean,
     masculine: Boolean = false,
 ) {
-    val bgColor = if (configured) Color(0xFFE0F2FE) else Color(0xFFF0F9FF)
-    val fgColor = Color(0xFF0369A1)
+    val bgColor = if (configured) AutamedicaTokens.Colors.CertificateTint else AutamedicaTokens.Colors.WarningSurface
+    val fgColor = if (configured) AutamedicaTokens.Colors.CertificateText else AutamedicaTokens.Colors.WarningContent
     val labelRes = when {
         configured && masculine -> R.string.doctor_identity_status_configured_masc
         configured -> R.string.doctor_identity_status_configured
@@ -619,7 +637,7 @@ private fun VisualSignatureCard(
                 Text(
                     text = stringResource(successRes),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF0369A1),
+                    color = AutamedicaTokens.Colors.CertificateText,
                     fontWeight = FontWeight.Medium,
                 )
             }
@@ -721,7 +739,7 @@ private fun VisualStampCard(
                 Text(
                     text = stringResource(successRes),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF0369A1),
+                    color = AutamedicaTokens.Colors.CertificateText,
                     fontWeight = FontWeight.Medium,
                 )
             }
@@ -957,7 +975,7 @@ private fun DoctorCredentialsEditorCard(
                 Text(
                     text = stringResource(state.profileSaveSuccessRes),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF0369A1),
+                    color = AutamedicaTokens.Colors.CertificateText,
                     fontWeight = FontWeight.Medium,
                 )
             }
@@ -1015,7 +1033,7 @@ private fun OfficialLicenseVerificationCard(
                 Icon(
                     imageVector = Icons.Outlined.VerifiedUser,
                     contentDescription = null,
-                    tint = Color(0xFF0284C7),
+                    tint = AutamedicaTokens.Colors.CertificateVivid,
                     modifier = Modifier.size(20.dp),
                 )
                 Column {
@@ -1065,7 +1083,7 @@ private fun OfficialLicenseVerificationCard(
                     state.validationMessageRes?.let { stringResource(it) }
                         ?: state.validationMessage
                         ?: stringResource(RegulatoryJurisdictionCopy.signatureVerifiedStatusRes(jurisdiction)),
-                    color = Color(0xFF0369A1),
+                    color = AutamedicaTokens.Colors.CertificateText,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 state.errorMessageRes != null -> Text(

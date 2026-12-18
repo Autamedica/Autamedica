@@ -25,8 +25,8 @@
     <string name="doctor_onboarding_submit">Enviar solicitud profesional</string>
     <string name="doctor_onboarding_submitting">Enviando solicitud…</string>
     <string name="doctor_onboarding_success_title">Solicitud enviada para revisión</string>
-    <string name="doctor_onboarding_success_body">Enviaste los datos profesionales. Volvé a la lista para adjuntar tus documentos y seguir la revisión. La aprobación es administrativa.</string>
-    <string name="doctor_onboarding_success_cta">Continuar con las credenciales</string>
+    <string name="doctor_onboarding_success_body">Datos guardados. Adjuntá tus documentos para activar tu perfil.</string>
+    <string name="doctor_onboarding_success_cta">Subir documentos</string>
     <string name="doctor_approval_cta_complete">Completar solicitud profesional</string>
     <string name="doctor_approval_cta_edit">Editar datos de solicitud</string>
     <string name="doctor_approval_incomplete_body">Completá tus datos profesionales y matrícula para enviar tu solicitud a revisión administrativa.</string>

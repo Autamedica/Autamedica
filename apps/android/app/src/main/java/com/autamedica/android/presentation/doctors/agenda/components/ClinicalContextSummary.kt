@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.PatientClinicalContext
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalDoctors
@@ -129,7 +130,7 @@ fun ClinicalContextSummary(
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = null,
-                        tint = Color(0xFF0284C7),
+                        tint = AutamedicaTokens.Colors.WarningContent,
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
@@ -150,13 +151,13 @@ fun ClinicalContextSummary(
                         chronicDiseases.forEach { disease ->
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
-                                color = Color(0xFFF0F9FF),
-                                border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                                color = AutamedicaTokens.Colors.OrdersSurface,
+                                border = BorderStroke(1.dp, AutamedicaTokens.Colors.OrdersBorder),
                             ) {
                                 Text(
                                     text = disease,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF0369A1),
+                                    color = AutamedicaTokens.Colors.OrdersText,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),

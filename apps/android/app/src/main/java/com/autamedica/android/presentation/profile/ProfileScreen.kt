@@ -56,8 +56,7 @@ import com.autamedica.android.R
 import com.autamedica.android.presentation.dashboard.DoctorDashboardViewModel
 import com.autamedica.android.presentation.doctors.common.DoctorAccessPanel
 import com.autamedica.android.presentation.health.healthText
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuAccentSoft
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
@@ -66,8 +65,6 @@ import com.autamedica.android.presentation.theme.AuSurfaceHover
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalDoctorsAction
-import com.autamedica.android.presentation.theme.PrimaryLight
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,28 +115,70 @@ fun ProfileScreen(
             )
 
             when {
-                uiState.isLoading -> CircularProgressIndicator(color = PortalDoctorsAction)
+                uiState.isLoading -> CircularProgressIndicator(color = AutamedicaTokens.Colors.BrandCeleste)
                 user != null -> {
                     val launchAvatarPicker = rememberAvatarPickerLauncher(
                         onPicked = viewModel::uploadAvatar,
                         onError = viewModel::onAvatarError,
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    val fullName = listOf(uiState.firstName, uiState.lastName)
+                        .map(String::trim)
+                        .filter(String::isNotBlank)
+                        .joinToString(" ")
+                        .ifBlank { user.displayName }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = AutamedicaTokens.Colors.Surface,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                     ) {
-                        ProfileAvatarBadge(
-                            avatarUrl = user.avatarUrl,
-                            initials = user.firstName.trim().firstOrNull()?.uppercase() ?: "A",
-                            accentColor = PortalDoctorsAction,
-                            isUploading = uiState.isUploadingAvatar,
-                            size = 52.dp,
-                            contentDescription = stringResource(R.string.profile_change_avatar_cd),
-                            onClick = launchAvatarPicker,
-                        )
-                        Text(user.email, color = AuTextSecondary, style = MaterialTheme.typography.bodyMedium)
+                        Column(
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                ProfileAvatarBadge(
+                                    avatarUrl = user.avatarUrl,
+                                    initials = fullName.trim().firstOrNull()?.uppercase() ?: "A",
+                                    accentColor = AutamedicaTokens.Colors.RxVivid,
+                                    isUploading = uiState.isUploadingAvatar,
+                                    size = 68.dp,
+                                    contentDescription = stringResource(R.string.profile_change_avatar_cd),
+                                    onClick = launchAvatarPicker,
+                                )
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        text = fullName.ifBlank { user.email },
+                                        style = AutamedicaTokens.Typography.Title,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
+                                    )
+                                    Surface(
+                                        shape = AutamedicaTokens.Shapes.Pill,
+                                        color = AutamedicaTokens.Colors.RxSurface,
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.role_label_doctor),
+                                            style = AutamedicaTokens.Typography.Caption,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = AutamedicaTokens.Colors.RxText,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                        )
+                                    }
+                                    Text(
+                                        text = user.email,
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextMuted,
+                                    )
+                                }
+                            }
+                            uiState.avatarError?.let {
+                                Text(it, style = AutamedicaTokens.Typography.Caption, color = AutamedicaTokens.Colors.DangerText)
+                            }
+                        }
                     }
-                    uiState.avatarError?.let { Text(it, color = AuDanger) }
                     ProfileEditCard(
                         uiState = uiState,
                         onFirstNameChange = viewModel::onFirstNameChange,
@@ -149,16 +188,38 @@ fun ProfileScreen(
                     )
                 }
                 else -> {
-                    Text(healthText("No se pudieron cargar tus datos de contacto.", "Não foi possível carregar seus dados de contato."))
-                    OutlinedButton(onClick = viewModel::retryProfile) {
-                        Text(healthText("Reintentar", "Tentar novamente"))
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = AutamedicaTokens.Shapes.Card,
+                        color = AutamedicaTokens.Colors.DangerTint,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DangerBorder),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                        ) {
+                            Text(
+                                healthText("No pudimos cargar tus datos.", "Não foi possível carregar seus dados."),
+                                style = AutamedicaTokens.Typography.Body,
+                                color = AutamedicaTokens.Colors.DangerText,
+                            )
+                            OutlinedButton(
+                                onClick = viewModel::retryProfile,
+                                shape = AutamedicaTokens.Shapes.Pill,
+                            ) {
+                                Text(healthText("Reintentar", "Tentar novamente"))
+                            }
+                        }
                     }
                 }
             }
 
             SessionSection(onLogout = onLogout)
             TextButton(onClick = { showPrivacy = !showPrivacy }, modifier = Modifier.fillMaxWidth()) {
-                Text(healthText("Cuenta y privacidad", "Conta e privacidade"), color = PortalDoctorsAction)
+                Text(
+                    healthText("Cuenta y privacidad", "Conta e privacidade"),
+                    color = AutamedicaTokens.Colors.TextMuted,
+                )
             }
             if (showPrivacy) SecurityZoneSection(onDeleteRequest = { showDeleteDialog = true })
         }
@@ -201,11 +262,11 @@ private fun ProfileEditCard(
         unfocusedTextColor = AuTextPrimary,
         focusedContainerColor = AuSurface,
         unfocusedContainerColor = AuSurface,
-        focusedBorderColor = PrimaryLight,
+        focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
         unfocusedBorderColor = AuBorder,
-        focusedLabelColor = PrimaryLight,
+        focusedLabelColor = AutamedicaTokens.Colors.RxText,
         unfocusedLabelColor = AuTextTertiary,
-        cursorColor = AuAccent,
+        cursorColor = AutamedicaTokens.Colors.RxVivid,
     )
 
     SectionCard(
@@ -267,11 +328,12 @@ private fun ProfileEditCard(
                     .fillMaxWidth()
                     .padding(top = 12.dp),
                 shape = RoundedCornerShape(12.dp),
-                color = AuAccentSoft,
+                color = AutamedicaTokens.Colors.SuccessSurface,
+                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.SuccessBorder),
             ) {
                 Text(
                     text = stringResource(R.string.profile_save_success),
-                    color = PortalDoctorsAction,
+                    color = AutamedicaTokens.Colors.SuccessText,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(12.dp),
@@ -288,19 +350,19 @@ private fun ProfileEditCard(
                 .fillMaxWidth()
                 .height(50.dp),
             enabled = uiState.canSaveContact,
-            shape = RoundedCornerShape(14.dp),
+            shape = AutamedicaTokens.Shapes.Pill,
             colors = ButtonDefaults.buttonColors(
-                containerColor = AuAccent,
-                contentColor = AuBackground,
-                disabledContainerColor = AuBorder,
-                disabledContentColor = AuTextTertiary,
+                containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                disabledContainerColor = AutamedicaTokens.Colors.DisabledSurface,
+                disabledContentColor = AutamedicaTokens.Colors.DisabledContent,
             ),
         ) {
             if (uiState.isSaving) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
                     strokeWidth = 2.dp,
-                    color = AuBackground,
+                    color = AutamedicaTokens.Colors.OnBrandCeleste,
                 )
             } else {
                 Icon(
@@ -323,9 +385,11 @@ private fun SessionSection(onLogout: () -> Unit) {
     OutlinedButton(
         onClick = onLogout,
         modifier = Modifier.fillMaxWidth().height(48.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = PortalDoctorsAction),
+        shape = AutamedicaTokens.Shapes.Pill,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DangerBorder),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = AutamedicaTokens.Colors.DangerText),
     ) {
-        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null)
+        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.profile_logout_action), fontWeight = FontWeight.SemiBold)
     }

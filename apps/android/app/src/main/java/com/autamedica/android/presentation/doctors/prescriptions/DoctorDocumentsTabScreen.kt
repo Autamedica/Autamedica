@@ -49,7 +49,6 @@ import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.medicalorders.DoctorMedicalOrdersScreen
 import com.autamedica.android.presentation.main.DoctorDocumentSegment
 import com.autamedica.android.presentation.theme.AutamedicaTokens
-import com.autamedica.android.presentation.theme.PortalDoctorsAction
 
 /**
  * Unified Doctor Documents hub inside the documents bottom tab.
@@ -95,6 +94,10 @@ fun DoctorDocumentsTabScreen(
                         icon = Icons.Outlined.Medication,
                         label = stringResource(R.string.docs_tab_prescriptions_short),
                         selected = selectedSegment == DoctorDocumentSegment.PRESCRIPTIONS,
+                        activeIconColor = AutamedicaTokens.Colors.RxVivid,
+                        activeSurfaceColor = AutamedicaTokens.Colors.RxSurface,
+                        activeBorderColor = AutamedicaTokens.Colors.RxBorder,
+                        activeTextColor = AutamedicaTokens.Colors.RxText,
                         onClick = { onSelectSegment(DoctorDocumentSegment.PRESCRIPTIONS) },
                         modifier = Modifier
                             .weight(1f)
@@ -104,6 +107,10 @@ fun DoctorDocumentsTabScreen(
                         icon = Icons.Outlined.Verified,
                         label = stringResource(R.string.docs_tab_certificates_short),
                         selected = selectedSegment == DoctorDocumentSegment.CERTIFICATES,
+                        activeIconColor = AutamedicaTokens.Colors.CertificateVivid,
+                        activeSurfaceColor = AutamedicaTokens.Colors.CertificateTint,
+                        activeBorderColor = AutamedicaTokens.Colors.SuccessBorder,
+                        activeTextColor = AutamedicaTokens.Colors.CertificateText,
                         onClick = { onSelectSegment(DoctorDocumentSegment.CERTIFICATES) },
                         modifier = Modifier
                             .weight(1f)
@@ -113,6 +120,10 @@ fun DoctorDocumentsTabScreen(
                         icon = Icons.AutoMirrored.Outlined.Assignment,
                         label = stringResource(R.string.docs_tab_orders_short),
                         selected = selectedSegment == DoctorDocumentSegment.ORDERS,
+                        activeIconColor = AutamedicaTokens.Colors.OrdersVivid,
+                        activeSurfaceColor = AutamedicaTokens.Colors.OrdersSurface,
+                        activeBorderColor = AutamedicaTokens.Colors.OrdersBorder,
+                        activeTextColor = AutamedicaTokens.Colors.OrdersText,
                         onClick = { onSelectSegment(DoctorDocumentSegment.ORDERS) },
                         modifier = Modifier
                             .weight(1f)
@@ -159,39 +170,43 @@ private fun DoctorDocumentSegmentButton(
     icon: ImageVector,
     label: String,
     selected: Boolean,
+    activeIconColor: Color,
+    activeSurfaceColor: Color,
+    activeBorderColor: Color,
+    activeTextColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) PortalDoctorsAction else Color.White,
-        border = if (selected) BorderStroke(1.dp, AutamedicaTokens.Colors.Border) else null,
+        color = if (selected) activeSurfaceColor else Color.Transparent,
+        border = if (selected) BorderStroke(1.5.dp, activeBorderColor) else null,
         shadowElevation = if (selected) 1.dp else 0.dp,
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .heightIn(min = 76.dp)
+            .heightIn(min = 72.dp)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 2.dp, vertical = 10.dp),
+                .padding(horizontal = 4.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (selected) Color.White else PortalDoctorsAction,
-                modifier = Modifier.size(26.dp),
+                tint = if (selected) activeIconColor else AutamedicaTokens.Colors.TextSecondary,
+                modifier = Modifier.size(24.dp),
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleSmall,
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.labelMedium,
+                fontSize = 13.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                color = if (selected) Color.White else AutamedicaTokens.Colors.RxText,
+                color = if (selected) activeTextColor else AutamedicaTokens.Colors.TextSecondary,
                 textAlign = TextAlign.Center,
             )
         }

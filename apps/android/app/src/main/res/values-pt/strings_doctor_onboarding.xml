@@ -25,8 +25,8 @@
     <string name="doctor_onboarding_submit">Enviar solicitação profissional</string>
     <string name="doctor_onboarding_submitting">Enviando solicitação…</string>
     <string name="doctor_onboarding_success_title">Solicitação enviada para análise</string>
-    <string name="doctor_onboarding_success_body">Os dados profissionais foram enviados. Volte à lista para anexar seus documentos e acompanhar a análise. A aprovação é administrativa.</string>
-    <string name="doctor_onboarding_success_cta">Continuar com as credenciais</string>
+    <string name="doctor_onboarding_success_body">Dados salvos. Anexe seus documentos para ativar seu perfil.</string>
+    <string name="doctor_onboarding_success_cta">Enviar documentos</string>
     <string name="doctor_approval_cta_complete">Completar solicitação profissional</string>
     <string name="doctor_approval_cta_edit">Editar dados da solicitação</string>
     <string name="doctor_approval_incomplete_body">Complete os seus dados profissionais e registro para enviar a sua solicitação para análise administrativa.</string>

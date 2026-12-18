@@ -45,7 +45,6 @@ import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.doctors.common.vividIconAndColors
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
-import com.autamedica.android.presentation.theme.PortalDoctorsAction
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -165,7 +164,7 @@ fun DoctorMedicalOrdersScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNavigateToCreateOrder,
-                containerColor = PortalDoctorsAction,
+                containerColor = AutamedicaTokens.Colors.OrdersVivid,
                 contentColor = Color.White,
                 shape = RoundedCornerShape(16.dp),
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
@@ -209,7 +208,7 @@ fun DoctorMedicalOrdersScreen(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = AutamedicaTokens.Colors.Surface,
                         unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
-                        focusedBorderColor = PortalDoctorsAction,
+                        focusedBorderColor = AutamedicaTokens.Colors.OrdersVivid,
                         unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
                         unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
                     )
@@ -251,7 +250,7 @@ fun DoctorMedicalOrdersScreen(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PortalDoctorsAction,
+                                selectedContainerColor = AutamedicaTokens.Colors.OrdersVivid,
                                 selectedLabelColor = Color.White,
                                 containerColor = AutamedicaTokens.Colors.Surface,
                                 labelColor = AutamedicaTokens.Colors.TextSecondary,
@@ -259,7 +258,7 @@ fun DoctorMedicalOrdersScreen(
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = isSelected,
-                                borderColor = if (isSelected) PortalDoctorsAction else AutamedicaTokens.Colors.Border,
+                                borderColor = if (isSelected) AutamedicaTokens.Colors.OrdersVivid else AutamedicaTokens.Colors.Border,
                             ),
                         )
                     }
@@ -428,18 +427,18 @@ fun MedicalOrderCard(
     val context = LocalContext.current
 
     val (badgeBg, badgeColor, badgeText) = when (order.status.lowercase()) {
-        "signed", "sent" -> Triple(AutamedicaTokens.Colors.RxSurface, AutamedicaTokens.Colors.RxText, stringResource(R.string.doctor_orders_badge_signed))
-        "draft" -> Triple(AutamedicaTokens.Colors.RxSurface, AutamedicaTokens.Colors.RxText, stringResource(R.string.doctor_orders_badge_draft))
+        "signed", "sent" -> Triple(AutamedicaTokens.Colors.CertificateTint, AutamedicaTokens.Colors.CertificateText, stringResource(R.string.doctor_orders_badge_signed))
+        "draft" -> Triple(AutamedicaTokens.Colors.OrdersSurface, AutamedicaTokens.Colors.OrdersText, stringResource(R.string.doctor_orders_badge_draft))
         "cancelled" -> Triple(AutamedicaTokens.Colors.DangerTint, AutamedicaTokens.Colors.DangerText, stringResource(R.string.doctor_orders_badge_cancelled))
         else -> Triple(AutamedicaTokens.Colors.SurfaceMuted, AutamedicaTokens.Colors.TextSecondary, order.status.replaceFirstChar { it.uppercase() })
     }
 
     val (studyIcon, studyVivid, studySoft) = order.studyType.vividIconAndColors()
     val (studyLabel, studyLabelColor) = when (order.studyType) {
-        StudyType.LABORATORY -> stringResource(R.string.doctor_orders_filter_lab) to AutamedicaTokens.Colors.RxText
+        StudyType.LABORATORY -> stringResource(R.string.doctor_orders_filter_lab) to AutamedicaTokens.Colors.OrdersText
         StudyType.IMAGING -> stringResource(R.string.doctor_orders_filter_imaging) to AutamedicaTokens.Colors.RxText
         StudyType.CARDIOLOGY -> stringResource(R.string.doctor_orders_filter_cardiology) to AutamedicaTokens.Colors.DangerText
-        StudyType.OTHER -> stringResource(R.string.doctor_orders_filter_other) to AutamedicaTokens.Colors.RxText
+        StudyType.OTHER -> stringResource(R.string.doctor_orders_filter_other) to AutamedicaTokens.Colors.OrdersText
     }
 
     Card(
@@ -602,7 +601,7 @@ fun MedicalOrderCard(
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
-                            color = AutamedicaTokens.Colors.RxText,
+                            color = AutamedicaTokens.Colors.OrdersText,
                         )
                         IconButton(
                             onClick = {
@@ -633,7 +632,7 @@ fun MedicalOrderCard(
                         Icon(
                             Icons.Outlined.QrCode,
                             contentDescription = stringResource(R.string.doctor_orders_view_qr_desc),
-                            tint = PortalDoctorsAction,
+                            tint = AutamedicaTokens.Colors.OrdersVivid,
                             modifier = Modifier.size(20.dp),
                         )
                     }

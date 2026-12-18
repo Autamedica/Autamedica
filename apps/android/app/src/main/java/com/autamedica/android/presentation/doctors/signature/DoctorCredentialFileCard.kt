@@ -5,13 +5,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CreditCard
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,21 +23,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.data.repository.readDoctorCredential
 import com.autamedica.android.domain.model.DoctorCredential
+import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.doctors.common.credentialFileDetail
 import com.autamedica.android.presentation.doctors.common.credentialLabel
 import com.autamedica.android.presentation.health.healthText
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.PortalDoctorsAction
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -70,52 +73,130 @@ internal fun DoctorCredentialFileCard(
     }
 
     val file = state.files.find { it.kind == item.fileKind }
+    val isDegree = item == DoctorCredential.DEGREE
+    val icon = if (isDegree) Icons.Rounded.School else Icons.Rounded.CreditCard
+    val iconBg = if (isDegree) AutamedicaTokens.Colors.OrdersVivid else AutamedicaTokens.Colors.ImagingVivid
+    val borderColor = when (file?.status) {
+        "accepted" -> AutamedicaTokens.Colors.SuccessBorder
+        "rejected" -> AutamedicaTokens.Colors.DangerBorder
+        else -> AutamedicaTokens.Colors.Border
+    }
+    val statusBg = when (file?.status) {
+        "accepted" -> AutamedicaTokens.Colors.CertificateTint
+        "rejected" -> AutamedicaTokens.Colors.DangerTint
+        null -> AutamedicaTokens.Colors.SurfaceMuted
+        else -> AutamedicaTokens.Colors.RxSurface
+    }
+    val statusFg = when (file?.status) {
+        "accepted" -> AutamedicaTokens.Colors.CertificateText
+        "rejected" -> AutamedicaTokens.Colors.DangerText
+        null -> AutamedicaTokens.Colors.TextMuted
+        else -> AutamedicaTokens.Colors.RxText
+    }
+
     Surface(
-        color = Color.White,
+        color = AutamedicaTokens.Colors.Surface,
         shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, AuBorder),
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, borderColor),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(credentialLabel(item, state.careCountry), style = MaterialTheme.typography.titleMedium)
-            Text(
-                file?.let { credentialFileDetail(it) } ?: healthText("Falta cargar", "Falta enviar"),
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+        Column(
+            Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+            ) {
+                VividFunctionIconBadge(
+                    icon = icon,
+                    containerColor = iconBg,
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                    cornerRadius = AutamedicaTokens.Radius.Md,
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        credentialLabel(item, state.careCountry),
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextPrimary,
+                    )
+                    Surface(shape = AutamedicaTokens.Shapes.Pill, color = statusBg) {
+                        Text(
+                            file?.let { credentialFileDetail(it) } ?: healthText("Pendiente", "Pendente"),
+                            style = AutamedicaTokens.Typography.Caption,
+                            fontWeight = FontWeight.SemiBold,
+                            color = statusFg,
+                            modifier = Modifier
+                                .padding(horizontal = 10.dp, vertical = 3.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                }
+            }
             Text(
                 healthText(
-                    "Al elegir un archivo lo enviás a revisión privada. PDF, JPG o PNG de hasta 10 MB.",
-                    "Ao escolher um arquivo você o envia para análise privada. PDF, JPG ou PNG de até 10 MB.",
+                    "PDF, JPG o PNG (máx. 10 MB).",
+                    "PDF, JPG ou PNG (máx. 10 MB).",
                 ),
-                color = AuTextSecondary,
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextMuted,
             )
-            if (file != null) Text(healthText(
-                "Un nuevo envío reemplaza el archivo y vuelve a iniciar su revisión.",
-                "Um novo envio substitui o arquivo e reinicia sua análise.",
-            ))
-            if (state.fileError == item) {
+            if (file != null) {
                 Text(
                     healthText(
-                        "No pudimos confirmar el envío. Verificá el formato, el tamaño y la conexión antes de reintentar.",
-                        "Não foi possível confirmar o envio. Confira o formato, o tamanho e a conexão e tente novamente.",
+                        "Subir un nuevo archivo reemplaza al anterior.",
+                        "Um novo envio substitui o arquivo anterior.",
                     ),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
+            }
+            if (state.fileError == item) {
+                Surface(
+                    color = AutamedicaTokens.Colors.DangerTint,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DangerBorder),
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        healthText(
+                            "No se pudo subir. Revisá formato, peso o conexión.",
+                            "Não foi possível enviar. Confira formato, tamanho ou conexão.",
+                        ),
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.DangerText,
+                        modifier = Modifier
+                            .padding(AutamedicaTokens.Spacing.Xs)
+                            .semantics { liveRegion = LiveRegionMode.Assertive },
+                    )
+                }
             }
             Button(
                 onClick = {
                     runCatching { picker.launch(arrayOf("application/pdf", "image/jpeg", "image/png")) }
                         .onFailure { viewModel.onCredentialPickerError(item) }
                 },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                shape = AutamedicaTokens.Shapes.Pill,
                 enabled = !reading && state.uploading == null,
-                colors = ButtonDefaults.buttonColors(containerColor = PortalDoctorsAction),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                    disabledContainerColor = AutamedicaTokens.Colors.DisabledSurface,
+                    disabledContentColor = AutamedicaTokens.Colors.DisabledContent,
+                ),
             ) {
-                Text(when {
-                    reading || state.uploading == item -> healthText("Enviando…", "Enviando…")
-                    file == null -> healthText("Elegir y enviar archivo", "Escolher e enviar arquivo")
-                    else -> healthText("Reemplazar archivo", "Substituir arquivo")
-                })
+                Text(
+                    when {
+                        reading || state.uploading == item -> healthText("Subiendo…", "Enviando…")
+                        file == null -> healthText("Subir archivo", "Enviar arquivo")
+                        else -> healthText("Reemplazar archivo", "Substituir arquivo")
+                    },
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                )
             }
         }
     }

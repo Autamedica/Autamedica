@@ -66,6 +66,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.presentation.dashboard.DoctorDashboardViewModel
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
@@ -272,8 +273,12 @@ fun MainScreen(
                         DoctorLocale(access.profile?.countryCode) {
                             doctorTabs.forEachIndexed { index, tab ->
                                 val isSelected = !showDoctorMessages && selectedTab == index
-                                val tabSelectedTint = Color(0xFF0369A1)
-                                val tabIndicatorTint = Color(0xFFE0F2FE)
+                                val (tabSelectedTint, tabIndicatorTint) = when (index) {
+                                    1 -> AutamedicaTokens.Colors.CertificateText to AutamedicaTokens.Colors.CertificateTint
+                                    2 -> AutamedicaTokens.Colors.RxText to AutamedicaTokens.Colors.RxSurface
+                                    3 -> AutamedicaTokens.Colors.OrdersText to AutamedicaTokens.Colors.OrdersSurface
+                                    else -> AutamedicaTokens.Colors.RxText to AutamedicaTokens.Colors.RxSurface
+                                }
                                 NavigationBarItem(
                                     selected = isSelected,
                                     onClick = {

@@ -6,7 +6,7 @@
     <string name="doctor_identity_status_configured">Configurada</string>
     <string name="doctor_identity_status_configured_masc">Configurado</string>
     <string name="doctor_identity_status_pending">Pendiente</string>
-    <string name="doctor_identity_visual_disclaimer">La firma y el sello visuales se guardan como imágenes para la presentación de documentos clínicos y no equivalen a una firma criptográfica PAdES ni a un certificado digital remoto.</string>
+    <string name="doctor_identity_visual_disclaimer">Firma y sello visuales (no equivalen a firma digital PAdES).</string>
 
     <!-- Visual Signature -->
     <string name="doctor_visual_signature_title">Firma visual profesional</string>

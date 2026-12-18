@@ -6,7 +6,7 @@
     <string name="doctor_identity_status_configured">Configurada</string>
     <string name="doctor_identity_status_configured_masc">Configurado</string>
     <string name="doctor_identity_status_pending">Pendente</string>
-    <string name="doctor_identity_visual_disclaimer">A assinatura e o carimbo visuais são armazenados como imagens para exibição em documentos clínicos e não substituem a assinatura criptográfica PAdES nem certificado digital ICP-Brasil.</string>
+    <string name="doctor_identity_visual_disclaimer">Assinatura e carimbo visuais (não substituem assinatura ICP-Brasil).</string>
 
     <!-- Assinatura Visual -->
     <string name="doctor_visual_signature_title">Assinatura visual profissional</string>

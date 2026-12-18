@@ -47,7 +47,6 @@ import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccess
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.theme.*
-import com.autamedica.android.presentation.theme.PortalDoctorsAction
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,8 +164,8 @@ fun DoctorPrescriptionsScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNavigateToCreatePrescription,
-                containerColor = PortalDoctorsAction,
-                contentColor = androidx.compose.ui.graphics.Color.White,
+                containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.doctor_rx_action_new), fontWeight = FontWeight.Bold) },
             )
@@ -213,7 +212,7 @@ fun DoctorPrescriptionsScreen(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = AutamedicaTokens.Colors.Surface,
                         unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
-                        focusedBorderColor = PortalDoctorsAction,
+                        focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
                         unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
                     ),
                 )
@@ -236,8 +235,8 @@ fun DoctorPrescriptionsScreen(
                         label = stringResource(R.string.doctor_rx_filter_active, uiState.activeCount),
                         selected = uiState.selectedStatusFilter == "activa",
                         onClick = { viewModel.onStatusFilterChanged("activa") },
-                        accentColor = AutamedicaTokens.Colors.RxText,
-                        accentContainer = AutamedicaTokens.Colors.RxSurface,
+                        accentColor = AutamedicaTokens.Colors.CertificateText,
+                        accentContainer = AutamedicaTokens.Colors.CertificateTint,
                     )
                     FilterChipItem(
                         label = stringResource(R.string.doctor_rx_filter_dispensed, uiState.dispensedCount),
@@ -408,7 +407,7 @@ private fun MetricsHeader(
         ) {
             MetricPill(count = total, label = stringResource(R.string.doctor_rx_metric_total), color = AutamedicaTokens.Colors.TextPrimary)
             Box(modifier = Modifier.width(1.dp).height(28.dp).background(AutamedicaTokens.Colors.Border))
-            MetricPill(count = active, label = stringResource(R.string.doctor_rx_metric_active), color = AutamedicaTokens.Colors.RxText)
+            MetricPill(count = active, label = stringResource(R.string.doctor_rx_metric_active), color = AutamedicaTokens.Colors.CertificateText)
             Box(modifier = Modifier.width(1.dp).height(28.dp).background(AutamedicaTokens.Colors.Border))
             MetricPill(count = dispensed, label = stringResource(R.string.doctor_rx_metric_dispensed), color = AutamedicaTokens.Colors.RxText)
             Box(modifier = Modifier.width(1.dp).height(28.dp).background(AutamedicaTokens.Colors.Border))
@@ -484,7 +483,7 @@ private fun DoctorPrescriptionCard(
         border = BorderStroke(
             AutamedicaTokens.Sizing.BorderHairline,
             when {
-                prescription.isActive -> PortalDoctorsAction.copy(alpha = 0.45f)
+                prescription.isActive -> AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.45f)
                 isDispensed -> AutamedicaTokens.Colors.RxBorder
                 else -> AutamedicaTokens.Colors.Border
             }
@@ -509,7 +508,7 @@ private fun DoctorPrescriptionCard(
                         imageVector = Icons.Outlined.QrCode,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = PortalDoctorsAction
+                        tint = AutamedicaTokens.Colors.RxVivid
                     )
                     Text(
                         text = prescription.cuir ?: "ID: ${prescription.id.take(8)}",
@@ -546,7 +545,7 @@ private fun DoctorPrescriptionCard(
             ) {
                 VividFunctionIconBadge(
                     icon = Icons.Outlined.Medication,
-                    containerColor = PortalDoctorsAction,
+                    containerColor = AutamedicaTokens.Colors.RxVivid,
                     size = 40.dp,
                     iconSize = 20.dp,
                 )
@@ -741,7 +740,7 @@ private fun StatusBadge(prescription: Prescription) {
     val (label, bg, fg) = when {
         prescription.isCancelled -> Triple(stringResource(R.string.doctor_rx_badge_cancelled), AutamedicaTokens.Colors.DangerTint, AutamedicaTokens.Colors.DangerText)
         prescription.isDispensed -> Triple(stringResource(R.string.doctor_rx_badge_dispensed), AutamedicaTokens.Colors.RxSurface, AutamedicaTokens.Colors.RxText)
-        prescription.isActive -> Triple(stringResource(R.string.doctor_rx_badge_active), AutamedicaTokens.Colors.RxSurface, AutamedicaTokens.Colors.RxText)
+        prescription.isActive -> Triple(stringResource(R.string.doctor_rx_badge_active), AutamedicaTokens.Colors.CertificateTint, AutamedicaTokens.Colors.CertificateText)
         prescription.isExpired -> Triple(stringResource(R.string.doctor_rx_badge_expired), AutamedicaTokens.Colors.SurfaceMuted, AutamedicaTokens.Colors.TextSecondary)
         else -> Triple(prescription.status.uppercase(), AutamedicaTokens.Colors.SurfaceMuted, AutamedicaTokens.Colors.TextSecondary)
     }

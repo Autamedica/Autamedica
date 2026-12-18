@@ -59,7 +59,7 @@ import com.autamedica.android.data.repository.BRAZIL_UFS
 import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
-import com.autamedica.android.presentation.theme.AuAccentSoft
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
@@ -176,14 +176,14 @@ private fun DoctorOnboardingForm(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
-                                color = AuAccentSoft,
+                                color = AutamedicaTokens.Colors.SuccessSurface,
                                 modifier = Modifier.size(64.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Filled.CheckCircle,
                                         contentDescription = null,
-                                        tint = PortalDoctors,
+                                        tint = AutamedicaTokens.Colors.Success,
                                         modifier = Modifier.size(36.dp),
                                     )
                                 }
