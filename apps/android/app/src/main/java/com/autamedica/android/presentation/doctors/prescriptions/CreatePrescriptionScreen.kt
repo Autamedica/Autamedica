@@ -56,7 +56,6 @@ import com.autamedica.android.presentation.doctors.components.EventualPatientDni
 import com.autamedica.android.presentation.doctors.components.MemedPrescriberWebView
 import com.autamedica.android.presentation.doctors.components.ShareDocumentToPatientButton
 import com.autamedica.android.presentation.theme.*
-import com.autamedica.android.presentation.theme.PortalDoctorsAction
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -314,7 +313,7 @@ fun CreatePrescriptionScreen(
                             .minimumInteractiveComponentSize()
                             .heightIn(min = 48.dp),
                         shape = AutamedicaTokens.Shapes.Pill,
-                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, PortalDoctorsAction),
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxVivid),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = AutamedicaTokens.Colors.RxText),
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -395,7 +394,7 @@ fun CreatePrescriptionScreen(
                 Icon(
                     imageVector = Icons.Outlined.CheckCircle,
                     contentDescription = null,
-                    tint = PrimaryDark,
+                    tint = AuSuccessText,
                     modifier = Modifier.size(48.dp)
                 )
             },
@@ -514,7 +513,7 @@ fun CreatePrescriptionScreen(
                 Icon(
                     imageVector = Icons.Outlined.Info,
                     contentDescription = null,
-                    tint = PrimaryDark,
+                    tint = AuSuccessText,
                 )
             },
             title = {
@@ -539,8 +538,8 @@ fun CreatePrescriptionScreen(
                             ?: stringResource(R.string.doctor_create_rx_regulatory_registered)
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFFE0F2FE),
-                            border = BorderStroke(1.dp, PrimaryDark.copy(alpha = 0.35f)),
+                            color = SuccessContainer,
+                            border = BorderStroke(1.dp, AuSuccessText.copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(
@@ -554,7 +553,7 @@ fun CreatePrescriptionScreen(
                                     ),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = PrimaryDark,
+                                    color = AuSuccessText,
                                 )
                                 Text(
                                     text = stringResource(
@@ -680,7 +679,7 @@ private fun MedicationItemFormCard(
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedContainerColor = AutamedicaTokens.Colors.Surface,
         unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
-        focusedBorderColor = PortalDoctorsAction,
+        focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
         unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
         focusedLabelColor = AutamedicaTokens.Colors.RxText,
         unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
@@ -705,7 +704,7 @@ private fun MedicationItemFormCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     VividFunctionIconBadge(
                         icon = Icons.Outlined.Medication,
-                        containerColor = PortalDoctorsAction,
+                        containerColor = AutamedicaTokens.Colors.RxVivid,
                         size = 32.dp,
                         iconSize = 18.dp,
                         cornerRadius = AutamedicaTokens.Radius.Sm,
@@ -1005,7 +1004,7 @@ private fun DiagnosisSelectorSection(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = AutamedicaTokens.Colors.Surface,
                     unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
-                    focusedBorderColor = PortalDoctorsAction,
+                    focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
                     unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
                     errorBorderColor = AutamedicaTokens.Colors.DangerVivid,
                     errorLabelColor = AutamedicaTokens.Colors.DangerVivid,
@@ -1112,13 +1111,13 @@ private fun SelectablePresetChip(
             labelColor = AutamedicaTokens.Colors.TextPrimary,
             selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
             selectedLabelColor = AutamedicaTokens.Colors.RxText,
-            selectedLeadingIconColor = PortalDoctorsAction,
+            selectedLeadingIconColor = AutamedicaTokens.Colors.RxVivid,
         ),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,
             selected = selected,
             borderColor = AutamedicaTokens.Colors.Border,
-            selectedBorderColor = PortalDoctorsAction,
+            selectedBorderColor = AutamedicaTokens.Colors.RxVivid,
             borderWidth = AutamedicaTokens.Sizing.BorderHairline,
             selectedBorderWidth = AutamedicaTokens.Sizing.BorderInteractive,
         ),

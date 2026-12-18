@@ -145,11 +145,13 @@ private const val DOCTOR_TAB_PROFILE = 3
 // Apple + Uber + Nubank + Linear | M3 | Glassmorphism sutil
 // Card radius: 20 dp | Botón principal: 20 dp radius, 58 dp altura
 private val AutaBlue = Color(0xFF0EA5E9)      // AutaMedica sky-500
-private val AutaRed = Color(0xFFFF4D4F)       // Urgencias de triaje
+private val AutaGreen = AutamedicaTokens.Colors.CertificateVivid
+private val AutaRed = AutamedicaTokens.Colors.DangerVivid
 private val MedicalBlue = AutaBlue            // Alias de compatibilidad
 private val MedicalSky = Color(0xFF0284C7)   // AutaMedica sky-600
-private val SoftBlueBg = Color(0xFFE0F2FE)
-private val SoftRedBg = Color(0xFFFEF2F2)
+private val SoftBlueBg = AutamedicaTokens.Colors.RxSurface
+private val SoftGreenBg = AutamedicaTokens.Colors.CertificateTint
+private val SoftRedBg = AutamedicaTokens.Colors.DangerTint
 private val SoftSkyBg = Color(0xFFF0F9FF)
 private val GlassBorder = Color(0x1E0EA5E9)   // Glassmorphism borde sutil
 private val Slate50 = Color(0xFFF8FAFC)
@@ -256,13 +258,13 @@ fun DoctorDashboardScreen(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFFE0F2FE)),
+                                .background(AutamedicaTokens.Colors.OrdersSurface),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Email,
                                 contentDescription = stringResource(R.string.doctor_header_messages_cd),
-                                tint = Color(0xFF0284C7),
+                                tint = AutamedicaTokens.Colors.OrdersVivid,
                                 modifier = Modifier.size(20.dp),
                             )
                             if (uiState.unreadMessagesCount > 0) {
@@ -625,13 +627,13 @@ private fun AutaMedicaOsDutyHero(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         border = BorderStroke(
             1.dp,
-            if (isOnDuty) MedicalSky.copy(alpha = 0.5f + (pulseAlpha * 0.3f)) else Color(0xFFE2E8F0)
+            if (isOnDuty) AutaGreen.copy(alpha = 0.5f + (pulseAlpha * 0.3f)) else Color(0xFFE2E8F0)
         ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(if (isOnDuty) SoftSkyBg else Color.White)
+                .background(if (isOnDuty) SoftGreenBg else Color.White)
                 .padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -650,7 +652,7 @@ private fun AutaMedicaOsDutyHero(
                             .size(12.dp)
                             .clip(CircleShape)
                             .background(
-                                if (isOnDuty) MedicalSky.copy(alpha = pulseAlpha)
+                                if (isOnDuty) AutaGreen.copy(alpha = pulseAlpha)
                                 else Color(0xFF94A3B8)
                             )
                     )
@@ -676,7 +678,7 @@ private fun AutaMedicaOsDutyHero(
                                 else -> stringResource(R.string.ui_doctor_duty_activate)
                             },
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = if (isOnDuty) MedicalSky else Slate500,
+                            color = if (isOnDuty) AutamedicaTokens.Colors.CertificateText else Slate500,
                         )
                     }
                 }
@@ -693,7 +695,7 @@ private fun AutaMedicaOsDutyHero(
                     enabled = !isLoading && (guardApproved == true || isOnDuty),
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
-                        checkedTrackColor = MedicalSky,
+                        checkedTrackColor = AutaGreen,
                         uncheckedThumbColor = Color.White,
                         uncheckedTrackColor = Color(0xFFCBD5E1),
                         checkedBorderColor = Color.Transparent,
@@ -1583,21 +1585,21 @@ val TriageLevel.color: Color get() = when(this) {
     TriageLevel.URGENCY -> AutaRed
     TriageLevel.PRIORITY -> MedicalSky
     TriageLevel.CONTROL -> AutaBlue
-    TriageLevel.STABLE -> Color(0xFF0369A1)
+    TriageLevel.STABLE -> AutaGreen
 }
 
 val TriageLevel.bgColor: Color get() = when(this) {
     TriageLevel.URGENCY -> SoftRedBg
     TriageLevel.PRIORITY -> SoftSkyBg
     TriageLevel.CONTROL -> SoftBlueBg
-    TriageLevel.STABLE -> SoftBlueBg
+    TriageLevel.STABLE -> SoftGreenBg
 }
 
 val TriageLevel.borderColor: Color get() = when(this) {
     TriageLevel.URGENCY -> AutaRed
     TriageLevel.PRIORITY -> MedicalSky
     TriageLevel.CONTROL -> AutaBlue
-    TriageLevel.STABLE -> Color(0xFF0369A1)
+    TriageLevel.STABLE -> AutaGreen
 }
 
 @Composable
@@ -1656,14 +1658,14 @@ private fun LivePatientQueueSection(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(CircleShape)
-                                .background(SoftBlueBg),
+                                .background(SoftGreenBg),
                             contentAlignment = Alignment.Center,
                         ) {
                             Box(
                                 modifier = Modifier
                                     .size(12.dp)
                                     .clip(CircleShape)
-                                    .background(MedicalSky.copy(alpha = pulseAlpha))
+                                    .background(AutaGreen.copy(alpha = pulseAlpha))
                             )
                         }
                         Spacer(modifier = Modifier.width(16.dp))
@@ -1715,7 +1717,7 @@ private fun LivePatientQueueSection(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(MedicalSky.copy(alpha = pulseAlpha))
+                                .background(AutaGreen.copy(alpha = pulseAlpha))
                         )
                     }
 

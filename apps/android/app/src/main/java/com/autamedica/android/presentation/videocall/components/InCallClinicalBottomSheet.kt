@@ -74,6 +74,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.InCallDocumentPolicy
+import androidx.compose.material.icons.outlined.Lock
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDangerText
@@ -291,14 +293,35 @@ fun InCallClinicalBottomSheet(
             }
 
             if (!eligible) {
-                Text(
-                    com.autamedica.android.presentation.health.healthText(
-                        "Emisión bloqueada. Revisá tu habilitación y los datos requeridos en Perfil.",
-                        "Emissão bloqueada. Verifique sua autorização e os dados necessários no Perfil.",
-                    ),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                    color = AuTextPrimary,
-                )
+                Surface(
+                    shape = AutamedicaTokens.Shapes.Card,
+                    color = AutamedicaTokens.Colors.WarningSurface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.WarningBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { liveRegion = LiveRegionMode.Assertive },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = AutamedicaTokens.Colors.WarningContent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            com.autamedica.android.presentation.health.healthText(
+                                "Completá tu perfil médico para emitir.",
+                                "Complete seu perfil médico para emitir.",
+                            ),
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                            color = AutamedicaTokens.Colors.WarningContent,
+                        )
+                    }
+                }
             } else if (patientLinked && !countriesMatch) {
                 Surface(
                     modifier = Modifier

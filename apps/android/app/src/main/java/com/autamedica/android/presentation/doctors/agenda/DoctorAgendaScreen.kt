@@ -68,6 +68,7 @@ import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
 import com.autamedica.android.presentation.doctors.common.RefreshDoctorOnReturn
 import com.autamedica.android.presentation.health.healthText
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
@@ -312,13 +313,34 @@ private fun DoctorAgendaContent(
                             // 1. Editor de Disponibilidad Semanal
                             item {
                                 if (uiState.availabilityReadFailed) {
-                                    Column {
-                                        Text(healthText(
-                                            "No pudimos leer tus horarios. Verificalos antes de agendar.",
-                                            "Não foi possível ler seus horários. Confira antes de agendar.",
-                                        ))
-                                        Button(onClick = viewModel::refresh) {
-                                            Text(healthText("Reintentar", "Tentar novamente"))
+                                    Surface(
+                                        shape = AutamedicaTokens.Shapes.Card,
+                                        color = AutamedicaTokens.Colors.WarningSurface,
+                                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.WarningBorder),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                                        ) {
+                                            Text(
+                                                healthText(
+                                                    "No pudimos cargar tus horarios.",
+                                                    "Não foi possível carregar seus horários.",
+                                                ),
+                                                style = AutamedicaTokens.Typography.BodyStrong,
+                                                color = AutamedicaTokens.Colors.WarningContent,
+                                            )
+                                            Button(
+                                                onClick = viewModel::refresh,
+                                                shape = AutamedicaTokens.Shapes.Pill,
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                                                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                                                ),
+                                            ) {
+                                                Text(healthText("Reintentar", "Tentar novamente"))
+                                            }
                                         }
                                     }
                                 } else AvailabilityEditor(

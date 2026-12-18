@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.PatientSummary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuDanger
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
@@ -289,8 +290,8 @@ fun CreateDoctorAppointmentBottomSheet(
                             val isSelected = selectedPatientId == patient.id
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (isSelected) Color(0xFFF0F9FF) else Color(0xFFF8FAFC),
-                                border = BorderStroke(1.dp, if (isSelected) Color(0xFFBAE6FD) else Color(0xFFE2E8F0)),
+                                color = if (isSelected) AutamedicaTokens.Colors.CertificateTint else Color(0xFFF8FAFC),
+                                border = BorderStroke(1.dp, if (isSelected) AutamedicaTokens.Colors.SuccessBorder else Color(0xFFE2E8F0)),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { selectedPatientId = patient.id },
@@ -306,14 +307,14 @@ fun CreateDoctorAppointmentBottomSheet(
                                         },
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) Color(0xFF0369A1) else AuTextPrimary,
+                                        color = if (isSelected) AutamedicaTokens.Colors.CertificateText else AuTextPrimary,
                                     )
                                     if (isSelected) {
                                         Text(
                                             text = stringResource(R.string.doctor_agenda_create_selected_badge),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF0284C7),
+                                            color = AutamedicaTokens.Colors.CertificateVivid,
                                             fontSize = 11.sp,
                                         )
                                     }

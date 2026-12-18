@@ -45,7 +45,6 @@ import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
-import com.autamedica.android.presentation.theme.PortalDoctorsAction
 
 @Composable
 fun getCertificateTypeDisplayName(
@@ -187,7 +186,7 @@ fun DoctorCertificatesScreen(
                 onClick = onNavigateToCreateCertificate,
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.cert_action_new_certificate), fontWeight = FontWeight.Bold) },
-                containerColor = PortalDoctorsAction,
+                containerColor = AutamedicaTokens.Colors.CertificateBright,
                 contentColor = AutamedicaTokens.Colors.TextPrimary,
                 shape = RoundedCornerShape(16.dp),
             )
@@ -218,7 +217,7 @@ fun DoctorCertificatesScreen(
                             shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = PortalDoctorsAction,
+                                focusedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                                 unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
                                 unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
                             )
@@ -243,14 +242,14 @@ fun DoctorCertificatesScreen(
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = AutamedicaTokens.Colors.Background,
                                     labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                    selectedContainerColor = PortalDoctorsAction,
+                                    selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
                                     selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true,
                                     selected = uiState.selectedStatusFilter == "todos",
                                     borderColor = AutamedicaTokens.Colors.Border,
-                                    selectedBorderColor = PortalDoctorsAction,
+                                    selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                                 ),
                             )
                             FilterChip(
@@ -266,14 +265,14 @@ fun DoctorCertificatesScreen(
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = AutamedicaTokens.Colors.Background,
                                     labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                    selectedContainerColor = PortalDoctorsAction,
+                                    selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
                                     selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true,
                                     selected = uiState.selectedStatusFilter == "validos",
                                     borderColor = AutamedicaTokens.Colors.Border,
-                                    selectedBorderColor = PortalDoctorsAction,
+                                    selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                                 ),
                             )
                             FilterChip(
@@ -289,14 +288,14 @@ fun DoctorCertificatesScreen(
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = AutamedicaTokens.Colors.Background,
                                     labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                    selectedContainerColor = PortalDoctorsAction,
+                                    selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
                                     selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true,
                                     selected = uiState.selectedStatusFilter == "cancelados",
                                     borderColor = AutamedicaTokens.Colors.Border,
-                                    selectedBorderColor = PortalDoctorsAction,
+                                    selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                                 ),
                             )
                         }
@@ -461,7 +460,7 @@ fun DoctorCertificatesScreen(
                             },
                             enabled = cert.isActive,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = PortalDoctorsAction,
+                                containerColor = AutamedicaTokens.Colors.CertificateBright,
                                 contentColor = AutamedicaTokens.Colors.TextPrimary
                             ),
                             modifier = Modifier
@@ -521,7 +520,7 @@ private fun DoctorCertificateCard(
                 ) {
                     VividFunctionIconBadge(
                         icon = Icons.Outlined.Verified,
-                        containerColor = PortalDoctorsAction,
+                        containerColor = AutamedicaTokens.Colors.CertificateVivid,
                         size = 40.dp,
                         iconSize = 20.dp,
                     )
@@ -539,7 +538,7 @@ private fun DoctorCertificateCard(
                 Surface(
                     shape = AutamedicaTokens.Shapes.Tag,
                     color = when {
-                        isValid -> AutamedicaTokens.Colors.RxSurface
+                        isValid -> AutamedicaTokens.Colors.CertificateTint
                         isPending -> AutamedicaTokens.Colors.RxSurface
                         else -> AutamedicaTokens.Colors.DangerTint
                     },
@@ -556,7 +555,7 @@ private fun DoctorCertificateCard(
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = when {
-                            isValid -> AutamedicaTokens.Colors.RxText
+                            isValid -> AutamedicaTokens.Colors.CertificateText
                             isPending -> AutamedicaTokens.Colors.RxText
                             else -> AutamedicaTokens.Colors.DangerText
                         },
@@ -584,7 +583,7 @@ private fun DoctorCertificateCard(
                         text = getCertificateTypeDisplayName(certificate.certificateType, certJurisdiction),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
-                        color = AutamedicaTokens.Colors.RxText
+                        color = AutamedicaTokens.Colors.CertificateText
                     )
                     val restText = when {
                         certificate.restHours > 0 -> stringResource(R.string.cert_rest_hours_format, certificate.restHours)
@@ -655,7 +654,7 @@ private fun DoctorCertificateCard(
                             onClick = { onOpenPdf(certificate) },
                             enabled = isValid && certificate.signedPdfUrl?.isNotBlank() == true,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = PortalDoctorsAction,
+                                containerColor = AutamedicaTokens.Colors.CertificateBright,
                                 contentColor = AutamedicaTokens.Colors.TextPrimary
                             ),
                             shape = RoundedCornerShape(8.dp),

@@ -25,7 +25,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,9 +49,9 @@ import com.autamedica.android.presentation.doctors.common.credentialLabel
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
-private val PrimaryRxIconTint = Color(0xFF0284C7)
-private val PrimaryRxIconContainer = Color(0xFFE0F2FE)
-private val PrimaryRxCardBorder = Color(0xFFBAE6FD)
+private val PrimaryRxIconTint = AutamedicaTokens.Colors.RxVivid
+private val PrimaryRxIconContainer = AutamedicaTokens.Colors.RxSurface
+private val PrimaryRxCardBorder = AutamedicaTokens.Colors.RxBorder
 
 @Composable
 fun QuickClinicalActionsBar(
@@ -83,13 +83,43 @@ fun QuickClinicalActionsBar(
         if (access.canPractice && !prescriptionEnabled) {
             val missing = access.missingForIssuance(prescription = true)
             val labels = missing.map { credentialLabel(it, access.profile?.countryCode) }.joinToString(", ")
-            Text(
-                healthText("Para emitir, completá", "Para emitir, complete") + " " + labels,
-                color = AutamedicaTokens.Colors.TextSecondary,
-            )
-            missing.firstOrNull()?.let { item ->
-                OutlinedButton(onClick = { openEditor(item) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(healthText("Completar credenciales", "Completar credenciais"))
+            Surface(
+                shape = AutamedicaTokens.Shapes.Card,
+                color = AutamedicaTokens.Colors.WarningSurface,
+                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.WarningBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = null,
+                        tint = AutamedicaTokens.Colors.WarningContent,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        healthText("Completá ", "Complete ") + labels + healthText(" para emitir", " para emitir"),
+                        style = AutamedicaTokens.Typography.Caption,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AutamedicaTokens.Colors.WarningContent,
+                        modifier = Modifier.weight(1f),
+                    )
+                    missing.firstOrNull()?.let { item ->
+                        TextButton(
+                            onClick = { openEditor(item) },
+                            modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget),
+                        ) {
+                            Text(
+                                healthText("Completar", "Completar"),
+                                style = AutamedicaTokens.Typography.Caption,
+                                fontWeight = FontWeight.Bold,
+                                color = AutamedicaTokens.Colors.RxText,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -170,8 +200,8 @@ fun QuickClinicalActionsBar(
             SecondaryClinicalActionCard(
                 label = stringResource(R.string.ui_clinical_certificate),
                 icon = Icons.Outlined.VerifiedUser,
-                iconTint = PrimaryRxIconTint,
-                iconContainer = PrimaryRxIconContainer,
+                iconTint = AutamedicaTokens.Colors.CertificateVivid,
+                iconContainer = AutamedicaTokens.Colors.CertificateTint,
                 enabled = enabled,
                 pendingLabel = pendingLabel,
                 onClick = {
@@ -185,8 +215,8 @@ fun QuickClinicalActionsBar(
             SecondaryClinicalActionCard(
                 label = stringResource(R.string.ui_clinical_orders),
                 icon = Icons.Outlined.Biotech,
-                iconTint = PrimaryRxIconTint,
-                iconContainer = PrimaryRxIconContainer,
+                iconTint = AutamedicaTokens.Colors.OrdersVivid,
+                iconContainer = AutamedicaTokens.Colors.OrdersSurface,
                 enabled = enabled,
                 pendingLabel = pendingLabel,
                 onClick = {

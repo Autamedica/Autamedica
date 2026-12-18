@@ -58,6 +58,7 @@ import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaFullDate
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuDanger
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
@@ -369,8 +370,8 @@ fun AppointmentDetailsBottomSheet(
 
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFF0F9FF),
-                    border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                    color = AutamedicaTokens.Colors.CertificateTint,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -384,7 +385,7 @@ fun AppointmentDetailsBottomSheet(
                             text = stringResource(R.string.doctor_agenda_details_telemed_ready),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0369A1),
+                            color = AutamedicaTokens.Colors.CertificateText,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
@@ -405,12 +406,12 @@ fun AppointmentDetailsBottomSheet(
                         if (isGuest) {
                             val guestWhatsappMsg = stringResource(R.string.doctor_agenda_details_guest_whatsapp_message, patientName, guestLink)
                             Spacer(modifier = Modifier.height(12.dp))
-                            HorizontalDivider(color = Color(0xFFE0F2FE))
+                            HorizontalDivider(color = AutamedicaTokens.Colors.SuccessBorder)
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = stringResource(R.string.doctor_agenda_details_guest_share_hint),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF0369A1),
+                                color = AutamedicaTokens.Colors.CertificateText,
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -431,7 +432,7 @@ fun AppointmentDetailsBottomSheet(
                                         context.startActivity(sendIntent)
                                     },
                                     shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.CertificateVivid),
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -625,7 +626,7 @@ fun AppointmentDetailsBottomSheet(
                     Icon(
                         imageVector = Icons.Outlined.Schedule,
                         contentDescription = null,
-                        tint = Color(0xFF0284C7),
+                        tint = AutamedicaTokens.Colors.WarningContent,
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -633,7 +634,7 @@ fun AppointmentDetailsBottomSheet(
                         text = stringResource(R.string.doctor_agenda_details_btn_notify_delay),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0284C7),
+                        color = AutamedicaTokens.Colors.WarningContent,
                     )
                 }
             }
@@ -671,7 +672,7 @@ fun AppointmentDetailsBottomSheet(
                                 Text(
                                     text = stringResource(R.string.doctor_agenda_details_action_confirm),
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0369A1),
+                                    color = AutamedicaTokens.Colors.CertificateText,
                                 )
                             }
                         }

@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.DoctorAvailabilitySlot
 import com.autamedica.android.presentation.doctors.agenda.SaveStatus
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuDanger
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextTertiary
@@ -125,12 +126,12 @@ fun AvailabilityEditor(
                     Surface(
                         modifier = Modifier.size(36.dp),
                         shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFE0F2FE),
+                        color = if (hasSlots) AutamedicaTokens.Colors.CertificateTint else AutamedicaTokens.Colors.WarningSurface,
                     ) {
                         Icon(
                             imageVector = if (hasSlots) Icons.Outlined.CheckCircle else Icons.Default.Warning,
                             contentDescription = null,
-                            tint = Color(0xFF0369A1),
+                            tint = if (hasSlots) AutamedicaTokens.Colors.CertificateText else AutamedicaTokens.Colors.WarningContent,
                             modifier = Modifier.padding(8.dp),
                         )
                     }
@@ -155,7 +156,7 @@ fun AvailabilityEditor(
                                 stringResource(R.string.doctor_agenda_availability_none)
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (hasSlots) AuTextPrimary else Color(0xFF0369A1),
+                            color = if (hasSlots) AuTextPrimary else AutamedicaTokens.Colors.WarningContent,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -183,8 +184,8 @@ fun AvailabilityEditor(
                     if (!hasSlots) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFFF0F9FF),
-                            border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                            color = AutamedicaTokens.Colors.WarningSurface,
+                            border = BorderStroke(1.dp, AutamedicaTokens.Colors.WarningBorder),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -194,7 +195,7 @@ fun AvailabilityEditor(
                                 Icon(
                                     imageVector = Icons.Default.Warning,
                                     contentDescription = null,
-                                    tint = Color(0xFF0284C7),
+                                    tint = AutamedicaTokens.Colors.WarningContent,
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Column {
@@ -202,13 +203,13 @@ fun AvailabilityEditor(
                                         text = stringResource(R.string.doctor_agenda_availability_alert_title),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF0369A1),
+                                        color = AutamedicaTokens.Colors.WarningContent,
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = stringResource(R.string.doctor_agenda_availability_alert_message),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xFF0369A1),
+                                        color = AutamedicaTokens.Colors.WarningSecondaryText,
                                     )
                                 }
                             }
@@ -431,7 +432,7 @@ fun AvailabilityEditor(
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = when (saveStatus) {
-                                    SaveStatus.SAVED -> Color(0xFF0284C7)
+                                    SaveStatus.SAVED -> AutamedicaTokens.Colors.CertificateVivid
                                     SaveStatus.ERROR -> AuDanger
                                     else -> PortalDoctors
                                 },

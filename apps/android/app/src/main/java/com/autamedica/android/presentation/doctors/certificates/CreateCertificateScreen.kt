@@ -51,7 +51,6 @@ import com.autamedica.android.presentation.doctors.components.MemedPrescriberWeb
 import com.autamedica.android.presentation.doctors.components.ShareDocumentToPatientButton
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
-import com.autamedica.android.presentation.theme.PortalDoctorsAction
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -272,7 +271,7 @@ fun CreateCertificateScreen(
                     colors = CardDefaults.cardColors(containerColor = AutamedicaTokens.Colors.Surface),
                     border = BorderStroke(
                         AutamedicaTokens.Sizing.BorderHairline,
-                        PortalDoctorsAction.copy(alpha = 0.4f),
+                        AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.4f),
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -286,7 +285,7 @@ fun CreateCertificateScreen(
                         ) {
                             VividFunctionIconBadge(
                                 icon = Icons.Outlined.HealthAndSafety,
-                                containerColor = PortalDoctorsAction,
+                                containerColor = AutamedicaTokens.Colors.CertificateVivid,
                                 size = 34.dp,
                                 iconSize = 18.dp,
                                 cornerRadius = AutamedicaTokens.Radius.Sm,
@@ -366,9 +365,9 @@ fun CreateCertificateScreen(
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = AutamedicaTokens.Colors.Surface,
                                 unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
-                                focusedBorderColor = PortalDoctorsAction,
+                                focusedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                                 unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
-                                focusedLabelColor = AutamedicaTokens.Colors.RxText,
+                                focusedLabelColor = AutamedicaTokens.Colors.CertificateText,
                                 unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
                                 unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
                             )
@@ -414,7 +413,7 @@ fun CreateCertificateScreen(
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = AutamedicaTokens.Colors.RxText,
+                            color = AutamedicaTokens.Colors.CertificateText,
                         )
                     }
                 }
@@ -427,7 +426,7 @@ fun CreateCertificateScreen(
                     Text(
                         text = stringResource(R.string.rx_regulatory_info_close),
                         fontWeight = FontWeight.Bold,
-                        color = AutamedicaTokens.Colors.RxText,
+                        color = AutamedicaTokens.Colors.CertificateText,
                     )
                 }
             },
@@ -445,7 +444,7 @@ fun CreateCertificateScreen(
                 Icon(
                     imageVector = Icons.Outlined.CheckCircle,
                     contentDescription = null,
-                    tint = PrimaryDark,
+                    tint = AuSuccessText,
                     modifier = Modifier.size(48.dp)
                 )
             },
@@ -603,7 +602,7 @@ private fun CertificateTypeSelectorSection(
             ) {
                 VividFunctionIconBadge(
                     icon = Icons.Outlined.Description,
-                    containerColor = PortalDoctorsAction,
+                    containerColor = AutamedicaTokens.Colors.CertificateVivid,
                     size = 32.dp,
                     iconSize = 18.dp,
                     cornerRadius = AutamedicaTokens.Radius.Sm,
@@ -644,7 +643,7 @@ private fun CertificateTypeSelectorSection(
                         colors = FilterChipDefaults.filterChipColors(
                             containerColor = AutamedicaTokens.Colors.Background,
                             labelColor = AutamedicaTokens.Colors.TextPrimary,
-                            selectedContainerColor = PortalDoctorsAction,
+                            selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
                             selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
                             selectedLeadingIconColor = AutamedicaTokens.Colors.TextPrimary,
                         ),
@@ -652,7 +651,7 @@ private fun CertificateTypeSelectorSection(
                             enabled = true,
                             selected = isSelected,
                             borderColor = AutamedicaTokens.Colors.Border,
-                            selectedBorderColor = PortalDoctorsAction,
+                            selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                             borderWidth = AutamedicaTokens.Sizing.BorderHairline,
                             selectedBorderWidth = AutamedicaTokens.Sizing.BorderInteractive,
                         ),
@@ -707,17 +706,17 @@ private fun DaysOfRestSection(
                 if (restPeriodUnit == "days" && daysOfRest > 0 && endDate != null) {
                     Surface(
                         shape = AutamedicaTokens.Shapes.Pill,
-                        color = AutamedicaTokens.Colors.RxSurface,
+                        color = AutamedicaTokens.Colors.CertificateTint,
                         border = BorderStroke(
                             AutamedicaTokens.Sizing.BorderHairline,
-                            PortalDoctorsAction.copy(alpha = 0.4f),
+                            AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.4f),
                         ),
                     ) {
                         Text(
                             text = stringResource(R.string.cert_return_badge, endDate),
                             style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
-                            color = AutamedicaTokens.Colors.RxText,
+                            color = AutamedicaTokens.Colors.CertificateText,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
@@ -748,14 +747,14 @@ private fun DaysOfRestSection(
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = AutamedicaTokens.Colors.Background,
                         labelColor = AutamedicaTokens.Colors.TextPrimary,
-                        selectedContainerColor = PortalDoctorsAction,
+                        selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
                         selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
                     ),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
                         selected = restPeriodUnit == "days",
                         borderColor = AutamedicaTokens.Colors.Border,
-                        selectedBorderColor = PortalDoctorsAction,
+                        selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                     ),
                 )
                 FilterChip(
@@ -771,14 +770,14 @@ private fun DaysOfRestSection(
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = AutamedicaTokens.Colors.Background,
                         labelColor = AutamedicaTokens.Colors.TextPrimary,
-                        selectedContainerColor = PortalDoctorsAction,
+                        selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
                         selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
                     ),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
                         selected = restPeriodUnit == "hours",
                         borderColor = AutamedicaTokens.Colors.Border,
-                        selectedBorderColor = PortalDoctorsAction,
+                        selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                     ),
                 )
                 FilterChip(
@@ -794,14 +793,14 @@ private fun DaysOfRestSection(
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = AutamedicaTokens.Colors.Background,
                         labelColor = AutamedicaTokens.Colors.TextPrimary,
-                        selectedContainerColor = PortalDoctorsAction,
+                        selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
                         selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
                     ),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
                         selected = restPeriodUnit == "none",
                         borderColor = AutamedicaTokens.Colors.Border,
-                        selectedBorderColor = PortalDoctorsAction,
+                        selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                     ),
                 )
             }
@@ -832,14 +831,14 @@ private fun DaysOfRestSection(
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = AutamedicaTokens.Colors.Background,
                                 labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                selectedContainerColor = PortalDoctorsAction,
+                                selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
                                 selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = isDaySelected,
                                 borderColor = AutamedicaTokens.Colors.Border,
-                                selectedBorderColor = PortalDoctorsAction,
+                                selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                             ),
                         )
                     }
@@ -864,14 +863,14 @@ private fun DaysOfRestSection(
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = AutamedicaTokens.Colors.Background,
                                 labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                selectedContainerColor = PortalDoctorsAction,
+                                selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
                                 selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = isHourSelected,
                                 borderColor = AutamedicaTokens.Colors.Border,
-                                selectedBorderColor = PortalDoctorsAction,
+                                selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                             ),
                         )
                     }
@@ -904,14 +903,14 @@ private fun DaysOfRestSection(
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = AutamedicaTokens.Colors.Background,
                                 labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                selectedContainerColor = PortalDoctorsAction,
+                                selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
                                 selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = startDate == todayStr,
                                 borderColor = AutamedicaTokens.Colors.Border,
-                                selectedBorderColor = PortalDoctorsAction,
+                                selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                             ),
                         )
                         FilterChip(
@@ -927,14 +926,14 @@ private fun DaysOfRestSection(
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = AutamedicaTokens.Colors.Background,
                                 labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                selectedContainerColor = PortalDoctorsAction,
+                                selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
                                 selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = startDate == yesterdayStr,
                                 borderColor = AutamedicaTokens.Colors.Border,
-                                selectedBorderColor = PortalDoctorsAction,
+                                selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                             ),
                         )
                     }
@@ -984,7 +983,7 @@ private fun DaysOfRestSection(
                                     endDate,
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = AutamedicaTokens.Colors.RxText
+                                    color = AutamedicaTokens.Colors.CertificateText
                                 )
                             }
                         }
@@ -1001,7 +1000,7 @@ private fun DaysOfRestSection(
                                 stringResource(R.string.cert_rest_hours_format, restHours),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
-                                color = AutamedicaTokens.Colors.RxText
+                                color = AutamedicaTokens.Colors.CertificateText
                             )
                         }
                     }
@@ -1064,14 +1063,14 @@ private fun DiagnosisAndPrivacySection(
                         colors = FilterChipDefaults.filterChipColors(
                             containerColor = AutamedicaTokens.Colors.Background,
                             labelColor = AutamedicaTokens.Colors.TextPrimary,
-                            selectedContainerColor = PortalDoctorsAction,
+                            selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
                             selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = isSelected,
                             borderColor = AutamedicaTokens.Colors.Border,
-                            selectedBorderColor = PortalDoctorsAction,
+                            selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                         ),
                     )
                 }
@@ -1091,7 +1090,7 @@ private fun DiagnosisAndPrivacySection(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = AutamedicaTokens.Colors.Surface,
                     unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
-                    focusedBorderColor = PortalDoctorsAction,
+                    focusedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                     unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
                     errorBorderColor = AutamedicaTokens.Colors.DangerVivid,
                     unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
@@ -1111,9 +1110,9 @@ private fun DiagnosisAndPrivacySection(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = AutamedicaTokens.Colors.Surface,
                         unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
-                        focusedBorderColor = PortalDoctorsAction,
+                        focusedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                         unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
-                        focusedLabelColor = AutamedicaTokens.Colors.RxText,
+                        focusedLabelColor = AutamedicaTokens.Colors.CertificateText,
                         unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
                         unfocusedPlaceholderColor = AutamedicaTokens.Colors.TextMuted,
                     )
@@ -1123,11 +1122,11 @@ private fun DiagnosisAndPrivacySection(
             // Secreto Médico Switch Card (compact single-line toggle)
             Surface(
                 shape = AutamedicaTokens.Shapes.Tag,
-                color = if (hideDiagnosis) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.SurfaceMuted,
+                color = if (hideDiagnosis) AutamedicaTokens.Colors.CertificateTint else AutamedicaTokens.Colors.SurfaceMuted,
                 border = BorderStroke(
                     AutamedicaTokens.Sizing.BorderHairline,
                     if (hideDiagnosis) {
-                        PortalDoctorsAction.copy(alpha = 0.45f)
+                        AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.45f)
                     } else {
                         AutamedicaTokens.Colors.Border
                     },
@@ -1152,7 +1151,7 @@ private fun DiagnosisAndPrivacySection(
                     Icon(
                         imageVector = Icons.Outlined.Lock,
                         contentDescription = null,
-                        tint = if (hideDiagnosis) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
+                        tint = if (hideDiagnosis) AutamedicaTokens.Colors.CertificateText else AutamedicaTokens.Colors.TextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
@@ -1168,7 +1167,7 @@ private fun DiagnosisAndPrivacySection(
                         onCheckedChange = null,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
-                            checkedTrackColor = PortalDoctorsAction,
+                            checkedTrackColor = AutamedicaTokens.Colors.CertificateVivid,
                         )
                     )
                 }

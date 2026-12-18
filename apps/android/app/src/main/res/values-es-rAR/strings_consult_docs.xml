@@ -95,7 +95,7 @@
     <string name="doctor_eligibility_unresolved_title">No pudimos verificar tu habilitación médica</string>
     <string name="doctor_eligibility_unresolved_subtitle">Por seguridad clínica, reintentá la verificación antes de emitir documentos.</string>
     <string name="doctor_eligibility_retry_action">Reintentar verificación</string>
-    <string name="doctor_eligibility_required_before_issue">Debés verificar tu habilitación médica y jurisdicción antes de emitir.</string>
+    <string name="doctor_eligibility_required_before_issue">Activá tu perfil médico para emitir.</string>
 
     <string name="doctor_dni_placeholder_document">Ej: 32456789</string>
     <string name="doctor_dni_placeholder_contact">+54 9 11 … o correo@ejemplo.com</string>
