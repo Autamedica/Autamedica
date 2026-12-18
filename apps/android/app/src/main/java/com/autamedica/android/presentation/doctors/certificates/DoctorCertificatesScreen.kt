@@ -309,7 +309,7 @@ fun DoctorCertificatesScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = PrimaryDark, strokeWidth = 2.dp)
+                    CircularProgressIndicator(color = AutamedicaTokens.Colors.CertificateVivid, strokeWidth = 2.dp)
                 }
             } else if (uiState.filteredCertificates.isEmpty()) {
                 Box(
@@ -325,19 +325,19 @@ fun DoctorCertificatesScreen(
                         Icon(
                             imageVector = Icons.Outlined.Description,
                             contentDescription = null,
-                            tint = AuTextTertiary,
+                            tint = AutamedicaTokens.Colors.TextMuted,
                             modifier = Modifier.size(56.dp)
                         )
                         Text(
                             text = if (uiState.searchQuery.isNotBlank()) stringResource(R.string.cert_empty_search_title) else stringResource(R.string.cert_empty_list_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = AuTextSecondary
+                            color = AutamedicaTokens.Colors.TextSecondary
                         )
                         Text(
                             text = stringResource(R.string.cert_empty_list_subtitle),
                             style = MaterialTheme.typography.bodySmall,
-                            color = AuTextTertiary
+                            color = AutamedicaTokens.Colors.TextMuted
                         )
                     }
                 }
