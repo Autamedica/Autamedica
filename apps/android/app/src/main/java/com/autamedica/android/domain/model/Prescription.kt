@@ -129,6 +129,7 @@ data class DoctorEligibility(
     val reason: String? = null,
     val countryCode: String? = null,
     @StringRes val reasonResId: Int? = null,
+    val access: DoctorAccess? = null,
 )
 
 /**

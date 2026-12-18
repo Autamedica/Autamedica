@@ -50,8 +50,7 @@ internal val BRAZIL_UFS = listOf(
 
 internal fun validateDoctorOnboardingSubmission(
     submission: DoctorOnboardingSubmission,
-    isPortuguese: Boolean = Locale.getDefault().language.equals("pt", ignoreCase = true) ||
-        submission.careCountry.trim().equals("BR", ignoreCase = true),
+    isPortuguese: Boolean = submission.careCountry.trim().equals("BR", ignoreCase = true),
 ): DoctorOnboardingSubmission {
     val firstName = submission.firstName.trim()
     val lastName = submission.lastName.trim()
@@ -164,7 +163,7 @@ open class DoctorOnboardingClient @Inject constructor(
         followSslRedirects(false)
     }.build()
 
-    open suspend fun submitOnboarding(submission: DoctorOnboardingSubmission): Result<String> = runCatching {
+    open suspend fun submitOnboarding(submission: DoctorOnboardingSubmission, expectedUserId: String): Result<String> = runCatching {
         val origin = BuildConfig.WEB_API_URL.trimEnd('/')
         val parsed = URI(origin)
         require(
@@ -176,7 +175,7 @@ open class DoctorOnboardingClient @Inject constructor(
         supabaseClient.auth.awaitInitialization()
         val session = supabaseClient.auth.currentSessionOrNull()
             ?: throw DoctorOnboardingException(401, "missing_session")
-        requireNotNull(session.user?.id) { "Authenticated doctor required" }
+        check(expectedUserId.isNotBlank() && session.user?.id == expectedUserId) { "Authenticated doctor required" }
 
         postOnboarding(origin = origin, submission = submission, bearer = session.accessToken)
     }

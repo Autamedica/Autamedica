@@ -29,12 +29,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -42,14 +42,10 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.presentation.doctors.agenda.agendaLocalDate
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 data class WaffleDay(
     val date: LocalDate,
@@ -69,13 +65,14 @@ fun ThirtyDayWaffleCalendar(
     val today = remember { LocalDate.now() }
 
     // Generate 30 rolling days
-    val days = remember(appointments, today) {
+    val locale = LocalConfiguration.current.locales[0]
+    val days = remember(appointments, today, locale) {
         (0 until 30).map { offset ->
             val currentDate = today.plusDays(offset.toLong())
             val count = appointments.count { appt ->
                 agendaLocalDate(appt.startTime) == currentDate
             }
-            val formatter = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale.getDefault())
+            val formatter = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", locale)
             WaffleDay(
                 date = currentDate,
                 dayNumber = currentDate.dayOfMonth,

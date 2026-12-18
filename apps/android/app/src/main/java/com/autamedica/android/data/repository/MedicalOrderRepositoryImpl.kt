@@ -218,7 +218,8 @@ class MedicalOrderRepositoryImpl @Inject constructor(
         require(request.practices.isNotEmpty()) { "Debe especificar al menos una práctica o estudio" }
         require(request.diagnosis.isNotBlank()) { "Diagnóstico presuntivo requerido" }
 
-        val doctorId = resolveDoctorId()
+        val userId = checkNotNull(securePreferences.getString(SecurePreferences.KEY_USER_ID))
+        val doctorId = supabaseClient.requireClinicalDoctor(userId, issuing = true).id
         val issued = issueMedicalOrder(request)
         val (patientNames, patientDnis) = resolvePatientsInfo(listOf(request.patientId))
         val (doctorNames, doctorLicenses) = resolveDoctorsInfo(listOf(doctorId))

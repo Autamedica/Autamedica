@@ -105,6 +105,13 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(patientId)) {
       return errorResponse('PATIENT_REQUIRED', 422, cors);
     }
+    const permission = await serviceClient.rpc('can_issue_doctor_document', {
+      p_kind: 'prescription', p_doctor_id: doctor.id,
+    });
+    if (permission.error || permission.data !== true) {
+      return errorResponse('DOCTOR_CREDENTIALS_REQUIRED', 403, cors);
+    }
+
     const { data: patient, error: patientError } = await serviceClient
       .from('patients').select('id,user_id,care_country,cpf')
       .eq('id', patientId).maybeSingle();

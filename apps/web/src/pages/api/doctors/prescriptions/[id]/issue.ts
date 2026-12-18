@@ -2,6 +2,7 @@
  * POST /api/doctors/prescriptions/:id/issue
  * Thin controller — delegates to issuePrescription service.
  */
+import { canIssueDocument } from '@/lib/doctors/api/clinical-approval';
 import type { APIRoute } from 'astro';
 import { logger } from '@autamedica/shared';
 import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth';
@@ -62,6 +63,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
   try {
     const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
     if (!isAuthed(auth)) return auth;
+    if (!(await canIssueDocument(auth, 'prescription'))) return forbidden('doctor_credentials_required');
     const { user } = auth;
     actorUserId = user.id;
     admin = createAstroAdminClient(locals.runtime?.env);

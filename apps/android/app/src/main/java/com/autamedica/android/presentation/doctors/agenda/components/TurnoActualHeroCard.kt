@@ -1,9 +1,7 @@
 package com.autamedica.android.presentation.doctors.agenda.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +14,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -29,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,13 +37,10 @@ import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaFullDate
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalDoctors
-import java.util.Locale
 
 @Composable
 fun TurnoActualHeroCard(
@@ -58,7 +53,7 @@ fun TurnoActualHeroCard(
     modifier: Modifier = Modifier,
     onOpenAnamnesis: (() -> Unit)? = null,
 ) {
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val isTelemed = appointment.type == AppointmentType.TELEMEDICINE || appointment.meetingUrl != null
     val timeStr = formatAgendaTime(appointment.startTime, locale = locale)
     val dateStr = formatAgendaFullDate(appointment.startTime, locale = locale)

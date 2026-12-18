@@ -33,7 +33,7 @@
     <string name="doctor_agenda_timeline_connected">Conectado</string>
     <string name="doctor_agenda_timeline_call">Chamar</string>
     <string name="doctor_agenda_timeline_free_slot">Horário vago</string>
-    <string name="doctor_agenda_timeline_add_extra">+ Encaixe</string>
+    <string name="doctor_agenda_timeline_add_extra">Encaixe</string>
 
     <!-- Turno Actual Hero Card -->
     <string name="doctor_agenda_hero_title">CONSULTA ATUAL</string>
@@ -48,7 +48,7 @@
 
     <!-- 30-Day Waffle Calendar -->
     <string name="doctor_agenda_waffle_title">Agenda do Mês</string>
-    <string name="doctor_agenda_waffle_subtitle">30 dias consecutivos de disponibilidade</string>
+    <string name="doctor_agenda_waffle_subtitle">Consultas dos próximos 30 dias</string>
     <string name="doctor_agenda_waffle_badge">30 DIAS</string>
     <string name="doctor_agenda_waffle_no_appointments">Sem consultas</string>
     <string name="doctor_agenda_waffle_consultations_count_single">%1$d consulta</string>
@@ -63,7 +63,7 @@
     <string name="doctor_agenda_availability_blocks_plural">%1$d blocos configurados</string>
     <string name="doctor_agenda_availability_none">Sem horários configurados</string>
     <string name="doctor_agenda_availability_alert_title">Configure sua disponibilidade</string>
-    <string name="doctor_agenda_availability_alert_message">Sem horários configurados, os pacientes não conseguem agendar consultas. Escolha um modelo rápido ou adicione blocos manualmente.</string>
+    <string name="doctor_agenda_availability_alert_message">Salve ao menos um horário para criar consultas ou encaixes. Escolha um modelo ou adicione blocos manualmente.</string>
     <string name="doctor_agenda_availability_templates_title">MODELOS RÁPIDOS</string>
     <string name="doctor_agenda_availability_template_weekdays">📅 Seg-Sex 9:00-18:00</string>
     <string name="doctor_agenda_availability_template_weekdays_half">🌅 Seg-Sex 8:00-13:00</string>

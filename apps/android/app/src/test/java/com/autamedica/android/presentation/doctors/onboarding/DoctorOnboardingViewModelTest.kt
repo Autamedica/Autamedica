@@ -3,7 +3,9 @@ package com.autamedica.android.presentation.doctors.onboarding
 import com.autamedica.android.data.repository.DoctorOnboardingClient
 import com.autamedica.android.data.repository.DoctorOnboardingException
 import com.autamedica.android.data.repository.DoctorOnboardingSubmission
+import com.autamedica.android.domain.model.DoctorAccessError
 import com.autamedica.android.domain.model.DoctorProfile
+import com.autamedica.android.domain.model.DoctorProfileMissingException
 import com.autamedica.android.domain.model.DoctorStats
 import com.autamedica.android.domain.model.PatientDetail
 import com.autamedica.android.domain.model.PatientProfileSnapshot
@@ -54,7 +56,7 @@ private class FakeOnboardingAuthRepo(
 }
 
 private class FakeOnboardingProfileRepo(
-    private val profileUser: User? = null,
+    private val profileUser: User? = User(id = "user-1", email = "doctor@example.invalid", role = UserRole.DOCTOR, firstName = "", lastName = ""),
     private val careCountry: String? = null,
 ) : ProfileRepository {
     override suspend fun getProfile(): Result<User> =
@@ -71,7 +73,7 @@ private class FakeOnboardingDoctorRepo(
     private val profile: DoctorProfile? = null,
 ) : DoctorRepository {
     override suspend fun getDoctorProfile(userId: String): Result<DoctorProfile> =
-        profile?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("missing"))
+        profile?.let { Result.success(it) } ?: Result.failure(DoctorProfileMissingException())
     override suspend fun getDoctorStats(doctorId: String): Result<DoctorStats> = Result.success(DoctorStats())
     override suspend fun getDoctorPatients(doctorId: String): Result<List<PatientSummary>> = Result.success(emptyList())
     override suspend fun getPatientDetail(doctorId: String, patientId: String): Result<PatientDetail> =
@@ -87,7 +89,7 @@ private class FakeDoctorOnboardingClient(
 ) {
     val calls = mutableListOf<DoctorOnboardingSubmission>()
 
-    override suspend fun submitOnboarding(submission: DoctorOnboardingSubmission): Result<String> {
+    override suspend fun submitOnboarding(submission: DoctorOnboardingSubmission, expectedUserId: String): Result<String> {
         calls += submission
         return outcome
     }
@@ -120,6 +122,8 @@ class DoctorOnboardingViewModelTest {
                     licenseNumber = "PENDING-12345678",
                     specialty = "General",
                     active = false,
+                    guardApproved = false,
+                    verificationStatus = "pending",
                 )
             ),
             onboardingClient = FakeDoctorOnboardingClient(),
@@ -159,9 +163,15 @@ class DoctorOnboardingViewModelTest {
                     phone = "+5555999999999",
                     role = UserRole.DOCTOR,
                 ),
-                careCountry = "BR",
+                careCountry = "AR",
             ),
-            doctorRepository = FakeOnboardingDoctorRepo(),
+            doctorRepository = FakeOnboardingDoctorRepo(
+                DoctorProfile(
+                    id = "br-test", userId = "user-br-1", licenseNumber = "PENDING-BR",
+                    specialty = "General", active = false, licenseType = "CRM", countryCode = "BR",
+                    guardApproved = false, verificationStatus = "pending",
+                ),
+            ),
             onboardingClient = FakeDoctorOnboardingClient(),
         )
 
@@ -174,6 +184,31 @@ class DoctorOnboardingViewModelTest {
         assertThat(state.phone).isEqualTo("+5555999999999")
         assertThat(state.careCountry).isEqualTo("BR")
         assertThat(state.licenseType).isEqualTo("CRM")
+    }
+
+    @Test
+    fun `unreadable profile cannot be overwritten by onboarding defaults`() = runTest {
+        val client = FakeDoctorOnboardingClient()
+        val vm = DoctorOnboardingViewModel(
+            FakeOnboardingAuthRepo(), FakeOnboardingProfileRepo(profileUser = null), FakeOnboardingDoctorRepo(), client,
+        )
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.loadError).isEqualTo(DoctorAccessError.PROFILE)
+        vm.submit()
+        advanceUntilIdle()
+        assertThat(client.calls).isEmpty()
+    }
+
+    @Test
+    fun `new doctor ignores a patient country and can explicitly choose BR`() = runTest {
+        val vm = DoctorOnboardingViewModel(
+            FakeOnboardingAuthRepo(), FakeOnboardingProfileRepo(careCountry = "BR"),
+            FakeOnboardingDoctorRepo(), FakeDoctorOnboardingClient(),
+        )
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.careCountry).isEqualTo("AR")
+        vm.onCountryChange("BR")
+        assertThat(vm.uiState.value.licenseType).isEqualTo("CRM")
     }
 
     @Test

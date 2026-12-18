@@ -33,13 +33,25 @@ const run = (req: Request) => POST({ request: req, params: { id }, locals: {} } 
 describe('electronic certificate issuance consent and authorization', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.auth.mockResolvedValue({ user: { id: 'doctor-user' } });
+    mocks.auth.mockResolvedValue({
+      user: { id: 'doctor-user' },
+      supabase: { rpc: async () => ({ data: true, error: null }) },
+    });
     mocks.load.mockResolvedValue({ snapshotHash: 'a'.repeat(64), doctor: { id: 'doctor' },
       certificate: { status: 'draft', patient_id: 'patient' } });
     mocks.access.mockResolvedValue(true);
     mocks.issue.mockResolvedValue({ id, status: 'signed' });
     mocks.auditInsert.mockResolvedValue({ error: null });
   });
+  it('rejects a direct issue request before signing when the credential check fails', async () => {
+    mocks.auth.mockResolvedValue({
+      user: { id: 'doctor-user' },
+      supabase: { rpc: async () => ({ data: null, error: { code: '42501' } }) },
+    });
+    expect((await run(request({ confirmed: true, snapshotHash: 'a'.repeat(64) }))).status).toBe(403);
+    expect(mocks.issue).not.toHaveBeenCalled();
+  });
+
   it('rejects unauthenticated requests before reading a clinical source', async () => {
     mocks.auth.mockResolvedValue(new Response(null, { status: 401 }));
     expect((await run(request({}))).status).toBe(401);

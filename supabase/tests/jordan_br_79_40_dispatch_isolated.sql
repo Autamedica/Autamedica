@@ -123,7 +123,7 @@ BEGIN
   INSERT INTO public.doctors(
     id,user_id,license_type,license_number,uf_brazil,specialty,active
   ) VALUES (
-    v_doc,v_user,'CRM','CI-'||v_doc::text,'RS','Medicina General',true
+    v_doc,v_user,'CRM','CI-'||v_user::text,'RS','Medicina General',true
   )
   ON CONFLICT (user_id) DO UPDATE SET
     license_type=EXCLUDED.license_type,
@@ -141,7 +141,7 @@ BEGIN
     doctor_id,license_type,license_number,uf_brazil,status,cfm_validation_status,
     cfm_evidence_path,cfm_review_notes,cfm_reviewed_by,cfm_reviewed_at,cfm_last_checked_at
   ) VALUES(
-    v_doc,'CRM','CI-'||v_doc::text,'RS','active','valid',
+    v_doc,'CRM','CI-'||v_user::text,'RS','active','valid',
     'ci/'||v_doc::text||'/synthetic-cfm-evidence.pdf',
     'Synthetic manually reviewed CFM credential for isolated test',
     v_reviewer,now(),now()

@@ -262,6 +262,22 @@ class DoctorPrescriptionsViewModelTest {
     }
 
     @Test
+    fun pendingApprovalWithRealLicenseCannotSubmitPrescription() = runTest {
+        fakeRepository.doctorEligibility = DoctorEligibility(false, "MN 12345", "pending_review", countryCode = "AR")
+        viewModel.loadEligibility()
+        viewModel.initCreatePrescription(samplePatients.first().patientId)
+        viewModel.onSelectPatient(samplePatients.first())
+        viewModel.onMedicationNameChanged(0, "Medicamento de prueba")
+        viewModel.onDosageChanged(0, "10 mg")
+        viewModel.onFrequencyChanged(0, "Cada 24 horas")
+        viewModel.onDurationChanged(0, "7 días")
+        viewModel.onDiagnosisChanged("Control", "I10")
+        viewModel.onSubmitPrescription()
+        assertThat(fakeRepository.creations).isEqualTo(0)
+        assertThat(viewModel.uiState.value.createdPrescription).isNull()
+    }
+
+    @Test
     fun createPrescriptionSuccessEmitsOfficialCuir() = runTest {
         viewModel.initCreatePrescription(samplePatients.first().patientId)
         viewModel.onSelectPatient(samplePatients.first())
@@ -598,7 +614,9 @@ private class FakeDoctorPrescriptionRepository(
         return Result.success(filtered)
     }
 
+    var creations = 0
     override suspend fun createPrescription(request: CreatePrescriptionRequest): Result<Prescription> {
+        creations++
         val cuir = "AR-MD-${System.currentTimeMillis().toString(16).uppercase()}-112233"
         val firstItem = request.items.first()
         val created = Prescription(

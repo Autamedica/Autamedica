@@ -25,6 +25,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,30 +42,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.DoctorAccess
+import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
+import com.autamedica.android.presentation.doctors.common.LocalDoctorCredentialEditor
+import com.autamedica.android.presentation.doctors.common.credentialLabel
+import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private val PrimaryRxIconTint = Color(0xFF0284C7)
 private val PrimaryRxIconContainer = Color(0xFFE0F2FE)
 private val PrimaryRxCardBorder = Color(0xFFBAE6FD)
-private val OrdersIconTint = Color(0xFF4F46E5)
-private val OrdersIconContainer = Color(0xFFEEF2FF)
 
-/**
- * Hierarchical 3-action clinical issuance bar for Doctors (Receta · Atestado/Certificado · Pedidos/Órdenes).
- * Primary focus on prescription issuance with distinct semantic icon accents and generous breathing room.
- */
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun QuickClinicalActionsBar(
+    access: DoctorAccess,
     onNavigateToPrescriptions: () -> Unit,
     onNavigateToCertificates: () -> Unit,
     onNavigateToMedicalOrders: () -> Unit,
-    onNavigateToDoctorOnDemand: () -> Unit = {},
-    onNavigateToCreateAppointment: () -> Unit = {},
-    enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
+    val enabled = ClinicalIssuanceAccessPolicy.canUseDashboardClinicalQuickActions(access.canPractice) &&
+        access.canIssue
+    val prescriptionEnabled = enabled && access.canIssuePrescription
+    val openEditor = LocalDoctorCredentialEditor.current
     val rxLabel = stringResource(R.string.ui_clinical_prescription)
     val pendingLabel = stringResource(R.string.doctor_quick_action_pending_cta)
 
@@ -79,13 +80,27 @@ fun QuickClinicalActionsBar(
             color = AutamedicaTokens.Colors.TextSecondary,
         )
 
+        if (access.canPractice && !prescriptionEnabled) {
+            val missing = access.missingForIssuance(prescription = true)
+            val labels = missing.map { credentialLabel(it, access.profile?.countryCode) }.joinToString(", ")
+            Text(
+                healthText("Para emitir, completá", "Para emitir, complete") + " " + labels,
+                color = AutamedicaTokens.Colors.TextSecondary,
+            )
+            missing.firstOrNull()?.let { item ->
+                OutlinedButton(onClick = { openEditor(item) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(healthText("Completar credenciales", "Completar credenciais"))
+                }
+            }
+        }
+
         // Primary daily clinical action: Digital prescription
         Card(
             onClick = {
                 hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onNavigateToPrescriptions()
             },
-            enabled = enabled,
+            enabled = prescriptionEnabled,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 72.dp),
@@ -96,7 +111,7 @@ fun QuickClinicalActionsBar(
             ),
             border = BorderStroke(
                 1.dp,
-                if (enabled) PrimaryRxCardBorder else AutamedicaTokens.Colors.Border,
+                if (prescriptionEnabled) PrimaryRxCardBorder else AutamedicaTokens.Colors.Border,
             ),
         ) {
             Row(
@@ -111,7 +126,7 @@ fun QuickClinicalActionsBar(
                         .size(46.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(
-                            if (enabled) PrimaryRxIconContainer
+                            if (prescriptionEnabled) PrimaryRxIconContainer
                             else AutamedicaTokens.Colors.SurfaceMuted,
                         ),
                     contentAlignment = Alignment.Center,
@@ -119,7 +134,7 @@ fun QuickClinicalActionsBar(
                     Icon(
                         imageVector = Icons.Outlined.Medication,
                         contentDescription = null,
-                        tint = if (enabled) PrimaryRxIconTint else AutamedicaTokens.Colors.DisabledContent,
+                        tint = if (prescriptionEnabled) PrimaryRxIconTint else AutamedicaTokens.Colors.DisabledContent,
                         modifier = Modifier.size(24.dp),
                     )
                 }
@@ -127,12 +142,12 @@ fun QuickClinicalActionsBar(
                     text = rxLabel,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (enabled) AutamedicaTokens.Colors.TextPrimary else AutamedicaTokens.Colors.TextMuted,
+                    color = if (prescriptionEnabled) AutamedicaTokens.Colors.TextPrimary else AutamedicaTokens.Colors.TextMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                if (!enabled) {
+                if (!prescriptionEnabled) {
                     PendingActionBadge(label = pendingLabel)
                 } else {
                     Icon(
@@ -155,8 +170,8 @@ fun QuickClinicalActionsBar(
             SecondaryClinicalActionCard(
                 label = stringResource(R.string.ui_clinical_certificate),
                 icon = Icons.Outlined.VerifiedUser,
-                iconTint = AutamedicaTokens.Colors.Success,
-                iconContainer = AutamedicaTokens.Colors.SuccessSurface,
+                iconTint = PrimaryRxIconTint,
+                iconContainer = PrimaryRxIconContainer,
                 enabled = enabled,
                 pendingLabel = pendingLabel,
                 onClick = {
@@ -170,8 +185,8 @@ fun QuickClinicalActionsBar(
             SecondaryClinicalActionCard(
                 label = stringResource(R.string.ui_clinical_orders),
                 icon = Icons.Outlined.Biotech,
-                iconTint = OrdersIconTint,
-                iconContainer = OrdersIconContainer,
+                iconTint = PrimaryRxIconTint,
+                iconContainer = PrimaryRxIconContainer,
                 enabled = enabled,
                 pendingLabel = pendingLabel,
                 onClick = {

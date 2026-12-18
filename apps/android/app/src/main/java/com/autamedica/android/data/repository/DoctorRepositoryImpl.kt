@@ -5,7 +5,11 @@ import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.DoctorAvailabilitySlot
 import com.autamedica.android.domain.model.DoctorProfile
-import com.autamedica.android.domain.model.InCallDocumentPolicy
+import com.autamedica.android.data.remote.currentAuthenticatedUserIdOrNull
+import com.autamedica.android.domain.model.DoctorAccess
+import com.autamedica.android.domain.model.DoctorCredentialFile
+import com.autamedica.android.domain.model.DoctorProfileMissingException
+import kotlinx.coroutines.withTimeoutOrNull
 import com.autamedica.android.domain.model.DoctorStats
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.domain.model.PatientDetail
@@ -42,67 +46,11 @@ class DoctorRepositoryImpl @Inject constructor(
 ) : DoctorRepository {
 
     override suspend fun getDoctorProfile(userId: String): Result<DoctorProfile> = runCatching {
-        val dto = supabaseClient.postgrest
-            .from("doctors")
-            .select(Columns.ALL) {
-                filter { eq("user_id", userId) }
-            }
-            .decodeSingle<DoctorDto>()
-
-        val sssValidationStatus = runCatching {
-            supabaseClient.postgrest
-                .from("profiles")
-                .select(Columns.list("sss_validation_status")) {
-                    filter { eq("user_id", userId) }
-                }
-                .decodeSingle<DoctorProfileValidationDto>()
-                .sssValidationStatus
-        }.getOrElse {
-            SecureLog.warn("[DoctorRepo] Failed fetching doctor validation status: ${it.message}")
-            null
-        }
-        val licenseValidated = if (!dto.active) {
-            false
-        } else if (dto.licenseType.equals("CRM", ignoreCase = true)) {
-            runCatching {
-                supabaseClient.postgrest
-                    .from("doctor_licenses")
-                    .select(Columns.list(
-                        "license_number", "uf_brazil", "status", "cfm_validation_status",
-                        "cfm_evidence_path", "cfm_review_notes", "cfm_reviewed_by",
-                        "cfm_reviewed_at", "cfm_last_checked_at",
-                    )) {
-                        filter {
-                            eq("doctor_id", dto.id)
-                            eq("license_type", "CRM")
-                            eq("status", "active")
-                            eq("cfm_validation_status", "valid")
-                        }
-                    }
-                    .decodeList<DoctorCfmLicenseDto>()
-                    .any { license ->
-                        license.licenseNumber.filter(Char::isDigit) == dto.licenseNumber.orEmpty().filter(Char::isDigit) &&
-                            license.ufBrazil?.uppercase() == dto.ufBrazil?.uppercase() &&
-                            !license.evidencePath.isNullOrBlank() &&
-                            (license.reviewNotes?.trim()?.length ?: 0) >= 10 &&
-                            !license.reviewedBy.isNullOrBlank() &&
-                            !license.reviewedAt.isNullOrBlank() &&
-                            !license.lastCheckedAt.isNullOrBlank()
-                    }
-            }.getOrElse { error ->
-                SecureLog.warn("[DoctorRepo] Failed fetching CRM validation status: ${error.message}")
-                false
-            }
-        } else {
-            sssValidationStatus?.lowercase() in setOf("valid", "exempt")
-        }
-
-        dto.toDomain(
-            sssValidationStatus = sssValidationStatus,
-            licenseValidated = licenseValidated,
-        )
+        supabaseClient.readOwnDoctorProfile(userId)
     }.onFailure {
-        SecureLog.error("[DoctorRepo] Failed fetching doctor profile", it)
+        if (it is CancellationException) throw it
+        // PostgREST errors may include row contents and private URLs.
+        if (it !is DoctorProfileMissingException) SecureLog.warn("[DoctorRepo] Professional identity unavailable")
     }
 
     override suspend fun getDoctorStats(doctorId: String): Result<DoctorStats> = runCatching {
@@ -676,17 +624,43 @@ internal fun mergeDoctorPatientIds(vararg sources: Iterable<String?>): List<Stri
 
 // ── DTOs ────────────────────────────────────────────────────────────────────
 
+internal suspend fun SupabaseClient.readOwnDoctorProfile(userId: String): DoctorProfile {
+    check(userId.isNotBlank() && currentAuthenticatedUserIdOrNull() == userId) { "doctor_session_changed" }
+    val dto = withTimeoutOrNull(15_000L) {
+        postgrest.rpc("get_my_doctor_credentials").decodeAs<DoctorDto>()
+    } ?: throw java.io.IOException("doctor_profile_timeout")
+    check(currentAuthenticatedUserIdOrNull() == userId) { "doctor_session_changed" }
+    return dto.toDomain(userId)
+}
+
+internal suspend fun SupabaseClient.requireClinicalDoctor(userId: String, issuing: Boolean = false): DoctorProfile {
+    val profile = readOwnDoctorProfile(userId)
+    val access = DoctorAccess.resolve(userId, profile)
+    check(if (issuing) access.canIssue else access.canPractice) { "doctor_verification_required" }
+    return profile
+}
+
 @Serializable
-private data class DoctorDto(
-    val id: String,
+internal data class DoctorCredentialFileDto(
+    val kind: String,
+    val status: String,
+    @SerialName("submitted_at") val submittedAt: String,
+    @SerialName("reviewed_at") val reviewedAt: String? = null,
+    @SerialName("correction_reason") val correctionReason: String? = null,
+)
+
+@Serializable
+internal data class DoctorDto(
+    val code: String,
     @SerialName("user_id") val userId: String,
+    val id: String? = null,
     @SerialName("license_number") val licenseNumber: String? = null,
     val specialty: String? = null,
     val subspecialty: String? = null,
     @SerialName("years_experience") val yearsExperience: Int? = null,
     val bio: String? = null,
     @SerialName("consultation_fee") val consultationFee: Double? = null,
-    val active: Boolean = true,
+    val active: Boolean? = null,
     @SerialName("uf_brazil") val ufBrazil: String? = null,
     @SerialName("license_type") val licenseType: String? = null,
     @SerialName("care_country") val careCountry: String? = null,
@@ -697,65 +671,43 @@ private data class DoctorDto(
     @SerialName("enrollment_jurisdiction") val enrollmentJurisdiction: String? = null,
     @SerialName("professional_address") val professionalAddress: String? = null,
     @SerialName("signature_image_url") val signatureImageUrl: String? = null,
-    @SerialName("signature_url") val signatureUrl: String? = null,
     @SerialName("stamp_image_url") val stampImageUrl: String? = null,
-    @SerialName("stamp_url") val stampUrl: String? = null,
+    @SerialName("guard_approved") val guardApproved: Boolean? = null,
+    @SerialName("verification_status") val verificationStatus: String? = null,
+    @SerialName("sss_validation_status") val sssValidationStatus: String? = null,
+    @SerialName("last_checked_at") val lastCheckedAt: String? = null,
+    @SerialName("credential_submitted_at") val credentialSubmittedAt: String? = null,
+    @SerialName("credential_files") val credentialFiles: List<DoctorCredentialFileDto>? = null,
 ) {
-    fun toDomain(sssValidationStatus: String? = null, licenseValidated: Boolean = false): DoctorProfile {
-        val resolvedSignatureUrl = signatureImageUrl?.takeIf { it.isNotBlank() }
-            ?: signatureUrl?.takeIf { it.isNotBlank() }
-        val resolvedStampUrl = stampImageUrl?.takeIf { it.isNotBlank() }
-            ?: stampUrl?.takeIf { it.isNotBlank() }
+    fun toDomain(expectedUserId: String): DoctorProfile {
+        check(userId == expectedUserId && userId.isNotBlank()) { "doctor_session_changed" }
+        if (code == "DOCTOR_PROFILE_MISSING" && id == null) throw DoctorProfileMissingException()
+        check(!id.isNullOrBlank() && guardApproved != null && !verificationStatus.isNullOrBlank())
+        check(code == if (guardApproved) "CLINICALLY_APPROVED" else "DOCTOR_PENDING_CLINICAL_APPROVAL")
+        check(credentialFiles != null && credentialFiles.all {
+            it.kind in setOf("identity", "degree") && it.status in setOf("pending_review", "accepted", "rejected")
+        })
         return DoctorProfile(
-            id = id,
-            userId = userId,
-            licenseNumber = licenseNumber.orEmpty(),
-            specialty = specialty.orEmpty(),
-            subspecialty = subspecialty,
-            yearsExperience = yearsExperience ?: 0,
-            bio = bio,
-            consultationFee = consultationFee,
-            active = active,
-            sssValidationStatus = sssValidationStatus,
-            licenseType = licenseType,
-            ufBrazil = ufBrazil,
-            isLicenseValidated = licenseValidated,
-            hasSignature = resolvedSignatureUrl != null,
-            hasStamp = resolvedStampUrl != null,
-            rqeNumber = rqeNumber?.takeIf { it.isNotBlank() },
-            cpf = cpf?.takeIf { it.isNotBlank() },
-            refepsId = refepsId?.takeIf { it.isNotBlank() },
-            enrollmentEntity = enrollmentEntity?.takeIf { it.isNotBlank() },
-            enrollmentJurisdiction = enrollmentJurisdiction?.takeIf { it.isNotBlank() },
-            professionalAddress = professionalAddress?.takeIf { it.isNotBlank() },
-            signatureImageUrl = resolvedSignatureUrl,
-            stampImageUrl = resolvedStampUrl,
-            countryCode = InCallDocumentPolicy.doctorCountry(
-                licenseType = licenseType,
-                careCountry = careCountry,
-                ufBrazil = ufBrazil,
-            ),
+            id = id, userId = userId, active = active == true,
+            licenseNumber = licenseNumber.orEmpty(), specialty = specialty.orEmpty(),
+            subspecialty = subspecialty, yearsExperience = yearsExperience ?: 0, bio = bio,
+            consultationFee = consultationFee, sssValidationStatus = sssValidationStatus,
+            licenseType = licenseType, ufBrazil = ufBrazil, countryCode = careCountry,
+            // The server checks an active matching license and complete reviewer evidence.
+            isLicenseValidated = guardApproved && active == true,
+            guardApproved = guardApproved, verificationStatus = verificationStatus,
+            lastCheckedAt = lastCheckedAt, credentialSubmittedAt = credentialSubmittedAt,
+            hasSignature = !signatureImageUrl.isNullOrBlank(), hasStamp = !stampImageUrl.isNullOrBlank(),
+            rqeNumber = rqeNumber, cpf = cpf, refepsId = refepsId,
+            enrollmentEntity = enrollmentEntity, enrollmentJurisdiction = enrollmentJurisdiction,
+            professionalAddress = professionalAddress, signatureImageUrl = signatureImageUrl,
+            stampImageUrl = stampImageUrl,
+            credentialFiles = credentialFiles.map {
+                DoctorCredentialFile(it.kind, it.status, it.submittedAt, it.reviewedAt, it.correctionReason)
+            },
         )
     }
 }
-
-@Serializable
-private data class DoctorProfileValidationDto(
-    @SerialName("sss_validation_status") val sssValidationStatus: String? = null,
-)
-
-@Serializable
-private data class DoctorCfmLicenseDto(
-    @SerialName("license_number") val licenseNumber: String,
-    @SerialName("uf_brazil") val ufBrazil: String? = null,
-    val status: String,
-    @SerialName("cfm_validation_status") val validationStatus: String,
-    @SerialName("cfm_evidence_path") val evidencePath: String? = null,
-    @SerialName("cfm_review_notes") val reviewNotes: String? = null,
-    @SerialName("cfm_reviewed_by") val reviewedBy: String? = null,
-    @SerialName("cfm_reviewed_at") val reviewedAt: String? = null,
-    @SerialName("cfm_last_checked_at") val lastCheckedAt: String? = null,
-)
 
 @Serializable
 private data class DoctorStatsAppointmentDto(

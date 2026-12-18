@@ -9,21 +9,25 @@ import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.data.repository.DoctorVisualIdentityClient
 import com.autamedica.android.data.repository.DoctorVisualIdentityException
 import com.autamedica.android.domain.model.DOCTOR_BRAZIL_UFS
+import com.autamedica.android.domain.model.DoctorAccess
+import com.autamedica.android.domain.model.DoctorAccessError
+import com.autamedica.android.domain.model.DoctorCredential
+import com.autamedica.android.domain.model.DoctorCredentialFile
 import com.autamedica.android.domain.model.DoctorProfessionalProfileUpdate
+import com.autamedica.android.domain.model.DoctorProfileMissingException
 import com.autamedica.android.domain.model.DoctorVisualAssetType
 import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+import com.autamedica.android.domain.model.isProvisionalLicense
 import com.autamedica.android.domain.model.isValidBrazilianCpf
 import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
 import com.autamedica.android.domain.model.validateDoctorProfessionalProfileUpdate
 import com.autamedica.android.domain.repository.DoctorRepository
-import com.autamedica.android.domain.repository.ProfileRepository
 import com.autamedica.android.logging.SecureLog
-import com.autamedica.android.presentation.common.UiErrorMapper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.query.Columns
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +36,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -41,12 +46,16 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.util.concurrent.TimeUnit
-import javax.inject.Inject
 
 data class DoctorSignatureState(
     val isLoading: Boolean = false,
-    val isLoadingProfile: Boolean = false,
+    val isLoadingProfile: Boolean = true,
+    val blockedAccess: DoctorAccess? = null,
+    val doctorUserId: String? = null,
+    val files: List<DoctorCredentialFile> = emptyList(),
+    val uploading: DoctorCredential? = null,
+    val fileError: DoctorCredential? = null,
+    val savedProfessional: DoctorProfessionalProfileUpdate? = null,
     val errorMessage: String? = null,
     val errorMessageRes: Int? = null,
     val sisaValidated: Boolean = false,
@@ -67,9 +76,6 @@ data class DoctorSignatureState(
     @StringRes val stampSuccessRes: Int? = null,
     @StringRes val stampErrorRes: Int? = null,
     // Editable professional credentials (saved via POST /api/profiles/doctors)
-    val firstName: String = "",
-    val lastName: String = "",
-    val phone: String = "",
     val licenseNumber: String = "",
     val specialty: String = "",
     val subspecialty: String = "",
@@ -82,7 +88,23 @@ data class DoctorSignatureState(
     val isSavingProfile: Boolean = false,
     @StringRes val profileSaveSuccessRes: Int? = null,
     @StringRes val profileSaveErrorRes: Int? = null,
-)
+) {
+    val professional: DoctorProfessionalProfileUpdate get() = DoctorProfessionalProfileUpdate(
+        careCountry = careCountry.orEmpty(),
+        licenseType = licenseType.orEmpty(),
+        licenseNumber = licenseNumber.trim(),
+        specialty = specialty.trim(),
+        subspecialty = subspecialty.trim().ifBlank { null },
+        ufBrazil = ufBrazil?.trim().orEmpty().ifBlank { null },
+        rqeNumber = rqeNumber.trim().ifBlank { null },
+        cpf = cpf.trim().ifBlank { null },
+        refepsId = refepsId.trim().ifBlank { null },
+        enrollmentEntity = enrollmentEntity.trim().ifBlank { null },
+        enrollmentJurisdiction = enrollmentJurisdiction.trim().ifBlank { null },
+        professionalAddress = professionalAddress.trim().ifBlank { null },
+    )
+    val hasChanges: Boolean get() = savedProfessional != null && professional != savedProfessional
+}
 
 @HiltViewModel
 class DoctorSignatureViewModel @Inject constructor(
@@ -90,7 +112,6 @@ class DoctorSignatureViewModel @Inject constructor(
     private val securePreferences: SecurePreferences,
     private val visualIdentityClient: DoctorVisualIdentityClient,
     private val doctorRepository: DoctorRepository,
-    private val profileRepository: ProfileRepository,
 ) : ViewModel() {
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -100,85 +121,77 @@ class DoctorSignatureViewModel @Inject constructor(
     val state: StateFlow<DoctorSignatureState> = _state.asStateFlow()
 
     fun loadDoctorJurisdiction() {
+        _state.update { it.copy(isLoadingProfile = true, blockedAccess = null) }
         viewModelScope.launch {
-            _state.update { it.copy(isLoadingProfile = true) }
             try {
-                val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
-                if (userId.isNullOrBlank()) {
-                    _state.update { it.copy(isLoadingProfile = false) }
+                val userId = checkNotNull(securePreferences.getString(SecurePreferences.KEY_USER_ID))
+                val doctor = withTimeoutOrNull(15_000L) {
+                    doctorRepository.getDoctorProfile(userId).getOrThrow()
+                } ?: throw java.io.IOException("doctor_profile_timeout")
+                check(doctor.userId == userId && doctor.id.isNotBlank())
+                if (doctor.countryCode.orEmpty() !in setOf("AR", "BR") || doctor.licenseNumber.isProvisionalLicense()) {
+                    _state.value = DoctorSignatureState(isLoadingProfile = false, blockedAccess = DoctorAccess.resolve(userId, doctor))
                     return@launch
                 }
-
-                val profileUser = profileRepository.getProfile().getOrNull()
-                val doctor = doctorRepository.getDoctorProfile(userId).getOrNull()
-
-                if (doctor != null) {
-                    val resolvedCountry = when {
-                        doctor.countryCode == "BR" -> "BR"
-                        doctor.countryCode == "AR" -> "AR"
-                        doctor.licenseType.equals("CRM", ignoreCase = true) -> "BR"
-                        else -> "AR"
-                    }
-                    val resolvedLicenseType = when {
-                        resolvedCountry == "BR" -> "CRM"
-                        doctor.licenseType.equals("MP", ignoreCase = true) -> "MP"
-                        else -> "MN"
-                    }
-                    val sanitizedLicense = doctor.licenseNumber
-                        .trim()
-                        .takeUnless { Regex("^PENDING(-|$)", RegexOption.IGNORE_CASE).containsMatchIn(it) }
-                        .orEmpty()
-
-                    _state.update {
-                        it.copy(
-                            isLoadingProfile = false,
-                            careCountry = resolvedCountry,
-                            licenseType = resolvedLicenseType,
-                            ufBrazil = doctor.ufBrazil?.trim()?.uppercase().orEmpty(),
-                            signatureImageUrl = doctor.signatureImageUrl,
-                            stampImageUrl = doctor.stampImageUrl,
-                            firstName = profileUser?.firstName.orEmpty(),
-                            lastName = profileUser?.lastName.orEmpty(),
-                            phone = profileUser?.phone.orEmpty(),
-                            licenseNumber = sanitizedLicense,
-                            specialty = doctor.specialty.trim(),
-                            subspecialty = doctor.subspecialty.orEmpty(),
-                            rqeNumber = doctor.rqeNumber.orEmpty(),
-                            cpf = doctor.cpf.orEmpty(),
-                            refepsId = doctor.refepsId.orEmpty(),
-                            enrollmentEntity = doctor.enrollmentEntity.orEmpty(),
-                            enrollmentJurisdiction = doctor.enrollmentJurisdiction.orEmpty(),
-                            professionalAddress = doctor.professionalAddress.orEmpty(),
-                            sisaValidated = doctor.isLicenseValidated,
-                        )
-                    }
-                } else {
-                    val fallback = runCatching {
-                        supabaseClient.postgrest.from("doctors")
-                            .select(Columns.list("id", "license_number", "license_type", "uf_brazil", "care_country", "cpf")) {
-                                filter { eq("user_id", userId) }
-                            }.decodeSingleOrNull<DoctorValidationRecordDto>()
-                    }.getOrNull()
-                    _state.update {
-                        it.copy(
-                            isLoadingProfile = false,
-                            careCountry = fallback?.careCountry ?: it.careCountry,
-                            licenseType = fallback?.licenseType ?: it.licenseType,
-                            ufBrazil = fallback?.ufBrazil ?: it.ufBrazil,
-                            licenseNumber = fallback?.licenseNumber.orEmpty().ifBlank { it.licenseNumber },
-                            cpf = fallback?.cpf.orEmpty().ifBlank { it.cpf },
-                            firstName = profileUser?.firstName.orEmpty(),
-                            lastName = profileUser?.lastName.orEmpty(),
-                            phone = profileUser?.phone.orEmpty(),
-                        )
-                    }
-                }
+                val loaded = DoctorSignatureState(
+                    isLoadingProfile = false,
+                    doctorUserId = userId,
+                    careCountry = doctor.countryCode,
+                    licenseType = doctor.licenseType,
+                    ufBrazil = doctor.ufBrazil?.trim()?.uppercase().orEmpty(),
+                    signatureImageUrl = doctor.signatureImageUrl,
+                    stampImageUrl = doctor.stampImageUrl,
+                    licenseNumber = doctor.licenseNumber.trim(),
+                    specialty = doctor.specialty.trim(),
+                    subspecialty = doctor.subspecialty.orEmpty(),
+                    rqeNumber = doctor.rqeNumber.orEmpty(),
+                    cpf = doctor.cpf.orEmpty(),
+                    refepsId = doctor.refepsId.orEmpty(),
+                    enrollmentEntity = doctor.enrollmentEntity.orEmpty(),
+                    enrollmentJurisdiction = doctor.enrollmentJurisdiction.orEmpty(),
+                    professionalAddress = doctor.professionalAddress.orEmpty(),
+                    sisaValidated = doctor.isLicenseValidated,
+                    validationStatus = doctor.verificationStatus,
+                    lastCheckedAt = doctor.lastCheckedAt,
+                    files = doctor.credentialFiles,
+                )
+                _state.value = loaded.copy(savedProfessional = loaded.professional)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (err: Exception) {
-                SecureLog.warn("[DoctorSignature] Failed loading doctor identity: ${err.message}")
-                _state.update { it.copy(isLoadingProfile = false) }
+                _state.value = DoctorSignatureState(
+                    isLoadingProfile = false,
+                    blockedAccess = if (err is DoctorProfileMissingException) DoctorAccess.missingProfile()
+                    else DoctorAccess.error(DoctorAccessError.PROFILE),
+                )
             }
+        }
+    }
+
+    fun onCredentialPickerError(item: DoctorCredential) {
+        _state.update { it.copy(fileError = item) }
+    }
+
+    fun uploadCredential(item: DoctorCredential, bytes: ByteArray) {
+        val current = _state.value
+        val userId = current.doctorUserId ?: return
+        if (current.isLoadingProfile || current.uploading != null || item.fileKind == null) return
+        _state.update { it.copy(uploading = item, fileError = null) }
+        viewModelScope.launch {
+            visualIdentityClient.uploadCredential(item, bytes, userId).fold(
+                onSuccess = { file ->
+                    _state.update { state ->
+                        state.copy(
+                            uploading = null,
+                            files = state.files.filterNot { it.kind == file.kind } + file,
+                        )
+                    }
+                },
+                onFailure = { failure ->
+                    if (failure is CancellationException) throw failure
+                    _state.update { it.copy(uploading = null, fileError = item) }
+                },
+            )
         }
     }
 
@@ -249,6 +262,8 @@ class DoctorSignatureViewModel @Inject constructor(
         mimeType: String,
     ) {
         val current = _state.value
+        val userId = current.doctorUserId ?: return
+        if (current.isLoadingProfile) return
         if (type == DoctorVisualAssetType.SIGNATURE && current.isUploadingSignature) return
         if (type == DoctorVisualAssetType.STAMP && current.isUploadingStamp) return
 
@@ -268,7 +283,7 @@ class DoctorSignatureViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            visualIdentityClient.uploadVisualAsset(type, bytes, mimeType).fold(
+            visualIdentityClient.uploadVisualAsset(type, bytes, mimeType, userId).fold(
                 onSuccess = { uploadedUrl ->
                     _state.update {
                         when (type) {
@@ -289,7 +304,7 @@ class DoctorSignatureViewModel @Inject constructor(
                 },
                 onFailure = { failure ->
                     if (failure is CancellationException) throw failure
-                    SecureLog.error("[DoctorSignature] Failed uploading ${type.apiValue}", failure)
+                    SecureLog.warn("[DoctorSignature] Visual asset upload failed")
                     val errorRes = mapVisualAssetError(failure)
                     _state.update {
                         when (type) {
@@ -312,37 +327,8 @@ class DoctorSignatureViewModel @Inject constructor(
 
     fun saveProfessionalProfile() {
         val current = _state.value
-        if (current.isSavingProfile) return
-
-        val resolvedCountry = when {
-            current.careCountry.equals("BR", ignoreCase = true) -> "BR"
-            current.licenseType.equals("CRM", ignoreCase = true) -> "BR"
-            else -> "AR"
-        }
-        val resolvedLicenseType = if (resolvedCountry == "BR") {
-            "CRM"
-        } else {
-            current.licenseType?.trim()?.uppercase()?.takeIf { it == "MN" || it == "MP" } ?: "MN"
-        }
-
-        val candidate = DoctorProfessionalProfileUpdate(
-            firstName = current.firstName.takeIf { it.isNotBlank() },
-            lastName = current.lastName.takeIf { it.isNotBlank() },
-            phone = current.phone.takeIf { it.isNotBlank() },
-            careCountry = resolvedCountry,
-            licenseType = resolvedLicenseType,
-            licenseNumber = current.licenseNumber,
-            specialty = current.specialty,
-            subspecialty = current.subspecialty.takeIf { it.isNotBlank() },
-            ufBrazil = current.ufBrazil,
-            rqeNumber = current.rqeNumber.takeIf { it.isNotBlank() },
-            cpf = current.cpf.takeIf { it.isNotBlank() },
-            refepsId = current.refepsId.takeIf { it.isNotBlank() },
-            enrollmentEntity = current.enrollmentEntity.takeIf { it.isNotBlank() },
-            enrollmentJurisdiction = current.enrollmentJurisdiction.takeIf { it.isNotBlank() },
-            professionalAddress = current.professionalAddress.takeIf { it.isNotBlank() },
-        )
-
+        if (current.isSavingProfile || current.isLoadingProfile || current.isLoading || current.doctorUserId == null) return
+        val candidate = current.professional
         val validated = runCatching { validateDoctorProfessionalProfileUpdate(candidate) }
             .getOrElse { validationError ->
                 _state.update {
@@ -354,6 +340,7 @@ class DoctorSignatureViewModel @Inject constructor(
                 return
             }
 
+        if (!current.hasChanges) return
         _state.update {
             it.copy(
                 isSavingProfile = true,
@@ -363,27 +350,18 @@ class DoctorSignatureViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            visualIdentityClient.updateProfessionalProfile(validated).fold(
+            visualIdentityClient.updateProfessionalProfile(validated, current.doctorUserId).fold(
                 onSuccess = {
-                    val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
-                    val refreshed = userId?.let { doctorRepository.getDoctorProfile(it).getOrNull() }
-                    _state.update { prev ->
-                        prev.copy(
+                    // Saving a professional edit cannot preserve a prior approval in memory.
+                    // Only a fresh server decision can validate this version of the license.
+                    _state.update {
+                        it.copy(
                             isSavingProfile = false,
-                            careCountry = refreshed?.countryCode ?: validated.careCountry,
-                            licenseType = refreshed?.licenseType ?: validated.licenseType,
-                            licenseNumber = refreshed?.licenseNumber?.ifBlank { validated.licenseNumber } ?: validated.licenseNumber,
-                            specialty = refreshed?.specialty?.ifBlank { validated.specialty } ?: validated.specialty,
-                            subspecialty = refreshed?.subspecialty ?: validated.subspecialty.orEmpty(),
-                            ufBrazil = refreshed?.ufBrazil ?: validated.ufBrazil.orEmpty(),
-                            rqeNumber = refreshed?.rqeNumber ?: validated.rqeNumber.orEmpty(),
-                            cpf = refreshed?.cpf ?: validated.cpf.orEmpty(),
-                            refepsId = refreshed?.refepsId ?: validated.refepsId.orEmpty(),
-                            enrollmentEntity = refreshed?.enrollmentEntity ?: validated.enrollmentEntity.orEmpty(),
-                            enrollmentJurisdiction = refreshed?.enrollmentJurisdiction ?: validated.enrollmentJurisdiction.orEmpty(),
-                            professionalAddress = refreshed?.professionalAddress ?: validated.professionalAddress.orEmpty(),
-                            signatureImageUrl = refreshed?.signatureImageUrl ?: prev.signatureImageUrl,
-                            stampImageUrl = refreshed?.stampImageUrl ?: prev.stampImageUrl,
+                            savedProfessional = current.professional,
+                            sisaValidated = false,
+                            validationStatus = null,
+                            validationMessage = null,
+                            validationMessageRes = null,
                             profileSaveSuccessRes = R.string.doctor_credentials_saved_success,
                             profileSaveErrorRes = null,
                         )
@@ -391,7 +369,7 @@ class DoctorSignatureViewModel @Inject constructor(
                 },
                 onFailure = { failure ->
                     if (failure is CancellationException) throw failure
-                    SecureLog.error("[DoctorSignature] Failed saving doctor credentials", failure)
+                    SecureLog.warn("[DoctorSignature] Professional update failed")
                     _state.update {
                         it.copy(
                             isSavingProfile = false,
@@ -405,6 +383,7 @@ class DoctorSignatureViewModel @Inject constructor(
     }
 
     fun validateDoctorLicense(dni: String, medicalLicense: String) {
+        if (_state.value.hasChanges || _state.value.isSavingProfile || _state.value.isLoading) return
         val normalizedDocument = dni.trim()
         val normalizedLicense = medicalLicense.trim()
         if (normalizedLicense.length < 3) {
@@ -436,23 +415,19 @@ class DoctorSignatureViewModel @Inject constructor(
                 )
             }
             runCatching {
-                val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
-                    ?: throw IllegalStateException("doctor_session_missing")
-                val doctor = supabaseClient.postgrest.from("doctors")
-                    .select(Columns.list("id", "license_number", "license_type", "uf_brazil", "care_country", "cpf")) {
-                        filter { eq("user_id", userId) }
-                    }.decodeSingleOrNull<DoctorValidationRecordDto>()
-                    ?: throw IllegalStateException("doctor_profile_missing")
+                val userId = _state.value.doctorUserId ?: throw IllegalStateException("doctor_session_missing")
+                val doctor = doctorRepository.getDoctorProfile(userId).getOrThrow()
+                check(doctor.userId == userId && doctor.countryCode in listOf("AR", "BR"))
 
                 _state.update {
                     it.copy(
-                        careCountry = doctor.careCountry,
+                        careCountry = doctor.countryCode,
                         licenseType = doctor.licenseType,
                         ufBrazil = doctor.ufBrazil,
                     )
                 }
 
-                if (doctor.licenseType?.uppercase() == "CRM" || doctor.careCountry?.uppercase() == "BR") {
+                if (doctor.licenseType?.uppercase() == "CRM" || doctor.countryCode?.uppercase() == "BR") {
                     if (!isValidBrazilianCpf(normalizedDocument)) throw IllegalArgumentException("invalid_brazil_cpf")
                     val cpfOnRecord = digits(doctor.cpf)
                     if (cpfOnRecord.isNotBlank() && cpfOnRecord != digits(normalizedDocument)) {
@@ -469,31 +444,9 @@ class DoctorSignatureViewModel @Inject constructor(
                     ) {
                         throw IllegalArgumentException("cfm_license_invalid")
                     }
-                    val licenses = supabaseClient.postgrest.from("doctor_licenses")
-                        .select(
-                            Columns.list(
-                                "license_number", "license_type", "uf_brazil", "status",
-                                "cfm_validation_status", "cfm_evidence_path", "cfm_review_notes",
-                                "cfm_reviewed_by", "cfm_reviewed_at", "cfm_last_checked_at",
-                            ),
-                        ) {
-                            filter {
-                                eq("doctor_id", doctor.id)
-                                eq("license_type", "CRM")
-                                eq("status", "active")
-                                eq("cfm_validation_status", "valid")
-                            }
-                        }.decodeList<CfmLicenseValidationDto>()
-                    val verified = licenses.any { license ->
-                        digits(license.licenseNumber) == doctorCrm &&
-                            license.ufBrazil?.uppercase() == uf &&
-                            !license.evidencePath.isNullOrBlank() &&
-                            (license.reviewNotes?.trim()?.length ?: 0) >= 10 &&
-                            !license.reviewedBy.isNullOrBlank() &&
-                            !license.reviewedAt.isNullOrBlank() &&
-                            !license.lastCheckedAt.isNullOrBlank()
+                    if (!DoctorAccess.resolve(userId, doctor).canPractice) {
+                        throw IllegalStateException("cfm_license_not_verified")
                     }
-                    if (!verified) throw IllegalStateException("cfm_license_not_verified")
                     _state.update {
                         it.copy(
                             isLoading = false,
@@ -501,7 +454,7 @@ class DoctorSignatureViewModel @Inject constructor(
                             validationStatus = "valid",
                             validationMessage = null,
                             validationMessageRes = R.string.signature_status_cfm_verified,
-                            lastCheckedAt = licenses.firstOrNull()?.lastCheckedAt,
+                            lastCheckedAt = doctor.lastCheckedAt,
                             errorMessage = null,
                             errorMessageRes = null,
                         )
@@ -509,10 +462,11 @@ class DoctorSignatureViewModel @Inject constructor(
                     return@launch
                 }
 
+                check(normalizedLicense == doctor.licenseNumber.trim()) { "license_changed" }
                 if (!normalizedDocument.matches(Regex("^\\d{7,9}$"))) {
                     throw IllegalArgumentException("invalid_argentine_dni")
                 }
-                val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
+                val accessToken = supabaseClient.auth.currentSessionOrNull()?.takeIf { it.user?.id == userId }?.accessToken
                     ?: throw IllegalStateException("doctor_session_missing")
                 val payload = buildJsonObject {
                     put("dni", normalizedDocument)
@@ -557,8 +511,12 @@ class DoctorSignatureViewModel @Inject constructor(
                 }
                 val parsedDto = dto ?: throw IllegalStateException("verify_doctor_license_invalid_response")
                 val status = parsedDto.data?.status
-                val verified = status == "valid" || status == "exempt"
-                val messageRes = when (status) {
+                val verified = (status == "valid" || status == "exempt") &&
+                    doctorRepository.getDoctorProfile(userId).getOrNull()?.let { refreshed ->
+                        refreshed.licenseNumber.trim() == normalizedLicense &&
+                            DoctorAccess.resolve(userId, refreshed).canPractice
+                    } == true
+                val messageRes = when (status?.takeIf { verified }) {
                     "valid" -> R.string.signature_status_sisa_verified
                     "exempt" -> R.string.signature_status_exempt
                     else -> R.string.signature_status_unverified
@@ -578,20 +536,15 @@ class DoctorSignatureViewModel @Inject constructor(
             }.onFailure { error ->
                 if (error is CancellationException) throw error
                 val errorRes = mapSignatureVerificationErrorRes(error.message)
-                val errorMsg = if (errorRes == R.string.signature_error_verification_failed) {
-                    UiErrorMapper.map(error, "No se pudo validar la matrícula").takeIf { it.isNotBlank() }
-                } else {
-                    null
-                }
                 _state.update {
                     it.copy(
                         isLoading = false,
                         sisaValidated = false,
-                        validationStatus = "pending_review",
-                        validationMessage = errorMsg,
-                        validationMessageRes = if (errorMsg == null) errorRes else null,
-                        errorMessage = errorMsg,
-                        errorMessageRes = if (errorMsg == null) errorRes else null,
+                        validationStatus = null,
+                        validationMessage = null,
+                        validationMessageRes = errorRes,
+                        errorMessage = null,
+                        errorMessageRes = errorRes,
                     )
                 }
             }
@@ -669,29 +622,6 @@ class DoctorSignatureViewModel @Inject constructor(
         }
     }
 }
-
-@Serializable
-private data class DoctorValidationRecordDto(
-    val id: String,
-    @SerialName("license_number") val licenseNumber: String? = null,
-    @SerialName("license_type") val licenseType: String? = null,
-    @SerialName("uf_brazil") val ufBrazil: String? = null,
-    @SerialName("care_country") val careCountry: String? = null,
-    val cpf: String? = null,
-)
-
-@Serializable
-private data class CfmLicenseValidationDto(
-    @SerialName("license_number") val licenseNumber: String? = null,
-    @SerialName("license_type") val licenseType: String? = null,
-    @SerialName("uf_brazil") val ufBrazil: String? = null,
-    val status: String? = null,
-    @SerialName("cfm_evidence_path") val evidencePath: String? = null,
-    @SerialName("cfm_review_notes") val reviewNotes: String? = null,
-    @SerialName("cfm_reviewed_by") val reviewedBy: String? = null,
-    @SerialName("cfm_reviewed_at") val reviewedAt: String? = null,
-    @SerialName("cfm_last_checked_at") val lastCheckedAt: String? = null,
-)
 
 @Serializable
 private data class VerifyDoctorLicenseResponseDto(

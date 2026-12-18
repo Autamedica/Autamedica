@@ -1,7 +1,6 @@
 package com.autamedica.android.presentation.doctors.agenda
 
 import com.autamedica.android.R
-import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.presentation.doctors.agenda.components.buildScheduledAppointmentWindow
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
@@ -25,7 +24,6 @@ import com.autamedica.android.domain.repository.DoctorRepository
 import com.autamedica.android.domain.repository.PharmacyOnDemandRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -104,6 +102,7 @@ class DoctorAgendaViewModelTest {
         }
     }
 
+    private var persistedSlots = listOf(DoctorAvailabilitySlot(dayOfWeek = 1, startTime = "09:00", endTime = "18:00"))
     private val doctorRepository = object : DoctorRepository {
         override suspend fun getDoctorProfile(userId: String): Result<DoctorProfile> = Result.success(
             DoctorProfile(
@@ -111,6 +110,8 @@ class DoctorAgendaViewModelTest {
                 userId = userId,
                 specialty = "Cardiología",
                 licenseNumber = "MN 54321",
+                licenseType = "MN", countryCode = "AR", sssValidationStatus = "valid",
+                isLicenseValidated = true, guardApproved = true, verificationStatus = "valid",
             )
         )
         override suspend fun getDoctorStats(doctorId: String): Result<DoctorStats> = Result.success(
@@ -123,7 +124,7 @@ class DoctorAgendaViewModelTest {
             )
         )
         override suspend fun getPatientDetail(doctorId: String, patientId: String): Result<PatientDetail> = Result.failure(NotImplementedError())
-        override suspend fun getDoctorAvailability(doctorId: String): Result<List<DoctorAvailabilitySlot>> = Result.success(emptyList())
+        override suspend fun getDoctorAvailability(doctorId: String): Result<List<DoctorAvailabilitySlot>> = Result.success(persistedSlots)
         override suspend fun saveDoctorAvailability(doctorId: String, slots: List<DoctorAvailabilitySlot>): Result<Unit> = Result.success(Unit)
         override suspend fun getPatientClinicalContext(patientId: String): Result<PatientClinicalContext> = Result.success(PatientClinicalContext())
         override suspend fun resolvePatientNames(patientIds: List<String>): Result<Map<String, String>> = Result.success(
@@ -133,10 +134,6 @@ class DoctorAgendaViewModelTest {
 
     private val authRepository: AuthRepository = mockk(relaxed = true) {
         coEvery { getCurrentUser() } returns User(id = "user-1", email = "doctor@autamedica.com", role = UserRole.DOCTOR)
-    }
-
-    private val securePreferences: SecurePreferences = mockk(relaxed = true) {
-        every { getString("cached_record_id") } returns "doc-profile-1"
     }
 
     private val pharmacyOnDemandRepository = FakePharmacyOnDemandRepository()
@@ -157,7 +154,6 @@ class DoctorAgendaViewModelTest {
             appointmentRepository = appointmentRepository,
             doctorRepository = doctorRepository,
             authRepository = authRepository,
-            securePreferences = securePreferences,
             pharmacyOnDemandRepository = pharmacyOnDemandRepository,
         )
         advanceUntilIdle()
@@ -174,7 +170,6 @@ class DoctorAgendaViewModelTest {
             appointmentRepository = appointmentRepository,
             doctorRepository = doctorRepository,
             authRepository = authRepository,
-            securePreferences = securePreferences,
             pharmacyOnDemandRepository = pharmacyOnDemandRepository,
         )
         advanceUntilIdle()
@@ -194,7 +189,6 @@ class DoctorAgendaViewModelTest {
             appointmentRepository = appointmentRepository,
             doctorRepository = doctorRepository,
             authRepository = authRepository,
-            securePreferences = securePreferences,
             pharmacyOnDemandRepository = pharmacyOnDemandRepository,
         )
         advanceUntilIdle()
@@ -205,12 +199,40 @@ class DoctorAgendaViewModelTest {
     }
 
     @Test
+    fun `guest shortcuts and submit are blocked for empty or unsaved availability`() = runTest {
+        persistedSlots = emptyList()
+        val vm = DoctorAgendaViewModel(appointmentRepository, doctorRepository, authRepository, pharmacyOnDemandRepository)
+        advanceUntilIdle()
+        vm.addSlot(1)
+        vm.openCreateAppointment("10:00")
+        vm.createDoctorAppointment(null, "Synthetic", null, "10:00", "10:30", "telemedicine", null)
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.isCreateSheetOpen).isFalse()
+        assertThat(appointmentRepository.createDoctorAppointmentCalled).isFalse()
+    }
+
+    @Test
+    fun `an old cached record never authorizes creation after a failed identity read`() = runTest {
+        val unavailable = object : DoctorRepository by doctorRepository {
+            override suspend fun getDoctorProfile(userId: String): Result<DoctorProfile> =
+                Result.failure(java.io.IOException("query failed"))
+        }
+        val vm = DoctorAgendaViewModel(appointmentRepository, unavailable, authRepository, pharmacyOnDemandRepository)
+        advanceUntilIdle()
+        vm.openCreateAppointment()
+        vm.createDoctorAppointment(null, "Synthetic", null, "10:00", "10:30", "telemedicine", null)
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.doctorId).isEmpty()
+        assertThat(vm.uiState.value.isCreateSheetOpen).isFalse()
+        assertThat(appointmentRepository.createDoctorAppointmentCalled).isFalse()
+    }
+
+    @Test
     fun `openCreateAppointment and closeCreateAppointment manage sheet state`() = runTest {
         val viewModel = DoctorAgendaViewModel(
             appointmentRepository = appointmentRepository,
             doctorRepository = doctorRepository,
             authRepository = authRepository,
-            securePreferences = securePreferences,
             pharmacyOnDemandRepository = pharmacyOnDemandRepository,
         )
         advanceUntilIdle()
@@ -233,7 +255,6 @@ class DoctorAgendaViewModelTest {
             appointmentRepository = appointmentRepository,
             doctorRepository = doctorRepository,
             authRepository = authRepository,
-            securePreferences = securePreferences,
             pharmacyOnDemandRepository = pharmacyOnDemandRepository,
         )
         advanceUntilIdle()
@@ -267,7 +288,6 @@ class DoctorAgendaViewModelTest {
             appointmentRepository = appointmentRepository,
             doctorRepository = doctorRepository,
             authRepository = authRepository,
-            securePreferences = securePreferences,
             pharmacyOnDemandRepository = onDutyRepo,
         )
         advanceUntilIdle()
@@ -286,7 +306,6 @@ class DoctorAgendaViewModelTest {
             appointmentRepository = appointmentRepository,
             doctorRepository = doctorRepository,
             authRepository = authRepository,
-            securePreferences = securePreferences,
             pharmacyOnDemandRepository = pendingRepo,
         )
         advanceUntilIdle()
@@ -309,7 +328,6 @@ class DoctorAgendaViewModelTest {
             appointmentRepository = appointmentRepository,
             doctorRepository = doctorRepository,
             authRepository = authRepository,
-            securePreferences = securePreferences,
             pharmacyOnDemandRepository = approvedRepo,
         )
         advanceUntilIdle()
@@ -330,7 +348,6 @@ class DoctorAgendaViewModelTest {
             appointmentRepository = appointmentRepository,
             doctorRepository = doctorRepository,
             authRepository = authRepository,
-            securePreferences = securePreferences,
             pharmacyOnDemandRepository = pharmacyOnDemandRepository,
         )
         advanceUntilIdle()

@@ -86,6 +86,7 @@ import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.ClinicalNoteEntry
 import com.autamedica.android.domain.model.ClinicalWorkspaceLogic
+import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.domain.model.PatientDetail
 import com.autamedica.android.domain.model.PatientFollowupEntry
 import com.autamedica.android.domain.model.PatientPrescriptionRenewalItem
@@ -95,7 +96,7 @@ import com.autamedica.android.domain.model.VitalSignAlert
 import com.autamedica.android.domain.model.VitalSignEntry
 import com.autamedica.android.presentation.dashboard.components.QuickClinicalActionsBar
 import com.autamedica.android.presentation.health.healthText
-import com.autamedica.android.presentation.health.isPortugueseRuntime
+import com.autamedica.android.presentation.health.isPortugueseUi
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
@@ -115,6 +116,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatientDetailScreen(
+    access: DoctorAccess,
     onBack: () -> Unit,
     onNavigateToVideoCall: (appointmentId: String) -> Unit,
     onNavigateToCreatePrescription: (patientId: String, renewFromPrescriptionId: String) -> Unit = { _, _ -> },
@@ -124,7 +126,7 @@ fun PatientDetailScreen(
     viewModel: PatientDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isPt = isPortugueseRuntime()
+    val isPt = isPortugueseUi()
     var selectedTab by remember { mutableIntStateOf(0) }
     var showNoteDialog by remember { mutableStateOf(false) }
     var showVitalsDialog by remember { mutableStateOf(false) }
@@ -276,6 +278,7 @@ fun PatientDetailScreen(
 
                     when (selectedTab) {
                         0 -> SummaryTabContent(
+                            access = access,
                             patient = patient,
                             isPt = isPt,
                             uiState = uiState,
@@ -389,6 +392,7 @@ fun PatientDetailScreen(
 
 @Composable
 private fun SummaryTabContent(
+    access: DoctorAccess,
     patient: PatientDetail,
     isPt: Boolean,
     uiState: PatientDetailUiState,
@@ -410,6 +414,7 @@ private fun SummaryTabContent(
 
         item {
             QuickClinicalActionsBar(
+                access = access,
                 onNavigateToPrescriptions = onNavigateToCreatePrescription,
                 onNavigateToCertificates = onNavigateToCreateCertificate,
                 onNavigateToMedicalOrders = onNavigateToCreateMedicalOrder,

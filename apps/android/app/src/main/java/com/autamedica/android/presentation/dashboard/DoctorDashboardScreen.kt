@@ -1,25 +1,19 @@
 package com.autamedica.android.presentation.dashboard
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,16 +57,12 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheet
@@ -103,7 +93,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -123,14 +112,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.autamedica.android.R
+import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentType
-import com.autamedica.android.domain.model.DoctorStats
 import com.autamedica.android.domain.model.PatientSummary
-import com.autamedica.android.domain.model.PharmacyConsultationRequest
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
-import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
 import androidx.compose.material3.minimumInteractiveComponentSize
 import com.autamedica.android.presentation.dashboard.components.DoctorCockpitHeader
 import com.autamedica.android.presentation.dashboard.components.LivePatientRadarDrawer
@@ -141,7 +128,6 @@ import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalDoctors
 import com.autamedica.android.service.DispatchAlertReadiness
 import com.autamedica.android.service.DispatchAlertReadinessStatus
 import java.time.LocalDate
@@ -158,18 +144,13 @@ private const val DOCTOR_TAB_PROFILE = 3
 // Sensación: "Hay pacientes esperando ahora mismo y yo puedo aceptarlos."
 // Apple + Uber + Nubank + Linear | M3 | Glassmorphism sutil
 // Card radius: 20 dp | Botón principal: 20 dp radius, 58 dp altura
-// Switch Guardia: Muy grande (escala 1.5f) con track verde activo
-// Triaje: Rojo urgencia, Cian quirúrgico prioritario, Azul control, Verde estable
-// =============================================================================
 private val AutaBlue = Color(0xFF0EA5E9)      // AutaMedica sky-500
-private val AutaGreen = Color(0xFF16C784)     // EN LÍNEA, disponible, éxito
 private val AutaRed = Color(0xFFFF4D4F)       // Urgencias de triaje
 private val MedicalBlue = AutaBlue            // Alias de compatibilidad
-private val MedicalCyan = Color(0xFF0284C7)   // AutaMedica sky-600
+private val MedicalSky = Color(0xFF0284C7)   // AutaMedica sky-600
 private val SoftBlueBg = Color(0xFFE0F2FE)
-private val SoftGreenBg = Color(0xFFECFDF5)
 private val SoftRedBg = Color(0xFFFEF2F2)
-private val SoftCyanBg = Color(0xFFF0F9FF)
+private val SoftSkyBg = Color(0xFFF0F9FF)
 private val GlassBorder = Color(0x1E0EA5E9)   // Glassmorphism borde sutil
 private val Slate50 = Color(0xFFF8FAFC)
 private val Slate100 = Color(0xFFF1F5F9)
@@ -195,8 +176,6 @@ private fun Modifier.auSoftShadow(radius: Dp = CardRadius): Modifier = this.shad
 fun DoctorDashboardScreen(
     onNavigateToVideoCall: (appointmentId: String) -> Unit,
     onNavigateToTab: (Int) -> Unit = {},
-    onNavigateToDoctorSignature: () -> Unit = {},
-    onNavigateToDoctorOnboarding: () -> Unit = {},
     onNavigateToDoctorPrescriptions: () -> Unit = {},
     onNavigateToDoctorCertificates: () -> Unit = {},
     onNavigateToDoctorMedicalOrders: () -> Unit = {},
@@ -210,32 +189,6 @@ fun DoctorDashboardScreen(
     viewModel: DoctorDashboardViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var showBrazilMemedPatientPrompt by remember { mutableStateOf(false) }
-    val isBrazilianDoctor = uiState.doctorProfile?.let { profile ->
-        profile.countryCode == "BR" || (profile.licenseType.equals("CRM", ignoreCase = true) &&
-            !profile.ufBrazil.isNullOrBlank())
-    } == true
-
-
-    if (showBrazilMemedPatientPrompt && isBrazilianDoctor) {
-        AlertDialog(
-            onDismissRequest = { showBrazilMemedPatientPrompt = false },
-            title = { Text(stringResource(R.string.ui_memed_select_patient_title)) },
-            text = { Text(stringResource(R.string.ui_memed_select_patient_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showBrazilMemedPatientPrompt = false
-                    onNavigateToTab(DOCTOR_TAB_PATIENTS)
-                }) { Text(stringResource(R.string.ui_memed_select_patient_action)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showBrazilMemedPatientPrompt = false }) {
-                    Text(stringResource(R.string.ui_action_cancel))
-                }
-            },
-        )
-    }
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -303,13 +256,13 @@ fun DoctorDashboardScreen(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFFEEF2FF)),
+                                .background(Color(0xFFE0F2FE)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Email,
                                 contentDescription = stringResource(R.string.doctor_header_messages_cd),
-                                tint = Color(0xFF4F46E5),
+                                tint = Color(0xFF0284C7),
                                 modifier = Modifier.size(20.dp),
                             )
                             if (uiState.unreadMessagesCount > 0) {
@@ -334,7 +287,7 @@ fun DoctorDashboardScreen(
             // logged-in doctor. Never derive a room ID from a request ID.
             val incomingAlert: PharmacyDispatchRequest? =
                 uiState.simulatedDispatchAlert?.takeIf {
-                    uiState.guardApproved == true &&
+                    uiState.access.canPractice &&
                         uiState.pharmacyOnDutyState.isOnDuty && !it.offerId.isNullOrBlank()
                 }
             UberIncomingDispatchAlert(
@@ -361,101 +314,10 @@ fun DoctorDashboardScreen(
                 .padding(innerPadding),
         ) {
             when {
-                uiState.isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator(color = MedicalBlue, strokeWidth = 2.dp)
-                    }
-                }
-
-                uiState.guardApproved != true -> {
-                    val lifecycleOwner = LocalLifecycleOwner.current
-                    var pausedWhilePending by remember { mutableStateOf(false) }
-                    DisposableEffect(lifecycleOwner, uiState.guardApproved, uiState.isLoading) {
-                        val observer = LifecycleEventObserver { _, event ->
-                            if (event == Lifecycle.Event.ON_PAUSE) {
-                                pausedWhilePending = true
-                            } else if (
-                                event == Lifecycle.Event.ON_RESUME &&
-                                pausedWhilePending &&
-                                uiState.guardApproved == false &&
-                                !uiState.isLoading
-                            ) {
-                                pausedWhilePending = false
-                                viewModel.refresh()
-                            }
-                        }
-                        lifecycleOwner.lifecycle.addObserver(observer)
-                        onDispose {
-                            lifecycleOwner.lifecycle.removeObserver(observer)
-                        }
-                    }
-
-                    val submittedLicense = uiState.doctorProfile?.licenseNumber
-                        ?.trim()
-                        ?.takeUnless { it.isBlank() || it.uppercase().startsWith("PENDING") }
-
-                    // A registered doctor is not automatically an approved
-                    // clinical practitioner. Keep profile/onboarding navigation
-                    // accessible, but no appointments, patient charts, queue
-                    // acceptance, video or other clinical shortcuts here.
-                    Box(
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                text = if (uiState.guardApproved == null)
-                                    stringResource(R.string.ui_doctor_approval_checking)
-                                else
-                                    stringResource(R.string.ui_doctor_approval_pending),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = AuTextPrimary,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                text = when {
-                                    uiState.guardApproved == null ->
-                                        stringResource(R.string.ui_doctor_approval_checking_body)
-                                    submittedLicense != null ->
-                                        stringResource(R.string.doctor_approval_submitted_body, submittedLicense)
-                                    else ->
-                                        stringResource(R.string.doctor_approval_incomplete_body)
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Slate500,
-                            )
-                            if (uiState.guardApproved == false) {
-                                Button(
-                                    onClick = onNavigateToDoctorOnboarding,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(
-                                        stringResource(
-                                            if (submittedLicense != null) R.string.doctor_approval_cta_edit
-                                            else R.string.doctor_approval_cta_complete
-                                        )
-                                    )
-                                }
-                                OutlinedButton(
-                                    onClick = viewModel::refresh,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(stringResource(R.string.ui_doctor_approval_refresh))
-                                }
-                            } else {
-                                Button(onClick = viewModel::refresh) {
-                                    Text(stringResource(R.string.ui_doctor_approval_refresh))
-                                }
-                            }
-                        }
-                    }
-                }
+                !uiState.access.canPractice -> DoctorAccessScreen(
+                    access = uiState.access,
+                    onRetry = viewModel::refresh,
+                )
 
                 else -> {
                     // The next patient must be an actual appointment, never a synthetic one.
@@ -549,11 +411,10 @@ fun DoctorDashboardScreen(
                         // 2. 3 BOTONES GRANDES DE EMISIÓN DIRECTA ARRIBA DE TODO (Receta · Certificado · Órdenes)
                         item {
                             QuickClinicalActionsBar(
+                                access = uiState.access,
                                 onNavigateToPrescriptions = onNavigateToCreatePrescription,
                                 onNavigateToCertificates = onNavigateToCreateCertificate,
                                 onNavigateToMedicalOrders = onNavigateToCreateMedicalOrder,
-                                enabled = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
-                                    .canUseDashboardClinicalQuickActions(uiState.guardApproved),
                             )
                         }
 
@@ -764,13 +625,13 @@ private fun AutaMedicaOsDutyHero(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         border = BorderStroke(
             1.dp,
-            if (isOnDuty) MedicalCyan.copy(alpha = 0.5f + (pulseAlpha * 0.3f)) else Color(0xFFE2E8F0)
+            if (isOnDuty) MedicalSky.copy(alpha = 0.5f + (pulseAlpha * 0.3f)) else Color(0xFFE2E8F0)
         ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(if (isOnDuty) Color(0xFFF0FDF4) else Color.White)
+                .background(if (isOnDuty) SoftSkyBg else Color.White)
                 .padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -789,7 +650,7 @@ private fun AutaMedicaOsDutyHero(
                             .size(12.dp)
                             .clip(CircleShape)
                             .background(
-                                if (isOnDuty) AutaGreen.copy(alpha = pulseAlpha)
+                                if (isOnDuty) MedicalSky.copy(alpha = pulseAlpha)
                                 else Color(0xFF94A3B8)
                             )
                     )
@@ -815,7 +676,7 @@ private fun AutaMedicaOsDutyHero(
                                 else -> stringResource(R.string.ui_doctor_duty_activate)
                             },
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = if (isOnDuty) AutaGreen else Slate500,
+                            color = if (isOnDuty) MedicalSky else Slate500,
                         )
                     }
                 }
@@ -832,7 +693,7 @@ private fun AutaMedicaOsDutyHero(
                     enabled = !isLoading && (guardApproved == true || isOnDuty),
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
-                        checkedTrackColor = AutaGreen,
+                        checkedTrackColor = MedicalSky,
                         uncheckedThumbColor = Color.White,
                         uncheckedTrackColor = Color(0xFFCBD5E1),
                         checkedBorderColor = Color.Transparent,
@@ -844,10 +705,10 @@ private fun AutaMedicaOsDutyHero(
             // Pill de Telemetría de Presencia
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = if (isOnDuty) SoftCyanBg else Slate100,
+                color = if (isOnDuty) SoftSkyBg else Slate100,
                 border = BorderStroke(
                     0.5.dp,
-                    if (isOnDuty) MedicalCyan.copy(alpha = 0.3f) else Slate200
+                    if (isOnDuty) MedicalSky.copy(alpha = 0.3f) else Slate200
                 ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -858,7 +719,7 @@ private fun AutaMedicaOsDutyHero(
                     Icon(
                         imageVector = Icons.Filled.Sensors,
                         contentDescription = null,
-                        tint = if (isOnDuty) MedicalCyan else Slate500,
+                        tint = if (isOnDuty) MedicalSky else Slate500,
                         modifier = Modifier.size(13.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -867,7 +728,7 @@ private fun AutaMedicaOsDutyHero(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 11.sp,
                             fontWeight = if (isOnDuty) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isOnDuty) MedicalCyan else Slate700,
+                            color = if (isOnDuty) MedicalSky else Slate700,
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1101,7 +962,7 @@ private fun FollowUpPatientCard(
 
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = SoftCyanBg,
+                color = SoftSkyBg,
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
@@ -1110,7 +971,7 @@ private fun FollowUpPatientCard(
                     Icon(
                         imageVector = Icons.Outlined.History,
                         contentDescription = null,
-                        tint = MedicalCyan,
+                        tint = MedicalSky,
                         modifier = Modifier.size(13.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -1120,7 +981,7 @@ private fun FollowUpPatientCard(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                         ),
-                        color = MedicalCyan,
+                        color = MedicalSky,
                     )
                 }
             }
@@ -1309,7 +1170,7 @@ private fun UberEatsLiveRowItem(
                         .size(11.dp)
                         .align(Alignment.BottomEnd)
                         .clip(CircleShape)
-                        .background(MedicalCyan)
+                        .background(MedicalSky)
                         .border(1.5.dp, Color.White, CircleShape)
                 )
             }
@@ -1394,7 +1255,7 @@ private fun HeroNextInQueueCard(
                     Icon(
                         imageVector = Icons.Filled.MedicalServices,
                         contentDescription = null,
-                        tint = MedicalCyan,
+                        tint = MedicalSky,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1405,7 +1266,7 @@ private fun HeroNextInQueueCard(
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.8.sp,
                         ),
-                        color = MedicalCyan,
+                        color = MedicalSky,
                     )
                 }
 
@@ -1465,7 +1326,7 @@ private fun HeroNextInQueueCard(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
-                        color = MedicalCyan,
+                        color = MedicalSky,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1602,7 +1463,7 @@ fun StripeWeeklySummaryCard(
                     value = "22",
                     trend = "+12% sem.",
                     trendUp = true,
-                    isCyan = false,
+                    emphasize = false,
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 StripeKpiItem(
@@ -1611,7 +1472,7 @@ fun StripeWeeklySummaryCard(
                     value = "16",
                     trend = stringResource(R.string.doctor_dashboard_new_patients_trend, 4),
                     trendUp = true,
-                    isCyan = false,
+                    emphasize = false,
                 )
             }
 
@@ -1625,7 +1486,7 @@ fun StripeWeeklySummaryCard(
                     value = "94%",
                     trend = stringResource(R.string.doctor_dashboard_satisfaction_trend, 2),
                     trendUp = true,
-                    isCyan = true, // Cian médico para calidad y satisfacción
+                    emphasize = true,
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 StripeKpiItem(
@@ -1634,7 +1495,7 @@ fun StripeWeeklySummaryCard(
                     value = "18 min",
                     trend = "-2 min",
                     trendUp = false, // Menor tiempo es mejor, flecha hacia abajo
-                    isCyan = false,
+                    emphasize = false,
                 )
             }
         }
@@ -1648,10 +1509,10 @@ private fun StripeKpiItem(
     value: String,
     trend: String,
     trendUp: Boolean,
-    isCyan: Boolean,
+    emphasize: Boolean,
 ) {
-    val trendColor = if (isCyan) MedicalCyan else MedicalBlue
-    val trendBgColor = if (isCyan) SoftCyanBg else SoftBlueBg
+    val trendColor = if (emphasize) MedicalSky else MedicalBlue
+    val trendBgColor = if (emphasize) SoftSkyBg else SoftBlueBg
     val icon = if (trendUp) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward
 
     Column(modifier = modifier) {
@@ -1708,7 +1569,7 @@ private fun StripeKpiItem(
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 3. COLA DE PACIENTES EN TIEMPO REAL (DESPACHO UBER DRIVER PARA TELEMEDICINA)
-// Triaje: Rojo urgencia, Cian prioritario, Azul control, Verde estable (Zero-Yellow Gate)
+// Reservamos el rojo para las urgencias de triaje.
 // ─────────────────────────────────────────────────────────────────────────────
 
 val TriageLevel.label: String get() = when(this) {
@@ -1720,23 +1581,23 @@ val TriageLevel.label: String get() = when(this) {
 
 val TriageLevel.color: Color get() = when(this) {
     TriageLevel.URGENCY -> AutaRed
-    TriageLevel.PRIORITY -> MedicalCyan
+    TriageLevel.PRIORITY -> MedicalSky
     TriageLevel.CONTROL -> AutaBlue
-    TriageLevel.STABLE -> AutaGreen
+    TriageLevel.STABLE -> Color(0xFF0369A1)
 }
 
 val TriageLevel.bgColor: Color get() = when(this) {
     TriageLevel.URGENCY -> SoftRedBg
-    TriageLevel.PRIORITY -> SoftCyanBg
+    TriageLevel.PRIORITY -> SoftSkyBg
     TriageLevel.CONTROL -> SoftBlueBg
-    TriageLevel.STABLE -> SoftGreenBg
+    TriageLevel.STABLE -> SoftBlueBg
 }
 
 val TriageLevel.borderColor: Color get() = when(this) {
     TriageLevel.URGENCY -> AutaRed
-    TriageLevel.PRIORITY -> MedicalCyan
+    TriageLevel.PRIORITY -> MedicalSky
     TriageLevel.CONTROL -> AutaBlue
-    TriageLevel.STABLE -> AutaGreen
+    TriageLevel.STABLE -> Color(0xFF0369A1)
 }
 
 @Composable
@@ -1795,14 +1656,14 @@ private fun LivePatientQueueSection(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(CircleShape)
-                                .background(SoftGreenBg),
+                                .background(SoftBlueBg),
                             contentAlignment = Alignment.Center,
                         ) {
                             Box(
                                 modifier = Modifier
                                     .size(12.dp)
                                     .clip(CircleShape)
-                                    .background(AutaGreen.copy(alpha = pulseAlpha))
+                                    .background(MedicalSky.copy(alpha = pulseAlpha))
                             )
                         }
                         Spacer(modifier = Modifier.width(16.dp))
@@ -1854,7 +1715,7 @@ private fun LivePatientQueueSection(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(AutaGreen.copy(alpha = pulseAlpha))
+                                .background(MedicalSky.copy(alpha = pulseAlpha))
                         )
                     }
 

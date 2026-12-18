@@ -12,7 +12,11 @@ import androidx.lifecycle.viewModelScope
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.ChatStatus
-import com.autamedica.android.domain.model.DoctorProfile
+import com.autamedica.android.domain.model.DoctorAccess
+import com.autamedica.android.domain.model.DoctorAccessError
+import com.autamedica.android.domain.repository.loadDoctorSession
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import com.autamedica.android.domain.model.DoctorStats
 import com.autamedica.android.domain.model.MedicalChat
 import com.autamedica.android.domain.model.PatientSummary
@@ -47,7 +51,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 data class DoctorDashboardUiState(
-    val doctorProfile: DoctorProfile? = null,
+    val access: DoctorAccess = DoctorAccess.loading(),
     val stats: DoctorStats = DoctorStats(),
     val statsAvailable: Boolean = false,
     val todayAppointments: List<Appointment> = emptyList(),
@@ -58,8 +62,6 @@ data class DoctorDashboardUiState(
     val patientNames: Map<String, String> = emptyMap(),
     val patientsMap: Map<String, PatientSummary> = emptyMap(),
     val pharmacyOnDutyState: DoctorOnDutyPharmacyState = DoctorOnDutyPharmacyState(),
-    val guardApproved: Boolean? = null,
-    val guardVerificationStatus: String? = null,
     val claimingPharmacyRequestId: String? = null,
     val claimErrorMessage: String? = null,
     val acceptedDispatchRequestId: String? = null,
@@ -76,7 +78,10 @@ data class DoctorDashboardUiState(
     val userName: String = "",
     val userAvatarUrl: String? = null,
     val doctorId: String = "",
-)
+) {
+    val doctorProfile get() = access.profile
+    val guardApproved get() = access.canPractice
+}
 
 @HiltViewModel
 class DoctorDashboardViewModel @Inject constructor(
@@ -99,11 +104,12 @@ class DoctorDashboardViewModel @Inject constructor(
     private val _dismissedRequestIds = MutableStateFlow<Set<String>>(emptySet())
     private val _isOnDuty = MutableStateFlow(false)
     private var incomingOffersJob: Job? = null
+    private var loadJob: Job? = null
+    private var dutyJob: Job? = null
+    private var chatsJob: Job? = null
 
     init {
         loadAll()
-        observeChatSummary()
-        observeIncomingOffers()
     }
 
     fun refresh() {
@@ -112,21 +118,43 @@ class DoctorDashboardViewModel @Inject constructor(
     }
 
     private fun loadAll() {
-        viewModelScope.launch {
-            val user = authRepository.getCurrentUser()
-            if (user == null) {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        error = "Error de autenticacion",
-                    )
-                }
+        loadJob?.cancel()
+        dutyJob?.cancel()
+        _uiState.update { it.copy(access = DoctorAccess.loading(), doctorId = "", error = null) }
+        loadJob = viewModelScope.launch {
+            val (user, access) = doctorRepository.loadDoctorSession(authRepository)
+            ensureActive()
+            val profile = access.profile
+            if (user == null || profile == null || !access.canPractice) {
+                stopGuardFcmRegistration()
+                stopHeartbeat()
+                stopPersistentGuardHeartbeat()
+                _isOnDuty.value = false
+                incomingOffersJob?.cancel()
+                chatsJob?.cancel()
+                _uiState.value = DoctorDashboardUiState(
+                    access = access, userId = user?.id.orEmpty(), userName = user?.displayName.orEmpty(),
+                    isLoading = false, isRefreshing = false,
+                )
                 return@launch
             }
-            // Use the same profile source as ProfileScreen so Home and Profile
-            // cannot show different doctor identities from stale auth metadata.
-            val canonicalProfile = profileRepository?.getProfile()?.getOrNull()
+
+            // Publish the authorization before the independent dashboard reads. The
+            // optional contact profile, stats, queue and FCM do not decide access.
+            _uiState.update {
+                it.copy(
+                    access = access, doctorId = profile.id, userId = user.id,
+                    userName = user.displayName, userAvatarUrl = user.avatarUrl,
+                    isLoading = false, isRefreshing = false,
+                )
+            }
+            observeChatSummary()
+            observeIncomingOffers()
+            loadPharmacyDuty(profile.id)
+            val canonicalProfile = withTimeoutOrNull(5_000L) {
+                profileRepository?.getProfile()?.getOrNull()?.takeIf { it.id == user.id }
+            }
+            ensureActive()
             val canonicalDoctorName = canonicalProfile
                 ?.let { listOf(it.firstName, it.lastName).filter(String::isNotBlank).joinToString(" ") }
                 ?.takeIf { it.isNotBlank() }
@@ -154,69 +182,53 @@ class DoctorDashboardViewModel @Inject constructor(
                 }
             }
 
-            // Load doctor profile to get doctor record ID
-            val profileResult = doctorRepository.getDoctorProfile(user.id)
-            profileResult.onSuccess { profile ->
-                _uiState.update { it.copy(doctorProfile = profile, doctorId = profile.id) }
+            // Load stats, appointments and patients in parallel
+            val statsDeferred = async { doctorRepository.getDoctorStats(profile.id) }
+            val appointmentsDeferred = async { appointmentRepository.getUpcomingAppointments() }
+            val patientsDeferred = async { doctorRepository.getDoctorPatients(profile.id) }
 
-                // Load stats, appointments and patients in parallel
-                val statsDeferred = async { doctorRepository.getDoctorStats(profile.id) }
-                val appointmentsDeferred = async { appointmentRepository.getUpcomingAppointments() }
-                val patientsDeferred = async { doctorRepository.getDoctorPatients(profile.id) }
+            val stats = statsDeferred.await()
+            val appointments = appointmentsDeferred.await()
+            val patients = patientsDeferred.await()
+            val allAppointments = appointments.getOrDefault(emptyList())
+            val patientsList = patients.getOrDefault(emptyList())
 
-                val stats = statsDeferred.await()
-                val appointments = appointmentsDeferred.await()
-                val patients = patientsDeferred.await()
-                val allAppointments = appointments.getOrDefault(emptyList())
-                val patientsList = patients.getOrDefault(emptyList())
+            val missingPatientIds = allAppointments.mapNotNull { it.patientId }.distinct().filter { id ->
+                patientsList.none { it.id == id || it.userId == id }
+            }
+            val extraPatientsMap = if (missingPatientIds.isNotEmpty()) {
+                doctorRepository.resolvePatientSummaries(missingPatientIds).getOrDefault(emptyMap())
+            } else emptyMap()
 
-                val missingPatientIds = allAppointments.mapNotNull { it.patientId }.distinct().filter { id ->
-                    patientsList.none { it.id == id || it.userId == id }
+            val allPatientsMap = buildMap<String, PatientSummary> {
+                patientsList.forEach { p ->
+                    put(p.id, p)
+                    if (p.userId.isNotBlank()) put(p.userId, p)
                 }
-                val extraPatientsMap = if (missingPatientIds.isNotEmpty()) {
-                    doctorRepository.resolvePatientSummaries(missingPatientIds).getOrDefault(emptyMap())
-                } else emptyMap()
+                extraPatientsMap.forEach { (k, v) ->
+                    put(k, v)
+                }
+            }
+            val patientNamesMap = allPatientsMap.mapValues { (_, p) ->
+                "${p.firstName} ${p.lastName}".trim()
+            }
+            val joinableResult = resolveJoinableAppointmentIds(allAppointments)
+            ensureActive()
 
-                val allPatientsMap = buildMap<String, PatientSummary> {
-                    patientsList.forEach { p ->
-                        put(p.id, p)
-                        if (p.userId.isNotBlank()) put(p.userId, p)
-                    }
-                    extraPatientsMap.forEach { (k, v) ->
-                        put(k, v)
-                    }
-                }
-                val patientNamesMap = allPatientsMap.mapValues { (_, p) ->
-                    "${p.firstName} ${p.lastName}".trim()
-                }
-                val joinableResult = resolveJoinableAppointmentIds(allAppointments)
-
-                _uiState.update { state ->
-                    state.copy(
-                        stats = stats.getOrDefault(DoctorStats()),
-                        statsAvailable = stats.isSuccess,
-                        todayAppointments = prioritizeToday(allAppointments),
-                        joinableAppointmentIds = joinableResult.first,
-                        recentPatients = patientsList.take(5),
-                        patientNames = patientNamesMap,
-                        patientsMap = allPatientsMap,
-                        isLoading = false,
-                        isRefreshing = false,
-                        error = null,
-                        telemedicineError = joinableResult.second,
-                    )
-                }
-                // Load pharmacy on duty status
-                loadPharmacyDuty(profile.id)
-            }.onFailure { error ->
-                SecureLog.error("[DoctorDashboard] Failed loading doctor profile", error)
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        error = "No se pudo cargar el perfil del doctor",
-                    )
-                }
+            _uiState.update { state ->
+                state.copy(
+                    stats = stats.getOrDefault(DoctorStats()),
+                    statsAvailable = stats.isSuccess,
+                    todayAppointments = prioritizeToday(allAppointments),
+                    joinableAppointmentIds = joinableResult.first,
+                    recentPatients = patientsList.take(5),
+                    patientNames = patientNamesMap,
+                    patientsMap = allPatientsMap,
+                    isLoading = false,
+                    isRefreshing = false,
+                    error = null,
+                    telemedicineError = joinableResult.second,
+                )
             }
         }
     }
@@ -407,31 +419,20 @@ class DoctorDashboardViewModel @Inject constructor(
             _uiState.update { it.copy(pharmacyOnDutyState = it.pharmacyOnDutyState.copy(isLoading = true)) }
             try {
                 if (onDuty) {
-                    val approval = pharmacyDispatchRepository.getMyGuardApproval().getOrNull()
-                    if (approval?.approved != true) {
+                    val (_, access) = doctorRepository.loadDoctorSession(authRepository)
+                    if (!access.canPractice || access.profile?.id != doctorId) {
                         stopHeartbeat()
                         stopPersistentGuardHeartbeat()
                         _isOnDuty.value = false
-                        _uiState.update { state ->
-                            state.copy(
-                                guardApproved = false,
-                                guardVerificationStatus = approval?.verificationStatus ?: "pending",
-                                pharmacyOnDutyState = state.pharmacyOnDutyState.copy(
-                                    isOnDuty = false,
-                                    isLoading = false,
-                                ),
-                                error = "La guardia necesita aprobación administrativa de la matrícula.",
+                        _uiState.update {
+                            it.copy(
+                                access = if (access.canPractice) DoctorAccess.error(DoctorAccessError.IDENTITY) else access,
+                                doctorId = "",
+                                pharmacyOnDutyState = DoctorOnDutyPharmacyState(),
                             )
                         }
                         return@launch
                     }
-                    _uiState.update {
-                        it.copy(
-                            guardApproved = true,
-                            guardVerificationStatus = approval.verificationStatus,
-                        )
-                    }
-
                 }
 
                 pharmacyDispatchRepository.setDoctorDutyStatus(
@@ -503,7 +504,7 @@ class DoctorDashboardViewModel @Inject constructor(
 
     fun claimPharmacyRequest(requestId: String, onNavigateToVideoCall: (String) -> Unit) {
         val doctorId = _uiState.value.doctorId
-        if (doctorId.isBlank() || requestId.isBlank()) {
+        if (!_uiState.value.access.canPractice || doctorId.isBlank() || requestId.isBlank()) {
             _uiState.update { it.copy(claimErrorMessage = "No hay un médico o solicitud válida.") }
             return
         }
@@ -592,22 +593,15 @@ class DoctorDashboardViewModel @Inject constructor(
         }
     }
 
-    private fun loadPharmacyDuty(doctorIdParam: String? = null) {
-        val doctorId = doctorIdParam?.takeIf { it.isNotBlank() } ?: _uiState.value.doctorId
-        if (doctorId.isBlank()) return
-
-        viewModelScope.launch {
-            val approval = pharmacyDispatchRepository.getMyGuardApproval().getOrNull()
-            val authorized = approval?.approved == true
-            _uiState.update { state ->
-                state.copy(
-                    guardApproved = authorized,
-                    guardVerificationStatus = approval?.verificationStatus ?: "pending",
-                )
-            }
+    private fun loadPharmacyDuty(doctorId: String) {
+        if (doctorId.isBlank() || !_uiState.value.access.canPractice) return
+        dutyJob?.cancel()
+        dutyJob = viewModelScope.launch {
             pharmacyDispatchRepository.getDoctorDutyStatus(doctorId)
                 .onSuccess { duty ->
-                    val active = duty.isOnDuty && authorized
+                    ensureActive()
+                    if (_uiState.value.doctorId != doctorId || !_uiState.value.access.canPractice) return@onSuccess
+                    val active = duty.isOnDuty
                     if (active && applicationContext != null) {
                         try {
                             startPersistentGuardHeartbeat(doctorId)
@@ -664,7 +658,8 @@ class DoctorDashboardViewModel @Inject constructor(
     }
 
     private fun observeChatSummary() {
-        viewModelScope.launch {
+        chatsJob?.cancel()
+        chatsJob = viewModelScope.launch {
             chatRepository.observeChats()
                 .catch { error ->
                     SecureLog.error("[DoctorDashboard] Error observing chats", error)

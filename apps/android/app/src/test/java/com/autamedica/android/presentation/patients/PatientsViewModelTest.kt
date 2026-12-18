@@ -62,6 +62,8 @@ class PatientsViewModelTest {
         id = "doctor-1",
         userId = "user-1",
         licenseNumber = "MN 12345",
+        licenseType = "MN", countryCode = "AR", sssValidationStatus = "valid",
+        isLicenseValidated = true, guardApproved = true, verificationStatus = "valid",
         specialty = "Clinica",
     )
 
@@ -88,7 +90,11 @@ class PatientsViewModelTest {
 
     private class FakeDoctorRepository(
         var profileResult: Result<DoctorProfile> = Result.success(
-            DoctorProfile(id = "doctor-1", userId = "user-1", licenseNumber = "MN 12345", specialty = "Clinica"),
+            DoctorProfile(
+                id = "doctor-1", userId = "user-1", licenseNumber = "MN 12345", specialty = "Clinica",
+                licenseType = "MN", countryCode = "AR", sssValidationStatus = "valid",
+                isLicenseValidated = true, guardApproved = true, verificationStatus = "valid",
+            ),
         ),
         var patientsResult: Result<List<PatientSummary>> = Result.success(emptyList()),
     ) : DoctorRepository {
@@ -100,6 +106,7 @@ class PatientsViewModelTest {
     }
 
     private class FakeWorkspaceRepository : DoctorPatientWorkspaceRepository {
+        var externalWrites = 0
         override suspend fun getClinicalNotes(patientId: String): Result<List<ClinicalNoteEntry>> =
             Result.success(emptyList())
 
@@ -132,7 +139,34 @@ class PatientsViewModelTest {
 
         override suspend fun registerExternalPatient(
             request: RegisterExternalPatientRequest,
-        ): Result<ExternalPatientRecord> = Result.failure(NotImplementedError())
+        ): Result<ExternalPatientRecord> {
+            externalWrites++
+            return Result.failure(NotImplementedError())
+        }
+    }
+
+    @Test
+    fun `unresolved doctor cannot register even by calling the action directly`() = runTest {
+        val workspace = FakeWorkspaceRepository()
+        val repo = FakeDoctorRepository(profileResult = Result.failure(java.io.IOException("profile unavailable")))
+        val vm = PatientsViewModel(repo, workspace, FakeAuthRepository(doctorUser))
+        advanceUntilIdle()
+        vm.registerExternalPatient("Synthetic", "00000000", "", null, null) { error("unexpected creation") }
+        advanceUntilIdle()
+        assertThat(workspace.externalWrites).isEqualTo(0)
+        assertThat(vm.uiState.value.isCreatingExternal).isFalse()
+    }
+
+    @Test
+    fun `revocation after opening the external form blocks the write`() = runTest {
+        val workspace = FakeWorkspaceRepository()
+        val repo = FakeDoctorRepository()
+        val vm = PatientsViewModel(repo, workspace, FakeAuthRepository(doctorUser))
+        advanceUntilIdle()
+        repo.profileResult = Result.success(doctorProfile.copy(active = false))
+        vm.registerExternalPatient("Synthetic", "00000000", "", null, null) { error("unexpected creation") }
+        advanceUntilIdle()
+        assertThat(workspace.externalWrites).isEqualTo(0)
     }
 
     private fun patient(

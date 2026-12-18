@@ -61,7 +61,7 @@
     <string name="cert_filter_cancelled">Cancelados (%1$d)</string>
     <string name="cert_empty_search_title">Nenhum atestado encontrado para esta busca</string>
     <string name="cert_empty_list_title">Nenhum atestado médico emitido ainda</string>
-    <string name="cert_empty_list_subtitle">Toque em \'Emitir Novo Atestado\' para gerar seu primeiro documento clínico com assinatura digital.</string>
+    <string name="cert_empty_list_subtitle">Aqui você encontra os atestados que emitir.</string>
     <string name="cert_toast_open_pdf_error">Não foi possível abrir o documento oficial em PDF.</string>
     <string name="cert_toast_cuir_copied">Código de autenticidade copiado</string>
     <string name="cert_qr_validation_content_desc">QR Code de Validação Oficial e Autenticidade</string>

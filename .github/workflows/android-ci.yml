@@ -86,6 +86,23 @@ jobs:
           cd apps/android
           ./gradlew testDebugUnitTest -PfirebasePerformanceInstrumentationEnabled=false --console=plain
 
+      - name: Summarize JVM test results
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          reports = Path("apps/android/app/build/test-results/testDebugUnitTest")
+          cases = [case for xml in reports.glob("TEST-*.xml") for case in ElementTree.parse(xml).iter("testcase")]
+          skipped = sum(case.find("skipped") is not None for case in cases)
+          failed = sum(case.find("failure") is not None or case.find("error") is not None for case in cases)
+          if cases:
+              print(f"Android JVM: {len(cases) - skipped - failed}/{len(cases)} passed, {failed} failed, {skipped} skipped")
+          else:
+              print("Android JVM: no test cases reported")
+          PY
+
       - name: Generate Android lint baseline from target branch
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}

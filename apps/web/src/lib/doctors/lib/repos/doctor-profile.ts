@@ -123,11 +123,14 @@ export const doctorProfileRepo = {
       ufBrazil?: string | null
     },
   ): Promise<void> {
-    const { data: existing, error: lookupError } = await admin
+    const query = admin
       .from('doctor_licenses')
       .select('id')
       .eq('doctor_id', input.doctorId)
       .eq('license_number', input.licenseNumber)
+      .eq('license_type', input.licenseType)
+    if (input.licenseType === 'CRM' && input.ufBrazil) query.eq('uf_brazil', input.ufBrazil)
+    const { data: existing, error: lookupError } = await query
       .limit(1)
       .maybeSingle()
 

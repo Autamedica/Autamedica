@@ -4,17 +4,16 @@ import com.autamedica.android.R
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.data.repository.DoctorVisualIdentityClient
 import com.autamedica.android.data.repository.DoctorVisualIdentityException
+import com.autamedica.android.domain.model.DoctorAccessStatus
+import com.autamedica.android.domain.model.DoctorCredential
+import com.autamedica.android.domain.model.DoctorCredentialFile
 import com.autamedica.android.domain.model.DoctorProfessionalProfileUpdate
 import com.autamedica.android.domain.model.DoctorProfile
 import com.autamedica.android.domain.model.DoctorStats
 import com.autamedica.android.domain.model.DoctorVisualAssetType
 import com.autamedica.android.domain.model.PatientDetail
-import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.PatientSummary
-import com.autamedica.android.domain.model.User
-import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.DoctorRepository
-import com.autamedica.android.domain.repository.ProfileRepository
 import com.google.common.truth.Truth.assertThat
 import io.github.jan.supabase.SupabaseClient
 import io.mockk.every
@@ -37,6 +36,18 @@ private class FakeDoctorVisualIdentityClient : DoctorVisualIdentityClient(
     sharedHttp = OkHttpClient(),
     json = Json { ignoreUnknownKeys = true },
 ) {
+    var fileResult: Result<DoctorCredentialFile> = Result.failure(IllegalStateException("not submitted"))
+    val credentialCalls = mutableListOf<Pair<DoctorCredential, String>>()
+
+    override suspend fun uploadCredential(
+        item: DoctorCredential,
+        bytes: ByteArray,
+        expectedUserId: String,
+    ): Result<DoctorCredentialFile> {
+        credentialCalls += item to expectedUserId
+        return fileResult
+    }
+
     val uploadResults = mutableMapOf<DoctorVisualAssetType, Result<String>>()
     var updateProfileResult: Result<String> = Result.success("doc-1")
     val uploadedAssets = mutableListOf<Pair<DoctorVisualAssetType, String>>()
@@ -46,6 +57,7 @@ private class FakeDoctorVisualIdentityClient : DoctorVisualIdentityClient(
         type: DoctorVisualAssetType,
         bytes: ByteArray,
         mimeType: String,
+        expectedUserId: String,
     ): Result<String> {
         uploadedAssets += type to mimeType
         return uploadResults[type] ?: Result.failure(IllegalStateException("no stub for $type"))
@@ -53,6 +65,7 @@ private class FakeDoctorVisualIdentityClient : DoctorVisualIdentityClient(
 
     override suspend fun updateProfessionalProfile(
         update: DoctorProfessionalProfileUpdate,
+        expectedUserId: String,
     ): Result<String> {
         profileUpdates += update
         return updateProfileResult
@@ -70,18 +83,6 @@ private class FakeSignatureDoctorRepository(
         Result.failure(UnsupportedOperationException("unused"))
 }
 
-private class FakeSignatureProfileRepository(
-    var user: User? = null,
-) : ProfileRepository {
-    override suspend fun getProfile(): Result<User> =
-        user?.let { Result.success(it) } ?: Result.failure(IllegalStateException("missing profile"))
-    override suspend fun getPatientProfileSnapshot(): Result<PatientProfileSnapshot?> = Result.success(null)
-    override suspend fun updateProfile(firstName: String, lastName: String, phone: String?): Result<User> =
-        Result.failure(UnsupportedOperationException("unused"))
-    override suspend fun persistLgpdConsent(userId: String, acceptedAt: String, version: String): Result<Unit> =
-        Result.success(Unit)
-}
-
 @OptIn(ExperimentalCoroutinesApi::class)
 class DoctorSignatureViewModelTest {
 
@@ -90,7 +91,6 @@ class DoctorSignatureViewModelTest {
     private lateinit var securePreferences: SecurePreferences
     private lateinit var visualIdentityClient: FakeDoctorVisualIdentityClient
     private lateinit var doctorRepository: FakeSignatureDoctorRepository
-    private lateinit var profileRepository: FakeSignatureProfileRepository
     private lateinit var viewModel: DoctorSignatureViewModel
 
     @Before
@@ -100,13 +100,11 @@ class DoctorSignatureViewModelTest {
         securePreferences = mockk(relaxed = true)
         visualIdentityClient = FakeDoctorVisualIdentityClient()
         doctorRepository = FakeSignatureDoctorRepository()
-        profileRepository = FakeSignatureProfileRepository()
         viewModel = DoctorSignatureViewModel(
             supabaseClient = supabaseClient,
             securePreferences = securePreferences,
             visualIdentityClient = visualIdentityClient,
             doctorRepository = doctorRepository,
-            profileRepository = profileRepository,
         )
     }
 
@@ -153,15 +151,42 @@ class DoctorSignatureViewModelTest {
     }
 
     @Test
+    fun missingIdentityCannotUploadAndFailedReplacementPreservesRejectionUntilSuccessfulRetry() = runTest(testDispatcher) {
+        every { securePreferences.getString(SecurePreferences.KEY_USER_ID) } returns "owner"
+        val bytes = "%PDF-synthetic".toByteArray()
+        viewModel.loadDoctorJurisdiction()
+        advanceUntilIdle()
+        assertThat(viewModel.state.value.blockedAccess?.status).isEqualTo(DoctorAccessStatus.ERROR)
+        viewModel.uploadCredential(DoctorCredential.DEGREE, bytes)
+        advanceUntilIdle()
+        assertThat(visualIdentityClient.credentialCalls).isEmpty()
+
+        val rejected = DoctorCredentialFile("degree", "rejected", "2026-12-01", "2026-12-02", "Ilegible")
+        doctorRepository.profile = DoctorProfile(
+            id = "doctor", userId = "owner", specialty = "Clínica", licenseNumber = "123",
+            licenseType = "MN", countryCode = "AR", active = false, credentialFiles = listOf(rejected),
+        )
+        viewModel.loadDoctorJurisdiction()
+        advanceUntilIdle()
+        viewModel.uploadCredential(DoctorCredential.DEGREE, bytes)
+        advanceUntilIdle()
+        assertThat(viewModel.state.value.fileError).isEqualTo(DoctorCredential.DEGREE)
+        assertThat(viewModel.state.value.files).containsExactly(rejected)
+        val submitted = DoctorCredentialFile("degree", "pending_review", "2026-12-03")
+        visualIdentityClient.fileResult = Result.success(submitted)
+        viewModel.uploadCredential(DoctorCredential.DEGREE, bytes)
+        viewModel.uploadCredential(DoctorCredential.DEGREE, bytes)
+        advanceUntilIdle()
+        assertThat(visualIdentityClient.credentialCalls).hasSize(2)
+        assertThat(visualIdentityClient.credentialCalls.last().second).isEqualTo("owner")
+        assertThat(viewModel.state.value.files).containsExactly(submitted)
+        assertThat(viewModel.state.value.fileError).isNull()
+        assertThat(viewModel.state.value.sisaValidated).isFalse()
+    }
+
+    @Test
     fun `loadDoctorJurisdiction populates BR credentials and visual asset previews`() = runTest(testDispatcher) {
         every { securePreferences.getString(SecurePreferences.KEY_USER_ID) } returns "doc-user-br"
-        profileRepository.user = User(
-            id = "doc-user-br",
-            email = "dr@br.test",
-            role = UserRole.DOCTOR,
-            firstName = "Lucas",
-            lastName = "Silva",
-        )
         doctorRepository.profile = DoctorProfile(
             id = "doc-1",
             userId = "doc-user-br",
@@ -199,6 +224,17 @@ class DoctorSignatureViewModelTest {
     @Test
     fun `uploadVisualAsset stores signature and stamp URLs and maps errors`() = runTest(testDispatcher) {
         val sample = byteArrayOf(1, 2, 3)
+        viewModel.uploadVisualAsset(DoctorVisualAssetType.SIGNATURE, sample, "image/png")
+        advanceUntilIdle()
+        assertThat(visualIdentityClient.uploadedAssets).isEmpty()
+        every { securePreferences.getString(SecurePreferences.KEY_USER_ID) } returns "owner"
+        doctorRepository.profile = DoctorProfile(
+            id = "doctor", userId = "owner", licenseNumber = "12345", specialty = "Clínica",
+            licenseType = "MN", countryCode = "AR", active = false, guardApproved = false,
+            verificationStatus = "pending_review",
+        )
+        viewModel.loadDoctorJurisdiction()
+        advanceUntilIdle()
         visualIdentityClient.uploadResults[DoctorVisualAssetType.SIGNATURE] =
             Result.success("https://storage.test/new-sig.png")
         visualIdentityClient.uploadResults[DoctorVisualAssetType.STAMP] =
@@ -225,13 +261,6 @@ class DoctorSignatureViewModelTest {
     @Test
     fun `saveProfessionalProfile validates locally and maps API conflict and review errors`() = runTest(testDispatcher) {
         every { securePreferences.getString(SecurePreferences.KEY_USER_ID) } returns "doc-user-ar"
-        profileRepository.user = User(
-            id = "doc-user-ar",
-            email = "dr@ar.test",
-            role = UserRole.DOCTOR,
-            firstName = "Sofía",
-            lastName = "Gómez",
-        )
         doctorRepository.profile = DoctorProfile(
             id = "doc-ar-1",
             userId = "doc-user-ar",
@@ -262,7 +291,13 @@ class DoctorSignatureViewModelTest {
         assertThat(viewModel.state.value.profileSaveSuccessRes).isEqualTo(R.string.doctor_credentials_saved_success)
         assertThat(viewModel.state.value.profileSaveErrorRes).isNull()
 
+        viewModel.saveProfessionalProfile()
+        advanceUntilIdle()
+        assertThat(visualIdentityClient.profileUpdates).hasSize(1)
+        assertThat(viewModel.state.value.hasChanges).isFalse()
+
         // 409 maps to duplicate error.
+        viewModel.onLicenseNumberChange("55667")
         visualIdentityClient.updateProfileResult = Result.failure(
             DoctorVisualIdentityException(409, "license_number_already_exists"),
         )

@@ -6985,6 +6985,50 @@ export type Database = {
           },
         ]
       }
+      doctor_credential_files: {
+        Row: {
+          correction_reason: string | null
+          doctor_id: string
+          extension: string
+          id: string
+          kind: string
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          submitted_at: string
+        }
+        Insert: {
+          correction_reason?: string | null
+          doctor_id: string
+          extension: string
+          id?: string
+          kind: string
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          submitted_at?: string
+        }
+        Update: {
+          correction_reason?: string | null
+          doctor_id?: string
+          extension?: string
+          id?: string
+          kind?: string
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "doctor_credential_files_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "doctors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       doctor_duty_status: {
         Row: {
           active_tiers: Database["public"]["Enums"]["dispatch_tier_category"][]
@@ -14809,6 +14853,11 @@ export type Database = {
       }
       get_duty_doctors_summary: { Args: never; Returns: Json }
       get_my_doctor_id: { Args: never; Returns: string }
+      can_issue_doctor_document: {
+        Args: { p_kind: string; p_doctor_id?: string }
+        Returns: boolean
+      }
+      get_my_doctor_credentials: { Args: never; Returns: Json }
       get_my_guard_approval: { Args: never; Returns: Json }
       get_my_patient_id: { Args: never; Returns: string }
       get_my_pending_dispatch_offers: { Args: never; Returns: Json }

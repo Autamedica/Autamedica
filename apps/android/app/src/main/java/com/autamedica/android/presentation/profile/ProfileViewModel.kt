@@ -58,7 +58,11 @@ data class ProfileUiState(
     val isTopupDialogOpen: Boolean = false,
     val isUploadingAvatar: Boolean = false,
     val avatarError: String? = null,
-)
+) {
+    val canSaveContact: Boolean get() = user != null && !isSaving && firstName.isNotBlank() &&
+        (firstName.trim() != user.firstName.trim() || lastName.trim() != user.lastName.trim() ||
+            phone.trim() != user.phone.orEmpty().trim())
+}
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
@@ -209,7 +213,7 @@ class ProfileViewModel @Inject constructor(
 
     fun saveProfile() {
         val state = _uiState.value
-        if (state.firstName.isBlank()) return
+        if (!state.canSaveContact) return
 
         _uiState.update { it.copy(isSaving = true, error = null) }
 
@@ -223,6 +227,8 @@ class ProfileViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             user = user,
+                            firstName = user.firstName,
+                            lastName = user.lastName,
                             phone = user.phone.orEmpty(),
                             isSaving = false,
                             saveSuccess = true,
@@ -239,6 +245,12 @@ class ProfileViewModel @Inject constructor(
                 },
             )
         }
+    }
+
+    fun retryProfile() {
+        if (_uiState.value.isLoading || _uiState.value.user != null) return
+        _uiState.update { it.copy(isLoading = true, error = null) }
+        loadProfile()
     }
 
     private fun loadProfile() {

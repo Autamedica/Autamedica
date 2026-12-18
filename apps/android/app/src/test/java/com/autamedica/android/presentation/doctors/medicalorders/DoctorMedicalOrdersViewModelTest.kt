@@ -180,6 +180,31 @@ class DoctorMedicalOrdersViewModelTest {
     }
 
     @Test
+    fun realLicenseWithoutApprovalAndFailedReloadBlockBothOrderEntryPointsAndExternalPatients() = runTest {
+        fakePrescriptionRepo.eligibility = fakePrescriptionRepo.eligibility.copy(
+            isEligible = false, validationStatus = "pending_review", countryCode = "AR",
+        )
+        viewModel.loadEligibility()
+        viewModel.selectPatient(samplePatients.first())
+        viewModel.updatePractice(0, "Hemograma")
+        viewModel.onDiagnosisChange("Control")
+        viewModel.createOrder()
+        viewModel.registerEventualPatientByDni("00000000", "X", "synthetic@example.invalid")
+        assertThat(fakeMedicalOrderRepo.createOrderCalls).isEqualTo(0)
+        assertThat(fakePrescriptionRepo.registrations).isEqualTo(0)
+
+        fakePrescriptionRepo.eligibility = fakePrescriptionRepo.eligibility.copy(isEligible = true)
+        viewModel.loadEligibility()
+        assertThat(viewModel.uiState.value.doctorEligibility?.isEligible).isTrue()
+        fakePrescriptionRepo.failed = true
+        viewModel.loadEligibility()
+        assertThat(viewModel.uiState.value.doctorEligibility).isNull()
+        assertThat(viewModel.uiState.value.isLoadingEligibility).isFalse()
+        viewModel.createOrder("patient", StudyType.OTHER, listOf(PracticeItem("Estudio")), "Control")
+        assertThat(fakeMedicalOrderRepo.createOrderCalls).isEqualTo(0)
+    }
+
+    @Test
     fun `createOrder blocks pending doctor with placeholder license before calling repository`() = runTest {
         fakePrescriptionRepo.eligibility = DoctorEligibility(
             isEligible = false,
@@ -263,6 +288,19 @@ private class FakePrescriptionRepository(
     private val patients: List<PrescriptionPatientItem>,
 ) : PrescriptionRepository {
 
+    var failed = false
+    var registrations = 0
+
+    override suspend fun registerOrLookupEventualPatient(
+        documentNumber: String,
+        gender: String,
+        contact: String,
+        fullNameFallback: String?,
+    ): Result<PrescriptionPatientItem> {
+        registrations++
+        return Result.success(patients.first())
+    }
+
     var eligibility: DoctorEligibility = DoctorEligibility(
         isEligible = true,
         doctorLicense = "MP006402",
@@ -279,7 +317,7 @@ private class FakePrescriptionRepository(
     }
 
     override suspend fun getDoctorEligibility(): Result<DoctorEligibility> {
-        return Result.success(eligibility)
+        return if (failed) Result.failure(IllegalStateException("permissions")) else Result.success(eligibility)
     }
 
     override suspend fun getPatientPrescriptions(): Result<List<Prescription>> = Result.success(emptyList())

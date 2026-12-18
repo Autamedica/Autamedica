@@ -25,7 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -47,6 +47,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,7 +63,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.DoctorAccessStatus
 import com.autamedica.android.domain.model.PatientSummary
+import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
@@ -85,6 +89,13 @@ fun PatientsScreen(
     viewModel: PatientsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) {
+        if (uiState.access.status != DoctorAccessStatus.LOADING) viewModel.refresh()
+    }
+    if (!uiState.access.canPractice) {
+        DoctorAccessScreen(uiState.access, viewModel::refresh, modifier = modifier)
+        return
+    }
     var showSearchBar by remember { mutableStateOf(false) }
     var showAddExternalDialog by remember { mutableStateOf(false) }
 
@@ -100,7 +111,7 @@ fun PatientsScreen(
                     )
                 },
                 actions = {
-                    IconButton(
+                    if (uiState.patients.isNotEmpty() && uiState.error == null) IconButton(
                         onClick = {
                             if (showSearchBar && uiState.searchQuery.isNotEmpty()) {
                                 viewModel.onSearchQueryChange("")
@@ -127,7 +138,7 @@ fun PatientsScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (uiState.canRegisterExternal) ExtendedFloatingActionButton(
                 onClick = {
                     viewModel.clearCreateExternalError()
                     showAddExternalDialog = true
@@ -173,7 +184,7 @@ fun PatientsScreen(
                                 color = ErrorContainer,
                             ) {
                                 Icon(
-                                    Icons.Outlined.EventBusy,
+                                    Icons.Outlined.Badge,
                                     contentDescription = null,
                                     modifier = Modifier.padding(16.dp),
                                     tint = AuDanger,
@@ -185,12 +196,6 @@ fun PatientsScreen(
                                 color = AuDanger,
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Medium,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = stringResource(R.string.patients_pull_to_refresh_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AuTextTertiary,
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(
@@ -327,7 +332,7 @@ fun PatientsScreen(
         }
     }
 
-    if (showAddExternalDialog) {
+    if (showAddExternalDialog && uiState.access.canPractice && uiState.error == null) {
         AddExternalPatientDialog(
             isSaving = uiState.isCreatingExternal,
             errorMessage = uiState.createExternalError,
@@ -465,11 +470,12 @@ private fun PatientCard(
         Column(
             modifier = Modifier.padding(16.dp),
         ) {
+            val locale = LocalConfiguration.current.locales[0]
             val patientName = "${patient.firstName} ${patient.lastName}".trim()
             val patientInitials = listOf(patient.firstName, patient.lastName)
                 .map(String::trim)
                 .filter(String::isNotBlank)
-                .joinToString("") { it.take(1).uppercase(Locale.getDefault()) }
+                .joinToString("") { it.take(1).uppercase(locale) }
                 .take(2)
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -586,7 +592,7 @@ private fun PatientCard(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = formatDate(patient.lastAppointment),
+                                text = formatDate(patient.lastAppointment, locale),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AuTextPrimary,
                                 fontWeight = FontWeight.Medium,
@@ -602,7 +608,7 @@ private fun PatientCard(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = formatDate(patient.nextAppointment),
+                                text = formatDate(patient.nextAppointment, locale),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AuTextPrimary,
                                 fontWeight = FontWeight.Medium,
@@ -615,10 +621,10 @@ private fun PatientCard(
     }
 }
 
-private fun formatDate(isoString: String): String {
+private fun formatDate(isoString: String, locale: Locale): String {
     return try {
         val dt = OffsetDateTime.parse(isoString)
-        dt.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+        dt.format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
     } catch (_: Exception) {
         isoString
     }
