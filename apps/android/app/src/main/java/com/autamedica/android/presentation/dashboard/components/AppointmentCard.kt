@@ -1,30 +1,24 @@
 package com.autamedica.android.presentation.dashboard.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.MedicalServices
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -44,19 +38,7 @@ import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSuccess
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuSurfaceHover
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.ErrorContainer
-import com.autamedica.android.presentation.theme.PortalDoctors
-import com.autamedica.android.presentation.theme.PortalPatients
-import com.autamedica.android.presentation.theme.SuccessContainer
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -77,8 +59,8 @@ fun AppointmentCard(
     val guestNameMatch = appointment.notes?.let { notes ->
         Regex("\\[INVITADO:\\s*([^\\]]+)\\]").find(notes)?.groupValues?.get(1)?.trim()
     }
-    val mainHeading = patientName 
-        ?: guestNameMatch 
+    val mainHeading = patientName
+        ?: guestNameMatch
         ?: appointment.doctorName
         ?: appointment.doctorSpecialty
         ?: "Consulta Médica"
@@ -91,17 +73,17 @@ fun AppointmentCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(
-            1.dp,
-            if (isCandidate) PortalDoctors.copy(alpha = 0.35f) else AuBorder,
+            AutamedicaTokens.Sizing.BorderHairline,
+            if (isCandidate) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.Border,
         ),
         shadowElevation = if (isCandidate) 1.dp else 0.dp,
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             // Top Row: Hora destacada + Type badge + Status chip
             Row(
@@ -109,13 +91,12 @@ fun AppointmentCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Hora destacada pill
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isCandidate) PortalDoctors.copy(alpha = 0.12f) else AuSurfaceHover,
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    color = if (isCandidate) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.SurfaceSubtle,
                     border = BorderStroke(
-                        1.dp,
-                        if (isCandidate) PortalDoctors.copy(alpha = 0.25f) else AuBorder,
+                        AutamedicaTokens.Sizing.BorderHairline,
+                        if (isCandidate) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.Border,
                     ),
                 ) {
                     Row(
@@ -126,20 +107,20 @@ fun AppointmentCard(
                         Icon(
                             imageVector = Icons.Outlined.Schedule,
                             contentDescription = null,
-                            tint = if (isCandidate) PortalDoctors else AuTextPrimary,
+                            tint = if (isCandidate) AutamedicaTokens.Colors.RxVivid else AutamedicaTokens.Colors.TextPrimary,
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
                             text = formatTime(appointment.startTime),
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (isCandidate) PortalDoctors else AuTextPrimary,
+                            color = if (isCandidate) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextPrimary,
                             fontWeight = FontWeight.Bold,
                         )
                         appointment.durationMinutes?.let { dur ->
                             Text(
                                 text = "· ${dur}m",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = AuTextTertiary,
+                                color = AutamedicaTokens.Colors.TextMuted,
                             )
                         }
                     }
@@ -149,10 +130,7 @@ fun AppointmentCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    // Type Badge (Telemedicina cyan/sky vs Presencial slate)
                     TypeBadge(isTelemed = isTelemed)
-
-                    // Status Chip (Zero-Yellow)
                     StatusChip(statusInfo)
                 }
             }
@@ -163,7 +141,7 @@ fun AppointmentCard(
                     text = mainHeading,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -175,22 +153,22 @@ fun AppointmentCard(
                     Text(
                         text = subHeading,
                         style = MaterialTheme.typography.bodySmall,
-                        color = PortalPatients,
+                        color = AutamedicaTokens.Colors.RxText,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(text = "·", color = AuTextTertiary)
+                    Text(text = "·", color = AutamedicaTokens.Colors.TextMuted)
                     Icon(
                         imageVector = Icons.Outlined.CalendarMonth,
                         contentDescription = null,
                         modifier = Modifier.size(13.dp),
-                        tint = AuTextTertiary,
+                        tint = AutamedicaTokens.Colors.TextMuted,
                     )
                     Text(
                         text = formatDate(appointment.startTime),
                         style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
             }
@@ -199,14 +177,14 @@ fun AppointmentCard(
             val cleanNotes = cleanNotesContent(appointment.notes)
             if (cleanNotes.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = AuSurfaceHover.copy(alpha = 0.6f),
-                    border = BorderStroke(1.dp, AuBorder),
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    color = AutamedicaTokens.Colors.SurfaceSubtle,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                 ) {
                     Text(
                         text = cleanNotes,
                         style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         maxLines = 2,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     )
@@ -219,15 +197,15 @@ fun AppointmentCard(
                     onClick = onJoinCall,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .sizeIn(minHeight = 48.dp),
-                    shape = RoundedCornerShape(12.dp),
+                        .sizeIn(minHeight = AutamedicaTokens.Sizing.MinTouchTarget),
+                    shape = AutamedicaTokens.Shapes.Card,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PortalDoctors,
-                        contentColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                        contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                     ),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Videocam,
+                        imageVector = Icons.Rounded.Videocam,
                         contentDescription = "Entrar a videoconsulta",
                         modifier = Modifier.size(18.dp),
                     )
@@ -249,16 +227,18 @@ fun AppointmentCard(
                     onReschedule?.let { reschedule ->
                         OutlinedButton(
                             onClick = reschedule,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .sizeIn(minHeight = AutamedicaTokens.Sizing.MinTouchTarget),
+                            shape = AutamedicaTokens.Shapes.Card,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                            border = BorderStroke(1.dp, PortalPatients.copy(alpha = 0.5f)),
+                            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = PortalPatients,
+                                contentColor = AutamedicaTokens.Colors.RxText,
                             ),
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Schedule,
+                                imageVector = Icons.Rounded.Schedule,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -275,12 +255,14 @@ fun AppointmentCard(
                     onCancel?.let { cancel ->
                         OutlinedButton(
                             onClick = cancel,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .sizeIn(minHeight = AutamedicaTokens.Sizing.MinTouchTarget),
+                            shape = AutamedicaTokens.Shapes.Card,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                            border = BorderStroke(1.dp, AuDanger.copy(alpha = 0.5f)),
+                            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DangerBorder),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = AuDanger,
+                                contentColor = AutamedicaTokens.Colors.DangerText,
                             ),
                         ) {
                             Icon(
@@ -309,8 +291,8 @@ private fun TypeBadge(isTelemed: Boolean) {
     if (isTelemed) {
         Surface(
             shape = RoundedCornerShape(6.dp),
-            color = Color(0xFFE0F2FE), // sky-100
-            border = BorderStroke(1.dp, Color(0x330EA5E9)),
+            color = AutamedicaTokens.Colors.RxSurface,
+            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
@@ -318,15 +300,15 @@ private fun TypeBadge(isTelemed: Boolean) {
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Default.Videocam,
+                    imageVector = Icons.Rounded.Videocam,
                     contentDescription = null,
                     modifier = Modifier.size(11.dp),
-                    tint = Color(0xFF0284C7), // sky-700
+                    tint = AutamedicaTokens.Colors.RxVivid,
                 )
                 Text(
                     text = "Video",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF0284C7),
+                    color = AutamedicaTokens.Colors.RxText,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 10.sp,
                     maxLines = 1,
@@ -337,8 +319,8 @@ private fun TypeBadge(isTelemed: Boolean) {
     } else {
         Surface(
             shape = RoundedCornerShape(6.dp),
-            color = Color(0xFFF1F5F9), // slate-100
-            border = BorderStroke(1.dp, Color(0x3364748B)),
+            color = AutamedicaTokens.Colors.SurfaceMuted,
+            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
@@ -349,12 +331,12 @@ private fun TypeBadge(isTelemed: Boolean) {
                     imageVector = Icons.Outlined.MedicalServices,
                     contentDescription = null,
                     modifier = Modifier.size(11.dp),
-                    tint = Color(0xFF475569), // slate-600
+                    tint = AutamedicaTokens.Colors.TextMuted,
                 )
                 Text(
                     text = "Presencial",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF475569),
+                    color = AutamedicaTokens.Colors.TextMuted,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 10.sp,
                     maxLines = 1,
@@ -369,17 +351,23 @@ private data class StatusInfo(
     val label: String,
     val color: Color,
     val containerColor: Color,
+    val borderColor: Color? = null,
 )
 
-// Zero-Yellow Gate: Strict clinical colors (Emerald, Cyan, Sky, Slate, Red)
+// Zero-Amber Figma v3 semantic palette
 private fun AppointmentStatus.toStatusInfo(): StatusInfo = when (this) {
-    AppointmentStatus.PAYMENT_PENDING -> StatusInfo("Pago pendiente", Color(0xFFD97706), Color(0xFFFEF3C7))
-    AppointmentStatus.SCHEDULED -> StatusInfo("Programada", Color(0xFF0284C7), Color(0xFFE0F2FE))
-    AppointmentStatus.CONFIRMED -> StatusInfo("Confirmada", Color(0xFF047857), SuccessContainer)
-    AppointmentStatus.IN_PROGRESS -> StatusInfo("En curso", Color(0xFF0284C7), Color(0xFFF0F9FF))
-    AppointmentStatus.COMPLETED -> StatusInfo("Completada", Color(0xFF475569), Color(0xFFF1F5F9))
-    AppointmentStatus.CANCELLED -> StatusInfo("Cancelada", AuDanger, ErrorContainer)
-    AppointmentStatus.NO_SHOW -> StatusInfo("Ausente", Color(0xFF64748B), Color(0xFFF8FAFC))
+    AppointmentStatus.PAYMENT_PENDING -> StatusInfo(
+        label = "Pago pendiente",
+        color = AutamedicaTokens.Colors.WarningContent,
+        containerColor = AutamedicaTokens.Colors.WarningSurface,
+        borderColor = AutamedicaTokens.Colors.WarningBorder,
+    )
+    AppointmentStatus.SCHEDULED -> StatusInfo("Programada", AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface)
+    AppointmentStatus.CONFIRMED -> StatusInfo("Confirmada", AutamedicaTokens.Colors.CertificateText, AutamedicaTokens.Colors.CertificateTint)
+    AppointmentStatus.IN_PROGRESS -> StatusInfo("En curso", AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface)
+    AppointmentStatus.COMPLETED -> StatusInfo("Completada", AutamedicaTokens.Colors.TextMuted, AutamedicaTokens.Colors.SurfaceMuted)
+    AppointmentStatus.CANCELLED -> StatusInfo("Cancelada", AutamedicaTokens.Colors.DangerText, AutamedicaTokens.Colors.DangerTint)
+    AppointmentStatus.NO_SHOW -> StatusInfo("Ausente", AutamedicaTokens.Colors.TextMuted, AutamedicaTokens.Colors.SurfaceSubtle)
 }
 
 @Composable
@@ -387,6 +375,7 @@ private fun StatusChip(info: StatusInfo) {
     Surface(
         shape = RoundedCornerShape(6.dp),
         color = info.containerColor,
+        border = info.borderColor?.let { BorderStroke(AutamedicaTokens.Sizing.BorderHairline, it) },
     ) {
         Text(
             text = info.label,
@@ -416,7 +405,7 @@ private fun cleanNotesContent(notes: String?): String {
         .replace(Regex("\\[INVITADO:[^\\]]+\\]", RegexOption.IGNORE_CASE), "")
         .replace(Regex("(?i)^(Videoconsulta|Consulta|Turno)(?:\\s+m[eé]dica)?(?:\\s+de\\s+.*?)?\\s+con\\s+.*?$"), "")
         .trim()
-    
+
     // Also remove generic system notes or headers
     if (cleaned.startsWith("Videoconsulta de", ignoreCase = true) && cleaned.contains(" con ", ignoreCase = true)) {
         return ""
