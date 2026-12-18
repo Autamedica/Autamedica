@@ -30,8 +30,8 @@ fun AppointmentStatus.toWebStyle(): StatusStyle = when (this) {
     )
     AppointmentStatus.CONFIRMED -> StatusStyle(
         label = stringResource(R.string.doctor_agenda_status_confirmed),
-        textColor = Color(0xFF047857), // emerald-700
-        containerColor = Color(0xFFD1FAE5), // emerald-100
+        textColor = Color(0xFF0369A1),
+        containerColor = Color(0xFFE0F2FE),
     )
     AppointmentStatus.IN_PROGRESS -> StatusStyle(
         label = stringResource(R.string.doctor_agenda_status_in_progress),
@@ -50,13 +50,13 @@ fun AppointmentStatus.toWebStyle(): StatusStyle = when (this) {
     )
     AppointmentStatus.NO_SHOW -> StatusStyle(
         label = stringResource(R.string.doctor_agenda_status_no_show),
-        textColor = Color(0xFFB45309), // amber-700
-        containerColor = Color(0xFFFEF3C7), // amber-100
+        textColor = Color(0xFF0369A1),
+        containerColor = Color(0xFFE0F2FE),
     )
     AppointmentStatus.PAYMENT_PENDING -> StatusStyle(
         label = stringResource(R.string.doctor_agenda_status_payment_pending),
-        textColor = Color(0xFFB45309),
-        containerColor = Color(0xFFFEF3C7),
+        textColor = Color(0xFF0369A1),
+        containerColor = Color(0xFFE0F2FE),
     )
 }
 

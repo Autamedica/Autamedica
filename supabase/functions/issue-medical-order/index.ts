@@ -78,6 +78,17 @@ export async function handler(req: Request): Promise<Response> {
       );
     }
 
+    const permission = await serviceClient.rpc('can_issue_doctor_document', {
+      p_kind: 'medical_order', p_doctor_id: doctor.id,
+    });
+    if (permission.error || permission.data !== true) {
+      return jsonResponse(
+        { error: 'Doctor credentials required', code: 'DOCTOR_CREDENTIALS_REQUIRED' },
+        403,
+        corsHeaders,
+      );
+    }
+
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return jsonResponse(

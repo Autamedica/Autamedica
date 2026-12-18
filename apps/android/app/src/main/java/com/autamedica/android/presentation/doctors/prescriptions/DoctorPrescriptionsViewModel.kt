@@ -26,17 +26,19 @@ import com.autamedica.android.domain.repository.PrescriptionRepository
 import com.autamedica.android.logging.SecureLog
 import com.autamedica.android.presentation.common.UiErrorMapper
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
+import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.PatientSelectorController
 import com.autamedica.android.presentation.doctors.common.PatientSelectorUiState
 import com.autamedica.android.presentation.doctors.common.PrescriptionErrorMapper
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class PrescriptionItemFormState(
     val medicationName: String = "",
@@ -161,6 +163,8 @@ class DoctorPrescriptionsViewModel private constructor(
         }
     }
 
+    private var eligibilityJob: Job? = null
+
     init {
         loadPrescriptions()
         loadEligibility()
@@ -204,21 +208,20 @@ class DoctorPrescriptionsViewModel private constructor(
     }
 
     fun loadEligibility() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingEligibility = true) }
-            prescriptionRepository.getDoctorEligibility()
-                .onSuccess { eligibility ->
-                    _uiState.update {
-                        it.copy(
-                            doctorEligibility = eligibility,
-                            isLoadingEligibility = false,
-                        )
-                    }
-                }
-                .onFailure {
-                    _uiState.update { it.copy(isLoadingEligibility = false) }
-                }
+        eligibilityJob?.cancel()
+        _uiState.update { it.copy(doctorEligibility = null, isLoadingEligibility = true) }
+        eligibilityJob = viewModelScope.launch {
+            val result = prescriptionRepository.getDoctorEligibility().getOrNull()
+            ensureActive()
+            val eligibility = result?.let {
+                if (it.access?.canIssuePrescription == false) it.copy(isEligible = false) else it
+            }
+            _uiState.update { it.copy(doctorEligibility = eligibility, isLoadingEligibility = false) }
         }
+    }
+
+    private fun canIssue(): Boolean = _uiState.value.let {
+        ClinicalIssuanceAccessPolicy.canIssueDocuments(it.doctorEligibility, it.isLoadingEligibility)
     }
 
     fun onSearchQueryChanged(query: String) {
@@ -307,10 +310,20 @@ class DoctorPrescriptionsViewModel private constructor(
         }
     }
 
+    private var initializedForm: Pair<String, String>? = null
+
     fun initCreatePrescription(
         preselectedPatientId: String = "",
         renewFromPrescriptionId: String = "",
     ) {
+        // A resume revalidates the route. Preserve this destination's in-memory
+        // clinical draft across that check, including the return from Memed.
+        val form = preselectedPatientId to renewFromPrescriptionId
+        if (initializedForm == form) {
+            loadEligibility()
+            return
+        }
+        initializedForm = form
         selectorController.resetForNewForm()
         val hasPreselected = preselectedPatientId.isNotBlank()
         viewModelScope.launch {
@@ -319,7 +332,6 @@ class DoctorPrescriptionsViewModel private constructor(
                     patientId = preselectedPatientId,
                     selectedPatient = null,
                     isLoadingPatients = hasPreselected,
-                    isLoadingEligibility = if (it.doctorEligibility == null) true else it.isLoadingEligibility,
                     createError = null,
                     createErrorResId = null,
                     createErrorArgs = emptyList(),
@@ -397,7 +409,6 @@ class DoctorPrescriptionsViewModel private constructor(
                     }
             }
 
-            loadEligibility()
         }
     }
 
@@ -448,6 +459,7 @@ class DoctorPrescriptionsViewModel private constructor(
         contact: String,
         manualName: String? = null,
     ) {
+        if (!canIssue()) return
         viewModelScope.launch {
             _uiState.update { it.copy(isRegisteringDni = true, dniLookupError = null, dniLookupErrorResId = null) }
             prescriptionRepository.registerOrLookupEventualPatient(
@@ -940,7 +952,9 @@ class DoctorPrescriptionsViewModel private constructor(
         }
 
         val eligibility = state.doctorEligibility
-        if (com.autamedica.android.domain.model.requiresMissingLicenseClientBlock(eligibility)) {
+        if (com.autamedica.android.domain.model.requiresMissingLicenseClientBlock(eligibility) ||
+            !ClinicalIssuanceAccessPolicy.canIssueDocuments(eligibility, state.isLoadingEligibility)
+        ) {
             _uiState.update {
                 it.copy(
                     createError = "Debe configurar su matrícula médica antes de emitir recetas",
@@ -1056,6 +1070,7 @@ class DoctorPrescriptionsViewModel private constructor(
     }
 
     fun openMemedForBrazil() {
+        if (!canIssue() || _uiState.value.doctorEligibility?.countryCode != "BR") return
         val patientId = _uiState.value.selectedPatient?.patientId ?: _uiState.value.patientId
         if (patientId.isBlank()) {
             _uiState.update {

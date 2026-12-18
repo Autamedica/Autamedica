@@ -31,8 +31,6 @@ import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalDoctors
@@ -61,8 +59,8 @@ fun AppointmentListItem(
     }.orEmpty()
 
     val (cardBg, borderStroke) = when {
-        isSelected -> Color(0xFFF0FDF4) to BorderStroke(1.dp, Color(0xFF86EFAC)) // green tint if selected
-        isCurrent -> Color(0xFFECFDF5) to BorderStroke(1.dp, Color(0xFFA7F3D0))
+        isSelected -> Color(0xFFF0F9FF) to BorderStroke(1.dp, Color(0xFFBAE6FD)) // green tint if selected
+        isCurrent -> Color(0xFFF0F9FF) to BorderStroke(1.dp, Color(0xFFBAE6FD))
         else -> Color.White to BorderStroke(1.dp, Color(0xFFF1F5F9))
     }
 

@@ -4,9 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,29 +15,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Cake
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.HealthAndSafety
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.MedicalServices
-import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -47,22 +34,16 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -72,34 +53,26 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
-import com.autamedica.android.domain.model.ClinicalWorkspaceLogic
-import com.autamedica.android.domain.model.DoctorProfile
-import com.autamedica.android.domain.model.PatientProfileSnapshot
-import com.autamedica.android.domain.model.User
-import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.presentation.dashboard.DoctorDashboardViewModel
-import com.autamedica.android.presentation.health.isPortugueseUi
+import com.autamedica.android.presentation.doctors.common.DoctorAccessPanel
+import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AuAccent
+import com.autamedica.android.presentation.theme.AuAccentSoft
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSuccess
 import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuSurfaceHover
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.ErrorContainer
-import com.autamedica.android.presentation.theme.PortalDoctors
-import com.autamedica.android.presentation.theme.PortalPatients
+import com.autamedica.android.presentation.theme.PortalDoctorsAction
 import com.autamedica.android.presentation.theme.PrimaryLight
-import com.autamedica.android.presentation.theme.SuccessContainer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     onLogout: () -> Unit,
-    onNavigateToDoctorSignature: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel(),
     doctorDashboardViewModel: DoctorDashboardViewModel = hiltViewModel(),
@@ -109,45 +82,8 @@ fun ProfileScreen(
     val deletionMailto = stringResource(R.string.patient_deletion_mailto_url)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val doctorDashboardState by doctorDashboardViewModel.uiState.collectAsStateWithLifecycle()
-    val lifecycleOwner = LocalLifecycleOwner.current
     val user = uiState.user
-
-    DisposableEffect(lifecycleOwner, user?.role) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && user?.role == UserRole.DOCTOR) {
-                doctorDashboardViewModel.refresh()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    val doctorProfile = doctorDashboardState.doctorProfile.takeIf { user?.role == UserRole.DOCTOR }
-    val profileDisplayName = if (user?.role == UserRole.DOCTOR) {
-        doctorDashboardState.userName.ifBlank {
-            user?.let { displayName(it, uiState.firstName, uiState.lastName) }.orEmpty()
-        }
-    } else {
-        user?.let { displayName(it, uiState.firstName, uiState.lastName) }.orEmpty()
-    }
-    val accentColor = remember(user?.role) { roleAccent(user?.role) }
-    val completion = remember(
-        uiState.firstName,
-        uiState.lastName,
-        uiState.phone,
-        user?.email,
-        uiState.patientSnapshot,
-        user?.role,
-        doctorProfile,
-    ) {
-        calculateProfileCompletion(
-            user = user,
-            firstName = uiState.firstName,
-            lastName = uiState.lastName,
-            phone = uiState.phone,
-            patientSnapshot = uiState.patientSnapshot,
-            doctorProfile = doctorProfile,
-        )
-    }
+    var showPrivacy by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -159,15 +95,6 @@ fun ProfileScreen(
                         fontWeight = FontWeight.Bold,
                     )
                 },
-                actions = {
-                    IconButton(onClick = onLogout) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ExitToApp,
-                            contentDescription = stringResource(R.string.profile_logout_action),
-                            tint = AuDanger,
-                        )
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = AuBackground,
                 ),
@@ -176,45 +103,43 @@ fun ProfileScreen(
         containerColor = AuBackground,
         modifier = modifier,
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(color = AuAccent, strokeWidth = 2.dp)
-                }
-            }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            DoctorAccessPanel(
+                access = doctorDashboardState.access,
+                onRetry = doctorDashboardViewModel::refresh,
+                profileMode = true,
+            )
 
-            else -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
+            when {
+                uiState.isLoading -> CircularProgressIndicator(color = PortalDoctorsAction)
+                user != null -> {
                     val launchAvatarPicker = rememberAvatarPickerLauncher(
                         onPicked = viewModel::uploadAvatar,
                         onError = viewModel::onAvatarError,
                     )
-
-                    user?.let {
-                        ProfileHeroCard(
-                            user = it,
-                            uiState = uiState,
-                            accentColor = accentColor,
-                            completion = completion,
-                            profileDisplayName = profileDisplayName,
-                            doctorProfile = doctorProfile,
-                            onNavigateToDoctorSignature = onNavigateToDoctorSignature,
-                            onPickAvatar = launchAvatarPicker,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        ProfileAvatarBadge(
+                            avatarUrl = user.avatarUrl,
+                            initials = user.firstName.trim().firstOrNull()?.uppercase() ?: "A",
+                            accentColor = PortalDoctorsAction,
+                            isUploading = uiState.isUploadingAvatar,
+                            size = 52.dp,
+                            contentDescription = stringResource(R.string.profile_change_avatar_cd),
+                            onClick = launchAvatarPicker,
                         )
+                        Text(user.email, color = AuTextSecondary, style = MaterialTheme.typography.bodyMedium)
                     }
-
+                    uiState.avatarError?.let { Text(it, color = AuDanger) }
                     ProfileEditCard(
                         uiState = uiState,
                         onFirstNameChange = viewModel::onFirstNameChange,
@@ -222,19 +147,20 @@ fun ProfileScreen(
                         onPhoneChange = viewModel::onPhoneChange,
                         onSave = viewModel::saveProfile,
                     )
-
-                    user?.let {
-                        ContactSection(
-                            email = it.email,
-                            phone = uiState.phone,
-                        )
+                }
+                else -> {
+                    Text(healthText("No se pudieron cargar tus datos de contacto.", "Não foi possível carregar seus dados de contato."))
+                    OutlinedButton(onClick = viewModel::retryProfile) {
+                        Text(healthText("Reintentar", "Tentar novamente"))
                     }
-
-                    SessionSection(onLogout = onLogout)
-
-                    SecurityZoneSection(onDeleteRequest = { showDeleteDialog = true })
                 }
             }
+
+            SessionSection(onLogout = onLogout)
+            TextButton(onClick = { showPrivacy = !showPrivacy }, modifier = Modifier.fillMaxWidth()) {
+                Text(healthText("Cuenta y privacidad", "Conta e privacidade"), color = PortalDoctorsAction)
+            }
+            if (showPrivacy) SecurityZoneSection(onDeleteRequest = { showDeleteDialog = true })
         }
 
         if (showDeleteDialog) {
@@ -258,222 +184,6 @@ fun ProfileScreen(
                     }
                 }
             )
-        }
-    }
-}
-
-@Composable
-private fun ProfileHeroCard(
-    user: User,
-    uiState: ProfileUiState,
-    accentColor: Color,
-    completion: Int,
-    profileDisplayName: String,
-    doctorProfile: DoctorProfile?,
-    onNavigateToDoctorSignature: () -> Unit,
-    onPickAvatar: () -> Unit,
-) {
-    val initials = profileDisplayName.trim().firstOrNull()?.uppercase() ?: "A"
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuBorder),
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ProfileAvatarBadge(
-                        avatarUrl = user.avatarUrl,
-                        initials = initials,
-                        accentColor = accentColor,
-                        isUploading = uiState.isUploadingAvatar,
-                        size = 74.dp,
-                        contentDescription = stringResource(R.string.profile_change_avatar_cd),
-                        onClick = onPickAvatar,
-                    )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = profileDisplayName,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = AuTextPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = accentColor.copy(alpha = 0.14f),
-                        ) {
-                            Text(
-                                text = roleLabel(user.role),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = accentColor,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            )
-                        }
-                        Text(
-                            text = user.email,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextTertiary,
-                        )
-                    }
-                }
-            }
-
-            uiState.avatarError?.let { errorMsg ->
-                Text(
-                    text = errorMsg,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AuDanger,
-                )
-            }
-
-            doctorProfile?.let { doctor ->
-                HorizontalDivider(color = AuBorder)
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val licenseValue = listOfNotNull(
-                        doctor.licenseType?.takeIf(String::isNotBlank),
-                        doctor.ufBrazil?.takeIf(String::isNotBlank),
-                        doctor.licenseNumber.takeIf(String::isNotBlank),
-                    ).joinToString(" ").ifBlank { stringResource(R.string.profile_doctor_license_pending) }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = stringResource(R.string.profile_doctor_license_label),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextTertiary,
-                        )
-                        Text(licenseValue, style = MaterialTheme.typography.bodyMedium, color = AuTextPrimary, fontWeight = FontWeight.SemiBold)
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = stringResource(R.string.profile_doctor_specialty_label),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextTertiary,
-                        )
-                        Text(
-                            ClinicalWorkspaceLogic.localizeSpecialty(doctor.specialty, isPortugueseUi())
-                                .ifBlank { stringResource(R.string.profile_doctor_specialty_pending) },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = AuTextPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                    if (doctor.countryCode == "BR" && !doctor.rqeNumber.isNullOrBlank()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = stringResource(R.string.profile_doctor_rqe_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AuTextTertiary,
-                            )
-                            Text(doctor.rqeNumber, style = MaterialTheme.typography.bodyMedium, color = AuTextPrimary, fontWeight = FontWeight.SemiBold)
-                        }
-                    } else if (doctor.countryCode == "AR" && !doctor.refepsId.isNullOrBlank()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = stringResource(R.string.profile_doctor_refeps_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AuTextTertiary,
-                            )
-                            Text(doctor.refepsId, style = MaterialTheme.typography.bodyMedium, color = AuTextPrimary, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = stringResource(R.string.profile_doctor_signature_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AuTextTertiary,
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (doctor.hasSignature) R.string.profile_doctor_signature_present
-                                    else R.string.profile_doctor_signature_pending,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (doctor.hasSignature) AuTextPrimary else AuTextSecondary,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = stringResource(R.string.profile_doctor_stamp_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AuTextTertiary,
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (doctor.hasStamp) R.string.profile_doctor_stamp_present
-                                    else R.string.profile_doctor_stamp_pending,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (doctor.hasStamp) AuTextPrimary else AuTextSecondary,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = onNavigateToDoctorSignature,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.doctor_identity_profile_cta),
-                                color = PortalDoctors,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.profile_completion_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = AuTextPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "$completion%",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = accentColor,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                LinearProgressIndicator(
-                    progress = { completion / 100f },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp),
-                    color = accentColor,
-                    trackColor = AuSurfaceHover,
-                )
-                Text(
-                    text = if (completion < 100) {
-                        stringResource(R.string.profile_completion_hint_incomplete)
-                    } else {
-                        stringResource(R.string.profile_completion_hint_complete)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AuTextSecondary,
-                )
-            }
         }
     }
 }
@@ -557,11 +267,11 @@ private fun ProfileEditCard(
                     .fillMaxWidth()
                     .padding(top = 12.dp),
                 shape = RoundedCornerShape(12.dp),
-                color = SuccessContainer,
+                color = AuAccentSoft,
             ) {
                 Text(
                     text = stringResource(R.string.profile_save_success),
-                    color = AuSuccess,
+                    color = PortalDoctorsAction,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(12.dp),
@@ -577,7 +287,7 @@ private fun ProfileEditCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
-            enabled = !uiState.isSaving && uiState.firstName.isNotBlank(),
+            enabled = uiState.canSaveContact,
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AuAccent,
@@ -609,60 +319,15 @@ private fun ProfileEditCard(
 }
 
 @Composable
-private fun ContactSection(
-    email: String,
-    phone: String,
-) {
-    SectionCard(
-        title = stringResource(R.string.profile_contact_title),
-        subtitle = stringResource(R.string.profile_contact_subtitle),
-        icon = Icons.Outlined.Email,
+private fun SessionSection(onLogout: () -> Unit) {
+    OutlinedButton(
+        onClick = onLogout,
+        modifier = Modifier.fillMaxWidth().height(48.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = PortalDoctorsAction),
     ) {
-        InfoRow(
-            icon = Icons.Outlined.Email,
-            label = stringResource(R.string.profile_label_email),
-            value = email,
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        InfoRow(
-            icon = Icons.Outlined.Phone,
-            label = stringResource(R.string.profile_label_phone),
-            value = phone.ifBlank { "—" },
-        )
-    }
-}
-
-@Composable
-private fun SessionSection(
-    onLogout: () -> Unit,
-) {
-    SectionCard(
-        title = stringResource(R.string.profile_session_title),
-        subtitle = stringResource(R.string.profile_session_subtitle),
-        icon = Icons.AutoMirrored.Filled.ExitToApp,
-    ) {
-        OutlinedButton(
-            onClick = onLogout,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, AuDanger.copy(alpha = 0.5f)),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = AuDanger,
-            ),
-        ) {
-            Icon(
-                Icons.AutoMirrored.Filled.ExitToApp,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                stringResource(R.string.profile_logout_action),
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.profile_logout_action), fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -717,70 +382,6 @@ private fun SectionCard(
             content()
         }
     }
-}
-
-@Composable
-private fun InfoRow(
-    icon: ImageVector,
-    label: String,
-    value: String,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(
-            modifier = Modifier.size(34.dp),
-            shape = CircleShape,
-            color = AuBackground,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.padding(8.dp),
-                tint = AuTextSecondary,
-            )
-        }
-        Column {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = AuTextTertiary,
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = AuTextPrimary,
-                fontWeight = FontWeight.Medium,
-            )
-        }
-    }
-}
-
-private fun displayName(user: User, firstName: String, lastName: String): String {
-    return listOf(firstName, lastName)
-        .filter { it.isNotBlank() }
-        .joinToString(" ")
-        .ifBlank { user.displayName }
-}
-
-@Composable
-private fun roleLabel(role: UserRole): String = when (role) {
-    UserRole.PATIENT -> stringResource(R.string.role_label_patient)
-    UserRole.DOCTOR -> stringResource(R.string.role_label_doctor)
-    UserRole.COMPANY -> stringResource(R.string.role_label_company)
-    UserRole.PHARMACIST -> stringResource(R.string.role_label_pharmacist)
-    UserRole.COMPANY_ADMIN -> stringResource(R.string.role_label_company_admin)
-    UserRole.ORGANIZATION_ADMIN -> stringResource(R.string.role_label_organization_admin)
-    UserRole.ADMIN -> stringResource(R.string.role_label_admin)
-    UserRole.PLATFORM_ADMIN -> stringResource(R.string.role_label_platform_admin)
-}
-
-private fun roleAccent(role: UserRole?): Color = when (role) {
-    UserRole.DOCTOR -> PortalDoctors
-    UserRole.PATIENT -> PortalPatients
-    else -> AuAccent
 }
 
 @Composable

@@ -1,3 +1,4 @@
+import { canIssueDocument } from '@/lib/doctors/api/clinical-approval';
 import type { APIRoute } from 'astro';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { withAuthRole, isAuthed } from '@/lib/api-auth';
@@ -62,6 +63,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       !/^[a-f0-9]{64}$/.test(body.snapshotHash)) return badRequest('certificate_confirmation_required');
   let admin: ReturnType<typeof createAstroAdminClient> | null = null;
   try {
+    if (!(await canIssueDocument(auth, 'certificate'))) return forbidden('doctor_credentials_required');
     admin = createAstroAdminClient(locals.runtime?.env);
     const db = admin as unknown as SupabaseClient;
     const source = await loadElectronicCertificateSource(db, params.id, auth.user.id);

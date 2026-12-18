@@ -250,6 +250,17 @@ class DoctorCertificatesViewModelTest {
     }
 
     @Test
+    fun pendingApprovalWithRealLicenseCannotCreateCertificate() = runTest {
+        fakePrescriptionRepo.eligible = false
+        viewModel.loadEligibility()
+        viewModel.initCreateCertificate("pat-1")
+        viewModel.onDiagnosisChange("Control")
+        viewModel.onSubmitCertificate()
+        assertThat(fakeCertRepo.lastRequest).isNull()
+        assertThat(viewModel.uiState.value.createdCertificate).isNull()
+    }
+
+    @Test
     fun submitSucceedsWithValidDataAndRespectsHideDiagnosis() = runTest {
         viewModel.initCreateCertificate("pat-1")
         viewModel.onDiagnosisChange("Bronquitis aguda")
@@ -328,6 +339,7 @@ private class FakeDoctorPrescriptionRepository(
         Result.success(com.autamedica.android.domain.model.PatientSearchNormalizer.paginateInMemory(patients, query, cursor, limit))
     override suspend fun downloadPatientPrescriptionPdf(prescriptionId: String): Result<com.autamedica.android.domain.model.DownloadedPrescriptionPdf> =
         Result.failure(UnsupportedOperationException("PDF download is not exercised by this test"))
+    var eligible = true
     override suspend fun getDoctorEligibility(): Result<DoctorEligibility> =
-        Result.success(DoctorEligibility(true, "MP006402", "valid", countryCode = "AR"))
+        Result.success(DoctorEligibility(eligible, "MP006402", if (eligible) "valid" else "pending_review", countryCode = "AR"))
 }

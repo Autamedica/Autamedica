@@ -108,6 +108,14 @@ BEGIN
   INSERT INTO public.doctor_licenses (doctor_id, license_type, license_number, province, status)
   VALUES (v_doc_unset_id, 'MN', 'N9-UNSET-' || left(v_suffix, 6), 'CABA', 'active');
 
+  -- Exercise identity/approval separately from the saved-availability gate.
+  INSERT INTO public.doctor_availability (doctor_id, day_of_week, start_time, end_time, slot_duration, is_active)
+  VALUES
+    (v_doc_br_id, 1, '09:00', '12:00', 30, true),
+    (v_doc_br2_id, 1, '09:00', '12:00', 30, true),
+    (v_doc_pending_id, 1, '09:00', '12:00', 30, true),
+    (v_doc_unset_id, 1, '09:00', '12:00', 30, true);
+
   -- Eventual/pharmacy patients with user_id IS NULL
   INSERT INTO public.patients (id, user_id, care_country, active)
   VALUES

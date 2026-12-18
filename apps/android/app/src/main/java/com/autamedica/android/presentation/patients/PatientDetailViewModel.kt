@@ -24,7 +24,6 @@ import com.autamedica.android.domain.repository.DoctorPatientWorkspaceRepository
 import com.autamedica.android.domain.repository.DoctorRepository
 import com.autamedica.android.domain.repository.TelemedicineRepository
 import com.autamedica.android.logging.SecureLog
-import com.autamedica.android.presentation.health.isPortugueseRuntime
 import com.autamedica.android.presentation.health.localizedCopy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -79,6 +78,7 @@ class PatientDetailViewModel @Inject constructor(
     }
 
     private var loadJob: Job? = null
+    private var doctorCountry: String? = null
 
     fun refresh() {
         loadPatientDetail()
@@ -97,7 +97,7 @@ class PatientDetailViewModel @Inject constructor(
     ) {
         if (patientId.isBlank()) return
         viewModelScope.launch {
-            val isPt = isPortugueseRuntime()
+            val isPt = doctorCountry == "BR"
             _uiState.update { it.copy(isSubmittingAction = true, workspaceActionError = null) }
             workspaceRepository.createClinicalNote(
                 CreateClinicalNoteRequest(
@@ -141,7 +141,7 @@ class PatientDetailViewModel @Inject constructor(
     ) {
         if (patientId.isBlank()) return
         viewModelScope.launch {
-            val isPt = isPortugueseRuntime()
+            val isPt = doctorCountry == "BR"
             _uiState.update { it.copy(isSubmittingAction = true, workspaceActionError = null) }
             workspaceRepository.recordVitals(
                 CreateVitalSignRequest(
@@ -189,7 +189,7 @@ class PatientDetailViewModel @Inject constructor(
     ) {
         if (patientId.isBlank()) return
         viewModelScope.launch {
-            val isPt = isPortugueseRuntime()
+            val isPt = doctorCountry == "BR"
             _uiState.update { it.copy(isSubmittingAction = true, workspaceActionError = null) }
             val scheduledFor = OffsetDateTime.now(ZoneOffset.UTC)
                 .plusDays(daysAhead)
@@ -271,6 +271,7 @@ class PatientDetailViewModel @Inject constructor(
                 return@launch
             }
 
+            doctorCountry = doctorProfile.countryCode
             val detailResult = doctorRepository.getPatientDetail(
                 doctorId = doctorProfile.id,
                 patientId = patientId,

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -37,10 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.PatientClinicalContext
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalDoctors
 
@@ -133,7 +129,7 @@ fun ClinicalContextSummary(
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = null,
-                        tint = Color(0xFFD97706), // Amber-600
+                        tint = Color(0xFF0284C7),
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
@@ -154,13 +150,13 @@ fun ClinicalContextSummary(
                         chronicDiseases.forEach { disease ->
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
-                                color = Color(0xFFFFFBEB), // amber-50
-                                border = BorderStroke(1.dp, Color(0xFFFDE68A)), // amber-200
+                                color = Color(0xFFF0F9FF),
+                                border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
                             ) {
                                 Text(
                                     text = disease,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFFB45309), // amber-700
+                                    color = Color(0xFF0369A1),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),

@@ -24,6 +24,7 @@ import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.CreateCertificateRequest
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
+import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.domain.model.InCallDocumentPolicy
 import com.autamedica.android.domain.model.PrescriptionItem
 import com.autamedica.android.domain.repository.AppointmentRepository
@@ -111,6 +112,8 @@ data class VideoCallUiState(
     val doctorRole: String = "Clínica Médica & Telemedicina",
     val doctorCrm: String = "",
     val doctorCountryCode: String? = null,
+    val canIssueDocuments: Boolean = false,
+    val canIssuePrescription: Boolean = false,
     val patientCareCountryCode: String? = null,
     val patientId: String = "",
     val patientName: String = "",
@@ -392,6 +395,7 @@ class VideoCallViewModel @Inject constructor(
         var docRole = ""
         var docCrm = ""
         var resolvedDoctorCountry: String? = null
+        var access: DoctorAccess? = null
         var preReason = ""
         var preSaved = false
         var resolvedPatientId = ""
@@ -529,14 +533,8 @@ class VideoCallViewModel @Inject constructor(
             docName = currentUser.displayName.ifBlank { "Dr. ${currentUser.lastName}".trim().ifBlank { "Médico Tratante" } }
             docRole = profile?.specialty?.takeIf { it.isNotBlank() } ?: "Clínica Médica & Telemedicina"
             docCrm = profile?.licenseNumber?.takeIf { it.isNotBlank() } ?: "Matrícula profesional"
-            // SSS/SISA is Argentina-only. Brazilian CRM doctors must not be
-            // disabled merely because they have no Argentinian registry status.
-            resolvedDoctorCountry = when {
-                profile?.active != true -> null
-                profile.countryCode == "BR" -> "BR"
-                profile.countryCode == "AR" && profile.sssValidationStatus in setOf("valid", "exempt") -> "AR"
-                else -> null
-            }
+            access = profile?.let { DoctorAccess.resolve(currentUser.id, it) }
+            resolvedDoctorCountry = profile?.countryCode?.takeIf { access?.canPractice == true }
         } else {
             if (docName.isBlank()) docName = "Profesional Médico"
             if (docRole.isBlank()) docRole = "Telemedicina"
@@ -555,6 +553,8 @@ class VideoCallViewModel @Inject constructor(
                 doctorRole = docRole,
                 doctorCrm = docCrm,
                 doctorCountryCode = resolvedDoctorCountry,
+                canIssueDocuments = access?.canIssue == true,
+                canIssuePrescription = access?.canIssuePrescription == true,
                 patientCareCountryCode = resolvedPatientCareCountry,
                 preconsultationReason = if (preReason.isNotBlank()) preReason else it.preconsultationReason,
                 isPreconsultationSaved = preSaved || it.isPreconsultationSaved,
@@ -1710,7 +1710,7 @@ class VideoCallViewModel @Inject constructor(
         val serverValidatedDispatch = target?.queryKey == "requestId" &&
             activePharmacyDispatchId == target.encounterId
         if (!state.isDoctor || previewOnlyMode || target == null ||
-            state.doctorCountryCode != "BR" || state.patientCareCountryCode != "BR" ||
+            !state.canIssueDocuments || state.doctorCountryCode != "BR" || state.patientCareCountryCode != "BR" ||
             (state.patientId.isBlank() && !serverValidatedDispatch)
         ) {
             _uiState.update {
@@ -1768,7 +1768,7 @@ class VideoCallViewModel @Inject constructor(
     fun verifyMemedDispatchPrescriptionOnReturn() {
         val requestId = activePharmacyDispatchId?.takeIf { it.isNotBlank() } ?: return
         val state = _uiState.value
-        if (!state.isDoctor || state.doctorCountryCode != "BR" ||
+        if (!state.isDoctor || !state.canIssueDocuments || state.doctorCountryCode != "BR" ||
             state.patientCareCountryCode != "BR" || state.isVerifyingMemedPrescription
         ) return
 
@@ -1898,6 +1898,7 @@ class VideoCallViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isIssuingPrescription = true, inCallClinicalError = null) }
             runCatching {
+                check(_uiState.value.canIssuePrescription) { "doctor_credentials_required" }
                 val country = InCallDocumentPolicy.requireCountry(_uiState.value.doctorCountryCode)
                 if (!InCallDocumentPolicy.canUseNativePrescriptionIssuer(country)) {
                     throw IllegalStateException(nativeIssuerUnavailableMessage)
@@ -2026,6 +2027,7 @@ class VideoCallViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isIssuingCertificate = true, inCallClinicalError = null) }
             runCatching {
+                check(_uiState.value.canIssueDocuments) { "doctor_credentials_required" }
                 val country = InCallDocumentPolicy.requireCountry(_uiState.value.doctorCountryCode)
                 if (country == "BR") {
                     throw IllegalStateException("Para o Brasil, emita o atestado pelo emissor digital oficial.")

@@ -107,7 +107,7 @@ sealed interface Route {
     data class CreateMedicalOrder(val patientId: String = "") : Route
 
     @Serializable
-    data object DoctorSignature : Route
+    data class DoctorSignature(val section: String = "") : Route
 
     @Serializable
     data object DoctorOnboarding : Route

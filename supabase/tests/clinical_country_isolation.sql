@@ -23,9 +23,10 @@ INSERT INTO public.patients(user_id,active)
 UPDATE public.patients p SET care_country=CASE f.kind WHEN 'patient_ar' THEN 'AR' WHEN 'patient_br' THEN 'BR' END
  FROM country_fixture f WHERE p.user_id=f.uid AND f.kind LIKE 'patient%';
 UPDATE country_fixture f SET id=p.id FROM public.patients p WHERE p.user_id=f.uid AND f.kind LIKE 'patient%';
+-- Use the stable user UUID for both license numbers. Upsert can return an existing doctor UUID.
 INSERT INTO public.doctors(id,user_id,license_type,license_number,uf_brazil,specialty,active)
  SELECT id,uid,CASE kind WHEN 'doctor_br' THEN 'CRM' ELSE 'MN' END,
- 'CI-'||id::text,CASE kind WHEN 'doctor_br' THEN 'RS' ELSE NULL END,'CI country isolation',true
+ 'CI-'||uid::text,CASE kind WHEN 'doctor_br' THEN 'RS' ELSE NULL END,'CI country isolation',true
  FROM country_fixture WHERE kind LIKE 'doctor%'
  ON CONFLICT(user_id) DO UPDATE SET license_type=excluded.license_type,
  license_number=excluded.license_number,uf_brazil=excluded.uf_brazil,active=true;
@@ -42,12 +43,12 @@ UPDATE public.profiles p SET sss_validation_status='valid'
 FROM country_fixture f WHERE p.user_id=f.uid AND f.kind='doctor_ar';
 
 INSERT INTO public.doctor_licenses(doctor_id,license_type,license_number,province,status)
-SELECT id,'MN','CI-'||id::text,'CABA','active'
+SELECT id,'MN','CI-'||uid::text,'CABA','active'
 FROM country_fixture WHERE kind='doctor_ar';
 
 INSERT INTO public.doctor_licenses(doctor_id,license_type,license_number,uf_brazil,status,cfm_validation_status,
   cfm_evidence_path,cfm_review_notes,cfm_reviewed_by,cfm_reviewed_at,cfm_last_checked_at)
-SELECT id,'CRM','CI-'||id::text,'RS','active','valid',
+SELECT id,'CRM','CI-'||uid::text,'RS','active','valid',
   'ci/'||id::text||'/evidence.pdf','Synthetic CI administrative review',uid,now(),now()
 FROM country_fixture WHERE kind='doctor_br';
 

@@ -47,14 +47,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import com.autamedica.android.R
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.autamedica.android.R
 import com.autamedica.android.presentation.dashboard.components.DoctorPharmacyOnDutyCard
 import com.autamedica.android.presentation.doctors.agenda.components.AppointmentDetailsBottomSheet
 import com.autamedica.android.presentation.doctors.agenda.components.AppointmentListItem
@@ -64,6 +64,10 @@ import com.autamedica.android.presentation.doctors.agenda.components.DoctorTimel
 import com.autamedica.android.presentation.doctors.agenda.components.ThirtyDayWaffleCalendar
 import com.autamedica.android.presentation.doctors.agenda.components.TurnoActualHeroCard
 import com.autamedica.android.presentation.doctors.agenda.components.WeekDaySelectorStrip
+import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
+import com.autamedica.android.presentation.doctors.common.DoctorLocale
+import com.autamedica.android.presentation.doctors.common.RefreshDoctorOnReturn
+import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
@@ -90,6 +94,35 @@ fun DoctorAgendaScreen(
     viewModel: DoctorAgendaViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    RefreshDoctorOnReturn(viewModel::refresh)
+    DoctorLocale(uiState.access.profile?.countryCode) {
+        if (!uiState.access.canPractice) {
+            DoctorAccessScreen(uiState.access, viewModel::refresh, onBack)
+        } else {
+            DoctorAgendaContent(
+                uiState, viewModel, modifier, onBack, onNavigateToVideoCall,
+                onNavigateToDoctorOnDemand, onNavigateToCreatePrescription,
+                onNavigateToCreateMedicalOrder, onNavigateToCreateCertificate,
+                onNavigateToConsultationReport,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DoctorAgendaContent(
+    uiState: DoctorAgendaUiState,
+    viewModel: DoctorAgendaViewModel,
+    modifier: Modifier,
+    onBack: () -> Unit,
+    onNavigateToVideoCall: (String) -> Unit,
+    onNavigateToDoctorOnDemand: () -> Unit,
+    onNavigateToCreatePrescription: (String) -> Unit,
+    onNavigateToCreateMedicalOrder: (String) -> Unit,
+    onNavigateToCreateCertificate: (String) -> Unit,
+    onNavigateToConsultationReport: (String) -> Unit,
+) {
     val isToday = uiState.selectedDate == LocalDate.now()
     val patientRegisteredFallback = stringResource(R.string.doctor_agenda_patient_registered)
     val guestExternalFallback = stringResource(R.string.doctor_agenda_guest_external)
@@ -169,7 +202,7 @@ fun DoctorAgendaScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (uiState.canCreateAppointment) ExtendedFloatingActionButton(
                 onClick = { viewModel.openCreateAppointment() },
                 containerColor = PortalDoctors,
                 contentColor = Color.White,
@@ -278,7 +311,17 @@ fun DoctorAgendaScreen(
                         ) {
                             // 1. Editor de Disponibilidad Semanal
                             item {
-                                AvailabilityEditor(
+                                if (uiState.availabilityReadFailed) {
+                                    Column {
+                                        Text(healthText(
+                                            "No pudimos leer tus horarios. Verificalos antes de agendar.",
+                                            "Não foi possível ler seus horários. Confira antes de agendar.",
+                                        ))
+                                        Button(onClick = viewModel::refresh) {
+                                            Text(healthText("Reintentar", "Tentar novamente"))
+                                        }
+                                    }
+                                } else AvailabilityEditor(
                                     slots = uiState.availabilitySlots,
                                     isOpen = uiState.isAvailabilityOpen,
                                     saveStatus = uiState.availabilitySaveStatus,
@@ -334,14 +377,14 @@ fun DoctorAgendaScreen(
                             }
 
                             // 4. Modo Línea de Tiempo vs. Modo Lista
-                            if (uiState.isTimelineView) {
+                            if (uiState.isTimelineView && (uiState.canCreateAppointment || uiState.filteredAppointments.isNotEmpty())) {
                                 item {
                                     DoctorTimelineView(
                                         selectedDate = uiState.selectedDate,
                                         appointments = uiState.appointments,
                                         getPatientName = ::resolvePatientName,
                                         onSelectAppointment = viewModel::selectAppointment,
-                                        onBookSlot = { hourStr -> viewModel.openCreateAppointment(hourStr) },
+                                        onBookSlot = if (uiState.canCreateAppointment) viewModel::openCreateAppointment else null,
                                         onStartCall = onNavigateToVideoCall,
                                     )
                                 }
@@ -471,7 +514,7 @@ fun DoctorAgendaScreen(
     }
 
     // 6. Modal / BottomSheet para Crear Nuevo Turno / Sobreturno Express
-    if (uiState.isCreateSheetOpen) {
+    if (uiState.isCreateSheetOpen && uiState.canCreateAppointment) {
         CreateDoctorAppointmentBottomSheet(
             selectedDate = uiState.selectedDate,
             initialTime = uiState.createSheetInitialTime,

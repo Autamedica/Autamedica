@@ -99,6 +99,8 @@ fun InCallClinicalBottomSheet(
     patientName: String,
     chiefComplaint: String? = null,
     countryCode: String? = null,
+    canIssueDocuments: Boolean = false,
+    canIssuePrescription: Boolean = false,
     patientCareCountryCode: String? = null,
     patientLinked: Boolean = false,
     memedEncounterAvailable: Boolean = patientLinked,
@@ -137,6 +139,7 @@ fun InCallClinicalBottomSheet(
     val validationMedicationDiagnosisMessage = stringResource(R.string.in_call_validation_medication_diagnosis)
     val prescriptionIssueErrorMessage = stringResource(R.string.in_call_prescription_error)
     val certificateIssueErrorMessage = stringResource(R.string.in_call_certificate_error)
+    val eligible = canIssueDocuments && (currentMode != InCallClinicalMode.PRESCRIPTION || canIssuePrescription)
     val countriesMatch = InCallDocumentPolicy.countriesMatchForDocumentIssuance(countryCode, patientCareCountryCode)
 
     LaunchedEffect(successCuir) {
@@ -287,7 +290,16 @@ fun InCallClinicalBottomSheet(
                 }
             }
 
-            if (patientLinked && !countriesMatch) {
+            if (!eligible) {
+                Text(
+                    com.autamedica.android.presentation.health.healthText(
+                        "Emisión bloqueada. Revisá tu habilitación y los datos requeridos en Perfil.",
+                        "Emissão bloqueada. Verifique sua autorização e os dados necessários no Perfil.",
+                    ),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                    color = AuTextPrimary,
+                )
+            } else if (patientLinked && !countriesMatch) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -532,7 +544,7 @@ fun InCallClinicalBottomSheet(
                             }
                             Button(
                                 onClick = { onOpenMemed?.invoke() },
-                                enabled = onOpenMemed != null && !isSubmitting && memedEncounterAvailable && countriesMatch,
+                                enabled = onOpenMemed != null && !isSubmitting && memedEncounterAvailable && countriesMatch && eligible,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
@@ -682,7 +694,7 @@ fun InCallClinicalBottomSheet(
                                 }
                             },
                             enabled = !isSubmitting && medicationName.isNotBlank() &&
-                                prescriptionDiagnosis.isNotBlank() && countryCode in setOf("AR", "BR") && patientLinked && countriesMatch,
+                                prescriptionDiagnosis.isNotBlank() && countryCode in setOf("AR", "BR") && patientLinked && countriesMatch && eligible,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
@@ -761,7 +773,7 @@ fun InCallClinicalBottomSheet(
                             }
                             Button(
                                 onClick = { onOpenMemed?.invoke() },
-                                enabled = onOpenMemed != null && !isSubmitting && memedEncounterAvailable && countriesMatch,
+                                enabled = onOpenMemed != null && !isSubmitting && memedEncounterAvailable && countriesMatch && eligible,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
@@ -942,7 +954,7 @@ fun InCallClinicalBottomSheet(
                                     }
                                 }
                             },
-                            enabled = !isSubmitting && patientLinked && countriesMatch,
+                            enabled = !isSubmitting && patientLinked && countriesMatch && eligible,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()

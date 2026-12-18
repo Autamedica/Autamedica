@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
+import { DoctorCredentialReview } from './DoctorCredentialReview';
 import { createLicenseVerificationLock } from '@/lib/admin/license-verification-lock';
 import { ApiError, fetchApi } from '@/lib/api-client';
 import { getDoctorCountry, type DoctorCountry } from '@/lib/admin/doctor-country';
@@ -927,7 +928,9 @@ export function DoctorAdminDashboard() {
                 </div>
               </div>
 
-{getDoctorCountry(selectedDoctor) === 'BR' && (
+              <DoctorCredentialReview key={selectedDoctor.id} doctorId={selectedDoctor.id} />
+
+              {getDoctorCountry(selectedDoctor) === 'BR' && (
               <section className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-4">
                 <div>
                   <h5 className="text-sm font-bold text-slate-900">Revisión manual de matrículas brasileñas (CFM)</h5>

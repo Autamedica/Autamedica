@@ -6,6 +6,7 @@ import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.model.DoctorDutyStatus
 import com.autamedica.android.domain.model.DoctorGuardApproval
 import com.autamedica.android.domain.model.DoctorOnDutyPharmacyState
+import com.autamedica.android.domain.model.DoctorAccessStatus
 import com.autamedica.android.domain.model.DoctorProfile
 import com.autamedica.android.domain.model.DoctorStats
 import com.autamedica.android.domain.model.MedicalChat
@@ -71,6 +72,8 @@ private class FakeDoctorRepo : DoctorRepository {
             userId = userId,
             specialty = "Cardiología",
             licenseNumber = "MN-12345",
+            licenseType = "MN", countryCode = "AR", sssValidationStatus = "valid",
+            isLicenseValidated = true, guardApproved = true, verificationStatus = "valid",
         )
     )
     override suspend fun getDoctorStats(doctorId: String): Result<DoctorStats> = Result.success(DoctorStats())
@@ -195,6 +198,61 @@ class DoctorDashboardViewModelTest {
         chatRepo = FakeChatRepo()
         dispatchRepo = FakePharmacyDispatchRepo()
         connectivityObserver = FakeConnectivityObserver()
+    }
+
+    private fun dashboardWith(repository: DoctorRepository) = DoctorDashboardViewModel(
+        repository, appointmentRepo, authRepo, telemedicineRepo, chatRepo, dispatchRepo,
+        connectivityObserver, testDispatcher,
+    ).also { activeViewModels += it }
+
+    @Test
+    fun profileFailureFinishesCheckingAndRetryRecoversApproval() = runTest(testDispatcher) {
+        var failed = true
+        val repo = object : DoctorRepository by doctorRepo {
+            override suspend fun getDoctorProfile(userId: String): Result<DoctorProfile> =
+                if (failed) Result.failure(IOException("query failure")) else doctorRepo.getDoctorProfile(userId)
+        }
+        val vm = dashboardWith(repo)
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.access.status).isEqualTo(DoctorAccessStatus.ERROR)
+        assertThat(vm.uiState.value.isLoading).isFalse()
+        assertThat(dispatchRepo.heartbeatInvocations).isEmpty()
+        failed = false
+        vm.refresh()
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.access.status).isEqualTo(DoctorAccessStatus.APPROVED)
+        assertThat(vm.uiState.value.isRefreshing).isFalse()
+        failed = true
+        vm.refresh()
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.guardApproved).isFalse()
+        assertThat(vm.uiState.value.doctorId).isEmpty()
+        assertThat(vm.uiState.value.access.status).isEqualTo(DoctorAccessStatus.ERROR)
+    }
+
+    @Test
+    fun hungIdentityReadTimesOutEvenWhenTheNetworkNeverReplies() = runTest(testDispatcher) {
+        val vm = dashboardWith(object : DoctorRepository by doctorRepo {
+            override suspend fun getDoctorProfile(userId: String): Result<DoctorProfile> =
+                kotlinx.coroutines.awaitCancellation()
+        })
+        testScheduler.advanceTimeBy(15_001)
+        assertThat(vm.uiState.value.access.status).isEqualTo(DoctorAccessStatus.ERROR)
+        assertThat(vm.uiState.value.isLoading).isFalse()
+        assertThat(vm.uiState.value.guardApproved).isFalse()
+    }
+
+    @Test
+    fun confirmedMissingDoctorCanStartOnboardingButCannotActivateDuty() = runTest(testDispatcher) {
+        val vm = dashboardWith(object : DoctorRepository by doctorRepo {
+            override suspend fun getDoctorProfile(userId: String): Result<DoctorProfile> =
+                Result.failure(com.autamedica.android.domain.model.DoctorProfileMissingException())
+        })
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.access.status).isEqualTo(DoctorAccessStatus.CREDENTIALS_REQUIRED)
+        vm.togglePharmacyOnDuty(true)
+        testScheduler.runCurrent()
+        assertThat(dispatchRepo.heartbeatInvocations).isEmpty()
     }
 
     @After

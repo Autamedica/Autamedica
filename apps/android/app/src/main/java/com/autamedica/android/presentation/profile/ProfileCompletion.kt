@@ -1,5 +1,6 @@
 package com.autamedica.android.presentation.profile
 
+import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.domain.model.DoctorProfile
 import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.User
@@ -23,19 +24,9 @@ internal fun calculateProfileCompletion(
             !patientSnapshot?.bloodType.isNullOrBlank(),
             !patientSnapshot?.emergencyContactPhone.isNullOrBlank(),
         )
-        UserRole.DOCTOR -> {
-            val doctor = doctorProfile
-            val type = doctor?.licenseType.orEmpty()
-            val identityComplete = !doctor?.licenseNumber.isNullOrBlank() && type.isNotBlank() &&
-                (!type.equals("CRM", ignoreCase = true) || doctor?.ufBrazil?.matches(Regex("^[A-Za-z]{2}$")) == true)
-            checks += listOf(
-                identityComplete,
-                !doctor?.specialty.isNullOrBlank(),
-                doctor?.active == true && doctor.isLicenseValidated,
-                doctor?.hasSignature == true,
-                doctor?.hasStamp == true,
-            )
-        }
+        UserRole.DOCTOR -> return doctorProfile?.let {
+            DoctorAccess.resolve(user.id, it).completionPercent
+        } ?: 0
         else -> Unit
     }
     return (checks.count { it } * 100f / checks.size.toFloat()).toInt()

@@ -327,18 +327,9 @@ class PrescriptionRepositoryImpl @Inject constructor(
         val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
             ?: throw IllegalStateException("No authenticated user ID found")
 
-        val doctor = supabaseClient.postgrest
-            .from("doctors")
-            .select(Columns.list("id", "license_number", "license_type", "uf_brazil", "care_country", "active")) {
-                filter { eq("user_id", userId) }
-            }
-            .decodeSingleOrNull<DoctorRecordDto>()
-            ?: throw IllegalStateException("Perfil médico no encontrado")
-        check(doctor.active && InCallDocumentPolicy.doctorCountry(
-            doctor.licenseType, doctor.careCountry, doctor.ufBrazil,
-        ) == request.countryCode) {
-            "País y matrícula profesional no coinciden o el médico está inactivo"
-        }
+        val doctor = supabaseClient.requireClinicalDoctor(userId, issuing = true)
+        check(com.autamedica.android.domain.model.DoctorAccess.resolve(userId, doctor).canIssuePrescription) { "doctor_credentials_required" }
+        check(doctor.countryCode == request.countryCode) { "doctor_country_mismatch" }
 
         // The trusted issuer creates the reference. Never fabricate a CUIR in Android
         // or present a storage signed URL as proof of professional signature.
@@ -893,6 +884,8 @@ class PrescriptionRepositoryImpl @Inject constructor(
         fullNameFallback: String?,
     ): Result<PrescriptionPatientItem> = withContext(Dispatchers.IO) {
         runCatching {
+            val userId = checkNotNull(securePreferences.getString(SecurePreferences.KEY_USER_ID))
+            supabaseClient.requireClinicalDoctor(userId)
             val cleanDoc = documentNumber.filter(Char::isDigit)
             require(cleanDoc.length in 7..11) {
                 "Ingrese un DNI (7-8 dígitos) o CPF (11 dígitos) válido"
@@ -957,97 +950,20 @@ class PrescriptionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getDoctorEligibility(): Result<DoctorEligibility> = runCatching {
-        val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
-            ?: throw IllegalStateException("No authenticated user ID found")
-
-        val doctor = supabaseClient.postgrest
-            .from("doctors")
-            .select(Columns.list("id", "license_number", "license_type", "uf_brazil", "care_country", "active")) {
-                filter { eq("user_id", userId) }
-            }
-            .decodeSingleOrNull<DoctorRecordDto>()
-            ?: throw IllegalStateException("Perfil médico no encontrado")
-
-        val countryCode = InCallDocumentPolicy.doctorCountry(
-            doctor.licenseType, doctor.careCountry, doctor.ufBrazil,
-        )
-        val hasLicense = !doctor.licenseNumber.isNullOrBlank() && doctor.active
-        if (countryCode == "BR") {
-            val crmNumber = doctor.licenseNumber.orEmpty().filter(Char::isDigit)
-            val uf = doctor.ufBrazil?.uppercase().orEmpty()
-            val licenses = supabaseClient.postgrest.from("doctor_licenses")
-                .select(Columns.list(
-                    "license_number", "license_type", "uf_brazil", "status",
-                    "cfm_validation_status", "cfm_evidence_path", "cfm_review_notes",
-                    "cfm_reviewed_by", "cfm_reviewed_at", "cfm_last_checked_at",
-                )) {
-                    filter {
-                        eq("doctor_id", doctor.id)
-                        eq("license_type", "CRM")
-                        eq("status", "active")
-                        eq("cfm_validation_status", "valid")
-                    }
-                }.decodeList<CfmLicenseEligibilityDto>()
-            val verified = hasLicense && doctor.licenseType.equals("CRM", ignoreCase = true) &&
-                crmNumber.isNotBlank() && uf.matches(Regex("^[A-Z]{2}$")) &&
-                licenses.any { license ->
-                    license.licenseNumber.orEmpty().filter(Char::isDigit) == crmNumber &&
-                        license.ufBrazil?.uppercase() == uf &&
-                        !license.evidencePath.isNullOrBlank() &&
-                        (license.reviewNotes?.trim()?.length ?: 0) >= 10 &&
-                        !license.reviewedBy.isNullOrBlank() &&
-                        !license.reviewedAt.isNullOrBlank() &&
-                        !license.lastCheckedAt.isNullOrBlank()
-                }
-            return@runCatching DoctorEligibility(
-                isEligible = verified,
-                doctorLicense = doctor.licenseNumber,
-                validationStatus = if (verified) "valid" else "pending_review",
-                reason = if (verified) null else "Validação CRM/UF no CFM pendente",
-                countryCode = "BR",
-                reasonResId = if (verified) null else R.string.reg_eligibility_cfm_pending,
-            )
-        }
-
-        if (countryCode != "AR") {
-            return@runCatching DoctorEligibility(
-                isEligible = false,
-                doctorLicense = doctor.licenseNumber,
-                validationStatus = "unsupported_jurisdiction",
-                reason = "Jurisdição profissional não habilitada para atestados",
-                countryCode = countryCode,
-                reasonResId = R.string.reg_eligibility_unsupported_jurisdiction,
-            )
-        }
-
-        val validationStatus = supabaseClient.postgrest
-            .from("profiles")
-            .select(Columns.list("sss_validation_status")) {
-                filter { eq("user_id", userId) }
-            }
-            .decodeSingleOrNull<DoctorProfileValidationDto>()
-            ?.sssValidationStatus
-        val isStatusValid = validationStatus.equals("valid", ignoreCase = true) ||
-            validationStatus.equals("exempt", ignoreCase = true)
-        val isEligible = hasLicense && isStatusValid
+        val userId = checkNotNull(securePreferences.getString(SecurePreferences.KEY_USER_ID))
+        val doctor = supabaseClient.readOwnDoctorProfile(userId)
+        val access = com.autamedica.android.domain.model.DoctorAccess.resolve(userId, doctor)
         DoctorEligibility(
-            isEligible = isEligible,
+            isEligible = access.canIssue,
+            access = access,
             doctorLicense = doctor.licenseNumber,
-            validationStatus = validationStatus,
-            reason = when {
-                !hasLicense -> "Matrícula profesional no registrada en el perfil"
-                !isStatusValid -> "Validación profesional SISA / REFEPS pendiente (Decreto 63/2024)"
-                else -> null
-            },
-            countryCode = "AR",
-            reasonResId = when {
-                !hasLicense -> R.string.reg_eligibility_license_missing
-                !isStatusValid -> R.string.reg_eligibility_sisa_pending
-                else -> null
-            },
+            countryCode = doctor.countryCode,
+            validationStatus = doctor.verificationStatus,
+            reasonResId = if (access.canIssue) null else R.string.doctor_eligibility_required_before_issue,
         )
     }.onFailure {
-        SecureLog.error("[Prescriptions] Failed checking doctor eligibility", it)
+        if (it is kotlinx.coroutines.CancellationException) throw it
+        SecureLog.warn("[Prescriptions] Professional eligibility unavailable")
     }
 
     /**
@@ -1433,22 +1349,6 @@ class PrescriptionRepositoryImpl @Inject constructor(
         @SerialName("avatar_url") val avatarUrl: String? = null,
         val phone: String? = null,
         val email: String? = null,
-    )
-
-    @Serializable
-    private data class CfmLicenseEligibilityDto(
-        @SerialName("license_number") val licenseNumber: String? = null,
-        @SerialName("uf_brazil") val ufBrazil: String? = null,
-        @SerialName("cfm_evidence_path") val evidencePath: String? = null,
-        @SerialName("cfm_review_notes") val reviewNotes: String? = null,
-        @SerialName("cfm_reviewed_by") val reviewedBy: String? = null,
-        @SerialName("cfm_reviewed_at") val reviewedAt: String? = null,
-        @SerialName("cfm_last_checked_at") val lastCheckedAt: String? = null,
-    )
-
-    @Serializable
-    private data class DoctorProfileValidationDto(
-        @SerialName("sss_validation_status") val sssValidationStatus: String? = null,
     )
 
     @Serializable

@@ -2,7 +2,11 @@ package com.autamedica.android.presentation.doctors.agenda
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.autamedica.android.data.local.SecurePreferences
+import com.autamedica.android.domain.model.DoctorAccess
+import com.autamedica.android.domain.model.DoctorAccessError
+import com.autamedica.android.domain.repository.loadDoctorSession
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentTransitionRules
@@ -47,6 +51,9 @@ data class DoctorAgendaUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val doctorId: String = "",
+    val access: DoctorAccess = DoctorAccess.loading(),
+    val savedSlots: List<DoctorAvailabilitySlot> = emptyList(),
+    val availabilityReadFailed: Boolean = false,
     val appointments: List<Appointment> = emptyList(),
     val patientNames: Map<String, String> = emptyMap(),
     val patientContexts: Map<String, PatientClinicalContext> = emptyMap(),
@@ -70,6 +77,11 @@ data class DoctorAgendaUiState(
     val claimingPharmacyRequestId: String? = null,
     val error: String? = null,
 ) {
+    val canCreateAppointment: Boolean
+        get() = access.canPractice && doctorId.isNotBlank() && doctorId == access.profile?.id &&
+            !isLoading && !isRefreshing && !availabilityReadFailed &&
+            availabilitySaveStatus != SaveStatus.SAVING && savedSlots.any { it.isBookable() }
+
     val currentTurno: Appointment?
         get() = currentTurnoFor(
             today = LocalDate.now(ZoneId.systemDefault()),
@@ -141,17 +153,23 @@ data class DoctorAgendaUiState(
     }
 }
 
+private fun DoctorAvailabilitySlot.isBookable() =
+    isActive && dayOfWeek in 0..6 && startTime < endTime && slotDuration > 0
+
 @HiltViewModel
 class DoctorAgendaViewModel @Inject constructor(
     private val appointmentRepository: AppointmentRepository,
     private val doctorRepository: DoctorRepository,
     private val authRepository: AuthRepository,
-    private val securePreferences: SecurePreferences,
     private val pharmacyOnDemandRepository: PharmacyOnDemandRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DoctorAgendaUiState())
     val uiState: StateFlow<DoctorAgendaUiState> = _uiState.asStateFlow()
+
+    private var identityJob: Job? = null
+    private var appointmentsJob: Job? = null
+    private var availabilityJob: Job? = null
 
     init {
         loadInitialData()
@@ -178,7 +196,7 @@ class DoctorAgendaViewModel @Inject constructor(
                 .onFailure { error ->
                     SecureLog.error("[DoctorAgenda] Failed toggling pharmacy on duty", error)
                     _uiState.update {
-                        it.copy(error = UiErrorMapper.map(error, "No se pudo actualizar el estado de guardia"))
+                        it.copy(error = UiErrorMapper.map(error, copyForDoctor("No se pudo actualizar el estado de guardia", "Não foi possível atualizar o plantão")))
                     }
                 }
         }
@@ -194,15 +212,14 @@ class DoctorAgendaViewModel @Inject constructor(
                 }
                 .onFailure { error ->
                     SecureLog.error("[DoctorAgenda] Failed claiming request $requestId", error)
-                    _uiState.update { it.copy(claimingPharmacyRequestId = null, error = UiErrorMapper.map(error, "No se pudo aceptar la solicitud")) }
+                    _uiState.update { it.copy(claimingPharmacyRequestId = null, error = UiErrorMapper.map(error, copyForDoctor("No se pudo aceptar la solicitud", "Não foi possível aceitar a solicitação"))) }
                 }
         }
     }
 
     fun refresh() {
         _uiState.update { it.copy(isRefreshing = true) }
-        loadAppointments()
-        loadAvailability()
+        loadInitialData()
         viewModelScope.launch {
             pharmacyOnDemandRepository.getOnDutyStatus()
         }
@@ -272,10 +289,14 @@ class DoctorAgendaViewModel @Inject constructor(
         }
     }
 
+    private fun copyForDoctor(es: String, pt: String) =
+        if (_uiState.value.access.profile?.countryCode == "BR") pt else es
+
     fun saveAvailability() {
+        if (!_uiState.value.access.canPractice || _uiState.value.availabilityReadFailed) return
         val slots = _uiState.value.availabilitySlots
         if (slots.isEmpty()) {
-            _uiState.update { it.copy(availabilityError = "Agregá al menos un bloque horario") }
+            _uiState.update { it.copy(availabilityError = copyForDoctor("Agregá al menos un bloque horario", "Adicione pelo menos uma faixa de horário")) }
             return
         }
 
@@ -283,7 +304,7 @@ class DoctorAgendaViewModel @Inject constructor(
         for (slot in slots) {
             if (slot.startTime >= slot.endTime) {
                 _uiState.update {
-                    it.copy(availabilityError = "La hora de inicio debe ser anterior a la de fin")
+                    it.copy(availabilityError = copyForDoctor("La hora de inicio debe ser anterior a la de fin", "O início deve ser anterior ao fim"))
                 }
                 return
             }
@@ -300,15 +321,18 @@ class DoctorAgendaViewModel @Inject constructor(
             val doctorId = _uiState.value.doctorId
             doctorRepository.saveDoctorAvailability(doctorId, slots)
                 .onSuccess {
+                    if (_uiState.value.doctorId != doctorId) return@onSuccess
                     _uiState.update { it.copy(availabilitySaveStatus = SaveStatus.SAVED) }
+                    loadAvailability()
                     delay(3000)
                     _uiState.update { it.copy(availabilitySaveStatus = SaveStatus.IDLE) }
                 }
                 .onFailure { error ->
                     _uiState.update {
                         it.copy(
+                            savedSlots = emptyList(),
                             availabilitySaveStatus = SaveStatus.ERROR,
-                            availabilityError = UiErrorMapper.map(error, "No se pudo guardar la disponibilidad"),
+                            availabilityError = UiErrorMapper.map(error, copyForDoctor("No se pudo guardar la disponibilidad", "Não foi possível salvar a disponibilidade")),
                         )
                     }
                 }
@@ -328,6 +352,7 @@ class DoctorAgendaViewModel @Inject constructor(
     }
 
     fun openCreateAppointment(initialTime: String? = null) {
+        if (!_uiState.value.canCreateAppointment) return
         _uiState.update {
             it.copy(
                 isCreateSheetOpen = true,
@@ -362,21 +387,35 @@ class DoctorAgendaViewModel @Inject constructor(
         type: String,
         reason: String?,
     ) {
-        val doctorId = _uiState.value.doctorId
-        if (doctorId.isBlank()) {
-            SecureLog.error("[DoctorAgenda] doctorId is blank, cannot create appointment")
-            _uiState.update {
-                it.copy(createAppointmentErrorResId = R.string.doctor_agenda_create_error_generic)
-            }
-            return
-        }
-
+        val state = _uiState.value
+        if (!state.canCreateAppointment || !state.isCreateSheetOpen || state.isSubmittingAppointment) return
+        val doctorId = state.doctorId
+        _uiState.update { it.copy(isSubmittingAppointment = true, createAppointmentErrorResId = null) }
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isSubmittingAppointment = true,
-                    createAppointmentErrorResId = null,
+            val access = doctorRepository.loadDoctorSession(authRepository).access
+            ensureActive()
+            if (!access.canPractice || access.profile?.id != doctorId) {
+                _uiState.value = DoctorAgendaUiState(
+                    isLoading = false,
+                    access = if (access.canPractice) DoctorAccess.error(DoctorAccessError.IDENTITY) else access,
                 )
+                return@launch
+            }
+            val availability = doctorRepository.getDoctorAvailability(doctorId)
+            ensureActive()
+            if (_uiState.value.access !== state.access || !_uiState.value.isCreateSheetOpen) {
+                _uiState.update { it.copy(isSubmittingAppointment = false) }
+                return@launch
+            }
+            if (availability.getOrNull()?.any { it.isBookable() } != true) {
+                _uiState.update {
+                    it.copy(
+                        savedSlots = emptyList(), availabilitySlots = emptyList(), isAvailabilityOpen = true,
+                        availabilityReadFailed = availability.isFailure,
+                        isSubmittingAppointment = false, isCreateSheetOpen = false,
+                    )
+                }
+                return@launch
             }
             appointmentRepository.createDoctorAppointment(
                 doctorId = doctorId,
@@ -494,33 +533,33 @@ class DoctorAgendaViewModel @Inject constructor(
     }
 
     private fun loadInitialData() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-
-            // Resolve doctorId from user
-            val user = authRepository.getCurrentUser()
-            var doctorId = ""
-            if (user != null) {
-                doctorRepository.getDoctorProfile(user.id).onSuccess { profile ->
-                    doctorId = profile.id
-                }
+        identityJob?.cancel()
+        availabilityJob?.cancel()
+        appointmentsJob?.cancel()
+        _uiState.update {
+            it.copy(
+                isLoading = true, access = DoctorAccess.loading(), doctorId = "",
+                savedSlots = emptyList(), isCreateSheetOpen = false, isSubmittingAppointment = false,
+            )
+        }
+        identityJob = viewModelScope.launch {
+            val access = doctorRepository.loadDoctorSession(authRepository).access
+            ensureActive()
+            val doctorId = access.profile?.id
+            if (!access.canPractice || doctorId.isNullOrBlank()) {
+                _uiState.value = DoctorAgendaUiState(access = access, isLoading = false)
+                return@launch
             }
-
-            if (doctorId.isBlank()) {
-                doctorId = securePreferences.getString("cached_record_id").orEmpty()
-            }
-
-            _uiState.update { it.copy(doctorId = doctorId) }
-
+            _uiState.update { it.copy(doctorId = doctorId, access = access) }
             loadAppointments()
-            if (doctorId.isNotBlank()) {
-                loadAvailability()
-            }
+            loadAvailability()
         }
     }
 
     private fun loadAppointments() {
-        viewModelScope.launch {
+        if (!_uiState.value.access.canPractice) return
+        appointmentsJob?.cancel()
+        appointmentsJob = viewModelScope.launch {
             appointmentRepository.getUpcomingAppointments()
                 .onSuccess { appts ->
                     // Resolve patient names
@@ -529,6 +568,7 @@ class DoctorAgendaViewModel @Inject constructor(
                         doctorRepository.resolvePatientNames(patientIds).getOrDefault(emptyMap())
                     } else emptyMap()
 
+                    ensureActive()
                     val nameMap = mutableMapOf<String, String>()
                     for (appt in appts) {
                         if (appt.patientId != null && resolvedNames.containsKey(appt.patientId)) {
@@ -561,7 +601,7 @@ class DoctorAgendaViewModel @Inject constructor(
                         it.copy(
                             isLoading = false,
                             isRefreshing = false,
-                            error = UiErrorMapper.map(error, "No se pudo cargar la agenda médica"),
+                            error = UiErrorMapper.map(error, copyForDoctor("No se pudo cargar la agenda médica", "Não foi possível carregar a agenda médica")),
                         )
                     }
                 }
@@ -571,21 +611,20 @@ class DoctorAgendaViewModel @Inject constructor(
     private fun loadAvailability() {
         val doctorId = _uiState.value.doctorId
         if (doctorId.isBlank()) return
-
-        viewModelScope.launch {
-            doctorRepository.getDoctorAvailability(doctorId)
-                .onSuccess { slots ->
-                    _uiState.update {
-                        it.copy(
-                            availabilitySlots = slots,
-                            // Auto open if no real availability configured
-                            isAvailabilityOpen = slots.isEmpty(),
-                        )
-                    }
-                }
-                .onFailure { error ->
-                    SecureLog.error("[DoctorAgenda] Failed loading availability", error)
-                }
+        availabilityJob?.cancel()
+        availabilityJob = viewModelScope.launch {
+            val result = doctorRepository.getDoctorAvailability(doctorId)
+            ensureActive()
+            if (doctorId != _uiState.value.doctorId) return@launch
+            val slots = result.getOrDefault(emptyList()).filter { it.isBookable() }
+            _uiState.update {
+                it.copy(
+                    availabilitySlots = slots,
+                    savedSlots = slots,
+                    isAvailabilityOpen = slots.isEmpty(),
+                    availabilityReadFailed = result.isFailure,
+                )
+            }
         }
     }
 

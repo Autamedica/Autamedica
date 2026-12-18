@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro'
 import { logger } from '@autamedica/shared'
-import { badRequest, internalError, jsonOk, notFound, unauthorized } from '@/lib/api-helpers'
+import { canScheduleAppointment } from '@/lib/doctors/api/clinical-approval'
+import { createAstroAdminClient } from '@/lib/supabase'
+import { badRequest, forbidden, internalError, jsonOk, notFound, unauthorized } from '@/lib/api-helpers'
 import { resolveDoctorContext } from '@/lib/doctors/api/doctor-context'
 import { doctorAppointmentsBackendService } from '@/lib/doctors/services/doctor-appointments.backend'
 import type { CreateDoctorAppointmentInput } from '@/lib/doctors/types/appointments'
@@ -34,6 +36,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!body.start_time?.trim()) return badRequest('start_time is required')
 
   try {
+    const admin = createAstroAdminClient(locals.runtime?.env)
+    if (!(await canScheduleAppointment(admin, context.doctorId))) {
+      return forbidden('doctor_approval_and_availability_required')
+    }
     const created = await doctorAppointmentsBackendService.createForDoctor(
       context,
       {

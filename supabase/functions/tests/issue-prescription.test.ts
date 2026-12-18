@@ -349,6 +349,9 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
         refeps_id: "REFEPS-123",
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
+    if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) {
+      return Response.json(true);
+    }
     if (url.includes("/rest/v1/patients")) {
       return new Response(JSON.stringify({
         id: "123e4567-e89b-42d3-a456-426614174000",

@@ -1,6 +1,10 @@
 package com.autamedica.android.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.autamedica.android.domain.model.DoctorCredential
+import com.autamedica.android.presentation.doctors.common.DoctorClinicalRoute
+import com.autamedica.android.presentation.doctors.common.LocalDoctorCredentialEditor
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import android.os.Bundle
@@ -79,6 +83,25 @@ fun AppNavHost(
         }
     }
 
+    val edit: (DoctorCredential?) -> Unit = { item ->
+        if (item == null) {
+            navController.navigate(Route.DoctorOnboarding) { launchSingleTop = true }
+        } else {
+            navController.navigate(Route.DoctorSignature(item.name)) { launchSingleTop = true }
+        }
+    }
+    CompositionLocalProvider(LocalDoctorCredentialEditor provides edit) {
+        AppDestinations(navController, startDestination, isInPipMode, modifier)
+    }
+}
+
+@Composable
+private fun AppDestinations(
+    navController: NavHostController,
+    startDestination: Route,
+    isInPipMode: Boolean,
+    modifier: Modifier,
+) {
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -214,16 +237,6 @@ fun AppNavHost(
                 onNavigateToContinuityStatus = {
                     navController.navigate(Route.ContinuityStatus)
                 },
-                onNavigateToDoctorSignature = {
-                    navController.navigate(Route.DoctorSignature) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToDoctorOnboarding = {
-                    navController.navigate(Route.DoctorOnboarding) {
-                        launchSingleTop = true
-                    }
-                },
                 onNavigateToDoctorPrescriptions = {
                     navController.navigate(Route.DoctorPrescriptions)
                 },
@@ -300,40 +313,47 @@ fun AppNavHost(
         }
 
         composable<Route.PatientDetail> { backStackEntry ->
-            val route = backStackEntry.toRoute<Route.PatientDetail>()
-            PatientDetailScreen(
-                onBack = { navController.popBackStack() },
-                onNavigateToVideoCall = { appointmentId ->
-                    navController.navigate(Route.VideoCall(appointmentId)) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToCreatePrescription = { patientId, renewFromId ->
-                    navController.navigate(Route.CreatePrescription(patientId, renewFromId))
-                },
-                onNavigateToCreateCertificate = { patientId ->
-                    navController.navigate(Route.CreateCertificate(patientId))
-                },
-                onNavigateToCreateMedicalOrder = { patientId ->
-                    navController.navigate(Route.CreateMedicalOrder(patientId))
-                },
-            )
+            DoctorClinicalRoute(onBack = { navController.popBackStack() }) { access ->
+                val route = backStackEntry.toRoute<Route.PatientDetail>()
+                PatientDetailScreen(
+                    access = access,
+                    onBack = { navController.popBackStack() },
+                    onNavigateToVideoCall = { appointmentId ->
+                        navController.navigate(Route.VideoCall(appointmentId)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToCreatePrescription = { patientId, renewFromId ->
+                        navController.navigate(Route.CreatePrescription(patientId, renewFromId))
+                    },
+                    onNavigateToCreateCertificate = { patientId ->
+                        navController.navigate(Route.CreateCertificate(patientId))
+                    },
+                    onNavigateToCreateMedicalOrder = { patientId ->
+                        navController.navigate(Route.CreateMedicalOrder(patientId))
+                    },
+                )
+            }
         }
 
         composable<Route.ChatList> {
-            ChatListScreen(
-                onNavigateToConversation = { chatId ->
-                    navController.navigate(Route.ChatConversation(chatId))
-                },
-            )
+            DoctorClinicalRoute(onBack = { navController.popBackStack() }, allowPatient = true) {
+                ChatListScreen(
+                    onNavigateToConversation = { chatId ->
+                        navController.navigate(Route.ChatConversation(chatId))
+                    },
+                )
+            }
         }
 
         composable<Route.ChatConversation> { backStackEntry ->
-            val route = backStackEntry.toRoute<Route.ChatConversation>()
-            ChatConversationScreen(
-                chatId = route.chatId,
-                onBack = { navController.popBackStack() },
-            )
+            DoctorClinicalRoute(onBack = { navController.popBackStack() }, allowPatient = true) {
+                val route = backStackEntry.toRoute<Route.ChatConversation>()
+                ChatConversationScreen(
+                    chatId = route.chatId,
+                    onBack = { navController.popBackStack() },
+                )
+            }
         }
 
         composable<Route.AnamnesisForm> {
@@ -421,78 +441,94 @@ fun AppNavHost(
         }
 
         composable<Route.DoctorOnDemand> {
-            com.autamedica.android.presentation.ondemand.DoctorOnDemandScreen(
-                onBack = { navController.popBackStack() },
-                onNavigateToCall = { roomId ->
-                    navController.navigate(
-                        Route.VideoCall(
-                            appointmentId = "",
-                            roomId = roomId,
-                            isIncomingCall = true,
-                        )
-                    ) {
-                        launchSingleTop = true
+            DoctorClinicalRoute(onBack = { navController.popBackStack() }) {
+                com.autamedica.android.presentation.ondemand.DoctorOnDemandScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigateToCall = { roomId ->
+                        navController.navigate(
+                            Route.VideoCall(
+                                appointmentId = "",
+                                roomId = roomId,
+                                isIncomingCall = true,
+                            )
+                        ) {
+                            launchSingleTop = true
+                        }
                     }
-                }
-            )
+                )
+            }
         }
 
         composable<Route.DoctorPrescriptions> {
-            com.autamedica.android.presentation.doctors.prescriptions.DoctorPrescriptionsScreen(
-                onBack = { navController.popBackStack() },
-                onNavigateToCreatePrescription = {
-                    navController.navigate(Route.CreatePrescription(""))
-                }
-            )
+            DoctorClinicalRoute(onBack = { navController.popBackStack() }) {
+                com.autamedica.android.presentation.doctors.prescriptions.DoctorPrescriptionsScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigateToCreatePrescription = {
+                        navController.navigate(Route.CreatePrescription(""))
+                    }
+                )
+            }
         }
 
         composable<Route.CreatePrescription> { backStackEntry ->
-            val route = backStackEntry.toRoute<Route.CreatePrescription>()
-            com.autamedica.android.presentation.doctors.prescriptions.CreatePrescriptionScreen(
-                patientId = route.patientId,
-                renewFromPrescriptionId = route.renewFromPrescriptionId,
-                onBack = { navController.popBackStack() },
-                onOpenCertificateSetup = { navController.navigate(Route.DoctorSignature) },
-            )
+            DoctorClinicalRoute(onBack = { navController.popBackStack() }, forPrescription = true) {
+                val route = backStackEntry.toRoute<Route.CreatePrescription>()
+                com.autamedica.android.presentation.doctors.prescriptions.CreatePrescriptionScreen(
+                    patientId = route.patientId,
+                    renewFromPrescriptionId = route.renewFromPrescriptionId,
+                    onBack = { navController.popBackStack() },
+                    onOpenCertificateSetup = { navController.navigate(Route.DoctorSignature()) },
+                )
+            }
         }
 
         composable<Route.DoctorCertificates> {
-            com.autamedica.android.presentation.doctors.certificates.DoctorCertificatesScreen(
-                onBack = { navController.popBackStack() },
-                onNavigateToCreateCertificate = {
-                    navController.navigate(Route.CreateCertificate(""))
-                }
-            )
+            DoctorClinicalRoute(onBack = { navController.popBackStack() }) {
+                com.autamedica.android.presentation.doctors.certificates.DoctorCertificatesScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigateToCreateCertificate = {
+                        navController.navigate(Route.CreateCertificate(""))
+                    }
+                )
+            }
         }
 
         composable<Route.CreateCertificate> { backStackEntry ->
-            val route = backStackEntry.toRoute<Route.CreateCertificate>()
-            com.autamedica.android.presentation.doctors.certificates.CreateCertificateScreen(
-                patientId = route.patientId,
-                onBack = { navController.popBackStack() }
-            )
+            DoctorClinicalRoute(onBack = { navController.popBackStack() }, forDocuments = true) {
+                val route = backStackEntry.toRoute<Route.CreateCertificate>()
+                com.autamedica.android.presentation.doctors.certificates.CreateCertificateScreen(
+                    patientId = route.patientId,
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
 
         composable<Route.DoctorMedicalOrders> {
-            com.autamedica.android.presentation.doctors.medicalorders.DoctorMedicalOrdersScreen(
-                onBack = { navController.popBackStack() },
-                onNavigateToCreateOrder = {
-                    navController.navigate(Route.CreateMedicalOrder(""))
-                }
-            )
+            DoctorClinicalRoute(onBack = { navController.popBackStack() }) {
+                com.autamedica.android.presentation.doctors.medicalorders.DoctorMedicalOrdersScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigateToCreateOrder = {
+                        navController.navigate(Route.CreateMedicalOrder(""))
+                    }
+                )
+            }
         }
 
         composable<Route.CreateMedicalOrder> { backStackEntry ->
-            val route = backStackEntry.toRoute<Route.CreateMedicalOrder>()
-            com.autamedica.android.presentation.doctors.medicalorders.CreateMedicalOrderScreen(
-                patientId = route.patientId,
-                onBack = { navController.popBackStack() },
-                onOpenCertificateSetup = { navController.navigate(Route.DoctorSignature) },
-            )
+            DoctorClinicalRoute(onBack = { navController.popBackStack() }, forDocuments = true) {
+                val route = backStackEntry.toRoute<Route.CreateMedicalOrder>()
+                com.autamedica.android.presentation.doctors.medicalorders.CreateMedicalOrderScreen(
+                    patientId = route.patientId,
+                    onBack = { navController.popBackStack() },
+                    onOpenCertificateSetup = { navController.navigate(Route.DoctorSignature()) },
+                )
+            }
         }
 
-        composable<Route.DoctorSignature> {
+        composable<Route.DoctorSignature> { entry ->
+            val section = entry.toRoute<Route.DoctorSignature>().section
             com.autamedica.android.presentation.doctors.signature.DoctorSignatureScreen(
+                selectedCredential = DoctorCredential.entries.find { it.name == section },
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -505,11 +541,13 @@ fun AppNavHost(
         }
 
         composable<Route.DoctorConsultationReport> { backStackEntry ->
-            val route = backStackEntry.toRoute<Route.DoctorConsultationReport>()
-            com.autamedica.android.presentation.doctors.consultations.DoctorConsultationReportScreen(
-                appointmentId = route.appointmentId,
-                onNavigateBack = { navController.popBackStack() }
-            )
+            DoctorClinicalRoute(onBack = { navController.popBackStack() }) {
+                val route = backStackEntry.toRoute<Route.DoctorConsultationReport>()
+                com.autamedica.android.presentation.doctors.consultations.DoctorConsultationReportScreen(
+                    appointmentId = route.appointmentId,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
         }
 
         composable<Route.DoctorAccounting> {

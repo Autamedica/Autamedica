@@ -21,7 +21,6 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Description
@@ -44,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -58,14 +58,11 @@ import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaFullDate
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
-import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalDoctors
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,7 +88,7 @@ fun AppointmentDetailsBottomSheet(
     val isTelemed = appointment.type == AppointmentType.TELEMEDICINE || appointment.meetingUrl != null
     val isGuest = appointment.patientId == null && appointment.notes?.contains("[INVITADO:") == true
 
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val timeStr = formatAgendaTime(appointment.startTime, locale = locale)
     val dateStr = formatAgendaFullDate(appointment.startTime, locale = locale).orEmpty()
 
@@ -372,8 +369,8 @@ fun AppointmentDetailsBottomSheet(
 
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFF0FDF4), // emerald-50
-                    border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
+                    color = Color(0xFFF0F9FF),
+                    border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -387,7 +384,7 @@ fun AppointmentDetailsBottomSheet(
                             text = stringResource(R.string.doctor_agenda_details_telemed_ready),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF047857),
+                            color = Color(0xFF0369A1),
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
@@ -408,12 +405,12 @@ fun AppointmentDetailsBottomSheet(
                         if (isGuest) {
                             val guestWhatsappMsg = stringResource(R.string.doctor_agenda_details_guest_whatsapp_message, patientName, guestLink)
                             Spacer(modifier = Modifier.height(12.dp))
-                            HorizontalDivider(color = Color(0xFFDCFCE7))
+                            HorizontalDivider(color = Color(0xFFE0F2FE))
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = stringResource(R.string.doctor_agenda_details_guest_share_hint),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF166534),
+                                color = Color(0xFF0369A1),
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -434,7 +431,7 @@ fun AppointmentDetailsBottomSheet(
                                         context.startActivity(sendIntent)
                                     },
                                     shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -628,7 +625,7 @@ fun AppointmentDetailsBottomSheet(
                     Icon(
                         imageVector = Icons.Outlined.Schedule,
                         contentDescription = null,
-                        tint = Color(0xFFD97706),
+                        tint = Color(0xFF0284C7),
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -636,7 +633,7 @@ fun AppointmentDetailsBottomSheet(
                         text = stringResource(R.string.doctor_agenda_details_btn_notify_delay),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFD97706),
+                        color = Color(0xFF0284C7),
                     )
                 }
             }
@@ -674,7 +671,7 @@ fun AppointmentDetailsBottomSheet(
                                 Text(
                                     text = stringResource(R.string.doctor_agenda_details_action_confirm),
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF047857),
+                                    color = Color(0xFF0369A1),
                                 )
                             }
                         }

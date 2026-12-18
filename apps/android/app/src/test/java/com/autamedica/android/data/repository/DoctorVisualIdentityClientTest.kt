@@ -1,5 +1,6 @@
 package com.autamedica.android.data.repository
 
+import com.autamedica.android.domain.model.DoctorCredential
 import com.autamedica.android.domain.model.DoctorProfessionalProfileUpdate
 import com.autamedica.android.domain.model.DoctorVisualAssetType
 import com.google.common.truth.Truth.assertThat
@@ -33,6 +34,41 @@ class DoctorVisualIdentityClientTest {
     @After
     fun tearDown() {
         server.shutdown()
+    }
+
+    @Test
+    fun documentUploadSendsOnlyAuthenticatedBytesAndReturnsPendingReview() = runTest {
+        server.enqueue(MockResponse().setResponseCode(201).setBody(
+            """{"success":true,"data":{"kind":"identity","status":"pending_review","submitted_at":"2026-12-01T12:00:00Z"}}""",
+        ))
+        val file = client.postCredential(
+            server.url("/").toString(), DoctorCredential.IDENTITY, "%PDF-synthetic".toByteArray(), "synthetic",
+        )
+        assertThat(file.status).isEqualTo("pending_review")
+        val request = server.takeRequest()
+        assertThat(request.path).isEqualTo("/api/doctors/credential-files?kind=identity")
+        assertThat(request.getHeader("Authorization")).isEqualTo("Bearer synthetic")
+        assertThat(request.getHeader("Content-Type")).isEqualTo("application/pdf")
+        assertThat(request.getHeader("Cache-Control")).isEqualTo("no-store")
+        assertThat(request.body.readUtf8()).isEqualTo("%PDF-synthetic")
+    }
+
+    @Test
+    fun uploadCannotFollowRedirectOrTreatAnotherItemOrApprovalAsSuccess() = runTest {
+        val origin = server.url("/").toString()
+        val bytes = "%PDF-synthetic".toByteArray()
+        val responses = listOf(
+            MockResponse().setResponseCode(307).addHeader("Location", server.url("/wrong")),
+            MockResponse().setResponseCode(403),
+            MockResponse().setBody("""{"success":true,"data":{"kind":"identity","status":"pending_review","submitted_at":"2026-12-01T12:00:00Z"}}"""),
+            MockResponse().setBody("""{"success":true,"data":{"kind":"degree","status":"accepted","submitted_at":"2026-12-01T12:00:00Z"}}"""),
+        )
+        responses.forEach(server::enqueue)
+        for (response in responses) {
+            assertThat(runCatching { client.postCredential(origin, DoctorCredential.DEGREE, bytes, "synthetic") }.isFailure).isTrue()
+        }
+        assertThat(runCatching { client.postCredential(origin, DoctorCredential.CPF, bytes, "synthetic") }.isFailure).isTrue()
+        assertThat(server.requestCount).isEqualTo(responses.size)
     }
 
     @Test

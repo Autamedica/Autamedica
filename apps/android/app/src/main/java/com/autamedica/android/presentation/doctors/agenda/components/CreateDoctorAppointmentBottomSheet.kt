@@ -19,10 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.VideoCall
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,16 +43,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.PatientSummary
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
@@ -64,7 +58,6 @@ import com.autamedica.android.presentation.theme.PortalDoctors
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 internal fun buildScheduledAppointmentWindow(
     selectedDate: LocalDate,
@@ -156,7 +149,7 @@ fun CreateDoctorAppointmentBottomSheet(
                         letterSpacing = 1.2.sp,
                     )
                     Text(
-                        text = selectedDate.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale.getDefault())).replaceFirstChar { it.uppercase() },
+                        text = selectedDate.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", LocalConfiguration.current.locales[0])).replaceFirstChar { it.uppercase() },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = AuTextPrimary,
@@ -296,8 +289,8 @@ fun CreateDoctorAppointmentBottomSheet(
                             val isSelected = selectedPatientId == patient.id
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (isSelected) Color(0xFFF0FDF4) else Color(0xFFF8FAFC),
-                                border = BorderStroke(1.dp, if (isSelected) Color(0xFF86EFAC) else Color(0xFFE2E8F0)),
+                                color = if (isSelected) Color(0xFFF0F9FF) else Color(0xFFF8FAFC),
+                                border = BorderStroke(1.dp, if (isSelected) Color(0xFFBAE6FD) else Color(0xFFE2E8F0)),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { selectedPatientId = patient.id },
@@ -313,14 +306,14 @@ fun CreateDoctorAppointmentBottomSheet(
                                         },
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) Color(0xFF15803D) else AuTextPrimary,
+                                        color = if (isSelected) Color(0xFF0369A1) else AuTextPrimary,
                                     )
                                     if (isSelected) {
                                         Text(
                                             text = stringResource(R.string.doctor_agenda_create_selected_badge),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF16A34A),
+                                            color = Color(0xFF0284C7),
                                             fontSize = 11.sp,
                                         )
                                     }

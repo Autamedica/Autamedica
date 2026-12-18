@@ -14,16 +14,19 @@ import com.autamedica.android.domain.repository.MedicalOrderRepository
 import com.autamedica.android.domain.repository.PrescriptionRepository
 import com.autamedica.android.presentation.common.UiErrorMapper
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
+import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.OrderErrorMapper
 import com.autamedica.android.presentation.doctors.common.PatientSelectorController
 import com.autamedica.android.presentation.doctors.common.PatientSelectorUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 enum class OrderFilter(val label: String, val studyType: StudyType?) {
     ALL("Todas", null),
@@ -96,22 +99,25 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
         }
     }
 
+    private var eligibilityJob: Job? = null
+
     init {
         loadOrders()
         loadEligibility()
     }
 
     fun loadEligibility() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingEligibility = true) }
-            prescriptionRepository.getDoctorEligibility()
-                .onSuccess { eligibility ->
-                    _uiState.update { it.copy(doctorEligibility = eligibility, isLoadingEligibility = false) }
-                }
-                .onFailure {
-                    _uiState.update { it.copy(isLoadingEligibility = false) }
-                }
+        eligibilityJob?.cancel()
+        _uiState.update { it.copy(doctorEligibility = null, isLoadingEligibility = true) }
+        eligibilityJob = viewModelScope.launch {
+            val eligibility = prescriptionRepository.getDoctorEligibility().getOrNull()
+            ensureActive()
+            _uiState.update { it.copy(doctorEligibility = eligibility, isLoadingEligibility = false) }
         }
+    }
+
+    private fun canIssue(): Boolean = _uiState.value.let {
+        ClinicalIssuanceAccessPolicy.canIssueDocuments(it.doctorEligibility, it.isLoadingEligibility)
     }
 
     fun loadOrders() {
@@ -210,6 +216,7 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
         contact: String,
         manualName: String? = null,
     ) {
+        if (!canIssue()) return
         viewModelScope.launch {
             _uiState.update { it.copy(isRegisteringDni = true, dniLookupError = null, dniLookupErrorResId = null) }
             prescriptionRepository.registerOrLookupEventualPatient(
@@ -251,7 +258,17 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
         }
     }
 
+    private var initializedForm: String? = null
+
     fun initCreateOrder(patientId: String = "") {
+        // A resume revalidates the route. Preserve this destination's in-memory
+        // clinical draft across that check, including the return from Memed.
+        val form = patientId
+        if (initializedForm == form) {
+            loadEligibility()
+            return
+        }
+        initializedForm = form
         selectorController.resetForNewForm()
         val hasPreselected = patientId.isNotBlank()
         _uiState.update { current ->
@@ -411,7 +428,9 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
         }
 
         val eligibility = state.doctorEligibility
-        if (com.autamedica.android.domain.model.requiresMissingLicenseClientBlock(eligibility)) {
+        if (com.autamedica.android.domain.model.requiresMissingLicenseClientBlock(eligibility) ||
+            !ClinicalIssuanceAccessPolicy.canIssueDocuments(eligibility, state.isLoadingEligibility)
+        ) {
             _uiState.update {
                 it.copy(
                     errorMessage = eligibility?.reason
@@ -443,6 +462,7 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
         notes: String? = null,
         onSuccess: (() -> Unit)? = null,
     ) {
+        if (!canIssue()) return
         viewModelScope.launch {
             _uiState.update {
                 it.copy(

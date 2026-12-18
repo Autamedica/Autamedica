@@ -400,20 +400,8 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
             ?: throw IllegalStateException("No authenticated user ID found")
 
-        val doctor = supabaseClient.postgrest
-            .from("doctors")
-            .select(Columns.list("id", "license_number", "license_type", "uf_brazil", "care_country", "active")) {
-                filter { eq("user_id", userId) }
-            }
-            .decodeSingleOrNull<DoctorRecordDto>()
-            ?: throw IllegalStateException("Perfil médico no encontrado")
-
-        check(doctor.active) { "El médico debe tener un perfil activo" }
-        val doctorCountry = InCallDocumentPolicy.doctorCountry(
-            doctor.licenseType, doctor.careCountry, doctor.ufBrazil,
-        )
-        val resolvedCountry = doctorCountry
-            ?: throw IllegalStateException("No se pudo determinar el país a partir de la matrícula profesional")
+        val doctor = supabaseClient.requireClinicalDoctor(userId, issuing = true)
+        val resolvedCountry = InCallDocumentPolicy.requireCountry(doctor.countryCode)
         check(request.countryCode.isBlank() || resolvedCountry == request.countryCode) {
             "El país del certificado no coincide con la matrícula médica"
         }

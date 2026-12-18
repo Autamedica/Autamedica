@@ -43,9 +43,21 @@ const run = (acceptLanguage = 'es-AR') => POST({
 describe('Farmalink ambiguous issuance failure contract', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.auth.mockResolvedValue({ user: { id: 'synthetic-doctor-user' } });
+    mocks.auth.mockResolvedValue({
+      user: { id: 'synthetic-doctor-user' },
+      supabase: { rpc: async () => ({ data: true, error: null }) },
+    });
     mocks.issue.mockResolvedValue({ ok: false, error: { code: 'farmalink_pending_reconciliation' } });
     mocks.auditInsert.mockResolvedValue({ error: null });
+  });
+
+  it('rejects a direct issue request before signing when the credential check fails', async () => {
+    mocks.auth.mockResolvedValue({
+      user: { id: 'synthetic-doctor-user' },
+      supabase: { rpc: async () => ({ data: null, error: { code: '42501' } }) },
+    });
+    expect((await run()).status).toBe(403);
+    expect(mocks.issue).not.toHaveBeenCalled();
   });
 
   it('returns an actionable message and records Sentry plus a sanitized audit event', async () => {

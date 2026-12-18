@@ -249,7 +249,7 @@ jobs:
       - name: Check legacy mobile prescription endpoint
         run: deno check --config supabase/functions/deno.json --no-lock supabase/functions/issue-prescription/index.ts
       - name: Prove AR/BR endpoint rejects unverified official issuance without writes
-        run: deno test --config supabase/functions/deno.json --no-lock --allow-env --allow-net supabase/functions/tests/issue-prescription.test.ts supabase/functions/tests/patient-identity-renaper.test.ts
+        run: deno test --config supabase/functions/deno.json --no-lock --allow-env --allow-net supabase/functions/tests/issue-prescription.test.ts supabase/functions/tests/doctor-document-access.test.ts supabase/functions/tests/patient-identity-renaper.test.ts
       - name: Check AR clinical vademecum endpoint
         run: deno check --config supabase/functions/deno.json --no-lock supabase/functions/ar-vademecum-clinical/index.ts
       - name: Check & test doctor automatic license verification
@@ -314,6 +314,7 @@ jobs:
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "SET autamedica.isolated_test = 'on'" -f supabase/tests/vademecum_seed_and_dosing_guard.sql
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "SET autamedica.isolated_test = 'on'" -f supabase/tests/vademecum_ethanol_metoprolol_contract.sql
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "SET autamedica.isolated_test = 'on'" -f supabase/tests/identity_nationality_care_country_contract.sql
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "SET autamedica.isolated_test = 'on'" -f supabase/tests/doctor_credential_access.sql
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "SET autamedica.isolated_test = 'on'" -f supabase/tests/doctor_agenda_guest_and_eventual_patient_appointments.sql
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "SET autamedica.isolated_test = 'on'" -f supabase/tests/ar_clinical_documents_pipeline_contract.sql
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "SET autamedica.isolated_test = 'on'" -f supabase/tests/certificate_bucket_doctor_patient_contract.sql

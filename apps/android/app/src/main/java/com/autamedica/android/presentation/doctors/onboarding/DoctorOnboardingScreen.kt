@@ -56,16 +56,18 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.data.repository.BRAZIL_UFS
+import com.autamedica.android.domain.model.DoctorAccess
+import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
+import com.autamedica.android.presentation.doctors.common.DoctorLocale
+import com.autamedica.android.presentation.theme.AuAccentSoft
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSuccess
 import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalDoctors
-import com.autamedica.android.presentation.theme.SuccessContainer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +78,25 @@ fun DoctorOnboardingScreen(
     viewModel: DoctorOnboardingViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    DoctorLocale(uiState.careCountry) {
+        val failure = uiState.loadError
+        if (failure != null) {
+            DoctorAccessScreen(DoctorAccess.error(failure), viewModel::loadInitialData, onBack)
+        } else {
+            DoctorOnboardingForm(uiState, viewModel, onBack, onOnboardingSubmitted, modifier)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DoctorOnboardingForm(
+    uiState: DoctorOnboardingUiState,
+    viewModel: DoctorOnboardingViewModel,
+    onBack: () -> Unit,
+    onOnboardingSubmitted: () -> Unit,
+    modifier: Modifier,
+) {
     var ufDropdownExpanded by remember { mutableStateOf(false) }
 
     val textFieldColors = OutlinedTextFieldDefaults.colors(
@@ -155,14 +176,14 @@ fun DoctorOnboardingScreen(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
-                                color = SuccessContainer,
+                                color = AuAccentSoft,
                                 modifier = Modifier.size(64.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Filled.CheckCircle,
                                         contentDescription = null,
-                                        tint = AuSuccess,
+                                        tint = PortalDoctors,
                                         modifier = Modifier.size(36.dp),
                                     )
                                 }

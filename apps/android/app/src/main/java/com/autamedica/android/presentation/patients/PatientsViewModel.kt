@@ -2,14 +2,17 @@ package com.autamedica.android.presentation.patients
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.autamedica.android.domain.model.DoctorAccess
+import com.autamedica.android.domain.model.DoctorAccessError
 import com.autamedica.android.domain.model.ExternalPatientRecord
+import com.autamedica.android.domain.repository.loadDoctorSession
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import com.autamedica.android.domain.model.PatientSummary
 import com.autamedica.android.domain.model.RegisterExternalPatientRequest
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.DoctorPatientWorkspaceRepository
 import com.autamedica.android.domain.repository.DoctorRepository
-import com.autamedica.android.logging.SecureLog
-import com.autamedica.android.presentation.health.isPortugueseRuntime
 import com.autamedica.android.presentation.health.localizedCopy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
@@ -21,6 +24,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class PatientsUiState(
+    val access: DoctorAccess = DoctorAccess.loading(),
     val patients: List<PatientSummary> = emptyList(),
     val searchQuery: String = "",
     val filter: PatientFilter = PatientFilter.ALL,
@@ -35,7 +39,10 @@ data class PatientsUiState(
     val createExternalError: String? = null,
     val doctorCountryCode: String? = null,
     val error: String? = null,
-)
+) {
+    val canRegisterExternal get() = access.canPractice && !isLoading && !isRefreshing &&
+        !isCreatingExternal && error == null
+}
 
 @HiltViewModel
 class PatientsViewModel @Inject constructor(
@@ -46,6 +53,8 @@ class PatientsViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(PatientsUiState())
     val uiState: StateFlow<PatientsUiState> = _uiState.asStateFlow()
+
+    private var loadJob: Job? = null
 
     init {
         loadPatients()
@@ -76,9 +85,24 @@ class PatientsViewModel @Inject constructor(
         contact: String?,
         onCreated: (String) -> Unit,
     ) {
+        val state = _uiState.value
+        if (!state.canRegisterExternal) return
+        _uiState.update { it.copy(isCreatingExternal = true, createExternalError = null) }
         viewModelScope.launch {
-            val isPt = isPortugueseRuntime()
-            _uiState.update { it.copy(isCreatingExternal = true, createExternalError = null) }
+            val access = doctorRepository.loadDoctorSession(authRepository).access
+            ensureActive()
+            if (!access.canPractice || access.profile?.id != state.access.profile?.id) {
+                _uiState.value = PatientsUiState(
+                    access = if (access.canPractice) DoctorAccess.error(DoctorAccessError.IDENTITY) else access,
+                    isLoading = false,
+                )
+                return@launch
+            }
+            if (_uiState.value.access !== state.access) {
+                _uiState.update { it.copy(isCreatingExternal = false) }
+                return@launch
+            }
+            val isPt = access.profile?.countryCode == "BR"
             workspaceRepository.registerExternalPatient(
                 RegisterExternalPatientRequest(
                     fullName = fullName,
@@ -91,11 +115,11 @@ class PatientsViewModel @Inject constructor(
                 _uiState.update { it.copy(isCreatingExternal = false, createExternalError = null) }
                 loadPatients()
                 onCreated(created.patientId)
-            }.onFailure { err ->
+            }.onFailure {
                 _uiState.update {
                     it.copy(
                         isCreatingExternal = false,
-                        createExternalError = err.message ?: localizedCopy(
+                        createExternalError = localizedCopy(
                             "No se pudo registrar el paciente externo",
                             "Não foi possível cadastrar o paciente externo",
                             isPt,
@@ -107,86 +131,44 @@ class PatientsViewModel @Inject constructor(
     }
 
     private fun loadPatients() {
-        viewModelScope.launch {
-            val isPt = isPortugueseRuntime()
-            val user = authRepository.getCurrentUser()
-            if (user == null) {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        error = localizedCopy(
-                            "Error de autenticacion",
-                            "Erro de autenticação",
-                            isPt,
-                        ),
-                    )
-                }
+        loadJob?.cancel()
+        _uiState.update { it.copy(access = DoctorAccess.loading(), error = null, isCreatingExternal = false) }
+        loadJob = viewModelScope.launch {
+            val (user, access) = doctorRepository.loadDoctorSession(authRepository)
+            ensureActive()
+            val profile = access.profile
+            if (!access.canPractice || profile == null) {
+                _uiState.value = PatientsUiState(
+                    access = access,
+                    isLoading = false,
+                    doctorCountryCode = profile?.countryCode,
+                    error = when {
+                        user == null -> "Error de autenticacion"
+                        access.failure != null -> "No se pudo identificar al doctor"
+                        else -> null
+                    },
+                )
                 return@launch
             }
-
-            doctorRepository.getDoctorProfile(user.id).onSuccess { profile ->
-                val assignedDeferred = async { doctorRepository.getDoctorPatients(profile.id) }
-                val externalDeferred = async { workspaceRepository.getExternalPatients() }
-
-                val assignedResult = assignedDeferred.await()
-                val externalList = externalDeferred.await().getOrDefault(emptyList())
-
-                assignedResult.onSuccess { assigned ->
-                    val merged = mergePatients(assigned, externalList)
-                    _uiState.update {
-                        recompute(
-                            it.copy(
-                                patients = merged,
-                                doctorCountryCode = profile.countryCode,
-                                isLoading = false,
-                                isRefreshing = false,
-                                error = null,
-                            ),
-                        )
-                    }
-                }.onFailure { error ->
-                    if (externalList.isNotEmpty()) {
-                        val merged = mergePatients(emptyList(), externalList)
-                        _uiState.update {
-                            recompute(
-                                it.copy(
-                                    patients = merged,
-                                    doctorCountryCode = profile.countryCode,
-                                    isLoading = false,
-                                    isRefreshing = false,
-                                    error = null,
-                                ),
-                            )
-                        }
-                    } else {
-                        SecureLog.error("[Patients] Failed fetching patients", error)
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                isRefreshing = false,
-                                error = localizedCopy(
-                                    "Error al cargar pacientes",
-                                    "Erro ao carregar pacientes",
-                                    isPt,
-                                ),
-                            )
-                        }
-                    }
-                }
-            }.onFailure { error ->
-                SecureLog.error("[Patients] Failed fetching doctor profile", error)
-                _uiState.update {
+            val assigned = async { doctorRepository.getDoctorPatients(profile.id) }
+            val external = async { workspaceRepository.getExternalPatients() }
+            val result = assigned.await()
+            val externalList = external.await().getOrDefault(emptyList())
+            ensureActive()
+            val failed = result.isFailure && externalList.isEmpty()
+            _uiState.update {
+                recompute(
                     it.copy(
+                        access = access,
+                        patients = mergePatients(result.getOrDefault(emptyList()), externalList),
+                        doctorCountryCode = profile.countryCode,
                         isLoading = false,
                         isRefreshing = false,
-                        error = localizedCopy(
-                            "No se pudo identificar al doctor",
-                            "Não foi possível identificar o médico",
-                            isPt,
-                        ),
-                    )
-                }
+                        error = if (failed) localizedCopy(
+                            "Error al cargar pacientes", "Erro ao carregar pacientes", profile.countryCode == "BR",
+                        ) else null,
+                    ),
+                )
             }
         }
     }

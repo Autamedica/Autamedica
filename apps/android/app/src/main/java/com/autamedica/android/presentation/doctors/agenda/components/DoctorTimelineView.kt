@@ -1,6 +1,5 @@
 package com.autamedica.android.presentation.doctors.agenda.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -53,9 +52,7 @@ import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.presentation.doctors.agenda.agendaLocalDate
 import com.autamedica.android.presentation.doctors.agenda.agendaLocalHour
 import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
-import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
@@ -80,7 +77,7 @@ fun DoctorTimelineView(
     appointments: List<Appointment>,
     getPatientName: (Appointment) -> String,
     onSelectAppointment: (Appointment) -> Unit,
-    onBookSlot: (hourStr: String) -> Unit,
+    onBookSlot: ((hourStr: String) -> Unit)?,
     onStartCall: (appointmentId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -162,6 +159,7 @@ fun DoctorTimelineView(
             // Hours loop
             hours.forEach { hour ->
                 val hourAppointments = appointmentsByHour[hour].orEmpty()
+                if (hourAppointments.isEmpty() && onBookSlot == null) return@forEach
                 val isCurrentHour = isToday && currentTime.hour == hour
                 val hourFormatted = String.format("%02d:00", hour)
 
@@ -234,7 +232,7 @@ fun DoctorTimelineView(
                                 onStartCall = { onStartCall(appt.id) },
                             )
                         }
-                    } else {
+                    } else if (onBookSlot != null) {
                         // Empty slot: free space where doctor can create quick appointment
                         EmptyTimelineSlot(
                             hourFormatted = hourFormatted,
@@ -264,7 +262,7 @@ private fun TimelineAppointmentCard(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = when {
-            isInProgress -> Color(0xFFF0FDF4)
+            isInProgress -> Color(0xFFF0F9FF)
             isConfirmed -> Color(0xFFF8FAFC)
             isCompleted -> Color(0xFFF1F5F9)
             else -> Color(0xFFFFFFFF)
@@ -272,7 +270,7 @@ private fun TimelineAppointmentCard(
         border = BorderStroke(
             1.dp,
             when {
-                isInProgress -> Color(0xFF86EFAC)
+                isInProgress -> Color(0xFFBAE6FD)
                 isConfirmed -> Color(0xFFCBD5E1)
                 else -> Color(0xFFE2E8F0)
             },
@@ -298,7 +296,7 @@ private fun TimelineAppointmentCard(
                         text = "$startTime - $endTime",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (isInProgress) Color(0xFF15803D) else PortalDoctors,
+                        color = if (isInProgress) Color(0xFF0369A1) else PortalDoctors,
                         fontSize = 12.sp,
                     )
 
@@ -336,7 +334,7 @@ private fun TimelineAppointmentCard(
                 Button(
                     onClick = onStartCall,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isInProgress) Color(0xFF16A34A) else PortalDoctors,
+                        containerColor = if (isInProgress) Color(0xFF0284C7) else PortalDoctors,
                         contentColor = Color.White,
                     ),
                     shape = RoundedCornerShape(12.dp),

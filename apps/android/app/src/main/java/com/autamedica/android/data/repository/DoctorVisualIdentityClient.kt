@@ -1,12 +1,19 @@
 package com.autamedica.android.data.repository
 
 import com.autamedica.android.BuildConfig
+import com.autamedica.android.domain.model.DoctorCredential
+import com.autamedica.android.domain.model.DoctorCredentialFile
 import com.autamedica.android.domain.model.DoctorProfessionalProfileUpdate
 import com.autamedica.android.domain.model.DoctorVisualAssetType
 import com.autamedica.android.domain.model.encodeDoctorVisualAssetDataUrl
 import com.autamedica.android.domain.model.validateDoctorProfessionalProfileUpdate
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
+import java.io.IOException
+import java.net.URI
+import java.time.OffsetDateTime
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -23,10 +30,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.logging.HttpLoggingInterceptor
-import java.io.IOException
-import java.net.URI
-import javax.inject.Inject
-import javax.inject.Singleton
 
 class DoctorVisualIdentityException(
     val httpStatus: Int,
@@ -92,12 +95,52 @@ open class DoctorVisualIdentityClient @Inject constructor(
         followSslRedirects(false)
     }.build()
 
+    open suspend fun uploadCredential(
+        item: DoctorCredential,
+        bytes: ByteArray,
+        expectedUserId: String,
+    ): Result<DoctorCredentialFile> = runCatching {
+        val (origin, bearer) = requireAuthenticatedOrigin(expectedUserId)
+        postCredential(origin, item, bytes, bearer)
+    }.onFailure {
+        if (it is CancellationException) throw it
+    }
+
+    internal suspend fun postCredential(
+        origin: String,
+        item: DoctorCredential,
+        bytes: ByteArray,
+        bearer: String,
+    ): DoctorCredentialFile = withContext(Dispatchers.IO) {
+        require(bearer.isNotBlank())
+        val kind = requireNotNull(item.fileKind)
+        val request = Request.Builder()
+            .url("${origin.trimEnd('/')}/api/doctors/credential-files?kind=$kind")
+            .header("Authorization", "Bearer $bearer")
+            .header("Cache-Control", "no-store")
+            .header("Accept", "application/json")
+            .post(bytes.toRequestBody(doctorCredentialMime(bytes).toMediaType()))
+            .build()
+        privateHttp.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw DoctorVisualIdentityException(response.code)
+            val root = json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
+            check(root["success"]?.jsonPrimitive?.booleanOrNull == true)
+            val data = root.getValue("data").jsonObject
+            check(data["kind"]?.jsonPrimitive?.contentOrNull == kind)
+            check(data["status"]?.jsonPrimitive?.contentOrNull == "pending_review")
+            val submitted = requireNotNull(data["submitted_at"]?.jsonPrimitive?.contentOrNull)
+            OffsetDateTime.parse(submitted)
+            DoctorCredentialFile(kind, "pending_review", submitted)
+        }
+    }
+
     open suspend fun uploadVisualAsset(
         type: DoctorVisualAssetType,
         bytes: ByteArray,
         mimeType: String,
+        expectedUserId: String,
     ): Result<String> = runCatching {
-        val (origin, bearer) = requireAuthenticatedOrigin()
+        val (origin, bearer) = requireAuthenticatedOrigin(expectedUserId)
         postVisualAsset(
             origin = origin,
             type = type,
@@ -111,8 +154,9 @@ open class DoctorVisualIdentityClient @Inject constructor(
 
     open suspend fun updateProfessionalProfile(
         update: DoctorProfessionalProfileUpdate,
+        expectedUserId: String,
     ): Result<String> = runCatching {
-        val (origin, bearer) = requireAuthenticatedOrigin()
+        val (origin, bearer) = requireAuthenticatedOrigin(expectedUserId)
         postProfessionalProfile(
             origin = origin,
             update = update,
@@ -122,7 +166,7 @@ open class DoctorVisualIdentityClient @Inject constructor(
         if (it is CancellationException) throw it
     }
 
-    private suspend fun requireAuthenticatedOrigin(): Pair<String, String> {
+    private suspend fun requireAuthenticatedOrigin(expectedUserId: String): Pair<String, String> {
         val origin = BuildConfig.WEB_API_URL.trimEnd('/')
         val parsed = URI(origin)
         require(
@@ -134,7 +178,8 @@ open class DoctorVisualIdentityClient @Inject constructor(
         supabaseClient.auth.awaitInitialization()
         val session = supabaseClient.auth.currentSessionOrNull()
             ?: throw DoctorVisualIdentityException(401, "missing_session")
-        requireNotNull(session.user?.id) { "Authenticated doctor required" }
+        val userId = requireNotNull(session.user?.id) { "Authenticated doctor required" }
+        check(userId.isNotBlank() && expectedUserId == userId && session.accessToken.isNotBlank())
         return origin to session.accessToken
     }
 

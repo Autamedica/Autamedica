@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -23,7 +22,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Save
@@ -58,12 +56,8 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.DoctorAvailabilitySlot
 import com.autamedica.android.presentation.doctors.agenda.SaveStatus
-import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSuccess
-import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalDoctors
 
@@ -131,12 +125,12 @@ fun AvailabilityEditor(
                     Surface(
                         modifier = Modifier.size(36.dp),
                         shape = RoundedCornerShape(10.dp),
-                        color = if (hasSlots) Color(0xFFD1FAE5) else Color(0xFFFEF3C7),
+                        color = Color(0xFFE0F2FE),
                     ) {
                         Icon(
                             imageVector = if (hasSlots) Icons.Outlined.CheckCircle else Icons.Default.Warning,
                             contentDescription = null,
-                            tint = if (hasSlots) Color(0xFF047857) else Color(0xFFB45309),
+                            tint = Color(0xFF0369A1),
                             modifier = Modifier.padding(8.dp),
                         )
                     }
@@ -161,7 +155,7 @@ fun AvailabilityEditor(
                                 stringResource(R.string.doctor_agenda_availability_none)
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (hasSlots) AuTextPrimary else Color(0xFFB45309),
+                            color = if (hasSlots) AuTextPrimary else Color(0xFF0369A1),
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -189,8 +183,8 @@ fun AvailabilityEditor(
                     if (!hasSlots) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFFFFFBEB), // amber-50
-                            border = BorderStroke(1.dp, Color(0xFFFDE68A)), // amber-200
+                            color = Color(0xFFF0F9FF),
+                            border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -200,7 +194,7 @@ fun AvailabilityEditor(
                                 Icon(
                                     imageVector = Icons.Default.Warning,
                                     contentDescription = null,
-                                    tint = Color(0xFFD97706),
+                                    tint = Color(0xFF0284C7),
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Column {
@@ -208,13 +202,13 @@ fun AvailabilityEditor(
                                         text = stringResource(R.string.doctor_agenda_availability_alert_title),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF92400E),
+                                        color = Color(0xFF0369A1),
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = stringResource(R.string.doctor_agenda_availability_alert_message),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xFFB45309),
+                                        color = Color(0xFF0369A1),
                                     )
                                 }
                             }
@@ -437,7 +431,7 @@ fun AvailabilityEditor(
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = when (saveStatus) {
-                                    SaveStatus.SAVED -> Color(0xFF059669) // emerald-600
+                                    SaveStatus.SAVED -> Color(0xFF0284C7)
                                     SaveStatus.ERROR -> AuDanger
                                     else -> PortalDoctors
                                 },

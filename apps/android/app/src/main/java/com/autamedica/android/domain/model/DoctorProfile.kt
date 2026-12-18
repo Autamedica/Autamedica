@@ -25,6 +25,11 @@ data class DoctorProfile(
     val professionalAddress: String? = null,
     val signatureImageUrl: String? = null,
     val stampImageUrl: String? = null,
+    val guardApproved: Boolean? = null,
+    val verificationStatus: String? = null,
+    val lastCheckedAt: String? = null,
+    val credentialFiles: List<DoctorCredentialFile> = emptyList(),
+    val credentialSubmittedAt: String? = null,
 )
 
 data class DoctorStats(

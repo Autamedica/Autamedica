@@ -82,10 +82,15 @@ import coil3.compose.AsyncImage
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.DOCTOR_ARGENTINE_PROVINCES
 import com.autamedica.android.domain.model.DOCTOR_BRAZIL_UFS
+import com.autamedica.android.domain.model.DoctorCredential
 import com.autamedica.android.domain.model.DoctorVisualAssetType
 import com.autamedica.android.domain.model.RegulatoryJurisdiction
 import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
 import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
+import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
+import com.autamedica.android.presentation.doctors.common.DoctorLocale
+import com.autamedica.android.presentation.doctors.common.DoctorSupport
+import com.autamedica.android.presentation.doctors.common.credentialLabel
 
 private enum class SignatureInputMode { DRAW, UPLOAD }
 
@@ -102,39 +107,52 @@ private enum class SignatureInputMode { DRAW, UPLOAD }
 @Composable
 fun DoctorSignatureScreen(
     onNavigateBack: () -> Unit,
+    selectedCredential: DoctorCredential? = null,
     viewModel: DoctorSignatureViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) {
+        if (state.doctorUserId == null && state.blockedAccess == null) viewModel.loadDoctorJurisdiction()
+    }
+    DoctorLocale(state.careCountry) {
+        val blocked = state.blockedAccess
+        if (blocked != null) {
+            DoctorAccessScreen(blocked, viewModel::loadDoctorJurisdiction, onNavigateBack)
+        } else {
+            DoctorCredentialEditor(state, viewModel, selectedCredential, onNavigateBack)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DoctorCredentialEditor(
+    state: DoctorSignatureState,
+    viewModel: DoctorSignatureViewModel,
+    selectedCredential: DoctorCredential?,
+    onNavigateBack: () -> Unit,
+) {
+    val showAll = selectedCredential == null
+    val showVisual = showAll || selectedCredential == DoctorCredential.SIGNATURE || selectedCredential == DoctorCredential.STAMP
+    val showProfessional = !showVisual && selectedCredential?.fileKind == null || showAll
     var verifyDocument by remember { mutableStateOf("") }
-    var verifyLicense by remember { mutableStateOf("") }
+    val verifyLicense = if (state.careCountry == "BR") {
+        "CRM-${state.ufBrazil.orEmpty()} ${state.licenseNumber.filter(Char::isDigit)}"
+    } else state.licenseNumber.trim()
     var signatureMode by remember { mutableStateOf(SignatureInputMode.DRAW) }
     var drawingCanvasSize by remember { mutableStateOf(IntSize.Zero) }
     val strokes = remember { mutableStateListOf<List<Offset>>() }
     var currentStroke by remember { mutableStateOf<List<Offset>>(emptyList()) }
 
-    LaunchedEffect(Unit) {
-        viewModel.loadDoctorJurisdiction()
-    }
-
-    // Pre-fill license validation inputs once profile loads without overriding manual edits.
-    LaunchedEffect(state.licenseNumber, state.ufBrazil, state.cpf, state.careCountry) {
-        if (verifyLicense.isBlank() && state.licenseNumber.isNotBlank()) {
-            verifyLicense = if (state.careCountry == "BR" && !state.ufBrazil.isNullOrBlank()) {
-                "CRM-${state.ufBrazil} ${state.licenseNumber}"
-            } else {
-                state.licenseNumber
-            }
-        }
-        if (verifyDocument.isBlank() && state.careCountry == "BR" && state.cpf.isNotBlank()) {
-            verifyDocument = state.cpf.filter(Char::isDigit).take(11)
-        }
+    LaunchedEffect(state.savedProfessional) {
+        if (state.careCountry == "BR") verifyDocument = state.cpf.filter(Char::isDigit).take(11)
     }
 
     val jurisdiction = resolveRegulatoryJurisdiction(
         countryCode = state.careCountry,
         licenseType = state.licenseType,
         ufBrazil = state.ufBrazil,
-        doctorLicense = verifyLicense.ifBlank { state.licenseNumber },
+        doctorLicense = state.licenseNumber,
     )
     val isBrazil = jurisdiction == RegulatoryJurisdiction.BR
 
@@ -161,7 +179,8 @@ fun DoctorSignatureScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = stringResource(R.string.doctor_identity_screen_title),
+                        text = selectedCredential?.let { credentialLabel(it, state.careCountry) }
+                            ?: stringResource(R.string.doctor_identity_screen_title),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -194,13 +213,18 @@ fun DoctorSignatureScreen(
                 ) {
                     CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
                 }
+                return@Column
+            }
+
+            for (item in listOf(DoctorCredential.IDENTITY, DoctorCredential.DEGREE)) {
+                if (showAll || selectedCredential == item) DoctorCredentialFileCard(item, state, viewModel)
             }
 
             // Explicit disclaimer: visual signature/stamp assets are NOT cryptographic PAdES.
-            Surface(
+            if (showVisual) Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = Color(0xFFEFF6FF),
-                border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
+                color = Color(0xFFF0F9FF),
+                border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -211,19 +235,19 @@ fun DoctorSignatureScreen(
                     Icon(
                         imageVector = Icons.Outlined.Info,
                         contentDescription = null,
-                        tint = Color(0xFF1D4ED8),
+                        tint = Color(0xFF0284C7),
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = stringResource(R.string.doctor_identity_visual_disclaimer),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF1E3A8A),
+                        color = Color(0xFF0369A1),
                     )
                 }
             }
 
             // 1. Visual Signature Section (Draw or Upload)
-            VisualSignatureCard(
+            if (showAll || selectedCredential == DoctorCredential.SIGNATURE) VisualSignatureCard(
                 signatureImageUrl = state.signatureImageUrl,
                 mode = signatureMode,
                 isUploading = state.isUploadingSignature,
@@ -268,7 +292,7 @@ fun DoctorSignatureScreen(
             )
 
             // 2. Visual Stamp Section (Upload + Preview)
-            VisualStampCard(
+            if (showAll || selectedCredential == DoctorCredential.STAMP) VisualStampCard(
                 stampImageUrl = state.stampImageUrl,
                 isUploading = state.isUploadingStamp,
                 successRes = state.stampSuccessRes,
@@ -277,7 +301,7 @@ fun DoctorSignatureScreen(
             )
 
             // 3. Professional Credentials Editor (AR vs BR)
-            DoctorCredentialsEditorCard(
+            if (showProfessional) DoctorCredentialsEditorCard(
                 state = state,
                 isBrazil = isBrazil,
                 onLicenseTypeChange = viewModel::onLicenseTypeChange,
@@ -295,18 +319,16 @@ fun DoctorSignatureScreen(
             )
 
             // 4. Official License Verification (SISA/REFEPS or CFM)
-            OfficialLicenseVerificationCard(
+            if (showAll || selectedCredential == DoctorCredential.LICENSE) OfficialLicenseVerificationCard(
                 state = state,
                 jurisdiction = jurisdiction,
                 dni = verifyDocument,
-                licenseNumber = verifyLicense,
                 onDniChange = { verifyDocument = it.filter(Char::isDigit).take(11) },
-                onLicenseChange = { verifyLicense = it },
                 onVerify = { viewModel.validateDoctorLicense(verifyDocument, verifyLicense) },
             )
 
             // 5. Remote / Cryptographic Signing Notice
-            Card(modifier = Modifier.fillMaxWidth()) {
+            if (showVisual) Card(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.signature_remote_pending_notice),
                     modifier = Modifier.padding(16.dp),
@@ -314,7 +336,7 @@ fun DoctorSignatureScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            DoctorSupport()
         }
     }
 }
@@ -324,8 +346,8 @@ private fun StatusPillBadge(
     configured: Boolean,
     masculine: Boolean = false,
 ) {
-    val bgColor = if (configured) Color(0xFFDCFCE7) else Color(0xFFFEF3C7)
-    val fgColor = if (configured) Color(0xFF166534) else Color(0xFF92400E)
+    val bgColor = if (configured) Color(0xFFE0F2FE) else Color(0xFFF0F9FF)
+    val fgColor = Color(0xFF0369A1)
     val labelRes = when {
         configured && masculine -> R.string.doctor_identity_status_configured_masc
         configured -> R.string.doctor_identity_status_configured
@@ -491,7 +513,7 @@ private fun VisualSignatureCard(
                         val drawStroke: (List<Offset>) -> Unit = { points ->
                             if (points.size == 1) {
                                 drawCircle(
-                                    color = Color(0xFF0F172A),
+                                    color = Color(0xFF222222),
                                     radius = 3.dp.toPx(),
                                     center = points.first(),
                                 )
@@ -504,7 +526,7 @@ private fun VisualSignatureCard(
                                 }
                                 drawPath(
                                     path = path,
-                                    color = Color(0xFF0F172A),
+                                    color = Color(0xFF222222),
                                     style = Stroke(
                                         width = 3.dp.toPx(),
                                         cap = StrokeCap.Round,
@@ -597,7 +619,7 @@ private fun VisualSignatureCard(
                 Text(
                     text = stringResource(successRes),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF166534),
+                    color = Color(0xFF0369A1),
                     fontWeight = FontWeight.Medium,
                 )
             }
@@ -699,7 +721,7 @@ private fun VisualStampCard(
                 Text(
                     text = stringResource(successRes),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF166534),
+                    color = Color(0xFF0369A1),
                     fontWeight = FontWeight.Medium,
                 )
             }
@@ -935,7 +957,7 @@ private fun DoctorCredentialsEditorCard(
                 Text(
                     text = stringResource(state.profileSaveSuccessRes),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF166534),
+                    color = Color(0xFF0369A1),
                     fontWeight = FontWeight.Medium,
                 )
             }
@@ -949,7 +971,7 @@ private fun DoctorCredentialsEditorCard(
 
             Button(
                 onClick = onSave,
-                enabled = !state.isSavingProfile,
+                enabled = state.hasChanges && !state.isSavingProfile,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (state.isSavingProfile) {
@@ -973,9 +995,7 @@ private fun OfficialLicenseVerificationCard(
     state: DoctorSignatureState,
     jurisdiction: RegulatoryJurisdiction,
     dni: String,
-    licenseNumber: String,
     onDniChange: (String) -> Unit,
-    onLicenseChange: (String) -> Unit,
     onVerify: () -> Unit,
 ) {
     Surface(
@@ -995,7 +1015,7 @@ private fun OfficialLicenseVerificationCard(
                 Icon(
                     imageVector = Icons.Outlined.VerifiedUser,
                     contentDescription = null,
-                    tint = Color(0xFF0F766E),
+                    tint = Color(0xFF0284C7),
                     modifier = Modifier.size(20.dp),
                 )
                 Column {
@@ -1026,33 +1046,26 @@ private fun OfficialLicenseVerificationCard(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
-                value = licenseNumber,
-                onValueChange = onLicenseChange,
-                label = { Text(stringResource(RegulatoryJurisdictionCopy.signatureLicenseLabelRes(jurisdiction))) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
             Button(
                 onClick = onVerify,
-                enabled = !state.isLoading,
+                enabled = !state.isLoading && !state.isSavingProfile && !state.hasChanges,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     when {
                         state.isLoading -> stringResource(R.string.signature_verifying)
-                        state.sisaValidated -> stringResource(R.string.signature_status_verified_button)
+                        state.sisaValidated && !state.hasChanges -> stringResource(R.string.signature_status_verified_button)
                         else -> stringResource(RegulatoryJurisdictionCopy.signatureVerifyButtonRes(jurisdiction))
                     },
                 )
             }
             when {
-                state.isLoading -> Unit
+                state.isLoading || state.hasChanges -> Unit
                 state.sisaValidated -> Text(
                     state.validationMessageRes?.let { stringResource(it) }
                         ?: state.validationMessage
                         ?: stringResource(RegulatoryJurisdictionCopy.signatureVerifiedStatusRes(jurisdiction)),
-                    color = Color(0xFF166534),
+                    color = Color(0xFF0369A1),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 state.errorMessageRes != null -> Text(

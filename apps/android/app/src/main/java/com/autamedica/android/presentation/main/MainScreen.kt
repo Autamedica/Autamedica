@@ -66,6 +66,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.DoctorAccess
+import com.autamedica.android.presentation.dashboard.DoctorDashboardViewModel
+import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
+import com.autamedica.android.presentation.doctors.common.DoctorLocale
+import com.autamedica.android.presentation.doctors.common.RefreshDoctorOnReturn
 import com.autamedica.android.presentation.appointments.AppointmentsScreen
 import com.autamedica.android.presentation.consultation.PatientConsultTabScreen
 import com.autamedica.android.presentation.dashboard.DashboardScreen
@@ -148,8 +153,6 @@ fun MainScreen(
     onNavigateToReproductiveHealth: () -> Unit = {},
     onNavigateToCommunity: () -> Unit = {},
     onNavigateToContinuityStatus: () -> Unit = {},
-    onNavigateToDoctorSignature: () -> Unit = {},
-    onNavigateToDoctorOnboarding: () -> Unit = {},
     onNavigateToDoctorPrescriptions: () -> Unit = {},
     onNavigateToDoctorCertificates: () -> Unit = {},
     onNavigateToDoctorMedicalOrders: () -> Unit = {},
@@ -178,7 +181,9 @@ fun MainScreen(
 
     val isDoctor = uiState.userRole == com.autamedica.android.domain.model.UserRole.DOCTOR
     val isWebPortal = uiState.userRole != com.autamedica.android.domain.model.UserRole.DOCTOR && uiState.userRole != com.autamedica.android.domain.model.UserRole.PATIENT
-    val accentColor = if (isDoctor) PortalDoctors else com.autamedica.android.presentation.theme.PortalPatients
+    val dashboard = if (isDoctor) hiltViewModel<DoctorDashboardViewModel>() else null
+    val access = dashboard?.uiState?.collectAsStateWithLifecycle()?.value?.access ?: DoctorAccess.loading()
+    if (dashboard != null) RefreshDoctorOnReturn(dashboard::refresh)
 
     if (isWebPortal) {
         WebPortalRedirectScreen(
@@ -264,46 +269,44 @@ fun MainScreen(
                     tonalElevation = 0.dp,
                 ) {
                     if (isDoctor) {
-                        doctorTabs.forEachIndexed { index, tab ->
-                            val isSelected = !showDoctorMessages && selectedTab == index
-                            val (tabSelectedTint, tabIndicatorTint) = when (index) {
-                                1 -> Color(0xFF15803D) to Color(0xFFF0FDF4)
-                                2 -> Color(0xFF0369A1) to Color(0xFFE0F2FE)
-                                3 -> Color(0xFF4F46E5) to Color(0xFFEEF2FF)
-                                else -> Color(0xFF0284C7) to Color(0xFFE0F2FE)
+                        DoctorLocale(access.profile?.countryCode) {
+                            doctorTabs.forEachIndexed { index, tab ->
+                                val isSelected = !showDoctorMessages && selectedTab == index
+                                val tabSelectedTint = Color(0xFF0369A1)
+                                val tabIndicatorTint = Color(0xFFE0F2FE)
+                                NavigationBarItem(
+                                    selected = isSelected,
+                                    onClick = {
+                                        showDoctorMessages = false
+                                        selectedTab = index
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = stringResource(tab.labelRes),
+                                            modifier = Modifier.size(23.dp),
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = stringResource(tab.labelRes),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            textAlign = TextAlign.Center,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = tabSelectedTint,
+                                        selectedTextColor = tabSelectedTint,
+                                        unselectedIconColor = Color(0xFF475569),
+                                        unselectedTextColor = Color(0xFF64748B),
+                                        indicatorColor = tabIndicatorTint,
+                                    ),
+                                )
                             }
-                            NavigationBarItem(
-                                selected = isSelected,
-                                onClick = {
-                                    showDoctorMessages = false
-                                    selectedTab = index
-                                },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = stringResource(tab.labelRes),
-                                        modifier = Modifier.size(23.dp),
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = stringResource(tab.labelRes),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        textAlign = TextAlign.Center,
-                                        overflow = TextOverflow.Ellipsis,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = tabSelectedTint,
-                                    selectedTextColor = tabSelectedTint,
-                                    unselectedIconColor = Color(0xFF475569),
-                                    unselectedTextColor = Color(0xFF64748B),
-                                    indicatorColor = tabIndicatorTint,
-                                ),
-                            )
                         }
                     } else {
                         patientTabs.forEachIndexed { index, tab ->
@@ -351,59 +354,62 @@ fun MainScreen(
     ) { contentPadding ->
         Box(modifier = Modifier.padding(bottom = contentPadding.calculateBottomPadding())) {
             if (isDoctor) {
-                // Doctor experience (4 tabs: Inicio · Recetas · Pacientes · Perfil)
-                if (showDoctorMessages) {
-                    // Preserve doctor-role inbox contract (onNavigateToPatients = { selectedTab = 3 } -> TAB_PATIENTS)
-                    com.autamedica.android.presentation.chat.ChatListScreen(
-                        onNavigateToConversation = onNavigateToChatConversation,
-                        isDoctor = true,
-                        onNavigateToPatients = {
-                            showDoctorMessages = false
-                            selectedTab = DoctorBottomNavPolicy.TAB_PATIENTS
-                        },
-                    )
-                } else {
-                    when (DoctorBottomNavPolicy.clampTab(selectedTab)) {
-                        DoctorBottomNavPolicy.TAB_HOME -> DoctorDashboardScreen(
-                            onNavigateToVideoCall = onNavigateToVideoCall,
-                            onNavigateToTab = { target ->
-                                selectedTab = DoctorBottomNavPolicy.clampTab(target)
+                DoctorLocale(access.profile?.countryCode) {
+                    // Doctor experience (4 tabs: Inicio · Recetas · Pacientes · Perfil)
+                    if (!access.canPractice && (showDoctorMessages || selectedTab == DoctorBottomNavPolicy.TAB_PATIENTS)) {
+                        DoctorAccessScreen(access, onRetry = { dashboard?.refresh() })
+                    } else if (showDoctorMessages) {
+                        // Preserve doctor-role inbox contract (onNavigateToPatients = { selectedTab = 3 } -> TAB_PATIENTS)
+                        com.autamedica.android.presentation.chat.ChatListScreen(
+                            onNavigateToConversation = onNavigateToChatConversation,
+                            isDoctor = true,
+                            onNavigateToPatients = {
+                                showDoctorMessages = false
+                                selectedTab = DoctorBottomNavPolicy.TAB_PATIENTS
                             },
-                            onNavigateToDoctorSignature = onNavigateToDoctorSignature,
-                            onNavigateToDoctorOnboarding = onNavigateToDoctorOnboarding,
-                            onNavigateToDoctorPrescriptions = {
-                                doctorDocSegment = DoctorDocumentSegment.PRESCRIPTIONS
-                                selectedTab = DoctorBottomNavPolicy.TAB_PRESCRIPTIONS
-                            },
-                            onNavigateToDoctorCertificates = {
-                                doctorDocSegment = DoctorDocumentSegment.CERTIFICATES
-                                selectedTab = DoctorBottomNavPolicy.TAB_PRESCRIPTIONS
-                            },
-                            onNavigateToDoctorMedicalOrders = {
-                                doctorDocSegment = DoctorDocumentSegment.ORDERS
-                                selectedTab = DoctorBottomNavPolicy.TAB_PRESCRIPTIONS
-                            },
-                            onNavigateToCreatePrescription = onNavigateToCreatePrescription,
-                            onNavigateToCreateCertificate = onNavigateToCreateCertificate,
-                            onNavigateToCreateMedicalOrder = onNavigateToCreateMedicalOrder,
-                            onNavigateToDoctorOnDemand = onNavigateToDoctorOnDemand,
-                            onNavigateToDoctorAgenda = onNavigateToDoctorAgenda,
-                            onNavigateToDoctorMessages = { showDoctorMessages = true },
                         )
-                        DoctorBottomNavPolicy.TAB_PRESCRIPTIONS -> DoctorDocumentsTabScreen(
-                            selectedSegment = doctorDocSegment,
-                            onSelectSegment = { doctorDocSegment = it },
-                            onNavigateToCreatePrescription = onNavigateToCreatePrescription,
-                            onNavigateToCreateCertificate = onNavigateToCreateCertificate,
-                            onNavigateToCreateOrder = onNavigateToCreateMedicalOrder,
-                        )
-                        DoctorBottomNavPolicy.TAB_PATIENTS -> PatientsScreen(
-                            onNavigateToPatientDetail = onNavigateToPatientDetail,
-                        )
-                        DoctorBottomNavPolicy.TAB_PROFILE -> ProfileScreen(
-                            onLogout = viewModel::logout,
-                            onNavigateToDoctorSignature = onNavigateToDoctorSignature,
-                        )
+                    } else {
+                        when (DoctorBottomNavPolicy.clampTab(selectedTab)) {
+                            DoctorBottomNavPolicy.TAB_HOME -> DoctorDashboardScreen(
+                                onNavigateToVideoCall = onNavigateToVideoCall,
+                                onNavigateToTab = { target ->
+                                    selectedTab = DoctorBottomNavPolicy.clampTab(target)
+                                },
+                                onNavigateToDoctorPrescriptions = {
+                                    doctorDocSegment = DoctorDocumentSegment.PRESCRIPTIONS
+                                    selectedTab = DoctorBottomNavPolicy.TAB_PRESCRIPTIONS
+                                },
+                                onNavigateToDoctorCertificates = {
+                                    doctorDocSegment = DoctorDocumentSegment.CERTIFICATES
+                                    selectedTab = DoctorBottomNavPolicy.TAB_PRESCRIPTIONS
+                                },
+                                onNavigateToDoctorMedicalOrders = {
+                                    doctorDocSegment = DoctorDocumentSegment.ORDERS
+                                    selectedTab = DoctorBottomNavPolicy.TAB_PRESCRIPTIONS
+                                },
+                                onNavigateToCreatePrescription = onNavigateToCreatePrescription,
+                                onNavigateToCreateCertificate = onNavigateToCreateCertificate,
+                                onNavigateToCreateMedicalOrder = onNavigateToCreateMedicalOrder,
+                                onNavigateToDoctorOnDemand = onNavigateToDoctorOnDemand,
+                                onNavigateToDoctorAgenda = onNavigateToDoctorAgenda,
+                                onNavigateToDoctorMessages = { showDoctorMessages = true },
+                            )
+                            DoctorBottomNavPolicy.TAB_PRESCRIPTIONS -> DoctorDocumentsTabScreen(
+                                access = access,
+                                onRetry = { dashboard?.refresh() },
+                                selectedSegment = doctorDocSegment,
+                                onSelectSegment = { doctorDocSegment = it },
+                                onNavigateToCreatePrescription = onNavigateToCreatePrescription,
+                                onNavigateToCreateCertificate = onNavigateToCreateCertificate,
+                                onNavigateToCreateOrder = onNavigateToCreateMedicalOrder,
+                            )
+                            DoctorBottomNavPolicy.TAB_PATIENTS -> PatientsScreen(
+                                onNavigateToPatientDetail = onNavigateToPatientDetail,
+                            )
+                            DoctorBottomNavPolicy.TAB_PROFILE -> ProfileScreen(
+                                onLogout = viewModel::logout,
+                            )
+                        }
                     }
                 }
             } else {
