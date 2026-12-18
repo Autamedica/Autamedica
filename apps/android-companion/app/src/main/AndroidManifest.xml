@@ -31,6 +31,17 @@
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize" />
 
+        <activity
+            android:name=".WakeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.autamedica.companion.wake"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name=".CompanionRuntimeService"
             android:exported="false"

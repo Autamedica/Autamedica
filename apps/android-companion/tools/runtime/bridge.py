@@ -209,11 +209,19 @@ class CompanionBridge:
             params.append(f"display_id={int(display_id)}")
         if window_id > 0:
             params.append(f"window_id={int(window_id)}")
-        if scale < 0.999:
-            params.append(f"scale={scale:.2f}")
-        if fmt and fmt.lower() != "png":
-            params.append(f"format={fmt.lower()}")
-            params.append(f"quality={int(quality)}")
+        fmt_l = (fmt or "png").lower()
+        if fmt_l == "png" and scale >= 0.999:
+            # APK >= 0.9.2 (#1112) returns a compressed 540px JPEG by default; ask for the
+            # legacy full-resolution PNG explicitly so coordinates and _screen_size stay exact.
+            params.append("full=1")
+        else:
+            if scale < 0.999:
+                params.append(f"scale={scale:.2f}")
+            params.append(f"format={fmt_l}")
+            if fmt_l != "png":
+                params.append(f"quality={int(quality)}")
+            # Honour the caller's scale exactly instead of the server's default 540px cap.
+            params.append("max_width=0")
         if fresh:
             params.append("fresh=1")
         qs = ("?" + "&".join(params)) if params else ""

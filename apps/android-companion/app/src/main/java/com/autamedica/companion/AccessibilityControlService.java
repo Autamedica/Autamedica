@@ -63,14 +63,19 @@ public final class AccessibilityControlService extends AccessibilityService {
         final String contentType;
         final int width;
         final int height;
+        final int sourceWidth;
+        final int sourceHeight;
         final boolean cached;
         final long generation;
 
-        ScreenshotPayload(byte[] bytes, String contentType, int width, int height, boolean cached, long generation) {
+        ScreenshotPayload(byte[] bytes, String contentType, int width, int height,
+                          int sourceWidth, int sourceHeight, boolean cached, long generation) {
             this.bytes = bytes;
             this.contentType = contentType;
             this.width = width;
             this.height = height;
+            this.sourceWidth = sourceWidth;
+            this.sourceHeight = sourceHeight;
             this.cached = cached;
             this.generation = generation;
         }
@@ -2350,28 +2355,85 @@ public final class AccessibilityControlService extends AccessibilityService {
         return ok ? ActionResult.success() : ActionResult.fail("action_failed", "Global action returned false");
     }
 
+    /**
+     * Canonical global actions exposed by POST /v1/global_action (#1112). Index-aligned with
+     * {@link #GLOBAL_ACTION_IDS} and {@link #GLOBAL_ACTION_MIN_SDK}. Reboot/shutdown are not
+     * available to non-system apps; the supported path is power_dialog + tap on the system option.
+     */
+    static final String[] GLOBAL_ACTION_NAMES = {
+        "back", "home", "recents", "notifications", "quick_settings",
+        "power_dialog", "toggle_split_screen", "lock_screen", "screenshot",
+        "dismiss_notification_shade"
+    };
+    static final int[] GLOBAL_ACTION_IDS = {
+        GLOBAL_ACTION_BACK, GLOBAL_ACTION_HOME, GLOBAL_ACTION_RECENTS, GLOBAL_ACTION_NOTIFICATIONS,
+        GLOBAL_ACTION_QUICK_SETTINGS, GLOBAL_ACTION_POWER_DIALOG, GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN,
+        GLOBAL_ACTION_LOCK_SCREEN, GLOBAL_ACTION_TAKE_SCREENSHOT, GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE
+    };
+    static final int[] GLOBAL_ACTION_MIN_SDK = {
+        16, 16, 16, 16, 17,
+        21, 24, 28, 28,
+        31
+    };
+
+    /** Normalizes a requested global action name, resolving documented aliases. */
+    static String normalizeGlobalActionName(String raw) {
+        if (raw == null) return "";
+        String n = raw.trim().toLowerCase(Locale.ROOT).replace('-', '_');
+        switch (n) {
+            case "take_screenshot": return "screenshot";
+            case "lock": return "lock_screen";
+            case "power":
+            case "power_menu": return "power_dialog";
+            default: return n;
+        }
+    }
+
+    /** Index into {@link #GLOBAL_ACTION_NAMES} for a normalized name, or -1 if unknown. */
+    static int globalActionIndex(String normalizedName) {
+        for (int i = 0; i < GLOBAL_ACTION_NAMES.length; i++) {
+            if (GLOBAL_ACTION_NAMES[i].equals(normalizedName)) return i;
+        }
+        return -1;
+    }
+
+    /** Global action names usable on a device running the given API level. */
+    static List<String> supportedGlobalActionNames(int sdkInt) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < GLOBAL_ACTION_NAMES.length; i++) {
+            if (sdkInt >= GLOBAL_ACTION_MIN_SDK[i]) out.add(GLOBAL_ACTION_NAMES[i]);
+        }
+        return out;
+    }
+
     ActionResult globalActionByName(String name, String expectedPackage) throws Exception {
         if (name == null || name.trim().isEmpty()) {
             return ActionResult.fail("missing_action", "global_action requires 'name'");
         }
-        int action;
-        switch (name.trim().toLowerCase(Locale.ROOT)) {
-            case "back": action = GLOBAL_ACTION_BACK; break;
-            case "home": action = GLOBAL_ACTION_HOME; break;
-            case "recents": action = GLOBAL_ACTION_RECENTS; break;
-            case "notifications": action = GLOBAL_ACTION_NOTIFICATIONS; break;
-            case "quick_settings": action = GLOBAL_ACTION_QUICK_SETTINGS; break;
-            case "toggle_split_screen": action = GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN; break;
-            case "dismiss_notification_shade":
-                if (Build.VERSION.SDK_INT < 31) {
-                    return ActionResult.fail("unsupported_api", "dismiss_notification_shade requires Android 12 (API 31+)");
-                }
-                action = GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE;
-                break;
-            default:
-                return ActionResult.fail("unsupported_action", "Unknown global_action: " + name);
+        int sdk = Build.VERSION.SDK_INT;
+        String normalized = normalizeGlobalActionName(name);
+        int idx = globalActionIndex(normalized);
+        if (idx < 0) {
+            return ActionResult.fail("unsupported_action", "Unknown global_action: " + name
+                + ". Supported on this device: " + supportedGlobalActionNames(sdk));
         }
-        return globalActionGuarded(action, expectedPackage);
+        if (sdk < GLOBAL_ACTION_MIN_SDK[idx]) {
+            return ActionResult.fail("unsupported_api", normalized + " requires API "
+                + GLOBAL_ACTION_MIN_SDK[idx] + "+ (device API " + sdk + ")");
+        }
+        return globalActionGuarded(GLOBAL_ACTION_IDS[idx], expectedPackage);
+    }
+
+    /**
+     * Output size for a screenshot given the capture size, a scale factor and an optional max width
+     * (0 = unbounded). Aspect ratio is preserved; never upscales.
+     */
+    static int[] computeScreenshotTargetSize(int srcW, int srcH, float scale, int maxWidth) {
+        int w = Math.max(1, Math.round(srcW * scale));
+        if (w > srcW) w = srcW;
+        if (maxWidth > 0 && w > maxWidth) w = maxWidth;
+        int h = Math.max(1, Math.round((float) srcH * w / Math.max(1, srcW)));
+        return new int[]{w, h};
     }
 
     static float clampScreenshotScale(float raw) {
@@ -2396,13 +2458,19 @@ public final class AccessibilityControlService extends AccessibilityService {
     }
 
     ScreenshotPayload captureScreenshot(int displayId, int windowId, float scale, String format, int quality, boolean fresh) throws Exception {
+        return captureScreenshot(displayId, windowId, scale, format, quality, fresh, 0);
+    }
+
+    ScreenshotPayload captureScreenshot(int displayId, int windowId, float scale, String format, int quality,
+                                        boolean fresh, int maxWidth) throws Exception {
         if (Build.VERSION.SDK_INT < 30) throw new IllegalStateException("Screenshots require Android 11 or newer");
         int targetDisplay = Math.max(Display.DEFAULT_DISPLAY, displayId);
         float clampedScale = clampScreenshotScale(scale);
         String fmt = normalizeScreenshotFormat(format);
         int q = clampScreenshotQuality(quality);
         int scalePct = Math.round(clampedScale * 100f);
-        String cacheKey = targetDisplay + ":" + windowId + ":" + scalePct + ":" + fmt + ":" + q;
+        int maxW = Math.max(0, maxWidth);
+        String cacheKey = targetDisplay + ":" + windowId + ":" + scalePct + ":" + fmt + ":" + q + ":" + maxW;
         long gen = eventBus.getGeneration();
         long now = SystemClock.uptimeMillis();
 
@@ -2413,7 +2481,8 @@ public final class AccessibilityControlService extends AccessibilityService {
                 && prev.generation == gen
                 && (now - prev.capturedAtMs) <= SCREENSHOT_CACHE_TTL_MS) {
                 ScreenshotPayload p = prev.payload;
-                return new ScreenshotPayload(p.bytes, p.contentType, p.width, p.height, true, gen);
+                return new ScreenshotPayload(p.bytes, p.contentType, p.width, p.height,
+                    p.sourceWidth, p.sourceHeight, true, gen);
             }
         }
 
@@ -2432,10 +2501,11 @@ public final class AccessibilityControlService extends AccessibilityService {
                     if (softwareBitmap == null) throw new IllegalStateException("Screenshot software copy failed");
 
                     Bitmap toEncode = softwareBitmap;
-                    if (scalePct < 100) {
-                        int targetW = Math.max(1, Math.round(softwareBitmap.getWidth() * clampedScale));
-                        int targetH = Math.max(1, Math.round(softwareBitmap.getHeight() * clampedScale));
-                        scaledBitmap = Bitmap.createScaledBitmap(softwareBitmap, targetW, targetH, true);
+                    int srcW = softwareBitmap.getWidth();
+                    int srcH = softwareBitmap.getHeight();
+                    int[] target = computeScreenshotTargetSize(srcW, srcH, clampedScale, maxW);
+                    if (target[0] != srcW || target[1] != srcH) {
+                        scaledBitmap = Bitmap.createScaledBitmap(softwareBitmap, target[0], target[1], true);
                         toEncode = scaledBitmap;
                     }
 
@@ -2462,6 +2532,8 @@ public final class AccessibilityControlService extends AccessibilityService {
                         contentType,
                         toEncode.getWidth(),
                         toEncode.getHeight(),
+                        srcW,
+                        srcH,
                         false,
                         postGen
                     );
