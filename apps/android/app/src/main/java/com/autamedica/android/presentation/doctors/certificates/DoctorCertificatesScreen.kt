@@ -1,10 +1,5 @@
 package com.autamedica.android.presentation.doctors.certificates
 
-import com.autamedica.android.presentation.common.maskPatientDocument
-import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
-import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
-import com.autamedica.android.presentation.theme.PortalDoctorsAction
-
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -37,17 +32,20 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
-import com.autamedica.android.presentation.common.DocumentViewerSource
-import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
-import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
-import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.MedicalCertificate
 import com.autamedica.android.domain.model.RegulatoryJurisdiction
 import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
 import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
+import com.autamedica.android.presentation.common.DocumentViewerSource
+import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
+import com.autamedica.android.presentation.common.maskPatientDocument
+import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
+import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
+import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
+import com.autamedica.android.presentation.theme.PortalDoctorsAction
 
 @Composable
 fun getCertificateTypeDisplayName(

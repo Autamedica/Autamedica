@@ -142,7 +142,10 @@ BEGIN
     RAISE EXCEPTION 'Service issuer failed to check explicit doctor and document kind';
   END IF;
   RESET ROLE;
-  UPDATE public.profiles SET active = false WHERE user_id = owner_uid;
+  UPDATE public.profiles SET role = 'patient' WHERE user_id = owner_uid;
+  IF app_private.is_doctor_dispatch_approved(doctor) OR public.can_issue_doctor_document('certificate', doctor)
+  THEN RAISE EXCEPTION 'A lingering doctor row cannot override a revoked role'; END IF;
+  UPDATE public.profiles SET role = 'doctor', active = false WHERE user_id = owner_uid;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', owner_uid, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
   BEGIN

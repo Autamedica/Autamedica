@@ -51,7 +51,10 @@ AS $eligibility$
     JOIN public.profiles p ON p.user_id = d.user_id
     JOIN public.doctor_licenses l ON l.doctor_id = d.id
     WHERE d.id = p_doctor_id AND d.active IS TRUE
-      AND p.active IS TRUE AND p.role = 'doctor' AND p.deleted_at IS NULL
+      AND p.active IS TRUE AND p.deleted_at IS NULL
+      -- Match the API's existing DOCTOR_ROLES. A dual-role administrator
+      -- still needs a matching doctor record, license and verification.
+      AND p.role::text IN ('doctor', 'organization_admin', 'platform_admin', 'admin')
       AND NULLIF(btrim(d.license_number), '') IS NOT NULL
       AND upper(btrim(d.license_number)) !~ '^PENDING'
       AND l.status = 'active' AND l.license_type = d.license_type
@@ -111,37 +114,58 @@ GRANT EXECUTE ON FUNCTION public.can_issue_doctor_document(text, uuid) TO authen
 -- patient access, override care-country checks, or affect pharmacy updates.
 CREATE POLICY doctor_prescription_credentials ON public.prescriptions AS RESTRICTIVE
   FOR INSERT TO authenticated
-  WITH CHECK (public.can_issue_doctor_document('prescription', doctor_id));
+  WITH CHECK (
+    (NOT public.is_doctor() OR public.is_clinically_approved_doctor())
+    AND public.can_issue_doctor_document('prescription', doctor_id)
+  );
 CREATE POLICY doctor_certificate_credentials ON public.medical_certificates AS RESTRICTIVE
   FOR INSERT TO authenticated
-  WITH CHECK (public.can_issue_doctor_document('certificate', doctor_id));
+  WITH CHECK (
+    (NOT public.is_doctor() OR public.is_clinically_approved_doctor())
+    AND public.can_issue_doctor_document('certificate', doctor_id)
+  );
 CREATE POLICY doctor_order_credentials ON public.medical_orders AS RESTRICTIVE
   FOR INSERT TO authenticated
-  WITH CHECK (public.can_issue_doctor_document('medical_order', doctor_id));
+  WITH CHECK (
+    (NOT public.is_doctor() OR public.is_clinically_approved_doctor())
+    AND public.can_issue_doctor_document('medical_order', doctor_id)
+  );
 
 CREATE POLICY doctor_prescription_issuance ON public.prescriptions AS RESTRICTIVE
   FOR UPDATE TO authenticated USING (true)
-  WITH CHECK (NOT (SELECT public.is_doctor()) OR status::text IN ('cancelled', 'expired')
-    OR public.can_issue_doctor_document('prescription', doctor_id));
+  WITH CHECK (NOT public.is_doctor() OR (
+    public.is_clinically_approved_doctor() AND (
+      status::text IN ('cancelled', 'expired') OR public.can_issue_doctor_document('prescription', doctor_id)
+    )
+  ));
 CREATE POLICY doctor_certificate_issuance ON public.medical_certificates AS RESTRICTIVE
   FOR UPDATE TO authenticated USING (true)
-  WITH CHECK (NOT (SELECT public.is_doctor()) OR status::text IN ('cancelled', 'expired')
-    OR public.can_issue_doctor_document('certificate', doctor_id));
+  WITH CHECK (NOT public.is_doctor() OR (
+    public.is_clinically_approved_doctor() AND (
+      status::text IN ('cancelled', 'expired') OR public.can_issue_doctor_document('certificate', doctor_id)
+    )
+  ));
 CREATE POLICY doctor_order_issuance ON public.medical_orders AS RESTRICTIVE
   FOR UPDATE TO authenticated USING (true)
-  WITH CHECK (NOT (SELECT public.is_doctor()) OR status::text IN ('cancelled', 'expired')
-    OR public.can_issue_doctor_document('medical_order', doctor_id));
+  WITH CHECK (NOT public.is_doctor() OR (
+    public.is_clinically_approved_doctor() AND (
+      status::text IN ('cancelled', 'expired') OR public.can_issue_doctor_document('medical_order', doctor_id)
+    )
+  ));
 
 -- Express guests have no patient association. The existing owner and clinical
 -- approval policy still applies, plus at least one saved, usable weekly slot.
 CREATE POLICY doctor_guest_availability ON public.appointments AS RESTRICTIVE
   FOR INSERT TO authenticated
-  WITH CHECK (patient_id IS NOT NULL OR coalesce((
-    SELECT bool_or(a.day_of_week BETWEEN 0 AND 6 AND a.end_time > a.start_time AND a.slot_duration > 0)
-      AND NOT (count(*) >= 7 AND bool_and(a.start_time < time '00:01' AND a.end_time >= time '23:59'))
-    FROM public.doctor_availability a
-    WHERE a.doctor_id = appointments.doctor_id AND a.is_active IS TRUE
-  ), false));
+  WITH CHECK (
+    (NOT public.is_doctor() OR public.is_clinically_approved_doctor())
+    AND (patient_id IS NOT NULL OR coalesce((
+      SELECT bool_or(a.day_of_week BETWEEN 0 AND 6 AND a.end_time > a.start_time AND a.slot_duration > 0)
+        AND NOT (count(*) >= 7 AND bool_and(a.start_time < time '00:01' AND a.end_time >= time '23:59'))
+      FROM public.doctor_availability a
+      WHERE a.doctor_id = appointments.doctor_id AND a.is_active IS TRUE
+    ), false))
+  );
 
 -- No caller-supplied ID. Resolve even an inactive/provisional doctor's OWN
 -- record without the directory SELECT policies. An empty RLS result from a

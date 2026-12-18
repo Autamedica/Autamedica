@@ -35,7 +35,7 @@ BEGIN
   VALUES(v_doctor,v_doctor_user,'CI-ACTOR-'||v_doctor,'General',true);
   UPDATE public.doctors SET license_type='MN' WHERE id=v_doctor;
   UPDATE public.profiles
-  SET active=true,sss_validation_status='valid'
+  SET role='doctor',active=true,sss_validation_status='valid'
   WHERE user_id=v_doctor_user;
   INSERT INTO public.doctor_licenses(doctor_id,license_number,license_type,status)
   VALUES(v_doctor,'CI-ACTOR-'||v_doctor,'MN','active');

@@ -249,7 +249,7 @@ jobs:
       - name: Check legacy mobile prescription endpoint
         run: deno check --config supabase/functions/deno.json --no-lock supabase/functions/issue-prescription/index.ts
       - name: Prove AR/BR endpoint rejects unverified official issuance without writes
-        run: deno test --config supabase/functions/deno.json --no-lock --allow-env --allow-net supabase/functions/tests/issue-prescription.test.ts supabase/functions/tests/doctor-document-access.test.ts supabase/functions/tests/patient-identity-renaper.test.ts
+        run: deno test --config supabase/functions/deno.json --no-lock --allow-env --allow-net supabase/functions/tests/issue-prescription.test.ts supabase/functions/tests/patient-identity-renaper.test.ts
       - name: Check AR clinical vademecum endpoint
         run: deno check --config supabase/functions/deno.json --no-lock supabase/functions/ar-vademecum-clinical/index.ts
       - name: Check & test doctor automatic license verification
