@@ -8,6 +8,7 @@ import hashlib
 import re
 
 from .catalog_model import SourceListingProduct, strip_accents_for_search
+from .normalizer import build_alphabetical_search_sort_key, is_generic_listing
 
 _TOKEN_SPLIT_RE = re.compile(r"[^A-Z0-9]+")
 
@@ -25,6 +26,7 @@ class CatalogSearchMatch:
     cross_dataset_group_key: str
     dataset_key: str
     effective_date: str
+    is_generic: bool = False
 
 
 def _tokens(text: str) -> set[str]:
@@ -148,12 +150,23 @@ def search_catalog_products(
                     cross_dataset_group_key=cross_dataset_key,
                     dataset_key=p.dataset_key,
                     effective_date=p.effective_date,
+                    is_generic=is_generic_listing(
+                        brand=p.brand_normalized,
+                        active_ingredient=p.ingredient_text_normalized,
+                        laboratory=p.laboratory_normalized,
+                    ),
                 )
             )
 
     matches.sort(
         key=lambda m: (
             -m.score,
+            *build_alphabetical_search_sort_key(
+                brand=m.product.brand_normalized,
+                active_ingredient=m.product.ingredient_text_normalized,
+                presentation=m.product.presentation_normalized,
+                laboratory=m.product.laboratory_normalized,
+            ),
             m.dataset_key,
             m.effective_date,
             m.product.identity_key,

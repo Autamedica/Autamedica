@@ -12,6 +12,7 @@ from typing import Any, Iterable
 
 from .catalog_model import strip_accents_for_search
 from .cursor import CursorError, decode_keyset_cursor, encode_keyset_cursor
+from .normalizer import build_alphabetical_search_sort_key, is_generic_listing
 from .production_contract import (
     ALLOWED_DATA_ROLES,
     ALLOWED_SOURCES,
@@ -75,12 +76,34 @@ def _tokens(text: str) -> set[str]:
     return {token for token in _TOKEN_SPLIT_RE.split(text) if len(token) >= 2}
 
 
+def _encode_tiebreak_component(
+    *,
+    brand: str | None,
+    ingredient: str | None,
+    presentation: str | None,
+    laboratory: str | None = None,
+) -> str:
+    """Codifica desempate generico-primero + alfabetico dentro de un componente keyset <= 512 chars."""
+    generic_rank, primary, secondary, tertiary = build_alphabetical_search_sort_key(
+        brand=brand,
+        active_ingredient=ingredient,
+        presentation=presentation,
+        laboratory=laboratory,
+    )
+    return f"{generic_rank}\t{primary[:140]}\t{secondary[:140]}\t{tertiary[:140]}"
+
+
 def _row_sort_tuple(row: ProductionProductRow, score: float) -> tuple[float, str, str, str, str, str]:
-    """Orden total: ranking P3 y desempates deterministas hasta clave idempotente."""
+    """Orden total: ranking P3, generico primero a igual puntaje, desempate alfabetico y clave idempotente."""
     return (
         -score,
-        row.dataset_key,
-        row.effective_date,
+        _encode_tiebreak_component(
+            brand=row.brand_normalized,
+            ingredient=row.ingredient_text_normalized,
+            presentation=row.presentation_normalized,
+            laboratory=row.laboratory_normalized,
+        ),
+        f"{row.dataset_key}\t{row.effective_date}",
         row.identity_key,
         row.source_record_id,
         row.idempotency_key,
@@ -212,7 +235,7 @@ def search_production_catalog_keyset(
     scope_context = {
         "schema": PRODUCTION_SCHEMA_NAME,
         "target_environment": "production",
-        "ranking_contract": "catalog_search.py:p3-v1",
+        "ranking_contract": "catalog_search.py:p3-v2-generic-alpha",
         "query": query_norm,
         "dataset_key": dataset_key,
         "data_role": data_role,
@@ -355,6 +378,11 @@ def search_production_catalog_keyset(
             "match_type": match_type,
             "match_reason": match_reason,
             "is_combination": row.is_combination,
+            "is_generic": is_generic_listing(
+                brand=row.brand_normalized,
+                active_ingredient=row.ingredient_text_normalized,
+                laboratory=row.laboratory_normalized,
+            ),
             "ambiguous_group_key": ambiguous_group_key,
             "cross_dataset_group_key": cross_dataset_key,
             "dataset_key": row.dataset_key,
@@ -418,6 +446,7 @@ def search_production_catalog_keyset(
             "unknown_anmat_status_in_page": unknown_anmat_hits,
             "unverified_importe_afiliado_in_page": unverified_importe_hits,
             "no_synonym_or_equivalence_expansion": True,
+            "ordering_policy": "score_desc_generic_first_alphabetical_tiebreak",
             "clinical_recommendation": False,
         },
     )
