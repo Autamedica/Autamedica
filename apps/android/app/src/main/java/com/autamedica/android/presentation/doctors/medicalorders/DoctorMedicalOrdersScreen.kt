@@ -276,7 +276,7 @@ fun DoctorMedicalOrdersScreen(
                             .padding(32.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(color = PrimaryDark)
+                        CircularProgressIndicator(color = AutamedicaTokens.Colors.OrdersVivid)
                     }
                 }
                 uiState.filteredOrders.isEmpty() -> {
@@ -294,7 +294,7 @@ fun DoctorMedicalOrdersScreen(
                                 imageVector = Icons.Outlined.Description,
                                 contentDescription = null,
                                 modifier = Modifier.size(56.dp),
-                                tint = AuTextTertiary,
+                                tint = AutamedicaTokens.Colors.TextMuted,
                             )
                             Text(
                                 text = if (uiState.searchQuery.isNotEmpty()) {
@@ -303,7 +303,7 @@ fun DoctorMedicalOrdersScreen(
                                     stringResource(R.string.doctor_orders_empty_category)
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = AuTextTertiary,
+                                color = AutamedicaTokens.Colors.TextMuted,
                             )
                         }
                     }

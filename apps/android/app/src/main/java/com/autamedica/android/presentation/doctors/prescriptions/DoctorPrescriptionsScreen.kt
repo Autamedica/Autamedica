@@ -193,9 +193,9 @@ fun DoctorPrescriptionsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    placeholder = { Text(stringResource(R.string.doctor_rx_search_placeholder), color = AuTextSecondary) },
+                    placeholder = { Text(stringResource(R.string.doctor_rx_search_placeholder), color = AutamedicaTokens.Colors.TextSecondary) },
                     leadingIcon = {
-                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.doctor_rx_search_desc), tint = AuTextSecondary)
+                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.doctor_rx_search_desc), tint = AutamedicaTokens.Colors.TextSecondary)
                     },
                     trailingIcon = {
                         if (uiState.searchQuery.isNotBlank()) {
@@ -203,7 +203,7 @@ fun DoctorPrescriptionsScreen(
                                 onClick = { viewModel.onSearchQueryChanged("") },
                                 modifier = Modifier.minimumInteractiveComponentSize(),
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.doctor_rx_clear_search_desc), tint = AuTextSecondary)
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.doctor_rx_clear_search_desc), tint = AutamedicaTokens.Colors.TextSecondary)
                             }
                         }
                     },
@@ -263,7 +263,7 @@ fun DoctorPrescriptionsScreen(
                         .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = PortalDoctors)
+                    CircularProgressIndicator(color = AutamedicaTokens.Colors.RxVivid)
                 }
             } else if (uiState.filteredPrescriptions.isEmpty()) {
                 EmptyPrescriptionsState(
@@ -311,7 +311,7 @@ fun DoctorPrescriptionsScreen(
                 Text(
                     text = stringResource(R.string.doctor_rx_cancel_dialog_title),
                     fontWeight = FontWeight.Bold,
-                    color = AuDanger,
+                    color = AutamedicaTokens.Colors.DangerText,
                 )
             },
             text = {
@@ -324,12 +324,12 @@ fun DoctorPrescriptionsScreen(
                             target.patientName ?: defaultPatient
                         ),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                     Text(
                         text = stringResource(R.string.doctor_rx_cancel_dialog_legal),
                         style = MaterialTheme.typography.bodySmall,
-                        color = AuTextTertiary,
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     OutlinedTextField(
