@@ -131,7 +131,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
         .eq('id', rowId).eq('patient_id', context.patientId)
         .eq('country_code', context.careCountry).maybeSingle();
       if (error) throw error;
-      if (!rx || rx.patient_id !== context.patientId || rx.country_code !== context.careCountry) return notFound();
+      if (rx?.patient_id !== context.patientId || rx.country_code !== context.careCountry) return notFound();
       return await prescriptionPdfResponse(admin, rx, request);
     }
 

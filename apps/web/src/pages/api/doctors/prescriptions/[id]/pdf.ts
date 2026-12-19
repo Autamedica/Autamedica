@@ -36,7 +36,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
     const { data: rx, error } = await admin.from('prescriptions').select(PDF_COLUMNS)
       .eq('id', id).eq(owner, ownerId).eq('country_code', country).maybeSingle();
     if (error) return internalError();
-    if (!rx || rx[owner] !== ownerId || rx.country_code !== country) return notFound();
+    if (rx?.[owner] !== ownerId || rx.country_code !== country) return notFound();
     return await prescriptionPdfResponse(admin, rx, request);
   } catch {
     return internalError('prescription_pdf_failed');

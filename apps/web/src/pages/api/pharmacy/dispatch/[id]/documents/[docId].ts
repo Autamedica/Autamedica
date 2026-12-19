@@ -216,7 +216,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
         .select(PDF_COLUMNS).eq('id', recordId).eq('patient_id', dispatch.patient_id)
         .eq('doctor_id', dispatch.assigned_doctor_id).eq('country_code', dispatch.care_country).maybeSingle()
       if (error) return internalError()
-      if (!row || row.status !== 'active' || row.country_code !== dispatch.care_country
+      if (row?.status !== 'active' || row.country_code !== dispatch.care_country
         || (row.pdf_format_version
           ? row.pdf_dispatch_id !== dispatch.id
           : !(row.created_at >= createdAfter && (dispatch.status === 'in_call'

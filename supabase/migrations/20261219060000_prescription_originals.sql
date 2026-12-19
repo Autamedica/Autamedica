@@ -75,7 +75,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS prescription_one_successor
 DROP POLICY IF EXISTS prescription_evidence_server_only ON public.prescription_audit_events;
 CREATE POLICY prescription_evidence_server_only ON public.prescription_audit_events AS RESTRICTIVE
   FOR INSERT TO anon, authenticated WITH CHECK (
-    signature_hash IS NULL AND event_type NOT IN
+    (NOT public.is_doctor() OR public.is_clinically_approved_doctor())
+    AND signature_hash IS NULL AND event_type NOT IN
       ('ACT_DIGITAL_SIGNATURE','ACT_ELECTRONIC_SIGNATURE','issued','cancelled','superseded',
        'ACT_FARMALINK_ALTA','ACT_FARMALINK_BAJA')
   );

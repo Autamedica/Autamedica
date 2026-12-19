@@ -28,7 +28,7 @@ const owner = { userId: 'patient-user', patientId: 'patient', careCountry: 'AR' 
 const context = {
   request: new Request(`https://synthetic.invalid/api/doctors/prescriptions/${id}/pdf`),
   params: { id }, locals: {},
-} as Parameters<typeof mobileOrDoctor>[0];
+} as unknown as Parameters<typeof mobileOrDoctor>[0];
 
 describe('PDF authorization before storage access', () => {
   beforeEach(() => {

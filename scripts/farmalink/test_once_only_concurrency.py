@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 from threading import Barrier
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 DB_URL = os.environ.get('SUPABASE_DB_URL', '')
 parsed = urlsplit(DB_URL)
@@ -20,11 +21,13 @@ passed = 0
 fixtures = []
 
 
-def sql(query, *, denied=False):
+def sql(query, *, denied=False, allow_draft_changed=False):
     result = subprocess.run(
         ['psql', '-X', DB_URL, '-qAt', '-v', 'ON_ERROR_STOP=1'],
         input=query, text=True, capture_output=True, timeout=40,
     )
+    if allow_draft_changed and result.returncode == 3 and 'prescription_draft_changed' in result.stderr:
+        return None
     if denied:
         assert result.returncode != 0, 'Unauthorized operation succeeded'
         assert ('permission denied' in result.stderr
@@ -50,8 +53,9 @@ def check(label, value):
 
 
 def fixture():
-    source = Path('supabase/tests/farmalink_once_only_issue.sql').read_text()
-    setup = source.split('SET LOCAL ROLE service_role;')[0]
+    # Recovery includes the active license, signature and stamp required for publication.
+    source = Path('supabase/tests/farmalink_recovery.sql').read_text()
+    setup, _ = source.split('CREATE TEMP TABLE farmalink_admin', 1)
     result = json.loads(sql(setup + '\nSELECT row_to_json(f) FROM farmalink_fixture f;\nCOMMIT;'))
     fixtures.append(result)
     return result
@@ -114,7 +118,13 @@ check('missing actor denied', True)
 for role in ('anon', 'authenticated'):
     claim(f, role=role, denied=True)
     sql(f'BEGIN; SET LOCAL ROLE {role}; SELECT * FROM public.farmalink_issue_attempts; COMMIT;', denied=True)
-    check(f'{role} cannot call claim or read reservations', True)
+    sql(f"BEGIN; SET LOCAL ROLE {role}; SELECT public.finalize_prescription_pdf("
+        f"'{f['prescription_id']}','{f['uid']}','{{}}','{{}}','{{}}'); COMMIT;", denied=True)
+    check(f'{role} cannot claim, read reservations or publish a PDF', True)
+for role in ('anon', 'authenticated', 'service_role'):
+    check(f'{role} cannot use the retired publication RPC',
+          sql(f"SELECT has_function_privilege('{role}', "
+              "'public.complete_farmalink_artifact(uuid,uuid,uuid,text,text,text,text,text)', 'EXECUTE');") == 'f')
 
 # Simulate legacy corrupt rows only in this synthetic database. Do not disable
 # production guards: every UPDATE below is scoped to these generated fixture IDs.
@@ -157,25 +167,55 @@ check('PDF failure/restart cannot authorize another alta',
       json.loads(claim(approved))['state'] == 'confirmed' and not json.loads(claim(approved))['claimed'])
 check('confirmed state cannot be overwritten', record(approved, a, 'unknown') == 'f')
 artifact_barrier = Barrier(2)
+rx = approved['prescription_id']
+candidates = {f'AR/{rx}/{uuid4()}.pdf': digit * 64 for digit in 'bc'}
 
 
-def finalize_artifact(index):
+def finalize_artifact(path):
+    sql(f"""INSERT INTO storage.objects(bucket_id,name,metadata)
+            VALUES ('prescription-originals','{path}','{{"size":42,"mimetype":"application/pdf"}}');""")
     artifact_barrier.wait(timeout=10)
-    cuir = approved['snapshot']['pdfInput']['existingCuir']
-    return json.loads(sql(f"BEGIN; SET LOCAL ROLE service_role; SELECT public.complete_farmalink_artifact("
-                          f"'{approved['prescription_id']}','{a}','{approved['uid']}',"
-                          f"'prescriptions/{cuir}/concurrent-{index}.pdf',repeat('c',64),"
-                          f"'electronic_simple','https://example.invalid/{index}.pdf','recovery'); COMMIT;"))
+    return sql(f"""
+        BEGIN;
+        SET LOCAL request.jwt.claims = '{{"role":"service_role"}}';
+        SET LOCAL request.jwt.claim.role = 'service_role';
+        SET LOCAL ROLE service_role;
+        SELECT public.finalize_prescription_pdf(
+          prescription_id, '{approved['uid']}', issue_snapshot->'clinicalData',
+          issue_snapshot->'dispensationOrder', jsonb_build_object(
+            'country','AR','doctorId',issue_snapshot->>'doctorId',
+            'patientId',issue_snapshot#>>'{{dispensationOrder,patient_id}}',
+            'license',issue_snapshot#>>'{{pdfInput,prescriber,license}}',
+            'vendorName','farmalink','vendorId',vendor_id,'attemptId',attempt_id,'operation','recovery',
+            'cuir',issue_snapshot#>>'{{pdfInput,existingCuir}}','issuedAt',issue_snapshot#>>'{{pdfInput,issuedAt}}',
+            'expiresAt',issue_snapshot#>>'{{pdfInput,expiresAt}}','signatureMethod','electronic_simple',
+            'path','{path}','hash','{candidates[path]}','byteLength',42,'signature',jsonb_build_object(
+              'method','PAdES_GOVERNANCE_POLICY','signature_image_sha256',issue_snapshot->>'signatureSha256',
+              'stamp_image_sha256',issue_snapshot->>'stampSha256')))
+        FROM public.farmalink_issue_attempts WHERE prescription_id='{rx}' AND attempt_id='{a}';
+        SELECT pg_sleep(0.2);
+        COMMIT;
+    """, allow_draft_changed=True)
 
 
 with ThreadPoolExecutor(max_workers=2) as pool:
-    finalized = list(pool.map(finalize_artifact, range(2)))
-check('concurrent artifact recovery retains one canonical file',
-      len({x['artifact_path'] for x in finalized}) == 1)
+    finalized = list(pool.map(finalize_artifact, candidates))
+check('one recovery commits its PDF and the competing draft is rejected',
+      finalized.count(None) == 1 and all(result is None or result == path
+                                         for path, result in zip(candidates, finalized)))
+winner = next(result for result in finalized if result is not None)
+check('prescription and confirmed attempt retain the same original',
+      sql(f"""SELECT p.status='active' AND p.pdf_storage_path=t.artifact_path
+                AND p.pdf_sha256=t.artifact_sha256 AND t.artifact_path='{winner}'
+                AND t.artifact_sha256='{candidates[winner]}'
+              FROM public.prescriptions p JOIN public.farmalink_issue_attempts t ON t.prescription_id=p.id
+              WHERE p.id='{rx}' AND t.attempt_id='{a}' AND t.state='confirmed';""") == 't')
 check('concurrent recovery creates exactly one dispensation order',
-      sql(f"SELECT count(*) FROM public.dispensation_orders WHERE prescription_id='{approved['prescription_id']}';") == '1')
-check('both concurrent artifact operations have immutable audit evidence',
-      sql(f"SELECT count(*) FROM public.farmalink_operation_events WHERE prescription_id='{approved['prescription_id']}';") == '2')
+      sql(f"SELECT count(*) FROM public.dispensation_orders WHERE prescription_id='{rx}';") == '1')
+check('only the committed original has a Farmalink audit event',
+      sql(f"""SELECT count(*)=1 AND bool_and(action='artifact_committed' AND attempt_id='{a}'
+                AND artifact_path='{winner}' AND evidence_sha256='{candidates[winner]}')
+              FROM public.farmalink_operation_events WHERE prescription_id='{rx}';""") == 't')
 rejected = fixture()
 r = json.loads(claim(rejected))
 check('explicit rejection persists', record(rejected, r['attempt_id'], 'rejected', code="'55'") == 't')
