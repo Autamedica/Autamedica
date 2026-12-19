@@ -153,6 +153,76 @@ BEGIN
     RAISE EXCEPTION 'Service issuer failed to check explicit doctor and document kind';
   END IF;
   RESET ROLE;
+  -- Ref #1120. Reuse this approved physician without changing any SSS or license decision.
+  DECLARE
+    rev text;
+    counts record;
+    initial record;
+    reason_code text;
+  BEGIN
+    IF has_function_privilege('authenticated', 'public.due_refeps_checks()', 'EXECUTE')
+      OR has_function_privilege('authenticated','public.record_refeps_check(uuid,text,text,timestamptz,text)','EXECUTE')
+      OR has_function_privilege('anon','public.refeps_monthly_report(date)','EXECUTE')
+      OR has_function_privilege('authenticated','public.admin_refeps_blocks(uuid[])','EXECUTE')
+      OR has_table_privilege('authenticated','app_private.doctor_refeps_checks','SELECT,INSERT,UPDATE,DELETE')
+    THEN RAISE EXCEPTION 'ReFePS history or checks accessible to clients'; END IF;
+    UPDATE public.profiles SET role = 'admin', active = true WHERE user_id = peer_uid;
+    SELECT * INTO initial FROM public.refeps_monthly_report();
+    SELECT revision INTO STRICT rev FROM app_private.refeps_roster WHERE doctor_id = doctor;
+    SET LOCAL ROLE service_role;
+    IF NOT public.record_refeps_check(doctor, 'monthly', 'active', now() + interval '3 months', rev)
+      OR public.record_refeps_check(doctor, 'monthly', 'suspended', NULL, rev)
+      OR NOT public.can_issue_doctor_document('prescription', doctor)
+    THEN RAISE EXCEPTION 'Valid doctor blocked or duplicate result accepted'; END IF;
+    RESET ROLE;
+    IF NOT EXISTS (SELECT 1 FROM app_private.doctor_refeps_checks WHERE doctor_id = doctor
+      AND source = 'national_refeps_api' AND result = 'valid' AND valid_until = checked_at + interval '1 month'
+      AND next_check_at < valid_until)
+    THEN RAISE EXCEPTION 'Missing official source, validity or scheduled refresh'; END IF;
+
+    -- Advance only synthetic due times, retaining every attempt and the previous decision.
+    FOREACH reason_code IN ARRAY ARRAY['timeout','suspended','unavailable','revoked','expired'] LOOP
+      UPDATE app_private.doctor_refeps_checks SET next_check_at = now() - interval '1 minute'
+        WHERE doctor_id = doctor;
+      SELECT revision INTO STRICT rev FROM app_private.refeps_roster WHERE doctor_id = doctor;
+      IF NOT public.record_refeps_check(doctor,'monthly',reason_code,NULL,rev)
+      THEN RAISE EXCEPTION 'Due check was skipped'; END IF;
+      IF reason_code IN ('timeout','unavailable') AND NOT EXISTS (
+        SELECT 1 FROM app_private.doctor_refeps_checks WHERE doctor_id = doctor AND reason = reason_code
+          AND result = 'error' AND next_check_at = checked_at + interval '6 hours'
+      ) THEN RAISE EXCEPTION 'Retry not recorded'; END IF;
+      FOREACH item IN ARRAY ARRAY['prescription','certificate','medical_order'] LOOP
+        IF public.can_issue_doctor_document(item,doctor) IS DISTINCT FROM (reason_code = 'timeout')
+        THEN RAISE EXCEPTION 'Wrong issuance decision for % after %', item, reason_code; END IF;
+      END LOOP;
+      SELECT * INTO counts FROM public.refeps_monthly_report();
+      IF counts.reviewed <> initial.reviewed + 1 OR counts.reviewed <> counts.valid + counts.irregular + counts.errors
+        OR counts.errors <> initial.errors + (CASE WHEN reason_code IN ('timeout','unavailable') THEN 1 ELSE 0 END)
+      THEN RAISE EXCEPTION 'Incorrect monthly denominator'; END IF;
+    END LOOP;
+    IF public.admin_refeps_blocks(ARRAY[doctor]) IS DISTINCT FROM ARRAY[doctor]
+    THEN RAISE EXCEPTION 'Blocked doctor missing from administrator list'; END IF;
+    IF counts.attempts <> initial.attempts + 6 OR counts.irregular <> initial.irregular + 1
+      OR (SELECT count(*) FROM public.portal_notifications WHERE user_id = peer_uid AND audience = 'admin'
+        AND type = 'refeps_irregular' AND priority = 'urgent' AND context_data->>'doctor_id' = doctor::text) <> 3
+    THEN RAISE EXCEPTION 'Lost attempts or missing urgent admin alerts'; END IF;
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', owner_uid, 'role', 'authenticated')::text, true);
+    SET LOCAL ROLE authenticated;
+    IF NOT public.refeps_issue_blocked() OR public.can_issue_doctor_document('certificate')
+    THEN RAISE EXCEPTION 'Owner did not receive the ReFePS denial'; END IF;
+    RESET ROLE;
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', peer_uid, 'role', 'authenticated')::text, true);
+    IF public.refeps_issue_blocked(doctor) THEN RAISE EXCEPTION 'ReFePS status leaked'; END IF;
+    PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+    PERFORM public.record_refeps_check(doctor,'admin','active',now() + interval '1 day');
+    IF NOT public.can_issue_doctor_document('certificate',doctor)
+    THEN RAISE EXCEPTION 'Official revalidation did not clear block'; END IF;
+    UPDATE app_private.doctor_refeps_checks SET license_until = now() - interval '1 minute'
+      WHERE doctor_id = doctor AND origin = 'admin';
+    IF public.can_issue_doctor_document('prescription',doctor) THEN RAISE EXCEPTION 'Expired license issued'; END IF;
+    PERFORM public.record_refeps_check(doctor,'admin','active');
+  END;
+  -- End #1120
   UPDATE public.profiles SET role = 'patient' WHERE user_id = owner_uid;
   IF app_private.is_doctor_dispatch_approved(doctor) OR public.can_issue_doctor_document('certificate', doctor)
   THEN RAISE EXCEPTION 'A lingering doctor row cannot override a revoked role'; END IF;

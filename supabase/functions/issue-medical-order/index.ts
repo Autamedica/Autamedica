@@ -82,6 +82,15 @@ export async function handler(req: Request): Promise<Response> {
       p_kind: 'medical_order', p_doctor_id: doctor.id,
     });
     if (permission.error || permission.data !== true) {
+      if (!permission.error && doctor.care_country === 'AR') {
+        const blocked = await serviceClient.rpc('refeps_issue_blocked', { p_doctor_id: doctor.id });
+        if (!blocked.error && blocked.data === true) {
+          return jsonResponse({
+            success: false, code: 'REFEPS_LICENSE_IRREGULAR',
+            error: 'Tu matrícula no está habilitada en ReFePS. Regularizala y pedí una nueva verificación a administración.',
+          }, 403, corsHeaders);
+        }
+      }
       return jsonResponse(
         { error: 'Doctor credentials required', code: 'DOCTOR_CREDENTIALS_REQUIRED' },
         403,

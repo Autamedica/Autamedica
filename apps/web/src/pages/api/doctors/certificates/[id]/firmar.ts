@@ -5,6 +5,7 @@
  * flags default OFF. Only an approved professional with a verified local
  * enrollment can request a session. Return means PENDING, never SIGNED.
  */
+import { canIssueDocument, documentDenialMessage } from '@/lib/doctors/api/clinical-approval';
 import type { APIRoute } from 'astro';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { badRequest, forbidden, internalError, jsonOk, notFound, serviceUnavailable } from '@/lib/api-helpers';
@@ -95,6 +96,9 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     if (!record) return notFound('certificate_not_found');
     if (record.countryCode !== 'AR' || record.status !== 'draft') {
       return forbidden('certificate_not_signable');
+    }
+    if (!await canIssueDocument(auth, 'certificate', record.doctorId)) {
+      return forbidden(await documentDenialMessage(auth));
     }
     if (!record.pdfInput.doctorLicense.trim() || !record.pdfInput.doctorName.trim()) {
       return forbidden('doctor_professional_identity_incomplete');

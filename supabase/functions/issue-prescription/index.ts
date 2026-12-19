@@ -74,7 +74,10 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
       if (!['MN', 'MP'].includes(String(doctor.license_type))) return errorResponse('ARGENTINE_LICENSE_REQUIRED', 422, cors);
       if (!String(doctor.refeps_id ?? '').trim()) return errorResponse('REFEPS_REQUIRED', 422, cors);
       if (!['valid', 'exempt'].includes(String(profile.sss_validation_status ?? ''))) {
-        return errorResponse('SSS_VALIDATION_REQUIRED', 422, cors);
+        return jsonResponse({
+          success: false, code: 'SSS_VALIDATION_REQUIRED',
+          error: 'Tu matrícula requiere validación. Pedí a administración que la verifique en ReFePS.',
+        }, 422, cors);
       }
     } else {
       // Brazilian physicians must never be sent to the Argentine SISA/REFEPS edge.
@@ -109,6 +112,15 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
       p_kind: 'prescription', p_doctor_id: doctor.id,
     });
     if (permission.error || permission.data !== true) {
+      if (!permission.error && doctor.care_country === 'AR') {
+        const blocked = await serviceClient.rpc('refeps_issue_blocked', { p_doctor_id: doctor.id });
+        if (!blocked.error && blocked.data === true) {
+          return jsonResponse({
+            success: false, code: 'REFEPS_LICENSE_IRREGULAR',
+            error: 'Tu matrícula no está habilitada en ReFePS. Regularizala y pedí una nueva verificación a administración.',
+          }, 403, cors);
+        }
+      }
       return errorResponse('DOCTOR_CREDENTIALS_REQUIRED', 403, cors);
     }
 

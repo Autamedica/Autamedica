@@ -43,6 +43,17 @@ describe('electronic certificate issuance consent and authorization', () => {
     mocks.issue.mockResolvedValue({ id, status: 'signed' });
     mocks.auditInsert.mockResolvedValue({ error: null });
   });
+  it('refuses a ReFePS block before signing and explains how to regularize', async () => {
+    const rpc = vi.fn().mockResolvedValueOnce({ data: false, error: null })
+      .mockResolvedValueOnce({ data: true, error: null });
+    mocks.auth.mockResolvedValue({ user: { id: 'synthetic-doctor' }, supabase: { rpc } });
+    const response = await run(request({ confirmed: true, snapshotHash: 'a'.repeat(64) }));
+    expect(response.status).toBe(403);
+    expect(rpc).toHaveBeenCalledWith('refeps_issue_blocked', {});
+    expect(await response.text()).toMatch(/ReFePS.*administración/);
+    expect(mocks.issue).not.toHaveBeenCalled();
+  });
+
   it('rejects a direct issue request before signing when the credential check fails', async () => {
     mocks.auth.mockResolvedValue({
       user: { id: 'doctor-user' },

@@ -43,6 +43,41 @@ function discover(refepsId?: string, expectedName = 'Profesional de Prueba') {
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('official REFEPS verification', () => {
+  it.each([
+    ['2026-12-18', 'expired', '2026-12-19T03:00:00.000Z'],
+    ['2026-12-19', 'active', '2026-12-20T03:00:00.000Z'],
+    ['2026-12-19T10:00:00-03:00', 'expired', '2026-12-19T13:00:00.000Z'],
+  ])('checks the matching qualification period ending %s', async (end, status, until) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-19T14:00:00Z'));
+    const p = practitioner();
+    Object.assign(p.qualification[0], { period: { end } });
+    mockResponses(undefined, p);
+    await expect(create().validateMatricula('123456', 'MN')).resolves.toMatchObject({
+      registrationStatus: status, isValid: status === 'active', licenseUntil: until,
+    });
+  });
+
+  it('does not approve a malformed qualification period', async () => {
+    const p = practitioner();
+    Object.assign(p.qualification[0], { period: { end: '2026-02-30' } });
+    mockResponses(undefined, p);
+    await expect(create().validateMatricula('123456', 'MN')).rejects.toMatchObject({
+      code: 'REFEPS_LICENSE_STATUS_UNKNOWN',
+    });
+  });
+
+  it('rejects a saved federal ID belonging to a different name during monthly review', async () => {
+    mockResponses();
+    const validator = new RefepsApiValidator({
+      domainUrl: 'https://test.invalid', domainTokenSecret: 'test-only',
+      refepsId: federalId, expectedName: 'Otra Identidad Sintética',
+    });
+    await expect(validator.validateMatricula('123456', 'MN')).rejects.toMatchObject({
+      code: 'REFEPS_IDENTITY_MISMATCH',
+    });
+  });
+
   it.each(['access_token', 'accessToken'])('accepts the %s token response and sends its bearer token', async (key) => {
     const fetcher = mockResponses({ [key]: 'test-token' });
     const result = await create().validateMatricula('123456', 'MN', 'CABA');

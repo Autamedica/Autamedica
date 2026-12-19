@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import type { IRefepsValidator, RefepsValidationResult } from '../../domain/refeps.ports';
-import { discoverRefepsId, normalizeRefepsLicense, refepsLicenseKey } from './RefepsPublicDirectory';
+import { discoverRefepsId, nameKey, normalizeRefepsLicense, refepsLicenseKey } from './RefepsPublicDirectory';
 
 const REFEPS_SYSTEM = 'https://sisa.msal.gov.ar/REFEPS';
 const TIMEOUT_MS = 10_000;
@@ -30,6 +30,7 @@ type Config = {
 type Identifier = { system?: string; value?: string; assigner?: { display?: string } };
 type ProfessionCoding = { system?: string; code?: string; display?: string };
 type Qualification = {
+  period?: { end?: string };
   issuer?: { display?: string };
   code?: { text?: string; coding?: ProfessionCoding[] };
   identifier?: Identifier[];
@@ -47,6 +48,22 @@ type Practitioner = {
 function fail(code: string, upstreamStatus?: number, issuerSummary?: string, professionSummary?: string): never {
   // Never include upstream bodies: authentication responses can contain secrets.
   throw Object.assign(new Error(code), { code, upstreamStatus, issuerSummary, professionSummary });
+}
+
+// FHIR date-only ends include the last local day. Argentina uses UTC-03.
+function licenseEnd(end: unknown): string | undefined {
+  if (end === undefined) return undefined;
+  if (typeof end !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(end)) {
+    fail('REFEPS_LICENSE_STATUS_UNKNOWN');
+  }
+  const day = new Date(end.slice(0, 10));
+  if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== end.slice(0, 10)) {
+    fail('REFEPS_LICENSE_STATUS_UNKNOWN');
+  }
+  const until = end.length === 10 ? day.getTime() + 27 * 3600_000 : Date.parse(end);
+  if (!Number.isFinite(until)) fail('REFEPS_LICENSE_STATUS_UNKNOWN');
+  return new Date(until).toISOString();
 }
 
 function normalized(value: string): string {
@@ -108,7 +125,7 @@ export class RefepsApiValidator implements IRefepsValidator {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
-      const response = await fetch(url, { ...init, signal: controller.signal });
+      const response = await fetch(url, { ...init, redirect: 'manual', signal: controller.signal });
       if (!response.ok) {
         fail(init?.method === 'POST' ? 'REFEPS_AUTH_FAILED' : 'REFEPS_LOOKUP_FAILED', response.status);
       }
@@ -157,6 +174,7 @@ export class RefepsApiValidator implements IRefepsValidator {
     matricula = normalizeRefepsLicense(matricula, type);
     let refepsId = this.config.refepsId?.trim();
     // A registration number is not a federal REFEPS identifier. Never substitute it.
+    const directLookup = !this.config.discoverByMatricula && !!refepsId && /^\d{12}$/.test(refepsId);
     if (this.config.discoverByMatricula || !refepsId || !/^\d{1,12}$/.test(refepsId)) {
       refepsId = await discoverRefepsId(matricula, type, province, this.config.expectedName);
     }
@@ -233,12 +251,18 @@ export class RefepsApiValidator implements IRefepsValidator {
     }
     const enabled = license.extension?.find((e) => e.url?.endsWith('/MatriculaHabilitada'))?.valueBoolean;
     if (typeof practitioner.active !== 'boolean' || typeof enabled !== 'boolean') fail('REFEPS_LICENSE_STATUS_UNKNOWN');
-    const isValid = practitioner.active && enabled;
+    const licenseUntil = licenseEnd(license.period?.end);
+    const expired = licenseUntil !== undefined && Date.parse(licenseUntil) <= Date.now();
+    const isValid = practitioner.active && enabled && !expired;
     const name = practitioner.name?.[0];
+    const fullName = name?.text || [name?.given?.join(' '), name?.family].filter(Boolean).join(' ');
+    if (directLookup && this.config.expectedName && nameKey(fullName) !== nameKey(this.config.expectedName)) {
+      fail('REFEPS_IDENTITY_MISMATCH');
+    }
     const specialty = qualifications.find((q) => q.code?.coding?.some((c) => c.system?.includes('/Especialidades_REFEPS')));
     return {
       isValid, matriculaNumber: matricula, matriculaType: type, province,
-      fullName: name?.text || [name?.given?.join(' '), name?.family].filter(Boolean).join(' '),
+      fullName,
       specialty: specialty?.code?.text || specialty?.code?.coding?.[0]?.display,
       // Store the federal identifier, not FHIR's distinct logical resource id.
       practitionerId: registryId,
@@ -246,7 +270,8 @@ export class RefepsApiValidator implements IRefepsValidator {
         text: q.code?.text || q.code?.coding?.[0]?.display,
         identifiers: q.identifier?.map((i) => ({ system: i.system, value: i.value })),
       })),
-      source: 'national_refeps_api', registrationStatus: isValid ? 'active' : 'suspended',
+      source: 'national_refeps_api', licenseUntil,
+      registrationStatus: isValid ? 'active' : expired ? 'expired' : 'suspended',
     };
   }
 }

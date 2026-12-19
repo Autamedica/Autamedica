@@ -17,6 +17,19 @@ export async function canIssueDocument(auth: AuthedRequest, kind: DocumentKind, 
   }
 }
 
+// Called only on denial. Failure to fetch an explanation never grants access.
+export async function documentDenialMessage(auth: AuthedRequest): Promise<string> {
+  try {
+    const { data, error } = await auth.supabase.rpc('refeps_issue_blocked', {});
+    if (!error && data === true) {
+      return 'Tu matrícula no está habilitada en ReFePS. Regularizala y pedí una nueva verificación a administración.';
+    }
+  } catch {
+    // Keep the original denial if the reason is unavailable.
+  }
+  return 'doctor_credentials_required';
+}
+
 export async function canScheduleAppointment(admin: Admin, doctorId: string) {
   try {
     const { data, error } = await admin.rpc('admin_is_dispatch_doctor_approved', { p_doctor_id: doctorId });
