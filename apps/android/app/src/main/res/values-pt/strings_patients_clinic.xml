@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Patients Screen (Mis Pacientes) -->
-    <string name="patients_screen_title">Meus Pacientes</string>
+    <string name="patients_screen_title">Pacientes</string>
     <string name="patients_search_cd">Pesquisar</string>
     <string name="patients_error_generic">Erro</string>
-    <string name="patients_pull_to_refresh_hint">Puxe para baixo para tentar novamente</string>
-    <string name="patients_empty_title">Nenhum paciente atribuído</string>
-    <string name="patients_empty_subtitle">Aqui aparecerão os pacientes que atender</string>
+    <string name="patients_pull_to_refresh_hint">Puxe para tentar novamente</string>
+    <string name="patients_empty_title">Sem pacientes</string>
+    <string name="patients_empty_subtitle">Os seus pacientes aparecem aqui.</string>
     <string name="patients_count_single">%1$d paciente</string>
     <string name="patients_count_plural">%1$d pacientes</string>
-    <string name="patients_anonymous">Paciente sem nome cadastrado</string>
-    <string name="patients_consultations_total_single">%1$d consulta no total</string>
-    <string name="patients_consultations_total_plural">%1$d consultas no total</string>
-    <string name="patients_last_consultation">Última consulta</string>
-    <string name="patients_next_consultation">Próxima consulta</string>
+    <string name="patients_anonymous">Paciente sem nome</string>
+    <string name="patients_consultations_total_single">%1$d consulta</string>
+    <string name="patients_consultations_total_plural">%1$d consultas</string>
+    <string name="patients_last_consultation">Última</string>
+    <string name="patients_next_consultation">Próxima</string>
 
     <!-- Patient Detail Screen -->
     <string name="patient_detail_title_fallback">Detalhe do paciente</string>
@@ -187,26 +187,26 @@
     <string name="patient_detail_error_network">Falha de conexão ao carregar a ficha. Verifique a rede e tente novamente.</string>
     <string name="patient_detail_error_generic">Não foi possível carregar a ficha clínica.</string>
     <string name="patient_detail_retry">Tentar novamente</string>
-    <string name="patients_name_not_registered">Nome não cadastrado</string>
+    <string name="patients_name_not_registered">Sem nome</string>
     <string name="patients_retry">Tentar novamente</string>
     <string name="patient_detail_empty_title">Ficha indisponível</string>
     <string name="patient_detail_empty_desc">Não há dados do paciente para exibir. Tente carregar a ficha novamente.</string>
     <string name="patients_record_reference">Registo #%1$s</string>
 
     <!-- Clinical Patients Workspace & External Patients -->
-    <string name="patients_search_placeholder">Pesquisar por nome, documento ou contacto...</string>
+    <string name="patients_search_placeholder">Pesquisar nome ou doc…</string>
     <string name="patients_filter_all">Todos</string>
     <string name="patients_filter_upcoming">Próximas</string>
     <string name="patients_filter_recent">Recentes</string>
     <string name="patients_filter_external">Externos</string>
     <string name="patients_external_badge">Externo</string>
-    <string name="patients_add_external_fab">Paciente externo</string>
-    <string name="patients_add_external_title">Registar paciente externo</string>
-    <string name="patients_add_external_subtitle">Registe um paciente atendido fora da plataforma para gerir receitas, evoluções e acompanhamento clínico.</string>
+    <string name="patients_add_external_fab">Novo externo</string>
+    <string name="patients_add_external_title">Novo paciente</string>
+    <string name="patients_add_external_subtitle">Adicione dados para emitir e acompanhar.</string>
     <string name="patients_add_external_name">Nome completo</string>
-    <string name="patients_add_external_contact">Email ou telefone (opcional)</string>
-    <string name="patients_add_external_saving">A guardar...</string>
-    <string name="patients_add_external_submit">Registar paciente</string>
+    <string name="patients_add_external_contact">E-mail ou WhatsApp (opcional)</string>
+    <string name="patients_add_external_saving">A guardar…</string>
+    <string name="patients_add_external_submit">Guardar</string>
     <string name="patient_detail_tab_summary">Resumo</string>
     <string name="patient_detail_tab_prescriptions">Receitas</string>
     <string name="patient_detail_tab_evolutions">Evoluções</string>

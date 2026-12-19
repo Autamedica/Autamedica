@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <!-- Patients Screen (Mis Pacientes) -->
-    <string name="patients_screen_title">Mis Pacientes</string>
+    <string name="patients_screen_title">Pacientes</string>
     <string name="patients_search_cd">Buscar</string>
     <string name="patients_error_generic">Error</string>
-    <string name="patients_pull_to_refresh_hint">Deslizar hacia abajo para reintentar</string>
-    <string name="patients_empty_title">Sin pacientes asignados</string>
-    <string name="patients_empty_subtitle">Aquí aparecerán los pacientes que atiendas</string>
+    <string name="patients_pull_to_refresh_hint">Deslizá para reintentar</string>
+    <string name="patients_empty_title">Sin pacientes</string>
+    <string name="patients_empty_subtitle">Tus pacientes aparecen acá.</string>
     <string name="patients_count_single">%1$d paciente</string>
     <string name="patients_count_plural">%1$d pacientes</string>
-    <string name="patients_anonymous">Paciente sin nombre registrado</string>
-    <string name="patients_name_not_registered">Nombre sin registrar</string>
+    <string name="patients_anonymous">Paciente sin nombre</string>
+    <string name="patients_name_not_registered">Sin nombre</string>
     <string name="patients_retry">Reintentar</string>
-    <string name="patients_consultations_total_single">%1$d consulta en total</string>
-    <string name="patients_consultations_total_plural">%1$d consultas en total</string>
-    <string name="patients_last_consultation">Última consulta</string>
-    <string name="patients_next_consultation">Próxima consulta</string>
+    <string name="patients_consultations_total_single">%1$d consulta</string>
+    <string name="patients_consultations_total_plural">%1$d consultas</string>
+    <string name="patients_last_consultation">Última</string>
+    <string name="patients_next_consultation">Próxima</string>
 
     <!-- Patient Detail Screen -->
     <string name="patient_detail_title_fallback">Detalle paciente</string>
@@ -193,19 +193,19 @@
     <string name="patients_record_reference">Registro #%1$s</string>
 
     <!-- Clinical Patients Workspace & External Patients -->
-    <string name="patients_search_placeholder">Buscar por nombre, DNI o contacto...</string>
+    <string name="patients_search_placeholder">Buscar nombre o DNI…</string>
     <string name="patients_filter_all">Todos</string>
     <string name="patients_filter_upcoming">Próximas</string>
     <string name="patients_filter_recent">Recientes</string>
     <string name="patients_filter_external">Externos</string>
     <string name="patients_external_badge">Externo</string>
-    <string name="patients_add_external_fab">Paciente externo</string>
-    <string name="patients_add_external_title">Registrar paciente externo</string>
-    <string name="patients_add_external_subtitle">Registra a un paciente atendido fuera de plataforma para gestionar recetas, evoluciones y seguimiento clínico.</string>
+    <string name="patients_add_external_fab">Nuevo externo</string>
+    <string name="patients_add_external_title">Nuevo paciente</string>
+    <string name="patients_add_external_subtitle">Cargá datos para emitir y seguir su caso.</string>
     <string name="patients_add_external_name">Nombre y apellido</string>
-    <string name="patients_add_external_contact">Email o teléfono (opcional)</string>
-    <string name="patients_add_external_saving">Guardando...</string>
-    <string name="patients_add_external_submit">Registrar paciente</string>
+    <string name="patients_add_external_contact">Email o WhatsApp (opcional)</string>
+    <string name="patients_add_external_saving">Guardando…</string>
+    <string name="patients_add_external_submit">Guardar</string>
     <string name="patient_detail_tab_summary">Resumen</string>
     <string name="patient_detail_tab_prescriptions">Recetas</string>
     <string name="patient_detail_tab_evolutions">Evoluciones</string>
