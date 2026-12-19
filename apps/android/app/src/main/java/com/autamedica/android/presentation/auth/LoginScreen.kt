@@ -649,8 +649,8 @@ private fun WelcomeLoadingState(
             Surface(
                 modifier = Modifier.size(96.dp),
                 shape = RoundedCornerShape(32.dp),
-                color = LogoObsidianBg,
-                border = BorderStroke(1.dp, LogoRingBorder),
+                color = AuAccent,
+                border = BorderStroke(1.dp, AuBorder),
                 shadowElevation = 16.dp,
             ) {
                 Box(
