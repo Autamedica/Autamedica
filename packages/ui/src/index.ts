@@ -33,5 +33,27 @@ export {
 } from './components/illustrations';
 
 // Design Tokens
-export { colors, spacing, borderRadius, fontFamily, fontSize, fontWeight, typographyScale } from './tokens';
-export type { ColorToken } from './tokens';
+export {
+  colors,
+  semanticTokens,
+  spacing,
+  borderRadius,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  typographyScale,
+  motionDuration,
+  motionEasing,
+  motionSpring,
+  motionDistance,
+  reducedMotionTransition,
+  motionTokens,
+} from './tokens';
+export type {
+  ColorToken,
+  SemanticColorTokens,
+  MotionDurationKey,
+  MotionEasingKey,
+  MotionSpringKey,
+  MotionTokens,
+} from './tokens';

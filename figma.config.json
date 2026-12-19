@@ -1,0 +1,17 @@
+{
+  "codeConnect": {
+    "parser": "react",
+    "include": ["apps/web/src/components/ui/figma/**/*.figma.tsx"],
+    "exclude": ["**/node_modules/**", "**/dist/**"],
+    "importPaths": {
+      "apps/web/src/components/ui/*": "@/components/ui/*"
+    },
+    "documentUrlSubstitutions": {
+      "<FIGMA_BUTTON_AM>": "REPLACE_WITH_FIGMA_FILE_URL?node-id=REPLACE_NODE_ID_BUTTON_AM",
+      "<FIGMA_INPUT_AM>": "REPLACE_WITH_FIGMA_FILE_URL?node-id=REPLACE_NODE_ID_INPUT_AM",
+      "<FIGMA_STATE_FEEDBACK>": "REPLACE_WITH_FIGMA_FILE_URL?node-id=REPLACE_NODE_ID_STATE_FEEDBACK",
+      "<FIGMA_SKELETON>": "REPLACE_WITH_FIGMA_FILE_URL?node-id=REPLACE_NODE_ID_SKELETON",
+      "<FIGMA_WORKBENCH>": "REPLACE_WITH_FIGMA_FILE_URL?node-id=REPLACE_NODE_ID_WORKBENCH"
+    }
+  }
+}

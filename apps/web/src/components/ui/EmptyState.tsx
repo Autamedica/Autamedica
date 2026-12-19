@@ -1,33 +1,52 @@
-import type { JSX, ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import type { JSX, ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 
-interface EmptyStateProps {
-  icon: LucideIcon
-  title: string
-  description?: string
-  action?: { label: string; href: string }
-  children?: ReactNode
+export interface EmptyStateProps {
+  icon: LucideIcon;
+  title: string;
+  description?: string;
+  action?: { label: string; href?: string; onClick?: () => void };
+  children?: ReactNode;
 }
 
-export function EmptyState({ icon: Icon, title, description, action, children }: EmptyStateProps): JSX.Element {
+export function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+  children,
+}: EmptyStateProps): JSX.Element {
+  const actionClassName =
+    'inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--au-accent-text)] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2';
+
   return (
-    <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 py-16 px-6 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-sm border border-gray-100">
-        <Icon className="h-6 w-6 text-gray-400" />
+    <div
+      className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-[var(--au-border-strong)] bg-[var(--au-surface)] px-6 py-12 text-center"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] shadow-sm">
+        <Icon className="h-6 w-6 text-[var(--au-text-secondary)]" aria-hidden="true" />
       </div>
       <div>
-        <p className="font-semibold text-gray-900">{title}</p>
-        {description && <p className="mt-1 max-w-xs text-sm text-gray-400">{description}</p>}
+        <p className="font-semibold text-[var(--au-text-primary)]">{title}</p>
+        {description && (
+          <p className="mt-1 max-w-sm text-sm text-[var(--au-text-secondary)]">
+            {description}
+          </p>
+        )}
       </div>
-      {action && (
-        <a
-          href={action.href}
-          className="rounded-lg bg-sky-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-600 hover:shadow-md active:scale-[0.97]"
-        >
+      {action?.href && (
+        <a href={action.href} className={actionClassName}>
           {action.label}
         </a>
       )}
+      {action && !action.href && action.onClick && (
+        <button type="button" onClick={action.onClick} className={actionClassName}>
+          {action.label}
+        </button>
+      )}
       {children}
     </div>
-  )
+  );
 }
