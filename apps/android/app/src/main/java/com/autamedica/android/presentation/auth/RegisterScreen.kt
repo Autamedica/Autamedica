@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material3.Button
@@ -82,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.presentation.theme.AuAccent
+import com.autamedica.android.presentation.theme.AuAccentSoft
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuBorderHover
@@ -94,13 +96,9 @@ import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.ErrorContainer
-import com.autamedica.android.presentation.theme.LogoObsidianBg
-import com.autamedica.android.presentation.theme.LogoRingBorder
 import com.autamedica.android.presentation.theme.OnPrimary
-import com.autamedica.android.presentation.theme.PortalCompanies
 import com.autamedica.android.presentation.theme.PortalDoctors
 import com.autamedica.android.presentation.theme.PortalPatients
-import com.autamedica.android.presentation.theme.PortalPharmacists
 import com.autamedica.android.presentation.theme.SuccessContainer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -137,8 +135,7 @@ fun RegisterScreen(
     val activeColor = when (uiState.selectedRole) {
         UserRole.PATIENT -> PortalPatients
         UserRole.DOCTOR -> PortalDoctors
-        UserRole.PHARMACIST -> PortalPharmacists
-        else -> PortalCompanies
+        else -> AuAccent
     }
 
     val launchGoogleSignIn: () -> Unit = remember(context) {
@@ -171,9 +168,9 @@ fun RegisterScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             AutamedicaHeader()
 
@@ -233,28 +230,6 @@ fun RegisterScreen(
                     modifier = Modifier.clickable { onNavigateToLogin() },
                 )
             }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 12.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Lock,
-                    contentDescription = null,
-                    tint = AuTextTertiary,
-                    modifier = Modifier.size(13.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.auth_encrypted_connection),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = AuTextTertiary,
-                    textAlign = TextAlign.Center,
-                )
-            }
         }
     }
 }
@@ -263,10 +238,10 @@ fun RegisterScreen(
 private fun AutamedicaHeader() {
     Surface(
         modifier = Modifier.size(96.dp),
-        shape = RoundedCornerShape(30.dp),
-        color = LogoObsidianBg,
-        border = BorderStroke(1.dp, LogoRingBorder),
-        shadowElevation = 16.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = AuAccent,
+        border = BorderStroke(1.dp, AuBorder),
+        shadowElevation = 8.dp,
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -332,15 +307,15 @@ private fun RoleSegmentedPicker(
     onRoleSelected: (UserRole) -> Unit,
 ) {
     val roles = listOf(
-        Triple(UserRole.PATIENT, stringResource(R.string.register_role_patient), com.autamedica.android.presentation.theme.PortalPatients to com.autamedica.android.presentation.theme.PortalPatientsSoft),
-        Triple(UserRole.DOCTOR, stringResource(R.string.register_role_doctor), com.autamedica.android.presentation.theme.PortalDoctors to com.autamedica.android.presentation.theme.PortalDoctorsSoft),
-        Triple(UserRole.PHARMACIST, stringResource(R.string.register_role_pharmacist), com.autamedica.android.presentation.theme.PortalPharmacists to com.autamedica.android.presentation.theme.PortalPharmacistsSoft),
-        Triple(UserRole.COMPANY, stringResource(R.string.register_role_company), com.autamedica.android.presentation.theme.PortalCompanies to com.autamedica.android.presentation.theme.PortalCompaniesSoft),
+        Triple(UserRole.PATIENT, stringResource(R.string.register_role_patient), PortalPatients to AuAccentSoft),
+        Triple(UserRole.DOCTOR, stringResource(R.string.register_role_doctor), PortalDoctors to AuAccentSoft),
+        Triple(UserRole.PHARMACIST, stringResource(R.string.register_role_pharmacist), AuAccent to AuAccentSoft),
+        Triple(UserRole.COMPANY, stringResource(R.string.register_role_company), AuAccent to AuAccentSoft),
     )
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = AuSurface,
         border = BorderStroke(1.dp, AuBorder),
     ) {
@@ -358,7 +333,7 @@ private fun RoleSegmentedPicker(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(if (isSelected) roleSoft else Color.Transparent)
                         .border(
                             width = 1.dp,
@@ -440,23 +415,23 @@ private fun RegisterFormCard(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(16.dp),
         color = AuSurface,
         border = BorderStroke(1.dp, AuBorder),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedButton(
                 onClick = onGoogleSignIn,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
+                    .height(48.dp),
                 enabled = !isLoading && !isGoogleLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, AuBorder),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = AuBackground,
@@ -530,7 +505,7 @@ private fun RegisterFormCard(
                 ),
                 singleLine = true,
                 enabled = !isLoading && !isGoogleLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = textFieldColors,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -566,7 +541,7 @@ private fun RegisterFormCard(
                 ),
                 singleLine = true,
                 enabled = !isLoading && !isGoogleLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = textFieldColors,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -608,7 +583,7 @@ private fun RegisterFormCard(
                 ),
                 singleLine = true,
                 enabled = !isLoading && !isGoogleLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = textFieldColors,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -661,7 +636,7 @@ private fun RegisterFormCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
+                            imageVector = Icons.Outlined.ErrorOutline,
                             contentDescription = null,
                             tint = AuDanger,
                             modifier = Modifier.size(16.dp),
@@ -715,14 +690,14 @@ private fun RegisterFormCard(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .height(48.dp),
                 enabled = email.isNotBlank()
                     && password.isNotBlank()
                     && confirmPassword.isNotBlank()
                     && acceptedTerms
                     && !isLoading
                     && !isGoogleLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = activeColor,
                     contentColor = OnPrimary,

@@ -1,5 +1,10 @@
 package com.autamedica.android.presentation.patients
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -29,6 +34,8 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material3.AlertDialog
@@ -57,13 +64,23 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -78,6 +95,14 @@ import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private val SkyPrimary = Color(0xFF0EA5E9)
+private val SkyInk = Color(0xFF0369A1)
+private val SkySurface = Color(0xFFF0F9FF)
+private val SkySurfaceActive = Color(0xFFE0F2FE)
+private val SkyBorder = Color(0xFFBAE6FD)
+private val PureWhite = Color(0xFFFFFFFF)
+private val MinTouchTarget = 48.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,8 +119,21 @@ fun PatientsScreen(
         DoctorAccessScreen(uiState.access, viewModel::refresh, modifier = modifier)
         return
     }
-    var showSearchBar by remember { mutableStateOf(false) }
-    var showAddExternalDialog by remember { mutableStateOf(false) }
+
+    val moment = remember(uiState) { DoctorPatientsMomentResolver.resolve(uiState) }
+    var showSearchBar by rememberSaveable { mutableStateOf(false) }
+    var showAddExternalDialog by rememberSaveable { mutableStateOf(false) }
+    var expandedPatientId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(moment.remainingPatients) {
+        expandedPatientId = DoctorPatientsMomentResolver.reconcileExpandedPatientId(
+            currentExpandedId = expandedPatientId,
+            visiblePatients = moment.remainingPatients,
+        )
+    }
+
+    val showFloatingAddAction =
+        uiState.canRegisterExternal && moment.kind != DoctorPatientsMomentKind.EMPTY_ROSTER
 
     Scaffold(
         topBar = {
@@ -108,7 +146,7 @@ fun PatientsScreen(
                         ) {
                             VividFunctionIconBadge(
                                 icon = Icons.Rounded.Person,
-                                containerColor = AutamedicaTokens.Colors.RxVivid,
+                                containerColor = SkyPrimary,
                                 size = 34.dp,
                                 iconSize = 18.dp,
                                 cornerRadius = AutamedicaTokens.Radius.Sm,
@@ -119,6 +157,7 @@ fun PatientsScreen(
                                 color = AutamedicaTokens.Colors.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.semantics { heading() },
                             )
                         }
                     },
@@ -131,22 +170,30 @@ fun PatientsScreen(
                                     }
                                     showSearchBar = !showSearchBar
                                 },
-                                modifier = Modifier.minimumInteractiveComponentSize(),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .heightIn(min = MinTouchTarget),
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (showSearchBar) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.SurfaceSubtle,
+                                    color = if (showSearchBar) SkySurfaceActive else PureWhite,
                                     border = BorderStroke(
                                         AutamedicaTokens.Sizing.BorderHairline,
-                                        if (showSearchBar) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.Border,
+                                        if (showSearchBar) SkyPrimary else AutamedicaTokens.Colors.Border,
                                     ),
                                     modifier = Modifier.size(40.dp),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = if (showSearchBar) Icons.Rounded.Close else Icons.Outlined.Search,
-                                            contentDescription = stringResource(R.string.patients_search_cd),
-                                            tint = if (showSearchBar) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
+                                            contentDescription = stringResource(
+                                                if (showSearchBar) {
+                                                    R.string.doctor_patients_search_close_cd
+                                                } else {
+                                                    R.string.patients_search_cd
+                                                },
+                                            ),
+                                            tint = if (showSearchBar) SkyInk else AutamedicaTokens.Colors.TextSecondary,
                                             modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                                         )
                                     }
@@ -155,7 +202,7 @@ fun PatientsScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = AutamedicaTokens.Colors.Background,
+                        containerColor = PureWhite,
                     ),
                 )
                 HorizontalDivider(
@@ -165,15 +212,16 @@ fun PatientsScreen(
             }
         },
         floatingActionButton = {
-            if (uiState.canRegisterExternal) {
+            if (showFloatingAddAction) {
                 ExtendedFloatingActionButton(
                     onClick = {
                         viewModel.clearCreateExternalError()
                         showAddExternalDialog = true
                     },
                     shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
-                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                    containerColor = SkyPrimary,
+                    contentColor = PureWhite,
+                    modifier = Modifier.heightIn(min = MinTouchTarget),
                     icon = {
                         Icon(
                             imageVector = Icons.Rounded.PersonAdd,
@@ -190,7 +238,7 @@ fun PatientsScreen(
                 )
             }
         },
-        containerColor = AutamedicaTokens.Colors.Background,
+        containerColor = PureWhite,
         modifier = modifier,
     ) { innerPadding ->
         PullToRefreshBox(
@@ -200,260 +248,122 @@ fun PatientsScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when {
-                uiState.isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator(
-                            color = AutamedicaTokens.Colors.RxVivid,
-                            strokeWidth = 2.dp,
-                        )
-                    }
+            when (moment.kind) {
+                DoctorPatientsMomentKind.LOADING -> {
+                    PatientsLoadingState()
                 }
 
-                uiState.error != null -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
-                        ) {
-                            VividFunctionIconBadge(
-                                icon = Icons.Outlined.Badge,
-                                containerColor = AutamedicaTokens.Colors.Danger,
-                                size = 56.dp,
-                                iconSize = 26.dp,
-                                cornerRadius = AutamedicaTokens.Radius.Lg,
-                            )
-                            Text(
-                                text = uiState.error ?: stringResource(R.string.patients_error_generic),
-                                color = AutamedicaTokens.Colors.DangerText,
-                                style = AutamedicaTokens.Typography.BodyStrong,
-                            )
-                            Button(
-                                onClick = viewModel::refresh,
-                                shape = AutamedicaTokens.Shapes.Pill,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
-                                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
-                                ),
-                                modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.patients_retry),
-                                    style = AutamedicaTokens.Typography.BodyStrong,
-                                )
-                            }
-                        }
-                    }
+                DoctorPatientsMomentKind.ERROR -> {
+                    PatientsErrorState(
+                        message = uiState.error ?: stringResource(R.string.patients_error_generic),
+                        onRetry = viewModel::refresh,
+                    )
                 }
 
-                uiState.patients.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
-                        ) {
-                            VividFunctionIconBadge(
-                                icon = Icons.Rounded.Person,
-                                containerColor = AutamedicaTokens.Colors.RxVivid,
-                                size = 56.dp,
-                                iconSize = 26.dp,
-                                cornerRadius = AutamedicaTokens.Radius.Lg,
-                            )
-                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
-                            Text(
-                                text = stringResource(R.string.patients_empty_title),
-                                style = AutamedicaTokens.Typography.BodyStrong,
-                                color = AutamedicaTokens.Colors.TextPrimary,
-                            )
-                            Text(
-                                text = stringResource(R.string.patients_empty_subtitle),
-                                style = AutamedicaTokens.Typography.Body,
-                                color = AutamedicaTokens.Colors.TextSecondary,
-                            )
-                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
-                            Button(
-                                onClick = viewModel::refresh,
-                                shape = AutamedicaTokens.Shapes.Pill,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
-                                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
-                                ),
-                                modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.patients_retry),
-                                    style = AutamedicaTokens.Typography.BodyStrong,
-                                )
-                            }
-                        }
-                    }
+                DoctorPatientsMomentKind.EMPTY_ROSTER -> {
+                    PatientsEmptyRosterState(
+                        canRegisterExternal = uiState.canRegisterExternal,
+                        onRegisterExternal = {
+                            viewModel.clearCreateExternalError()
+                            showAddExternalDialog = true
+                        },
+                        onRetry = viewModel::refresh,
+                    )
                 }
 
-                else -> {
-                    val displayedPatients = uiState.groups.allItems
+                DoctorPatientsMomentKind.EMPTY_FILTER_MATCH,
+                DoctorPatientsMomentKind.UPCOMING_NEXT,
+                DoctorPatientsMomentKind.BROWSE_ROSTER,
+                -> {
+                    val displayedCount =
+                        (if (moment.heroPatient != null) 1 else 0) + moment.remainingPatients.size
                     LazyColumn(
                         contentPadding = PaddingValues(
                             start = AutamedicaTokens.Spacing.Md,
                             end = AutamedicaTokens.Spacing.Md,
                             top = AutamedicaTokens.Spacing.Sm,
-                            bottom = 96.dp,
+                            bottom = 104.dp,
                         ),
                         verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         if (showSearchBar) {
-                            item {
-                                OutlinedTextField(
-                                    value = uiState.searchQuery,
-                                    onValueChange = viewModel::onSearchQueryChange,
-                                    singleLine = true,
-                                    placeholder = {
-                                        Text(
-                                            text = stringResource(R.string.patients_search_placeholder),
-                                            color = AutamedicaTokens.Colors.TextMuted,
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Search,
-                                            contentDescription = null,
-                                            tint = AutamedicaTokens.Colors.TextSecondary,
-                                        )
-                                    },
-                                    trailingIcon = {
-                                        if (uiState.searchQuery.isNotEmpty()) {
-                                            IconButton(
-                                                onClick = { viewModel.onSearchQueryChange("") },
-                                                modifier = Modifier.minimumInteractiveComponentSize(),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Close,
-                                                    contentDescription = stringResource(R.string.patients_search_cd),
-                                                    tint = AutamedicaTokens.Colors.TextSecondary,
-                                                )
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = AutamedicaTokens.Shapes.Card,
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedContainerColor = AutamedicaTokens.Colors.Surface,
-                                        unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
-                                        focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
-                                        unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
-                                    ),
+                            item(key = "search_bar") {
+                                PatientsSearchField(
+                                    query = uiState.searchQuery,
+                                    onQueryChange = viewModel::onSearchQueryChange,
                                 )
                             }
                         }
 
-                        item {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                            ) {
-                                val filterEntries = listOf(
-                                    Triple(
-                                        PatientFilter.ALL,
-                                        stringResource(R.string.patients_filter_all),
-                                        uiState.totalCount,
-                                    ),
-                                    Triple(
-                                        PatientFilter.UPCOMING,
-                                        stringResource(R.string.patients_filter_upcoming),
-                                        uiState.upcomingCount,
-                                    ),
-                                    Triple(
-                                        PatientFilter.RECENT,
-                                        stringResource(R.string.patients_filter_recent),
-                                        uiState.recentCount,
-                                    ),
-                                    Triple(
-                                        PatientFilter.EXTERNAL,
-                                        stringResource(R.string.patients_filter_external),
-                                        uiState.externalCount,
-                                    ),
+                        item(key = "filter_chips") {
+                            PatientsFilterRow(
+                                selectedFilter = uiState.filter,
+                                totalCount = uiState.totalCount,
+                                upcomingCount = uiState.upcomingCount,
+                                recentCount = uiState.recentCount,
+                                externalCount = uiState.externalCount,
+                                onFilterSelected = viewModel::onFilterSelected,
+                            )
+                        }
+
+                        if (moment.kind == DoctorPatientsMomentKind.EMPTY_FILTER_MATCH) {
+                            item(key = "empty_filter_match") {
+                                PatientsEmptyFilterCard(
+                                    onResetFilters = {
+                                        viewModel.onSearchQueryChange("")
+                                        viewModel.onFilterSelected(PatientFilter.ALL)
+                                        showSearchBar = false
+                                    },
                                 )
-                                filterEntries.forEach { (filterKey, label, count) ->
-                                    val selected = uiState.filter == filterKey
-                                    val (accentColor, accentSurface, accentBorder) = when (filterKey) {
-                                        PatientFilter.UPCOMING -> Triple(
-                                            AutamedicaTokens.Colors.CertificateText,
-                                            AutamedicaTokens.Colors.CertificateTint,
-                                            AutamedicaTokens.Colors.CertificateVivid,
-                                        )
-                                        PatientFilter.EXTERNAL -> Triple(
-                                            AutamedicaTokens.Colors.OrdersText,
-                                            AutamedicaTokens.Colors.OrdersSurface,
-                                            AutamedicaTokens.Colors.OrdersVivid,
-                                        )
-                                        PatientFilter.ALL, PatientFilter.RECENT -> Triple(
-                                            AutamedicaTokens.Colors.RxText,
-                                            AutamedicaTokens.Colors.RxSurface,
-                                            AutamedicaTokens.Colors.RxVivid,
-                                        )
-                                    }
-                                    FilterChip(
-                                        selected = selected,
-                                        onClick = { viewModel.onFilterSelected(filterKey) },
-                                        modifier = Modifier.minimumInteractiveComponentSize(),
-                                        shape = AutamedicaTokens.Shapes.Pill,
-                                        label = {
-                                            Text(
-                                                text = "$label ($count)",
-                                                style = AutamedicaTokens.Typography.Caption,
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                                                maxLines = 1,
-                                                softWrap = false,
+                            }
+                        } else {
+                            moment.heroPatient?.let { hero ->
+                                item(key = "hero_section_heading") {
+                                    Text(
+                                        text = stringResource(R.string.doctor_patients_next_label),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        fontWeight = FontWeight.Bold,
+                                        color = SkyInk,
+                                        modifier = Modifier
+                                            .padding(
+                                                start = AutamedicaTokens.Spacing.Xxs,
+                                                top = AutamedicaTokens.Spacing.Xxs,
                                             )
-                                        },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            containerColor = AutamedicaTokens.Colors.Surface,
-                                            labelColor = AutamedicaTokens.Colors.TextSecondary,
-                                            selectedContainerColor = accentSurface,
-                                            selectedLabelColor = accentColor,
-                                        ),
-                                        border = FilterChipDefaults.filterChipBorder(
-                                            enabled = true,
-                                            selected = selected,
-                                            borderColor = AutamedicaTokens.Colors.Border,
-                                            selectedBorderColor = accentBorder,
-                                        ),
+                                            .semantics { heading() },
+                                    )
+                                }
+                                item(key = "hero_${hero.id}") {
+                                    NextPatientHeroCard(
+                                        patient = hero,
+                                        onOpenRecord = { onNavigateToPatientDetail(hero.id) },
                                     )
                                 }
                             }
-                        }
 
-                        item {
-                            val countText = if (displayedPatients.size == 1) {
-                                stringResource(R.string.patients_count_single, displayedPatients.size)
-                            } else {
-                                stringResource(R.string.patients_count_plural, displayedPatients.size)
+                            if (moment.remainingPatients.isNotEmpty()) {
+                                item(key = "roster_section_heading") {
+                                    RosterSectionHeader(
+                                        count = displayedCount,
+                                        showSectionTitle = moment.heroPatient != null,
+                                    )
+                                }
+
+                                items(moment.remainingPatients, key = { it.id }) { patient ->
+                                    val isExpanded = expandedPatientId == patient.id
+                                    ExpandablePatientRow(
+                                        patient = patient,
+                                        isExpanded = isExpanded,
+                                        onToggleExpand = {
+                                            expandedPatientId =
+                                                DoctorPatientsMomentResolver.toggleExpandedPatientId(
+                                                    currentExpandedId = expandedPatientId,
+                                                    tappedPatientId = patient.id,
+                                                )
+                                        },
+                                        onOpenRecord = { onNavigateToPatientDetail(patient.id) },
+                                    )
+                                }
                             }
-                            Text(
-                                text = countText,
-                                style = AutamedicaTokens.Typography.Caption,
-                                color = AutamedicaTokens.Colors.TextMuted,
-                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xxs),
-                            )
-                        }
-
-                        items(displayedPatients, key = { it.id }) { patient ->
-                            PatientCard(
-                                patient = patient,
-                                onClick = { onNavigateToPatientDetail(patient.id) },
-                            )
                         }
                     }
                 }
@@ -484,6 +394,743 @@ fun PatientsScreen(
 }
 
 @Composable
+private fun PatientsLoadingState() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+            modifier = Modifier
+                .padding(AutamedicaTokens.Spacing.Lg)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            CircularProgressIndicator(
+                color = SkyPrimary,
+                strokeWidth = 2.5.dp,
+            )
+            Text(
+                text = stringResource(R.string.doctor_patients_loading),
+                style = AutamedicaTokens.Typography.Body,
+                color = AutamedicaTokens.Colors.TextSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PatientsErrorState(
+    message: String,
+    onRetry: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+            modifier = Modifier
+                .padding(AutamedicaTokens.Spacing.Lg)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            VividFunctionIconBadge(
+                icon = Icons.Outlined.Badge,
+                containerColor = AutamedicaTokens.Colors.Danger,
+                size = 56.dp,
+                iconSize = 26.dp,
+                cornerRadius = AutamedicaTokens.Radius.Lg,
+            )
+            Text(
+                text = message,
+                color = AutamedicaTokens.Colors.DangerText,
+                style = AutamedicaTokens.Typography.BodyStrong,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+            Button(
+                onClick = onRetry,
+                shape = AutamedicaTokens.Shapes.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SkyPrimary,
+                    contentColor = PureWhite,
+                ),
+                modifier = Modifier.heightIn(min = MinTouchTarget),
+            ) {
+                Text(
+                    text = stringResource(R.string.patients_retry),
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PatientsEmptyRosterState(
+    canRegisterExternal: Boolean,
+    onRegisterExternal: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
+        ) {
+            VividFunctionIconBadge(
+                icon = Icons.Rounded.Person,
+                containerColor = SkyPrimary,
+                size = 56.dp,
+                iconSize = 26.dp,
+                cornerRadius = AutamedicaTokens.Radius.Lg,
+            )
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
+            Text(
+                text = stringResource(R.string.patients_empty_title),
+                style = AutamedicaTokens.Typography.BodyStrong,
+                color = AutamedicaTokens.Colors.TextPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(R.string.patients_empty_subtitle),
+                style = AutamedicaTokens.Typography.Body,
+                color = AutamedicaTokens.Colors.TextSecondary,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
+            Button(
+                onClick = if (canRegisterExternal) onRegisterExternal else onRetry,
+                shape = AutamedicaTokens.Shapes.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SkyPrimary,
+                    contentColor = PureWhite,
+                ),
+                modifier = Modifier.heightIn(min = MinTouchTarget),
+            ) {
+                if (canRegisterExternal) {
+                    Icon(
+                        imageVector = Icons.Rounded.PersonAdd,
+                        contentDescription = null,
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                    )
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                }
+                Text(
+                    text = stringResource(
+                        if (canRegisterExternal) {
+                            R.string.patients_add_external_fab
+                        } else {
+                            R.string.patients_retry
+                        },
+                    ),
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PatientsSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        singleLine = true,
+        placeholder = {
+            Text(
+                text = stringResource(R.string.patients_search_placeholder),
+                color = AutamedicaTokens.Colors.TextMuted,
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = null,
+                tint = SkyInk,
+            )
+        },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .heightIn(min = MinTouchTarget),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.doctor_patients_search_clear_cd),
+                        tint = AutamedicaTokens.Colors.TextSecondary,
+                    )
+                }
+            }
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTouchTarget),
+        shape = AutamedicaTokens.Shapes.Card,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = PureWhite,
+            unfocusedContainerColor = PureWhite,
+            focusedBorderColor = SkyPrimary,
+            unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+        ),
+    )
+}
+
+@Composable
+private fun PatientsFilterRow(
+    selectedFilter: PatientFilter,
+    totalCount: Int,
+    upcomingCount: Int,
+    recentCount: Int,
+    externalCount: Int,
+    onFilterSelected: (PatientFilter) -> Unit,
+) {
+    val selectedStateText = stringResource(R.string.doctor_patients_filter_selected)
+    val notSelectedStateText = stringResource(R.string.doctor_patients_filter_not_selected)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+    ) {
+        val filterEntries = listOf(
+            Triple(PatientFilter.ALL, stringResource(R.string.patients_filter_all), totalCount),
+            Triple(PatientFilter.UPCOMING, stringResource(R.string.patients_filter_upcoming), upcomingCount),
+            Triple(PatientFilter.RECENT, stringResource(R.string.patients_filter_recent), recentCount),
+            Triple(PatientFilter.EXTERNAL, stringResource(R.string.patients_filter_external), externalCount),
+        )
+        filterEntries.forEach { (filterKey, label, count) ->
+            val isSelected = selectedFilter == filterKey
+            FilterChip(
+                selected = isSelected,
+                onClick = { onFilterSelected(filterKey) },
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .heightIn(min = MinTouchTarget)
+                    .semantics {
+                        selected = isSelected
+                        stateDescription = if (isSelected) selectedStateText else notSelectedStateText
+                    },
+                shape = AutamedicaTokens.Shapes.Pill,
+                label = {
+                    Text(
+                        text = "$label ($count)",
+                        style = AutamedicaTokens.Typography.Caption,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
+                },
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = PureWhite,
+                    labelColor = AutamedicaTokens.Colors.TextSecondary,
+                    selectedContainerColor = SkySurfaceActive,
+                    selectedLabelColor = SkyInk,
+                ),
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = isSelected,
+                    borderColor = AutamedicaTokens.Colors.Border,
+                    selectedBorderColor = SkyPrimary,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PatientsEmptyFilterCard(
+    onResetFilters: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+        color = SkySurface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, SkyBorder),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AutamedicaTokens.Spacing.Md),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+        ) {
+            Text(
+                text = stringResource(R.string.doctor_patients_empty_filter_title),
+                style = AutamedicaTokens.Typography.BodyStrong,
+                color = AutamedicaTokens.Colors.TextPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(R.string.doctor_patients_empty_filter_subtitle),
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextSecondary,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
+            Button(
+                onClick = onResetFilters,
+                shape = AutamedicaTokens.Shapes.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SkyPrimary,
+                    contentColor = PureWhite,
+                ),
+                modifier = Modifier.heightIn(min = MinTouchTarget),
+            ) {
+                Text(
+                    text = stringResource(R.string.doctor_patients_clear_filters),
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RosterSectionHeader(
+    count: Int,
+    showSectionTitle: Boolean,
+) {
+    val countText = if (count == 1) {
+        stringResource(R.string.patients_count_single, count)
+    } else {
+        stringResource(R.string.patients_count_plural, count)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = AutamedicaTokens.Spacing.Xxs, vertical = AutamedicaTokens.Spacing.Xxs),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showSectionTitle) {
+            Text(
+                text = stringResource(R.string.doctor_patients_section_roster),
+                style = AutamedicaTokens.Typography.Caption,
+                fontWeight = FontWeight.Bold,
+                color = AutamedicaTokens.Colors.TextSecondary,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        Text(
+            text = countText,
+            style = AutamedicaTokens.Typography.Caption,
+            color = AutamedicaTokens.Colors.TextMuted,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+@Composable
+private fun NextPatientHeroCard(
+    patient: PatientSummary,
+    onOpenRecord: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val displayName = resolvePatientDisplayName(patient)
+    val initials = resolvePatientInitials(patient, locale)
+    val nextDate = patient.nextAppointment?.let { formatDate(it, locale) }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+        color = PureWhite,
+        border = BorderStroke(1.5.dp, SkyPrimary),
+    ) {
+        Column(
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+        ) {
+            if (!nextDate.isNullOrBlank()) {
+                Surface(
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    color = SkySurface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, SkyBorder),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CalendarMonth,
+                            contentDescription = null,
+                            tint = SkyPrimary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = "${stringResource(R.string.patients_next_consultation)}: $nextDate",
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = SkyInk,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+            ) {
+                PatientAvatar(initials = initials, highlighted = true)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    ) {
+                        Text(
+                            text = displayName,
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                            color = if (patientHasName(patient)) {
+                                AutamedicaTokens.Colors.TextPrimary
+                            } else {
+                                AutamedicaTokens.Colors.TextMuted
+                            },
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (patient.isExternal) {
+                            ExternalPatientPill()
+                        }
+                    }
+                    Text(
+                        text = buildPatientMetadataLine(patient),
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            Button(
+                onClick = onOpenRecord,
+                shape = AutamedicaTokens.Shapes.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SkyPrimary,
+                    contentColor = PureWhite,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinTouchTarget),
+            ) {
+                Text(
+                    text = stringResource(R.string.doctor_patients_open_record),
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                )
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpandablePatientRow(
+    patient: PatientSummary,
+    isExpanded: Boolean,
+    onToggleExpand: () -> Unit,
+    onOpenRecord: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val displayName = resolvePatientDisplayName(patient)
+    val initials = resolvePatientInitials(patient, locale)
+    val nextAppointment = patient.nextAppointment?.takeIf { it.isNotBlank() }
+    val lastAppointment = patient.lastAppointment?.takeIf { it.isNotBlank() }
+    val contact = patient.contact?.takeIf { it.isNotBlank() }
+    val hasUpcoming = nextAppointment != null
+    val expandedStateText = stringResource(R.string.doctor_patients_state_expanded)
+    val collapsedStateText = stringResource(R.string.doctor_patients_state_collapsed)
+
+    val summaryLine = when {
+        nextAppointment != null ->
+            "${stringResource(R.string.patients_next_consultation)}: ${formatDate(nextAppointment, locale)}"
+        lastAppointment != null ->
+            "${stringResource(R.string.patients_last_consultation)}: ${formatDate(lastAppointment, locale)}"
+        else ->
+            stringResource(R.string.doctor_patients_no_upcoming)
+    }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+        color = PureWhite,
+        border = BorderStroke(
+            if (isExpanded) 1.5.dp else AutamedicaTokens.Sizing.BorderHairline,
+            when {
+                isExpanded -> SkyPrimary
+                hasUpcoming -> SkyBorder
+                else -> AutamedicaTokens.Colors.Border
+            },
+        ),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp)
+                    .clickable(
+                        role = Role.Button,
+                        onClick = onToggleExpand,
+                    )
+                    .semantics {
+                        stateDescription = if (isExpanded) expandedStateText else collapsedStateText
+                    }
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+            ) {
+                PatientAvatar(initials = initials, highlighted = hasUpcoming || isExpanded)
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    ) {
+                        Text(
+                            text = displayName,
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                            color = if (patientHasName(patient)) {
+                                AutamedicaTokens.Colors.TextPrimary
+                            } else {
+                                AutamedicaTokens.Colors.TextMuted
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (patient.isExternal) {
+                            ExternalPatientPill()
+                        }
+                    }
+                    Text(
+                        text = summaryLine,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = if (hasUpcoming) SkyInk else AutamedicaTokens.Colors.TextSecondary,
+                        fontWeight = if (hasUpcoming) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Icon(
+                    imageVector = if (isExpanded) {
+                        Icons.Rounded.KeyboardArrowUp
+                    } else {
+                        Icons.Rounded.KeyboardArrowDown
+                    },
+                    contentDescription = stringResource(
+                        if (isExpanded) {
+                            R.string.doctor_patients_collapse_cd
+                        } else {
+                            R.string.doctor_patients_expand_cd
+                        },
+                    ),
+                    tint = if (isExpanded) SkyInk else AutamedicaTokens.Colors.TextMuted,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+
+            AnimatedVisibility(
+                visible = isExpanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = AutamedicaTokens.Spacing.Md,
+                            end = AutamedicaTokens.Spacing.Md,
+                            bottom = AutamedicaTokens.Spacing.Md,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                ) {
+                    HorizontalDivider(
+                        thickness = AutamedicaTokens.Sizing.BorderHairline,
+                        color = AutamedicaTokens.Colors.Border,
+                    )
+
+                    if (!patientHasName(patient)) {
+                        Text(
+                            text = stringResource(
+                                R.string.patients_record_reference,
+                                patientReferenceSuffix(patient.id),
+                            ),
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = SkyInk,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+
+                    Text(
+                        text = buildPatientMetadataLine(patient),
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                    )
+
+                    if (contact != null) {
+                        Text(
+                            text = stringResource(R.string.doctor_patients_contact_prefix, contact),
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
+                        )
+                    }
+
+                    if (lastAppointment != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.History,
+                                contentDescription = null,
+                                tint = AutamedicaTokens.Colors.TextMuted,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = "${stringResource(R.string.patients_last_consultation)}: ${formatDate(lastAppointment, locale)}",
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
+                            )
+                        }
+                    }
+
+                    if (nextAppointment != null) {
+                        Surface(
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            color = SkySurface,
+                            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, SkyBorder),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CalendarMonth,
+                                    contentDescription = null,
+                                    tint = SkyPrimary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = "${stringResource(R.string.patients_next_consultation)}: ${formatDate(nextAppointment, locale)}",
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = SkyInk,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
+
+                    Button(
+                        onClick = onOpenRecord,
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SkyPrimary,
+                            contentColor = PureWhite,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = MinTouchTarget),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.doctor_patients_open_record),
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PatientAvatar(
+    initials: String,
+    highlighted: Boolean,
+) {
+    if (initials.isNotBlank()) {
+        Surface(
+            modifier = Modifier.size(44.dp),
+            shape = CircleShape,
+            color = if (highlighted) SkySurfaceActive else SkySurface,
+            border = BorderStroke(
+                AutamedicaTokens.Sizing.BorderHairline,
+                if (highlighted) SkyPrimary else SkyBorder,
+            ),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = initials,
+                    color = SkyInk,
+                    fontWeight = FontWeight.Bold,
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                )
+            }
+        }
+    } else {
+        VividFunctionIconBadge(
+            icon = Icons.Rounded.Person,
+            containerColor = SkyPrimary,
+            size = 44.dp,
+            iconSize = 20.dp,
+            cornerRadius = AutamedicaTokens.Radius.Pill,
+        )
+    }
+}
+
+@Composable
+private fun ExternalPatientPill() {
+    Surface(
+        shape = AutamedicaTokens.Shapes.Pill,
+        color = SkySurface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, SkyBorder),
+    ) {
+        Text(
+            text = stringResource(R.string.patients_external_badge),
+            style = AutamedicaTokens.Typography.Caption,
+            color = SkyInk,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
 private fun AddExternalPatientDialog(
     isSaving: Boolean,
     errorMessage: String?,
@@ -495,15 +1142,18 @@ private fun AddExternalPatientDialog(
     var docNumber by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf("female") }
     var contact by remember { mutableStateOf("") }
+    val selectedStateText = stringResource(R.string.doctor_patients_filter_selected)
+    val notSelectedStateText = stringResource(R.string.doctor_patients_filter_not_selected)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = AutamedicaTokens.Colors.Surface,
+        containerColor = PureWhite,
         title = {
             Text(
                 text = stringResource(R.string.patients_add_external_title),
                 style = AutamedicaTokens.Typography.Title,
                 color = AutamedicaTokens.Colors.TextPrimary,
+                modifier = Modifier.semantics { heading() },
             )
         },
         text = {
@@ -520,7 +1170,7 @@ private fun AddExternalPatientDialog(
                     singleLine = true,
                     shape = AutamedicaTokens.Shapes.Card,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
+                        focusedBorderColor = SkyPrimary,
                         unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
                     ),
                     modifier = Modifier.fillMaxWidth(),
@@ -540,42 +1190,60 @@ private fun AddExternalPatientDialog(
                     singleLine = true,
                     shape = AutamedicaTokens.Shapes.Card,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
+                        focusedBorderColor = SkyPrimary,
                         unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
+                    val isFemale = gender == "female"
+                    val isMale = gender == "male"
                     FilterChip(
-                        selected = gender == "female",
+                        selected = isFemale,
                         onClick = { gender = "female" },
                         shape = AutamedicaTokens.Shapes.Pill,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = MinTouchTarget)
+                            .semantics {
+                                selected = isFemale
+                                stateDescription = if (isFemale) selectedStateText else notSelectedStateText
+                            },
                         label = { Text(healthText("Femenino", "Feminino")) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
-                            selectedLabelColor = AutamedicaTokens.Colors.RxText,
+                            containerColor = PureWhite,
+                            selectedContainerColor = SkySurfaceActive,
+                            selectedLabelColor = SkyInk,
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
-                            selected = gender == "female",
+                            selected = isFemale,
                             borderColor = AutamedicaTokens.Colors.Border,
-                            selectedBorderColor = AutamedicaTokens.Colors.RxVivid,
+                            selectedBorderColor = SkyPrimary,
                         ),
                     )
                     FilterChip(
-                        selected = gender == "male",
+                        selected = isMale,
                         onClick = { gender = "male" },
                         shape = AutamedicaTokens.Shapes.Pill,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = MinTouchTarget)
+                            .semantics {
+                                selected = isMale
+                                stateDescription = if (isMale) selectedStateText else notSelectedStateText
+                            },
                         label = { Text("Masculino") },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
-                            selectedLabelColor = AutamedicaTokens.Colors.RxText,
+                            containerColor = PureWhite,
+                            selectedContainerColor = SkySurfaceActive,
+                            selectedLabelColor = SkyInk,
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
-                            selected = gender == "male",
+                            selected = isMale,
                             borderColor = AutamedicaTokens.Colors.Border,
-                            selectedBorderColor = AutamedicaTokens.Colors.RxVivid,
+                            selectedBorderColor = SkyPrimary,
                         ),
                     )
                 }
@@ -586,7 +1254,7 @@ private fun AddExternalPatientDialog(
                     singleLine = true,
                     shape = AutamedicaTokens.Shapes.Card,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
+                        focusedBorderColor = SkyPrimary,
                         unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
                     ),
                     modifier = Modifier.fillMaxWidth(),
@@ -596,6 +1264,7 @@ private fun AddExternalPatientDialog(
                         text = errorMessage,
                         color = AutamedicaTokens.Colors.DangerText,
                         style = AutamedicaTokens.Typography.Caption,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
             }
@@ -614,12 +1283,12 @@ private fun AddExternalPatientDialog(
                 enabled = !isSaving && fullName.trim().length >= 3 && docNumber.length >= 7,
                 shape = AutamedicaTokens.Shapes.Pill,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
-                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                    containerColor = SkyPrimary,
+                    contentColor = PureWhite,
                     disabledContainerColor = AutamedicaTokens.Colors.DisabledSurface,
                     disabledContentColor = AutamedicaTokens.Colors.DisabledContent,
                 ),
-                modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                modifier = Modifier.heightIn(min = MinTouchTarget),
             ) {
                 Text(
                     text = if (isSaving) {
@@ -635,7 +1304,9 @@ private fun AddExternalPatientDialog(
             TextButton(
                 onClick = onDismiss,
                 enabled = !isSaving,
-                modifier = Modifier.minimumInteractiveComponentSize(),
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .heightIn(min = MinTouchTarget),
             ) {
                 Text(
                     text = stringResource(R.string.common_cancel),
@@ -646,218 +1317,35 @@ private fun AddExternalPatientDialog(
     )
 }
 
+private fun patientHasName(patient: PatientSummary): Boolean =
+    "${patient.firstName} ${patient.lastName}".trim().isNotBlank()
+
 @Composable
-private fun PatientCard(
-    patient: PatientSummary,
-    onClick: () -> Unit = {},
-    modifier: Modifier = Modifier,
-) {
-    val hasUpcoming = !patient.nextAppointment.isNullOrBlank()
-    val avatarBg = if (patient.isExternal) AutamedicaTokens.Colors.OrdersSurface else AutamedicaTokens.Colors.RxSurface
-    val avatarBorder = if (patient.isExternal) AutamedicaTokens.Colors.OrdersBorder else AutamedicaTokens.Colors.RxBorder
-    val avatarInk = if (patient.isExternal) AutamedicaTokens.Colors.OrdersText else AutamedicaTokens.Colors.RxText
-    val avatarVivid = if (patient.isExternal) AutamedicaTokens.Colors.OrdersVivid else AutamedicaTokens.Colors.RxVivid
+private fun resolvePatientDisplayName(patient: PatientSummary): String {
+    val fullName = "${patient.firstName} ${patient.lastName}".trim()
+    return fullName.ifBlank { stringResource(R.string.patients_name_not_registered) }
+}
 
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-        color = AutamedicaTokens.Colors.Surface,
-        border = BorderStroke(
-            AutamedicaTokens.Sizing.BorderHairline,
-            when {
-                hasUpcoming -> AutamedicaTokens.Colors.SuccessBorder
-                patient.isExternal -> AutamedicaTokens.Colors.OrdersBorder
-                else -> AutamedicaTokens.Colors.Border
-            },
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
-            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-        ) {
-            val locale = LocalConfiguration.current.locales[0]
-            val patientName = "${patient.firstName} ${patient.lastName}".trim()
-            val patientInitials = listOf(patient.firstName, patient.lastName)
-                .map(String::trim)
-                .filter(String::isNotBlank)
-                .joinToString("") { it.take(1).uppercase(locale) }
-                .take(2)
+private fun resolvePatientInitials(patient: PatientSummary, locale: Locale): String =
+    listOf(patient.firstName, patient.lastName)
+        .map(String::trim)
+        .filter(String::isNotBlank)
+        .joinToString("") { it.take(1).uppercase(locale) }
+        .take(2)
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (patientInitials.isNotBlank()) {
-                    Surface(
-                        modifier = Modifier.size(46.dp),
-                        shape = CircleShape,
-                        color = avatarBg,
-                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, avatarBorder),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = patientInitials,
-                                color = avatarInk,
-                                fontWeight = FontWeight.Bold,
-                                style = AutamedicaTokens.Typography.BodyStrong,
-                            )
-                        }
-                    }
-                } else {
-                    VividFunctionIconBadge(
-                        icon = Icons.Rounded.Person,
-                        containerColor = avatarVivid,
-                        size = 46.dp,
-                        iconSize = 22.dp,
-                        cornerRadius = AutamedicaTokens.Radius.Pill,
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                    ) {
-                        if (patientName.isBlank()) {
-                            Text(
-                                text = stringResource(R.string.patients_name_not_registered),
-                                style = AutamedicaTokens.Typography.BodyStrong,
-                                color = AutamedicaTokens.Colors.TextMuted,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                        } else {
-                            Text(
-                                text = patientName,
-                                style = AutamedicaTokens.Typography.BodyStrong,
-                                color = AutamedicaTokens.Colors.TextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                        }
-                        if (patient.isExternal) {
-                            Surface(
-                                shape = AutamedicaTokens.Shapes.Pill,
-                                color = AutamedicaTokens.Colors.OrdersSurface,
-                                border = BorderStroke(
-                                    AutamedicaTokens.Sizing.BorderHairline,
-                                    AutamedicaTokens.Colors.OrdersBorder,
-                                ),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.patients_external_badge),
-                                    style = AutamedicaTokens.Typography.Caption,
-                                    color = AutamedicaTokens.Colors.OrdersText,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                )
-                            }
-                        }
-                    }
-                    if (patientName.isBlank()) {
-                        Text(
-                            text = stringResource(
-                                R.string.patients_record_reference,
-                                patientReferenceSuffix(patient.id),
-                            ),
-                            style = AutamedicaTokens.Typography.Caption,
-                            color = AutamedicaTokens.Colors.RxText,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                    val consultationsText = if (patient.appointmentCount == 1) {
-                        stringResource(R.string.patients_consultations_total_single, patient.appointmentCount)
-                    } else {
-                        stringResource(R.string.patients_consultations_total_plural, patient.appointmentCount)
-                    }
-                    val subtitleText = listOfNotNull(
-                        patient.documentNumber?.takeIf { it.isNotBlank() }?.let { "Doc: $it" },
-                        consultationsText,
-                    ).joinToString(" · ")
-                    Text(
-                        text = subtitleText,
-                        style = AutamedicaTokens.Typography.Caption,
-                        color = AutamedicaTokens.Colors.TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
-                    contentDescription = null,
-                    tint = AutamedicaTokens.Colors.TextMuted,
-                    modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-                )
-            }
-
-            if (patient.lastAppointment != null || patient.nextAppointment != null) {
-                HorizontalDivider(
-                    thickness = AutamedicaTokens.Sizing.BorderHairline,
-                    color = AutamedicaTokens.Colors.Border,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (patient.lastAppointment != null) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.History,
-                                contentDescription = null,
-                                tint = AutamedicaTokens.Colors.TextMuted,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = "${stringResource(R.string.patients_last_consultation)}: ${formatDate(patient.lastAppointment, locale)}",
-                                style = AutamedicaTokens.Typography.Caption,
-                                color = AutamedicaTokens.Colors.TextSecondary,
-                            )
-                        }
-                    } else {
-                        Spacer(modifier = Modifier.width(1.dp))
-                    }
-                    if (patient.nextAppointment != null) {
-                        Surface(
-                            shape = AutamedicaTokens.Shapes.Tag,
-                            color = AutamedicaTokens.Colors.CertificateTint,
-                            border = BorderStroke(
-                                AutamedicaTokens.Sizing.BorderHairline,
-                                AutamedicaTokens.Colors.SuccessBorder,
-                            ),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CalendarMonth,
-                                    contentDescription = null,
-                                    tint = AutamedicaTokens.Colors.CertificateVivid,
-                                    modifier = Modifier.size(13.dp),
-                                )
-                                Text(
-                                    text = "${stringResource(R.string.patients_next_consultation)}: ${formatDate(patient.nextAppointment, locale)}",
-                                    style = AutamedicaTokens.Typography.Caption,
-                                    color = AutamedicaTokens.Colors.CertificateText,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
+@Composable
+private fun buildPatientMetadataLine(patient: PatientSummary): String {
+    val consultationsText = if (patient.appointmentCount == 1) {
+        stringResource(R.string.patients_consultations_total_single, patient.appointmentCount)
+    } else {
+        stringResource(R.string.patients_consultations_total_plural, patient.appointmentCount)
     }
+    return listOfNotNull(
+        patient.documentNumber?.takeIf { it.isNotBlank() }?.let {
+            stringResource(R.string.doctor_patients_doc_prefix, it)
+        },
+        consultationsText,
+    ).joinToString(" · ")
 }
 
 private fun formatDate(isoString: String, locale: Locale): String {

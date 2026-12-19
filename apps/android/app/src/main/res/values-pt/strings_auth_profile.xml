@@ -22,6 +22,8 @@
     <string name="register_role_company">Empresa</string>
 
     <string name="register_continue_google">Continuar com o Google</string>
+    <string name="auth_access_mode">Modo de acesso</string>
+    <string name="auth_continue_google">Continuar com Google</string>
     <string name="register_or_email">ou cadastre-se com seu e-mail</string>
     <string name="register_email_label">E-mail</string>
     <string name="register_password_label">Senha</string>
@@ -40,7 +42,7 @@
     <string name="register_error_passwords_mismatch">As senhas não coincidem</string>
     <string name="register_error_password_too_short">A senha deve ter pelo menos 6 caracteres</string>
     <string name="register_error_terms_required">Você deve aceitar os termos e condições</string>
-    <string name="register_email_confirmation_msg">Por favor, confirme seu e-mail para continuar.</string>
+    <string name="register_email_confirmation_msg">Confirme seu e-mail para continuar.</string>
     <string name="register_error_create_failed">Erro ao criar a conta</string>
     <string name="register_error_create_unexpected">Erro inesperado ao criar a conta</string>
     <string name="register_error_google_failed">Erro ao iniciar sessão com o Google</string>
