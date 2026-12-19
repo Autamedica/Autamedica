@@ -183,11 +183,11 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
       if (response.checkoutUrl) {
          window.location.href = response.checkoutUrl
       } else {
-         throw new Error('No se recibió la URL de checkout')
+         throw new Error(dict.patientPortal.home.checkoutUrlError)
       }
     } catch (err) {
       console.error('Topup request error:', err)
-      setTopupError(err instanceof Error ? err.message : 'Error al procesar la recarga')
+      setTopupError(err instanceof Error ? err.message : dict.patientPortal.home.topupError)
     } finally {
       setTopupLoading(false)
     }
@@ -253,13 +253,13 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
   const hasUpcomingAppointment = !!upcomingAppointment
 
   const checklistItems = useMemo(() => [
-    { id: 1, label: 'Nombre y apellido', completed: !!(profile?.firstName && profile?.lastName), link: '/patients/profile' },
-    { id: 2, label: 'Email verificado', completed: !!profile?.email, link: '/patients/settings' },
-    { id: 3, label: 'Fecha de nacimiento', completed: !!patient?.birthDate, link: '/patients/profile' },
-    { id: 4, label: 'Teléfono de contacto', completed: !!profile?.phone, link: '/patients/profile' },
-    { id: 5, label: 'Género', completed: !!patient?.gender, link: '/patients/profile' },
-    { id: 6, label: 'Historia general completa', completed: anamnesisCompleted, link: '/patients/anamnesis' },
-  ], [profile, patient, anamnesisCompleted])
+    { id: 1, label: dict.patientPortal.home.checklistName, completed: !!(profile?.firstName && profile?.lastName), link: '/patients/profile' },
+    { id: 2, label: dict.patientPortal.home.checklistEmail, completed: !!profile?.email, link: '/patients/settings' },
+    { id: 3, label: dict.patientPortal.home.checklistBirth, completed: !!patient?.birthDate, link: '/patients/profile' },
+    { id: 4, label: dict.patientPortal.home.checklistPhone, completed: !!profile?.phone, link: '/patients/profile' },
+    { id: 5, label: dict.patientPortal.home.checklistGender, completed: !!patient?.gender, link: '/patients/profile' },
+    { id: 6, label: dict.patientPortal.home.checklistHistory, completed: anamnesisCompleted, link: '/patients/anamnesis' },
+  ], [profile, patient, anamnesisCompleted, dict])
 
   const incompleteItems = checklistItems.filter(i => !i.completed)
 
@@ -488,7 +488,7 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
                       <div className="flex flex-col gap-2">
                         <a
                           href="/patients/reserva-saude"
-                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-2xl bg-sky-700 py-3 text-xs font-bold text-white transition hover:bg-sky-800"
+                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#0ea5e9] py-3 text-xs font-bold text-white transition hover:bg-sky-600"
                         >
                           <Coins className="h-3.5 w-3.5" />
                           {dict.patientPortal.wallet.reserveSaudeBtn}
@@ -535,10 +535,10 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
                   transition={{ type: "spring", duration: 0.4 }}
                 >
                   <a href="/patients/profile" className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-sm hover:bg-neutral-50 transition-colors">
-                    <User className="h-4 w-4 text-neutral-400" /> Perfil
+                    <User className="h-4 w-4 text-neutral-400" /> {dict.patientPortal.home.profile}
                   </a>
                   <a href="/patients/settings" className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-sm hover:bg-neutral-50 transition-colors">
-                    <Settings className="h-4 w-4 text-neutral-400" /> Configuração
+                    <Settings className="h-4 w-4 text-neutral-400" /> {dict.patientPortal.home.settings}
                   </a>
                   <div className="border-t border-neutral-100" />
                   <button
@@ -547,7 +547,7 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
                     disabled={signingOut}
                     className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-sm text-red-600 hover:bg-red-50 transition-colors"
                   >
-                    <LogOut className="h-4 w-4" /> {signingOut ? 'Cerrando...' : 'Cerrar sesión'}
+                    <LogOut className="h-4 w-4" /> {signingOut ? dict.patientPortal.home.loggingOut : dict.patientPortal.home.logout}
                   </button>
                 </motion.div>
               )}
@@ -709,7 +709,7 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
                         <span>{reserveCopy.capacityLabel}</span>
                         <span>{reserveData?.benefit_balance ?? 0} / {reserveData?.max_cap_credits ?? RESERVA_SAUDE.maxCapCredits} {reserveCopy.pointsLabel}</span>
                       </div>
-                      <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
+                      <div className="w-full h-2 bg-white border border-sky-100 rounded-full overflow-hidden">
                         <div 
                           className="h-full bg-gradient-to-r from-sky-400 to-sky-200 rounded-full transition-all duration-500" 
                           style={{ width: `${Math.min(Math.round(((reserveData?.benefit_balance ?? 0) / (reserveData?.max_cap_credits ?? RESERVA_SAUDE.maxCapCredits)) * 100), 100)}%` }}
@@ -943,12 +943,12 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
               viewport={{ once: true, margin: "-100px" }}
             >
               <motion.div
-                className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#0284C7] text-white rounded-full text-xs font-medium mb-8"
+                className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#0ea5e9] text-white rounded-full text-xs font-medium mb-8"
                 initial={{ opacity: 0, scale: 0.9 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
               >
-                {upcomingAppointment.status === 'in_progress' ? 'EN VIVO' : 'Próxima'}
+                {upcomingAppointment.status === 'in_progress' ? dict.patientPortal.home.live : dict.patientPortal.home.next}
               </motion.div>
 
               <div className="grid lg:grid-cols-3 gap-12 lg:gap-16">
@@ -962,7 +962,7 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
                   >
                     {upcomingAppointment.doctor
                       ? `Dr. ${upcomingAppointment.doctor.first_name ?? ''} ${upcomingAppointment.doctor.last_name ?? ''}`.trim()
-                      : 'Consulta programada'}
+                      : dict.patientPortal.home.scheduled}
                   </motion.h3>
                   <motion.p
                     className="text-lg text-neutral-500 mb-8"
@@ -983,7 +983,7 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
                     transition={{ delay: 0.3 }}
                   >
                     <div>
-                      <p className="text-sm text-neutral-500 mb-1">Fecha y hora</p>
+                      <p className="text-sm text-neutral-500 mb-1">{dict.patientPortal.home.dateTime}</p>
                       <p className="text-lg text-neutral-900">
                         {new Intl.DateTimeFormat(dateLocale, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(upcomingAppointment.start_time))}
                       </p>
@@ -994,12 +994,12 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
                         type="button"
                         onClick={() => { clearJoinError(); void joinAppointment(upcomingTelemedicine.id) }}
                         disabled={joiningAppointmentId === upcomingTelemedicine.id}
-                        className="group inline-flex min-h-12 items-center gap-2 px-7 py-4 bg-sky-500 text-white rounded-full hover:bg-sky-600 transition-colors disabled:opacity-70"
+                        className="group inline-flex min-h-12 items-center gap-2 px-7 py-4 bg-[#0ea5e9] text-white rounded-full hover:bg-sky-600 transition-colors disabled:opacity-70"
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                       >
                         <Video className="size-5" />
-                        {joiningAppointmentId === upcomingTelemedicine.id ? 'Abriendo sala...' : 'Entrar a la consulta'}
+                        {joiningAppointmentId === upcomingTelemedicine.id ? dict.patientPortal.home.openingRoom : dict.patientPortal.home.join}
                         <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
                       </motion.button>
                     )}
@@ -1038,7 +1038,7 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
               >
-                Completa tu perfil
+                {dict.patientPortal.home.completeProfile}
               </motion.h3>
 
               <div className="grid lg:grid-cols-2 gap-4">
@@ -1114,7 +1114,7 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
                   <div className="relative z-10 flex flex-col justify-between h-full">
                     <div className="flex items-center justify-between">
                       {action.iconImage ? (
-                        <div className="size-14 rounded-2xl overflow-hidden shadow-md border border-slate-200/80 bg-slate-950 shrink-0 group-hover:scale-105 group-hover:border-sky-300 transition-all duration-300">
+                        <div className="size-14 rounded-2xl overflow-hidden shadow-md border border-sky-100 bg-white shrink-0 group-hover:scale-105 group-hover:border-sky-300 transition-all duration-300">
                           <img
                             src={action.iconImage}
                             alt=""
@@ -1189,7 +1189,7 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
           {/* Modal Content */}
           <div className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-neutral-100 bg-white p-6 shadow-2xl transition-all">
             <h3 className="text-xl font-bold tracking-tight text-neutral-900 mb-2">
-              {walletCurrency === 'BRL' ? 'Adicionar Saldo AutaMedica' : 'Cargar Saldo AutaMedica'}
+              {dict.patientPortal.home.topupTitle}
             </h3>
             <p className="text-sm text-neutral-500 mb-6">
               {walletCurrency === 'BRL'
@@ -1241,20 +1241,20 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
                   disabled={topupLoading}
                   className="flex-1 rounded-full border border-neutral-200 py-3 text-sm font-semibold text-stone-600 hover:bg-stone-50 disabled:opacity-50 transition-colors"
                 >
-                  {walletCurrency === 'BRL' ? 'Cancelar' : 'Cancelar'}
+                  {dict.patientPortal.home.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={topupLoading || !walletCurrency}
-                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-sky-700 py-3 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50 active:scale-[0.98] transition-all shadow-sm"
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#0ea5e9] py-3 text-sm font-semibold text-white hover:bg-sky-600 disabled:opacity-50 active:scale-[0.98] transition-all shadow-sm"
                 >
                   {topupLoading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      {walletCurrency === 'BRL' ? 'Iniciando...' : 'Iniciando...'}
+                      {dict.patientPortal.home.starting}
                     </>
                   ) : (
-                    walletCurrency === 'BRL' ? 'Adicionar' : 'Cargar'
+                    dict.patientPortal.home.topupAction
                   )}
                 </button>
               </div>
