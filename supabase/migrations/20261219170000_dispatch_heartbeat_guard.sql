@@ -1,6 +1,6 @@
 -- Dispatch heartbeat guard (#1048):
 -- - Configurable heartbeat window via app_private.dispatch_heartbeat_window()
---   (current_setting('app.dispatch_heartbeat_seconds', true), safe parse, clamped 30..300s, default 90s).
+--   (current_setting('app.dispatch_heartbeat_seconds', true), safe parse, clamped 30..300s, default 120s).
 -- - Remove FCM token fallback from app_private.has_doctor_dispatch_presence(uuid)
 --   so only an explicit on-duty flag + fresh DB heartbeat qualifies.
 -- - Align admin_get_online_doctors_by_country() with the same window.
@@ -22,12 +22,12 @@ DECLARE
   v_seconds integer;
 BEGIN
   IF v_raw IS NULL OR v_raw !~ '^[0-9]+$' THEN
-    v_seconds := 90;
+    v_seconds := 120;
   ELSE
     BEGIN
       v_seconds := v_raw::integer;
     EXCEPTION WHEN OTHERS THEN
-      v_seconds := 90;
+      v_seconds := 120;
     END;
   END IF;
 

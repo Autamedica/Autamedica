@@ -17,7 +17,7 @@ DECLARE
   v_cancel text := lower(pg_get_functiondef('public.cancel_my_pharmacy_dispatch_request(uuid)'::regprocedure));
 BEGIN
   IF position('last_heartbeat_at' IN v_presence) = 0
-     OR position('interval ''120 seconds''' IN v_presence) = 0
+     OR position('app_private.dispatch_heartbeat_window()' IN v_presence) = 0
      OR position('fcm_token' IN v_presence) > 0
      OR position('is_on_duty' IN v_presence) = 0 THEN
     RAISE EXCEPTION 'Shared presence predicate must be on-duty AND heartbeat within 120 seconds; FCM alone never qualifies';
