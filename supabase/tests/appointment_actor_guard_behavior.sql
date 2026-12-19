@@ -35,8 +35,8 @@ BEGIN
     UPDATE public.patients SET active=true,care_country='AR' WHERE id=v_patient;
   END IF;
   UPDATE public.profiles SET role='patient',active=true WHERE user_id=v_patient_user;
-  INSERT INTO public.doctors(id,user_id,license_number,specialty,active,care_country)
-  VALUES(v_doctor,v_doctor_user,'CI-ACTOR-'||v_doctor,'General',true,'AR');
+  INSERT INTO public.doctors(id,user_id,license_number,specialty,active)
+  VALUES(v_doctor,v_doctor_user,'CI-ACTOR-'||v_doctor,'General',true);
   UPDATE public.doctors SET license_type='MN' WHERE id=v_doctor;
   UPDATE public.profiles
   SET role='doctor',active=true,sss_validation_status='valid'
