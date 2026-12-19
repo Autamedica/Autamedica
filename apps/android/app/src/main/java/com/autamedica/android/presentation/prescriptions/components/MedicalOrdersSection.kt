@@ -1,7 +1,6 @@
 package com.autamedica.android.presentation.prescriptions.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,10 +32,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -50,20 +48,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.MedicalOrder
 import com.autamedica.android.domain.model.StudyType
+import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.prescriptions.isConfirmedOrder
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.ErrorContainer
-import com.autamedica.android.presentation.theme.PortalPatientsAction
-import com.autamedica.android.presentation.theme.PrimaryContainer
-import com.autamedica.android.presentation.theme.SuccessContainer
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -85,40 +75,48 @@ fun MedicalOrdersContentView(
     when {
         isLoading && orders.isEmpty() -> {
             Box(modifier = modifier, contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = PortalPatientsAction, strokeWidth = 2.5.dp)
+                CircularProgressIndicator(
+                    color = AutamedicaTokens.Colors.OrdersVivid,
+                    strokeWidth = 2.5.dp,
+                )
             }
         }
 
         error != null && orders.isEmpty() -> {
             Box(
-                modifier = modifier.padding(24.dp),
+                modifier = modifier.padding(AutamedicaTokens.Spacing.Lg),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Biotech,
-                        contentDescription = null,
-                        tint = AuDanger,
-                        modifier = Modifier.size(48.dp),
+                    VividFunctionIconBadge(
+                        icon = Icons.Outlined.Biotech,
+                        containerColor = AutamedicaTokens.Colors.Danger,
+                        size = 56.dp,
+                        iconSize = 26.dp,
+                        cornerRadius = AutamedicaTokens.Radius.Lg,
                     )
                     Text(
                         text = stringResource(R.string.docs_orders_error_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextPrimary,
+                        textAlign = TextAlign.Center,
                     )
                     Button(
                         onClick = onRetry,
-                        shape = CircleShape,
+                        shape = AutamedicaTokens.Shapes.Pill,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PortalPatientsAction,
-                            contentColor = Color.White,
+                            containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                            contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                         ),
+                        modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                     ) {
-                        Text(stringResource(R.string.prescriptions_retry))
+                        Text(
+                            text = stringResource(R.string.prescriptions_retry),
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                        )
                     }
                 }
             }
@@ -126,52 +124,46 @@ fun MedicalOrdersContentView(
 
         orders.isEmpty() -> {
             Box(
-                modifier = modifier.padding(24.dp),
+                modifier = modifier.padding(AutamedicaTokens.Spacing.Lg),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(PrimaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Biotech,
-                            contentDescription = null,
-                            tint = PortalPatientsAction,
-                            modifier = Modifier.size(30.dp),
-                        )
-                    }
+                    VividFunctionIconBadge(
+                        icon = Icons.Outlined.Biotech,
+                        containerColor = AutamedicaTokens.Colors.OrdersVivid,
+                        size = 56.dp,
+                        iconSize = 26.dp,
+                        cornerRadius = AutamedicaTokens.Radius.Lg,
+                    )
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                     Text(
                         text = stringResource(R.string.docs_orders_empty_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         textAlign = TextAlign.Center,
                     )
                     Text(
                         text = stringResource(R.string.docs_orders_empty_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        style = AutamedicaTokens.Typography.Body,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                     Button(
                         onClick = onRequestConsultation,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = AutamedicaTokens.Shapes.Pill,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PortalPatientsAction,
-                            contentColor = Color.White,
+                            containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                            contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                         ),
+                        modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                     ) {
                         Text(
                             text = stringResource(R.string.docs_orders_empty_cta),
-                            fontWeight = FontWeight.Bold,
+                            style = AutamedicaTokens.Typography.BodyStrong,
                         )
                     }
                 }
@@ -181,8 +173,11 @@ fun MedicalOrdersContentView(
         else -> {
             LazyColumn(
                 modifier = modifier,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(
+                    horizontal = AutamedicaTokens.Spacing.Md,
+                    vertical = AutamedicaTokens.Spacing.Xs,
+                ),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 items(orders, key = { it.id }) { order ->
                     MedicalOrderCard(
@@ -207,18 +202,21 @@ private fun MedicalOrderCard(
         .mapNotNull { it.name.takeIf(String::isNotBlank) }
         .joinToString(" · ")
     val formattedDate = formatOrderDate(order.createdAt)
+    val codeLabel = stringResource(R.string.prescriptions_order_code_label)
 
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, AuBorder),
-        shadowElevation = 1.dp,
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            AutamedicaTokens.Colors.OrdersBorder,
+        ),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -227,31 +225,29 @@ private fun MedicalOrderCard(
             ) {
                 Text(
                     text = order.studyType.localizedTitle(),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 MedicalOrderStatusBadge(order = order)
             }
 
             if (practicesSummary.isNotBlank()) {
                 Text(
                     text = practicesSummary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             } else if (!order.diagnosis.isNullOrBlank()) {
                 Text(
                     text = order.diagnosis,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -259,18 +255,19 @@ private fun MedicalOrderCard(
 
             Text(
                 text = "${order.doctorName ?: stringResource(R.string.prescriptions_default_doctor)} · $formattedDate",
-                style = MaterialTheme.typography.bodySmall,
-                color = AuTextTertiary,
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
 
-            Spacer(modifier = Modifier.height(2.dp))
-
-            // Action strip: verification code + AutaMedica Sky PDF button
             Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = Color(0xFFF8FAFC),
+                shape = AutamedicaTokens.Shapes.Tag,
+                color = AutamedicaTokens.Colors.SurfaceSubtle,
+                border = BorderStroke(
+                    AutamedicaTokens.Sizing.BorderHairline,
+                    AutamedicaTokens.Colors.Border,
+                ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -288,16 +285,16 @@ private fun MedicalOrderCard(
                         Icon(
                             imageVector = Icons.Outlined.QrCode,
                             contentDescription = null,
-                            tint = PortalPatientsAction,
+                            tint = AutamedicaTokens.Colors.OrdersVivid,
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
-                            text = order.cuir?.takeIf { it.isNotBlank() }?.let { "CUIR · ${it.takeLast(8)}" }
+                            text = order.cuir?.takeIf { it.isNotBlank() }?.let { "$codeLabel · ${it.takeLast(8)}" }
                                 ?: stringResource(R.string.docs_order_view_detail),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = AutamedicaTokens.Typography.Caption,
                             fontFamily = if (!order.cuir.isNullOrBlank()) FontFamily.Monospace else FontFamily.Default,
                             fontWeight = FontWeight.SemiBold,
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -305,10 +302,14 @@ private fun MedicalOrderCard(
 
                     if (canDownloadPdf) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = PrimaryContainer,
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            color = AutamedicaTokens.Colors.OrdersSurface,
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.Colors.OrdersBorder,
+                            ),
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(AutamedicaTokens.Shapes.Tag)
                                 .clickable { onOpenPdf(order) },
                         ) {
                             Row(
@@ -319,14 +320,14 @@ private fun MedicalOrderCard(
                                 Icon(
                                     imageVector = Icons.Outlined.PictureAsPdf,
                                     contentDescription = stringResource(R.string.prescriptions_download_pdf_cd),
-                                    tint = PortalPatientsAction,
+                                    tint = AutamedicaTokens.Colors.OrdersText,
                                     modifier = Modifier.size(14.dp),
                                 )
                                 Text(
                                     text = stringResource(R.string.prescriptions_pdf_badge),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = FontWeight.Bold,
-                                    color = PortalPatientsAction,
+                                    color = AutamedicaTokens.Colors.OrdersText,
                                 )
                             }
                         }
@@ -341,23 +342,35 @@ private fun MedicalOrderCard(
 private fun MedicalOrderStatusBadge(order: MedicalOrder) {
     val normalized = order.status.lowercase()
     val (bg, fg, labelRes) = when {
-        order.isConfirmedOrder() -> Triple(SuccessContainer, Color(0xFF15803D), R.string.docs_order_status_issued)
-        normalized in setOf("cancelled", "canceled", "anulada", "revoked") -> Triple(ErrorContainer, AuDanger, R.string.docs_order_status_cancelled)
-        else -> Triple(PrimaryContainer, PortalPatientsAction, R.string.docs_order_status_pending)
+        order.isConfirmedOrder() -> Triple(
+            AutamedicaTokens.Colors.CertificateTint,
+            AutamedicaTokens.Colors.CertificateText,
+            R.string.docs_order_status_issued,
+        )
+        normalized in setOf("cancelled", "canceled", "anulada", "revoked") -> Triple(
+            AutamedicaTokens.Colors.DangerTint,
+            AutamedicaTokens.Colors.DangerText,
+            R.string.docs_order_status_cancelled,
+        )
+        else -> Triple(
+            AutamedicaTokens.Colors.OrdersSurface,
+            AutamedicaTokens.Colors.OrdersText,
+            R.string.docs_order_status_pending,
+        )
     }
 
     Surface(
-        shape = CircleShape,
+        shape = AutamedicaTokens.Shapes.Pill,
         color = bg,
     ) {
         Text(
             text = stringResource(labelRes),
-            style = MaterialTheme.typography.labelSmall,
+            style = AutamedicaTokens.Typography.Caption,
             fontWeight = FontWeight.Bold,
             color = fg,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
         )
     }
 }
@@ -376,8 +389,11 @@ fun MedicalOrderDetailBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = AutamedicaTokens.Colors.Surface,
+        shape = RoundedCornerShape(
+            topStart = AutamedicaTokens.Radius.Sheet,
+            topEnd = AutamedicaTokens.Radius.Sheet,
+        ),
     ) {
         Column(
             modifier = Modifier
@@ -386,7 +402,7 @@ fun MedicalOrderDetailBottomSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -395,9 +411,8 @@ fun MedicalOrderDetailBottomSheet(
             ) {
                 Text(
                     text = order.studyType.localizedTitle(),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    style = AutamedicaTokens.Typography.Title,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     modifier = Modifier.weight(1f),
                 )
                 MedicalOrderStatusBadge(order = order)
@@ -407,16 +422,16 @@ fun MedicalOrderDetailBottomSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = stringResource(R.string.docs_order_practices_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = AuTextTertiary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextMuted,
                         fontWeight = FontWeight.SemiBold,
                     )
                     order.practices.forEach { practice ->
                         val codePart = practice.code?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
                         Text(
                             text = "• ${practice.name}$codePart",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = AuTextPrimary,
+                            style = AutamedicaTokens.Typography.Body,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
                 }
@@ -426,14 +441,14 @@ fun MedicalOrderDetailBottomSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = stringResource(R.string.docs_order_diagnosis_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = AuTextTertiary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextMuted,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         text = diag,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = AuTextPrimary,
+                        style = AutamedicaTokens.Typography.Body,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
                 }
             }
@@ -441,24 +456,27 @@ fun MedicalOrderDetailBottomSheet(
             order.notes?.takeIf { it.isNotBlank() }?.let { notes ->
                 Text(
                     text = notes,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
             }
 
-            HorizontalDivider(color = Color(0xFFF1F5F9))
+            HorizontalDivider(color = AutamedicaTokens.Colors.Border)
 
             Text(
                 text = "${order.doctorName ?: stringResource(R.string.prescriptions_default_doctor)}${order.doctorLicense?.let { " · $it" } ?: ""} · ${formatOrderDate(order.createdAt)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = AuTextSecondary,
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextSecondary,
             )
 
             order.cuir?.takeIf { it.isNotBlank() }?.let { cuir ->
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, AuBorder),
+                    shape = AutamedicaTokens.Shapes.Card,
+                    color = AutamedicaTokens.Colors.SurfaceSubtle,
+                    border = BorderStroke(
+                        AutamedicaTokens.Sizing.BorderHairline,
+                        AutamedicaTokens.Colors.Border,
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -470,24 +488,26 @@ fun MedicalOrderDetailBottomSheet(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "CUIR",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AuTextTertiary,
+                                text = stringResource(R.string.prescriptions_order_code_label),
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextMuted,
                             )
                             Text(
                                 text = cuir,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = AutamedicaTokens.Typography.BodyStrong,
                                 fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.SemiBold,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                             )
                         }
-                        IconButton(onClick = { onCopyCuir(cuir) }) {
+                        IconButton(
+                            onClick = { onCopyCuir(cuir) },
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
                             Icon(
                                 imageVector = Icons.Outlined.ContentCopy,
-                                contentDescription = stringResource(R.string.prescriptions_toast_cuir_copied),
-                                tint = PortalPatientsAction,
-                                modifier = Modifier.size(18.dp),
+                                contentDescription = stringResource(R.string.prescriptions_copy),
+                                tint = AutamedicaTokens.Colors.OrdersVivid,
+                                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                             )
                         }
                     }
@@ -506,9 +526,9 @@ fun MedicalOrderDetailBottomSheet(
             if (canDownloadPdf) {
                 Button(
                     onClick = { onOpenPdf(order) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = AutamedicaTokens.Shapes.Card,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PortalPatientsAction,
+                        containerColor = AutamedicaTokens.Colors.OrdersVivid,
                         contentColor = Color.White,
                     ),
                     modifier = Modifier
@@ -518,12 +538,12 @@ fun MedicalOrderDetailBottomSheet(
                     Icon(
                         imageVector = Icons.Outlined.PictureAsPdf,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
                         text = stringResource(R.string.docs_order_download_pdf),
-                        fontWeight = FontWeight.Bold,
+                        style = AutamedicaTokens.Typography.BodyStrong,
                     )
                 }
             }

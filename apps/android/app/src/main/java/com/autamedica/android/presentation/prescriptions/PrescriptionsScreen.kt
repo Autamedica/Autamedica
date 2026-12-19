@@ -3,11 +3,9 @@ package com.autamedica.android.presentation.prescriptions
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -25,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,21 +34,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Biotech
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Medication
-import androidx.compose.material.icons.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,7 +54,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -65,6 +61,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -80,8 +77,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -92,21 +91,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Prescription
+import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
+import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.prescriptions.components.MedicalOrderDetailBottomSheet
 import com.autamedica.android.presentation.prescriptions.components.MedicalOrdersContentView
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSuccess
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalPatients
-import com.autamedica.android.presentation.theme.PortalPatientsAction
-import com.autamedica.android.presentation.theme.PrimaryContainer
-import java.io.File
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -236,87 +227,107 @@ fun PrescriptionsScreen(
         }
     }
 
+    val copyCode: (String) -> Unit = { code ->
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val label = context.getString(R.string.prescriptions_order_code_label)
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, code))
+        Toast.makeText(context, context.getString(R.string.prescriptions_toast_cuir_copied), Toast.LENGTH_SHORT).show()
+    }
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = when (uiState.selectedTab) {
-                                DocumentTab.RECETAS -> stringResource(R.string.prescriptions_title)
-                                DocumentTab.ATESTADOS -> stringResource(R.string.prescriptions_certificates_title)
-                                DocumentTab.ORDENES -> stringResource(R.string.docs_orders_screen_title)
-                            },
-                            style = MaterialTheme.typography.titleLarge,
-                            color = AuTextPrimary,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        val (subtitle, hasConfirmedInTab) = when (uiState.selectedTab) {
-                            DocumentTab.RECETAS -> {
-                                val active = uiState.activeCount
-                                val text = if (active > 0) {
-                                    if (active == 1) stringResource(R.string.prescriptions_active_count_one, active)
-                                    else stringResource(R.string.prescriptions_active_count_many, active)
-                                } else {
-                                    stringResource(R.string.prescriptions_no_pending)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = when (uiState.selectedTab) {
+                                    DocumentTab.RECETAS -> stringResource(R.string.prescriptions_title)
+                                    DocumentTab.ATESTADOS -> stringResource(R.string.prescriptions_certificates_title)
+                                    DocumentTab.ORDENES -> stringResource(R.string.docs_orders_screen_title)
+                                },
+                                style = AutamedicaTokens.Typography.Title,
+                                color = AutamedicaTokens.Colors.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            val (subtitle, hasConfirmedInTab) = when (uiState.selectedTab) {
+                                DocumentTab.RECETAS -> {
+                                    val active = uiState.activeCount
+                                    val text = if (active > 0) {
+                                        if (active == 1) stringResource(R.string.prescriptions_active_count_one, active)
+                                        else stringResource(R.string.prescriptions_active_count_many, active)
+                                    } else {
+                                        stringResource(R.string.prescriptions_no_pending)
+                                    }
+                                    text to (active > 0)
                                 }
-                                text to (active > 0)
-                            }
-                            DocumentTab.ATESTADOS -> {
-                                val active = uiState.activeCertificatesCount
-                                val text = if (active > 0) {
-                                    if (active == 1) stringResource(R.string.prescriptions_cert_valid_count_one, active)
-                                    else stringResource(R.string.prescriptions_cert_valid_count_many, active)
-                                } else {
-                                    stringResource(R.string.prescriptions_cert_none_issued)
+                                DocumentTab.ATESTADOS -> {
+                                    val active = uiState.activeCertificatesCount
+                                    val text = if (active > 0) {
+                                        if (active == 1) stringResource(R.string.prescriptions_cert_valid_count_one, active)
+                                        else stringResource(R.string.prescriptions_cert_valid_count_many, active)
+                                    } else {
+                                        stringResource(R.string.prescriptions_cert_none_issued)
+                                    }
+                                    text to (active > 0)
                                 }
-                                text to (active > 0)
-                            }
-                            DocumentTab.ORDENES -> {
-                                val active = uiState.activeOrdersCount
-                                val text = if (active > 0) {
-                                    if (active == 1) stringResource(R.string.docs_orders_active_count_one, active)
-                                    else stringResource(R.string.docs_orders_active_count_many, active)
-                                } else {
-                                    stringResource(R.string.docs_orders_none_issued)
+                                DocumentTab.ORDENES -> {
+                                    val active = uiState.activeOrdersCount
+                                    val text = if (active > 0) {
+                                        if (active == 1) stringResource(R.string.docs_orders_active_count_one, active)
+                                        else stringResource(R.string.docs_orders_active_count_many, active)
+                                    } else {
+                                        stringResource(R.string.docs_orders_none_issued)
+                                    }
+                                    text to (active > 0)
                                 }
-                                text to (active > 0)
                             }
-                        }
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (hasConfirmedInTab) Color(0xFF15803D) else AuTextSecondary,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    if (showBackButton) {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.prescriptions_back),
-                                tint = AuTextPrimary,
+                            Text(
+                                text = subtitle,
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = if (hasConfirmedInTab) AutamedicaTokens.Colors.CertificateText else AutamedicaTokens.Colors.TextSecondary,
+                                fontWeight = FontWeight.Medium,
                             )
                         }
-                    }
-                },
-                actions = {
-                    IconButton(onClick = viewModel::refresh) {
-                        Icon(
-                            imageVector = Icons.Outlined.Refresh,
-                            contentDescription = stringResource(R.string.prescriptions_refresh),
-                            tint = AuTextSecondary,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = AuBackground,
-                ),
-            )
+                    },
+                    navigationIcon = {
+                        if (showBackButton) {
+                            IconButton(
+                                onClick = onBack,
+                                modifier = Modifier.minimumInteractiveComponentSize(),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = stringResource(R.string.prescriptions_back),
+                                    tint = AutamedicaTokens.Colors.TextPrimary,
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = viewModel::refresh,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Refresh,
+                                contentDescription = stringResource(R.string.prescriptions_refresh),
+                                tint = AutamedicaTokens.Colors.TextSecondary,
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = AutamedicaTokens.Colors.Background,
+                    ),
+                )
+                HorizontalDivider(
+                    thickness = AutamedicaTokens.Sizing.BorderHairline,
+                    color = AutamedicaTokens.Colors.Border,
+                )
+            }
         },
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { innerPadding ->
         PullToRefreshBox(
@@ -354,7 +365,7 @@ fun PrescriptionsScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 CircularProgressIndicator(
-                                    color = PortalPatientsAction,
+                                    color = AutamedicaTokens.Colors.RxVivid,
                                     strokeWidth = 3.dp,
                                 )
                             }
@@ -365,43 +376,44 @@ fun PrescriptionsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1f)
-                                    .padding(24.dp),
+                                    .padding(AutamedicaTokens.Spacing.Lg),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center,
+                                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Medication,
-                                        contentDescription = null,
-                                        tint = AuDanger,
-                                        modifier = Modifier.size(54.dp),
+                                    VividFunctionIconBadge(
+                                        icon = Icons.Outlined.Medication,
+                                        containerColor = AutamedicaTokens.Colors.Danger,
+                                        size = 56.dp,
+                                        iconSize = 26.dp,
+                                        cornerRadius = AutamedicaTokens.Radius.Lg,
                                     )
-                                    Spacer(modifier = Modifier.height(12.dp))
                                     Text(
                                         text = stringResource(R.string.prescriptions_error_loading),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = AuTextPrimary,
-                                        fontWeight = FontWeight.SemiBold,
+                                        style = AutamedicaTokens.Typography.BodyStrong,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
                                     )
-                                    Spacer(modifier = Modifier.height(6.dp))
                                     Text(
                                         text = uiState.error ?: "",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = AuTextSecondary,
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextSecondary,
                                         textAlign = TextAlign.Center,
                                     )
-                                    Spacer(modifier = Modifier.height(16.dp))
                                     Button(
                                         onClick = viewModel::loadDocuments,
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = PortalPatientsAction,
-                                            contentColor = Color.White,
+                                            containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                                            contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                                         ),
-                                        shape = CircleShape,
+                                        shape = AutamedicaTokens.Shapes.Pill,
+                                        modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                                     ) {
-                                        Text(stringResource(R.string.prescriptions_retry))
+                                        Text(
+                                            text = stringResource(R.string.prescriptions_retry),
+                                            style = AutamedicaTokens.Typography.BodyStrong,
+                                        )
                                     }
                                 }
                             }
@@ -422,8 +434,13 @@ fun PrescriptionsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1f),
-                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                contentPadding = PaddingValues(
+                                    start = AutamedicaTokens.Spacing.Md,
+                                    end = AutamedicaTokens.Spacing.Md,
+                                    top = AutamedicaTokens.Spacing.Xs,
+                                    bottom = AutamedicaTokens.Spacing.Lg,
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                             ) {
                                 items(
                                     items = uiState.filteredPrescriptions,
@@ -433,12 +450,6 @@ fun PrescriptionsScreen(
                                         prescription = prescription,
                                         onClick = { viewModel.selectPrescription(prescription) },
                                         onOpenPdf = { pdfUrl -> openPrescriptionPdf(prescription, pdfUrl) },
-                                        onCopyCuir = { cuir ->
-                                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                            val clip = ClipData.newPlainText("CUIR", cuir)
-                                            clipboard.setPrimaryClip(clip)
-                                            Toast.makeText(context, context.getString(R.string.prescriptions_toast_cuir_copied), Toast.LENGTH_SHORT).show()
-                                        },
                                     )
                                 }
                             }
@@ -486,42 +497,25 @@ fun PrescriptionsScreen(
             prescription = selected,
             onDismiss = viewModel::clearSelectedPrescription,
             onOpenPdf = { pdfUrl -> openPrescriptionPdf(selected, pdfUrl) },
-            onCopyCuir = { cuir ->
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("CUIR", cuir)
-                clipboard.setPrimaryClip(clip)
-                Toast.makeText(context, context.getString(R.string.prescriptions_toast_cuir_copied), Toast.LENGTH_SHORT).show()
-            },
+            onCopyCuir = copyCode,
         )
     }
 
-    // Detail BottomSheet de Atestados
     uiState.selectedCertificate?.let { selectedCert ->
         CertificateDetailBottomSheet(
             certificate = selectedCert,
             onDismiss = viewModel::clearSelectedCertificate,
             onOpenPdf = onOpenCertificatePdf,
-            onCopyCuir = { cuir ->
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("CUIR", cuir)
-                clipboard.setPrimaryClip(clip)
-                Toast.makeText(context, context.getString(R.string.prescriptions_toast_cuir_copied), Toast.LENGTH_SHORT).show()
-            },
+            onCopyCuir = copyCode,
         )
     }
 
-    // Detail BottomSheet de Órdenes / Exámenes
     uiState.selectedOrder?.let { selectedOrder ->
         MedicalOrderDetailBottomSheet(
             order = selectedOrder,
             onDismiss = viewModel::clearSelectedOrder,
             onOpenPdf = onOpenOrderPdf,
-            onCopyCuir = { cuir ->
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("CUIR", cuir)
-                clipboard.setPrimaryClip(clip)
-                Toast.makeText(context, context.getString(R.string.prescriptions_toast_cuir_copied), Toast.LENGTH_SHORT).show()
-            },
+            onCopyCuir = copyCode,
         )
     }
 }
@@ -546,24 +540,34 @@ private fun PrescriptionsFilterChips(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
     ) {
         PrescriptionFilter.entries.forEach { filter ->
             val isSelected = selectedFilter == filter
             Surface(
                 onClick = { onSelectFilter(filter) },
-                shape = CircleShape,
-                color = if (isSelected) PortalPatientsAction else Color.White,
-                border = BorderStroke(1.dp, if (isSelected) PortalPatientsAction else AuBorder),
+                shape = AutamedicaTokens.Shapes.Pill,
+                color = if (isSelected) AutamedicaTokens.Colors.BrandCeleste else AutamedicaTokens.Colors.Surface,
+                border = BorderStroke(
+                    AutamedicaTokens.Sizing.BorderHairline,
+                    if (isSelected) AutamedicaTokens.Colors.BrandCeleste else AutamedicaTokens.Colors.Border,
+                ),
+                modifier = Modifier.heightIn(min = 40.dp),
             ) {
-                Text(
-                    text = filter.localizedLabel(),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) Color.White else Color(0xFF334155),
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        text = filter.localizedLabel(),
+                        style = AutamedicaTokens.Typography.Caption,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                        color = if (isSelected) AutamedicaTokens.Colors.OnBrandCeleste else AutamedicaTokens.Colors.TextSecondary,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         }
     }
@@ -574,7 +578,6 @@ private fun PrescriptionCard(
     prescription: Prescription,
     onClick: () -> Unit,
     onOpenPdf: (url: String) -> Unit,
-    onCopyCuir: (cuir: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val doctorText = formatDoctorName(
@@ -583,7 +586,10 @@ private fun PrescriptionCard(
     )
     val dateStr = formatPrescriptionDate(prescription.prescribedDate ?: prescription.createdAt)
     val downloadablePdfUrl = getDownloadablePdfUrl(prescription.signedPdfUrl, prescription.cuir)
-    val formattedMedication = formatMedicationName(prescription.medicationName)
+    val formattedMedication = formatMedicationName(
+        raw = prescription.medicationName,
+        fallback = stringResource(R.string.prescriptions_default_medication),
+    )
     val formattedPosology = formatPosologySummary(
         dosage = prescription.dosage,
         frequency = prescription.frequency,
@@ -595,15 +601,14 @@ private fun PrescriptionCard(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)), // slate-200
-        shadowElevation = 0.5.dp,
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
-            // Fila 1: Nombre del medicamento y Badge de estado
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -611,53 +616,47 @@ private fun PrescriptionCard(
             ) {
                 Text(
                     text = formattedMedication,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
-                    color = Color(0xFF0F172A), // slate-900
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Clip,
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 PrescriptionStatusBadge(status = prescription.status)
             }
 
-            // Fila 2: Posología legible (ej. "600 mg · Cada 8 hs · 7 días")
             if (formattedPosology.isNotBlank()) {
-                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = formattedPosology,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF334155), // slate-700
+                    style = AutamedicaTokens.Typography.Body,
+                    fontWeight = FontWeight.Medium,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Clip,
                 )
             }
 
-            // Fila 3: Médico y fecha
-            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = "$doctorText · $dateStr",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF64748B), // slate-500
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextMuted,
                 maxLines = 2,
                 overflow = TextOverflow.Clip,
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
 
-            // Fila 4: Banda de acción directa "Mostrar en farmacia" con QR + CUIR
             Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFF1F5F9), // slate-100
+                shape = AutamedicaTokens.Shapes.Tag,
+                color = AutamedicaTokens.Colors.SurfaceSubtle,
+                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -668,48 +667,50 @@ private fun PrescriptionCard(
                         Icon(
                             imageVector = Icons.Outlined.QrCode,
                             contentDescription = null,
-                            tint = Color(0xFF0F172A),
+                            tint = AutamedicaTokens.Colors.RxVivid,
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
                             text = stringResource(R.string.prescriptions_qr_pharmacy),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A),
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
                         prescription.cuir?.takeIf { it.isNotBlank() }?.let { cuir ->
                             Text(
                                 text = "· ${cuir.takeLast(8)}",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = AutamedicaTokens.Typography.Caption,
                                 fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Medium,
-                                color = Color(0xFF475569),
+                                color = AutamedicaTokens.Colors.TextSecondary,
                             )
                         }
                     }
 
                     if (downloadablePdfUrl != null) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = PrimaryContainer,
-                            modifier = Modifier.clickable { onOpenPdf(downloadablePdfUrl) },
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            color = AutamedicaTokens.Colors.RxSurface,
+                            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
+                            modifier = Modifier
+                                .clip(AutamedicaTokens.Shapes.Tag)
+                                .clickable { onOpenPdf(downloadablePdfUrl) },
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.PictureAsPdf,
                                     contentDescription = stringResource(R.string.prescriptions_download_pdf_cd),
-                                    tint = PortalPatientsAction,
-                                    modifier = Modifier.size(13.dp),
+                                    tint = AutamedicaTokens.Colors.RxText,
+                                    modifier = Modifier.size(14.dp),
                                 )
                                 Text(
                                     text = stringResource(R.string.prescriptions_pdf_badge),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = FontWeight.Bold,
-                                    color = PortalPatientsAction,
+                                    color = AutamedicaTokens.Colors.RxText,
                                 )
                             }
                         }
@@ -728,18 +729,19 @@ private fun PrescriptionStatusBadge(
     val style = getPrescriptionStatusStyle(status)
 
     Surface(
-        shape = CircleShape,
+        shape = AutamedicaTokens.Shapes.Pill,
         color = style.containerColor,
+        border = style.borderColor?.let { BorderStroke(AutamedicaTokens.Sizing.BorderHairline, it) },
         modifier = modifier,
     ) {
         Text(
             text = style.label,
             color = style.contentColor,
-            style = MaterialTheme.typography.labelSmall,
+            style = AutamedicaTokens.Typography.Caption,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
         )
     }
 }
@@ -768,71 +770,53 @@ private fun EmptyPrescriptionsView(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 48.dp),
+            .padding(AutamedicaTokens.Spacing.Lg),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
-            Surface(
-                shape = CircleShape,
-                color = Color(0xFFF5F5F5), // neutral-100
-                modifier = Modifier.size(80.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Outlined.Medication,
-                        contentDescription = null,
-                        tint = Color(0xFFA3A3A3), // neutral-400
-                        modifier = Modifier.size(40.dp),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
+            VividFunctionIconBadge(
+                icon = Icons.Outlined.Medication,
+                containerColor = AutamedicaTokens.Colors.RxVivid,
+                size = 56.dp,
+                iconSize = 26.dp,
+                cornerRadius = AutamedicaTokens.Radius.Lg,
+            )
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = PortalPatientsAction,
+                style = AutamedicaTokens.Typography.BodyStrong,
+                color = AutamedicaTokens.Colors.TextPrimary,
                 textAlign = TextAlign.Center,
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF737373), // neutral-500
+                style = AutamedicaTokens.Typography.Body,
+                color = AutamedicaTokens.Colors.TextSecondary,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 16.dp),
             )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
             Button(
                 onClick = onRequestConsultation,
-                shape = CircleShape,
+                shape = AutamedicaTokens.Shapes.Pill,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PortalPatientsAction, // neutral-900
-                    contentColor = Color.White,
+                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                 ),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.CalendarMonth,
+                    imageVector = Icons.Rounded.CalendarMonth,
                     contentDescription = null,
-                    tint = Color.White,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(
                     text = stringResource(R.string.prescriptions_request_consultation),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.White,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                 )
             }
         }
@@ -853,13 +837,16 @@ private fun PrescriptionDetailBottomSheet(
         fallback = stringResource(R.string.rx_doctor_fallback),
     )
     val dateStr = formatPrescriptionDate(prescription.prescribedDate ?: prescription.createdAt)
-    val formattedMedication = formatMedicationName(prescription.medicationName)
+    val formattedMedication = formatMedicationName(
+        raw = prescription.medicationName,
+        fallback = stringResource(R.string.prescriptions_default_medication),
+    )
     val downloadablePdfUrl = getDownloadablePdfUrl(prescription.signedPdfUrl, prescription.cuir)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = AuSurface,
+        containerColor = AutamedicaTokens.Colors.Surface,
         dragHandle = null,
     ) {
         Column(
@@ -869,17 +856,15 @@ private fun PrescriptionDetailBottomSheet(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Indicador de arrastre superior
             Box(
                 modifier = Modifier
                     .size(width = 36.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(AuTextTertiary.copy(alpha = 0.4f)),
+                    .clip(AutamedicaTokens.Shapes.Pill)
+                    .background(AutamedicaTokens.Colors.BorderStrong),
             )
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Encabezado: Nombre del medicamento en grande + Estado + Cerrar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -888,68 +873,61 @@ private fun PrescriptionDetailBottomSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = formattedMedication,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = Color(0xFF0F172A),
+                        style = AutamedicaTokens.Typography.Title,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         PrescriptionStatusBadge(status = prescription.status)
                         Text(
                             text = "$doctorText · $dateStr",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF64748B),
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                 }
 
                 IconButton(
                     onClick = onDismiss,
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.minimumInteractiveComponentSize(),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(R.string.prescriptions_close),
-                        tint = AuTextSecondary,
+                        tint = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
-            // ─────────────────────────────────────────────────────────────
-            // MODO FARMACIA — QR GRANDE + CUIR MONOSPACE (zona principal)
-            // ─────────────────────────────────────────────────────────────
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                border = BorderStroke(1.5.dp, Color(0xFFE2E8F0)), // slate-200
-                shadowElevation = 1.dp,
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+                color = AutamedicaTokens.Colors.Surface,
+                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                 ) {
                     Text(
                         text = stringResource(R.string.prescriptions_present_code_pharmacy),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0284C7), // sky-600
+                        color = AutamedicaTokens.Colors.RxText,
                         letterSpacing = 0.5.sp,
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
-                    // QR Code centrado y de alto contraste
                     Box(
                         modifier = Modifier
                             .size(210.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(AutamedicaTokens.Shapes.Card)
                             .background(Color.White),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -968,32 +946,30 @@ private fun PrescriptionDetailBottomSheet(
                         Icon(
                             imageVector = Icons.Outlined.VerifiedUser,
                             contentDescription = null,
-                            tint = AuSuccess,
+                            tint = AutamedicaTokens.Colors.CertificateVivid,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        val rxJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
+                        val rxJurisdiction = resolveRegulatoryJurisdiction(
                             countryCode = prescription.countryCode,
                             doctorLicense = prescription.doctorLicense,
                         )
                         Text(
                             text = stringResource(
-                                com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
-                                    .prescriptionOfficialValidationRes(rxJurisdiction)
+                                RegulatoryJurisdictionCopy.prescriptionOfficialValidationRes(rxJurisdiction),
                             ),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF1E293B),
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
 
-                    // Caja de CUIR grande y legible con botón copiar
                     prescription.cuir?.takeIf { it.isNotBlank() }?.let { cuir ->
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFFF8FAFC), // slate-50
-                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                            shape = AutamedicaTokens.Shapes.Card,
+                            color = AutamedicaTokens.Colors.SurfaceSubtle,
+                            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -1006,99 +982,94 @@ private fun PrescriptionDetailBottomSheet(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = stringResource(R.string.prescriptions_cuir_code_label),
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = AutamedicaTokens.Typography.Caption,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF64748B),
-                                        fontSize = 10.sp,
+                                        color = AutamedicaTokens.Colors.TextMuted,
                                     )
                                     Text(
                                         text = cuir,
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = AutamedicaTokens.Typography.BodyStrong,
                                         maxLines = 2,
                                         overflow = TextOverflow.Clip,
                                         fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF0F172A),
+                                        color = AutamedicaTokens.Colors.TextPrimary,
                                     )
                                 }
                                 OutlinedButton(
                                     onClick = { onCopyCuir(cuir) },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                    shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    shape = AutamedicaTokens.Shapes.Tag,
+                                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
+                                    modifier = Modifier.minimumInteractiveComponentSize(),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.ContentCopy,
                                         contentDescription = stringResource(R.string.prescriptions_copy),
-                                        tint = Color(0xFF334155),
+                                        tint = AutamedicaTokens.Colors.RxText,
                                         modifier = Modifier.size(14.dp),
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = stringResource(R.string.prescriptions_copy),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF334155),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AutamedicaTokens.Colors.RxText,
                                     )
                                 }
                             }
                         }
                     }
 
-                    // Botón de PDF oficial si está disponible
                     if (downloadablePdfUrl != null) {
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
                         Button(
                             onClick = { onOpenPdf(downloadablePdfUrl) },
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 50.dp),
+                            shape = AutamedicaTokens.Shapes.Card,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFFDC2626),
-                                contentColor = Color.White,
+                                containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                                contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                             ),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.PictureAsPdf,
                                 contentDescription = null,
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = stringResource(R.string.prescriptions_download_recipe_pdf),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
+                                style = AutamedicaTokens.Typography.BodyStrong,
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-            HorizontalDivider(color = AuBorder, thickness = 0.5.dp)
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
+            HorizontalDivider(color = AutamedicaTokens.Colors.Border)
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
-            // ─────────────────────────────────────────────────────────────
-            // SECCIÓN SECUNDARIA: INDICACIONES MÉDICAS (CÓMO TOMARLO)
-            // ─────────────────────────────────────────────────────────────
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.prescriptions_how_to_take_title),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = AutamedicaTokens.Typography.Caption,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF64748B),
+                    color = AutamedicaTokens.Colors.TextMuted,
                     letterSpacing = 0.5.sp,
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    shape = AutamedicaTokens.Shapes.Card,
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        // Dosis y posología
                         if (prescription.dosage.isNotBlank() || prescription.frequency.isNotBlank() || prescription.duration.isNotBlank()) {
                             val posologyText = formatPosologySummary(
                                 dosage = prescription.dosage,
@@ -1109,79 +1080,73 @@ private fun PrescriptionDetailBottomSheet(
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Schedule,
                                     contentDescription = null,
-                                    tint = Color(0xFF0284C7),
+                                    tint = AutamedicaTokens.Colors.RxVivid,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(
                                     text = posologyText.ifBlank { prescription.dosage },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF1E293B),
+                                    style = AutamedicaTokens.Typography.BodyStrong,
+                                    color = AutamedicaTokens.Colors.TextPrimary,
                                 )
                             }
                         }
 
-                        // Indicaciones de administración
                         if (prescription.instructions.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color(0xFFF0F9FF),
+                                shape = AutamedicaTokens.Shapes.Tag,
+                                color = AutamedicaTokens.Colors.RxSurface,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Text(
                                         text = stringResource(R.string.prescriptions_indication_label),
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = AutamedicaTokens.Typography.Caption,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF0369A1),
-                                        fontSize = 10.sp,
+                                        color = AutamedicaTokens.Colors.RxText,
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = prescription.instructions,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = Color(0xFF0C4A6E),
+                                        style = AutamedicaTokens.Typography.Body,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
                                     )
                                 }
                             }
                         }
 
-                        // Diagnóstico si existe
                         prescription.diagnosis?.takeIf { it.isNotBlank() }?.let { diag ->
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = stringResource(R.string.prescriptions_diagnosis_format, diag),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF64748B),
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                             )
                         }
 
-                        // Notas si existen
                         prescription.notes?.takeIf { it.isNotBlank() }?.let { notes ->
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = stringResource(R.string.prescriptions_notes_format, notes),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF64748B),
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
-            // Tarjeta del médico tratante
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color.White,
-                border = BorderStroke(0.5.dp, Color(0xFFE2E8F0)),
+                shape = AutamedicaTokens.Shapes.Card,
+                color = AutamedicaTokens.Colors.SurfaceSubtle,
+                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -1190,44 +1155,40 @@ private fun PrescriptionDetailBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
+                        imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = null,
-                        tint = AuSuccess,
+                        tint = AutamedicaTokens.Colors.CertificateVivid,
                         modifier = Modifier.size(18.dp),
                     )
                     Column {
                         Text(
                             text = doctorText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AuTextPrimary,
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
                         prescription.doctorLicense?.takeIf { it.isNotBlank() }?.let { license ->
                             Text(
                                 text = stringResource(R.string.prescriptions_license_format, license),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = AutamedicaTokens.Typography.Caption,
                                 maxLines = 2,
                                 overflow = TextOverflow.Clip,
-                                color = AuTextSecondary,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
         }
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Helpers de Formato y Estilo Visual
-// ─────────────────────────────────────────────────────────────────────────────
 
 private data class StatusBadgeStyle(
     val label: String,
     val containerColor: Color,
     val contentColor: Color,
+    val borderColor: Color? = null,
 )
 
 @Composable
@@ -1235,54 +1196,56 @@ private fun getPrescriptionStatusStyle(status: String): StatusBadgeStyle {
     return when (status.lowercase()) {
         "activa", "active", "sent", "signed", "firmada" -> StatusBadgeStyle(
             label = stringResource(R.string.prescriptions_status_active),
-            containerColor = Color(0xFFDCFCE7), // emerald-100
-            contentColor = Color(0xFF15803D), // emerald-700
+            containerColor = AutamedicaTokens.Colors.CertificateTint,
+            contentColor = AutamedicaTokens.Colors.CertificateText,
         )
         "dispensed", "dispensada", "dispensed_total" -> StatusBadgeStyle(
             label = stringResource(R.string.prescriptions_status_dispensed),
-            containerColor = Color(0xFFE0F2FE), // sky-100
-            contentColor = Color(0xFF0369A1), // sky-700
+            containerColor = AutamedicaTokens.Colors.RxSurface,
+            contentColor = AutamedicaTokens.Colors.RxText,
         )
         "dispensed_partial" -> StatusBadgeStyle(
             label = stringResource(R.string.prescriptions_status_partial),
-            containerColor = Color(0xFFFEF3C7), // amber-100
-            contentColor = Color(0xFFB45309), // amber-700
+            containerColor = AutamedicaTokens.Colors.WarningSurface,
+            contentColor = AutamedicaTokens.Colors.WarningContent,
+            borderColor = AutamedicaTokens.Colors.WarningBorder,
         )
         "completed", "completada" -> StatusBadgeStyle(
             label = stringResource(R.string.prescriptions_status_completed),
-            containerColor = Color(0xFFF1F5F9), // slate-100
-            contentColor = Color(0xFF475569), // slate-600
+            containerColor = AutamedicaTokens.Colors.SurfaceMuted,
+            contentColor = AutamedicaTokens.Colors.TextSecondary,
         )
         "expired", "vencida" -> StatusBadgeStyle(
             label = stringResource(R.string.prescriptions_status_expired),
-            containerColor = Color(0xFFFEE2E2), // red-100
-            contentColor = Color(0xFFB91C1C), // red-700
+            containerColor = AutamedicaTokens.Colors.DangerTint,
+            contentColor = AutamedicaTokens.Colors.DangerText,
         )
         "cancelled", "cancelada" -> StatusBadgeStyle(
             label = stringResource(R.string.prescriptions_status_cancelled),
-            containerColor = Color(0xFFFEE2E2),
-            contentColor = Color(0xFFB91C1C),
+            containerColor = AutamedicaTokens.Colors.DangerTint,
+            contentColor = AutamedicaTokens.Colors.DangerText,
         )
         "draft" -> StatusBadgeStyle(
             label = stringResource(R.string.prescriptions_status_draft),
-            containerColor = Color(0xFFF1F5F9),
-            contentColor = Color(0xFF64748B),
+            containerColor = AutamedicaTokens.Colors.SurfaceMuted,
+            contentColor = AutamedicaTokens.Colors.TextMuted,
         )
         "pausada" -> StatusBadgeStyle(
             label = stringResource(R.string.prescriptions_status_paused),
-            containerColor = Color(0xFFFEF3C7),
-            contentColor = Color(0xFFB45309),
+            containerColor = AutamedicaTokens.Colors.WarningSurface,
+            contentColor = AutamedicaTokens.Colors.WarningContent,
+            borderColor = AutamedicaTokens.Colors.WarningBorder,
         )
         else -> StatusBadgeStyle(
             label = status.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() },
-            containerColor = Color(0xFFF1F5F9),
-            contentColor = Color(0xFF64748B),
+            containerColor = AutamedicaTokens.Colors.SurfaceMuted,
+            contentColor = AutamedicaTokens.Colors.TextMuted,
         )
     }
 }
 
-private fun formatMedicationName(raw: String?): String {
-    if (raw.isNullOrBlank()) return "Prescripción médica"
+private fun formatMedicationName(raw: String?, fallback: String): String {
+    if (raw.isNullOrBlank()) return fallback
     val words = raw.trim().split(Regex("\\s+"))
     return words.joinToString(" ") { word ->
         val lower = word.lowercase()
@@ -1298,8 +1261,8 @@ private fun formatPosologySummary(
     dosage: String?,
     frequency: String?,
     duration: String?,
-    everyHoursTemplate: String = "Cada %s hs",
-    durationDaysTemplate: String = "%s días",
+    everyHoursTemplate: String,
+    durationDaysTemplate: String,
 ): String {
     val parts = mutableListOf<String>()
     val cleanDosage = dosage?.trim().orEmpty()
@@ -1324,7 +1287,7 @@ private fun formatPosologySummary(
     return parts.joinToString(" · ")
 }
 
-private fun formatDoctorName(rawDoctor: String?, fallback: String = "Dr. Médico Tratante"): String {
+private fun formatDoctorName(rawDoctor: String?, fallback: String): String {
     if (rawDoctor.isNullOrBlank()) return fallback
     val trimmed = rawDoctor.trim()
     return when {
@@ -1377,84 +1340,108 @@ private fun DocumentTabSelector(
     onSelectTab: (DocumentTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = AutamedicaTokens.Colors.SurfaceMuted,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
         modifier = modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
     ) {
-        DocumentSegmentButton(
-            icon = Icons.Outlined.Medication,
-            label = stringResource(R.string.docs_tab_prescriptions_short),
-            count = prescriptionsCount,
-            selected = selectedTab == DocumentTab.RECETAS,
-            onClick = { onSelectTab(DocumentTab.RECETAS) },
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-        )
-        DocumentSegmentButton(
-            icon = Icons.Outlined.Description,
-            label = stringResource(R.string.docs_tab_certificates_short),
-            count = certificatesCount,
-            selected = selectedTab == DocumentTab.ATESTADOS,
-            onClick = { onSelectTab(DocumentTab.ATESTADOS) },
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-        )
-        DocumentSegmentButton(
-            icon = Icons.Outlined.Biotech,
-            label = stringResource(R.string.docs_tab_orders_short),
-            count = ordersCount,
-            selected = selectedTab == DocumentTab.ORDENES,
-            onClick = { onSelectTab(DocumentTab.ORDENES) },
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-        )
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .padding(AutamedicaTokens.Spacing.Xxs),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+        ) {
+            DocumentSegmentButton(
+                icon = Icons.Outlined.Medication,
+                label = stringResource(R.string.docs_tab_prescriptions_short),
+                count = prescriptionsCount,
+                selected = selectedTab == DocumentTab.RECETAS,
+                activeIconColor = AutamedicaTokens.Colors.RxVivid,
+                activeSurfaceColor = AutamedicaTokens.Colors.RxSurface,
+                activeBorderColor = AutamedicaTokens.Colors.RxBorder,
+                activeTextColor = AutamedicaTokens.Colors.RxText,
+                onClick = { onSelectTab(DocumentTab.RECETAS) },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            )
+            DocumentSegmentButton(
+                icon = Icons.Outlined.Description,
+                label = stringResource(R.string.docs_tab_certificates_short),
+                count = certificatesCount,
+                selected = selectedTab == DocumentTab.ATESTADOS,
+                activeIconColor = AutamedicaTokens.Colors.CertificateVivid,
+                activeSurfaceColor = AutamedicaTokens.Colors.CertificateTint,
+                activeBorderColor = AutamedicaTokens.Colors.SuccessBorder,
+                activeTextColor = AutamedicaTokens.Colors.CertificateText,
+                onClick = { onSelectTab(DocumentTab.ATESTADOS) },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            )
+            DocumentSegmentButton(
+                icon = Icons.Outlined.Biotech,
+                label = stringResource(R.string.docs_tab_orders_short),
+                count = ordersCount,
+                selected = selectedTab == DocumentTab.ORDENES,
+                activeIconColor = AutamedicaTokens.Colors.OrdersVivid,
+                activeSurfaceColor = AutamedicaTokens.Colors.OrdersSurface,
+                activeBorderColor = AutamedicaTokens.Colors.OrdersBorder,
+                activeTextColor = AutamedicaTokens.Colors.OrdersText,
+                onClick = { onSelectTab(DocumentTab.ORDENES) },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            )
+        }
     }
 }
 
 @Composable
 private fun DocumentSegmentButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     label: String,
     count: Int,
     selected: Boolean,
+    activeIconColor: Color,
+    activeSurfaceColor: Color,
+    activeBorderColor: Color,
+    activeTextColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) PortalPatientsAction else Color.White,
-        border = BorderStroke(1.dp, if (selected) PortalPatientsAction else AuBorder),
-        shadowElevation = if (selected) 1.dp else 0.dp,
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) activeSurfaceColor else Color.Transparent,
+        border = if (selected) BorderStroke(AutamedicaTokens.Sizing.BorderInteractive, activeBorderColor) else null,
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
+            .clip(RoundedCornerShape(10.dp))
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.Tab, onClick = onClick),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 10.dp),
+                .padding(horizontal = 4.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (selected) Color.White else PortalPatientsAction,
+                tint = if (selected) activeIconColor else AutamedicaTokens.Colors.TextSecondary,
                 modifier = Modifier.size(18.dp),
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = if (count > 0) "$label ($count)" else label,
-                style = MaterialTheme.typography.labelMedium,
-                fontSize = 11.5.sp,
+                style = AutamedicaTokens.Typography.Caption,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                color = if (selected) Color.White else AuTextPrimary,
+                color = if (selected) activeTextColor else AutamedicaTokens.Colors.TextSecondary,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
@@ -1481,7 +1468,7 @@ private fun CertificatesContentView(
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator(
-                    color = PortalPatientsAction,
+                    color = AutamedicaTokens.Colors.CertificateVivid,
                     strokeWidth = 3.dp,
                 )
             }
@@ -1489,43 +1476,44 @@ private fun CertificatesContentView(
 
         error != null && certificates.isEmpty() -> {
             Box(
-                modifier = modifier.padding(24.dp),
+                modifier = modifier.padding(AutamedicaTokens.Spacing.Lg),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Description,
-                        contentDescription = null,
-                        tint = AuDanger,
-                        modifier = Modifier.size(54.dp),
+                    VividFunctionIconBadge(
+                        icon = Icons.Outlined.Description,
+                        containerColor = AutamedicaTokens.Colors.Danger,
+                        size = 56.dp,
+                        iconSize = 26.dp,
+                        cornerRadius = AutamedicaTokens.Radius.Lg,
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = stringResource(R.string.prescriptions_cert_error_loading),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = AuTextPrimary,
-                        fontWeight = FontWeight.SemiBold,
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = error,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
                     Button(
                         onClick = onRetry,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PortalPatientsAction,
-                            contentColor = Color.White,
+                            containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                            contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                         ),
-                        shape = CircleShape,
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                     ) {
-                        Text(stringResource(R.string.prescriptions_retry))
+                        Text(
+                            text = stringResource(R.string.prescriptions_retry),
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                        )
                     }
                 }
             }
@@ -1533,43 +1521,46 @@ private fun CertificatesContentView(
 
         certificates.isEmpty() -> {
             Box(
-                modifier = modifier.padding(24.dp),
+                modifier = modifier.padding(AutamedicaTokens.Spacing.Lg),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Description,
-                        contentDescription = null,
-                        tint = Color(0xFF94A3B8),
-                        modifier = Modifier.size(52.dp),
+                    VividFunctionIconBadge(
+                        icon = Icons.Outlined.Description,
+                        containerColor = AutamedicaTokens.Colors.CertificateVivid,
+                        size = 56.dp,
+                        iconSize = 26.dp,
+                        cornerRadius = AutamedicaTokens.Radius.Lg,
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                     Text(
                         text = stringResource(R.string.prescriptions_cert_empty_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color(0xFF1E293B),
-                        fontWeight = FontWeight.Bold,
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = stringResource(R.string.prescriptions_cert_empty_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF64748B),
+                        style = AutamedicaTokens.Typography.Body,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                     Button(
                         onClick = onRequestConsultation,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF0F172A),
-                            contentColor = Color.White,
+                            containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                            contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                         ),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                     ) {
-                        Text(stringResource(R.string.prescriptions_cert_consult_doctor))
+                        Text(
+                            text = stringResource(R.string.prescriptions_cert_consult_doctor),
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                        )
                     }
                 }
             }
@@ -1578,8 +1569,13 @@ private fun CertificatesContentView(
         else -> {
             LazyColumn(
                 modifier = modifier,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(
+                    start = AutamedicaTokens.Spacing.Md,
+                    end = AutamedicaTokens.Spacing.Md,
+                    top = AutamedicaTokens.Spacing.Xs,
+                    bottom = AutamedicaTokens.Spacing.Lg,
+                ),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 items(
                     items = certificates,
@@ -1644,75 +1640,86 @@ private fun CertificateCard(
     val canDownloadPdf = certificate.canDownloadPdf
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 1.dp,
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.SuccessBorder),
         modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() },
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
-            // Fila 1: Tipo de certificado y Badge de estado
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (certificate.source == "memed_br") "Atestado médico" else certificate.certificateType.localizedDisplayName(),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
-                    color = Color(0xFF0F172A),
+                    text = if (certificate.source == "memed_br") {
+                        stringResource(R.string.prescriptions_cert_type_other)
+                    } else {
+                        certificate.certificateType.localizedDisplayName()
+                    },
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Clip,
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = when { certificate.providerSignatureReported -> Color(0xFFE0F2FE); certificate.isActive -> Color(0xFFDCFCE7); else -> Color(0xFFF1F5F9) },
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    color = when {
+                        certificate.providerSignatureReported -> AutamedicaTokens.Colors.RxSurface
+                        certificate.isActive -> AutamedicaTokens.Colors.CertificateTint
+                        else -> AutamedicaTokens.Colors.SurfaceMuted
+                    },
                 ) {
                     Text(
-                        text = when { certificate.providerSignatureReported -> "Firma informada por el emisor"; certificate.isActive -> stringResource(R.string.prescriptions_cert_status_valid); else -> stringResource(R.string.prescriptions_cert_status_expired) },
-                        style = MaterialTheme.typography.labelSmall,
+                        text = when {
+                            certificate.providerSignatureReported -> stringResource(R.string.prescriptions_cert_provider_signature_badge)
+                            certificate.isActive -> stringResource(R.string.prescriptions_cert_status_valid)
+                            else -> stringResource(R.string.prescriptions_cert_status_expired)
+                        },
+                        style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.Bold,
-                        color = when { certificate.providerSignatureReported -> Color(0xFF0369A1); certificate.isActive -> Color(0xFF15803D); else -> Color(0xFF64748B) },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        color = when {
+                            certificate.providerSignatureReported -> AutamedicaTokens.Colors.RxText
+                            certificate.isActive -> AutamedicaTokens.Colors.CertificateText
+                            else -> AutamedicaTokens.Colors.TextMuted
+                        },
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                     )
                 }
             }
 
-            // Fila 2: Período o Días de reposo
-            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = formatCertificatePeriod(certificate),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF334155),
+                style = AutamedicaTokens.Typography.Body,
+                fontWeight = FontWeight.Medium,
+                color = AutamedicaTokens.Colors.TextSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Clip,
             )
 
-            // Fila 3: Médico
-            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = "${certificate.doctorName ?: stringResource(R.string.prescriptions_default_doctor)}${certificate.doctorLicense?.let { " · $it" } ?: ""}",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF64748B),
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextMuted,
                 maxLines = 2,
                 overflow = TextOverflow.Clip,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
 
-            // Fila 4: Banda de acción
             Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFF1F5F9),
+                shape = AutamedicaTokens.Shapes.Tag,
+                color = AutamedicaTokens.Colors.SurfaceSubtle,
+                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onClick() },
@@ -1720,59 +1727,63 @@ private fun CertificateCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (certificate.source != "memed_br") {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.QrCode,
-                            contentDescription = null,
-                            tint = Color(0xFF0F172A),
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.prescriptions_cert_qr_card),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A),
-                        )
-                        Text(
-                            text = "· ${certificate.cuir.takeLast(8)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Medium,
-                            color = Color(0xFF475569),
-                        )
-                    }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.QrCode,
+                                contentDescription = null,
+                                tint = AutamedicaTokens.Colors.CertificateVivid,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.prescriptions_cert_qr_card),
+                                style = AutamedicaTokens.Typography.Caption,
+                                fontWeight = FontWeight.Bold,
+                                color = AutamedicaTokens.Colors.TextPrimary,
+                            )
+                            Text(
+                                text = "· ${certificate.cuir.takeLast(8)}",
+                                style = AutamedicaTokens.Typography.Caption,
+                                fontFamily = FontFamily.Monospace,
+                                color = AutamedicaTokens.Colors.TextSecondary,
+                            )
+                        }
+                    } else {
+                        Spacer(modifier = Modifier.width(1.dp))
                     }
 
                     if (canDownloadPdf) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = PrimaryContainer,
-                            modifier = Modifier.clickable { onOpenPdf(certificate) },
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            color = AutamedicaTokens.Colors.CertificateTint,
+                            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.SuccessBorder),
+                            modifier = Modifier
+                                .clip(AutamedicaTokens.Shapes.Tag)
+                                .clickable { onOpenPdf(certificate) },
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.PictureAsPdf,
                                     contentDescription = stringResource(R.string.prescriptions_download_pdf_cd),
-                                    tint = PortalPatientsAction,
-                                    modifier = Modifier.size(13.dp),
+                                    tint = AutamedicaTokens.Colors.CertificateText,
+                                    modifier = Modifier.size(14.dp),
                                 )
                                 Text(
                                     text = stringResource(R.string.prescriptions_pdf_badge),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = FontWeight.Bold,
-                                    color = PortalPatientsAction,
+                                    color = AutamedicaTokens.Colors.CertificateText,
                                 )
                             }
                         }
@@ -1796,8 +1807,11 @@ private fun CertificateDetailBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFFF8FAFC),
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = AutamedicaTokens.Colors.Surface,
+        shape = RoundedCornerShape(
+            topStart = AutamedicaTokens.Radius.Sheet,
+            topEnd = AutamedicaTokens.Radius.Sheet,
+        ),
         modifier = modifier,
     ) {
         Column(
@@ -1807,7 +1821,6 @@ private fun CertificateDetailBottomSheet(
                 .padding(bottom = 36.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1816,228 +1829,236 @@ private fun CertificateDetailBottomSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = certificate.certificateType.localizedDisplayName(),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A),
+                        style = AutamedicaTokens.Typography.Title,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = if (certificate.isActive) Color(0xFFDCFCE7) else Color(0xFFF1F5F9),
+                            shape = AutamedicaTokens.Shapes.Pill,
+                            color = if (certificate.isActive) AutamedicaTokens.Colors.CertificateTint else AutamedicaTokens.Colors.SurfaceMuted,
                         ) {
                             Text(
                                 text = if (certificate.isActive) stringResource(R.string.prescriptions_cert_status_valid) else stringResource(R.string.prescriptions_cert_status_expired),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = AutamedicaTokens.Typography.Caption,
                                 fontWeight = FontWeight.Bold,
-                                color = if (certificate.isActive) Color(0xFF15803D) else Color(0xFF64748B),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                color = if (certificate.isActive) AutamedicaTokens.Colors.CertificateText else AutamedicaTokens.Colors.TextMuted,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                             )
                         }
                         Text(
                             text = stringResource(R.string.prescriptions_cert_issued_format, certificate.startDate),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF64748B),
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                 }
-                IconButton(onClick = onDismiss) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(R.string.prescriptions_close),
-                        tint = Color(0xFF64748B),
+                        tint = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
-            // Memed atestados use the provider PDF, not an AutaMedica QR/signature.
             if (certificate.source != "memed_br") {
                 Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                shadowElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.SuccessBorder),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
-                        text = stringResource(R.string.prescriptions_cert_present_code_institution),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0284C7),
-                        letterSpacing = 0.5.sp,
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    QrCodeView(
-                        content = certificate.effectiveQrContent,
-                        modifier = Modifier
-                            .size(210.dp)
-                            .background(Color.White, RoundedCornerShape(12.dp)),
-                        contentDescription = stringResource(R.string.prescriptions_cert_qr_content_desc),
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.VerifiedUser,
-                            contentDescription = null,
-                            tint = Color(0xFF16A34A),
-                            modifier = Modifier.size(16.dp),
-                        )
-                        val certJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
-                            countryCode = certificate.countryCode,
-                            doctorLicense = certificate.doctorLicense,
-                        )
                         Text(
-                            text = stringResource(
-                                com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
-                                    .prescriptionOfficialValidationRes(certJurisdiction)
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF1E293B),
+                            text = stringResource(R.string.prescriptions_cert_present_code_institution),
+                            style = AutamedicaTokens.Typography.Caption,
+                            fontWeight = FontWeight.Bold,
+                            color = AutamedicaTokens.Colors.CertificateText,
+                            letterSpacing = 0.5.sp,
                         )
-                    }
+                        Spacer(modifier = Modifier.height(14.dp))
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                        QrCodeView(
+                            content = certificate.effectiveQrContent,
+                            modifier = Modifier
+                                .size(210.dp)
+                                .background(Color.White, AutamedicaTokens.Shapes.Card),
+                            contentDescription = stringResource(R.string.prescriptions_cert_qr_content_desc),
+                        )
 
-                    // CUIR
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFF8FAFC),
-                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
+
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.prescriptions_cuir_code_label),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF64748B),
-                                )
-                                Text(
-                                    text = certificate.cuir,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A),
-                                )
-                            }
-                            OutlinedButton(
-                                onClick = { onCopyCuir(certificate.cuir) },
-                                shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.ContentCopy,
-                                    contentDescription = stringResource(R.string.prescriptions_copy),
-                                    modifier = Modifier.size(14.dp),
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = stringResource(R.string.prescriptions_copy),
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
-                        }
-                    }
-
-                    // Botón Descargar PDF
-                    if (canDownloadPdf) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = { onOpenPdf(certificate) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFFDC2626),
-                                contentColor = Color.White,
-                            ),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.PictureAsPdf,
+                                imageVector = Icons.Outlined.VerifiedUser,
                                 contentDescription = null,
-                                modifier = Modifier.size(20.dp),
+                                tint = AutamedicaTokens.Colors.CertificateVivid,
+                                modifier = Modifier.size(16.dp),
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            val certJurisdiction = resolveRegulatoryJurisdiction(
+                                countryCode = certificate.countryCode,
+                                doctorLicense = certificate.doctorLicense,
+                            )
                             Text(
-                                text = stringResource(R.string.prescriptions_cert_download_pdf),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
+                                text = stringResource(
+                                    RegulatoryJurisdictionCopy.prescriptionOfficialValidationRes(certJurisdiction),
+                                ),
+                                style = AutamedicaTokens.Typography.Caption,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                             )
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Surface(
+                            shape = AutamedicaTokens.Shapes.Card,
+                            color = AutamedicaTokens.Colors.SurfaceSubtle,
+                            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.prescriptions_cuir_code_label),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AutamedicaTokens.Colors.TextMuted,
+                                    )
+                                    Text(
+                                        text = certificate.cuir,
+                                        style = AutamedicaTokens.Typography.BodyStrong,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = { onCopyCuir(certificate.cuir) },
+                                    shape = AutamedicaTokens.Shapes.Tag,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.SuccessBorder),
+                                    modifier = Modifier.minimumInteractiveComponentSize(),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.ContentCopy,
+                                        contentDescription = stringResource(R.string.prescriptions_copy),
+                                        tint = AutamedicaTokens.Colors.CertificateText,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.prescriptions_copy),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AutamedicaTokens.Colors.CertificateText,
+                                    )
+                                }
+                            }
+                        }
+
+                        if (canDownloadPdf) {
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
+                            Button(
+                                onClick = { onOpenPdf(certificate) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 50.dp),
+                                shape = AutamedicaTokens.Shapes.Card,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AutamedicaTokens.Colors.CertificateBright,
+                                    contentColor = AutamedicaTokens.Colors.TextPrimary,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PictureAsPdf,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                                )
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                                Text(
+                                    text = stringResource(R.string.prescriptions_cert_download_pdf),
+                                    style = AutamedicaTokens.Typography.BodyStrong,
+                                )
+                            }
                         }
                     }
                 }
-            }
-
             }
 
             if (certificate.source == "memed_br" && canDownloadPdf) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
                 Button(
                     onClick = { onOpenPdf(certificate) },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 50.dp),
+                    shape = AutamedicaTokens.Shapes.Card,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFDC2626),
-                        contentColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.CertificateBright,
+                        contentColor = AutamedicaTokens.Colors.TextPrimary,
                     ),
                 ) {
-                    Icon(imageVector = Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(text = stringResource(R.string.prescriptions_cert_download_pdf), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Icon(
+                        imageVector = Icons.Outlined.PictureAsPdf,
+                        contentDescription = null,
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                    )
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                    Text(
+                        text = stringResource(R.string.prescriptions_cert_download_pdf),
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                    )
                 }
             }
 
             if (certificate.providerSignatureReported) {
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                 Text(
-                    text = "El emisor informó que el documento fue firmado. AutaMedica verifica la integridad del PDF, pero no afirma una validación criptográfica local ICP-Brasil.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF475569),
+                    text = stringResource(R.string.prescriptions_cert_provider_signature_note),
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
-            // Detalle Médico
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.prescriptions_cert_detail_title),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = AutamedicaTokens.Typography.Caption,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF64748B),
+                    color = AutamedicaTokens.Colors.TextMuted,
                     letterSpacing = 0.5.sp,
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    shape = AutamedicaTokens.Shapes.Card,
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -2046,57 +2067,54 @@ private fun CertificateDetailBottomSheet(
                                 Icon(
                                     imageVector = Icons.Outlined.Schedule,
                                     contentDescription = null,
-                                    tint = Color(0xFF0284C7),
+                                    tint = AutamedicaTokens.Colors.CertificateVivid,
                                     modifier = Modifier.size(18.dp),
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(
                                     text = formatCertificateDaysOfRest(certificate.daysOfRest),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A),
+                                    style = AutamedicaTokens.Typography.BodyStrong,
+                                    color = AutamedicaTokens.Colors.TextPrimary,
                                 )
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                         }
 
-                        val certDiagJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
+                        val certDiagJurisdiction = resolveRegulatoryJurisdiction(
                             countryCode = certificate.countryCode,
                             doctorLicense = certificate.doctorLicense,
                         )
                         val diagText = when {
                             certificate.hideDiagnosis -> stringResource(
-                                com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
-                                    .certificateDiagnosisReservedRes(certDiagJurisdiction)
+                                RegulatoryJurisdictionCopy.certificateDiagnosisReservedRes(certDiagJurisdiction),
                             )
                             !certificate.diagnosis.isNullOrBlank() -> certificate.diagnosis
                             else -> stringResource(R.string.prescriptions_cert_default_condition)
                         }
                         Text(
                             text = diagText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF334155),
+                            style = AutamedicaTokens.Typography.Body,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
 
                         certificate.observations?.takeIf { it.isNotBlank() }?.let { obs ->
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = stringResource(R.string.prescriptions_cert_observations_format, obs),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF64748B),
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextMuted,
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
-            // Profesional firmante
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                shape = AutamedicaTokens.Shapes.Card,
+                color = AutamedicaTokens.Colors.SurfaceSubtle,
+                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -2106,36 +2124,34 @@ private fun CertificateDetailBottomSheet(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .background(Color(0xFFEFF6FF), CircleShape),
+                            .background(AutamedicaTokens.Colors.CertificateTint, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
+                            imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
-                            tint = Color(0xFF16A34A),
+                            tint = AutamedicaTokens.Colors.CertificateVivid,
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
                     Column {
                         Text(
                             text = certificate.doctorName ?: stringResource(R.string.prescriptions_default_doctor),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A),
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
-                        val certFooterJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
+                        val certFooterJurisdiction = resolveRegulatoryJurisdiction(
                             countryCode = certificate.countryCode,
                             doctorLicense = certificate.doctorLicense,
                         )
                         val licenseText = certificate.doctorLicense?.takeIf { it.isNotBlank() } ?: stringResource(
-                            com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
-                                .certificateLicenseVerifiedRes(certFooterJurisdiction)
+                            RegulatoryJurisdictionCopy.certificateLicenseVerifiedRes(certFooterJurisdiction),
                         )
                         Text(
                             text = stringResource(R.string.prescriptions_license_format, licenseText),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF64748B),
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                 }
