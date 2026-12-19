@@ -11,7 +11,7 @@ DECLARE
 BEGIN
   IF position('last_heartbeat_at' IN v_presence) = 0
      OR position('fcm_token' IN v_presence) > 0
-     OR position('interval ''120 seconds''' IN v_presence) = 0
+     OR position('app_private.dispatch_heartbeat_window()' IN v_presence) = 0
      OR position('is_on_duty' IN v_presence) = 0 THEN
     RAISE EXCEPTION 'Presence helper must require active duty AND heartbeat within 120 seconds, without FCM-only eligibility';
   END IF;
