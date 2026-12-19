@@ -306,4 +306,23 @@
     <string name="notifications_time_minutes_ago">Hace %1$dm</string>
     <string name="notifications_time_hours_ago">Hace %1$dh</string>
     <string name="notifications_time_days_ago">Hace %1$dd</string>
+    <!-- Doctor Home: UX por momento (#1110) -->
+    <string name="doctor_moment_loading">Cargando tu día...</string>
+    <string name="doctor_moment_retry">Reintentar</string>
+    <string name="doctor_moment_actions_title">Emisión rápida</string>
+    <string name="doctor_moment_status_ready">Lista para ingresar</string>
+    <string name="doctor_moment_status_scheduled">Programada</string>
+    <string name="doctor_moment_detail_expanded">Detalle abierto</string>
+    <string name="doctor_moment_detail_collapsed">Tocar para ver detalle</string>
+    <string name="doctor_moment_duration_minutes">%1$d min</string>
+    <string name="doctor_moment_open_agenda">Abrir agenda</string>
+    <string name="doctor_moment_empty_agenda">Sin turnos hoy</string>
+    <string name="doctor_moment_close">Cerrar</string>
+    <string name="doctor_moment_resume_call_title">Consulta aceptada en espera</string>
+    <string name="doctor_moment_type_follow_up">Seguimiento</string>
+    <string name="doctor_moment_type_emergency">Urgencia</string>
+    <string name="doctor_moment_type_lab_test">Estudio</string>
+    <string name="doctor_moment_type_checkup">Control</string>
+    <string name="doctor_moment_type_telemedicine">Teleconsulta</string>
+    <string name="doctor_moment_type_consultation">Consulta</string>
 </resources>
