@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -103,6 +104,7 @@ import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.presentation.theme.AuAccent
+import com.autamedica.android.presentation.theme.AuAccentSoft
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
@@ -116,6 +118,8 @@ import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.ErrorContainer
 import com.autamedica.android.presentation.theme.OnPrimary
+import com.autamedica.android.presentation.theme.PortalDoctors
+import com.autamedica.android.presentation.theme.PortalPatients
 import com.autamedica.android.presentation.theme.PortalPatientsSoft
 import com.autamedica.android.presentation.theme.SuccessContainer
 import kotlinx.coroutines.CancellationException
@@ -158,11 +162,6 @@ fun RegisterScreen(
         }
     }
 
-    BackHandler(enabled = stepPresentation.canGoBack && uiState.successMessage == null) {
-        focusManager.clearFocus()
-        currentStep = OnboardingFlowPolicy.previousStep(currentStep)
-    }
-
     val scrollState = rememberScrollState()
 
     val launchGoogleSignIn: () -> Unit = remember(context) {
@@ -197,7 +196,6 @@ fun RegisterScreen(
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
             OnboardingTopBar(
                 presentation = stepPresentation,
                 showBack = stepPresentation.canGoBack && uiState.successMessage == null,
@@ -272,8 +270,11 @@ fun RegisterScreen(
                     }
                 }
             }
+<<<<<<< HEAD
 
             Spacer(modifier = Modifier.height(12.dp))
+=======
+>>>>>>> origin/main
         }
     }
 }
@@ -564,6 +565,12 @@ private fun RoleOptionCard(
                 )
             }
 
+                RoleIcon(
+                    role = role,
+                    tint = if (isSelected) OnboardingAccentText else AuTextSecondary,
+                )
+            }
+
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -646,6 +653,7 @@ private fun AccountStepContent(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
+<<<<<<< HEAD
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Surface(

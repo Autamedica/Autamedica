@@ -4,6 +4,20 @@
    No duplicated global tokens, no navy/emerald/teal.
    ═══════════════════════════════════════════ */
 
+/* Onboarding web (#1144): branco + azul-celeste céu #0ea5e9; texto de destaque sky-600 #0284c7 por contraste. */
+.au-onboarding-card,
+.au-onboarding-minichat,
+.au-onboarding-banner,
+.au-onboarding-reminder,
+section.country-gate[aria-labelledby="care-country-title"] {
+  --au-bg: #ffffff;
+  --au-accent: #0ea5e9;
+  --au-accent-text: #0284c7;
+  --au-accent-hover: #0284c7;
+  --au-focus-ring: #0ea5e9;
+  --au-text-primary: #0f172a;
+}
+
 .au-onboarding-card {
   overflow: hidden;
   border-radius: var(--radius-md);
