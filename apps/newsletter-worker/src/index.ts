@@ -222,8 +222,9 @@ async function processRefepsChecks(env: Env): Promise<void> {
   if (!env.TRIGGER_KEY) throw new Error("REFEPS_CRON_AUTH_MISSING");
   const response = await fetch("https://www.autamedica.com/api/admin/process-refeps-checks", {
     method: "POST", redirect: "manual", headers: {
-      "x-trigger-key": env.TRIGGER_KEY, "User-Agent": "AutaMedica-REFEPS-Cron/1.0",
+      "x-trigger-key": env.TRIGGER_KEY, "Content-Type": "application/json", "User-Agent": "AutaMedica-REFEPS-Cron/1.0",
     },
+    body: "{}",
   });
   if (!response.ok) throw new Error(`REFEPS_CRON_FAILED_${response.status}`);
 }
