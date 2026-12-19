@@ -77,7 +77,7 @@ export function RegisterForm({ locale = 'es' }: { locale?: Locale }) {
       });
 
       if (!result.ok) {
-        const errorMsg = result.errorMessage ?? 'Error al crear la cuenta';
+        const errorMsg = result.errorMessage ?? t('auth.createAccountError');
         if (errorMsg.includes('User already registered')) {
           setError(t('auth.emailAlreadyRegistered'));
         } else {
@@ -95,7 +95,7 @@ export function RegisterForm({ locale = 'es' }: { locale?: Locale }) {
 
       setMessage(t('auth.emailConfirmation'));
     } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : 'Error al crear la cuenta';
+      const errorMsg = err instanceof Error ? err.message : t('auth.createAccountError');
       setError(errorMsg);
     } finally {
       setIsLoading(false);
@@ -128,20 +128,34 @@ export function RegisterForm({ locale = 'es' }: { locale?: Locale }) {
     return null;
   }
 
-  const roleDisplayName = getRoleEntry(role).label;
+  const getRoleLabel = (entryRole: EntryRole): string => {
+    if (entryRole === 'patient') return t('roles.patient.label');
+    if (entryRole === 'doctor') return t('roles.doctor.label');
+    if (entryRole === 'pharmacist') return t('roles.pharmacist.label');
+    return t('roles.company_admin.label');
+  };
+
+  const getRoleShortLabel = (entryRole: EntryRole): string => {
+    if (entryRole === 'patient') return t('roles.patient.shortLabel');
+    if (entryRole === 'doctor') return t('roles.doctor.shortLabel');
+    if (entryRole === 'pharmacist') return t('roles.pharmacist.shortLabel');
+    return t('roles.company_admin.shortLabel');
+  };
+
+  const roleDisplayName = getRoleLabel(role);
   const loginHref = buildAuthPath('login', { role, returnTo });
   const selectRoleHref = buildAuthPath('select-role', { returnTo });
 
   return (
-    <div className="space-y-6">
-      <div className="text-center mb-2">
+    <div className="space-y-4">
+      <div className="text-center mb-1">
         <AuthLogo size="md" />
-        <h1 className="text-2xl font-bold text-[var(--au-text-primary)] mb-2">
+        <h1 className="text-2xl font-bold text-[var(--au-text-primary)] mb-1">
           {t('auth.joinTitle')}
         </h1>
 
         {/* Role Badge */}
-        <div className="inline-flex items-center px-4 py-2 bg-[var(--au-hover)] rounded-full border-2 border-[var(--au-border)] mb-2">
+        <div className="inline-flex items-center px-4 py-1.5 bg-[var(--au-hover)] rounded-full border border-[var(--au-border)] mb-1.5">
           <div className="w-2 h-2 bg-[var(--au-accent)] rounded-full mr-2 animate-pulse"></div>
           <span className="text-sm font-medium text-[var(--au-text-secondary)]">
             {t('auth.registerAs')} {roleDisplayName}
@@ -156,24 +170,29 @@ export function RegisterForm({ locale = 'es' }: { locale?: Locale }) {
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {ROLE_ENTRIES.map((entry) => {
-          const isCurrent = role === entry.role;
-          return (
-            <a
-              key={`register-role-${entry.role}`}
-              href={buildAuthPath('register', { role: entry.role, returnTo })}
-              className={`inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors ${
-                isCurrent
-                  ? 'border-[var(--au-accent)] text-[var(--au-text-primary)]'
-                  : 'border-[var(--au-border)] text-[var(--au-text-secondary)] hover:text-[var(--au-text-primary)]'
-              }`}
-            >
-              {entry.shortLabel}
-            </a>
-          );
-        })}
-      </div>
+      <details className="rounded-xl border border-[var(--au-border)] bg-[var(--au-hover)]/40 px-3 py-2">
+        <summary className="cursor-pointer list-none text-center text-xs font-semibold text-[var(--au-text-secondary)] select-none">
+          {t('auth.changeHere')}
+        </summary>
+        <div className="mt-2 flex flex-wrap justify-center gap-2">
+          {ROLE_ENTRIES.map((entry) => {
+            const isCurrent = role === entry.role;
+            return (
+              <a
+                key={`register-role-${entry.role}`}
+                href={buildAuthPath('register', { role: entry.role, returnTo })}
+                className={`inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors ${
+                  isCurrent
+                    ? 'border-[var(--au-accent)] bg-[#f0f9ff] text-[var(--au-text-primary)]'
+                    : 'border-[var(--au-border)] text-[var(--au-text-secondary)] hover:text-[var(--au-text-primary)]'
+                }`}
+              >
+                {getRoleShortLabel(entry.role)}
+              </a>
+            );
+          })}
+        </div>
+      </details>
 
       {/* Google OAuth */}
       {!message && (
@@ -199,7 +218,7 @@ export function RegisterForm({ locale = 'es' }: { locale?: Locale }) {
           <div className="w-full border-t border-[var(--au-border)]" />
         </div>
         <div className="relative flex justify-center">
-          <span className="bg-[var(--au-bg)] px-3 text-[11px] uppercase tracking-wider text-[var(--au-text-tertiary)]">o</span>
+          <span className="bg-[var(--au-bg)] px-3 text-[11px] uppercase tracking-wider text-[var(--au-text-tertiary)]">{t('auth.or')}</span>
         </div>
       </div>
 
@@ -270,7 +289,7 @@ export function RegisterForm({ locale = 'es' }: { locale?: Locale }) {
               </button>
             </div>
             {password.length > 0 && password.length < 6 && (
-              <p role="alert" className="mt-2 text-xs text-yellow-400 flex items-center">
+              <p role="alert" className="mt-2 text-xs text-[#b45309] flex items-center">
                 <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
                 </svg>
@@ -318,7 +337,7 @@ export function RegisterForm({ locale = 'es' }: { locale?: Locale }) {
               </button>
             </div>
             {confirmPassword && password !== confirmPassword && (
-              <p role="alert" className="mt-2 text-xs text-red-400 flex items-center">
+              <p role="alert" className="mt-2 text-xs text-red-700 flex items-center">
                 <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
@@ -376,7 +395,7 @@ export function RegisterForm({ locale = 'es' }: { locale?: Locale }) {
         </a>
 
         <div className="flex items-center justify-center text-xs text-[var(--au-text-tertiary)]">
-          <svg className="w-4 h-4 mr-1.5 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-4 h-4 mr-1.5 text-[#0284c7]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
           </svg>
           {t('common.secureConnection')}
