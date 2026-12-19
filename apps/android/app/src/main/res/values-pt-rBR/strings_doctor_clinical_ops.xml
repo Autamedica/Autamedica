@@ -232,7 +232,7 @@
     <string name="cert_create_submit_br">Emitir atestado</string>
     <string name="cert_create_memed_icp_btn">Emitir atestado</string>
     <string name="cert_create_br_icp_card_title">Emissão de Atestado Digital</string>
-    <string name="cert_create_br_icp_card_body">1. Selecione ou cadastre um paciente do Brasil com CPF válido.\n2. Toque em \"Emitir Atestado Digital\" para preencher e assinar com validade legal (CFM 2.381/2024). O documento fica salvo automaticamente na AutaMedica.</string>
+    <string name="cert_create_br_icp_card_body">1. Selecione ou cadastre um paciente do Brasil com CPF válido.\n2. Toque em «Emitir atestado» para preencher e assinar com validade legal (CFM 2.381/2024). O documento fica salvo automaticamente na AutaMedica.</string>
     <string name="cert_create_memed_opening">Abrindo emissor digital...</string>
     <string name="cert_create_memed_select_patient">Selecione um paciente antes de continuar.</string>
     <string name="cert_create_memed_title">Atestado Digital Oficial</string>

@@ -280,7 +280,15 @@
     <string name="patient_home_immediate_cta">Solicitar atendimento agora</string>
     <string name="patient_home_immediate_hint">Sem agendamento · Médico disponível</string>
     <string name="patient_home_scheduled_cta">Consulta programada · Reservar horário</string>
+    <string name="notification_dispatch_offer_title">Nova consulta de farmácia disponível</string>
+    <string name="notification_dispatch_offer_text">Há uma consulta aguardando no seu plantão.</string>
+    <string name="notification_dispatch_accept">Ver / Aceitar plantão</string>
+    <string name="notification_dispatch_decline">Recusar</string>
+    <string name="doctor_guard_notification_channel">Plantão médico ativo</string>
+    <string name="doctor_guard_notification_title">Plantão ativo</string>
+    <string name="doctor_guard_notification_text">Aguardando pacientes</string>
     <string name="jordan_payment_start_message">Confirme o pagamento para iniciar sua videoconsulta agora.</string>
+    <string name="pharmacy_lgpd_consent">Autorizo o tratamento dos meus dados pessoais para gerenciar esta consulta, conforme a LGPD.</string>
 
     <!-- Login & Auth Error Localization -->
     <string name="login_error_invalid_credentials_detail">E-mail ou senha incorretos. Verifique seus dados e tente novamente.</string>
