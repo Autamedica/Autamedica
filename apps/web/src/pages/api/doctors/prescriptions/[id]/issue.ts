@@ -1,3 +1,4 @@
+import { requireIssueGrant } from '@/lib/mfa/session';
 /**
  * POST /api/doctors/prescriptions/:id/issue
  * Thin controller — delegates to issuePrescription service.
@@ -64,9 +65,11 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
     if (!isAuthed(auth)) return auth;
     if (!(await canIssueDocument(auth, 'prescription'))) return forbidden(await documentDenialMessage(auth));
+    const issueGrant = await requireIssueGrant(auth, request, locals?.runtime?.env, `prescription:${prescriptionId}`, prescriptionId);
+    if (issueGrant instanceof Response) return issueGrant;
     const { user } = auth;
     actorUserId = user.id;
-    admin = createAstroAdminClient(locals.runtime?.env);
+    admin = createAstroAdminClient(locals.runtime?.env, issueGrant);
 
     const result = await issuePrescription(
       admin, prescriptionId, user.id,

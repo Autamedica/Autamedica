@@ -1,3 +1,4 @@
+import { requireIssueGrant } from '@/lib/mfa/session';
 /**
  * Authenticated clinical signing initiation for FirmAR/PFDR.
  *
@@ -100,6 +101,8 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     if (!await canIssueDocument(auth, 'certificate', record.doctorId)) {
       return forbidden(await documentDenialMessage(auth));
     }
+    const issueGrant = await requireIssueGrant(auth, request, locals?.runtime?.env, `firmar:${params.id}`, params.id);
+    if (issueGrant instanceof Response) return issueGrant;
     if (!record.pdfInput.doctorLicense.trim() || !record.pdfInput.doctorName.trim()) {
       return forbidden('doctor_professional_identity_incomplete');
     }

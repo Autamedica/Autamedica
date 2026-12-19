@@ -77,7 +77,7 @@ function sanitizeHeaders(headers: unknown): unknown {
     const normalized = key.toLowerCase().replace(/[_-]/g, '');
     if ([
       'authorization', 'cookie', 'cookies', 'setcookie', 'proxyauthorization',
-      'apikey', 'xapikey', 'xauthtoken',
+      'apikey', 'xapikey', 'xauthtoken', 'xissuanceproof', 'xissuergrant',
     ].includes(normalized)) {
       delete headers[key];
     }

@@ -1,3 +1,4 @@
+import { requireIssueGrant } from '@/lib/mfa/session';
 import { canIssueDocument, documentDenialMessage } from '@/lib/doctors/api/clinical-approval';
 import type { APIRoute } from 'astro';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -65,7 +66,9 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
   let admin: ReturnType<typeof createAstroAdminClient> | null = null;
   try {
     if (!(await canIssueDocument(auth, 'certificate'))) return forbidden(await documentDenialMessage(auth));
-    admin = createAstroAdminClient(locals.runtime?.env);
+    const issueGrant = await requireIssueGrant(auth, request, locals?.runtime?.env, `certificate:${params.id}:${body.snapshotHash}`, params.id);
+    if (issueGrant instanceof Response) return issueGrant;
+    admin = createAstroAdminClient(locals.runtime?.env, issueGrant);
     const db = admin as unknown as SupabaseClient;
     const source = await loadElectronicCertificateSource(db, params.id, auth.user.id);
     if (!source) return notFound();

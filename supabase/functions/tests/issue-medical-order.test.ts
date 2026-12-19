@@ -101,6 +101,7 @@ Deno.test("issue-medical-order - Invalid studyType returns 400", async () => {
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
+    if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) return Response.json(true);
     if (url.includes("/rest/v1/doctors")) {
       return new Response(
         JSON.stringify({
@@ -156,6 +157,7 @@ Deno.test("issue-medical-order - Empty practices returns 400", async () => {
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
+    if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) return Response.json(true);
     if (url.includes("/rest/v1/doctors")) {
       return new Response(
         JSON.stringify({
@@ -212,6 +214,14 @@ Deno.test("issue-medical-order - Successful order issuance with O- CUIR, QR, PDF
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
+    if (url.includes("/rest/v1/rpc/mfa_verified_session")) return Response.json("10000000-0000-4000-8000-000000000011");
+    if (url.includes("/rest/v1/rpc/mfa_action")) {
+      const request = JSON.parse(String(init?.body));
+      assertEquals(request.p_action, "reserve");
+      assertEquals(request.p_data.proof, "10000000-0000-4000-8000-000000000012");
+      return Response.json({ reservation: "10000000-0000-4000-8000-000000000013" });
+    }
+    if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) return Response.json(true);
     if (url.includes("/rest/v1/doctors")) {
       return new Response(
         JSON.stringify({
@@ -219,6 +229,7 @@ Deno.test("issue-medical-order - Successful order issuance with O- CUIR, QR, PDF
           user_id: "doc-user-123",
           active: true,
           license_number: "MN 445566",
+          care_country: "AR",
           license_jurisdiction: "CABA",
           specialty: "Traumatología",
           refeps_id: "REF-778899",
@@ -249,6 +260,7 @@ Deno.test("issue-medical-order - Successful order issuance with O- CUIR, QR, PDF
           id: "pat-123",
           user_id: "pat-user-789",
           dni: "40112233",
+          care_country: "AR",
           cuil: "20-40112233-1",
           insurance_info: { provider: "Galeno" },
         }),
@@ -284,6 +296,7 @@ Deno.test("issue-medical-order - Successful order issuance with O- CUIR, QR, PDF
         );
       }
       if (init?.method === "PATCH") {
+        assertEquals(new Headers(init.headers).get("x-issuer-grant"), "10000000-0000-4000-8000-000000000013");
         const bodyObj = JSON.parse(String(init?.body || "{}"));
         return new Response(
           JSON.stringify({
@@ -306,6 +319,7 @@ Deno.test("issue-medical-order - Successful order issuance with O- CUIR, QR, PDF
     const req = new Request("http://localhost/issue-medical-order", {
       method: "POST",
       headers: {
+        "x-issuance-proof": "10000000-0000-4000-8000-000000000012",
         Authorization: "Bearer doc-token",
         "Content-Type": "application/json",
       },
@@ -327,7 +341,7 @@ Deno.test("issue-medical-order - Successful order issuance with O- CUIR, QR, PDF
     assertEquals(body.success, true);
     assertEquals(body.data.status, "signed");
     assertMatch(body.data.cuir, /^O-[A-Z0-9]{8}$/);
-    assertEquals(body.data.qr_code_content, `https://autamedica.com/orders/${body.data.cuir}`);
+    assertEquals(body.data.qr_code_content, `https://www.autamedica.com/verify/${body.data.cuir}`);
     assertEquals(typeof body.data.signed_pdf_url, "string");
   } finally {
     globalThis.fetch = originalFetch;
@@ -348,6 +362,7 @@ Deno.test("issue-medical-order - Unlinked doctor-patient relationship returns 40
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
+    if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) return Response.json(true);
     if (url.includes("/rest/v1/doctors")) {
       return new Response(
         JSON.stringify({ id: "doc-123", user_id: "doc-user-123", active: true, license_number: "MN 445566" }),

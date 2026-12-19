@@ -11,7 +11,7 @@ describe('Sentry telemetry sanitization', () => {
         url: 'https://api.example.test/patient/12345678?access_token=synthetic-secret',
         headers: {
           Authorization: 'Bearer synthetic-token',
-          'X-Api-Key': 'synthetic-api-key',
+          'X-Issuance-Proof': 'synthetic-proof', 'x-issuer-grant': 'synthetic-grant', 'X-Api-Key': 'synthetic-api-key',
           'Content-Type': 'application/json',
         },
         data: { email: 'test@example.com', clinical_data: 'synthetic clinical text' },
@@ -32,6 +32,8 @@ describe('Sentry telemetry sanitization', () => {
     });
 
     const json = JSON.stringify(event);
+    expect(json).not.toContain('synthetic-proof');
+    expect(json).not.toContain('synthetic-grant');
     for (const secret of [
       '52998224725',
       '12345678',
@@ -60,7 +62,7 @@ describe('Sentry telemetry sanitization', () => {
     const event = sanitizeRuntimeEvent({
       request: {
         url: 'https://api.example.test/patient/12345678?access_token=synthetic-secret',
-        headers: { Authorization: 'Bearer synthetic-token', 'X-Api-Key': 'synthetic-api-key' },
+        headers: { Authorization: 'Bearer synthetic-token', 'X-Issuance-Proof': 'synthetic-proof', 'x-issuer-grant': 'synthetic-grant', 'X-Api-Key': 'synthetic-api-key' },
         data: { cpf: '52998224725', email: 'test@example.com' },
       },
       user: { id: 'patient-123', email: 'test@example.com', ip_address: '203.0.113.10' },
@@ -70,6 +72,8 @@ describe('Sentry telemetry sanitization', () => {
     });
 
     const json = JSON.stringify(event);
+    expect(json).not.toContain('synthetic-proof');
+    expect(json).not.toContain('synthetic-grant');
     for (const secret of [
       '12345678', '52998224725', 'synthetic-secret', 'synthetic-token',
       'synthetic-api-key', 'test@example.com', 'patient-123', '203.0.113.10',

@@ -1,3 +1,4 @@
+import { issueFetch } from '@/lib/mfa/issue-client'
 import {useEffect, useState} from 'react';
 import {MemedPrescriptionWidget} from './MemedPrescriptionWidget';
 
@@ -234,7 +235,7 @@ export function MemedMobileRoute() {
 
   const onEvent = async (action: 'issued' | 'deleted', prescriptionId: string) => {
     if (state.status !== 'ready' || !state.patientId) throw new Error('Sessão não autorizada');
-    const response = await fetch('/api/doctors/prescriptions/memed-event', {
+    const response = await issueFetch('/api/doctors/prescriptions/memed-event', {
       method: 'POST',
       credentials: 'include',
       cache: 'no-store',

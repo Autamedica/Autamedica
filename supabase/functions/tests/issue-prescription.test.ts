@@ -350,6 +350,13 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
         refeps_id: "REFEPS-123",
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
+    if (url.includes("/rest/v1/rpc/mfa_verified_session")) return Response.json("10000000-0000-4000-8000-000000000011");
+    if (url.includes("/rest/v1/rpc/mfa_action")) {
+      const request = JSON.parse(String(init?.body));
+      assertEquals(request.p_action, "bind_draft");
+      assertEquals(request.p_data.proof, "10000000-0000-4000-8000-000000000012");
+      return Response.json({ proof: "10000000-0000-4000-8000-000000000013" });
+    }
     if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) {
       return Response.json(true);
     }
@@ -387,6 +394,7 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
       return new Response(null, { status: 204 });
     }
     if (url === "https://web.example.com/api/doctors/prescriptions/draft-rx-1/issue") {
+      assertEquals(new Headers(init?.headers).get("x-issuance-proof"), "10000000-0000-4000-8000-000000000013");
       return new Response(JSON.stringify({
         success: false,
         error: {
@@ -403,6 +411,7 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
     const req = new Request("http://localhost/issue-prescription", {
       method: "POST",
       headers: {
+        "x-issuance-proof": "10000000-0000-4000-8000-000000000012",
         Authorization: "Bearer synthetic-token",
         "Content-Type": "application/json",
       },

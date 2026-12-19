@@ -1,3 +1,4 @@
+import { issueFetch } from '@/lib/mfa/issue-client'
 import { useEffect, useRef, useState } from 'react';
 import { ensureMemedScript, getMemedHub, openMemedPatient, setMemedCallbacks } from '@/lib/prescriptions/brazil/memed-sdk';
 import { Loader2, AlertCircle, ShieldCheck, X } from 'lucide-react';
@@ -82,7 +83,7 @@ export function MemedPrescriptionWidget({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ patientId, ...(certificateId ? { certificateId } : {}), ...(requestId ? { requestId } : {}), ...doctorIdentitySubmitted, ...patientDemographicsSubmitted }),
         };
-        const response = await fetch('/api/doctors/prescriptions/memed-token', tokenRequest);
+        const response = await issueFetch('/api/doctors/prescriptions/memed-token', tokenRequest);
         const json = await response.json();
         if (response.status === 400 && [
           'memed_doctor_identity_incomplete',

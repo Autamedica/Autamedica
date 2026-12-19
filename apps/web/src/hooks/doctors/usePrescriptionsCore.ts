@@ -2,6 +2,7 @@
  * Hook: Prescriptions Core — typed with @autamedica/prescriptions models.
  * Consumes the SAME endpoints as usePrescriptions but returns IssuedPrescription[].
  */
+import { issueFetch } from '@/lib/mfa/issue-client'
 import { useState, useEffect, useCallback } from 'react';
 import { logger } from '@autamedica/shared';
 import { ApiError } from '@/lib/api-client';
@@ -189,7 +190,7 @@ export function usePrescriptionsCore(
   }, []);
 
   const issuePrescription = useCallback(async (id: string): Promise<IssuanceResult> => {
-    const res = await fetch(`/api/doctors/prescriptions/${id}/issue`, {
+    const res = await issueFetch(`/api/doctors/prescriptions/${id}/issue`, {
       method: 'POST',
       credentials: 'include',
     });

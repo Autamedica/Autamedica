@@ -1,3 +1,6 @@
+import { canIssueDocument, documentDenialMessage } from '@/lib/doctors/api/clinical-approval';
+import { bodyDigest } from '@/lib/mfa/issuance';
+import { requireIssueGrant } from '@/lib/mfa/session';
 import type { APIRoute } from "astro";
 import { badRequest, forbidden, internalError, jsonOk, notFound } from "@/lib/api-helpers";
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from "@/lib/api-auth";
@@ -42,7 +45,7 @@ async function resolveAuthedDoctorContext(
     return forbidden("doctor_profile_required");
   }
 
-  return { userId: auth.user.id, doctorId: doctor.id };
+  return { userId: auth.user.id, doctorId: doctor.id, auth };
 }
 
 export const PATCH: APIRoute = async ({ request, params, locals }) => {
@@ -53,11 +56,17 @@ export const PATCH: APIRoute = async ({ request, params, locals }) => {
   if (context instanceof Response) return context;
 
   try {
-    const body = await request.json();
+    const raw = await request.text();
+    const body = JSON.parse(raw);
     const result = MedicalOrderUpdateSchema.safeParse(body);
     if (!result.success) return badRequest(result.error.message);
 
-    const admin = createAstroAdminClient(locals?.runtime?.env);
+    if (result.data.status === 'signed' && !(await canIssueDocument(context.auth, 'medical_order', context.doctorId))) {
+      return forbidden(await documentDenialMessage(context.auth));
+    }
+    const proof = result.data.status === 'signed' ? await requireIssueGrant(context.auth, request, locals?.runtime?.env, `order_update:${orderId}:${await bodyDigest(raw)}`, orderId) : undefined;
+    if (proof instanceof Response) return proof;
+    const admin = createAstroAdminClient(locals?.runtime?.env, proof);
 
     // Fetch original order to verify ownership
     const { data: order, error: fetchError } = await admin
@@ -78,6 +87,7 @@ export const PATCH: APIRoute = async ({ request, params, locals }) => {
         updated_at: new Date().toISOString(),
       })
       .eq("id", orderId)
+      .eq("status", "draft")
       .select()
       .single();
 

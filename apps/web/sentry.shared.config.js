@@ -62,7 +62,7 @@ function sanitizeHeaders(headers) {
   if (!isPlainObject(headers)) return headers;
   for (const key of Object.keys(headers)) {
     const normalized = key.toLowerCase().replace(/[_-]/g, '');
-    if (['authorization', 'cookie', 'cookies', 'setcookie', 'proxyauthorization', 'apikey', 'xapikey', 'xauthtoken'].includes(normalized)) {
+    if (['authorization', 'cookie', 'cookies', 'setcookie', 'proxyauthorization', 'apikey', 'xapikey', 'xauthtoken', 'xissuanceproof', 'xissuergrant'].includes(normalized)) {
       delete headers[key];
     }
   }
