@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +52,8 @@ import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.model.DoctorFeeFormatter
 import com.autamedica.android.presentation.health.isPortugueseUi
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlin.math.abs
 
 @Composable
@@ -57,6 +65,26 @@ fun AvailableDoctorsCarousel(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    var isUserInteracting by remember { mutableStateOf(false) }
+
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) {
+            isUserInteracting = true
+            delay(3500L)
+            isUserInteracting = false
+        }
+    }
+
+    LaunchedEffect(isUserInteracting, doctors.size, isLoading) {
+        if (isUserInteracting || isLoading || doctors.size <= 1) return@LaunchedEffect
+        while (isActive) {
+            listState.scrollBy(1.0f)
+            delay(28L)
+            if (!listState.canScrollForward) {
+                listState.scrollToItem(0)
+            }
+        }
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),

@@ -2,6 +2,7 @@ package com.autamedica.android.presentation.dashboard.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -29,12 +31,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.util.Calendar
@@ -70,7 +75,7 @@ fun PatientHeroSection(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(128.dp)
+                    .height(136.dp)
                     .clip(
                         RoundedCornerShape(
                             topStart = AutamedicaTokens.Radius.Lg,
@@ -84,6 +89,60 @@ fun PatientHeroSection(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color(0x1A0369A1),
+                                    Color(0x000369A1),
+                                    Color(0x8A0369A1),
+                                ),
+                            ),
+                        ),
+                )
+
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(14.dp),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    color = AutamedicaTokens.Colors.Surface.copy(alpha = 0.94f),
+                    shadowElevation = 1.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(AutamedicaTokens.Colors.Success),
+                        )
+                        Text(
+                            text = stringResource(R.string.patient_home_live_badge),
+                            style = AutamedicaTokens.Typography.Caption,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AutamedicaTokens.Colors.TextPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+
+                Text(
+                    text = greeting,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.Surface,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.4.sp,
+                )
             }
 
             Column(
@@ -93,14 +152,6 @@ fun PatientHeroSection(
                 verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
-                    Text(
-                        text = greeting,
-                        style = AutamedicaTokens.Typography.Caption,
-                        color = AutamedicaTokens.Colors.RxText,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                     Text(
                         text = stringResource(R.string.hero_health_on_track, firstName),
                         style = AutamedicaTokens.Typography.Title,
@@ -112,8 +163,6 @@ fun PatientHeroSection(
                         text = stringResource(R.string.patient_home_value_prop_subtitle),
                         style = AutamedicaTokens.Typography.Body,
                         color = AutamedicaTokens.Colors.TextSecondary,
-                        maxLines = AutamedicaTokens.Sizing.MaxPrimaryInfoLines,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
