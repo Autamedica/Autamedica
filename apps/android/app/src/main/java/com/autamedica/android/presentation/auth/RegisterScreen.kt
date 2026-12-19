@@ -85,6 +85,8 @@ import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuBorderHover
+import com.autamedica.android.presentation.theme.AuSuccess
+import com.autamedica.android.presentation.theme.AuSuccessText
 import com.autamedica.android.presentation.theme.AuDanger
 import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuSurfaceHover
@@ -94,10 +96,12 @@ import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.ErrorContainer
 import com.autamedica.android.presentation.theme.LogoObsidianBg
 import com.autamedica.android.presentation.theme.LogoRingBorder
+import com.autamedica.android.presentation.theme.OnPrimary
 import com.autamedica.android.presentation.theme.PortalCompanies
 import com.autamedica.android.presentation.theme.PortalDoctors
 import com.autamedica.android.presentation.theme.PortalPatients
 import com.autamedica.android.presentation.theme.PortalPharmacists
+import com.autamedica.android.presentation.theme.SuccessContainer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -682,21 +686,21 @@ private fun RegisterFormCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFE8F5E9))
-                            .border(1.dp, Color(0xFF4CAF50).copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                            .background(SuccessContainer)
+                            .border(1.dp, AuSuccess.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
-                            tint = Color(0xFF4CAF50),
+                            tint = AuSuccess,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = msg,
-                            color = Color(0xFF4CAF50),
+                            color = AuSuccessText,
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                         )
@@ -721,7 +725,7 @@ private fun RegisterFormCard(
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = activeColor,
-                    contentColor = Color.White,
+                    contentColor = OnPrimary,
                     disabledContainerColor = AuSurfaceHover,
                     disabledContentColor = AuTextTertiary,
                 ),
@@ -729,7 +733,7 @@ private fun RegisterFormCard(
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = Color.White,
+                        color = OnPrimary,
                         strokeWidth = 2.dp,
                     )
                 } else {
@@ -737,7 +741,7 @@ private fun RegisterFormCard(
                         text = buttonLabel,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = OnPrimary,
                     )
                 }
             }

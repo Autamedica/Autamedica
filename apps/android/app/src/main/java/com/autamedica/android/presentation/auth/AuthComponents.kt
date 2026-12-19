@@ -49,7 +49,12 @@ import com.autamedica.android.R
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuBorder
+import com.autamedica.android.presentation.theme.AuShadowAccentAmbient
+import com.autamedica.android.presentation.theme.AuShadowAccentSpot
+import com.autamedica.android.presentation.theme.AuShadowAmbient
+import com.autamedica.android.presentation.theme.AuShadowSpot
 import com.autamedica.android.presentation.theme.AuSurface
+import com.autamedica.android.presentation.theme.AuSurfaceElevated
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
@@ -80,8 +85,8 @@ fun AuthLogoHeader(
                 elevation = 16.dp,
                 shape = RoundedCornerShape(30.dp),
                 clip = false,
-                ambientColor = Color(0x99000000),
-                spotColor = Color(0xCC000000),
+                ambientColor = AuShadowAmbient,
+                spotColor = AuShadowSpot,
             ),
         shape = RoundedCornerShape(30.dp),
         color = LogoObsidianBg,
@@ -258,11 +263,11 @@ fun AuthCard(
                 elevation = 8.dp,
                 shape = RoundedCornerShape(26.dp),
                 clip = false,
-                ambientColor = Color(0x140EA5E9),
-                spotColor = Color(0x1F0EA5E9),
+                ambientColor = AuShadowAccentAmbient,
+                spotColor = AuShadowAccentSpot,
             ),
         shape = RoundedCornerShape(26.dp),
-        color = Color.White,
+        color = AuSurfaceElevated,
         border = BorderStroke(1.dp, AuBorder),
         shadowElevation = 8.dp,
     ) {
@@ -296,9 +301,9 @@ fun GoogleSignInButton(
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, AuBorder),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color.White,
+            containerColor = AuSurfaceElevated,
             contentColor = AuTextSecondary,
-            disabledContainerColor = Color.White,
+            disabledContainerColor = AuSurfaceElevated,
             disabledContentColor = AuTextTertiary,
         ),
     ) {
