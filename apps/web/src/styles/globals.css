@@ -68,11 +68,39 @@
 
   --au-accent: #0ea5e9;
   --au-accent-text: #0369a1;
+  --au-accent-hover: #075985;
   --au-accent-soft: rgba(14, 165, 233, 0.10);
   --au-accent-glow: rgba(14, 165, 233, 0.22);
   --au-success: #22c55e;
   --au-warning: #f59e0b;
   --au-danger: #ef4444;
+
+  /* Semantic state tokens (WCAG 2.1 AA verified) */
+  --au-text-muted: #475569;
+  --au-border-strong: #cbd5e1;
+  --au-border-interactive: #64748b;
+  --au-focus-ring: #0369a1;
+  --au-touch-min: 44px;
+
+  --au-success-surface: #f0fdf4;
+  --au-success-border: #bbf7d0;
+  --au-success-text: #15803d;
+
+  --au-warning-surface: #fffbeb;
+  --au-warning-border: #fde68a;
+  --au-warning-text: #92400e;
+
+  --au-danger-surface: #fef2f2;
+  --au-danger-border: #fecaca;
+  --au-danger-text: #b91c1c;
+
+  --au-info-surface: #f0f9ff;
+  --au-info-border: #bae6fd;
+  --au-info-text: #0369a1;
+
+  --au-disabled-surface: #f1f5f9;
+  --au-disabled-border: #cbd5e1;
+  --au-disabled-text: #475569;
 
   /* Portal colors — single accent source */
   --portal-patients: #0ea5e9;
@@ -123,6 +151,44 @@
   --au-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
   --au-glass-shadow-hover: 0 16px 32px -18px rgba(14, 165, 233, 0.24), inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
   --au-transition-smooth: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Scoped Clinical Dark Surface (Video Call & Design System Dark Preview) */
+[data-au-theme="dark"] {
+  color-scheme: dark;
+  --au-bg: #0f172a;
+  --au-surface: #1e293b;
+  --au-surface-hover: #334155;
+  --au-hover: #1e293b;
+  --au-hover-border: #64748b;
+  --au-border: #334155;
+  --au-border-hover: #475569;
+  --au-border-strong: #475569;
+  --au-border-interactive: #94a3b8;
+  --au-text-primary: #f8fafc;
+  --au-text-secondary: #cbd5e1;
+  --au-text-tertiary: #94a3b8;
+  --au-text-muted: #cbd5e1;
+  --au-accent: #38bdf8;
+  --au-accent-text: #0284c7;
+  --au-accent-hover: #0369a1;
+  --au-accent-soft: rgba(56, 189, 248, 0.16);
+  --au-focus-ring: #38bdf8;
+  --au-success-surface: #052e16;
+  --au-success-border: #166534;
+  --au-success-text: #86efac;
+  --au-warning-surface: #451a03;
+  --au-warning-border: #92400e;
+  --au-warning-text: #fde68a;
+  --au-danger-surface: #450a0a;
+  --au-danger-border: #991b1b;
+  --au-danger-text: #fca5a5;
+  --au-info-surface: #082f49;
+  --au-info-border: #075985;
+  --au-info-text: #7dd3fc;
+  --au-disabled-surface: #1e293b;
+  --au-disabled-border: #334155;
+  --au-disabled-text: #94a3b8;
 }
 
 /* ═══════════════════════════════════════════

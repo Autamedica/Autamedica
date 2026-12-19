@@ -33,5 +33,14 @@ export {
 } from './components/illustrations';
 
 // Design Tokens
-export { colors, spacing, borderRadius, fontFamily, fontSize, fontWeight, typographyScale } from './tokens';
-export type { ColorToken } from './tokens';
+export {
+  colors,
+  semanticTokens,
+  spacing,
+  borderRadius,
+  fontFamily,
+  fontSize,
+  fontWeight,
+  typographyScale,
+} from './tokens';
+export type { ColorToken, SemanticColorTokens } from './tokens';
