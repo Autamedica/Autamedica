@@ -177,6 +177,37 @@ class ClinicalVademecumViewModelTest {
         assertThat(viewModel.canAddCurrentSelection("patient-1")).isFalse()
     }
 
+    @Test
+    fun typingTriggersDebouncedLiveSearchWithTypoFallbackPreservingFailClosedGate() = runTest(testDispatcher) {
+        val amox = approvedCatalogItem("DRG-AMOX", "Amoxicilina 500 mg")
+        fakeRepository.searchResultsByQuery["amoxicilina"] = listOf(amox)
+
+        viewModel.onQueryChanged("amoxiclina")
+        assertThat(viewModel.uiState.value.searchResults).isEmpty()
+
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.correctedQuery).isEqualTo("Amoxicilina")
+        assertThat(viewModel.uiState.value.searchResults).containsExactly(amox)
+        // Still fail-closed until selected and evaluated for a patient
+        assertThat(viewModel.canAddCurrentSelection("patient-1")).isFalse()
+    }
+
+    @Test
+    fun clearQueryCancelsLiveResultsWithoutMutatingSafetyGate() = runTest(testDispatcher) {
+        val ibu = approvedCatalogItem("DRG-IBU", "Ibuprofeno 400 mg")
+        fakeRepository.searchResultsByQuery["ibuprofeno"] = listOf(ibu)
+
+        viewModel.onQueryChanged("ibuprofeno")
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.searchResults).containsExactly(ibu)
+
+        viewModel.clearQuery()
+        assertThat(viewModel.uiState.value.query).isEmpty()
+        assertThat(viewModel.uiState.value.searchResults).isEmpty()
+        assertThat(viewModel.uiState.value.correctedQuery).isNull()
+    }
+
     private fun approvedClinicalSheet() = ClinicalDrugSheet(
         populationScope = "ADULT",
         indications = listOf("Hipertensión arterial"),
@@ -218,9 +249,12 @@ class ClinicalVademecumViewModelTest {
 
 private class FakeClinicalVademecumRepository : ClinicalVademecumRepository {
     val evaluationQueue = ArrayDeque<CompletableDeferred<Result<EvaluateClinicalCandidateResponse>>>()
+    val searchResultsByQuery = mutableMapOf<String, List<VademecumCatalogItem>>()
 
-    override suspend fun search(query: String, cursor: String?): Result<ClinicalVademecumSearchResponse> =
-        Result.success(ClinicalVademecumSearchResponse(queryEcho = query))
+    override suspend fun search(query: String, cursor: String?): Result<ClinicalVademecumSearchResponse> {
+        val items = searchResultsByQuery[normalizeDrugSearchText(query)].orEmpty()
+        return Result.success(ClinicalVademecumSearchResponse(queryEcho = query, items = items))
+    }
 
     override suspend fun getClinicalSheet(medicationId: String): Result<ClinicalSheetResponse> =
         Result.success(ClinicalSheetResponse(medicationId = medicationId, status = ClinicalSheetStatus.NOT_FOUND))

@@ -25,6 +25,15 @@
         <item>Por 30 dias</item>
     </string-array>
 
+    <string-array name="rx_recommendation_presets">
+        <item>Com alimentos</item>
+        <item>Em jejum</item>
+        <item>Com bastante água</item>
+        <item>Antes de dormir</item>
+        <item>Não suspender sem aviso</item>
+        <item>Evitar álcool</item>
+    </string-array>
+
     <string-array name="order_suggestions_lab">
         <item>Hemograma completo</item>
         <item>Glicemia de jejum</item>
