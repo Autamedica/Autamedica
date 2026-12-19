@@ -114,7 +114,7 @@ export async function ceremony(input: unknown, user: string, origin: string, sto
     return denied
   }
   const { op, material } = claim
-  if (!material || material.origin !== origin) return fail()
+  if (material?.origin !== origin) return fail()
   let proof: { step: number } | { counter: number }
   try {
     if (op === 'totp' || op === 'setup') {
@@ -140,7 +140,7 @@ export async function ceremony(input: unknown, user: string, origin: string, sto
       }
       const key = op === 'confirm' ? material.passkey : claim.passkey
       const response = body.credential as AuthenticationResponseJSON
-      if (!key || response?.id !== key.id) return fail()
+      if (!key?.id || response?.id !== key.id) return fail()
       const assertion = await verifyAuthenticationResponse({ ...checks, response,
         credential: { ...key, publicKey: isoBase64URL.toBuffer(key.publicKey) } })
       if (!assertion.verified) return fail()

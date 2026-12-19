@@ -32,7 +32,7 @@ async function prompt(scope: string): Promise<string> {
 
 // Never cache a confirmation or retry a signing request. Restrict proof
 // headers to the same-origin endpoints that need them.
-export const issueFetch: typeof fetch = async (url, init = {}) => {
+export const issueFetch: typeof fetch = async (url, init: RequestInit = {}) => {
   if (typeof url !== 'string') return fetch(url, init)
   const method = init.method?.toUpperCase()
   if (method !== 'POST' && method !== 'PATCH') return fetch(url, init)

@@ -303,4 +303,6 @@
     <string name="doctor_create_rx_vademecum_validated">Validado en Vademécum clínico</string>
     <string name="doctor_create_rx_vademecum_hint">Buscá y validá el medicamento en el panel Vademécum clínico arriba.</string>
     <string name="doctor_create_rx_med_change">Cambiar</string>
+    <string name="issuer_passkey_confirm">Confirmá con tu llave de acceso</string>
+    <string name="issuer_passkey_required">Usá tu llave de acceso. Activala en autamedica.com/auth/2fa.</string>
 </resources>

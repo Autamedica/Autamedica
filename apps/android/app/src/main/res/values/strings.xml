@@ -306,4 +306,5 @@
     <string name="notifications_time_minutes_ago">Hace %1$dm</string>
     <string name="notifications_time_hours_ago">Hace %1$dh</string>
     <string name="notifications_time_days_ago">Hace %1$dd</string>
+    <string name="asset_statements" translatable="false">[{\"include\": \"https://autamedica.com/.well-known/assetlinks.json\"}]</string>
 </resources>

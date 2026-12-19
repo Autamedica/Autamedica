@@ -76,6 +76,7 @@ BEGIN
         AND user_id = v_doc_uid AND signature_hash = v_hash AND event_type IN ('issued','ACT_ELECTRONIC_SIGNATURE')) <> 2
   THEN RAISE EXCEPTION 'Incomplete issuance evidence'; END IF;
 
+  PERFORM pg_temp.reserve_test_issuance(v_doc_uid,'order',v_ord_signed);
   INSERT INTO public.medical_orders (
     id, doctor_id, patient_id, status, study_type, practices, cuir, qr_code_content,
     signed_pdf_url, pdf_storage_path, pdf_sha256, signature_method, signature_verified_at

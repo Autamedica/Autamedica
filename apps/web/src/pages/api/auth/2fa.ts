@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { withAuth, isAuthed } from '@/lib/api-auth'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { ceremony, type CeremonyStore } from '@/lib/mfa/ceremony'
+import { verifyAndroidIssue } from '@/lib/mfa/android-issuance'
 import { sessionId } from '@/lib/mfa/session'
 
 export const prerender = false
@@ -35,7 +36,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (error || !data) throw new Error('unavailable')
       return data
     }
-    const result = await ceremony(JSON.parse(raw), auth.user.id, origin, store)
+    const body = JSON.parse(raw)
+    const result = body?.action === 'verifyAndroid'
+      ? await verifyAndroidIssue(body, origin, store)
+      : await ceremony(body, auth.user.id, origin, store)
     if ('error' in result) return reply(result, result.error === 'limited' ? 429 : 403)
     return reply(result)
   } catch {

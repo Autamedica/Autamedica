@@ -1,6 +1,7 @@
 package com.autamedica.android.data.repository
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -11,7 +12,7 @@ class ElectronicCertificateIssuanceTest {
     private val pdfHash = "b".repeat(64)
 
     @Test
-    fun `two-step electronic issuance fetches snapshotHash and confirms signed PDF`() {
+    fun `two-step electronic issuance fetches snapshotHash and confirms signed PDF`() = runTest {
         val server = MockWebServer()
         server.start()
         try {
@@ -35,6 +36,10 @@ class ElectronicCertificateIssuanceTest {
                 baseUrl = server.url("/").toString(),
                 certId = "cert-1",
                 accessToken = "doctor-jwt-token",
+                proofForScope = { scope ->
+                    assertThat(scope).isEqualTo("certificate:cert-1:$validHash")
+                    "one-use-proof"
+                },
             )
 
             assertThat(issued.status).isEqualTo("signed")
@@ -43,11 +48,13 @@ class ElectronicCertificateIssuanceTest {
             assertThat(issued.signatureMethod).isEqualTo("electronic_verified")
 
             val getReq = server.takeRequest()
+            assertThat(getReq.getHeader("x-issuance-proof")).isNull()
             assertThat(getReq.method).isEqualTo("GET")
             assertThat(getReq.path).isEqualTo("/api/doctors/certificates/cert-1/issue")
             assertThat(getReq.getHeader("Authorization")).isEqualTo("Bearer doctor-jwt-token")
 
             val postReq = server.takeRequest()
+            assertThat(postReq.getHeader("x-issuance-proof")).isEqualTo("one-use-proof")
             assertThat(postReq.method).isEqualTo("POST")
             assertThat(postReq.path).isEqualTo("/api/doctors/certificates/cert-1/issue")
             val body = postReq.body.readUtf8()
@@ -59,7 +66,7 @@ class ElectronicCertificateIssuanceTest {
     }
 
     @Test
-    fun `missing doctor signature and stamp fails closed with actionable clinical message`() {
+    fun `missing doctor signature and stamp fails closed with actionable clinical message`() = runTest {
         val server = MockWebServer()
         server.start()
         try {
@@ -75,6 +82,7 @@ class ElectronicCertificateIssuanceTest {
                     baseUrl = server.url("/").toString(),
                     certId = "cert-2",
                     accessToken = "doctor-jwt-token",
+                    proofForScope = { error("A failed review cannot request a passkey") },
                 )
             }.exceptionOrNull()
 

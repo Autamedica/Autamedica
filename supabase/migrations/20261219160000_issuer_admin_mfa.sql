@@ -302,11 +302,12 @@ DECLARE
   draft text;
 BEGIN
   FOREACH doc IN ARRAY ARRAY['prescriptions','medical_certificates','medical_orders'] LOOP
-    draft := 'status::text NOT IN (''signed'',''active'',''sent'')';
+    draft := '(NOT public.is_doctor() OR public.is_clinically_approved_doctor())
+      AND status::text NOT IN (''signed'',''active'',''sent'')';
     EXECUTE format('CREATE POLICY mfa_issue_insert ON public.%I AS RESTRICTIVE FOR INSERT TO authenticated
       WITH CHECK (%s)',doc,draft);
     EXECUTE format('CREATE POLICY mfa_issue_update ON public.%I AS RESTRICTIVE FOR UPDATE TO authenticated
-      USING (true) WITH CHECK (%s)',doc,draft);
+      USING (NOT public.is_doctor() OR public.is_clinically_approved_doctor()) WITH CHECK (%s)',doc,draft);
   END LOOP;
 END;
 $policies$;
@@ -382,8 +383,30 @@ BEGIN
         'prescriptions','medical_orders','medical_certificates','patients','medical_records')
       OR concat_ws(' ',policyname,qual,with_check) ~* 'admin')
   LOOP
-    EXECUTE format('CREATE POLICY mfa_admin ON public.%I AS RESTRICTIVE FOR ALL TO authenticated
-      USING ((SELECT public.mfa_admin_access())) WITH CHECK ((SELECT public.mfa_admin_access()))',rel);
+    IF rel='audit_logs' THEN
+      -- Only SELECT has a client policy. Leave all writes default-denied
+      -- and the trusted append-only audit writer unchanged.
+      CREATE POLICY mfa_admin ON public.audit_logs AS RESTRICTIVE FOR SELECT TO authenticated
+        USING ((SELECT public.mfa_admin_access()));
+    ELSIF rel IN ('appointment_followups','appointment_history','appointment_reminders',
+      'appointment_waitlist','appointments','calls','care_episodes','clinical_case_states',
+      'consultation_transcripts','conversation_sessions','dispatch_offers','dispensation_clarifications',
+      'dispensation_events','dispensation_orders','dispensation_validations','lab_results',
+      'medication_logs','medical_certificates','medical_chats','medical_messages','medical_orders',
+      'medical_records','patient_alerts','patient_care_team','patients','pharmacy_audit_events',
+      'pharmacy_consultation_requests','pharmacy_dispatch_requests','prescription_audit_events',
+      'prescriptions','symptom_reports','telemedicine_sessions','vital_signs') THEN
+      -- Preserve the dual-role doctor gate of 20261111120000. Existing
+      -- patient-specific policies still restrict legacy reads to their rows.
+      EXECUTE format('CREATE POLICY mfa_admin ON public.%I AS RESTRICTIVE FOR ALL TO authenticated
+        USING ((SELECT public.mfa_admin_access()) AND
+          (NOT public.is_doctor() OR public.is_clinically_authorized_doctor_read()))
+        WITH CHECK ((SELECT public.mfa_admin_access()) AND
+          (NOT public.is_doctor() OR public.is_clinically_approved_doctor()))',rel);
+    ELSE
+      EXECUTE format('CREATE POLICY mfa_admin ON public.%I AS RESTRICTIVE FOR ALL TO authenticated
+        USING ((SELECT public.mfa_admin_access())) WITH CHECK ((SELECT public.mfa_admin_access()))',rel);
+    END IF;
   END LOOP;
 END;
 $policies$;
