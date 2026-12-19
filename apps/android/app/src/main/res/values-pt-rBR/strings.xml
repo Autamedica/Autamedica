@@ -335,4 +335,22 @@
     <string name="doctor_moment_type_checkup">Revisão</string>
     <string name="doctor_moment_type_telemedicine">Teleconsulta</string>
     <string name="doctor_moment_type_consultation">Consulta</string>
+    <string name="doctor_patients_loading">Carregando pacientes…</string>
+    <string name="doctor_patients_next_label">Próxima consulta</string>
+    <string name="doctor_patients_open_record">Abrir prontuário</string>
+    <string name="doctor_patients_section_roster">Lista de pacientes</string>
+    <string name="doctor_patients_empty_filter_title">Nenhum resultado</string>
+    <string name="doctor_patients_empty_filter_subtitle">Tente outro filtro ou limpe a busca.</string>
+    <string name="doctor_patients_clear_filters">Ver todos</string>
+    <string name="doctor_patients_search_clear_cd">Limpar busca</string>
+    <string name="doctor_patients_search_close_cd">Fechar busca</string>
+    <string name="doctor_patients_state_expanded">Detalhes expandidos</string>
+    <string name="doctor_patients_state_collapsed">Detalhes recolhidos</string>
+    <string name="doctor_patients_filter_selected">Selecionado</string>
+    <string name="doctor_patients_filter_not_selected">Não selecionado</string>
+    <string name="doctor_patients_expand_cd">Mostrar detalhes</string>
+    <string name="doctor_patients_collapse_cd">Ocultar detalhes</string>
+    <string name="doctor_patients_doc_prefix">Doc: %1$s</string>
+    <string name="doctor_patients_contact_prefix">Contato: %1$s</string>
+    <string name="doctor_patients_no_upcoming">Sem consulta agendada</string>
 </resources>

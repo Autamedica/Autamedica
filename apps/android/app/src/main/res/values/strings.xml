@@ -306,6 +306,7 @@
     <string name="notifications_time_minutes_ago">Hace %1$dm</string>
     <string name="notifications_time_hours_ago">Hace %1$dh</string>
     <string name="notifications_time_days_ago">Hace %1$dd</string>
+<<<<<<< HEAD
     <!-- Doctor Home: UX por momento (#1110) -->
     <string name="doctor_moment_loading">Cargando tu día...</string>
     <string name="doctor_moment_retry">Reintentar</string>
@@ -325,4 +326,24 @@
     <string name="doctor_moment_type_checkup">Control</string>
     <string name="doctor_moment_type_telemedicine">Teleconsulta</string>
     <string name="doctor_moment_type_consultation">Consulta</string>
+=======
+    <string name="doctor_patients_loading">Cargando pacientes…</string>
+    <string name="doctor_patients_next_label">Próximo turno</string>
+    <string name="doctor_patients_open_record">Abrir ficha</string>
+    <string name="doctor_patients_section_roster">Lista de pacientes</string>
+    <string name="doctor_patients_empty_filter_title">Sin coincidencias</string>
+    <string name="doctor_patients_empty_filter_subtitle">Probá otro filtro o limpiá la búsqueda.</string>
+    <string name="doctor_patients_clear_filters">Ver todos</string>
+    <string name="doctor_patients_search_clear_cd">Limpiar búsqueda</string>
+    <string name="doctor_patients_search_close_cd">Cerrar búsqueda</string>
+    <string name="doctor_patients_state_expanded">Detalle expandido</string>
+    <string name="doctor_patients_state_collapsed">Detalle contraído</string>
+    <string name="doctor_patients_filter_selected">Seleccionado</string>
+    <string name="doctor_patients_filter_not_selected">No seleccionado</string>
+    <string name="doctor_patients_expand_cd">Mostrar detalle</string>
+    <string name="doctor_patients_collapse_cd">Ocultar detalle</string>
+    <string name="doctor_patients_doc_prefix">Doc: %1$s</string>
+    <string name="doctor_patients_contact_prefix">Contacto: %1$s</string>
+    <string name="doctor_patients_no_upcoming">Sin turno próximo</string>
+>>>>>>> origin/main
 </resources>
