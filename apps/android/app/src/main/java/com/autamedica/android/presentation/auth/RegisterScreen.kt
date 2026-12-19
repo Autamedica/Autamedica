@@ -195,7 +195,7 @@ fun RegisterScreen(
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)) {
             OnboardingTopBar(
                 presentation = stepPresentation,
                 showBack = stepPresentation.canGoBack && uiState.successMessage == null,
