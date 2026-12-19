@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { fetchApi } from '@/lib/api-client';
 import { usePatientSession } from '@/hooks/patients/usePatientSession';
 import { updatePassword } from '@/lib/auth/service';
+import { getClientI18n } from '@/i18n/index';
 import { AuthAlert } from '@/components/auth/AuthAlert';
 import { AuthButton } from '@/components/auth/AuthButton';
 import {
@@ -17,11 +18,26 @@ import {
   ExternalLink,
 } from 'lucide-react';
 
+type PatientSettingsCopy = ReturnType<typeof getClientI18n>['dict']['patientPortal']['settings'];
+
+function resolveLocaleFromCookie(): 'es' | 'pt' {
+  if (typeof document !== 'undefined') {
+    const match = document.cookie.match(/(?:^|;\s*)au-locale=(es|pt)(?:;|$)/i);
+    if (match) {
+      return match[1].toLowerCase() === 'pt' ? 'pt' : 'es';
+    }
+  }
+  if (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt')) {
+    return 'pt';
+  }
+  return 'es';
+}
+
 /* ------------------------------------------------------------------ */
 /*  Password Change Section                                           */
 /* ------------------------------------------------------------------ */
 
-function ChangePasswordSection({ isPortuguese }: { isPortuguese: boolean }) {
+function ChangePasswordSection({ copy }: { copy: PatientSettingsCopy }) {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNew, setShowNew] = useState(false);
@@ -36,12 +52,12 @@ function ChangePasswordSection({ isPortuguese }: { isPortuguese: boolean }) {
     setSuccess(null);
 
     if (newPassword.length < 6) {
-      setError(isPortuguese ? 'A senha deve ter pelo menos 6 caracteres.' : 'La contraseña debe tener al menos 6 caracteres.');
+      setError(copy.passwordMinError);
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError(isPortuguese ? 'As senhas não coincidem.' : 'Las contraseñas no coinciden.');
+      setError(copy.passwordMismatchError);
       return;
     }
 
@@ -49,14 +65,14 @@ function ChangePasswordSection({ isPortuguese }: { isPortuguese: boolean }) {
     try {
       const result = await updatePassword(newPassword);
       if (!result.ok) {
-        setError(result.errorMessage ?? (isPortuguese ? 'Erro ao atualizar a senha.' : 'Error al actualizar la contraseña.'));
+        setError(result.errorMessage ?? copy.passwordUpdateError);
         return;
       }
-      setSuccess(isPortuguese ? 'Senha atualizada com sucesso.' : 'Contraseña actualizada correctamente.');
+      setSuccess(copy.passwordUpdated);
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : (isPortuguese ? 'Erro inesperado.' : 'Error inesperado.'));
+      setError(err instanceof Error ? err.message : copy.unexpectedError);
     } finally {
       setLoading(false);
     }
@@ -70,7 +86,7 @@ function ChangePasswordSection({ isPortuguese }: { isPortuguese: boolean }) {
       <div className="mb-4 flex items-center gap-2">
         <KeyRound className="h-5 w-5 text-sky-600" />
         <h2 className="text-lg font-semibold text-slate-900">
-          {isPortuguese ? 'Alterar senha' : 'Cambiar contraseña'}
+          {copy.passwordSection}
         </h2>
       </div>
 
@@ -84,7 +100,7 @@ function ChangePasswordSection({ isPortuguese }: { isPortuguese: boolean }) {
             htmlFor="settings-new-pw"
             className="block text-sm font-medium text-[var(--au-text-secondary)] mb-1"
           >
-            {isPortuguese ? 'Nova senha' : 'Nueva contraseña'}
+            {copy.newPassword}
           </label>
           <div className="relative">
             <input
@@ -97,13 +113,13 @@ function ChangePasswordSection({ isPortuguese }: { isPortuguese: boolean }) {
               autoComplete="new-password"
               disabled={loading}
               className={inputClass}
-              placeholder={isPortuguese ? "Mínimo 6 caracteres" : "Mínimo 6 caracteres"}
+              placeholder={copy.newPassword}
             />
             <button
               type="button"
               onClick={() => setShowNew((v) => !v)}
               disabled={loading}
-              aria-label={showNew ? (isPortuguese ? 'Ocultar senha' : 'Ocultar contraseña') : (isPortuguese ? 'Mostrar senha' : 'Mostrar contraseña')}
+              aria-label={showNew ? copy.hidePassword : copy.showPassword}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--au-text-tertiary)] hover:text-[var(--au-text-secondary)] transition-colors"
             >
               {showNew ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -117,7 +133,7 @@ function ChangePasswordSection({ isPortuguese }: { isPortuguese: boolean }) {
             htmlFor="settings-confirm-pw"
             className="block text-sm font-medium text-[var(--au-text-secondary)] mb-1"
           >
-            {isPortuguese ? 'Confirmar senha' : 'Confirmar contraseña'}
+            {copy.confirmPassword}
           </label>
           <div className="relative">
             <input
@@ -130,20 +146,20 @@ function ChangePasswordSection({ isPortuguese }: { isPortuguese: boolean }) {
               autoComplete="new-password"
               disabled={loading}
               className={inputClass}
-              placeholder={isPortuguese ? "Repetir senha" : "Repetir contraseña"}
+              placeholder={copy.confirmPassword}
             />
             <button
               type="button"
               onClick={() => setShowConfirm((v) => !v)}
               disabled={loading}
-              aria-label={showConfirm ? (isPortuguese ? 'Ocultar senha' : 'Ocultar contraseña') : (isPortuguese ? 'Mostrar senha' : 'Mostrar contraseña')}
+              aria-label={showConfirm ? copy.hidePassword : copy.showPassword}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--au-text-tertiary)] hover:text-[var(--au-text-secondary)] transition-colors"
             >
               {showConfirm ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
           {confirmPassword && newPassword !== confirmPassword && (
-            <p className="mt-1 text-xs text-red-400">{isPortuguese ? "As senhas não coincidem." : "Las contraseñas no coinciden."}</p>
+            <p className="mt-1 text-xs text-red-400">{copy.passwordMismatchError}</p>
           )}
         </div>
 
@@ -153,7 +169,7 @@ function ChangePasswordSection({ isPortuguese }: { isPortuguese: boolean }) {
           loading={loading}
           disabled={loading || newPassword.length < 6 || newPassword !== confirmPassword}
         >
-          {isPortuguese ? 'Atualizar senha' : 'Actualizar contraseña'}
+          {copy.updatePasswordAction}
         </AuthButton>
       </form>
     </section>
@@ -164,7 +180,7 @@ function ChangePasswordSection({ isPortuguese }: { isPortuguese: boolean }) {
 /*  Notifications Section                                             */
 /* ------------------------------------------------------------------ */
 
-function NotificationsSection({ isPortuguese }: { isPortuguese: boolean }) {
+function NotificationsSection({ copy }: { copy: PatientSettingsCopy }) {
   const STORAGE_KEY = 'autamedica:notification-prefs';
   const [prefs, setPrefs] = useState({ email: true, push: true });
   const [saving, setSaving] = useState(false);
@@ -220,19 +236,19 @@ function NotificationsSection({ isPortuguese }: { isPortuguese: boolean }) {
     <section className="rounded-2xl border border-slate-200 bg-white p-6">
       <div className="mb-4 flex items-center gap-2">
         <Bell className="h-5 w-5 text-sky-600" />
-        <h2 className="text-lg font-semibold text-slate-900">{isPortuguese ? 'Notificações' : 'Notificaciones'}</h2>
+        <h2 className="text-lg font-semibold text-slate-900">{copy.notificationsSection}</h2>
       </div>
       <div className="max-w-md space-y-4">
         <ToggleRow
-          label={isPortuguese ? 'Notificações por e-mail' : 'Notificaciones por email'}
-          description={isPortuguese ? 'Lembretes de consultas, resultados e novidades.' : 'Recordatorios de citas, resultados y novedades.'}
+          label={copy.emailNotifications}
+          description={copy.emailNotificationsDesc}
           checked={prefs.email}
           onChange={() => void toggle('email')}
           disabled={saving}
         />
         <ToggleRow
-          label={isPortuguese ? 'Notificações push' : 'Notificaciones push'}
-          description={isPortuguese ? 'Alertas em tempo real no navegador.' : 'Alertas en tiempo real en tu navegador.'}
+          label={copy.pushNotifications}
+          description={copy.pushNotificationsDesc}
           checked={prefs.push}
           onChange={() => void toggle('push')}
           disabled={saving}
@@ -285,13 +301,13 @@ function ToggleRow({
 /*  Privacy Section                                                   */
 /* ------------------------------------------------------------------ */
 
-function PrivacySection({ isPortuguese }: { isPortuguese: boolean }) {
+function PrivacySection({ copy }: { copy: PatientSettingsCopy }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6">
       <div className="flex items-center gap-2 mb-4">
         <Shield className="w-5 h-5 text-[var(--au-accent)]" />
         <h2 className="text-lg font-semibold text-[var(--au-text-primary)]">
-          {isPortuguese ? 'Privacidade' : 'Privacidad'}
+          {copy.privacySection}
         </h2>
       </div>
 
@@ -300,14 +316,14 @@ function PrivacySection({ isPortuguese }: { isPortuguese: boolean }) {
           href="/privacidad"
           className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 transition-colors hover:bg-slate-50"
         >
-          {isPortuguese ? 'Política de privacidade' : 'Política de privacidad'}
+          {copy.privacyPolicy}
           <ExternalLink className="w-4 h-4 text-[var(--au-text-tertiary)]" />
         </a>
         <a
           href="/eliminar-cuenta"
           className="flex items-center justify-between rounded-xl border border-[var(--au-border)] px-4 py-3 text-sm text-[var(--au-text-primary)] hover:bg-[var(--au-hover)] transition-colors"
         >
-          {isPortuguese ? 'Solicitar exclusão da conta' : 'Solicitar eliminación de cuenta'}
+          {copy.requestAccountDeletion}
           <ExternalLink className="w-4 h-4 text-[var(--au-text-tertiary)]" />
         </a>
       </div>
@@ -319,16 +335,16 @@ function PrivacySection({ isPortuguese }: { isPortuguese: boolean }) {
 /*  Danger Zone                                                       */
 /* ------------------------------------------------------------------ */
 
-function DangerZoneSection({ isPortuguese }: { isPortuguese: boolean }) {
+function DangerZoneSection({ copy }: { copy: PatientSettingsCopy }) {
   return (
     <section className="rounded-2xl border border-red-300 bg-red-50/50 p-6">
       <div className="flex items-center gap-2 mb-4">
         <Trash2 className="w-5 h-5 text-red-600" />
-        <h2 className="text-lg font-semibold text-red-700">{isPortuguese ? 'Zona de perigo' : 'Zona de peligro'}</h2>
+        <h2 className="text-lg font-semibold text-red-700">{copy.dangerSection}</h2>
       </div>
 
       <p className="text-sm text-[var(--au-text-secondary)] mb-4">
-        {isPortuguese ? 'Esta ação é irreversível. Todos os seus dados médicos e da conta serão excluídos.' : 'Esta acción es irreversible. Se eliminarán todos tus datos médicos y de cuenta.'}
+        {copy.dangerDescription}
       </p>
 
       <a
@@ -336,7 +352,7 @@ function DangerZoneSection({ isPortuguese }: { isPortuguese: boolean }) {
         className="inline-flex items-center gap-2 rounded-xl border-2 border-red-300 px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-100 transition-colors"
       >
         <Trash2 className="w-4 h-4" />
-        {isPortuguese ? 'Excluir minha conta' : 'Eliminar mi cuenta'}
+        {copy.deleteAccountAction}
       </a>
     </section>
   );
@@ -347,29 +363,31 @@ function DangerZoneSection({ isPortuguese }: { isPortuguese: boolean }) {
 /* ------------------------------------------------------------------ */
 
 export default function PatientSettingsPage() {
-  const { patient } = usePatientSession();
-  const isPortuguese = patient?.careCountry === 'BR' || (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
+  usePatientSession();
+  const locale = resolveLocaleFromCookie();
+  const { dict } = getClientI18n(locale);
+  const copy = dict.patientPortal.settings;
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Hero */}
-      <section className="bg-[#0284C7] px-6 lg:px-12 pt-10 pb-16">
+      <section className="bg-[#0ea5e9] px-6 lg:px-12 pt-10 pb-16">
         <div className="max-w-7xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 text-white/80 rounded-full text-xs font-medium mb-6">
             <Shield className="w-3.5 h-3.5" />
-            {isPortuguese ? 'Conta e privacidade' : 'Cuenta y privacidad'}
+            {copy.heroBadge}
           </div>
-          <h1 className="text-4xl lg:text-5xl text-white mb-4 leading-tight">{isPortuguese ? 'Configurações' : 'Configuración'}</h1>
+          <h1 className="text-4xl lg:text-5xl text-white mb-4 leading-tight">{copy.heroTitle}</h1>
           <p className="text-lg text-white/60 max-w-lg">
-            {isPortuguese ? 'Gerencie sua conta, notificações e privacidade' : 'Administra tu cuenta, notificaciones y privacidad'}
+            {copy.heroSubtitle}
           </p>
         </div>
       </section>
 
       <div className="max-w-3xl mx-auto px-6 lg:px-12 -mt-8 pb-32 space-y-6">
-        <ChangePasswordSection isPortuguese={isPortuguese} />
-        <NotificationsSection isPortuguese={isPortuguese} />
-        <PrivacySection isPortuguese={isPortuguese} />
-        <DangerZoneSection isPortuguese={isPortuguese} />
+        <ChangePasswordSection copy={copy} />
+        <NotificationsSection copy={copy} />
+        <PrivacySection copy={copy} />
+        <DangerZoneSection copy={copy} />
       </div>
     </div>
   );
