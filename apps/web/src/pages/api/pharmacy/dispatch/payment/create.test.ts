@@ -165,6 +165,19 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
     expect(mainPaymentInsertChain?.insert.mock.calls[0]?.[0]).not.toHaveProperty('pharmacy_acrylic_qr_id')
   })
 
+  it('rejects an ARS checkout for an authorized BR request before contacting the provider', async () => {
+    const context = makeContext()
+    const body = await context.request.json() as Record<string, unknown>
+    const request = new Request(context.request.url, {
+      method: 'POST',
+      headers: context.request.headers,
+      body: JSON.stringify({ ...body, currency: 'ARS' }),
+    })
+    const response = await POST({ ...context, request })
+    expect(response.status).toBe(409)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('does not create checkout after a request has reached a terminal state', async () => {
     paymentAccessMock.authorize.mockResolvedValue({
       id: 'dispatch-1',

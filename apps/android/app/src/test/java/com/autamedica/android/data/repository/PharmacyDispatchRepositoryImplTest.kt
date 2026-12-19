@@ -210,7 +210,7 @@ class PharmacyDispatchRepositoryImplTest {
             patientDni="12345678909",patientPhone="+5551987654321",
             patientName="Synthetic Patient",tierRequested="general",
             symptomSummary="Consulta geral",patientCpf="12345678909",
-            careCountry="BR",referralCode="JORDAN",
+            careCountry="BR",referralCode="JORDAN",acceptedTeleconsultation=true,
         ).getOrThrow()
         assertThat(intake.referralPartnerId).isEqualTo(partnerId)
         val request = mockWebServer.takeRequest()
@@ -639,6 +639,7 @@ class PharmacyDispatchRepositoryImplTest {
             symptomSummary = "Renovação de receita",
             patientCpf = "12345678909",
             careCountry = "BR",
+            acceptedTeleconsultation = true,
             referralCode = null,
         ).getOrThrow()
 
@@ -656,6 +657,7 @@ class PharmacyDispatchRepositoryImplTest {
         val sentBody = dispatchReq?.body?.readUtf8().orEmpty()
         assertThat(sentBody).contains("\"careCountry\":\"BR\"")
         assertThat(sentBody).contains("\"lgpdConsent\":true")
+        assertThat(sentBody).contains("\"telemedicineConsent\":true")
         assertThat(sentBody).contains("\"patientCpf\":\"12345678909\"")
     }
 
@@ -674,6 +676,7 @@ class PharmacyDispatchRepositoryImplTest {
             symptomSummary = "Consulta",
             patientCpf = "12345678909",
             careCountry = "BR",
+            acceptedTeleconsultation = true,
         )
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()?.message).contains("no_doctors_available_now")

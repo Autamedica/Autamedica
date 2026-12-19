@@ -4,6 +4,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@autamedica/types'
+import { isCareCountry } from '@/lib/patients/care-country'
 import { logger } from '@autamedica/shared'
 import type { IAppointmentsRepository } from '@/lib/patients/ports/appointments.port'
 import {
@@ -25,12 +26,26 @@ type Db = SupabaseClient<Database>
 const DOCTOR_SELECT =
   '*, doctor:doctors(id, specialty, consultation_fee, user_id, profile:profiles!doctors_user_id_fkey(first_name, last_name))' as const
 
+const MARKET_SELECT =
+  '*, doctor:doctors!inner(id, specialty, consultation_fee, user_id, care_country, profile:profiles!doctors_user_id_fkey(first_name, last_name))' as const
+
 export function createAppointmentAdapter(supabase: Db): IAppointmentsRepository {
+  async function marketFor(patientId: string) {
+    const { data, error } = await supabase.from('patients').select('care_country')
+      .eq('id', patientId).eq('active', true).maybeSingle()
+    if (error) throw error
+    if (!isCareCountry(data?.care_country)) {
+      throw Object.assign(new Error('care_country_required'), { code: 'CARE_COUNTRY' })
+    }
+    return data.care_country
+  }
+
   return {
   async listByPatient(patientId: string): Promise<AppointmentWithDoctor[]> {
     const { data, error } = await supabase
       .from('appointments')
-      .select(DOCTOR_SELECT)
+      .select(MARKET_SELECT)
+      .eq('doctor.care_country', await marketFor(patientId))
       .eq('patient_id', patientId)
       .order('start_time', { ascending: false })
 
@@ -48,7 +63,8 @@ export function createAppointmentAdapter(supabase: Db): IAppointmentsRepository 
   ): Promise<AppointmentWithDoctor | null> {
     const { data, error } = await supabase
       .from('appointments')
-      .select(DOCTOR_SELECT)
+      .select(MARKET_SELECT)
+      .eq('doctor.care_country', await marketFor(patientId))
       .eq('id', id)
       .eq('patient_id', patientId)
       .maybeSingle()

@@ -91,7 +91,7 @@ Deno.test("create-appointment-payment - Wallet payment when balance is sufficien
     }
     if (url.includes("/rest/v1/patients")) {
       return new Response(
-        JSON.stringify({ id: "patient-1", user_id: "user-patient-1", cpf: "12345678901", dni: null }),
+        JSON.stringify({ id: "patient-1", user_id: "user-patient-1", care_country: "BR", dni: "12345678" }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
@@ -103,7 +103,7 @@ Deno.test("create-appointment-payment - Wallet payment when balance is sufficien
           doctor_id: "doctor-1",
           status: "pending_payment",
           doctor: {
-            uf_brazil: "RS",
+            care_country: "BR",
             id: "doctor-1",
             consultation_fee: 150000,
             payout_cbu: "1234567890123456789012",
@@ -202,7 +202,7 @@ Deno.test("create-appointment-payment - MercadoPago preference when wallet balan
     }
     if (url.includes("/rest/v1/patients")) {
       return new Response(
-        JSON.stringify({ id: "patient-2", user_id: "user-patient-2", dni: "30123456", cpf: null }),
+        JSON.stringify({ id: "patient-2", user_id: "user-patient-2", care_country: "AR", cpf: "12345678909" }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
@@ -214,7 +214,7 @@ Deno.test("create-appointment-payment - MercadoPago preference when wallet balan
           doctor_id: "doctor-2",
           status: "pending_payment",
           doctor: {
-            refeps_id: "REFEPS-AR",
+            care_country: "AR",
             id: "doctor-2",
             consultation_fee: 120000,
             payout_cbu: "1234567890123456789012",
@@ -311,11 +311,11 @@ Deno.test("create-appointment-payment - rejects old ARS checkout for Brazilian p
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (url.includes("/auth/v1/user")) return Response.json({ id: "user-br" });
     if (url.includes("/rest/v1/patients")) {
-      return Response.json({ id: "pat-br", user_id: "user-br", cpf: "12345678901", dni: null });
+      return Response.json({ id: "pat-br", user_id: "user-br", care_country: "BR", dni: "12345678" });
     }
     if (url.includes("/rest/v1/appointments")) return Response.json({
       id: "apt-br", patient_id: "pat-br", doctor_id: "doc-br", status: "payment_pending",
-      doctor: { id: "doc-br", consultation_fee: 7900, uf_brazil: "RS", refeps_id: null },
+      doctor: { id: "doc-br", consultation_fee: 7900, care_country: "BR", refeps_id: null },
     });
     if (url.includes("/rest/v1/appointment_payments")) return Response.json({
       id: "old-payment", status: "pending", currency: "ARS", gross_amount: 7900,

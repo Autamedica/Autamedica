@@ -227,10 +227,10 @@ describe('POST /api/patients/wallet/topup', () => {
     })
   })
 
-  it('preserves 409 currency conflict protection from PR #893', async () => {
+  it('rejects a topup into a wallet denominated in another country', async () => {
     mockAdminClient.current = makeTopupSupabaseMock({
-      cpf: '12345678901',
-      dni: '32123456',
+      careCountry: 'AR',
+      walletCurrency: 'BRL',
       email: 'conflict@example.com',
     })
 

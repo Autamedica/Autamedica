@@ -1,5 +1,6 @@
 package com.autamedica.android.presentation.consultation
 
+import com.autamedica.android.presentation.common.PatientMarketSelector
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -110,6 +111,7 @@ fun PatientConsultTabScreen(
                         }
                     }
                 }
+                PatientMarketSelector()
                 HorizontalDivider(
                     thickness = AutamedicaTokens.Sizing.BorderHairline,
                     color = AutamedicaTokens.Colors.Border,

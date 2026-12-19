@@ -26,6 +26,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.autamedica.android.R
+import com.autamedica.android.presentation.health.healthText
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,7 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.domain.model.Appointment
-import com.autamedica.android.domain.model.AppointmentType
+import com.autamedica.android.presentation.appointments.displayAppointmentType
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
@@ -76,26 +79,18 @@ fun UpcomingAppointmentHeroCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = when {
-                        isInProgress -> Color(0xFFFEF2F2)
-                        isJoinableNow -> Color(0xFFECFEFF)
-                        else -> Color(0xFF0F172A)
-                    },
+                    color = Color(0xFFE0F2FE),
                     border = if (isJoinableNow && !isInProgress) BorderStroke(1.dp, Color(0xFF0EA5E9)) else null,
                 ) {
                     Text(
                         text = when {
-                            isInProgress -> "EN VIVO • SALA ACTIVA"
-                            isJoinableNow -> "EN VIVO • SALA LISTA"
-                            else -> "PRÓXIMA CONSULTA"
+                            isInProgress -> healthText("EN VIVO • SALA ACTIVA", "AO VIVO • SALA ATIVA")
+                            isJoinableNow -> healthText("EN VIVO • SALA LISTA", "AO VIVO • SALA PRONTA")
+                            else -> stringResource(R.string.appointments_next_appointment)
                         },
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = when {
-                            isInProgress -> Color(0xFF0284C7)
-                            isJoinableNow -> Color(0xFF0284C7)
-                            else -> Color.White
-                        },
+                        color = Color(0xFF0369A1),
                         letterSpacing = 0.5.sp,
                         maxLines = 1,
                         softWrap = false,
@@ -107,12 +102,12 @@ fun UpcomingAppointmentHeroCard(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(if (isJoinableNow) Color(0xFFECFEFF) else Color(0xFFF0F9FF)),
+                        .background(if (isJoinableNow) Color(0xFFE0F2FE) else Color(0xFFF0F9FF)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = if (isJoinableNow) Icons.Default.Videocam else Icons.Default.CalendarMonth,
-                        contentDescription = if (isJoinableNow) "Sala de videoconsulta disponible" else "Fecha de consulta",
+                        contentDescription = if (isJoinableNow) healthText("Sala de videoconsulta disponible", "Sala de videochamada disponível") else healthText("Fecha de consulta", "Data da consulta"),
                         tint = if (isJoinableNow) Color(0xFF0284C7) else PortalPatients,
                         modifier = Modifier.size(20.dp),
                     )
@@ -122,7 +117,7 @@ fun UpcomingAppointmentHeroCard(
             // Doctor / Title
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = appointment.type.displayName(),
+                    text = displayAppointmentType(appointment.type),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = AuTextPrimary,
@@ -130,7 +125,7 @@ fun UpcomingAppointmentHeroCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = if (isJoinableNow) "Sala lista para ingresar" else "Consulta programada",
+                    text = if (isJoinableNow) healthText("Sala lista para ingresar", "Sala pronta para entrar") else healthText("Consulta programada", "Consulta agendada"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color(0xFF0284C7),
                     fontWeight = FontWeight.SemiBold,
@@ -142,7 +137,7 @@ fun UpcomingAppointmentHeroCard(
             // Date and time info
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Fecha y horario",
+                    text = healthText("Fecha y horario", "Data e horário"),
                     fontSize = 12.sp,
                     color = AuTextTertiary,
                 )
@@ -162,7 +157,7 @@ fun UpcomingAppointmentHeroCard(
                 onClick = { if (isJoinableNow) onJoinCall() else onViewDetails() },
                 shape = RoundedCornerShape(999.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isJoinableNow) Color(0xFF0284C7) else Color(0xFF0F172A),
+                    containerColor = Color(0xFF0284C7),
                     contentColor = Color.White,
                 ),
                 modifier = Modifier
@@ -173,18 +168,18 @@ fun UpcomingAppointmentHeroCard(
                 if (isJoinableNow) {
                     Icon(
                         imageVector = Icons.Default.Videocam,
-                        contentDescription = "Entrar a la consulta",
+                        contentDescription = stringResource(R.string.pharmacy_flow_enter_call),
                         modifier = Modifier.size(20.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Entrar a la consulta",
+                        text = stringResource(R.string.pharmacy_flow_enter_call),
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                     )
                 } else {
                     Text(
-                        text = "Ver detalles",
+                        text = stringResource(R.string.market_notification_action),
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                     )
@@ -199,7 +194,7 @@ fun UpcomingAppointmentHeroCard(
 
             if (joinError != null) {
                 Text(
-                    text = joinError,
+                    text = stringResource(R.string.videocall_error_room_connection),
                     fontSize = 12.sp,
                     color = Color(0xFFDC2626),
                 )
@@ -233,15 +228,10 @@ internal fun formatHeroAppointmentTime(
     ""
 }
 
-private fun formatDate(isoString: String): String = formatHeroAppointmentDate(isoString)
+@Composable
+private fun formatDate(isoString: String): String =
+    formatHeroAppointmentDate(isoString, locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
 
-private fun formatTime(isoString: String): String = formatHeroAppointmentTime(isoString)
-
-private fun AppointmentType.displayName(): String = when (this) {
-    AppointmentType.TELEMEDICINE -> "Videoconsulta Clínica"
-    AppointmentType.CONSULTATION -> "Consulta Médica"
-    AppointmentType.FOLLOW_UP -> "Control de Seguimiento"
-    AppointmentType.EMERGENCY -> "Guardia Médica"
-    AppointmentType.LAB_TEST -> "Estudio de Laboratorio"
-    AppointmentType.CHECKUP -> "Chequeo de Rutina"
-}
+@Composable
+private fun formatTime(isoString: String): String =
+    formatHeroAppointmentTime(isoString, locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0])

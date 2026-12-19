@@ -128,8 +128,8 @@ class HealthReserveDetailTest {
         assertThat(formatLocalizedMonthlyPlanPrice(ptPlans[0], isPortuguese = true)).isEqualTo("Grátis")
         assertThat(formatLocalizedMonthlyPlanPrice(ptPlans[0], isPortuguese = true, forModal = true))
             .isEqualTo("Grátis para sempre")
-        assertThat(formatLocalizedMonthlyPlanPrice(ptPlans[1], isPortuguese = true)).isEqualTo("R$ 49,90 / mês")
-        assertThat(formatLocalizedMonthlyPlanPrice(ptPlans[2], isPortuguese = true)).isEqualTo("R$ 119,90 / mês")
+        assertThat(formatLocalizedMonthlyPlanPrice(ptPlans[1], isPortuguese = true)).isEqualTo("BRL 49,90 / mês")
+        assertThat(formatLocalizedMonthlyPlanPrice(ptPlans[2], isPortuguese = true)).isEqualTo("BRL 119,90 / mês")
 
         val ptCategories = localizedBenefitCategories(isPortuguese = true)
         assertThat(ptCategories.map { it.title }).containsExactly(
@@ -139,7 +139,7 @@ class HealthReserveDetailTest {
         ).inOrder()
 
         val refFormatted = formatLocalizedReferenceAmount(15_000, isPortuguese = true)
-        assertThat(refFormatted).contains("R$")
+        assertThat(refFormatted).contains("BRL")
         assertThat(refFormatted).contains("150")
         assertThat(refFormatted).doesNotContain("15.000")
     }
@@ -164,7 +164,7 @@ class HealthReserveDetailTest {
             isBrazilMarket = isBrazil,
         )
         assertThat(cuidadoPrice).contains("ARS")
-        assertThat(cuidadoPrice).doesNotContain("R$")
+        assertThat(cuidadoPrice).doesNotContain("BRL")
         assertThat(cuidadoPrice).contains("/ mês")
 
         val refFormatted = formatLocalizedReferenceAmount(
@@ -173,7 +173,7 @@ class HealthReserveDetailTest {
             isBrazilMarket = isBrazil,
         )
         assertThat(refFormatted).contains("15.000")
-        assertThat(refFormatted).doesNotContain("R$")
+        assertThat(refFormatted).doesNotContain("BRL")
     }
 
     @Test
@@ -194,7 +194,7 @@ class HealthReserveDetailTest {
             isPortuguese = false,
             isBrazilMarket = isBrazil,
         )
-        assertThat(cuidadoPrice).isEqualTo("R$ 49,90 / mes")
+        assertThat(cuidadoPrice).isEqualTo("BRL 49,90 / mes")
     }
 
     @Test

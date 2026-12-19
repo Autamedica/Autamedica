@@ -151,6 +151,7 @@ private class FakePharmacyDispatchRepository(
         patientCpf: String?,
         careCountry: String?,
         referralCode: String?,
+        acceptedTeleconsultation: Boolean,
     ): Result<PharmacyDispatchRequest> {
         createCount++
         operationLog?.add("create:$careCountry")
@@ -601,7 +602,30 @@ class PharmacyIntakeViewModelTest {
     }
 
     @Test
-    fun `brazil form requires CPF and passes explicit country`() = runTest(testDispatcher) {
+    fun foreignIdentityNeverSelectsACurrencyOrBypassesConsent() {
+        val state = PharmacyIntakeUiState(
+            patientName = "Synthetic",
+            patientPhone = "00000000",
+            patientDni = "12345678",
+            reasonText = "Consulta",
+            careCountry = "BR",
+        )
+        assertThat(state.isFormValid).isFalse()
+        assertThat(state.copy(hasAcceptedLgpdConsent = true).isFormValid).isTrue()
+        assertThat(state.copy(careCountry = "AR", patientDni = "12345678909").isFormValid).isTrue()
+        assertThat(state.copy(careCountry = "AR", patientDni = "11111111111").isFormValid).isFalse()
+        val request = PharmacyDispatchRequest(
+            id = "fixture", patientDni = "12345678", patientPhone = "00000000",
+            cloudflareRoomId = "", createdAt = "", careCountry = "BR", currency = "BRL", priceMinor = 7900,
+        )
+        assertThat(request.matchesMarket("BR")).isTrue()
+        assertThat(request.matchesMarket("AR")).isFalse()
+        assertThat(request.copy(currency = "ARS").matchesMarket("BR")).isFalse()
+        assertThat(request.copy(careCountry = "AR").matchesMarket("AR")).isFalse()
+    }
+
+    @Test
+    fun `brazil form accepts CPF and passes explicit country`() = runTest(testDispatcher) {
         val vm = PharmacyIntakeViewModel(
             savedStateHandle = SavedStateHandle(),
             authRepository = authRepo,
@@ -658,7 +682,7 @@ class PharmacyIntakeViewModelTest {
     }
 
     @Test
-    fun `changing country clears foreign ID and auto-filled reason but preserves typed text`() = runTest(testDispatcher) {
+    fun `changing country preserves identity and typed text but clears localized reason`() = runTest(testDispatcher) {
         val vm = PharmacyIntakeViewModel(
             savedStateHandle = SavedStateHandle(),
             authRepository = authRepo,
@@ -674,7 +698,7 @@ class PharmacyIntakeViewModelTest {
         vm.onCountrySelected("BR")
 
         assertThat(vm.uiState.value.careCountry).isEqualTo("BR")
-        assertThat(vm.uiState.value.patientDni).isEmpty()
+        assertThat(vm.uiState.value.patientDni).isEqualTo("35123456")
         assertThat(vm.uiState.value.selectedReasonChip).isNull()
         assertThat(vm.uiState.value.reasonText).isEmpty()
 
@@ -682,7 +706,7 @@ class PharmacyIntakeViewModelTest {
         vm.onReasonTextChanged("Consulta particular")
         vm.onCountrySelected("AR")
 
-        assertThat(vm.uiState.value.patientDni).isEmpty()
+        assertThat(vm.uiState.value.patientDni).isEqualTo("52998224725")
         assertThat(vm.uiState.value.selectedReasonChip).isNull()
         assertThat(vm.uiState.value.reasonText).isEqualTo("Consulta particular")
     }

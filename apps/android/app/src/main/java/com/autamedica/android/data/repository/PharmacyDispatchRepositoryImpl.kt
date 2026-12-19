@@ -603,6 +603,7 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         patientCpf: String?,
         careCountry: String?,
         referralCode: String?,
+        acceptedTeleconsultation: Boolean,
     ): Result<PharmacyDispatchRequest> = runCatching {
         require(careCountry == "AR" || careCountry == "BR") {
             "Seleccioná Argentina o Brasil como país de atención"
@@ -619,10 +620,6 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         require(commercialCode == null || commercialCode.matches(Regex("^[A-Z0-9_-]{3,32}$"))) {
             "Código de referencia inválido"
         }
-        require(commercialCode != "JORDAN" || careCountry == "BR") {
-            "El código de Jordan solo corresponde a Brasil"
-        }
-
         // UI state is not authorization evidence: verify the persisted active
         // patient jurisdiction against the currently authenticated Supabase session.
         if (currentUser != null) {
@@ -657,7 +654,11 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
             val guestPayload = buildJsonObject {
                 put("careCountry", careCountry)
                 put(if (documentIsCpf) "patientCpf" else "patientDni", documentDigits)
-                if (careCountry == "BR") put("lgpdConsent", true)
+                if (careCountry == "BR") {
+                    require(acceptedTeleconsultation) { "lgpd_consent_required" }
+                    put("lgpdConsent", acceptedTeleconsultation)
+                    put("telemedicineConsent", acceptedTeleconsultation)
+                }
                 put("patientPhone", patientPhone.trim())
                 if (!patientName.isNullOrBlank()) put("patientName", patientName.trim())
                 put("tier", tierRequested.ifBlank { "general" })
@@ -677,7 +678,6 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         val payload = buildJsonObject {
             put("care_country", careCountry)
             put(if (documentIsCpf) "patient_cpf" else "patient_dni", documentDigits)
-            if (careCountry == "BR") put("lgpd_consent", true)
             put("patient_phone", patientPhone.trim())
             if (!patientName.isNullOrBlank()) {
                 put("patient_name", patientName.trim())

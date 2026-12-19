@@ -1,6 +1,9 @@
 package com.autamedica.android.service
 
 import android.content.Context
+import com.autamedica.android.R
+import com.autamedica.android.util.CareCountryLocale
+import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.di.IoDispatcher
 import com.autamedica.android.domain.model.NotificationType
 import com.autamedica.android.domain.model.PushPayload
@@ -39,6 +42,9 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 class PushNotificationService : FirebaseMessagingService() {
+
+    @Inject
+    lateinit var preferences: SecurePreferences
 
     @Inject
     lateinit var notificationRepository: NotificationRepository
@@ -85,8 +91,15 @@ class PushNotificationService : FirebaseMessagingService() {
         super.onMessageReceived(message)
         Timber.d("[FCM] Message received: event_type=${message.data["event_type"]}")
 
-        val appContext = applicationContext ?: this
-        val payload = parsePayload(message)
+        val country = if (::preferences.isInitialized) preferences.notificationCountry() else null
+        val eventCountry = message.data["care_country"] ?: message.data["careCountry"]
+        if (country != null && eventCountry != null && eventCountry != country) return
+        val appContext = if (country == null) applicationContext ?: this else CareCountryLocale.wrap(applicationContext ?: this, country)
+        val parsed = parsePayload(message)
+        val payload = if (country == null) parsed else parsed.copy(
+            title = appContext.getString(patientNotificationTitle(parsed.type)),
+            body = appContext.getString(R.string.market_notification_open),
+        )
         when (payload.type) {
             NotificationType.CALL_STARTED,
             NotificationType.PATIENT_CONNECTED,
@@ -200,4 +213,16 @@ class PushNotificationService : FirebaseMessagingService() {
         const val DISPATCH_VERIFY_TIMEOUT_MS = 12_000L
         const val DISPATCH_MAX_ALERT_WINDOW_MS = 30_000L
     }
+}
+
+internal fun patientNotificationTitle(type: NotificationType): Int = when (type) {
+    NotificationType.APPOINTMENT_NEW -> R.string.market_appointment_new
+    NotificationType.APPOINTMENT_REMINDER -> R.string.market_appointment_reminder
+    NotificationType.APPOINTMENT_CANCELLED -> R.string.market_appointment_cancelled
+    NotificationType.PRESCRIPTION_READY -> R.string.market_prescription_ready
+    NotificationType.MESSAGE_NEW -> R.string.market_message
+    NotificationType.CALL_STARTED, NotificationType.PATIENT_CONNECTED,
+    NotificationType.INCOMING_CALL -> R.string.notification_incoming_call_title
+    NotificationType.FOLLOWUP_48H -> R.string.market_followup
+    else -> R.string.market_notification
 }

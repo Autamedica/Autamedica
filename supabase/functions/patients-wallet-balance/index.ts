@@ -5,8 +5,6 @@ import { withEdgeSentry } from '../_shared/sentry.ts';
 
 interface PatientRow {
   id: string
-  cpf?: string | null
-  dni?: string | null
   care_country?: string | null
 }
 
@@ -91,7 +89,7 @@ export async function handler(req: Request): Promise<Response> {
 
     const { data: patient, error: patientError } = await supabaseAdmin
       .from('patients')
-      .select('id, cpf, dni, care_country')
+      .select('id, care_country')
       .eq('user_id', user.id)
       .maybeSingle<PatientRow>()
 
@@ -132,8 +130,6 @@ export async function handler(req: Request): Promise<Response> {
     }
 
     const resolved = resolveBillingCurrency({
-      patientCpf: patient.cpf,
-      patientDni: patient.dni,
       patientCareCountry: patient.care_country,
       walletCurrency: storedWallet?.currency,
     })
@@ -144,7 +140,7 @@ export async function handler(req: Request): Promise<Response> {
     }
 
     let balance: WalletBalanceRow | null = null
-    if (storedWallet) {
+    if (storedWallet && resolved.ok) {
       const { data: balanceRows, error: balanceError } = await supabaseAdmin
         .rpc('patient_wallet_get_balance', { p_patient_id: patient.id })
       if (balanceError) {

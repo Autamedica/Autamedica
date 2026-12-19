@@ -1,5 +1,6 @@
 package com.autamedica.android.presentation.prescriptions
 
+import com.autamedica.android.presentation.theme.AuAccent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -98,7 +99,6 @@ import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSuccess
 import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
@@ -132,12 +132,16 @@ fun PrescriptionsScreen(
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val pt = com.autamedica.android.presentation.health.isPortugueseUi()
+    val rxFileLabel = if (pt) "Receita" else "Receta"
+    val orderFileLabel = if (pt) "Pedido" else "Orden"
+    val documentsError = uiState.error?.let { stringResource(R.string.market_documents_error) }
     var activeDocumentViewer by remember { mutableStateOf<DocumentViewerSource?>(null) }
     var pendingPrescriptionMeta by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val openPrescriptionPdf: (Prescription, String) -> Unit = { prescription, fallbackUrl ->
         val rxTitle = prescription.medicationName.ifBlank { context.getString(R.string.prescriptions_title) }
-        val rxFileName = "Receta_${prescription.cuir ?: prescription.id.take(8)}.pdf"
+        val rxFileName = "${rxFileLabel}_${prescription.cuir ?: prescription.id.take(8)}.pdf"
         if (!prescription.signedPdfUrl.isNullOrBlank()) {
             pendingPrescriptionMeta = rxTitle to rxFileName
             viewModel.downloadPrescriptionPdf(prescription)
@@ -181,15 +185,15 @@ fun PrescriptionsScreen(
                     }
                 }
             },
-            onFailure = { message ->
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            onFailure = {
+                Toast.makeText(context, context.getString(R.string.prescriptions_toast_cert_pdf_error), Toast.LENGTH_LONG).show()
             },
         )
     }
 
     val onOpenOrderPdf: (MedicalOrder) -> Unit = { order ->
         val orderTitle = context.getString(R.string.docs_orders_screen_title)
-        val orderFileName = "Orden_${order.cuir ?: order.id.take(8)}.pdf"
+        val orderFileName = "${orderFileLabel}_${order.cuir ?: order.id.take(8)}.pdf"
         viewModel.openMedicalOrderPdf(
             order = order,
             onReady = { signedUrl ->
@@ -213,7 +217,7 @@ fun PrescriptionsScreen(
     LaunchedEffect(uiState.downloadedPdf?.localPath) {
         val downloadedPdf = uiState.downloadedPdf ?: return@LaunchedEffect
         val (rxTitle, rxFileName) = pendingPrescriptionMeta
-            ?: (context.getString(R.string.prescriptions_title) to "Receta.pdf")
+            ?: (context.getString(R.string.prescriptions_title) to "$rxFileLabel.pdf")
         activeDocumentViewer = DocumentViewerSource.LocalPdfFile(
             filePath = downloadedPdf.localPath,
             title = rxTitle,
@@ -286,7 +290,7 @@ fun PrescriptionsScreen(
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (hasConfirmedInTab) Color(0xFF15803D) else AuTextSecondary,
+                            color = if (hasConfirmedInTab) Color(0xFF0284C7) else AuTextSecondary,
                             fontWeight = FontWeight.Medium,
                         )
                     }
@@ -387,7 +391,7 @@ fun PrescriptionsScreen(
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = uiState.error ?: "",
+                                        text = documentsError.orEmpty(),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = AuTextSecondary,
                                         textAlign = TextAlign.Center,
@@ -450,7 +454,7 @@ fun PrescriptionsScreen(
                         CertificatesContentView(
                             certificates = uiState.certificates,
                             isLoading = uiState.isLoading,
-                            error = uiState.error,
+                            error = documentsError,
                             onSelectCertificate = viewModel::selectCertificate,
                             onOpenPdf = onOpenCertificatePdf,
                             onRequestConsultation = onRequestConsultation,
@@ -465,7 +469,7 @@ fun PrescriptionsScreen(
                         MedicalOrdersContentView(
                             orders = uiState.orders,
                             isLoading = uiState.isLoading,
-                            error = uiState.error,
+                            error = documentsError,
                             onSelectOrder = viewModel::selectOrder,
                             onOpenPdf = onOpenOrderPdf,
                             onRequestConsultation = onRequestConsultation,
@@ -581,7 +585,7 @@ private fun PrescriptionCard(
         rawDoctor = prescription.doctorName,
         fallback = stringResource(R.string.rx_doctor_fallback),
     )
-    val dateStr = formatPrescriptionDate(prescription.prescribedDate ?: prescription.createdAt)
+    val dateStr = prescriptionDates(prescription)
     val downloadablePdfUrl = getDownloadablePdfUrl(prescription.signedPdfUrl, prescription.cuir)
     val formattedMedication = formatMedicationName(prescription.medicationName)
     val formattedPosology = formatPosologySummary(
@@ -614,13 +618,13 @@ private fun PrescriptionCard(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,
-                    color = Color(0xFF0F172A), // slate-900
+                    color = Color(0xFF050505),
                     maxLines = 2,
                     overflow = TextOverflow.Clip,
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                PrescriptionStatusBadge(status = prescription.status)
+                PrescriptionStatusBadge(status = prescription.displayStatus)
             }
 
             // Fila 2: Posología legible (ej. "600 mg · Cada 8 hs · 7 días")
@@ -648,8 +652,7 @@ private fun PrescriptionCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Fila 4: Banda de acción directa "Mostrar en farmacia" con QR + CUIR
-            Surface(
+            if (!prescription.isExpired && !prescription.isCompleted) Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = Color(0xFFF1F5F9), // slate-100
                 modifier = Modifier.fillMaxWidth(),
@@ -668,14 +671,14 @@ private fun PrescriptionCard(
                         Icon(
                             imageVector = Icons.Outlined.QrCode,
                             contentDescription = null,
-                            tint = Color(0xFF0F172A),
+                            tint = Color(0xFF050505),
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
                             text = stringResource(R.string.prescriptions_qr_pharmacy),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A),
+                            color = Color(0xFF050505),
                         )
                         prescription.cuir?.takeIf { it.isNotBlank() }?.let { cuir ->
                             Text(
@@ -852,7 +855,7 @@ private fun PrescriptionDetailBottomSheet(
         rawDoctor = prescription.doctorName,
         fallback = stringResource(R.string.rx_doctor_fallback),
     )
-    val dateStr = formatPrescriptionDate(prescription.prescribedDate ?: prescription.createdAt)
+    val dateStr = prescriptionDates(prescription)
     val formattedMedication = formatMedicationName(prescription.medicationName)
     val downloadablePdfUrl = getDownloadablePdfUrl(prescription.signedPdfUrl, prescription.cuir)
 
@@ -891,14 +894,14 @@ private fun PrescriptionDetailBottomSheet(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
-                        color = Color(0xFF0F172A),
+                        color = Color(0xFF050505),
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        PrescriptionStatusBadge(status = prescription.status)
+                        PrescriptionStatusBadge(status = prescription.displayStatus)
                         Text(
                             text = "$doctorText · $dateStr",
                             style = MaterialTheme.typography.bodySmall,
@@ -922,9 +925,7 @@ private fun PrescriptionDetailBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             // ─────────────────────────────────────────────────────────────
-            // MODO FARMACIA — QR GRANDE + CUIR MONOSPACE (zona principal)
-            // ─────────────────────────────────────────────────────────────
-            Surface(
+            if (!prescription.isExpired && !prescription.isCompleted) Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = Color.White,
                 border = BorderStroke(1.5.dp, Color(0xFFE2E8F0)), // slate-200
@@ -968,7 +969,7 @@ private fun PrescriptionDetailBottomSheet(
                         Icon(
                             imageVector = Icons.Outlined.VerifiedUser,
                             contentDescription = null,
-                            tint = AuSuccess,
+                            tint = AuAccent,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -983,7 +984,7 @@ private fun PrescriptionDetailBottomSheet(
                             ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF1E293B),
+                            color = Color(0xFF050505),
                         )
                     }
 
@@ -1018,7 +1019,7 @@ private fun PrescriptionDetailBottomSheet(
                                         overflow = TextOverflow.Clip,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF0F172A),
+                                        color = Color(0xFF050505),
                                     )
                                 }
                                 OutlinedButton(
@@ -1121,7 +1122,7 @@ private fun PrescriptionDetailBottomSheet(
                                     text = posologyText.ifBlank { prescription.dosage },
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF1E293B),
+                                    color = Color(0xFF050505),
                                 )
                             }
                         }
@@ -1192,7 +1193,7 @@ private fun PrescriptionDetailBottomSheet(
                     Icon(
                         imageVector = Icons.Outlined.CheckCircle,
                         contentDescription = null,
-                        tint = AuSuccess,
+                        tint = AuAccent,
                         modifier = Modifier.size(18.dp),
                     )
                     Column {
@@ -1233,10 +1234,10 @@ private data class StatusBadgeStyle(
 @Composable
 private fun getPrescriptionStatusStyle(status: String): StatusBadgeStyle {
     return when (status.lowercase()) {
-        "activa", "active", "sent", "signed", "firmada" -> StatusBadgeStyle(
+        "activa", "active", "sent", "signed", "firmada", "verified_at_provider" -> StatusBadgeStyle(
             label = stringResource(R.string.prescriptions_status_active),
-            containerColor = Color(0xFFDCFCE7), // emerald-100
-            contentColor = Color(0xFF15803D), // emerald-700
+            containerColor = Color(0xFFE0F2FE),
+            contentColor = Color(0xFF0284C7),
         )
         "dispensed", "dispensada", "dispensed_total" -> StatusBadgeStyle(
             label = stringResource(R.string.prescriptions_status_dispensed),
@@ -1274,7 +1275,7 @@ private fun getPrescriptionStatusStyle(status: String): StatusBadgeStyle {
             contentColor = Color(0xFFB45309),
         )
         else -> StatusBadgeStyle(
-            label = status.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() },
+            label = stringResource(R.string.prescriptions_title),
             containerColor = Color(0xFFF1F5F9),
             contentColor = Color(0xFF64748B),
         )
@@ -1334,11 +1335,21 @@ private fun formatDoctorName(rawDoctor: String?, fallback: String = "Dr. Médico
         trimmed.startsWith("Doctor ", ignoreCase = true) -> "Dr. ${trimmed.substring(7).trim()}"
         trimmed.startsWith("Dra ", ignoreCase = true) -> "Dra. ${trimmed.substring(4).trim()}"
         trimmed.startsWith("Dr ", ignoreCase = true) -> "Dr. ${trimmed.substring(3).trim()}"
-        else -> "Dr. $trimmed"
+        else -> trimmed
     }
 }
 
+@Composable
+private fun prescriptionDates(rx: Prescription): String {
+    val issued = formatPrescriptionDate(rx.prescribedDate ?: rx.createdAt)
+    val date = rx.expiryDate ?: rx.treatmentEnd ?: return issued
+    val label = if (rx.expiryDate != null) R.string.market_rx_expiry else R.string.market_rx_end
+    return issued + "\n" + stringResource(label, formatPrescriptionDate(date.toString()))
+}
+
+@Composable
 private fun formatPrescriptionDate(dateStr: String?): String {
+    val currentLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     if (dateStr.isNullOrBlank()) return ""
     return runCatching {
         val parsedDate = try {
@@ -1350,7 +1361,6 @@ private fun formatPrescriptionDate(dateStr: String?): String {
                 LocalDate.parse(dateStr.take(10))
             }
         }
-        val currentLocale = Locale.getDefault()
         parsedDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(currentLocale))
     }.getOrElse {
         dateStr
@@ -1550,7 +1560,7 @@ private fun CertificatesContentView(
                     Text(
                         text = stringResource(R.string.prescriptions_cert_empty_title),
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color(0xFF1E293B),
+                        color = Color(0xFF050505),
                         fontWeight = FontWeight.Bold,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
@@ -1564,7 +1574,7 @@ private fun CertificatesContentView(
                     Button(
                         onClick = onRequestConsultation,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF0F172A),
+                            containerColor = Color(0xFF0284C7),
                             contentColor = Color.White,
                         ),
                         shape = RoundedCornerShape(10.dp),
@@ -1666,7 +1676,7 @@ private fun CertificateCard(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,
-                    color = Color(0xFF0F172A),
+                    color = Color(0xFF050505),
                     maxLines = 2,
                     overflow = TextOverflow.Clip,
                     modifier = Modifier.weight(1f),
@@ -1674,13 +1684,13 @@ private fun CertificateCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = when { certificate.providerSignatureReported -> Color(0xFFE0F2FE); certificate.isActive -> Color(0xFFDCFCE7); else -> Color(0xFFF1F5F9) },
+                    color = when { certificate.providerSignatureReported -> Color(0xFFE0F2FE); certificate.isActive -> Color(0xFFE0F2FE); else -> Color(0xFFF1F5F9) },
                 ) {
                     Text(
-                        text = when { certificate.providerSignatureReported -> "Firma informada por el emisor"; certificate.isActive -> stringResource(R.string.prescriptions_cert_status_valid); else -> stringResource(R.string.prescriptions_cert_status_expired) },
+                        text = when { certificate.providerSignatureReported -> stringResource(R.string.market_rx_signed); certificate.isActive -> stringResource(R.string.prescriptions_cert_status_valid); else -> stringResource(R.string.prescriptions_cert_status_expired) },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = when { certificate.providerSignatureReported -> Color(0xFF0369A1); certificate.isActive -> Color(0xFF15803D); else -> Color(0xFF64748B) },
+                        color = when { certificate.providerSignatureReported -> Color(0xFF0369A1); certificate.isActive -> Color(0xFF0284C7); else -> Color(0xFF64748B) },
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                 }
@@ -1732,14 +1742,14 @@ private fun CertificateCard(
                         Icon(
                             imageVector = Icons.Outlined.QrCode,
                             contentDescription = null,
-                            tint = Color(0xFF0F172A),
+                            tint = Color(0xFF050505),
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
                             text = stringResource(R.string.prescriptions_cert_qr_card),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A),
+                            color = Color(0xFF050505),
                         )
                         Text(
                             text = "· ${certificate.cuir.takeLast(8)}",
@@ -1818,7 +1828,7 @@ private fun CertificateDetailBottomSheet(
                         text = certificate.certificateType.localizedDisplayName(),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A),
+                        color = Color(0xFF050505),
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(
@@ -1827,13 +1837,13 @@ private fun CertificateDetailBottomSheet(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = if (certificate.isActive) Color(0xFFDCFCE7) else Color(0xFFF1F5F9),
+                            color = if (certificate.isActive) Color(0xFFE0F2FE) else Color(0xFFF1F5F9),
                         ) {
                             Text(
                                 text = if (certificate.isActive) stringResource(R.string.prescriptions_cert_status_valid) else stringResource(R.string.prescriptions_cert_status_expired),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (certificate.isActive) Color(0xFF15803D) else Color(0xFF64748B),
+                                color = if (certificate.isActive) Color(0xFF0284C7) else Color(0xFF64748B),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             )
                         }
@@ -1894,7 +1904,7 @@ private fun CertificateDetailBottomSheet(
                         Icon(
                             imageVector = Icons.Outlined.VerifiedUser,
                             contentDescription = null,
-                            tint = Color(0xFF16A34A),
+                            tint = Color(0xFF0284C7),
                             modifier = Modifier.size(16.dp),
                         )
                         val certJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
@@ -1908,7 +1918,7 @@ private fun CertificateDetailBottomSheet(
                             ),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF1E293B),
+                            color = Color(0xFF050505),
                         )
                     }
 
@@ -1940,7 +1950,7 @@ private fun CertificateDetailBottomSheet(
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A),
+                                    color = Color(0xFF050505),
                                 )
                             }
                             OutlinedButton(
@@ -2013,7 +2023,7 @@ private fun CertificateDetailBottomSheet(
 
             if (certificate.providerSignatureReported) {
                 Text(
-                    text = "El emisor informó que el documento fue firmado. AutaMedica verifica la integridad del PDF, pero no afirma una validación criptográfica local ICP-Brasil.",
+                    text = stringResource(R.string.market_rx_provider_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF475569),
                     modifier = Modifier.padding(horizontal = 4.dp),
@@ -2054,7 +2064,7 @@ private fun CertificateDetailBottomSheet(
                                     text = formatCertificateDaysOfRest(certificate.daysOfRest),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A),
+                                    color = Color(0xFF050505),
                                 )
                             }
                             Spacer(modifier = Modifier.height(6.dp))
@@ -2112,7 +2122,7 @@ private fun CertificateDetailBottomSheet(
                         Icon(
                             imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
-                            tint = Color(0xFF16A34A),
+                            tint = Color(0xFF0284C7),
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -2122,7 +2132,7 @@ private fun CertificateDetailBottomSheet(
                             text = certificate.doctorName ?: stringResource(R.string.prescriptions_default_doctor),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A),
+                            color = Color(0xFF050505),
                         )
                         val certFooterJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
                             countryCode = certificate.countryCode,

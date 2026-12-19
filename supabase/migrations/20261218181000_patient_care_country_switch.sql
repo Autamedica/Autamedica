@@ -64,6 +64,10 @@ BEGIN
   IF previous IS NOT NULL AND (
     EXISTS (SELECT 1 FROM public.pharmacy_dispatch_requests r
       WHERE r.patient_id=patient AND r.status IN ('pending_payment','searching','matched','in_call'))
+    OR EXISTS (SELECT 1 FROM public.appointment_payments pay
+      WHERE pay.patient_id=patient AND pay.status='pending' AND pay.checkout_url IS NOT NULL
+        AND EXISTS (SELECT 1 FROM public.appointments a WHERE a.id=pay.appointment_id
+          AND a.deleted_at IS NULL AND a.status='payment_pending' AND a.start_time>now()))
     OR EXISTS (SELECT 1 FROM public.appointments a
       WHERE a.patient_id=patient AND a.deleted_at IS NULL AND a.status='in_progress')
   ) THEN
@@ -111,6 +115,18 @@ AS $$
   );
 $$;
 
+-- Service-backed search cannot rely on authenticated RLS. Reuse #1118's
+-- eligibility decision in one batch, including for specialty suggestions.
+CREATE FUNCTION public.admin_approved_market_doctors(p_country text)
+RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT ARRAY(SELECT d.id FROM public.doctors d
+    WHERE d.active IS TRUE AND d.care_country=p_country AND p_country IN ('AR','BR')
+      AND app_private.is_doctor_dispatch_approved(d.id));
+$$;
+REVOKE ALL ON FUNCTION public.admin_approved_market_doctors(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_approved_market_doctors(text) TO service_role;
+
 CREATE POLICY patient_country_specialties ON public.doctor_specialties AS RESTRICTIVE
   FOR SELECT TO authenticated USING (app_private.can_view_country_doctor(doctor_id));
 CREATE POLICY patient_country_specialties_anon ON public.doctor_specialties AS RESTRICTIVE
@@ -123,6 +139,58 @@ CREATE POLICY patient_country_appointment ON public.appointments AS RESTRICTIVE
   FOR INSERT TO authenticated WITH CHECK (
     NOT public.is_patient() OR app_private.can_view_country_doctor(doctor_id)
   );
+
+-- Limit the patient-facing read paths as well as new bookings. Historic rows
+-- remain intact and are available again when the patient returns to that country.
+CREATE POLICY patient_market_agenda ON public.appointments AS RESTRICTIVE
+  FOR SELECT TO authenticated USING (
+    NOT public.is_patient() OR app_private.can_view_country_doctor(doctor_id)
+  );
+CREATE POLICY patient_market_dispatch ON public.pharmacy_dispatch_requests AS RESTRICTIVE
+  FOR SELECT TO authenticated USING (
+    NOT public.is_patient() OR care_country=app_private.viewer_care_country()
+  );
+CREATE POLICY patient_market_prescriptions ON public.prescriptions AS RESTRICTIVE
+  FOR SELECT TO authenticated USING (
+    NOT public.is_patient() OR country_code=app_private.viewer_care_country()
+  );
+CREATE POLICY patient_market_certificates ON public.medical_certificates AS RESTRICTIVE
+  FOR SELECT TO authenticated USING (
+    NOT public.is_patient() OR country_code=app_private.viewer_care_country()
+  );
+CREATE POLICY patient_market_orders ON public.medical_orders AS RESTRICTIVE
+  FOR SELECT TO authenticated USING (
+    NOT public.is_patient() OR app_private.can_view_country_doctor(doctor_id)
+  );
+
+-- This provider feed bypasses table RLS and belongs exclusively to BR.
+CREATE OR REPLACE FUNCTION public.patient_memed_prescriptions_get()
+RETURNS TABLE (
+  id uuid,
+  doctor_id uuid,
+  patient_id uuid,
+  memed_id text,
+  status text,
+  provider_data jsonb,
+  digital_link_data jsonb,
+  created_at timestamptz
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT mp.id, mp.doctor_id, mp.patient_id, mp.memed_id, mp.status,
+         mp.provider_data, mp.digital_link_data, mp.created_at
+  FROM public.memed_prescriptions mp
+  WHERE mp.patient_id = (
+    SELECT p.id FROM public.patients p
+    WHERE p.user_id = auth.uid() AND p.active IS TRUE AND p.care_country = 'BR'
+    LIMIT 1
+  )
+    AND mp.status <> 'deleted'
+  ORDER BY mp.created_at DESC;
+$function$;
 
 -- Never reinterpret a wallet, including during refunds or reconciliation.
 -- A patient without a market must select one before opening a new wallet.
@@ -147,6 +215,24 @@ BEGIN
   RETURN wallet;
 END;
 $$;
+
+-- Top-up clients can open a ledger directly. Serialize that path too.
+CREATE FUNCTION app_private.guard_new_wallet_market()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE denomination text;
+BEGIN
+  SELECT CASE care_country WHEN 'AR' THEN 'ARS' WHEN 'BR' THEN 'BRL' END
+    INTO denomination FROM public.patients WHERE id=NEW.patient_id AND active IS TRUE FOR SHARE;
+  IF denomination IS NULL OR NEW.currency IS DISTINCT FROM denomination THEN
+    RAISE EXCEPTION 'billing_currency_conflict' USING ERRCODE='42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION app_private.guard_new_wallet_market() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER trg_new_wallet_market BEFORE INSERT ON public.patient_wallets
+  FOR EACH ROW EXECUTE FUNCTION app_private.guard_new_wallet_market();
 
 -- Also enforced for privileged API clients and wallet payments. Historical
 -- refunds/cancellations don't open a new visit or change denominations.
@@ -186,6 +272,14 @@ RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE market text;
 BEGIN
+  IF TG_WHEN='BEFORE' THEN
+    -- Reject a forged denomination before the pricing trigger overwrites it.
+    IF NEW.currency IS NOT NULL AND NEW.currency IS DISTINCT FROM
+       (CASE NEW.care_country WHEN 'AR' THEN 'ARS' WHEN 'BR' THEN 'BRL' END) THEN
+      RAISE EXCEPTION 'billing_currency_conflict' USING ERRCODE='42501';
+    END IF;
+    RETURN NEW;
+  END IF;
   IF NEW.patient_id IS NOT NULL THEN
     SELECT care_country INTO market FROM public.patients
       WHERE id=NEW.patient_id AND active IS TRUE FOR SHARE;
@@ -201,7 +295,29 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION app_private.guard_dispatch_market() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER aa_dispatch_input_market BEFORE INSERT OR UPDATE OF currency
+  ON public.pharmacy_dispatch_requests FOR EACH ROW EXECUTE FUNCTION app_private.guard_dispatch_market();
 CREATE TRIGGER trg_dispatch_checked_market AFTER INSERT OR UPDATE OF patient_id,care_country,currency
   ON public.pharmacy_dispatch_requests FOR EACH ROW EXECUTE FUNCTION app_private.guard_dispatch_market();
+
+-- A service-side checkout must match the quote frozen on this exact request.
+CREATE FUNCTION app_private.guard_dispatch_payment_market()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.pharmacy_dispatch_requests r
+    WHERE r.id=NEW.dispatch_request_id AND r.currency=NEW.currency
+      AND r.price_minor=NEW.amount_minor
+      AND NEW.currency=CASE r.care_country WHEN 'BR' THEN 'BRL' WHEN 'AR' THEN 'ARS' END
+  ) THEN
+    RAISE EXCEPTION 'billing_currency_conflict' USING ERRCODE='42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION app_private.guard_dispatch_payment_market() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER trg_dispatch_payment_market BEFORE INSERT OR UPDATE OF dispatch_request_id,currency,amount_minor
+  ON public.pharmacy_dispatch_payments FOR EACH ROW EXECUTE FUNCTION app_private.guard_dispatch_payment_market();
 
 COMMIT;

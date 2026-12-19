@@ -92,7 +92,7 @@ Deno.test("patients-wallet-balance - Returns balance from RPC via GET and POST",
     }
     if (url.includes("/rest/v1/patients")) {
       return new Response(
-        JSON.stringify({ id: "patient-1", user_id: "user-patient-1", dni: "30123456", cpf: null }),
+        JSON.stringify({ id: "patient-1", user_id: "user-patient-1", care_country: "AR", cpf: "12345678909" }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
@@ -171,7 +171,7 @@ Deno.test("patients-wallet-balance - Returns verified Brazilian BRL wallet balan
     }
     if (url.includes("/rest/v1/patients")) {
       return new Response(
-        JSON.stringify({ id: "patient-1", user_id: "user-patient-1", dni: null, cpf: "12345678901" }),
+        JSON.stringify({ id: "patient-1", user_id: "user-patient-1", care_country: "BR" }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }

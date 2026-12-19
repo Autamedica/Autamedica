@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 import { isCareCountry } from '@/lib/patients/care-country'
-import { createAstroAdminClient } from '@/lib/supabase'
+import { createAstroBearerClient, createAstroServerClientFromRequest } from '@/lib/supabase'
 import { badRequest, conflict, forbidden, internalError, jsonOk, unauthorized } from '@/lib/api-helpers'
 
 export const GET: APIRoute = async ({ request, locals }) => {
@@ -35,15 +35,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
   } catch { return badRequest('invalid_country_request') }
   if (!isCareCountry(country)) return badRequest('care_country_must_be_AR_or_BR')
-  if (context.careCountry && context.careCountry !== country) return conflict('care_country_already_selected')
-  if (!context.careCountry) {
-    const admin = createAstroAdminClient(locals.runtime?.env)
-    const { data, error } = await admin.from('patients')
-      .update({ care_country: country }).eq('id', context.patientId)
-      .eq('user_id', context.userId).is('care_country', null).select('care_country').maybeSingle()
-    if (error) return internalError('care_country_save_failed')
-    if (!data) return conflict('care_country_already_selected')
-  }
+  const bearer = request.headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1]
+  const client = bearer && !locals.session?.user
+    ? createAstroBearerClient(bearer, locals.runtime?.env)
+    : locals.supabase ?? createAstroServerClientFromRequest(request, locals.runtime?.env)
+  const { data, error } = await client.rpc('set_my_care_country', {
+    p_country: country, p_expected_country: context.careCountry,
+  })
+  if (error?.code === '40001' || error?.code === '55000') return conflict(error.message)
+  if (error || data !== country) return internalError('care_country_save_failed')
   const response = isForm
     ? new Response(null, { status: 303, headers: { Location: returnTo } })
     : jsonOk({ care_country: country })

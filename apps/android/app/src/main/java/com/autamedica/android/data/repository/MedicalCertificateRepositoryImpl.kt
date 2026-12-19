@@ -62,13 +62,16 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         .build()
 
     override suspend fun getPatientCertificates(): Result<List<MedicalCertificate>> = runCatching {
-        val patientId = resolvePatientId()
+        val patient = resolvePatientMarket()
+        val patientId = patient.id
+        val market = requireNotNull(patient.countryCode?.takeIf { it == "AR" || it == "BR" })
 
         val rows = supabaseClient.postgrest
             .from("medical_certificates")
             .select(Columns.ALL) {
                 filter {
                     eq("patient_id", patientId)
+                    eq("country_code", market)
                     neq("status", "draft")
                 }
                 order("created_at", Order.DESCENDING)
@@ -76,8 +79,8 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
             .decodeList<CertificateRowDto>()
 
         // A failed RPC must remain distinguishable from a legitimate empty result.
-        val memedRows = supabaseClient.postgrest.rpc("patient_memed_prescriptions_get")
-            .decodeList<MemedPatientCertificateRowDto>()
+        val memedRows = if (market == "BR") supabaseClient.postgrest.rpc("patient_memed_prescriptions_get")
+            .decodeList<MemedPatientCertificateRowDto>() else emptyList()
         if (rows.isEmpty() && memedRows.isEmpty()) return@runCatching emptyList()
 
         val doctorIds = (rows.mapNotNull { it.doctorId } + memedRows.mapNotNull { it.doctorId }).distinct()
@@ -524,18 +527,15 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         SecureLog.error("[Certificates] Failed creating medical certificate", it)
     }
 
-    private suspend fun resolvePatientId(): String {
-        val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
-            ?: throw IllegalStateException("No authenticated user ID found")
-
-        return supabaseClient.postgrest
-            .from("patients")
-            .select(Columns.list("id")) {
-                filter { eq("user_id", userId) }
-            }
-            .decodeSingleOrNull<RecordIdDto>()
-            ?.id
-            ?: throw IllegalStateException("No patient profile found for user $userId")
+    private suspend fun resolvePatientMarket(): PatientCountryDto {
+        val userId = requireNotNull(securePreferences.getString(SecurePreferences.KEY_USER_ID))
+        return supabaseClient.postgrest.from("patients")
+            .select(Columns.list("id", "care_country")) {
+                filter {
+                    eq("user_id", userId)
+                    eq("active", true)
+                }
+            }.decodeSingle<PatientCountryDto>()
     }
 
     private suspend fun resolveDoctorId(): String {

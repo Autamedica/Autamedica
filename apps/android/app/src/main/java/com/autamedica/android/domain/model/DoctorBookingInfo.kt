@@ -12,4 +12,5 @@ data class DoctorBookingInfo(
     val availableSlots: List<String> = emptyList(),
     val availableDays: Set<Int> = emptySet(),
     val sssValidationStatus: String? = null,
+    val careCountry: String? = null,
 )

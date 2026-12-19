@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
-    <!-- Pharmacy consultation UI. Clinical country is independent from language. -->
+    <!-- Pharmacy consultation UI. The care country selects the clinical language and currency. -->
     <string name="pharmacy_flow_country_title">¿Dónde querés atenderte?</string>
     <string name="pharmacy_flow_country_hint">Elegí un país</string>
     <string name="pharmacy_flow_country_select">Seleccionar %1$s</string>
     <string name="pharmacy_flow_reason_title">Motivo de consulta</string>
     <string name="pharmacy_flow_reason_label">Motivo o medicamento</string>
-    <string name="pharmacy_flow_reason_hint">Ej.: renovar receta o dolor de garganta</string>
+    <string name="pharmacy_flow_reason_hint">Ej.: revisar tratamiento o dolor de garganta</string>
     <string name="pharmacy_flow_patient_title">Tus datos</string>
     <string name="pharmacy_flow_patient_name">Nombre y apellido</string>
+    <string name="patient_market_change">Cambiar país</string>
+    <string name="pharmacy_flow_patient_document">Documento (DNI / CPF)</string>
     <string name="pharmacy_flow_patient_dni">DNI / Documento</string>
     <string name="pharmacy_flow_patient_cpf">CPF (11 dígitos)</string>
     <string name="pharmacy_flow_patient_phone">Teléfono / WhatsApp</string>
@@ -43,7 +45,7 @@
     <string name="pharmacy_flow_immediate">Consulta inmediata</string>
     <string name="pharmacy_flow_pending_confirmation">Por confirmar</string>
     <string name="pharmacy_flow_no_estimate">Sin estimación</string>
-    <string name="pharmacy_flow_reason_rx">Renovación de receta</string>
+    <string name="pharmacy_flow_reason_rx">Revisar tratamiento</string>
     <string name="pharmacy_flow_reason_bp">Presión / Hipertensión</string>
     <string name="pharmacy_flow_reason_flu">Gripe / Fiebre</string>
     <string name="pharmacy_flow_reason_allergy">Alergia</string>
@@ -63,7 +65,7 @@
     <string name="pharmacy_flow_error_name">Ingresá el nombre completo del paciente</string>
     <string name="pharmacy_flow_error_country">Seleccioná Argentina o Brasil</string>
     <string name="pharmacy_flow_error_cpf">Ingresá un CPF de 11 dígitos</string>
-    <string name="pharmacy_flow_error_dni">Ingresá un DNI válido</string>
+    <string name="pharmacy_flow_error_dni">Ingresá un DNI o CPF válido</string>
     <string name="pharmacy_flow_error_phone">Ingresá un teléfono de contacto válido</string>
     <string name="pharmacy_flow_error_reason">Indicá el motivo de consulta o medicamento solicitado</string>
     <string name="pharmacy_flow_error_complete">Completá los datos obligatorios</string>
@@ -89,4 +91,20 @@
     <string name="pharmacy_flow_error_patient_role">Ingresá con una cuenta de paciente para solicitar una consulta.</string>
     <string name="pharmacy_flow_error_country_required">Seleccioná y confirmá tu país de atención (Argentina o Brasil) para continuar.</string>
     <string name="pharmacy_flow_error_server_permission">El servicio de Guardia encontró un error interno de permisos. Tus datos están bien; intentá nuevamente en unos minutos o contactá soporte.</string>
+    <string name="market_payment_confirmed">Pago confirmado</string>
+    <string name="market_payment_error">No se pudo iniciar el pago. Volvé a intentar.</string>
+    <string name="market_documents_error">No se pudieron cargar los documentos.</string>
+    <string name="market_appointment_new">Nuevo turno</string>
+    <string name="market_appointment_reminder">Recordatorio de turno</string>
+    <string name="market_appointment_cancelled">Turno cancelado</string>
+    <string name="market_followup">Seguimiento de tu consulta</string>
+    <string name="market_prescription_ready">Receta disponible</string>
+    <string name="market_message">Nuevo mensaje</string>
+    <string name="market_notification">Novedades en AutaMedica</string>
+    <string name="market_notification_open">Abrí AutaMedica para ver los detalles.</string>
+    <string name="market_notification_action">Ver detalles</string>
+    <string name="market_rx_end">Fin del tratamiento · %1$s</string>
+    <string name="market_rx_expiry">Vencimiento · %1$s</string>
+    <string name="market_rx_signed">Firma informada por el emisor</string>
+    <string name="market_rx_provider_note">El emisor informó la firma. AutaMedica verifica la integridad del PDF.</string>
 </resources>

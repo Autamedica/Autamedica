@@ -1,5 +1,7 @@
 package com.autamedica.android.presentation.profile
 
+import com.autamedica.android.presentation.common.LocalCareMarket
+import com.autamedica.android.presentation.common.PatientMarketSelector
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -99,6 +101,8 @@ fun PatientProfileScreen(
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val market = LocalCareMarket.current
+    val walletCurrency = uiState.walletCurrency?.takeIf { it == market?.currency }
     val uriHandler = LocalUriHandler.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -182,6 +186,7 @@ fun PatientProfileScreen(
                         onError = viewModel::onAvatarError,
                     )
 
+                    PatientMarketSelector()
                     // 1. Patient Info Card
                     PatientInfoCard(
                         user = uiState.user,
@@ -195,9 +200,13 @@ fun PatientProfileScreen(
 
                     // 1b. Argentina-only RENAPER identity consultation (Kotlin-native)
                     uiState.patientSnapshot
-                        ?.takeIf { it.careCountry == "AR" && uiState.user?.role == UserRole.PATIENT }
+                        ?.takeIf { it.careCountry == "AR" && it.cpf.isNullOrBlank() && uiState.user?.role == UserRole.PATIENT }
                         ?.let { patient ->
-                            RenaperIdentityCard(
+                            var expanded by remember(patient.dni) { mutableStateOf(patient.dni.isNullOrBlank()) }
+                            if (!patient.dni.isNullOrBlank()) {
+                                TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.renaper_title)) }
+                            }
+                            if (expanded) RenaperIdentityCard(
                                 patient = patient,
                                 loading = uiState.renaperLoading,
                                 identity = uiState.renaperResult,
@@ -212,14 +221,18 @@ fun PatientProfileScreen(
                     // 2. Wallet Balance Card
                     PatientWalletCard(
                         balanceCents = uiState.walletBalanceCents,
-                        currency = uiState.walletCurrency,
+                        currency = walletCurrency,
                         isLoading = uiState.isTopupLoading,
                         onTopupClick = { viewModel.setTopupDialogVisible(true) },
                     )
 
                     // 3. Account Deletion Section (Mirroring eliminar-cuenta.astro)
                     val deletionMailto = stringResource(R.string.patient_deletion_mailto_url)
-                    AccountDeletionSection(
+                    var showDeletion by remember { mutableStateOf(false) }
+                    TextButton(onClick = { showDeletion = !showDeletion }) {
+                        Text(stringResource(R.string.patient_deletion_title))
+                    }
+                    if (showDeletion) AccountDeletionSection(
                         onRequestDeletion = {
                             runCatching {
                                 uriHandler.openUri(deletionMailto)
@@ -227,7 +240,7 @@ fun PatientProfileScreen(
                         },
                     )
 
-                    // 4. Logout Button (Red Highlighted)
+                    // 4. Logout
                     Button(
                         onClick = { showLogoutDialog = true },
                         modifier = Modifier
@@ -235,7 +248,7 @@ fun PatientProfileScreen(
                             .height(52.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFDC2626),
+                            containerColor = Color(0xFF0284C7),
                             contentColor = Color.White,
                         ),
                     ) {
@@ -301,7 +314,7 @@ fun PatientProfileScreen(
     // Diálogo de recarga de billetera
     if (uiState.isTopupDialogOpen) {
         WalletTopupDialog(
-            currency = uiState.walletCurrency,
+            currency = walletCurrency,
             isLoading = uiState.isTopupLoading,
             errorMessage = uiState.topupError,
             onDismiss = { viewModel.setTopupDialogVisible(false) },
@@ -334,7 +347,7 @@ fun PatientProfileScreen(
                         showLogoutDialog = false
                         viewModel.logout { onLogout() }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
                 ) {
                     Text(stringResource(R.string.patient_profile_logout_button), color = Color.White, fontWeight = FontWeight.Bold)
                 }
@@ -428,7 +441,7 @@ private fun PatientInfoCard(
                 Text(
                     text = stringResource(R.string.profile_save_success),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF15803D),
+                    color = Color(0xFF0284C7),
                     fontWeight = FontWeight.Medium,
                 )
             }
@@ -437,7 +450,7 @@ private fun PatientInfoCard(
                 Text(
                     text = avatarError,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFDC2626),
+                    color = Color(0xFF0284C7),
                 )
             }
 
@@ -475,7 +488,15 @@ private fun PatientInfoCard(
                     label = stringResource(R.string.patient_profile_label_gender),
                     value = profileGenderLabel(snapshot?.gender, notRegistered),
                 )
-                if (snapshot?.careCountry == "AR") {
+                val cpf = snapshot?.cpf?.takeIf { it.isNotBlank() }
+                val dni = snapshot?.dni?.takeIf { it.isNotBlank() }
+                if (cpf != null || (dni != null && snapshot?.careCountry != "AR")) {
+                    ProfileInfoRow(
+                        icon = Icons.Outlined.VerifiedUser,
+                        label = if (cpf != null) "CPF" else "DNI",
+                        value = "••••" + (cpf ?: dni.orEmpty()).takeLast(3),
+                    )
+                } else if (snapshot?.careCountry == "AR") {
                     val maskedDni = RenaperLookupPolicy.maskedDni(snapshot)
                     val isIdentityLocked = RenaperLookupPolicy.isIdentityLocked(snapshot)
                     ProfileInfoRow(
@@ -609,7 +630,7 @@ private fun PatientProfileEditorDialog(
                     Text(
                         text = errorMessage,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFDC2626),
+                        color = Color(0xFF0284C7),
                     )
                 }
             }
@@ -871,7 +892,7 @@ private fun PatientWalletCard(
                         text = formatCents(balanceCents, currency),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A),
+                        color = Color(0xFF050505),
                     )
                 }
             }
@@ -884,7 +905,7 @@ private fun PatientWalletCard(
                     .height(48.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF0F172A),
+                    containerColor = Color(0xFF0284C7),
                     contentColor = Color.White,
                 ),
             ) {
@@ -972,7 +993,7 @@ private fun AccountDeletionSection(
                         text = stringResource(R.string.patient_deletion_processing_time),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF0F172A),
+                        color = Color(0xFF050505),
                         lineHeight = 16.sp,
                     )
                 }

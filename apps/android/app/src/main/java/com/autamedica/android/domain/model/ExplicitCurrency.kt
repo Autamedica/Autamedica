@@ -7,7 +7,7 @@ import java.util.Locale
 /**
  * Prices always carry an unambiguous currency (#1117): Argentine pesos are shown as
  * "ARS 38.000" (never a bare "$", which Brazilian and Argentine users read differently)
- * and Brazilian reais as "R$ 38,00". The grouping follows the currency's own market,
+ * and Brazilian reais as "BRL 38,00". The grouping follows the currency's own market,
  * not the device locale.
  */
 object ExplicitCurrency {
@@ -18,7 +18,7 @@ object ExplicitCurrency {
 
     fun label(currencyCode: String?): String? = when (currencyCode) {
         ARS -> "ARS"
-        BRL -> "R$"
+        BRL -> "BRL"
         else -> null
     }
 

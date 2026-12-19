@@ -11,6 +11,7 @@ import { z } from 'zod'
 import { logger } from '@autamedica/shared'
 import { getOpenSlots } from '@autamedica/scheduling'
 import type { UUID, ScheduleSlot } from '@autamedica/types'
+import { approvedDoctorIds } from '@/lib/patients/care-country'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { resolveTriageFromExtraction, getSpecialtyDisplayName } from '@/lib/patients/server/symptom-specialty-map'
@@ -50,6 +51,7 @@ const MAX_SUGGESTIONS = 3
 export const POST: APIRoute = async ({ request, locals }) => {
   const context = await resolvePatientContext(request, locals)
   if (!context) return unauthorized()
+  if (!context.careCountry) return badRequest('care_country_required')
 
   const raw = await request.json().catch(() => ({}))
   const parsed = validateBody(SmartSuggestSchema, raw)
@@ -125,6 +127,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .from('doctors')
       .select('id, specialty, user_id, profile:profiles!doctors_user_id_fkey(first_name, last_name)')
       .eq('active', true)
+      .eq('care_country', context.careCountry)
       .in('specialty', triage.specialties)
 
     if (docErr) {
@@ -172,11 +175,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const allSlots: Array<ScheduleSlot & { doctorName: string; specialty: string }> = []
 
+    const approved = await approvedDoctorIds(admin, context.careCountry)
     for (const doc of (doctors as unknown as DoctorRow[])) {
+      if (!approved.has(doc.id)) continue
       const firstName = doc.profile?.first_name ?? ''
       const lastName = doc.profile?.last_name ?? ''
       const doctorName = [firstName, lastName].filter(Boolean).join(' ')
-      const label = doctorName ? `Dr. ${doctorName}` : 'Profesional disponible'
+      const label = doctorName || (context.careCountry === 'BR' ? 'Profissional disponível' : 'Profesional disponible')
 
       const slots = await getOpenSlots(admin, {
         doctor_id: doc.id as UUID,

@@ -23,6 +23,9 @@ INSERT INTO public.patients(user_id,active)
 UPDATE public.patients p SET care_country=CASE f.kind WHEN 'patient_ar' THEN 'AR' WHEN 'patient_br' THEN 'BR' END
  FROM country_fixture f WHERE p.user_id=f.uid AND f.kind LIKE 'patient%';
 UPDATE country_fixture f SET id=p.id FROM public.patients p WHERE p.user_id=f.uid AND f.kind LIKE 'patient%';
+-- Synthetic DNI retained in a BR visit and on return to AR.
+UPDATE public.patients SET dni='12345678' WHERE user_id=(SELECT uid FROM country_fixture WHERE kind='patient_ar');
+
 -- Use the stable user UUID for both license numbers. Upsert can return an existing doctor UUID.
 INSERT INTO public.doctors(id,user_id,license_type,license_number,uf_brazil,specialty,active)
  SELECT id,uid,CASE kind WHEN 'doctor_br' THEN 'CRM' ELSE 'MN' END,
@@ -202,6 +205,7 @@ BEGIN
   SELECT uid INTO actor FROM country_fixture WHERE kind='patient_ar';
   PERFORM set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',actor)::text,true);
   SELECT jsonb_build_array(dni,cpf) INTO before_docs FROM public.patients WHERE user_id=actor;
+  IF before_docs->>0 IS NULL THEN RAISE EXCEPTION 'Missing synthetic identity'; END IF;
   FOREACH next_country IN ARRAY ARRAY['BR','AR'] LOOP
     IF public.set_my_care_country(next_country,previous) IS DISTINCT FROM next_country
       THEN RAISE EXCEPTION 'Switch not confirmed'; END IF;
@@ -242,6 +246,14 @@ SELECT set_config('request.jwt.claims','{"role":"service_role"}',true);
 DO $service_checks$
 DECLARE p record; d record; v_market text; v_doc uuid; v_visit uuid;
 BEGIN
+  BEGIN
+    INSERT INTO public.pharmacy_dispatch_requests(care_country,currency,patient_dni,patient_phone,
+        patient_name,tier_requested,status,cloudflare_room_id)
+      VALUES('BR','ARS','12345678','0000000000','Synthetic CI','general','searching','ci-'||gen_random_uuid());
+    RAISE EXCEPTION 'Dispatch accepted foreign denomination';
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM <> 'billing_currency_conflict' THEN RAISE; END IF;
+  END;
   FOR p IN SELECT * FROM country_fixture WHERE kind LIKE 'patient%' LOOP
     FOR d IN SELECT * FROM country_fixture WHERE kind LIKE 'doctor%' LOOP
       IF p.kind='patient_ar' AND d.kind='doctor_ar' OR p.kind='patient_br' AND d.kind='doctor_br' THEN
@@ -344,7 +356,42 @@ BEGIN
       v_result,(SELECT status FROM public.pharmacy_dispatch_requests WHERE id=v_request),
       (SELECT count(*) FROM public.dispatch_offers WHERE dispatch_request_id=v_request);
   END IF;
+  BEGIN
+    INSERT INTO public.pharmacy_dispatch_payments(dispatch_request_id,currency,amount_minor)
+      SELECT id,'ARS',price_minor FROM public.pharmacy_dispatch_requests WHERE id=v_request;
+    RAISE EXCEPTION 'Foreign payment accepted for a BR dispatch';
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM <> 'billing_currency_conflict' THEN RAISE; END IF;
+  END;
 END $no_candidate$;
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+DO $history$
+DECLARE actor uuid; owner_id uuid;
+BEGIN
+  SELECT uid INTO actor FROM country_fixture WHERE kind='patient_br';
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',actor)::text,true);
+  BEGIN
+    PERFORM public.set_my_care_country('AR','BR');
+    RAISE EXCEPTION 'An active BR queue was moved to AR';
+  EXCEPTION WHEN object_not_in_prerequisite_state THEN
+    IF SQLERRM <> 'care_country_visit_active' THEN RAISE; END IF;
+  END;
+  IF app_private.viewer_care_country() IS DISTINCT FROM 'BR' THEN RAISE EXCEPTION 'Queue country changed'; END IF;
+  SELECT uid,id INTO actor,owner_id FROM country_fixture WHERE kind='patient_ar';
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',actor)::text,true);
+  PERFORM public.set_my_care_country('BR','AR');
+  IF EXISTS (SELECT 1 FROM public.appointments WHERE patient_id=owner_id)
+      OR EXISTS (SELECT 1 FROM public.prescriptions WHERE patient_id=owner_id AND country_code='AR')
+      OR EXISTS (SELECT 1 FROM public.medical_certificates WHERE patient_id=owner_id AND country_code='AR') THEN
+    RAISE EXCEPTION 'AR encounter visible in BR';
+  END IF;
+  PERFORM public.set_my_care_country('AR','BR');
+  IF NOT EXISTS (SELECT 1 FROM public.appointments WHERE patient_id=owner_id) THEN
+    RAISE EXCEPTION 'AR appointment lost on return';
+  END IF;
+END $history$;
 RESET ROLE;
 -- Catalog checks ensure every clinical write path has the guard, including future APIs.
 DO $contracts$

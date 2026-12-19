@@ -45,8 +45,6 @@ import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalPatients
-import java.text.NumberFormat
-import java.util.Locale
 
 @Composable
 fun PatientDashboardHeader(
@@ -157,7 +155,7 @@ fun PatientDashboardHeader(
                             text = walletText,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF1E293B),
+                            color = Color(0xFF050505),
                         )
                     }
                 }
@@ -192,7 +190,7 @@ fun PatientDashboardHeader(
                                 .padding(top = 4.dp, end = 4.dp)
                                 .sizeIn(minWidth = 16.dp, minHeight = 16.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFDC2626)),
+                                .background(Color(0xFF0EA5E9)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(

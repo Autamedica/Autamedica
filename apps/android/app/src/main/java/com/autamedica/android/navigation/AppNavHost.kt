@@ -37,6 +37,7 @@ fun AppNavHost(
     isInPipMode: Boolean = false,
     navController: NavHostController = rememberNavController(),
     modifier: Modifier = Modifier,
+    onSessionChanged: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     // Compose routes do not create distinct Android Activities. Report static,
@@ -91,7 +92,7 @@ fun AppNavHost(
         }
     }
     CompositionLocalProvider(LocalDoctorCredentialEditor provides edit) {
-        AppDestinations(navController, startDestination, isInPipMode, modifier)
+        AppDestinations(navController, startDestination, isInPipMode, modifier, onSessionChanged)
     }
 }
 
@@ -101,6 +102,7 @@ private fun AppDestinations(
     startDestination: Route,
     isInPipMode: Boolean,
     modifier: Modifier,
+    onSessionChanged: (() -> Unit)?,
 ) {
     NavHost(
         navController = navController,
@@ -110,7 +112,7 @@ private fun AppDestinations(
         composable<Route.Login> {
             LoginScreen(
                 onLoginSuccess = {
-                    navController.navigate(Route.Main) {
+                    if (onSessionChanged != null) onSessionChanged() else navController.navigate(Route.Main) {
                         popUpTo(Route.Login) { inclusive = true }
                         launchSingleTop = true
                     }
@@ -129,13 +131,13 @@ private fun AppDestinations(
             com.autamedica.android.presentation.auth.RegisterScreen(
                 initialRoleName = route.initialRole,
                 onNavigateToLogin = {
-                    navController.navigate(Route.Login) {
+                    if (onSessionChanged != null) onSessionChanged() else navController.navigate(Route.Login) {
                         popUpTo(Route.Register(route.initialRole)) { inclusive = true }
                         launchSingleTop = true
                     }
                 },
                 onRegisterSuccess = {
-                    navController.navigate(Route.Main) {
+                    if (onSessionChanged != null) onSessionChanged() else navController.navigate(Route.Main) {
                         popUpTo(Route.Register(route.initialRole)) { inclusive = true }
                         launchSingleTop = true
                     }
@@ -189,7 +191,7 @@ private fun AppDestinations(
                     }
                 },
                 onNavigateToLogin = {
-                    navController.navigate(Route.Login) {
+                    if (onSessionChanged != null) onSessionChanged() else navController.navigate(Route.Login) {
                         popUpTo(Route.Main) { inclusive = true }
                     }
                 },
@@ -280,7 +282,7 @@ private fun AppDestinations(
             PatientProfileScreen(
                 onBack = { navController.popBackStack() },
                 onLogout = {
-                    navController.navigate(Route.Login) {
+                    if (onSessionChanged != null) onSessionChanged() else navController.navigate(Route.Login) {
                         popUpTo(Route.Main) { inclusive = true }
                         launchSingleTop = true
                     }

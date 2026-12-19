@@ -352,7 +352,7 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     const dispatch = {
       id: 'dispatch-br-ar-document',
       patient_id: 'patient-row-br-dni',
-      patient_dni: '38123456',
+      patient_dni: '12345678',
       care_country: 'BR',
       cloudflare_room_id: 'cf-room-general-3456-test',
       status: 'searching',
@@ -369,8 +369,8 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     const response = await POST(makeContext({
       body: {
         careCountry: 'BR', lgpdConsent: true, telemedicineConsent: true,
-        patientDni: '38123456',
-        patientPhone: '+5551987654321',
+        patientDni: '12345678',
+        patientPhone: '0000000000',
         patientName: 'PACIENTE DEMO',
         tier: 'general',
       },
@@ -378,7 +378,7 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     expect(response.status).toBe(200)
     expect(table.insert).toHaveBeenCalledWith(expect.objectContaining({
       care_country: 'BR',
-      patient_dni: '38123456',
+      patient_dni: '12345678',
       patient_cpf: null,
       lgpd_consent: true,
     }))
@@ -405,7 +405,7 @@ describe('API: /api/pharmacy/dispatch/request', () => {
       body: {
         careCountry: 'AR',
         patientCpf: '12345678909',
-        patientPhone: '+5491122334455',
+        patientPhone: '0000000000',
         patientName: 'PACIENTE DEMO',
         tier: 'general',
       },
@@ -417,6 +417,14 @@ describe('API: /api/pharmacy/dispatch/request', () => {
       patient_dni: null,
     }))
     expect(table.insert.mock.calls[0][0]).not.toHaveProperty('patient_gender_code')
+  })
+
+  it.each([['BR', 'ARS'], ['AR', 'BRL']])('rejects %s dispatches quoted in %s', async (careCountry, currency) => {
+    const response = await POST(makeContext({
+      body: { careCountry, currency, lgpdConsent: true, telemedicineConsent: true, patientDni: '12345678' },
+    }))
+    expect(response.status).toBe(409)
+    expect(supabaseMock.from).not.toHaveBeenCalledWith('pharmacy_dispatch_requests')
   })
 
   it('rechaza CPF brasileño incompleto', async () => {

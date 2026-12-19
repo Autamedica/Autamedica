@@ -21,23 +21,21 @@ class DoctorFeeFormatterTest {
     }
 
     @Test
-    fun `formats Argentine license fee in ARS regardless of pt-BR device locale`() {
+    fun `formats Argentine fee in ARS regardless of pt-BR device locale`() {
         Locale.setDefault(Locale("pt", "BR"))
-        assertThat(DoctorFeeFormatter.format(15000.0, "MN 187068")).isEqualTo("ARS 15.000")
+        assertThat(DoctorFeeFormatter.format(15000.0, "AR")).isEqualTo("ARS 15.000")
     }
 
     @Test
-    fun `formats Brazilian CRM fee in BRL regardless of es-AR device locale`() {
+    fun `formats Brazilian fee in BRL regardless of es-AR device locale`() {
         Locale.setDefault(Locale("es", "AR"))
-        assertThat(DoctorFeeFormatter.format(150.0, "CRM-RS 006402")).isEqualTo("R$ 150")
+        assertThat(DoctorFeeFormatter.format(150.0, "BR")).isEqualTo("BRL 150")
     }
 
     @Test
-    fun `resolves currency code from license prefix`() {
-        assertThat(DoctorFeeFormatter.resolveCurrencyCode("CRM-SP 123456")).isEqualTo("BRL")
-        assertThat(DoctorFeeFormatter.resolveCurrencyCode("crm-rs 006402")).isEqualTo("BRL")
-        assertThat(DoctorFeeFormatter.resolveCurrencyCode("MN 187068")).isEqualTo("ARS")
-        assertThat(DoctorFeeFormatter.resolveCurrencyCode("MP 036802")).isEqualTo("ARS")
-        assertThat(DoctorFeeFormatter.resolveCurrencyCode(null)).isEqualTo("ARS")
+    fun `formats minor units without guessing a country from credentials`() {
+        assertThat(DoctorFeeFormatter.format(79.40, "BR")).isEqualTo("BRL 79,40")
+        assertThat(DoctorFeeFormatter.format(150.0, null)).isEqualTo("—")
+        assertThat(DoctorFeeFormatter.format(150.0, "CRM")).isEqualTo("—")
     }
 }

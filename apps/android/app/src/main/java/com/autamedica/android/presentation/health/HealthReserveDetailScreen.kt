@@ -371,9 +371,7 @@ internal fun formatLocalizedReferenceAmount(
     isBrazilMarket: Boolean = isPortuguese,
 ): String {
     if (!isBrazilMarket) return formatArs(amountArs)
-    val format = NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
-    format.maximumFractionDigits = 0
-    return format.format(amountArs / 100.0)
+    return ExplicitCurrency.formatMinor(amountArs.toLong(), ExplicitCurrency.BRL, fractionDigits = 0).orEmpty()
 }
 
 internal fun formatLocalizedMonthlyPlanPrice(
@@ -395,8 +393,8 @@ internal fun formatLocalizedMonthlyPlanPrice(
         return "${formatArs(plan.priceMonthlyArs)} $monthSuffix"
     }
     return when {
-        plan.tierKey == "cuidado" -> "R$ 49,90 $monthSuffix"
-        plan.tierKey == "familiar" -> "R$ 119,90 $monthSuffix"
+        plan.tierKey == "cuidado" -> "BRL 49,90 $monthSuffix"
+        plan.tierKey == "familiar" -> "BRL 119,90 $monthSuffix"
         else -> "${formatLocalizedReferenceAmount(plan.priceMonthlyArs, isPortuguese, isBrazilMarket = true)} $monthSuffix"
     }
 }

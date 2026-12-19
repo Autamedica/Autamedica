@@ -82,6 +82,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .eq('id', dispatch.id)
       .maybeSingle()
     if (quoteError) throw quoteError
+    if (pricing.currency !== (dispatch.care_country === 'BR' ? 'BRL' : 'ARS') ||
+        (body.currency != null && body.currency !== pricing.currency)) return conflict('billing_currency_conflict')
     if (Number(quote?.doctor_fee_minor) !== pricing.doctor_fee_minor ||
         Number(quote?.price_minor) !== pricing.consultation_price_minor || quote?.currency !== pricing.currency) {
       return serviceUnavailable('pharmacy_country_quote_not_verified')

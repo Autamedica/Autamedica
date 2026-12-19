@@ -134,9 +134,9 @@
     <string name="patient_wallet_account_balance">Saldo em conta</string>
     <string name="patient_wallet_topup_button">Recarregar saldo</string>
     <string name="patient_deletion_title">Exclusão de conta e dados</string>
-    <string name="patient_deletion_law_argentina">Seu direito à exclusão de dados é protegido pela Lei 25.326 de Proteção de Dados Pessoais (Argentina) e pela LGPD (Brasil).</string>
-    <string name="patient_deletion_retention_warning">Retenção legal obrigatória: De acordo com a Lei 26.529 (Direitos do Paciente), certos registros médicos anonimizados devem ser conservados pelo prazo legal mínimo obrigatório de 10 anos.</string>
-    <string name="patient_deletion_processing_time">Prazo de processamento: Até 30 dias úteis a partir da confirmação da solicitação.</string>
+    <string name="patient_deletion_law_argentina">Você pode solicitar a exclusão de dados conforme a LGPD.</string>
+    <string name="patient_deletion_retention_warning">Alguns registros podem ser mantidos por obrigação legal.</string>
+    <string name="patient_deletion_processing_time">Acompanhe o pedido pelo e-mail da sua conta.</string>
     <string name="patient_deletion_request_button">Solicitar exclusão de conta</string>
     <string name="patient_deletion_mailto_url" formatted="false">mailto:contacto@autamedica.com?subject=Solicita%C3%A7%C3%A3o%20de%20exclus%C3%A3o%20de%20conta</string>
     <string name="patient_logout_dialog_title">Encerrar sessão</string>

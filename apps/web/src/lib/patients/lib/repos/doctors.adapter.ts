@@ -3,6 +3,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@autamedica/types'
+import { approvedDoctorIds } from '@/lib/patients/care-country'
 import { logger } from '@autamedica/shared'
 import {
   type VademecumBoostRpcClient,
@@ -118,7 +119,8 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
         throw error
       }
 
-      const doctorRows = (data ?? []) as unknown as DoctorRow[]
+      const approved = await approvedDoctorIds(supabase, country)
+      const doctorRows = ((data ?? []) as unknown as DoctorRow[]).filter(row => approved.has(row.id))
       const doctorIds = doctorRows.map((doctor) => doctor.id)
 
       let doctorsWithAvailability = new Set<string>()

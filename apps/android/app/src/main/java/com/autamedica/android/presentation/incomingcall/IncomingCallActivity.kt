@@ -1,7 +1,8 @@
 package com.autamedica.android.presentation.incomingcall
 
 import android.app.KeyguardManager
-import android.content.Context
+import com.autamedica.android.util.CareCountryLocale
+import com.autamedica.android.data.local.SecurePreferences
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Build
@@ -60,7 +61,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.MainActivity
-import com.autamedica.android.util.CareCountryLocale
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.NotificationType
 import com.autamedica.android.domain.repository.TelemedicineRepository
@@ -91,9 +91,8 @@ class IncomingCallActivity : ComponentActivity() {
     @Inject
     lateinit var telemedicineRepository: TelemedicineRepository
 
-    override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(CareCountryLocale.wrap(newBase))
-    }
+    @Inject
+    lateinit var preferences: SecurePreferences
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -119,15 +118,19 @@ class IncomingCallActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
+        val country = preferences.notificationCountry()
         setContent {
-            AutamedicaTheme {
-                IncomingCallContent(
-                    callerName = intent.getStringExtra(IncomingCallNotificationManager.EXTRA_CALLER_NAME).orEmpty()
-                        .ifBlank { getString(R.string.notification_incoming_call_title) },
-                    avatarUrl = intent.getStringExtra(IncomingCallNotificationManager.EXTRA_CALLER_AVATAR_URL).orEmpty(),
-                    onAnswer = { answer() },
-                    onDecline = { decline() },
-                )
+            CareCountryLocale.Provide(country) {
+                AutamedicaTheme {
+                    val fallback = androidx.compose.ui.res.stringResource(R.string.notification_incoming_call_title)
+                    IncomingCallContent(
+                        callerName = intent.getStringExtra(IncomingCallNotificationManager.EXTRA_CALLER_NAME)
+                            .orEmpty().ifBlank { fallback },
+                        avatarUrl = intent.getStringExtra(IncomingCallNotificationManager.EXTRA_CALLER_AVATAR_URL).orEmpty(),
+                        onAnswer = { answer() },
+                        onDecline = { decline() },
+                    )
+                }
             }
         }
     }

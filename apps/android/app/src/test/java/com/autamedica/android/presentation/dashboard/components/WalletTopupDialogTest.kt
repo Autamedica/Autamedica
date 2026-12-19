@@ -10,7 +10,7 @@ class WalletTopupDialogTest {
         assertThat(isSupportedWalletCurrency("BRL")).isTrue()
         assertThat(walletDefaultAmountFor("BRL")).isEqualTo("50")
         assertThat(walletQuickAmountsFor("BRL")).containsExactly("20", "50", "100").inOrder()
-        assertThat(walletCurrencyPrefixFor("BRL")).isEqualTo("R$ ")
+        assertThat(walletCurrencyPrefixFor("BRL")).isEqualTo("BRL ")
     }
 
     @Test

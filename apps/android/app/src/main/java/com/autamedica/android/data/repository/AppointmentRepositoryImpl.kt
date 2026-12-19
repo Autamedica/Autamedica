@@ -7,6 +7,7 @@ import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentTransitionRules
 import com.autamedica.android.domain.model.AppointmentType
+import com.autamedica.android.domain.model.ClinicalWorkspaceLogic
 import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.repository.AppointmentPaymentExecution
 import com.autamedica.android.domain.repository.AppointmentRepository
@@ -132,22 +133,15 @@ class AppointmentRepositoryImpl @Inject constructor(
         val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
             ?: return@recoverCatching emptyList<Appointment>()
         val role = securePreferences.getString(SecurePreferences.KEY_USER_ROLE) ?: "patient"
+        // Old Room entries carry no jurisdiction. Never replay them in another patient market.
+        if (role != "doctor") throw it
         val cachedEntities = try {
             appointmentDao.getAppointmentsForUser(userId).firstOrNull() ?: emptyList()
         } catch (dbErr: Exception) {
             SecureLog.warn("[Appointments] Failed to read from cache", dbErr)
             emptyList()
         }
-        val domainModels = cachedEntities.map { entity -> entity.toDomain() }
-        if (role != "doctor") {
-            try {
-                filterActiveWindow(domainModels)
-            } catch (_: Exception) {
-                domainModels
-            }
-        } else {
-            domainModels
-        }
+        cachedEntities.map { entity -> entity.toDomain() }
     }
 
     override suspend fun getAppointmentById(id: String): Result<Appointment> = runCatching {
@@ -315,17 +309,12 @@ class AppointmentRepositoryImpl @Inject constructor(
     }
 
     override suspend fun selectCareCountry(country: String): Result<Unit> = runCatching {
-        require(country == "AR" || country == "BR") { "País de atención inválido" }
-        val userId = requireNotNull(securePreferences.getString(SecurePreferences.KEY_USER_ID))
-        val current = getCareCountry().getOrThrow()
-        check(current == null || current == country) { "El país de atención ya fue seleccionado" }
-        if (current == null) {
-            supabaseClient.postgrest.from("patients")
-                .update(mapOf("care_country" to country)) {
-                    filter { eq("user_id", userId) }
-                }
-            check(getCareCountry().getOrThrow() == country) { "No se pudo guardar el país de atención" }
-        }
+        require(country == "AR" || country == "BR")
+        val confirmed = supabaseClient.postgrest.rpc("set_my_care_country", buildJsonObject {
+            put("p_country", country)
+            put("p_expected_country", getCareCountry().getOrThrow())
+        }).decodeAs<String>()
+        check(confirmed == country) { "care_country_persist_confirmation_failed" }
     }
 
     override suspend fun getAvailableDoctors(specialty: String?): Result<List<DoctorBookingInfo>> = runCatching {
@@ -395,14 +384,6 @@ class AppointmentRepositoryImpl @Inject constructor(
             }
         } else emptyMap()
 
-        val femaleNames = setOf(
-            "amancay", "layla", "bianca", "bárbara", "barbara", "julieta",
-            "leticia", "camila", "valentina", "sofía", "sofia", "carolina",
-            "mariana", "rachel", "manuela", "florencia", "lucía", "lucia",
-            "maría", "maria", "victoria", "laura", "ana", "paula", "claudia",
-            "andrea", "natalia", "gabriela", "daniela", "melisa", "melissa"
-        )
-
         val doctorList = doctors.map { doc ->
             val profile = profilesMap[doc.userId]
             val firstName = profile?.firstName?.trim().orEmpty()
@@ -415,17 +396,7 @@ class AppointmentRepositoryImpl @Inject constructor(
                 else -> ""
             }
 
-            val fullName = if (rawName.isNotBlank()) {
-                val lowerFirst = firstName.lowercase().split(" ").firstOrNull().orEmpty()
-                val isDra = femaleNames.contains(lowerFirst) || rawName.startsWith("Dra.", ignoreCase = true)
-                when {
-                    rawName.startsWith("Dr.", ignoreCase = true) || rawName.startsWith("Dra.", ignoreCase = true) -> rawName
-                    isDra -> "Dra. $rawName"
-                    else -> "Dr. $rawName"
-                }
-            } else {
-                "Médico Especialista"
-            }
+            val fullName = rawName.ifBlank { "Médico Especialista" }
 
             val extraSpecs = specialtiesMap[doc.id].orEmpty()
             val rawSpecialty = doc.specialty?.takeIf { it.isNotBlank() }
@@ -436,11 +407,8 @@ class AppointmentRepositoryImpl @Inject constructor(
             val formattedLicense = formatDoctorCredential(doc.careCountry, doc.licenseType, doc.licenseNumber, doc.ufBrazil)
 
             val rawFee = doc.consultationFee
-            val normalizedFee = when {
-                rawFee == null || rawFee <= 0 -> null
-                rawFee >= 10000.0 -> rawFee / 100.0 // Stored in cents in Supabase DB (e.g. 3000000.00 -> 30000.0)
-                else -> rawFee
-            }
+            // Same minor units as create-appointment-payment, including BRL amounts below 100.
+            val normalizedFee = rawFee?.takeIf { it > 0 }?.div(100.0)
 
             val activeDays = availabilityMap[doc.id].orEmpty()
 
@@ -448,11 +416,12 @@ class AppointmentRepositoryImpl @Inject constructor(
                 id = doc.id,
                 userId = doc.userId,
                 name = fullName,
-                specialty = docSpecialty,
+                specialty = ClinicalWorkspaceLogic.localizeSpecialty(docSpecialty, country == "BR"),
                 licenseNumber = formattedLicense,
+                careCountry = doc.careCountry,
                 consultationFee = normalizedFee,
                 avatarUrl = profile?.avatarUrl?.takeIf { it.isNotBlank() },
-                subspecialty = doc.subspecialty?.takeIf { it.isNotBlank() },
+                subspecialty = ClinicalWorkspaceLogic.localizeSpecialty(doc.subspecialty, country == "BR").ifBlank { null },
                 availableSlots = emptyList(),
                 availableDays = activeDays,
                 sssValidationStatus = profile?.sssValidationStatus,
@@ -772,90 +741,18 @@ class AppointmentRepositoryImpl @Inject constructor(
     }
 
     private suspend fun enrichWithDoctorInfo(appointments: List<Appointment>): List<Appointment> {
-        val doctorIds = appointments.mapNotNull { it.doctorId }.distinct()
-        if (doctorIds.isEmpty()) return appointments
-
-        val availableDoctors = runCatching {
-            getAvailableDoctors().getOrNull() ?: emptyList()
-        }.getOrDefault(emptyList())
-
-        val doctorsMap = availableDoctors.associateBy { it.id }.toMutableMap()
-
-        val missingDoctorIds = doctorIds.filter { it !in doctorsMap }
-        if (missingDoctorIds.isNotEmpty()) {
-            try {
-                val missingDoctors = supabaseClient.postgrest
-                    .from("doctors")
-                    .select(Columns.ALL) {
-                        filter { isIn("id", missingDoctorIds) }
-                    }
-                    .decodeList<DoctorBookingRowDto>()
-
-                val userIds = missingDoctors.map { it.userId }.filter { it.isNotBlank() }
-                val profilesMap = if (userIds.isNotEmpty()) {
-                    supabaseClient.postgrest
-                        .from("profiles")
-                        .select(Columns.list("user_id", "first_name", "last_name", "avatar_url", "sss_validation_status")) {
-                            filter { isIn("user_id", userIds) }
-                        }
-                        .decodeList<DoctorProfileBookingDto>()
-                        .associateBy { it.userId }
-                } else emptyMap()
-
-                for (doc in missingDoctors) {
-                    val profile = profilesMap[doc.userId]
-                    val firstName = profile?.firstName?.trim().orEmpty()
-                    val lastName = profile?.lastName?.trim().orEmpty()
-                    val rawName = when {
-                        firstName.isNotBlank() && lastName.isNotBlank() -> "$firstName $lastName"
-                        firstName.isNotBlank() -> firstName
-                        lastName.isNotBlank() -> lastName
-                        else -> "Médico Especialista"
-                    }
-                    val fullName = if (rawName.startsWith("Dr.", ignoreCase = true) || rawName.startsWith("Dra.", ignoreCase = true)) {
-                        rawName
-                    } else if (rawName != "Médico Especialista") {
-                        "Dr. $rawName"
-                    } else {
-                        rawName
-                    }
-                    val rawFee = doc.consultationFee
-                    val normalizedFee = when {
-                        rawFee == null || rawFee <= 0 -> null
-                        rawFee >= 10000.0 -> rawFee / 100.0
-                        else -> rawFee
-                    }
-                    doctorsMap[doc.id] = DoctorBookingInfo(
-                        id = doc.id,
-                        userId = doc.userId,
-                        name = fullName,
-                        specialty = doc.specialty ?: "Medicina General",
-                        licenseNumber = doc.licenseNumber.orEmpty(),
-                        consultationFee = normalizedFee,
-                        avatarUrl = profile?.avatarUrl?.takeIf { it.isNotBlank() },
-                        subspecialty = doc.subspecialty?.takeIf { it.isNotBlank() },
-                        availableSlots = emptyList(),
-                        sssValidationStatus = profile?.sssValidationStatus,
-                    )
-                }
-            } catch (e: Exception) {
-                SecureLog.warn("[Appointments] Failed fetching missing doctors: ${e.message}")
-            }
-        }
-
-        return appointments.map { apt ->
-            val doc = apt.doctorId?.let { doctorsMap[it] }
-            if (doc != null) {
-                apt.copy(
-                    doctorName = doc.name,
-                    doctorSpecialty = doc.specialty,
-                    doctorAvatarUrl = doc.avatarUrl,
-                    doctorFee = doc.consultationFee,
-                    doctorLicenseNumber = doc.licenseNumber,
-                )
-            } else {
-                apt
-            }
+        if (appointments.isEmpty()) return emptyList()
+        // Only the credential-checked directory may supply a patient-facing doctor.
+        val doctors = getAvailableDoctors().getOrThrow().associateBy { it.id }
+        return appointments.mapNotNull { appointment ->
+            val doctor = appointment.doctorId?.let { doctors[it] } ?: return@mapNotNull null
+            appointment.copy(
+                doctorName = doctor.name,
+                doctorSpecialty = doctor.specialty,
+                doctorAvatarUrl = doctor.avatarUrl,
+                doctorFee = doctor.consultationFee,
+                doctorLicenseNumber = doctor.licenseNumber,
+            )
         }
     }
 

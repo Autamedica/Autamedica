@@ -124,6 +124,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
       const memedRowId = prescriptionId.slice('memed-'.length);
       if (!UUID_REGEX.test(memedRowId)) return badRequest('invalid_prescription_id');
 
+      if (context.careCountry !== 'BR') return forbidden('prescription_country_mismatch');
       const { data: memedRow, error: memedError } = await admin
         .from('memed_prescriptions')
         .select('id, doctor_id, patient_id, memed_id, status, pdf_signature_verified, provider_data, digital_link_data, created_at')
@@ -201,6 +202,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
 
     if (!row) return notFound('prescription_not_found');
     if (row.patient_id !== context.patientId) return forbidden('prescription_not_yours');
+    if (!context.careCountry || row.country_code !== context.careCountry) return forbidden('prescription_country_mismatch');
     if (row.status === 'draft' && row.vendor_name?.toLowerCase() !== 'memed') {
       return notFound('prescription_not_found');
     }

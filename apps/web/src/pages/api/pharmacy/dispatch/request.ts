@@ -92,6 +92,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // The patient's identity document belongs to the person, not to the market
     // where care is delivered: an Argentine can be seen in Brazil with their DNI
     // and a Brazilian in Argentina with their CPF. Never demand a foreign document.
+    if (body.currency != null && body.currency !== (careCountry === 'BR' ? 'BRL' : 'ARS')) {
+      return conflict('billing_currency_conflict')
+    }
     const document = resolveDispatchDocument(patientDni, patientCpf)
     if (!document.ok) return badRequest(document.message)
     const sanitizedDni = document.dni
@@ -99,7 +102,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // RENAPER enrichment only applies when an Argentine DNI is actually provided.
     const requiresRenaperSex = careCountry === 'AR' && sanitizedDni !== null
     const sanitizedGenderCode = requiresRenaperSex && ['F', 'M', 'X'].includes(patientGenderCode) ? patientGenderCode as 'F' | 'M' | 'X' : null
-    if (requiresRenaperSex && !sanitizedGenderCode) return badRequest('Sexo según DNI requerido para validar RENAPER')
 
     if (!patientPhone || typeof patientPhone !== 'string') {
       return badRequest('Teléfono celular requerido')
@@ -237,6 +239,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .eq('country_code', careCountry)
       .maybeSingle()
     if (pricingError || !countryPricing) return serviceUnavailable('pharmacy_dispatch_pricing_not_configured')
+
+    if (countryPricing.country_code !== careCountry || countryPricing.currency !== (careCountry === 'BR' ? 'BRL' : 'ARS')) {
+      return conflict('billing_currency_conflict')
+    }
 
     // Identical server-side preflight for QR and direct access, before request insertion.
     {
