@@ -8,8 +8,15 @@ import androidx.compose.ui.graphics.Color
 // Core light surfaces (matching Web globals.css / auth.css)
 val AuBackground = Color(0xFFFFFFFF)       // --au-bg (clean white)
 val AuSurface = Color(0xFFF8FBFF)          // --au-surface (ice white)
+val AuSurfaceElevated = Color(0xFFFFFFFF) // elevated card / auth surface
 val AuSurfaceHover = Color(0xFFEEF6FF)     // --au-surface-hover
 val AuHover = Color(0xFFF3F8FF)            // --au-hover
+
+// Elevation shadows (auth cards / logo)
+val AuShadowAmbient = Color(0x99000000)
+val AuShadowSpot = Color(0xCC000000)
+val AuShadowAccentAmbient = Color(0x140EA5E9) // sky-500 shadow, 8%
+val AuShadowAccentSpot = Color(0x1F0EA5E9) // sky-500 shadow, 12%
 
 // Borders with subtle sky tint
 val AuBorder = Color(0x1F0EA5E9)           // rgba(14, 165, 233, 0.12)
