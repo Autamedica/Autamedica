@@ -13,6 +13,11 @@ from typing import Any
 _WS_RE = re.compile(r"\s+")
 _NON_ALNUM_KEY_RE = re.compile(r"[^A-Z0-9]+")
 _PVP_HEADER_RE = re.compile(r"^PVP\s+PAMI\s+AL\b", re.IGNORECASE)
+_GENERIC_MARKER_RE = re.compile(r"\b(?:GENERICO|GENERICA|SIN\s+MARCA)\b")
+_STRENGTH_ONLY_SUFFIX_RE = re.compile(
+    r"^(?:\d+(?:[.,]\d+)?(?:\s*(?:MG|G|MCG|UG|UI|IU|ML|%))?"
+    r"(?:\s*/\s*\d*(?:[.,]\d+)?\s*(?:ML|L|G|MG))?)$"
+)
 
 
 class PamiNormalizationError(ValueError):
@@ -165,6 +170,66 @@ def normalize_text_conservative(value: str | None) -> str | None:
     if not collapsed:
         return None
     return collapsed.upper()
+
+
+def strip_accents_uppercase(value: str | None) -> str:
+    """Normaliza texto para comparacion/busqueda sin acentos en mayusculas sin alterar raw."""
+    if value is None:
+        return ""
+    nfc = unicodedata.normalize("NFC", str(value))
+    decomposed = "".join(
+        ch for ch in unicodedata.normalize("NFD", nfc)
+        if unicodedata.category(ch) != "Mn"
+    )
+    return _WS_RE.sub(" ", decomposed).strip().upper()
+
+
+def is_generic_listing(
+    *,
+    brand: str | None,
+    active_ingredient: str | None,
+    laboratory: str | None = None,
+) -> bool:
+    """Determina conservadoramente si el listado corresponde a denominacion generica (DCI)."""
+    ing_key = strip_accents_uppercase(active_ingredient)
+    brand_key = strip_accents_uppercase(brand)
+    if not ing_key:
+        return False
+    if not brand_key:
+        return True
+    if brand_key == ing_key:
+        return True
+    if _GENERIC_MARKER_RE.search(brand_key):
+        return True
+    if brand_key.startswith(f"{ing_key} "):
+        remainder = brand_key[len(ing_key) + 1 :].strip()
+        lab_key = strip_accents_uppercase(laboratory)
+        if lab_key and remainder == lab_key:
+            return True
+        if _STRENGTH_ONLY_SUFFIX_RE.match(remainder):
+            return True
+    return False
+
+
+def build_alphabetical_search_sort_key(
+    *,
+    brand: str | None,
+    active_ingredient: str | None,
+    presentation: str | None,
+    laboratory: str | None = None,
+) -> tuple[int, str, str, str]:
+    """Desempate determinista a igual puntaje: generico primero (0 < 1) y orden alfabetico."""
+    generic = is_generic_listing(
+        brand=brand,
+        active_ingredient=active_ingredient,
+        laboratory=laboratory,
+    )
+    brand_key = strip_accents_uppercase(brand)
+    ing_key = strip_accents_uppercase(active_ingredient)
+    pres_key = strip_accents_uppercase(presentation)
+    if generic:
+        return (0, ing_key, brand_key, pres_key)
+    return (1, brand_key or ing_key, ing_key, pres_key)
 
 
 def normalize_header_name(header: str | None) -> str:

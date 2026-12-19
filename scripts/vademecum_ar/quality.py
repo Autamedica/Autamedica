@@ -12,6 +12,11 @@ from typing import Any
 import xml.etree.ElementTree as ET
 import zipfile
 
+from .catalog_model import (
+    BrandCoverageReport,
+    build_catalog_product_from_listing,
+    measure_brand_coverage,
+)
 from .normalizer import (
     PamiListingRecord,
     PamiNormalizationError,
@@ -293,3 +298,45 @@ def run_prompt5_normalization_pipeline(
 def run_ephemeral_quality_and_normalization(**kwargs: Any) -> tuple[QualityAuditSummary, list[PamiListingRecord]]:
     """Alias explicito del pipeline de normalizacion y calidad de Prompt 5."""
     return run_prompt5_normalization_pipeline(**kwargs)
+
+
+def build_brand_coverage_report_from_listings(
+    records: list[PamiListingRecord],
+    *,
+    dataset_key: str,
+    effective_date: str,
+    quality_summary: QualityAuditSummary | None = None,
+) -> BrandCoverageReport:
+    """Calcula reporte reproducible de cobertura de marcas AR sobre registros aceptados P5."""
+    validate_effective_date_bounds(effective_date)
+    total_input: int | None = None
+    quarantined = 0
+    empty_rows = 0
+    missing_attrs_quarantined = 0
+
+    if quality_summary is not None:
+        if quality_summary.dataset_key != dataset_key:
+            raise PamiNormalizationError(
+                f"QualityAuditSummary pertenece a {quality_summary.dataset_key!r}, no a {dataset_key!r}."
+            )
+        if quality_summary.effective_date != effective_date:
+            raise PamiNormalizationError(
+                f"QualityAuditSummary pertenece a {quality_summary.effective_date!r}, no a {effective_date!r}."
+            )
+        total_input = quality_summary.total_rows_read
+        quarantined = quality_summary.quarantined_count
+        empty_rows = quality_summary.empty_rows_count
+        missing_attrs_quarantined = quality_summary.quarantine_reasons.get(
+            "missing_required_attributes", 0
+        )
+
+    products = [build_catalog_product_from_listing(rec) for rec in records]
+    return measure_brand_coverage(
+        products,
+        dataset_key=dataset_key,
+        effective_date=effective_date,
+        total_records_input=total_input,
+        quarantined_records=quarantined,
+        empty_rows=empty_rows,
+        missing_attributes_quarantined_count=missing_attrs_quarantined,
+    )

@@ -3,16 +3,26 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from decimal import Decimal
+from datetime import date
+from decimal import Decimal, ROUND_HALF_UP
 import hashlib
 import re
+from typing import Any
 import unicodedata
 
 from .normalizer import (
     CandidateMedicinalProduct,
     PamiListingRecord,
     build_deterministic_identity,
+    is_generic_listing,
     normalize_text_conservative,
+    strip_accents_uppercase,
+)
+from .sources_registry import (
+    DATASET_TO_SOURCE_ID,
+    HONEST_BRAND_COVERAGE_STATEMENT,
+    MISSING_BRAND_INTAKE_POLICY,
+    get_source_record_for_dataset,
 )
 
 _WS_RE = re.compile(r"\s+")
@@ -189,14 +199,7 @@ class CatalogQualityReport:
 
 def strip_accents_for_search(text: str | None) -> str:
     """Elimina marcas diacriticas para indexacion/busqueda sin alterar raw_value."""
-    if not text:
-        return ""
-    nfc = unicodedata.normalize("NFC", text)
-    decomposed = "".join(
-        ch for ch in unicodedata.normalize("NFD", nfc)
-        if unicodedata.category(ch) != "Mn"
-    )
-    return _WS_RE.sub(" ", decomposed).strip().upper()
+    return strip_accents_uppercase(text)
 
 
 def extract_strength_and_unit(presentation_norm: str | None) -> tuple[str | None, str | None, str]:
@@ -637,3 +640,340 @@ def hash_catalog_digest(products: list[SourceListingProduct]) -> str:
     for p in sorted(products, key=lambda item: (item.dataset_key, item.effective_date, item.identity_key)):
         h.update(f"{p.dataset_key}:{p.effective_date}:{p.identity_key}:{p.raw_row_hash}\n".encode("utf-8"))
     return h.hexdigest()
+
+
+@dataclass(frozen=True)
+class BrandCoverageReport:
+    """Medicion reproducible de cobertura de marcas argentinas por dataset y vigencia."""
+
+    dataset_key: str
+    source_id: str
+    source_name: str
+    effective_date: str
+    territory_scope: str
+    licenses: tuple[str, ...]
+    attributions: tuple[str, ...]
+    total_records_input: int
+    accepted_records_denominator: int
+    quarantined_records: int
+    empty_rows: int
+    non_empty_brand_count: int
+    non_empty_brand_pct: Decimal
+    non_empty_ingredient_count: int
+    non_empty_ingredient_pct: Decimal
+    non_empty_presentation_count: int
+    non_empty_presentation_pct: Decimal
+    complete_core_fields_count: int
+    complete_core_fields_pct: Decimal
+    distinct_brands_count: int
+    distinct_ingredients_count: int
+    distinct_presentations_count: int
+    distinct_brand_ingredient_presentation_count: int
+    generic_listings_count: int
+    commercial_brand_listings_count: int
+    missing_brand_count: int
+    missing_ingredient_count: int
+    missing_presentation_count: int
+    missing_attributes_quarantined_count: int
+    catalog_digest_sha256: str
+    reconciled: bool
+    claims_literal_national_totality: bool = False
+    honest_coverage_statement: str = HONEST_BRAND_COVERAGE_STATEMENT
+    missing_brand_intake_policy: dict[str, Any] = field(
+        default_factory=lambda: dict(MISSING_BRAND_INTAKE_POLICY)
+    )
+
+    def to_dict(self) -> dict[str, Any]:
+        policy_serialized = {
+            k: (list(v) if isinstance(v, tuple) else v)
+            for k, v in self.missing_brand_intake_policy.items()
+        }
+        return {
+            "dataset_key": self.dataset_key,
+            "source_id": self.source_id,
+            "source_name": self.source_name,
+            "effective_date": self.effective_date,
+            "territory_scope": self.territory_scope,
+            "licenses": list(self.licenses),
+            "attributions": list(self.attributions),
+            "total_records_input": self.total_records_input,
+            "accepted_records_denominator": self.accepted_records_denominator,
+            "quarantined_records": self.quarantined_records,
+            "empty_rows": self.empty_rows,
+            "non_empty_brand_count": self.non_empty_brand_count,
+            "non_empty_brand_pct": str(self.non_empty_brand_pct),
+            "non_empty_ingredient_count": self.non_empty_ingredient_count,
+            "non_empty_ingredient_pct": str(self.non_empty_ingredient_pct),
+            "non_empty_presentation_count": self.non_empty_presentation_count,
+            "non_empty_presentation_pct": str(self.non_empty_presentation_pct),
+            "complete_core_fields_count": self.complete_core_fields_count,
+            "complete_core_fields_pct": str(self.complete_core_fields_pct),
+            "distinct_brands_count": self.distinct_brands_count,
+            "distinct_ingredients_count": self.distinct_ingredients_count,
+            "distinct_presentations_count": self.distinct_presentations_count,
+            "distinct_brand_ingredient_presentation_count": self.distinct_brand_ingredient_presentation_count,
+            "generic_listings_count": self.generic_listings_count,
+            "commercial_brand_listings_count": self.commercial_brand_listings_count,
+            "missing_brand_count": self.missing_brand_count,
+            "missing_ingredient_count": self.missing_ingredient_count,
+            "missing_presentation_count": self.missing_presentation_count,
+            "missing_attributes_quarantined_count": self.missing_attributes_quarantined_count,
+            "catalog_digest_sha256": self.catalog_digest_sha256,
+            "reconciled": self.reconciled,
+            "claims_literal_national_totality": self.claims_literal_national_totality,
+            "honest_coverage_statement": self.honest_coverage_statement,
+            "missing_brand_intake_policy": policy_serialized,
+        }
+
+
+@dataclass(frozen=True)
+class ExpectedBrandGapReport:
+    """Brecha medible frente a una lista de control offline para flujo de alta de faltantes."""
+
+    dataset_key: str
+    source_id: str
+    effective_date: str
+    expected_denominator: int
+    matched_count: int
+    missing_count: int
+    coverage_pct: Decimal
+    matched_terms: tuple[str, ...]
+    missing_terms: tuple[str, ...]
+    claims_literal_national_totality: bool = False
+    honest_coverage_statement: str = HONEST_BRAND_COVERAGE_STATEMENT
+    missing_brand_intake_policy: dict[str, Any] = field(
+        default_factory=lambda: dict(MISSING_BRAND_INTAKE_POLICY)
+    )
+
+    def to_dict(self) -> dict[str, Any]:
+        policy_serialized = {
+            k: (list(v) if isinstance(v, tuple) else v)
+            for k, v in self.missing_brand_intake_policy.items()
+        }
+        return {
+            "dataset_key": self.dataset_key,
+            "source_id": self.source_id,
+            "effective_date": self.effective_date,
+            "expected_denominator": self.expected_denominator,
+            "matched_count": self.matched_count,
+            "missing_count": self.missing_count,
+            "coverage_pct": str(self.coverage_pct),
+            "matched_terms": list(self.matched_terms),
+            "missing_terms": list(self.missing_terms),
+            "claims_literal_national_totality": self.claims_literal_national_totality,
+            "honest_coverage_statement": self.honest_coverage_statement,
+            "missing_brand_intake_policy": policy_serialized,
+        }
+
+
+def _pct_decimal(numerator: int, denominator: int) -> Decimal:
+    if denominator <= 0:
+        return Decimal("0.00")
+    return ((Decimal(numerator) * Decimal("100")) / Decimal(denominator)).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+
+
+def _validate_coverage_scope(
+    products: list[SourceListingProduct],
+    *,
+    dataset_key: str,
+    effective_date: str,
+) -> tuple[str, str]:
+    normalized_dataset = (dataset_key or "").strip().lower()
+    if normalized_dataset not in DATASET_TO_SOURCE_ID:
+        raise ValueError(
+            f"dataset_key no soportado para medicion de cobertura: {dataset_key!r}"
+        )
+    try:
+        date.fromisoformat(effective_date)
+    except ValueError as exc:
+        raise ValueError(f"effective_date ISO invalida: {effective_date!r}") from exc
+
+    for product in products:
+        if product.dataset_key != normalized_dataset:
+            raise ValueError(
+                f"No se permite mezclar datasets en medicion de cobertura: esperado {normalized_dataset!r}, observado {product.dataset_key!r}."
+            )
+        if product.effective_date != effective_date:
+            raise ValueError(
+                f"No se permite mezclar vigencias en medicion de cobertura: esperado {effective_date!r}, observado {product.effective_date!r}."
+            )
+
+    source_rec = get_source_record_for_dataset(normalized_dataset)
+    source_id = source_rec.source_id if source_rec is not None else DATASET_TO_SOURCE_ID[normalized_dataset]
+    source_name = source_rec.name if source_rec is not None else source_id
+    return source_id, source_name
+
+
+def measure_brand_coverage(
+    products: list[SourceListingProduct],
+    *,
+    dataset_key: str,
+    effective_date: str,
+    total_records_input: int | None = None,
+    quarantined_records: int = 0,
+    empty_rows: int = 0,
+    missing_attributes_quarantined_count: int = 0,
+) -> BrandCoverageReport:
+    """Mide cobertura reproducible sobre registros aceptados de un dataset y effective_date."""
+    source_id, source_name = _validate_coverage_scope(
+        products, dataset_key=dataset_key, effective_date=effective_date
+    )
+
+    denominator = len(products)
+    non_empty_brand = 0
+    non_empty_ingredient = 0
+    non_empty_presentation = 0
+    complete_core = 0
+    generic_count = 0
+    commercial_count = 0
+
+    distinct_brands: set[str] = set()
+    distinct_ingredients: set[str] = set()
+    distinct_presentations: set[str] = set()
+    distinct_triples: set[tuple[str, str, str]] = set()
+    licenses: set[str] = set()
+    attributions: set[str] = set()
+
+    for p in products:
+        if p.license_id:
+            licenses.add(p.license_id)
+        if p.attribution:
+            attributions.add(p.attribution)
+
+        brand_key = strip_accents_for_search(p.brand_normalized)
+        ing_key = strip_accents_for_search(p.ingredient_text_normalized)
+        pres_key = strip_accents_for_search(p.presentation_normalized)
+
+        if brand_key:
+            non_empty_brand += 1
+            distinct_brands.add(brand_key)
+        if ing_key:
+            non_empty_ingredient += 1
+            distinct_ingredients.add(ing_key)
+        if pres_key:
+            non_empty_presentation += 1
+            distinct_presentations.add(pres_key)
+        if brand_key and ing_key and pres_key:
+            complete_core += 1
+            distinct_triples.add((brand_key, ing_key, pres_key))
+
+        if is_generic_listing(
+            brand=p.brand_normalized,
+            active_ingredient=p.ingredient_text_normalized,
+            laboratory=p.laboratory_normalized,
+        ):
+            generic_count += 1
+        elif brand_key:
+            commercial_count += 1
+
+    resolved_total_input = (
+        total_records_input
+        if total_records_input is not None
+        else (denominator + quarantined_records + empty_rows)
+    )
+    reconciled = resolved_total_input == (denominator + quarantined_records + empty_rows)
+
+    return BrandCoverageReport(
+        dataset_key=dataset_key,
+        source_id=source_id,
+        source_name=source_name,
+        effective_date=effective_date,
+        territory_scope="AR",
+        licenses=tuple(sorted(licenses)),
+        attributions=tuple(sorted(attributions)),
+        total_records_input=resolved_total_input,
+        accepted_records_denominator=denominator,
+        quarantined_records=quarantined_records,
+        empty_rows=empty_rows,
+        non_empty_brand_count=non_empty_brand,
+        non_empty_brand_pct=_pct_decimal(non_empty_brand, denominator),
+        non_empty_ingredient_count=non_empty_ingredient,
+        non_empty_ingredient_pct=_pct_decimal(non_empty_ingredient, denominator),
+        non_empty_presentation_count=non_empty_presentation,
+        non_empty_presentation_pct=_pct_decimal(non_empty_presentation, denominator),
+        complete_core_fields_count=complete_core,
+        complete_core_fields_pct=_pct_decimal(complete_core, denominator),
+        distinct_brands_count=len(distinct_brands),
+        distinct_ingredients_count=len(distinct_ingredients),
+        distinct_presentations_count=len(distinct_presentations),
+        distinct_brand_ingredient_presentation_count=len(distinct_triples),
+        generic_listings_count=generic_count,
+        commercial_brand_listings_count=commercial_count,
+        missing_brand_count=denominator - non_empty_brand,
+        missing_ingredient_count=denominator - non_empty_ingredient,
+        missing_presentation_count=denominator - non_empty_presentation,
+        missing_attributes_quarantined_count=missing_attributes_quarantined_count,
+        catalog_digest_sha256=hash_catalog_digest(products),
+        reconciled=reconciled,
+        claims_literal_national_totality=False,
+        honest_coverage_statement=HONEST_BRAND_COVERAGE_STATEMENT,
+        missing_brand_intake_policy=dict(MISSING_BRAND_INTAKE_POLICY),
+    )
+
+
+def measure_brand_coverage_by_dataset_and_date(
+    products: list[SourceListingProduct],
+) -> list[BrandCoverageReport]:
+    """Agrupa y mide cobertura separadamente por (dataset_key, effective_date) sin mezclar."""
+    grouped: dict[tuple[str, str], list[SourceListingProduct]] = {}
+    for p in products:
+        grouped.setdefault((p.dataset_key, p.effective_date), []).append(p)
+    reports: list[BrandCoverageReport] = []
+    for ds_key, eff_date in sorted(grouped.keys()):
+        reports.append(
+            measure_brand_coverage(
+                grouped[(ds_key, eff_date)],
+                dataset_key=ds_key,
+                effective_date=eff_date,
+            )
+        )
+    return reports
+
+
+def measure_expected_brand_gaps(
+    products: list[SourceListingProduct],
+    expected_terms: list[str] | tuple[str, ...],
+    *,
+    dataset_key: str,
+    effective_date: str,
+) -> ExpectedBrandGapReport:
+    """Compara offline una lista de marcas/principios esperados contra el corte aceptado para alta de faltantes."""
+    source_id, _ = _validate_coverage_scope(
+        products, dataset_key=dataset_key, effective_date=effective_date
+    )
+    normalized_expected = sorted(
+        {
+            strip_accents_for_search(term)
+            for term in expected_terms
+            if strip_accents_for_search(term)
+        }
+    )
+    catalog_terms: set[str] = set()
+    for p in products:
+        brand_key = strip_accents_for_search(p.brand_normalized)
+        ing_key = strip_accents_for_search(p.ingredient_text_normalized)
+        if brand_key:
+            catalog_terms.add(brand_key)
+        if ing_key:
+            catalog_terms.add(ing_key)
+
+    matched = tuple(term for term in normalized_expected if term in catalog_terms)
+    missing = tuple(term for term in normalized_expected if term not in catalog_terms)
+    expected_denominator = len(normalized_expected)
+
+    return ExpectedBrandGapReport(
+        dataset_key=dataset_key,
+        source_id=source_id,
+        effective_date=effective_date,
+        expected_denominator=expected_denominator,
+        matched_count=len(matched),
+        missing_count=len(missing),
+        coverage_pct=_pct_decimal(len(matched), expected_denominator),
+        matched_terms=matched,
+        missing_terms=missing,
+        claims_literal_national_totality=False,
+        honest_coverage_statement=HONEST_BRAND_COVERAGE_STATEMENT,
+        missing_brand_intake_policy=dict(MISSING_BRAND_INTAKE_POLICY),
+    )

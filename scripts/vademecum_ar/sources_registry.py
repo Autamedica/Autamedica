@@ -83,3 +83,47 @@ FREE_SOURCE_REGISTRY: tuple[SourceEligibilityRecord, ...] = (
         status="reference_only",
     ),
 )
+
+DATASET_TO_SOURCE_ID: dict[str, str] = {
+    "entidades": "pami_entidades_ckan",
+    "afiliados": "pami_afiliados_ckan",
+}
+
+HONEST_BRAND_COVERAGE_STATEMENT: str = (
+    "Cobertura medida exclusivamente sobre registros aceptados del dataset abierto "
+    "habilitado (PAMI CKAN) para el effective_date informado. No acredita ni declara "
+    "totalidad literal de todas las marcas comerciales argentinas, del VNM de ANMAT "
+    "ni de catalogos propietarios (Farmalink/AlfaBeta)."
+)
+
+MISSING_BRAND_INTAKE_POLICY: dict[str, object] = {
+    "policy_id": "ar_missing_brand_controlled_intake_v1",
+    "requires_authorized_source": True,
+    "allows_unverified_manual_brand_fabrication": False,
+    "required_evidence_fields": (
+        "source_id",
+        "effective_date",
+        "license_id",
+        "active_ingredient",
+        "brand_name",
+        "presentation",
+        "laboratory_name",
+    ),
+    "steps": (
+        "1. Verificar si la marca o presentacion faltante existe en una vigencia mas reciente de PAMI CKAN o en una fuente oficial/licenciada habilitada (ej. ANMAT VNM o feed autorizado Farmalink Anexo 2).",
+        "2. Confirmar licencia, alcance territorial AR y effective_date explicito antes de ingerir.",
+        "3. Ejecutar normalizacion conservadora y cuarentena sin fabricar ni interpolar marcas comerciales no acreditadas.",
+        "4. Re-medir cobertura reproducible reportando denominador de aceptados, numeradores, porcentajes y digest SHA-256.",
+    ),
+}
+
+
+def get_source_record_for_dataset(dataset_key: str) -> SourceEligibilityRecord | None:
+    """Devuelve el registro documental de fuente correspondiente a un dataset AR."""
+    source_id = DATASET_TO_SOURCE_ID.get((dataset_key or "").strip().lower())
+    if source_id is None:
+        return None
+    for record in FREE_SOURCE_REGISTRY:
+        if record.source_id == source_id:
+            return record
+    return None
