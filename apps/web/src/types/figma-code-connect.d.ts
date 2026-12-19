@@ -30,16 +30,15 @@ declare module '@figma/code-connect' {
     string(layerName: string): string;
     boolean(layerName: string): boolean;
     boolean<
-      TTrue extends FigmaEnumValue,
-      TFalse extends FigmaEnumValue = undefined,
+      const TMapping extends Readonly<Record<string, FigmaEnumValue>>,
     >(
       layerName: string,
-      valueMapping: Readonly<{ true?: TTrue; false?: TFalse }>,
-    ): TTrue | TFalse;
-    enum<TValue extends FigmaEnumValue>(
+      valueMapping: TMapping,
+    ): TMapping[keyof TMapping];
+    enum<const TMapping extends Readonly<Record<string, FigmaEnumValue>>>(
       layerName: string,
-      valueMapping: Readonly<Record<string, TValue>>,
-    ): TValue;
+      valueMapping: TMapping,
+    ): TMapping[keyof TMapping];
     instance<TInstance = ReactNode>(layerName: string): TInstance;
     children(layerNames: string | ReadonlyArray<string>): ReactNode;
     textContent(layerName: string): string;
