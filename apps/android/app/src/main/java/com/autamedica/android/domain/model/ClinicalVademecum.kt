@@ -155,9 +155,10 @@ data class ClinicalPatientContextPayload(
     val egfrMlMin: Double? = null,
     val crclMlMin: Double? = null,
     val hepaticChildPugh: String? = null,
-    val isPregnant: Boolean = false,
+    // Omit unknowns from the Edge request. A serialized false is an explicit negative.
+    val isPregnant: Boolean? = null,
     val gestationalWeeks: Int? = null,
-    val isLactating: Boolean = false,
+    val isLactating: Boolean? = null,
     val allergyClasses: List<String> = emptyList(),
     val cie10Codes: List<String> = emptyList(),
     val clinicalFlags: List<String> = emptyList(),

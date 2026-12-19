@@ -8,7 +8,9 @@ import {
   canonicalizeSubstanceAlias,
   decodeSearchCursor,
   encodeSearchCursor,
+  evaluateGuardiaAlternatives,
   extractPatientRegimenContext,
+  hasReplacementHistory,
   isApprovedValidatedIngredient,
   isPublishedInteractionSubstance,
   mapPublicationStatusToAndroidValidation,
@@ -409,4 +411,203 @@ test('no añade DRG-ETANOL ante condiciones negadas de consumo de alcohol, pero 
   );
   assert.ok(affirmative);
   assert.equal(affirmative.comedicationDrugs.filter((d) => d.drug_id === 'DRG-ETANOL').length, 1);
+});
+
+const enalapril = 'DRG-ENALAPRIL';
+const cough = 'acei_induced_dry_cough';
+const hepatic = 'severe_hepatic_impairment_prodrug_activation';
+const pregnancy = 'pregnancy_fetopathy_contraindicated';
+const candidates = [{ drug_id: enalapril, raw_name: 'Enalapril', source: 'prescription_item', dosage: 'test' }];
+const concomitant = [{ drug_id: 'DRG-OTHER', raw_name: 'Other', source: 'active_prescription' }];
+const context = {
+  age_years: 35, egfr_ml_min: 80, is_pregnant: false, is_lactating: false,
+  allergy_classes: [], clinical_flags: [], condition_keys: [], cie10_codes: [],
+};
+const alternatives = [
+  ['ALT-CH30-001', cough, 'DRG-LOSARTAN', 'Losartán'],
+  ['ALT-CH30-003', 'hfref_superior_mortality_benefit_without_angioedema', 'DRG-SACUBITRIL-VALSARTAN', 'Sacubitril-valsartán'],
+  ['ALT-CH30-004', hepatic, 'DRG-LISINOPRIL', 'Lisinopril'],
+  ['ALT-TEST-1', cough, 'DRG-VALSARTAN', 'Valsartán'],
+  ['ALT-TEST-2', 'other', 'DRG-ALISKIREN', 'Aliskirén'],
+].map(([alternative_id, blocking_scenario_key, alternative_drug_id, alternative_inn_es]) => ({
+  alternative_id, blocking_scenario_key, alternative_drug_id, alternative_inn_es,
+  problematic_drug_id: enalapril, problematic_inn_es: 'Enalapril',
+}));
+
+function regimen(drug, ...conditions) {
+  const blocked = conditions.includes(pregnancy);
+  return {
+    published_only: true, pending_approval_count: 0, requires_override_reason: blocked,
+    overall_decision: blocked ? 'contraindicated' : conditions.length ? 'moderate_monitor' : 'clear',
+    summary: {
+      resolved_count: 2, unresolved_count: 0, alternatives_count: alternatives.length,
+      interactions_count: 0, duplications_count: 0, context_alerts_count: conditions.length, red_flag_adrs_count: 0,
+    },
+    resolved_regimen: [drug, 'DRG-OTHER'].map((drug_id, index) => ({
+      drug_id, regimen_role: index ? 'comedication' : 'candidate', slot_index: 1,
+      publication_status: 'approved_published', monograph_status: 'validated_monograph',
+      resolution_state: 'resolved_validated',
+    })),
+    unresolved_items: [], interactions: [], duplication_alerts: [], guardia_red_flag_adrs: [],
+    patient_context_alerts: conditions.map((condition_key) => ({
+      target_drug_id: drug, condition_key, rule_id: 'rule-' + condition_key, regimen_role: 'candidate',
+      severity_tier: condition_key === pregnancy ? 'contraindicated' : 'moderate_monitor',
+    })),
+    justified_alternatives: alternatives,
+  };
+}
+
+function summaries(guardiaPayload, verifiedAlternatives) {
+  return [
+    mapTreatmentGuardiaToCandidateResponse({
+      patientId: PATIENT_ID, candidateMedicationId: enalapril, includePatientActiveMedicationHistory: true,
+      treatmentContextLoaded: true, guardiaPayload, verifiedAlternatives,
+    }).guardiaSummary,
+    mapTreatmentGuardiaToPrescriptionSafety({
+      plannedMedicationIds: [enalapril], guardiaPayload, verifiedAlternatives,
+    }).guardiaSummary,
+  ];
+}
+
+test('ambos contratos ocultan los cinco reemplazos sin verificar y conservan el bloqueo por embarazo', () => {
+  for (const summary of summaries(regimen(enalapril, pregnancy))) {
+    assert.deepEqual(summary.justifiedAlternatives, []);
+    assert.equal(summary.summary.alternatives_count, 0);
+    assert.equal(summary.requiresOverrideReason, true);
+    assert.equal(summary.patientContextAlerts[0].condition_key, pregnancy);
+  }
+});
+
+function probe(payload, evaluate, patient = context) {
+  return evaluateGuardiaAlternatives(payload, {
+    p_candidate_drugs: candidates, p_comedication_drugs: concomitant,
+    p_patient_context: patient, p_include_unapproved: false,
+  }, evaluate);
+}
+
+for (const [trigger, expected] of [[cough, 'DRG-LOSARTAN'], [hepatic, 'DRG-LISINOPRIL']]) {
+  test('solo se ofrece el reemplazo reevaluado por ' + trigger, async () => {
+    const original = regimen(enalapril, trigger);
+    original.justified_alternatives = alternatives.slice(0, 3);
+    const patient = { ...context, condition_keys: [trigger], allergy_classes: ['test'], clinical_flags: ['ckd'] };
+    const calls = [];
+    const verified = await probe(original, async (inputs) => {
+      calls.push(inputs);
+      return regimen(inputs.p_candidate_drugs[0].drug_id);
+    }, patient);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].p_patient_context, patient);
+    assert.deepEqual(calls[0].p_comedication_drugs, concomitant);
+    assert.equal(calls[0].p_candidate_drugs[0].dosage, 'test');
+    assert.equal(calls[0].p_candidate_drugs[0].drug_id, expected);
+    assert.equal(calls[0].p_include_unapproved, false);
+    assert.equal(candidates[0].drug_id, enalapril);
+    for (const summary of summaries(original, verified)) {
+      assert.deepEqual(summary.justifiedAlternatives.map((a) => [a.trigger_code, a.alternative_drug_id]), [[trigger, expected]]);
+      assert.equal(summary.summary.alternatives_count, 1);
+    }
+  });
+}
+
+test('hepatopatía y embarazo simultáneos excluyen lisinopril aun con trigger exacto', async () => {
+  const original = regimen(enalapril, hepatic, pregnancy);
+  const patient = { ...context, is_pregnant: true, gestational_weeks: 12, hepatic_child_pugh: 'severe' };
+  const calls = [];
+  const verified = await probe(original, async (inputs) => {
+    calls.push(inputs);
+    return regimen(inputs.p_candidate_drugs[0].drug_id, pregnancy);
+  }, patient);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].p_candidate_drugs[0].drug_id, 'DRG-LISINOPRIL');
+  assert.deepEqual(calls[0].p_patient_context, patient);
+  for (const summary of summaries(original, verified)) assert.deepEqual(summary.justifiedAlternatives, []);
+});
+
+test('embarazo, claves parciales, ausentes o en otra droga no habilitan una alternativa', async () => {
+  let probes = 0;
+  for (const key of [pregnancy, '', undefined, 'hepatic', hepatic + '_other', ' ' + cough]) {
+    const payload = regimen(enalapril, key);
+    payload.justified_alternatives = [...alternatives, { ...alternatives[0], blocking_scenario_key: undefined }];
+    payload.interactions = [{ interaction_id: 'INT-other', left_drug_id: enalapril, right_drug_id: 'DRG-OTHER' }];
+    payload.guardia_red_flag_adrs = [{ adr_id: hepatic, target_drug_id: 'DRG-OTHER' }];
+    payload.summary.interactions_count = 1;
+    payload.summary.red_flag_adrs_count = 1;
+    assert.deepEqual(await probe(payload, async () => { probes++; return null; }), []);
+  }
+  assert.equal(probes, 0);
+});
+
+test('rechaza errores, cobertura incompleta, otro fármaco, overrides y alertas graves de cualquier tipo', async () => {
+  const original = regimen(enalapril, hepatic);
+  const clear = regimen('DRG-LISINOPRIL');
+  const major = { severity_tier: 'major_action_required' };
+  for (const change of [
+    { published_only: false }, { pending_approval_count: 1 }, { unresolved_items: [{}] },
+    { resolved_regimen: original.resolved_regimen }, { resolved_regimen: clear.resolved_regimen.slice(0, 1) },
+    { requires_override_reason: true }, { overall_decision: 'incomplete_coverage' }, { overall_decision: 'unknown' },
+    { overall_decision: 'major_action_required' }, { patient_context_alerts: undefined },
+    { summary: { ...clear.summary, context_alerts_count: 1 } },
+  ]) {
+    assert.deepEqual(await probe(original, async () => ({ ...clear, ...change })), []);
+  }
+  for (const [group, count] of [
+    ['interactions', 'interactions_count'], ['duplication_alerts', 'duplications_count'],
+    ['patient_context_alerts', 'context_alerts_count'],
+  ]) {
+    for (const alert of [major, { severity_tier: 'contraindicated' }, {}, { severity_tier: 'unknown' }]) {
+      const result = { ...clear, [group]: [alert], summary: { ...clear.summary, [count]: 1 } };
+      assert.deepEqual(await probe(original, async () => result), []);
+    }
+  }
+  assert.deepEqual(await probe(original, async () => { throw new Error('probe failed'); }), []);
+  assert.deepEqual(await probe(original, async () => null), []);
+});
+
+test('no presume datos ausentes del contexto de seguridad', async () => {
+  for (const key of ['is_pregnant', 'is_lactating', 'age_years', 'egfr_ml_min', 'allergy_classes']) {
+    const patient = { ...context, [key]: undefined };
+    assert.deepEqual(await probe(regimen(enalapril, hepatic), async () => regimen('DRG-LISINOPRIL'), patient), []);
+  }
+});
+
+test('rechaza triggers contradictorios y solo usa el código explícito o la clave original del RPC', async () => {
+  const original = regimen(enalapril, hepatic);
+  const { blocking_scenario_key, ...alt } = alternatives[2];
+  let probes = 0;
+  original.justified_alternatives = [
+    { ...alt, trigger_code: blocking_scenario_key },
+    { ...alternatives[2], trigger_code: null },
+    { ...alternatives[2], trigger_code: '' },
+    { ...alternatives[2], trigger_code: hepatic, blocking_scenario_key: cough },
+  ];
+  const verified = await probe(original, async () => {
+    probes++;
+    return regimen(alt.alternative_drug_id);
+  });
+  assert.equal(probes, 1);
+  assert.equal(verified.length, 1);
+  assert.equal(verified[0].alternative.trigger_code, hepatic);
+  for (const summary of summaries(regimen(enalapril, hepatic), verified)) {
+    assert.deepEqual(summary.justifiedAlternatives, []);
+  }
+});
+
+test('historia incompleta, alergias no estructuradas o estados desconocidos impiden sugerir en Edge', () => {
+  const rx = { items: [{ generic_name: 'Other' }] };
+  const history = { age_years: 35, active_prescriptions: [rx], chronic_conditions: [], allergies: [] };
+  assert.equal(hasReplacementHistory(history, context), true);
+  assert.equal(hasReplacementHistory(history, { isPregnant: false, isLactating: false }), true);
+  for (const flags of [
+    undefined, {}, { isPregnant: false }, { isLactating: false }, { ...context, age_years: 70 },
+    { ...context, isPregnant: true }, { ...context, isLactating: true },
+  ]) {
+    assert.equal(hasReplacementHistory(history, flags), false);
+  }
+  for (const change of [
+    { allergies: undefined }, { allergies: ['unstructured'] }, { chronic_conditions: [null] },
+    { active_prescriptions: undefined }, { active_prescriptions: Array(25).fill(rx) },
+    { active_prescriptions: [{ items: [...rx.items, {}] }] }, { active_prescriptions: [{ items: [] }] },
+  ]) {
+    assert.equal(hasReplacementHistory({ ...history, ...change }, context), false);
+  }
 });

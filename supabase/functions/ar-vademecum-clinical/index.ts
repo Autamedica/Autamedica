@@ -1,9 +1,10 @@
-import { getCorsHeaders, jsonResponse, requireAuth } from '../_shared/auth-helpers.ts';
+import { type AuthContext, getCorsHeaders, jsonResponse, requireAuth } from '../_shared/auth-helpers.ts';
 import { withEdgeSentry } from '../_shared/sentry.ts';
 import {
   type ActiveIngredientRow,
   type AdverseReactionRow,
   type ContextRuleRow,
+  type GuardiaInputs,
   type GuardiaRpcPayload,
   type PatientContextOverrides,
   type PatientTreatmentContextRpcPayload,
@@ -12,7 +13,9 @@ import {
   buildClinicalSheetFromIngredient,
   decodeSearchCursor,
   encodeSearchCursor,
+  evaluateGuardiaAlternatives,
   extractPatientRegimenContext,
+  hasReplacementHistory,
   isApprovedValidatedIngredient,
   isPublishedInteractionSubstance,
   isValidUuid,
@@ -184,6 +187,20 @@ function mergeComedicationDrugs(
     merged.push(entry);
   }
   return merged;
+}
+
+async function checkedAlternatives(
+  client: AuthContext['userClient'],
+  payload: GuardiaRpcPayload,
+  inputs: GuardiaInputs,
+  history: PatientTreatmentContextRpcPayload,
+  context: unknown,
+) {
+  if (!hasReplacementHistory(history, context)) return [];
+  return evaluateGuardiaAlternatives(payload, inputs, async (proposal) => {
+    const { data, error } = await client.rpc('evaluate_treatment_guardia', proposal);
+    return error ? null : data as GuardiaRpcPayload | null;
+  });
 }
 
 function isRpcPermissionError(err: { code?: string; message?: string } | null | undefined): boolean {
@@ -492,12 +509,13 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
         },
       ];
 
-      const { data: guardiaData, error: guardiaErr } = await userClient.rpc('evaluate_treatment_guardia', {
+      const inputs: GuardiaInputs = {
         p_candidate_drugs: candidateDrugs,
         p_comedication_drugs: comedicationDrugs,
         p_patient_context: extracted.patientContext,
         p_include_unapproved: false,
-      });
+      };
+      const { data: guardiaData, error: guardiaErr } = await userClient.rpc('evaluate_treatment_guardia', inputs);
 
       if (guardiaErr || !guardiaData || typeof guardiaData !== 'object' || Array.isArray(guardiaData)) {
         return reply(
@@ -520,6 +538,7 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
         includePatientActiveMedicationHistory: true,
         treatmentContextLoaded: true,
         guardiaPayload,
+        verifiedAlternatives: await checkedAlternatives(userClient, guardiaPayload, inputs, ctxData, body.patientContext),
       });
 
       const decisionForAudit = String(guardiaPayload.overall_decision ?? '').trim().toLowerCase();
@@ -619,12 +638,13 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
         extracted.comedicationDrugs,
         manualComedications,
       );
-      const { data: guardiaData, error: guardiaErr } = await userClient.rpc('evaluate_treatment_guardia', {
+      const inputs: GuardiaInputs = {
         p_candidate_drugs: candidateDrugs,
         p_comedication_drugs: comedicationDrugs,
         p_patient_context: extracted.patientContext,
         p_include_unapproved: false,
-      });
+      };
+      const { data: guardiaData, error: guardiaErr } = await userClient.rpc('evaluate_treatment_guardia', inputs);
 
       if (guardiaErr || !guardiaData || typeof guardiaData !== 'object' || Array.isArray(guardiaData)) {
         return reply(
@@ -647,6 +667,7 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
 
       const evaluation = mapTreatmentGuardiaToPrescriptionSafety({
         guardiaPayload,
+        verifiedAlternatives: await checkedAlternatives(userClient, guardiaPayload, inputs, ctxData, body.patientContext),
         plannedMedicationIds,
       });
 

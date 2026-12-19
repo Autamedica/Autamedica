@@ -57,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +84,7 @@ import com.autamedica.android.presentation.doctors.common.DoctorEmissionDomain
 import com.autamedica.android.presentation.doctors.common.DoctorEmissionPrimaryButton
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -105,7 +107,7 @@ fun RxSafetyAlertsPanel(
     onRemoveManualComedication: (Int) -> Unit,
     onUpdateSafetyContext: ((GuardiaPatientContextInput) -> GuardiaPatientContextInput) -> Unit,
     onOverrideReasonChange: (String) -> Unit,
-    onApplyDrugReplacement: (SafetyAlertSuggestion) -> Boolean,
+    onApplyDrugReplacement: suspend (SafetyAlertSuggestion) -> Boolean,
     onUndoDrugReplacement: () -> Unit,
     onDismissReplacementNotice: () -> Unit,
     modifier: Modifier = Modifier,
@@ -120,7 +122,10 @@ fun RxSafetyAlertsPanel(
 
     var selectedKind by remember { mutableStateOf<SafetyAlertKind?>(null) }
     var toggledCardIds by remember(alertsModel) { mutableStateOf<Set<String>>(emptySet()) }
-    var pendingReplacement by remember { mutableStateOf<SafetyAlertSuggestion?>(null) }
+    val replacementScope = rememberCoroutineScope()
+    var pendingReplacement by remember(uiState.evaluationGeneration, eval) {
+        mutableStateOf<SafetyAlertSuggestion?>(null)
+    }
     var contextExpanded by remember { mutableStateOf(false) }
     var hasInteractedWithOverride by remember(eval?.overallDecision) { mutableStateOf(false) }
     var egfrText by remember(uiState.patientSafetyContext.egfrMlMin) {
@@ -290,9 +295,7 @@ fun RxSafetyAlertsPanel(
                             } else {
                                 card.id in toggledCardIds
                             }
-                            val replaceableSuggestion = remember(card.suggestions, uiState.items, uiState.manualComedications) {
-                                card.suggestions.firstOrNull { uiState.canReplaceDrug(it) }
-                            }
+                            val replaceableSuggestion = card.suggestions.firstOrNull { uiState.canReplaceDrug(it) }
                             SafetyAlertCardView(
                                 card = card,
                                 isExpanded = isExpanded,
@@ -640,12 +643,12 @@ fun RxSafetyAlertsPanel(
                     SafetyContextFilterChip(
                         text = stringResource(R.string.doctor_create_rx_safety_pregnant),
                         selected = uiState.patientSafetyContext.isPregnant,
-                        onClick = { onUpdateSafetyContext { it.copy(isPregnant = !it.isPregnant) } },
+                        onClick = { onUpdateSafetyContext { it.copy(isPregnant = !it.isPregnant, pregnancyStatusKnown = true) } },
                     )
                     SafetyContextFilterChip(
                         text = stringResource(R.string.doctor_create_rx_safety_lactating),
                         selected = uiState.patientSafetyContext.isLactating,
-                        onClick = { onUpdateSafetyContext { it.copy(isLactating = !it.isLactating) } },
+                        onClick = { onUpdateSafetyContext { it.copy(isLactating = !it.isLactating, lactationStatusKnown = true) } },
                     )
                     SafetyContextFilterChip(
                         text = stringResource(R.string.doctor_create_rx_safety_hepatic_label),
@@ -677,7 +680,7 @@ fun RxSafetyAlertsPanel(
         }
     }
 
-    pendingReplacement?.let { suggestion ->
+    pendingReplacement?.takeIf { uiState.canReplaceDrug(it) }?.let { suggestion ->
         AlertDialog(
             onDismissRequest = { pendingReplacement = null },
             containerColor = AutamedicaTokens.Colors.Surface,
@@ -703,7 +706,7 @@ fun RxSafetyAlertsPanel(
             confirmButton = {
                 Button(
                     onClick = {
-                        onApplyDrugReplacement(suggestion)
+                        replacementScope.launch { onApplyDrugReplacement(suggestion) }
                         pendingReplacement = null
                     },
                     shape = AutamedicaTokens.Shapes.Pill,
