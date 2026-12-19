@@ -72,6 +72,15 @@ export const WorkbenchClinicalDark: Story = {
   },
 };
 
+export const WorkbenchReducedMotionPT: Story = {
+  args: {
+    initialLocale: 'pt',
+    initialTheme: 'light',
+    initialViewport: 'desktop',
+    initialReducedMotion: true,
+  },
+};
+
 export const FlowPrototypesPatientPT: Story = {
   render: () => (
     <div className="mx-auto max-w-3xl p-6">

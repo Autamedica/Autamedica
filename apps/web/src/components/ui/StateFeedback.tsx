@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { getI18n, type Locale } from '@/i18n/index';
 import { cn } from '@/lib/utils';
+import { MotionFeedbackContainer } from './motion/MotionPrimitives';
 
 export type FeedbackStateKind =
   | 'loading'
@@ -36,6 +37,8 @@ export interface StateFeedbackProps {
   action?: StateFeedbackAction;
   secondaryAction?: StateFeedbackAction;
   compact?: boolean;
+  animate?: boolean;
+  reducedMotion?: boolean;
   className?: string;
   children?: ReactNode;
 }
@@ -114,6 +117,8 @@ export function StateFeedback({
   action,
   secondaryAction,
   compact = false,
+  animate = true,
+  reducedMotion,
   className,
   children,
 }: StateFeedbackProps): JSX.Element {
@@ -165,10 +170,12 @@ export function StateFeedback({
   };
 
   return (
-    <div
+    <MotionFeedbackContainer
       role={tone.role}
-      aria-live={tone.ariaLive}
-      aria-busy={kind === 'loading' ? true : undefined}
+      ariaLive={tone.ariaLive}
+      ariaBusy={kind === 'loading' ? true : undefined}
+      animate={animate}
+      reducedMotion={reducedMotion}
       className={cn(
         'flex flex-col items-center justify-center rounded-2xl border text-center',
         compact ? 'gap-3 px-4 py-6' : 'gap-4 px-6 py-10',
@@ -194,6 +201,6 @@ export function StateFeedback({
         </div>
       )}
       {children}
-    </div>
+    </MotionFeedbackContainer>
   );
 }

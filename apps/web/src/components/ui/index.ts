@@ -30,3 +30,17 @@ export {
   type FlowPrototypesProps,
   type PrototypeFlowId,
 } from './design-system/FlowPrototypes';
+
+// Senior Motion primitives (WCAG reduced-motion aware)
+export {
+  MotionProvider,
+  MotionStatePanel,
+  MotionFeedbackContainer,
+  getMotionTransition,
+  createStatePanelVariants,
+  useEffectiveReducedMotion,
+  type MotionPreset,
+  type MotionProviderProps,
+  type MotionStatePanelProps,
+  type MotionFeedbackContainerProps,
+} from './motion/MotionPrimitives';

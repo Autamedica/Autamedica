@@ -26,6 +26,7 @@ import { BadgeAM } from '../BadgeAM';
 import { ButtonAM } from '../ButtonAM';
 import { InputAM } from '../InputAM';
 import { StateFeedback } from '../StateFeedback';
+import { MotionStatePanel } from '../motion/MotionPrimitives';
 
 export type PrototypeFlowId = 'auth' | 'patient' | 'doctor' | 'videocall';
 type RoleKey = 'patient' | 'doctor' | 'pharmacist' | 'company_admin';
@@ -170,10 +171,11 @@ export function FlowPrototypes({
 
       {/* Flow A: Auth & Role Access */}
       {activeFlow === 'auth' && (
-        <div
+        <MotionStatePanel
+          stateKey="auth"
           id="ds-proto-panel-auth"
           role="tabpanel"
-          aria-labelledby="ds-proto-tab-auth"
+          ariaLabelledBy="ds-proto-tab-auth"
           className="rounded-2xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] p-5 sm:p-6"
         >
           <div className="mb-4">
@@ -253,15 +255,16 @@ export function FlowPrototypes({
               )}
             </div>
           </form>
-        </div>
+        </MotionStatePanel>
       )}
 
       {/* Flow B: Patient Booking */}
       {activeFlow === 'patient' && (
-        <div
+        <MotionStatePanel
+          stateKey="patient"
           id="ds-proto-panel-patient"
           role="tabpanel"
-          aria-labelledby="ds-proto-tab-patient"
+          ariaLabelledBy="ds-proto-tab-patient"
           className="rounded-2xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] p-5 sm:p-6"
         >
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -373,15 +376,16 @@ export function FlowPrototypes({
               {proto.patientConfirmCta} ({selectedSlot})
             </ButtonAM>
           )}
-        </div>
+        </MotionStatePanel>
       )}
 
       {/* Flow C: Doctor Guard & Prescription */}
       {activeFlow === 'doctor' && (
-        <div
+        <MotionStatePanel
+          stateKey="doctor"
           id="ds-proto-panel-doctor"
           role="tabpanel"
-          aria-labelledby="ds-proto-tab-doctor"
+          ariaLabelledBy="ds-proto-tab-doctor"
           className="rounded-2xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] p-5 sm:p-6"
         >
           <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
@@ -460,16 +464,17 @@ export function FlowPrototypes({
               />
             </div>
           )}
-        </div>
+        </MotionStatePanel>
       )}
 
       {/* Flow D: Telemedicine Clinical Dark Surface */}
       {activeFlow === 'videocall' && (
-        <div
+        <MotionStatePanel
+          stateKey="videocall"
           id="ds-proto-panel-videocall"
           role="tabpanel"
-          aria-labelledby="ds-proto-tab-videocall"
-          data-au-theme="dark"
+          ariaLabelledBy="ds-proto-tab-videocall"
+          theme="dark"
           className="rounded-2xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] p-5 text-[var(--au-text-primary)] sm:p-6"
         >
           <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
@@ -567,7 +572,7 @@ export function FlowPrototypes({
               </div>
             </div>
           )}
-        </div>
+        </MotionStatePanel>
       )}
     </div>
   );

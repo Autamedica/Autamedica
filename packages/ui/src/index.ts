@@ -42,5 +42,18 @@ export {
   fontSize,
   fontWeight,
   typographyScale,
+  motionDuration,
+  motionEasing,
+  motionSpring,
+  motionDistance,
+  reducedMotionTransition,
+  motionTokens,
 } from './tokens';
-export type { ColorToken, SemanticColorTokens } from './tokens';
+export type {
+  ColorToken,
+  SemanticColorTokens,
+  MotionDurationKey,
+  MotionEasingKey,
+  MotionSpringKey,
+  MotionTokens,
+} from './tokens';
