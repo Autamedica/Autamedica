@@ -1,4 +1,5 @@
 @import './interactions.css';
+@import './onboarding.css';
 
 @tailwind base;
 @tailwind components;

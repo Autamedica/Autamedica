@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Bot, ChevronDown, ChevronUp } from 'lucide-react';
 import { useAutaOnboardingResponse, type OnboardingStep } from '@/hooks/patients/useOnboardingContext';
 
@@ -16,6 +16,7 @@ interface AutaMiniChatProps {
 export function AutaMiniChat({ stepId, tip, suggestedQuestions }: AutaMiniChatProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [selectedQuestion, setSelectedQuestion] = useState<string | null>(null);
+  const contentId = useId();
 
   const handleQuestionClick = (question: string) => {
     setSelectedQuestion(question);
@@ -25,53 +26,58 @@ export function AutaMiniChat({ stepId, tip, suggestedQuestions }: AutaMiniChatPr
   const response = useAutaOnboardingResponse(stepId, selectedQuestion || '');
 
   return (
-    <div className="mt-4 rounded-xl border-2 border-stone-200 bg-gradient-to-br from-stone-50 to-white overflow-hidden">
+    <div className="au-onboarding-minichat">
       {/* Header */}
       <button
+        type="button"
+        aria-expanded={isExpanded}
+        aria-controls={contentId}
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-between p-3 hover:bg-stone-100 transition"
+        className="au-onboarding-minichat-header"
       >
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-stone-600 to-stone-800 text-white">
-            <Bot className="h-4 w-4" />
+          <div className="au-onboarding-avatar">
+            <Bot aria-hidden="true" className="h-4 w-4" />
           </div>
           <div className="text-left">
-            <p className="text-sm font-semibold text-stone-900">🤖 Pregúntale a Auta</p>
-            <p className="text-xs text-stone-600">Asistente IA de este paso</p>
+            <p className="au-onboarding-title">🤖 Pregúntale a Auta</p>
+            <p className="au-onboarding-subtitle">Asistente IA de este paso</p>
           </div>
         </div>
         {isExpanded ? (
-          <ChevronUp className="h-4 w-4 text-stone-600" />
+          <ChevronUp aria-hidden="true" className="au-onboarding-chevron h-4 w-4" />
         ) : (
-          <ChevronDown className="h-4 w-4 text-stone-600" />
+          <ChevronDown aria-hidden="true" className="au-onboarding-chevron h-4 w-4" />
         )}
       </button>
 
       {/* Content */}
       {isExpanded && (
-        <div className="border-t border-stone-200 bg-white p-4 space-y-3">
+        <div id={contentId} className="au-onboarding-minichat-body space-y-3">
           {/* Auta's Tip */}
-          <div className="rounded-lg bg-stone-50 border border-stone-200 p-3">
+          <div className="au-onboarding-tip">
             <div className="flex items-start gap-2">
-              <Bot className="h-4 w-4 text-stone-700 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-stone-700 leading-relaxed">{tip}</p>
+              <Bot aria-hidden="true" className="au-onboarding-tip-icon h-4 w-4 mt-0.5" />
+              <p className="au-onboarding-tip-text">{tip}</p>
             </div>
           </div>
 
           {/* Suggested Questions */}
           <div>
-            <p className="text-xs font-semibold text-stone-600 mb-2">
+            <p className="au-onboarding-subtitle font-semibold mb-2">
               💬 Preguntas frecuentes:
             </p>
             <div className="space-y-2">
               {suggestedQuestions.map((question, idx) => (
                 <button
+                  type="button"
                   key={idx}
+                  aria-pressed={selectedQuestion === question}
                   onClick={() => handleQuestionClick(question)}
-                  className={`w-full text-left rounded-lg border px-3 py-2 text-xs transition ${
+                  className={`au-onboarding-question-btn ${
                     selectedQuestion === question
-                      ? 'border-stone-600 bg-stone-100 font-semibold text-stone-900'
-                      : 'border-stone-200 bg-white text-stone-700 hover:border-stone-400 hover:bg-stone-50'
+                      ? 'au-onboarding-question-btn--selected'
+                      : ''
                   }`}
                 >
                   {question}
@@ -82,12 +88,12 @@ export function AutaMiniChat({ stepId, tip, suggestedQuestions }: AutaMiniChatPr
 
           {/* Answer */}
           {selectedQuestion && response && (
-            <div className="rounded-lg border-2 border-green-200 bg-green-50 p-3">
+            <div className="au-onboarding-answer">
               <div className="flex items-start gap-2">
-                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-600 text-white flex-shrink-0">
-                  <Bot className="h-3 w-3" />
+                <div className="au-onboarding-avatar au-onboarding-avatar--sm">
+                  <Bot aria-hidden="true" className="h-3 w-3" />
                 </div>
-                <p className="text-sm text-green-900 leading-relaxed">{response}</p>
+                <p className="au-onboarding-answer-text">{response}</p>
               </div>
             </div>
           )}
@@ -95,12 +101,13 @@ export function AutaMiniChat({ stepId, tip, suggestedQuestions }: AutaMiniChatPr
           {/* Call to Action */}
           <div className="text-center pt-2">
             <button
+              type="button"
               onClick={() => {
                 // Abrir chat completo de Auta
                 const event = new CustomEvent('open-auta-chat');
                 window.dispatchEvent(event);
               }}
-              className="text-xs font-semibold text-stone-700 hover:text-stone-900 underline"
+              className="au-onboarding-link-btn"
             >
               💬 Abrir chat completo con Auta AI
             </button>

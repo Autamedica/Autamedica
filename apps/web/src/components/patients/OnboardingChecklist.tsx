@@ -1,7 +1,7 @@
 'use client'
 
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 interface ChecklistItem {
   key: string
@@ -21,6 +21,7 @@ const DISMISS_KEY = 'au-onboarding-dismissed'
 export default function OnboardingChecklist({ items, completedCount, totalCount }: OnboardingChecklistProps) {
   const [dismissed, setDismissed] = useState(false)
   const [expanded, setExpanded] = useState(completedCount / totalCount < 0.5)
+  const contentId = useId()
   const contentRef = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState(0)
 
@@ -55,51 +56,54 @@ export default function OnboardingChecklist({ items, completedCount, totalCount 
 
   return (
     <section className="mb-6">
-      <div className="overflow-hidden rounded-xl border border-sky-100 bg-sky-50/30">
+      <div className="au-onboarding-card">
         {/* Header */}
         <button
           type="button"
+          aria-expanded={expanded}
+          aria-controls={contentId}
           onClick={() => setExpanded(prev => !prev)}
-          className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-sky-50/60"
+          className="au-onboarding-header"
         >
-          <span className="text-sm font-semibold text-gray-900">
+          <span className="au-onboarding-title">
             Completa tu perfil — {completedCount} de {totalCount}
           </span>
           {expanded ? (
-            <ChevronUp className="h-4 w-4 text-gray-400" />
+            <ChevronUp aria-hidden="true" className="au-onboarding-chevron h-4 w-4" />
           ) : (
-            <ChevronDown className="h-4 w-4 text-gray-400" />
+            <ChevronDown aria-hidden="true" className="au-onboarding-chevron h-4 w-4" />
           )}
         </button>
 
         {/* Collapsible content */}
         <div
+          id={contentId}
           style={{ maxHeight: expanded ? `${contentHeight}px` : '0px' }}
-          className="overflow-hidden transition-[max-height] duration-300 ease-in-out"
+          className="au-onboarding-collapse"
         >
           <div ref={contentRef}>
-            <div className="border-t border-sky-100 px-4 pb-3 pt-2">
-              <ul className="space-y-1">
+            <div className="au-onboarding-body">
+              <ul className="au-onboarding-list">
                 {sorted.map(item => (
                   <li key={item.key}>
                     <a
                       href={item.href}
-                      className="group flex items-center justify-between rounded-lg px-2 py-2 transition-colors hover:bg-white/70"
+                      className="au-onboarding-item"
                     >
-                      <span className="flex items-center gap-2.5">
+                      <span className="au-onboarding-item-main">
                         {item.completed ? (
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500">
-                            <Check className="h-3 w-3 text-white" strokeWidth={3} />
+                          <span className="au-onboarding-check au-onboarding-check--done">
+                            <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />
                           </span>
                         ) : (
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-gray-300" />
+                          <span className="au-onboarding-check au-onboarding-check--pending" />
                         )}
-                        <span className={`text-sm ${item.completed ? 'text-gray-400 line-through' : 'text-gray-700'}`}>
+                        <span className={`au-onboarding-item-label ${item.completed ? 'au-onboarding-item-label--done' : ''}`}>
                           {item.label}
                         </span>
                       </span>
                       {!item.completed && (
-                        <span className="text-xs font-medium text-sky-500 opacity-0 transition-opacity group-hover:opacity-100">
+                        <span className="au-onboarding-item-cta">
                           Completar &rarr;
                         </span>
                       )}
@@ -111,7 +115,7 @@ export default function OnboardingChecklist({ items, completedCount, totalCount 
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="mt-3 w-full text-center text-xs text-gray-400 transition-colors hover:text-gray-600"
+                className="au-onboarding-dismiss"
               >
                 Ya lo hare despues
               </button>
