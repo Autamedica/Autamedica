@@ -126,6 +126,9 @@ const modules = [
             <a href="/admin/patients" class="rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 hover:border-amber-400 hover:text-amber-700">Pacientes</a>
             <a href="/admin/clinical" class="rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 hover:border-rose-400 hover:text-rose-700">Clínica</a>
             <a href="/admin/finance" class="rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 hover:border-stone-400 hover:text-stone-900">Finanzas</a>
+            <a href="/auth/2fa?returnTo=/admin" class="rounded-md border border-sky-300 bg-white px-3 py-2 font-medium text-sky-700 hover:bg-sky-50">
+              {Astro.locals.locale === 'pt' ? 'Verificação em duas etapas' : 'Verificación en dos pasos'}
+            </a>
             <AdminLogoutButton />
           </nav>
         </div>

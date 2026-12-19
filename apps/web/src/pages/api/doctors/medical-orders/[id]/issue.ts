@@ -1,3 +1,4 @@
+import { requireIssueGrant } from '@/lib/mfa/session';
 import { canIssueDocument, documentDenialMessage } from '@/lib/doctors/api/clinical-approval';
 import type { APIRoute } from "astro";
 import { badRequest, forbidden, internalError, jsonFail, jsonOk, notFound } from "@/lib/api-helpers";
@@ -41,6 +42,7 @@ function resolveInsurancePlan(insuranceInfo: unknown): string | undefined {
 async function resolveAuthedDoctorContext(
   request: Request,
   locals: App.Locals,
+  orderId: string,
 ) {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
   if (!isAuthed(auth)) return auth;
@@ -68,18 +70,20 @@ async function resolveAuthedDoctorContext(
     return forbidden(await documentDenialMessage(auth));
   }
 
-  return { userId: auth.user.id, doctorId: doctor.id };
+  const issueGrant = await requireIssueGrant(auth, request, locals?.runtime?.env, `order:${orderId}`, orderId);
+  if (issueGrant instanceof Response) return issueGrant;
+  return { userId: auth.user.id, doctorId: doctor.id, issueGrant };
 }
 
 export const POST: APIRoute = async ({ request, params, locals }) => {
   const orderId = params.id;
   if (!orderId) return badRequest("order id is required");
 
-  const context = await resolveAuthedDoctorContext(request, locals);
+  const context = await resolveAuthedDoctorContext(request, locals, orderId);
   if (context instanceof Response) return context;
 
   try {
-    const admin = createAstroAdminClient(locals?.runtime?.env);
+    const admin = createAstroAdminClient(locals?.runtime?.env, context.issueGrant);
 
     // Fetch original order to verify ownership
     const { data: order, error: fetchError } = await admin
@@ -280,6 +284,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
         updated_at: issuedAt,
       })
       .eq("id", orderId)
+      .eq("status", "draft")
       .select()
       .single();
 

@@ -179,6 +179,23 @@ const needsCareCountry = Boolean(careContext && !careContext.careCountry);
     <GrowthAttribution />
     {!hideShellOverlays && <ScrollProgress />}
     {needsCareCountry ? <CareCountrySelection /> : <slot />}
+    {Astro.locals.session && (
+      <dialog id="mfa-required" class="m-auto max-w-sm rounded-3xl border border-sky-100 bg-white p-6 text-sky-950 shadow-xl backdrop:bg-sky-950/30">
+        <h2 class="text-xl font-semibold">{locale === 'pt' ? 'Confirme sua identidade' : 'Confirmá tu identidad'}</h2>
+        <p class="my-4 text-sm">{locale === 'pt'
+          ? 'Crie sua chave de acesso em outra aba. Volte e confirme cada emissão com a chave.'
+          : 'Creá tu llave de acceso en otra pestaña. Volvé y confirmá cada emisión con la llave.'}</p>
+        <a class="block rounded-full bg-sky-600 p-3 text-center font-semibold text-white" href="/auth/2fa" target="_blank" rel="noopener noreferrer">
+          {locale === 'pt' ? 'Verificar acesso' : 'Verificar acceso'}
+        </a>
+        <form method="dialog"><button class="mt-2 w-full p-2 font-medium text-sky-700">{locale === 'pt' ? 'Voltar' : 'Volver'}</button></form>
+      </dialog>
+    )}
+    <script>
+      window.addEventListener('autamedica:mfa', () => {
+        document.querySelector<HTMLDialogElement>('#mfa-required')?.showModal()
+      })
+    </script>
     {!hideShellOverlays && <OfflineBanner />}
     {!hideShellOverlays && <PWAUpdatePrompt />}
     {!hideShellOverlays && <CookieBanner />}

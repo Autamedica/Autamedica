@@ -1,4 +1,6 @@
+import { bodyDigest } from '@/lib/mfa/issuance';
 import { canIssueDocument, documentDenialMessage } from '@/lib/doctors/api/clinical-approval';
+import { requireIssueGrant } from '@/lib/mfa/session';
 import type { APIRoute } from "astro";
 import { badRequest, forbidden, internalError, jsonOk } from "@/lib/api-helpers";
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from "@/lib/api-auth";
@@ -50,7 +52,7 @@ async function resolveAuthedDoctorContext(
     return forbidden(await documentDenialMessage(auth));
   }
 
-  return { userId: auth.user.id, doctorId: doctor.id };
+  return { userId: auth.user.id, doctorId: doctor.id, auth };
 }
 
 export const GET: APIRoute = async ({ request, locals }) => {
@@ -97,7 +99,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (context instanceof Response) return context;
 
   try {
-    const body = await request.json();
+    const raw = await request.text();
+    const body = JSON.parse(raw);
     if (body && typeof body === 'object' && (body as Record<string, unknown>).provider === 'memed'
         && (body as Record<string, unknown>).document_type === 'exam_order') {
       const runtimeEnv = locals.runtime?.env as unknown as Record<string, unknown> | undefined;
@@ -121,7 +124,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const result = MedicalOrderCreateSchema.safeParse(body);
     if (!result.success) return badRequest(result.error.message);
 
-    const admin = createAstroAdminClient(locals?.runtime?.env);
+    const newId = crypto.randomUUID();
+    const proof = result.data.status === 'signed' ? await requireIssueGrant(context.auth, request, locals?.runtime?.env, `order_create:${await bodyDigest(raw)}`, newId) : undefined;
+    if (proof instanceof Response) return proof;
+    const admin = createAstroAdminClient(locals?.runtime?.env, proof);
 
     // Verify doctor patient access
     const hasAccess = await doctorHasPatientAccess(admin, context.doctorId, result.data.patient_id);
@@ -130,6 +136,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const { data: created, error } = await admin
       .from("medical_orders")
       .insert({
+        ...(proof ? { id: newId } : {}),
         doctor_id: context.doctorId,
         patient_id: result.data.patient_id,
         study_type: result.data.study_type,
