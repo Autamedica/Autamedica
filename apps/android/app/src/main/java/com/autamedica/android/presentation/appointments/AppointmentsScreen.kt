@@ -1,8 +1,5 @@
 package com.autamedica.android.presentation.appointments
 
-import androidx.compose.ui.res.stringResource
-import com.autamedica.android.R
-import com.autamedica.android.domain.model.DoctorFeeFormatter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -11,7 +8,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,21 +30,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.EventBusy
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,7 +56,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -66,6 +63,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,38 +74,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.DoctorBookingInfo
+import com.autamedica.android.domain.model.DoctorFeeFormatter
 import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
-import com.autamedica.android.presentation.dashboard.components.AppointmentCard
 import com.autamedica.android.presentation.common.CareCountryPicker
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSuccess
-import com.autamedica.android.presentation.theme.AuSuccessText
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuSurfaceHover
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.ErrorContainer
-import com.autamedica.android.presentation.theme.PortalDoctors
-import com.autamedica.android.presentation.theme.PortalPatients
-import com.autamedica.android.presentation.theme.SuccessContainer
+import com.autamedica.android.presentation.dashboard.components.AppointmentCard
+import com.autamedica.android.presentation.doctors.common.DoctorEmissionDomain
+import com.autamedica.android.presentation.doctors.common.DoctorEmissionPrimaryButton
+import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -131,6 +120,7 @@ fun AppointmentsScreen(
     onNavigateToBookAppointment: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: AppointmentsViewModel = hiltViewModel(),
+    showTopBar: Boolean = true,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
@@ -143,15 +133,25 @@ fun AppointmentsScreen(
         }
     }
     val isDoctor = uiState.userRole == "doctor"
-    val accentColor = if (isDoctor) PortalDoctors else PortalPatients
-    val title = if (isDoctor) stringResource(R.string.appointments_title_doctor) else stringResource(R.string.appointments_title_patient)
+    val title = if (isDoctor) {
+        stringResource(R.string.appointments_title_doctor)
+    } else {
+        stringResource(R.string.appointments_title_patient)
+    }
 
     if (!isDoctor && uiState.needsCareCountry) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text(stringResource(R.string.pharmacy_flow_country_title)) },
+            containerColor = AutamedicaTokens.Colors.Surface,
+            title = {
+                Text(
+                    text = stringResource(R.string.pharmacy_flow_country_title),
+                    style = AutamedicaTokens.Typography.Title,
+                    color = AutamedicaTokens.Colors.TextPrimary,
+                )
+            },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                     CareCountryPicker(
                         selectedCountry = uiState.careCountry,
                         onCountrySelected = viewModel::selectCareCountry,
@@ -161,11 +161,12 @@ fun AppointmentsScreen(
                     )
                     Text(
                         text = stringResource(R.string.pharmacy_flow_country_account_notice),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                     if (uiState.isSavingCareCountry) {
                         CircularProgressIndicator(
+                            color = AutamedicaTokens.Colors.RxVivid,
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
                         )
@@ -173,8 +174,8 @@ fun AppointmentsScreen(
                     if (uiState.bookingErrorMessage != null) {
                         Text(
                             text = stringResource(R.string.pharmacy_flow_country_save_error),
-                            color = AuDanger,
-                            style = MaterialTheme.typography.bodySmall,
+                            color = AutamedicaTokens.Colors.DangerText,
+                            style = AutamedicaTokens.Typography.Caption,
                         )
                     }
                 }
@@ -203,6 +204,17 @@ fun AppointmentsScreen(
         uiState.appointments.filter { it !in activeAppointments }
     }
 
+    // Cuando el paciente no tiene turnos activos, mostrar el formulario directo sin un tap extra
+    var hasAutoExpandedBooking by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isDoctor, uiState.isLoading, activeAppointments.isEmpty()) {
+        if (!isDoctor && !uiState.isLoading && activeAppointments.isEmpty() && !hasAutoExpandedBooking) {
+            hasAutoExpandedBooking = true
+            if (!uiState.isBookingExpanded) {
+                viewModel.toggleBookingSection()
+            }
+        }
+    }
+
     // Para doctores: días de agenda
     val doctorAgendaDays = remember(uiState.appointments, uiState.joinableAppointmentIds) {
         if (isDoctor) {
@@ -212,40 +224,49 @@ fun AppointmentsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = AuTextPrimary,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        if (isDoctor) {
-                            Text(
-                                text = stringResource(R.string.appointments_portal_doctor),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = accentColor,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    IconButton(onClick = viewModel::refresh) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.appointments_refresh),
-                            tint = AuTextSecondary,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = AuBackground,
-                ),
-            )
+            if (showTopBar || isDoctor) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    TopAppBar(
+                        title = {
+                            Column {
+                                Text(
+                                    text = title,
+                                    style = AutamedicaTokens.Typography.Title,
+                                    color = AutamedicaTokens.Colors.TextPrimary,
+                                )
+                                if (isDoctor) {
+                                    Text(
+                                        text = stringResource(R.string.appointments_portal_doctor),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.RxText,
+                                    )
+                                }
+                            }
+                        },
+                        actions = {
+                            IconButton(
+                                onClick = viewModel::refresh,
+                                modifier = Modifier.minimumInteractiveComponentSize(),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = stringResource(R.string.appointments_refresh),
+                                    tint = AutamedicaTokens.Colors.TextSecondary,
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = AutamedicaTokens.Colors.Background,
+                        ),
+                    )
+                    HorizontalDivider(
+                        thickness = AutamedicaTokens.Sizing.BorderHairline,
+                        color = AutamedicaTokens.Colors.Border,
+                    )
+                }
+            }
         },
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { innerPadding ->
         PullToRefreshBox(
@@ -261,7 +282,10 @@ fun AppointmentsScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(color = accentColor, strokeWidth = 2.dp)
+                        CircularProgressIndicator(
+                            color = AutamedicaTokens.Colors.RxVivid,
+                            strokeWidth = 2.dp,
+                        )
                     }
                 }
 
@@ -272,34 +296,33 @@ fun AppointmentsScreen(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(32.dp),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
                         ) {
-                            Surface(
-                                modifier = Modifier.size(64.dp),
-                                shape = CircleShape,
-                                color = ErrorContainer,
-                            ) {
-                                Icon(
-                                    Icons.Outlined.EventBusy,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(16.dp),
-                                    tint = AuDanger,
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
+                            VividFunctionIconBadge(
+                                icon = Icons.Outlined.EventBusy,
+                                containerColor = AutamedicaTokens.Colors.Danger,
+                                size = 48.dp,
+                                iconSize = 24.dp,
+                            )
                             Text(
                                 text = uiState.error ?: stringResource(R.string.appointments_error_loading),
-                                color = AuDanger,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
+                                color = AutamedicaTokens.Colors.DangerText,
+                                style = AutamedicaTokens.Typography.BodyStrong,
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
                             Button(
                                 onClick = viewModel::refresh,
-                                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                                ),
+                                shape = AutamedicaTokens.Shapes.Card,
+                                modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget),
                             ) {
-                                Text(stringResource(R.string.appointments_retry), color = Color.White)
+                                Text(
+                                    text = stringResource(R.string.appointments_retry),
+                                    style = AutamedicaTokens.Typography.BodyStrong,
+                                )
                             }
                         }
                     }
@@ -308,32 +331,35 @@ fun AppointmentsScreen(
                 isDoctor -> {
                     // Vista limpia y sin estadísticas para el médico
                     LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(AutamedicaTokens.Spacing.Md),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
                     ) {
                         if (doctorAgendaDays.isEmpty()) {
                             item {
                                 Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = AuSurface,
-                                    border = BorderStroke(1.dp, AuBorder),
+                                    shape = AutamedicaTokens.Shapes.Card,
+                                    color = AutamedicaTokens.Colors.SurfaceSubtle,
+                                    border = BorderStroke(
+                                        AutamedicaTokens.Sizing.BorderHairline,
+                                        AutamedicaTokens.Colors.Border,
+                                    ),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Column(
-                                        modifier = Modifier.padding(24.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    Row(
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Default.CalendarMonth,
-                                            contentDescription = null,
-                                            tint = AuTextTertiary,
-                                            modifier = Modifier.size(36.dp),
+                                        VividFunctionIconBadge(
+                                            icon = Icons.Rounded.CalendarMonth,
+                                            containerColor = AutamedicaTokens.Colors.RxVivid,
+                                            size = 36.dp,
+                                            iconSize = 18.dp,
                                         )
-                                        Spacer(modifier = Modifier.height(10.dp))
                                         Text(
                                             text = stringResource(R.string.appointments_no_patients_scheduled),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = AuTextSecondary,
+                                            style = AutamedicaTokens.Typography.Body,
+                                            color = AutamedicaTokens.Colors.TextSecondary,
                                         )
                                     }
                                 }
@@ -351,25 +377,43 @@ fun AppointmentsScreen(
                 }
 
                 else -> {
-                    // Vista orientada al objetivo para el Paciente: Cita real rápida en 1 pantalla
+                    // Vista orientada al objetivo para el Paciente: reserva directa en 1 pantalla
                     LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = AutamedicaTokens.Spacing.Md,
+                            vertical = AutamedicaTokens.Spacing.Sm,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         uiState.bookingPaymentMessage?.let { paymentMessage ->
                             item {
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    shape = AutamedicaTokens.Shapes.Card,
+                                    color = AutamedicaTokens.Colors.WarningSurface,
+                                    border = BorderStroke(
+                                        AutamedicaTokens.Sizing.BorderHairline,
+                                        AutamedicaTokens.Colors.WarningBorder,
+                                    ),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Text(
-                                        text = paymentMessage,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(14.dp),
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Schedule,
+                                            contentDescription = null,
+                                            tint = AutamedicaTokens.Colors.WarningContent,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                        Text(
+                                            text = paymentMessage,
+                                            style = AutamedicaTokens.Typography.BodyStrong,
+                                            color = AutamedicaTokens.Colors.WarningContent,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -378,37 +422,39 @@ fun AppointmentsScreen(
                         uiState.bookingSuccessMessage?.let { successMsg ->
                             item {
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = SuccessContainer,
-                                    border = BorderStroke(1.dp, AuSuccess.copy(alpha = 0.45f)),
+                                    shape = AutamedicaTokens.Shapes.Card,
+                                    color = AutamedicaTokens.Colors.CertificateTint,
+                                    border = BorderStroke(
+                                        AutamedicaTokens.Sizing.BorderHairline,
+                                        AutamedicaTokens.Colors.SuccessBorder,
+                                    ),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(14.dp),
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Outlined.CheckCircle,
+                                            imageVector = Icons.Rounded.CheckCircle,
                                             contentDescription = null,
-                                            tint = AuSuccessText,
-                                            modifier = Modifier.size(22.dp),
+                                            tint = AutamedicaTokens.Colors.CertificateVivid,
+                                            modifier = Modifier.size(20.dp),
                                         )
                                         Text(
                                             text = successMsg,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = AuSuccessText,
-                                            fontWeight = FontWeight.SemiBold,
+                                            style = AutamedicaTokens.Typography.BodyStrong,
+                                            color = AutamedicaTokens.Colors.CertificateText,
                                             modifier = Modifier.weight(1f),
                                         )
                                         IconButton(
                                             onClick = viewModel::dismissBookingMessages,
-                                            modifier = Modifier.size(24.dp),
+                                            modifier = Modifier.size(28.dp),
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Close,
+                                                imageVector = Icons.Rounded.Close,
                                                 contentDescription = stringResource(R.string.appointments_close),
-                                                tint = AuSuccessText,
+                                                tint = AutamedicaTokens.Colors.CertificateText,
                                                 modifier = Modifier.size(16.dp),
                                             )
                                         }
@@ -421,37 +467,40 @@ fun AppointmentsScreen(
                         uiState.bookingErrorMessage?.let { errorMsg ->
                             item {
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = ErrorContainer,
-                                    border = BorderStroke(1.dp, AuDanger.copy(alpha = 0.4f)),
+                                    shape = AutamedicaTokens.Shapes.Card,
+                                    color = AutamedicaTokens.Colors.DangerTint,
+                                    border = BorderStroke(
+                                        AutamedicaTokens.Sizing.BorderHairline,
+                                        AutamedicaTokens.Colors.DangerBorder,
+                                    ),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(14.dp),
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Outlined.Info,
+                                            imageVector = Icons.Rounded.Info,
                                             contentDescription = null,
-                                            tint = AuDanger,
-                                            modifier = Modifier.size(22.dp),
+                                            tint = AutamedicaTokens.Colors.Danger,
+                                            modifier = Modifier.size(20.dp),
                                         )
                                         Text(
                                             text = localizedAppointmentMessage(errorMsg),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = AuDanger,
+                                            style = AutamedicaTokens.Typography.Body,
+                                            color = AutamedicaTokens.Colors.DangerText,
                                             fontWeight = FontWeight.Medium,
                                             modifier = Modifier.weight(1f),
                                         )
                                         IconButton(
                                             onClick = viewModel::dismissBookingMessages,
-                                            modifier = Modifier.size(24.dp),
+                                            modifier = Modifier.size(28.dp),
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Close,
+                                                imageVector = Icons.Rounded.Close,
                                                 contentDescription = stringResource(R.string.appointments_close),
-                                                tint = AuDanger,
+                                                tint = AutamedicaTokens.Colors.DangerText,
                                                 modifier = Modifier.size(16.dp),
                                             )
                                         }
@@ -460,7 +509,7 @@ fun AppointmentsScreen(
                             }
                         }
 
-                        // A. TURNO ACTIVO (si ya tiene uno o más)
+                        // A. TURNO ACTIVO o estado vacío compacto de 1 franja
                         if (activeAppointments.isNotEmpty()) {
                             val primary = activeAppointments.first()
                             val isPrimaryJoinable = primary.isTelemedicineJoinCandidate() || primary.id in uiState.joinableAppointmentIds
@@ -474,14 +523,13 @@ fun AppointmentsScreen(
                                 )
                             }
 
-                            // Si tiene más de 1 turno activo, mostrarlos de forma compacta
                             if (activeAppointments.size > 1) {
                                 item {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                                         Text(
                                             text = stringResource(R.string.appointments_other_scheduled),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = AuTextSecondary,
+                                            style = AutamedicaTokens.Typography.Caption,
+                                            color = AutamedicaTokens.Colors.TextSecondary,
                                             fontWeight = FontWeight.SemiBold,
                                         )
                                         activeAppointments.drop(1).forEach { extraApt ->
@@ -499,51 +547,66 @@ fun AppointmentsScreen(
                                 }
                             }
                         } else {
-                            // Cuando no hay turnos activos, mostrar estado vacío de agenda
+                            // Estado vacío compacto horizontal: deja espacio inmediato para horarios y Confirmar
                             item {
                                 Surface(
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = AuSurface,
-                                    border = BorderStroke(1.dp, AuBorder),
+                                    shape = AutamedicaTokens.Shapes.Card,
+                                    color = AutamedicaTokens.Colors.SurfaceSubtle,
+                                    border = BorderStroke(
+                                        AutamedicaTokens.Sizing.BorderHairline,
+                                        AutamedicaTokens.Colors.Border,
+                                    ),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Column(
-                                        modifier = Modifier.padding(24.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
-                                        Surface(
-                                            modifier = Modifier.size(48.dp),
-                                            shape = CircleShape,
-                                            color = PortalPatients.copy(alpha = 0.12f),
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
+                                        VividFunctionIconBadge(
+                                            icon = Icons.Rounded.CalendarMonth,
+                                            containerColor = AutamedicaTokens.Colors.RxVivid,
+                                            size = 34.dp,
+                                            iconSize = 18.dp,
+                                            cornerRadius = AutamedicaTokens.Radius.Sm,
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(R.string.appointments_no_scheduled_title),
+                                                style = AutamedicaTokens.Typography.BodyStrong,
+                                                color = AutamedicaTokens.Colors.TextPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.appointments_no_scheduled_subtitle),
+                                                style = AutamedicaTokens.Typography.Caption,
+                                                color = AutamedicaTokens.Colors.TextSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        if (!showTopBar) {
+                                            IconButton(
+                                                onClick = viewModel::refresh,
+                                                modifier = Modifier.size(36.dp),
+                                            ) {
                                                 Icon(
-                                                    imageVector = Icons.Default.CalendarMonth,
-                                                    contentDescription = null,
-                                                    tint = PortalPatients,
-                                                    modifier = Modifier.size(24.dp),
+                                                    imageVector = Icons.Rounded.Refresh,
+                                                    contentDescription = stringResource(R.string.appointments_refresh),
+                                                    tint = AutamedicaTokens.Colors.TextSecondary,
+                                                    modifier = Modifier.size(18.dp),
                                                 )
                                             }
                                         }
-                                        Text(
-                                            text = stringResource(R.string.appointments_no_scheduled_title),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = AuTextPrimary,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.appointments_no_scheduled_subtitle),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = AuTextSecondary,
-                                            textAlign = TextAlign.Center,
-                                        )
                                     }
                                 }
                             }
                         }
 
-                        // B. AGENDAR TURNO (Sección colapsable para priorizar la agenda)
+                        // B. RESERVAR TURNO (directo y visible sin scroll innecesario)
                         item {
                             BookingCalendarCard(
                                 availableDoctors = uiState.availableDoctors,
@@ -563,7 +626,7 @@ fun AppointmentsScreen(
                             )
                         }
 
-                        // D. TURNOS PASADOS / HISTORIAL (Plegado / compacto)
+                        // C. HISTORIAL (plegado y compacto)
                         if (pastAppointments.isNotEmpty()) {
                             item {
                                 PastAppointmentsSection(appointments = pastAppointments)
@@ -578,33 +641,45 @@ fun AppointmentsScreen(
     appointmentToCancel?.let { target ->
         AlertDialog(
             onDismissRequest = { appointmentToCancel = null },
-            containerColor = AuSurface,
+            containerColor = AutamedicaTokens.Colors.Surface,
             title = {
                 Text(
                     text = stringResource(R.string.appointments_cancel_dialog_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = AuTextPrimary,
-                    fontWeight = FontWeight.Bold,
+                    style = AutamedicaTokens.Typography.Title,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
             },
             text = {
                 Text(
                     text = stringResource(R.string.appointments_cancel_dialog_message, formatHeroDate(target.startTime)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.cancelAppointment(target)
-                    appointmentToCancel = null
-                }) {
-                    Text(stringResource(R.string.appointments_cancel_dialog_confirm), color = AuDanger, fontWeight = FontWeight.Bold)
+                TextButton(
+                    onClick = {
+                        viewModel.cancelAppointment(target)
+                        appointmentToCancel = null
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.appointments_cancel_dialog_confirm),
+                        color = AutamedicaTokens.Colors.DangerText,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { appointmentToCancel = null }) {
-                    Text(stringResource(R.string.appointments_cancel_dialog_dismiss), color = AuTextSecondary)
+                TextButton(
+                    onClick = { appointmentToCancel = null },
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.appointments_cancel_dialog_dismiss),
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                    )
                 }
             },
         )
@@ -653,44 +728,46 @@ private fun RescheduleSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = AuSurface,
+        containerColor = AutamedicaTokens.Colors.Surface,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Text(
                 text = stringResource(R.string.appointments_reschedule_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = AuTextPrimary,
-                fontWeight = FontWeight.Bold,
+                style = AutamedicaTokens.Typography.Title,
+                color = AutamedicaTokens.Colors.TextPrimary,
             )
             Text(
-                text = stringResource(R.string.appointments_reschedule_subtitle, appointment.doctorName ?: stringResource(R.string.appointments_your_doctor)),
-                style = MaterialTheme.typography.bodySmall,
-                color = AuTextSecondary,
+                text = stringResource(
+                    R.string.appointments_reschedule_subtitle,
+                    appointment.doctorName ?: stringResource(R.string.appointments_your_doctor),
+                ),
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextSecondary,
             )
-            HorizontalDivider(color = AuBorder)
+            HorizontalDivider(color = AutamedicaTokens.Colors.Border)
 
             if (availableDates.isNotEmpty()) {
                 Text(
                     text = stringResource(R.string.appointments_day_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     fontWeight = FontWeight.SemiBold,
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     items(availableDates, key = { it.toString() }) { date ->
                         val isSelected = date == rescheduleDate
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isSelected) PortalPatients else AuSurfaceHover,
+                            shape = AutamedicaTokens.Shapes.Card,
+                            color = if (isSelected) AutamedicaTokens.Colors.BrandCeleste else AutamedicaTokens.Colors.SurfaceSubtle,
                             border = BorderStroke(
-                                1.dp,
-                                if (isSelected) PortalPatients else AuBorder,
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                if (isSelected) AutamedicaTokens.Colors.BrandCeleste else AutamedicaTokens.Colors.Border,
                             ),
                             modifier = Modifier.clickable {
                                 onSelectDate(date)
@@ -699,10 +776,10 @@ private fun RescheduleSheet(
                         ) {
                             Text(
                                 text = formatShortDate(date),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (isSelected) Color.White else AuTextPrimary,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = if (isSelected) AutamedicaTokens.Colors.OnBrandCeleste else AutamedicaTokens.Colors.TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             )
                         }
                     }
@@ -711,8 +788,8 @@ private fun RescheduleSheet(
 
             Text(
                 text = stringResource(R.string.appointments_time_label),
-                style = MaterialTheme.typography.labelMedium,
-                color = AuTextSecondary,
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextSecondary,
                 fontWeight = FontWeight.SemiBold,
             )
             when {
@@ -725,8 +802,8 @@ private fun RescheduleSheet(
                     ) {
                         CircularProgressIndicator(
                             strokeWidth = 2.dp,
-                            color = PortalPatients,
-                            modifier = Modifier.size(24.dp),
+                            color = AutamedicaTokens.Colors.RxVivid,
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
@@ -734,33 +811,33 @@ private fun RescheduleSheet(
                 rescheduleSlots.isEmpty() -> {
                     Text(
                         text = stringResource(R.string.appointments_no_slots_day),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        style = AutamedicaTokens.Typography.Body,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
 
                 else -> {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         rescheduleSlots.forEach { slot ->
                             val isSelected = slot == rescheduleSlot
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isSelected) PortalPatients else AuSurfaceHover,
+                                shape = AutamedicaTokens.Shapes.Tag,
+                                color = if (isSelected) AutamedicaTokens.Colors.BrandCeleste else AutamedicaTokens.Colors.Surface,
                                 border = BorderStroke(
-                                    1.dp,
-                                    if (isSelected) PortalPatients else AuBorder,
+                                    AutamedicaTokens.Sizing.BorderHairline,
+                                    if (isSelected) AutamedicaTokens.Colors.BrandCeleste else AutamedicaTokens.Colors.BorderStrong,
                                 ),
                                 modifier = Modifier.clickable { onSelectSlot(slot) },
                             ) {
                                 Text(
                                     text = slot,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (isSelected) Color.White else AuTextPrimary,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = if (isSelected) AutamedicaTokens.Colors.OnBrandCeleste else AutamedicaTokens.Colors.TextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                                 )
                             }
                         }
@@ -768,24 +845,17 @@ private fun RescheduleSheet(
                 }
             }
 
-            Button(
+            DoctorEmissionPrimaryButton(
+                text = stringResource(R.string.appointments_reschedule_confirm_button),
+                domain = DoctorEmissionDomain.PRESCRIPTION,
+                enabled = rescheduleSlot != null && !isLoadingSlots,
+                isLoading = false,
                 onClick = {
                     val slot = rescheduleSlot
                     if (slot != null) onConfirm(rescheduleDate, slot)
                 },
-                enabled = rescheduleSlot != null && !isLoadingSlots,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PortalPatients),
-            ) {
-                Text(
-                    text = stringResource(R.string.appointments_reschedule_confirm_button),
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+                leadingIcon = Icons.Rounded.CalendarMonth,
+            )
         }
     }
 }
@@ -806,33 +876,33 @@ private fun ActiveAppointmentCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = AuSurface,
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+        color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(
-            width = if (isJoinable) 1.5.dp else 1.dp,
-            color = if (isJoinable) AuSuccess.copy(alpha = 0.5f) else AuBorder,
+            width = if (isJoinable) AutamedicaTokens.Sizing.BorderInteractive else AutamedicaTokens.Sizing.BorderHairline,
+            color = if (isJoinable) AutamedicaTokens.Colors.CertificateVivid else AutamedicaTokens.Colors.RxBorder,
         ),
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
-            // Header: Status badge
+            // Header: Status pill + HD tag
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = if (isJoinable) AuSuccess.copy(alpha = 0.16f) else PortalPatients.copy(alpha = 0.16f),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    color = if (isJoinable) AutamedicaTokens.Colors.CertificateTint else AutamedicaTokens.Colors.RxSurface,
                     border = BorderStroke(
-                        width = 1.dp,
-                        color = if (isJoinable) AuSuccess.copy(alpha = 0.4f) else PortalPatients.copy(alpha = 0.4f),
+                        width = AutamedicaTokens.Sizing.BorderHairline,
+                        color = if (isJoinable) AutamedicaTokens.Colors.SuccessBorder else AutamedicaTokens.Colors.RxBorder,
                     ),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -840,15 +910,19 @@ private fun ActiveAppointmentCard(
                             Surface(
                                 modifier = Modifier.size(8.dp),
                                 shape = CircleShape,
-                                color = AuSuccess,
+                                color = AutamedicaTokens.Colors.CertificateVivid,
                             ) {}
                         }
                         Text(
-                            text = if (isJoinable) stringResource(R.string.appointments_room_ready_enter) else stringResource(R.string.appointments_next_appointment),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isJoinable) AuSuccess else PortalPatients,
+                            text = if (isJoinable) {
+                                stringResource(R.string.appointments_room_ready_enter)
+                            } else {
+                                stringResource(R.string.appointments_next_appointment)
+                            },
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = if (isJoinable) AutamedicaTokens.Colors.CertificateText else AutamedicaTokens.Colors.RxText,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp,
+                            letterSpacing = 0.4.sp,
                             maxLines = 1,
                             softWrap = false,
                         )
@@ -856,119 +930,121 @@ private fun ActiveAppointmentCard(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = AuSurfaceHover,
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    color = AutamedicaTokens.Colors.SurfaceSubtle,
                 ) {
-                    Text(
-                        text = stringResource(R.string.appointments_hd_videocall),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AuTextSecondary,
-                        maxLines = 1,
-                        softWrap = false,
+                    Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Videocam,
+                            contentDescription = null,
+                            tint = AutamedicaTokens.Colors.RxVivid,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.appointments_hd_videocall),
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                 }
             }
 
             // Doctor Info + Date & Time
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 DoctorAvatar(
                     name = appointment.doctorName ?: stringResource(R.string.appointments_default_doctor_name),
                     avatarUrl = appointment.doctorAvatarUrl,
                     doctorId = appointment.doctorId,
-                    size = 48.dp,
-                    accentColor = PortalPatients,
-                    border = BorderStroke(1.dp, PortalPatients.copy(alpha = 0.35f)),
+                    size = 46.dp,
+                    accentColor = AutamedicaTokens.Colors.RxVivid,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
                 )
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = appointment.doctorName ?: stringResource(R.string.appointments_default_doctor_name),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = AuTextPrimary,
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = appointment.doctorSpecialty ?: stringResource(R.string.appointments_default_specialty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = PortalPatients,
-                        fontWeight = FontWeight.Medium,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.RxText,
+                        fontWeight = FontWeight.SemiBold,
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.CalendarMonth,
+                            imageVector = Icons.Rounded.CalendarMonth,
                             contentDescription = null,
-                            tint = AuTextSecondary,
+                            tint = AutamedicaTokens.Colors.TextMuted,
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
                             text = formatHeroDate(appointment.startTime),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = AuTextPrimary,
-                            fontWeight = FontWeight.SemiBold,
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
                 }
             }
 
-            // Action: Direct Button to enter call or schedule note
+            // Primary action or short inline availability hint
             if (isJoinable) {
                 Button(
                     onClick = onJoinCall,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
+                        .heightIn(min = 50.dp),
+                    shape = AutamedicaTokens.Shapes.Card,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = AuSuccess,
-                        contentColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.CertificateBright,
+                        contentColor = AutamedicaTokens.Colors.TextPrimary,
                     ),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Videocam,
+                        imageVector = Icons.Rounded.Videocam,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
-                        tint = Color.White,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.appointments_enter_consultation),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = AutamedicaTokens.Typography.BodyStrong,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
                     )
                 }
             } else {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = AuBackground,
-                    border = BorderStroke(1.dp, AuBorder),
-                    modifier = Modifier.fillMaxWidth(),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = null,
-                            tint = AuTextTertiary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.appointments_room_opens_10min_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextSecondary,
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Schedule,
+                        contentDescription = null,
+                        tint = AutamedicaTokens.Colors.RxVivid,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.appointments_room_opens_10min_hint),
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                    )
                 }
             }
 
@@ -976,29 +1052,34 @@ private fun ActiveAppointmentCard(
             if (onReschedule != null || onCancel != null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     onReschedule?.let { reschedule ->
                         OutlinedButton(
                             onClick = reschedule,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget),
+                            shape = AutamedicaTokens.Shapes.Card,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                            border = BorderStroke(1.dp, PortalPatients.copy(alpha = 0.5f)),
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.Colors.RxBorder,
+                            ),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = PortalPatients,
+                                contentColor = AutamedicaTokens.Colors.RxText,
                             ),
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Schedule,
+                                imageVector = Icons.Rounded.Schedule,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                stringResource(R.string.appointments_action_reschedule),
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
+                                text = stringResource(R.string.appointments_action_reschedule),
+                                style = AutamedicaTokens.Typography.Caption,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 softWrap = false,
                             )
@@ -1007,12 +1088,17 @@ private fun ActiveAppointmentCard(
                     onCancel?.let { cancel ->
                         OutlinedButton(
                             onClick = cancel,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget),
+                            shape = AutamedicaTokens.Shapes.Card,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                            border = BorderStroke(1.dp, AuDanger.copy(alpha = 0.5f)),
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.Colors.DangerBorder,
+                            ),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = AuDanger,
+                                contentColor = AutamedicaTokens.Colors.DangerText,
                             ),
                         ) {
                             Icon(
@@ -1022,9 +1108,9 @@ private fun ActiveAppointmentCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                stringResource(R.string.appointments_action_cancel),
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
+                                text = stringResource(R.string.appointments_action_cancel),
+                                style = AutamedicaTokens.Typography.Caption,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 softWrap = false,
                             )
@@ -1059,17 +1145,20 @@ private fun BookingCalendarCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, if (isExpanded) PortalPatients.copy(alpha = 0.45f) else AuBorder),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            if (isExpanded) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.Border,
+        ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(if (isExpanded) 18.dp else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
-            // Header colapsable
+            // Header colapsable compacto
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1079,49 +1168,49 @@ private fun BookingCalendarCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (isExpanded) PortalPatients else PortalPatients.copy(alpha = 0.15f),
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (isExpanded) Icons.Default.CalendarMonth else Icons.Default.Add,
-                                contentDescription = null,
-                                tint = if (isExpanded) Color.White else PortalPatients,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
+                    VividFunctionIconBadge(
+                        icon = if (isExpanded) Icons.Rounded.CalendarMonth else Icons.Rounded.Add,
+                        containerColor = AutamedicaTokens.Colors.RxVivid,
+                        size = 36.dp,
+                        iconSize = 19.dp,
+                        cornerRadius = AutamedicaTokens.Radius.Sm,
+                    )
                     Column {
                         Text(
                             text = stringResource(R.string.appointments_book_new_title),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AutamedicaTokens.Typography.BodyStrong,
                             fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Clip,
+                            color = AutamedicaTokens.Colors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         if (!isExpanded) {
                             Text(
                                 text = stringResource(R.string.appointments_book_new_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AuTextSecondary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Clip,
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                 }
 
-                IconButton(onClick = onToggleExpanded) {
+                IconButton(
+                    onClick = onToggleExpanded,
+                    modifier = Modifier.size(36.dp),
+                ) {
                     Icon(
-                        imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (isExpanded) stringResource(R.string.appointments_collapse) else stringResource(R.string.appointments_expand),
-                        tint = AuTextSecondary,
+                        imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = if (isExpanded) {
+                            stringResource(R.string.appointments_collapse)
+                        } else {
+                            stringResource(R.string.appointments_expand)
+                        },
+                        tint = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
             }
@@ -1132,71 +1221,18 @@ private fun BookingCalendarCard(
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    // Selección de Profesional
+                    // 1. Selección de Médico
                     if (selectedDoctor == null) {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = AuBackground,
-                            border = BorderStroke(1.dp, PortalPatients.copy(alpha = 0.35f)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = availableDoctors.isNotEmpty()) { showDoctorSheet = true },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = PortalPatients.copy(alpha = 0.15f),
-                                    modifier = Modifier.size(40.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.MedicalServices,
-                                            contentDescription = null,
-                                            tint = PortalPatients,
-                                            modifier = Modifier.size(22.dp),
-                                        )
-                                    }
-                                }
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.appointments_medical_professional),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = AuTextPrimary,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.appointments_tap_to_choose_doctor),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = AuTextSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-
-                                Icon(
-                                    imageVector = Icons.Default.ChevronRight,
-                                    contentDescription = null,
-                                    tint = PortalPatients,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                    } else {
-                        // Tarjeta de médico seleccionado con botón "Cambiar"
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = AuBackground,
-                            border = BorderStroke(1.dp, AuBorder),
+                            shape = AutamedicaTokens.Shapes.Card,
+                            color = AutamedicaTokens.Colors.RxSurface,
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.Colors.RxBorder,
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(enabled = availableDoctors.isNotEmpty()) { showDoctorSheet = true },
@@ -1206,39 +1242,75 @@ private fun BookingCalendarCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = PortalPatients.copy(alpha = 0.16f),
-                                    modifier = Modifier.size(38.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        val initials = selectedDoctor.name
-                                            .replace("Dr.", "")
-                                            .replace("Dra.", "")
-                                            .trim()
-                                            .split(" ")
-                                            .take(2)
-                                            .mapNotNull { it.firstOrNull()?.toString() }
-                                            .joinToString("")
-                                            .ifBlank { "MD" }
+                                VividFunctionIconBadge(
+                                    icon = Icons.Rounded.MedicalServices,
+                                    containerColor = AutamedicaTokens.Colors.RxVivid,
+                                    size = 36.dp,
+                                    iconSize = 18.dp,
+                                    cornerRadius = AutamedicaTokens.Radius.Sm,
+                                )
 
-                                        Text(
-                                            text = initials,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = PortalPatients,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                    }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.appointments_medical_professional),
+                                        style = AutamedicaTokens.Typography.BodyStrong,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.appointments_tap_to_choose_doctor),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.RxText,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
+
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronRight,
+                                    contentDescription = null,
+                                    tint = AutamedicaTokens.Colors.RxVivid,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    } else {
+                        Surface(
+                            shape = AutamedicaTokens.Shapes.Card,
+                            color = AutamedicaTokens.Colors.SurfaceSubtle,
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.Colors.Border,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = availableDoctors.isNotEmpty()) { showDoctorSheet = true },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                DoctorAvatar(
+                                    name = selectedDoctor.name,
+                                    avatarUrl = selectedDoctor.avatarUrl,
+                                    doctorId = selectedDoctor.id,
+                                    size = 38.dp,
+                                    accentColor = AutamedicaTokens.Colors.RxVivid,
+                                    border = BorderStroke(
+                                        AutamedicaTokens.Sizing.BorderHairline,
+                                        AutamedicaTokens.Colors.RxBorder,
+                                    ),
+                                )
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = selectedDoctor.name,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = AuTextPrimary,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Clip,
+                                        style = AutamedicaTokens.Typography.BodyStrong,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -1246,31 +1318,15 @@ private fun BookingCalendarCard(
                                     ) {
                                         Text(
                                             text = selectedDoctor.specialty,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = PortalPatients,
-                                            fontWeight = FontWeight.Medium,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Clip,
+                                            style = AutamedicaTokens.Typography.Caption,
+                                            color = AutamedicaTokens.Colors.RxText,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
-                                        if (!selectedDoctor.subspecialty.isNullOrBlank()) {
-                                            Surface(
-                                                shape = RoundedCornerShape(4.dp),
-                                                color = PortalPatients.copy(alpha = 0.12f),
-                                            ) {
-                                                Text(
-                                                    text = selectedDoctor.subspecialty,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = PortalPatients,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                                                    maxLines = 2,
-                                                    softWrap = true,
-                                                )
-                                            }
-                                        }
                                         Text(
                                             text = "·",
-                                            color = AuTextTertiary,
+                                            color = AutamedicaTokens.Colors.TextMuted,
                                         )
                                         Text(
                                             text = if (selectedDoctor.consultationFee != null && selectedDoctor.consultationFee > 0) {
@@ -1281,8 +1337,8 @@ private fun BookingCalendarCard(
                                             } else {
                                                 stringResource(R.string.appointments_covered_by_plan)
                                             },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = AuTextSecondary,
+                                            style = AutamedicaTokens.Typography.Caption,
+                                            color = AutamedicaTokens.Colors.TextSecondary,
                                             maxLines = 1,
                                             softWrap = false,
                                         )
@@ -1291,24 +1347,28 @@ private fun BookingCalendarCard(
 
                                 if (availableDoctors.isNotEmpty()) {
                                     Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = AuSurfaceHover,
+                                        shape = AutamedicaTokens.Shapes.Tag,
+                                        color = AutamedicaTokens.Colors.RxSurface,
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                                         ) {
                                             Text(
-                                                text = if (availableDoctors.size > 1) stringResource(R.string.appointments_change_doctor) else stringResource(R.string.appointments_view_doctor),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = PortalPatients,
-                                                fontWeight = FontWeight.SemiBold,
+                                                text = if (availableDoctors.size > 1) {
+                                                    stringResource(R.string.appointments_change_doctor)
+                                                } else {
+                                                    stringResource(R.string.appointments_view_doctor)
+                                                },
+                                                style = AutamedicaTokens.Typography.Caption,
+                                                color = AutamedicaTokens.Colors.RxText,
+                                                fontWeight = FontWeight.Bold,
                                             )
                                             Icon(
-                                                imageVector = Icons.Default.ExpandMore,
+                                                imageVector = Icons.Rounded.ExpandMore,
                                                 contentDescription = null,
-                                                tint = PortalPatients,
+                                                tint = AutamedicaTokens.Colors.RxText,
                                                 modifier = Modifier.size(14.dp),
                                             )
                                         }
@@ -1318,17 +1378,29 @@ private fun BookingCalendarCard(
                         }
                     }
 
-                    // Tira de fechas disponibles
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = stringResource(R.string.appointments_attention_day),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = AuTextSecondary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                    // 2. Tira de fechas disponibles
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.appointments_attention_day),
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = formatSectionDateShort(selectedDate),
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.RxText,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
 
                         LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             items(availableDates, key = { it.toString() }) { date ->
                                 val isSelected = date == selectedDate
@@ -1349,15 +1421,14 @@ private fun BookingCalendarCard(
                                     date = date,
                                     isSelected = isSelected,
                                     hasDoctorAttention = hasAttention,
-                                    accentColor = PortalPatients,
                                     onClick = { onSelectDate(date) },
                                 )
                             }
                         }
                     }
 
-                    // Horarios disponibles desde el backend
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // 3. Horarios disponibles directos
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1365,86 +1436,102 @@ private fun BookingCalendarCard(
                         ) {
                             Text(
                                 text = stringResource(R.string.appointments_available_slots),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = AuTextSecondary,
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                                 fontWeight = FontWeight.SemiBold,
                             )
-                            Text(
-                                text = formatSectionDateShort(selectedDate),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = PortalPatients,
-                                fontWeight = FontWeight.Medium,
-                            )
+                            if (availableSlots.isNotEmpty() && !isLoadingSlots) {
+                                Surface(
+                                    shape = AutamedicaTokens.Shapes.Pill,
+                                    color = AutamedicaTokens.Colors.RxSurface,
+                                ) {
+                                    Text(
+                                        text = "${availableSlots.size}",
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.RxText,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
                         }
 
                         when {
                             isLoadingSlots -> {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = AuBackground,
-                                    border = BorderStroke(1.dp, AuBorder),
+                                    shape = AutamedicaTokens.Shapes.Tag,
+                                    color = AutamedicaTokens.Colors.SurfaceSubtle,
+                                    border = BorderStroke(
+                                        AutamedicaTokens.Sizing.BorderHairline,
+                                        AutamedicaTokens.Colors.Border,
+                                    ),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(14.dp),
+                                        modifier = Modifier.padding(12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         CircularProgressIndicator(
-                                            color = PortalPatients,
+                                            color = AutamedicaTokens.Colors.RxVivid,
                                             strokeWidth = 2.dp,
-                                            modifier = Modifier.size(18.dp),
+                                            modifier = Modifier.size(16.dp),
                                         )
                                         Text(
                                             text = stringResource(R.string.appointments_checking_doctor_availability),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = AuTextSecondary,
+                                            style = AutamedicaTokens.Typography.Caption,
+                                            color = AutamedicaTokens.Colors.TextSecondary,
                                         )
                                     }
                                 }
                             }
                             selectedDoctor == null -> {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = AuBackground,
-                                    border = BorderStroke(1.dp, AuBorder),
+                                    shape = AutamedicaTokens.Shapes.Tag,
+                                    color = AutamedicaTokens.Colors.SurfaceSubtle,
+                                    border = BorderStroke(
+                                        AutamedicaTokens.Sizing.BorderHairline,
+                                        AutamedicaTokens.Colors.Border,
+                                    ),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(
                                         text = stringResource(R.string.appointments_choose_doctor_first_hint),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = AuTextTertiary,
-                                        modifier = Modifier.padding(14.dp),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextMuted,
+                                        modifier = Modifier.padding(12.dp),
                                     )
                                 }
                             }
                             availableSlots.isEmpty() -> {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = AuBackground,
-                                    border = BorderStroke(1.dp, AuBorder),
+                                    shape = AutamedicaTokens.Shapes.Tag,
+                                    color = AutamedicaTokens.Colors.SurfaceSubtle,
+                                    border = BorderStroke(
+                                        AutamedicaTokens.Sizing.BorderHairline,
+                                        AutamedicaTokens.Colors.Border,
+                                    ),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(
                                         text = stringResource(R.string.appointments_no_slots_for_date),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = AuTextTertiary,
-                                        modifier = Modifier.padding(14.dp),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextMuted,
+                                        modifier = Modifier.padding(12.dp),
                                     )
                                 }
                             }
                             else -> {
                                 FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                                 ) {
                                     availableSlots.forEach { slot ->
                                         val isSelected = slot == selectedSlot
                                         SlotChip(
                                             slot = slot,
                                             isSelected = isSelected,
-                                            accentColor = PortalPatients,
                                             onClick = { onSelectSlot(slot) },
                                         )
                                     }
@@ -1453,77 +1540,30 @@ private fun BookingCalendarCard(
                         }
                     }
 
-                    // Botones de acción: Confirmar y Cerrar
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = onConfirmBooking,
-                            enabled = selectedDoctor != null && selectedSlot != null && !isBooking,
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = PortalPatients,
-                                disabledContainerColor = AuSurfaceHover,
-                                contentColor = Color.White,
-                                disabledContentColor = AuTextTertiary,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp),
-                        ) {
-                            if (isBooking) {
-                                CircularProgressIndicator(
-                                    color = Color.White,
-                                    strokeWidth = 2.dp,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.appointments_confirming_booking),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.CalendarMonth,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = when {
-                                        selectedDoctor == null -> stringResource(R.string.appointments_btn_select_doctor)
-                                        selectedSlot != null -> stringResource(R.string.appointments_btn_confirm_slot, selectedSlot)
-                                        else -> stringResource(R.string.appointments_btn_select_slot)
-                                    },
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            }
-                        }
-
-                        TextButton(
-                            onClick = onToggleExpanded,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.appointments_close),
-                                color = AuTextSecondary,
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        }
-                    }
+                    // 4. Botón primario Confirmar visible directamente sin relleno extra debajo
+                    DoctorEmissionPrimaryButton(
+                        text = when {
+                            isBooking -> stringResource(R.string.appointments_confirming_booking)
+                            selectedDoctor == null -> stringResource(R.string.appointments_btn_select_doctor)
+                            selectedSlot != null -> stringResource(R.string.appointments_btn_confirm_slot, selectedSlot)
+                            else -> stringResource(R.string.appointments_btn_select_slot)
+                        },
+                        domain = DoctorEmissionDomain.PRESCRIPTION,
+                        enabled = selectedDoctor != null && selectedSlot != null && !isBooking,
+                        isLoading = isBooking,
+                        onClick = onConfirmBooking,
+                        leadingIcon = Icons.Rounded.CalendarMonth,
+                    )
                 }
             }
         }
     }
 
-    // Modal Bottom Sheet para cambiar doctor
+    // Modal Bottom Sheet para elegir o cambiar médico
     if (showDoctorSheet) {
         DoctorPickerBottomSheet(
             doctors = availableDoctors,
             selectedDoctor = selectedDoctor,
-            accentColor = PortalPatients,
             onSelectDoctor = {
                 onSelectDoctor(it)
                 showDoctorSheet = false
@@ -1538,7 +1578,6 @@ private fun DatePill(
     date: LocalDate,
     isSelected: Boolean,
     hasDoctorAttention: Boolean = true,
-    accentColor: Color,
     onClick: () -> Unit,
 ) {
     val today = LocalDate.now()
@@ -1551,36 +1590,36 @@ private fun DatePill(
     val monthName = date.format(DateTimeFormatter.ofPattern("MMM", Locale.getDefault())).uppercase()
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = AutamedicaTokens.Shapes.Card,
         color = when {
-            isSelected -> accentColor
-            hasDoctorAttention -> AuBackground
-            else -> AuSurfaceHover.copy(alpha = 0.45f)
+            isSelected -> AutamedicaTokens.Colors.BrandCeleste
+            hasDoctorAttention -> AutamedicaTokens.Colors.Surface
+            else -> AutamedicaTokens.Colors.SurfaceMuted
         },
         border = BorderStroke(
-            width = 1.dp,
+            width = if (isSelected) AutamedicaTokens.Sizing.BorderInteractive else AutamedicaTokens.Sizing.BorderHairline,
             color = when {
-                isSelected -> accentColor
-                hasDoctorAttention -> AuBorder
-                else -> AuBorder.copy(alpha = 0.4f)
+                isSelected -> AutamedicaTokens.Colors.BrandCeleste
+                hasDoctorAttention -> AutamedicaTokens.Colors.BorderStrong
+                else -> AutamedicaTokens.Colors.Border
             },
         ),
         modifier = Modifier
-            .width(62.dp)
+            .width(58.dp)
             .clickable(onClick = onClick),
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             Text(
                 text = dayName,
                 style = MaterialTheme.typography.labelSmall,
                 color = when {
-                    isSelected -> Color.White.copy(alpha = 0.9f)
-                    hasDoctorAttention -> AuTextTertiary
-                    else -> AuTextTertiary.copy(alpha = 0.5f)
+                    isSelected -> AutamedicaTokens.Colors.OnBrandCeleste
+                    hasDoctorAttention -> AutamedicaTokens.Colors.TextSecondary
+                    else -> AutamedicaTokens.Colors.TextMuted
                 },
                 fontWeight = FontWeight.Bold,
                 fontSize = 10.sp,
@@ -1589,11 +1628,11 @@ private fun DatePill(
             )
             Text(
                 text = dayNum,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 color = when {
-                    isSelected -> Color.White
-                    hasDoctorAttention -> AuTextPrimary
-                    else -> AuTextTertiary.copy(alpha = 0.6f)
+                    isSelected -> AutamedicaTokens.Colors.OnBrandCeleste
+                    hasDoctorAttention -> AutamedicaTokens.Colors.TextPrimary
+                    else -> AutamedicaTokens.Colors.TextMuted
                 },
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -1603,9 +1642,9 @@ private fun DatePill(
                 text = monthName,
                 style = MaterialTheme.typography.labelSmall,
                 color = when {
-                    isSelected -> Color.White.copy(alpha = 0.8f)
-                    hasDoctorAttention -> AuTextTertiary
-                    else -> AuTextTertiary.copy(alpha = 0.4f)
+                    isSelected -> AutamedicaTokens.Colors.OnBrandCeleste.copy(alpha = 0.8f)
+                    hasDoctorAttention -> AutamedicaTokens.Colors.TextMuted
+                    else -> AutamedicaTokens.Colors.TextMuted.copy(alpha = 0.7f)
                 },
                 fontSize = 9.sp,
                 maxLines = 1,
@@ -1614,7 +1653,7 @@ private fun DatePill(
             if (hasDoctorAttention && !isSelected) {
                 Surface(
                     shape = CircleShape,
-                    color = PortalPatients,
+                    color = AutamedicaTokens.Colors.RxVivid,
                     modifier = Modifier
                         .padding(top = 2.dp)
                         .size(4.dp),
@@ -1630,34 +1669,33 @@ private fun DatePill(
 private fun SlotChip(
     slot: String,
     isSelected: Boolean,
-    accentColor: Color,
     onClick: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = if (isSelected) accentColor else AuBackground,
+        shape = AutamedicaTokens.Shapes.Tag,
+        color = if (isSelected) AutamedicaTokens.Colors.BrandCeleste else AutamedicaTokens.Colors.Surface,
         border = BorderStroke(
-            width = 1.dp,
-            color = if (isSelected) accentColor else AuBorder,
+            width = if (isSelected) AutamedicaTokens.Sizing.BorderInteractive else AutamedicaTokens.Sizing.BorderHairline,
+            color = if (isSelected) AutamedicaTokens.Colors.BrandCeleste else AutamedicaTokens.Colors.BorderStrong,
         ),
         modifier = Modifier.clickable(onClick = onClick),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Icon(
-                imageVector = Icons.Default.AccessTime,
+                imageVector = Icons.Rounded.AccessTime,
                 contentDescription = null,
-                modifier = Modifier.size(13.dp),
-                tint = if (isSelected) Color.White else AuTextSecondary,
+                modifier = Modifier.size(14.dp),
+                tint = if (isSelected) AutamedicaTokens.Colors.OnBrandCeleste else AutamedicaTokens.Colors.RxVivid,
             )
             Text(
                 text = stringResource(R.string.appointments_slot_time_format, slot),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (isSelected) Color.White else AuTextPrimary,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                style = AutamedicaTokens.Typography.Caption,
+                color = if (isSelected) AutamedicaTokens.Colors.OnBrandCeleste else AutamedicaTokens.Colors.TextPrimary,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
             )
@@ -1670,7 +1708,6 @@ private fun SlotChip(
 private fun DoctorPickerBottomSheet(
     doctors: List<DoctorBookingInfo>,
     selectedDoctor: DoctorBookingInfo?,
-    accentColor: Color,
     onSelectDoctor: (DoctorBookingInfo) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1693,11 +1730,11 @@ private fun DoctorPickerBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = AuSurface,
+        containerColor = AutamedicaTokens.Colors.Surface,
         dragHandle = {
             Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = AuBorder,
+                shape = AutamedicaTokens.Shapes.Pill,
+                color = AutamedicaTokens.Colors.BorderStrong,
                 modifier = Modifier
                     .padding(vertical = 12.dp)
                     .size(width = 36.dp, height = 4.dp),
@@ -1709,7 +1746,7 @@ private fun DoctorPickerBottomSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1718,39 +1755,42 @@ private fun DoctorPickerBottomSheet(
             ) {
                 Text(
                     text = stringResource(R.string.appointments_select_doctor_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = AuTextPrimary,
-                    fontWeight = FontWeight.Bold,
+                    style = AutamedicaTokens.Typography.Title,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
                 Text(
-                    text = if (filteredDoctors.size == 1) stringResource(R.string.appointments_doctor_available_singular, filteredDoctors.size) else stringResource(R.string.appointments_doctor_available_plural, filteredDoctors.size),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = AuTextTertiary,
+                    text = if (filteredDoctors.size == 1) {
+                        stringResource(R.string.appointments_doctor_available_singular, filteredDoctors.size)
+                    } else {
+                        stringResource(R.string.appointments_doctor_available_plural, filteredDoctors.size)
+                    },
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextMuted,
                 )
             }
 
             if (specialties.size > 2) {
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     items(specialties, key = { it }) { spec ->
                         val isFilterSelected = spec.equals(selectedFilter, ignoreCase = true)
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = if (isFilterSelected) accentColor.copy(alpha = 0.16f) else AuBackground,
+                            shape = AutamedicaTokens.Shapes.Pill,
+                            color = if (isFilterSelected) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.Surface,
                             border = BorderStroke(
-                                width = 1.dp,
-                                color = if (isFilterSelected) accentColor else AuBorder,
+                                width = AutamedicaTokens.Sizing.BorderHairline,
+                                color = if (isFilterSelected) AutamedicaTokens.Colors.RxVivid else AutamedicaTokens.Colors.Border,
                             ),
                             modifier = Modifier.clickable { selectedFilter = spec },
                         ) {
                             Text(
                                 text = spec,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isFilterSelected) accentColor else AuTextSecondary,
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = if (isFilterSelected) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
                                 fontWeight = if (isFilterSelected) FontWeight.Bold else FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                             )
                         }
                     }
@@ -1766,52 +1806,38 @@ private fun DoctorPickerBottomSheet(
                 items(filteredDoctors, key = { it.id }) { doctor ->
                     val isSelected = selectedDoctor?.id == doctor.id
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) accentColor.copy(alpha = 0.12f) else AuBackground,
+                        shape = AutamedicaTokens.Shapes.Card,
+                        color = if (isSelected) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.Surface,
                         border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) accentColor else AuBorder,
+                            width = if (isSelected) AutamedicaTokens.Sizing.BorderInteractive else AutamedicaTokens.Sizing.BorderHairline,
+                            color = if (isSelected) AutamedicaTokens.Colors.RxVivid else AutamedicaTokens.Colors.Border,
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onSelectDoctor(doctor) },
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = accentColor.copy(alpha = 0.16f),
-                                modifier = Modifier.size(42.dp),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    val initials = doctor.name
-                                        .replace("Dr.", "")
-                                        .replace("Dra.", "")
-                                        .trim()
-                                        .split(" ")
-                                        .take(2)
-                                        .mapNotNull { it.firstOrNull()?.toString() }
-                                        .joinToString("")
-                                        .ifBlank { "MD" }
-
-                                    Text(
-                                        text = initials,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = accentColor,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                            }
+                            DoctorAvatar(
+                                name = doctor.name,
+                                avatarUrl = doctor.avatarUrl,
+                                doctorId = doctor.id,
+                                size = 42.dp,
+                                accentColor = AutamedicaTokens.Colors.RxVivid,
+                                border = BorderStroke(
+                                    AutamedicaTokens.Sizing.BorderHairline,
+                                    AutamedicaTokens.Colors.RxBorder,
+                                ),
+                            )
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = doctor.name,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = AuTextPrimary,
-                                    fontWeight = FontWeight.SemiBold,
+                                    style = AutamedicaTokens.Typography.BodyStrong,
+                                    color = AutamedicaTokens.Colors.TextPrimary,
                                 )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1820,19 +1846,19 @@ private fun DoctorPickerBottomSheet(
                                 ) {
                                     Text(
                                         text = doctor.specialty,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = AuTextSecondary,
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextSecondary,
                                         fontWeight = FontWeight.Medium,
                                     )
                                     if (!doctor.subspecialty.isNullOrBlank()) {
                                         Surface(
                                             shape = RoundedCornerShape(4.dp),
-                                            color = accentColor.copy(alpha = 0.12f),
+                                            color = AutamedicaTokens.Colors.RxSurface,
                                         ) {
                                             Text(
                                                 text = doctor.subspecialty,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = accentColor,
+                                                style = AutamedicaTokens.Typography.Caption,
+                                                color = AutamedicaTokens.Colors.RxText,
                                                 fontWeight = FontWeight.Bold,
                                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
                                             )
@@ -1845,10 +1871,10 @@ private fun DoctorPickerBottomSheet(
                                 ) {
                                     Text(
                                         text = doctor.licenseNumber,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = AuTextTertiary,
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextMuted,
                                     )
-                                    Text(text = "·", color = AuTextTertiary)
+                                    Text(text = "·", color = AutamedicaTokens.Colors.TextMuted)
                                     Text(
                                         text = if (doctor.consultationFee != null && doctor.consultationFee > 0) {
                                             stringResource(
@@ -1858,18 +1884,18 @@ private fun DoctorPickerBottomSheet(
                                         } else {
                                             stringResource(R.string.appointments_covered_by_plan)
                                         },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = accentColor,
-                                        fontWeight = FontWeight.Medium,
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.RxText,
+                                        fontWeight = FontWeight.SemiBold,
                                     )
                                 }
                             }
 
                             if (isSelected) {
                                 Icon(
-                                    imageVector = Icons.Outlined.CheckCircle,
+                                    imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = null,
-                                    tint = accentColor,
+                                    tint = AutamedicaTokens.Colors.RxVivid,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
@@ -1890,13 +1916,13 @@ private fun PastAppointmentsSection(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuBorder),
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 modifier = Modifier
@@ -1907,37 +1933,43 @@ private fun PastAppointmentsSection(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.History,
+                        imageVector = Icons.Rounded.History,
                         contentDescription = null,
-                        tint = AuTextTertiary,
+                        tint = AutamedicaTokens.Colors.TextMuted,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = stringResource(R.string.appointments_past_appointments, appointments.size),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = AuTextPrimary,
-                        fontWeight = FontWeight.SemiBold,
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
                 }
 
                 Icon(
-                    imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = if (isExpanded) stringResource(R.string.appointments_hide) else stringResource(R.string.appointments_show),
-                    tint = AuTextSecondary,
+                    imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = if (isExpanded) {
+                        stringResource(R.string.appointments_hide)
+                    } else {
+                        stringResource(R.string.appointments_show)
+                    },
+                    tint = AutamedicaTokens.Colors.TextSecondary,
                     modifier = Modifier.size(20.dp),
                 )
             }
 
             if (isExpanded) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     appointments.forEach { apt ->
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = AuBackground,
-                            border = BorderStroke(1.dp, AuBorder),
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            color = AutamedicaTokens.Colors.SurfaceSubtle,
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.Colors.Border,
+                            ),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -1948,20 +1980,19 @@ private fun PastAppointmentsSection(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = apt.doctorName ?: displayAppointmentType(apt.type),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = AuTextPrimary,
-                                        fontWeight = FontWeight.SemiBold,
+                                        style = AutamedicaTokens.Typography.BodyStrong,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
                                     )
                                     Text(
                                         text = formatHeroDate(apt.startTime),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = AuTextTertiary,
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextMuted,
                                     )
                                 }
 
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
-                                    color = AuSurfaceHover,
+                                    color = AutamedicaTokens.Colors.SurfaceMuted,
                                 ) {
                                     Text(
                                         text = when (apt.status) {
@@ -1970,8 +2001,8 @@ private fun PastAppointmentsSection(
                                             AppointmentStatus.NO_SHOW -> stringResource(R.string.appointment_status_no_show)
                                             else -> stringResource(R.string.appointment_status_finished)
                                         },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = AuTextSecondary,
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextSecondary,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                     )
                                 }
@@ -2004,7 +2035,6 @@ private fun DoctorAgendaDaySection(
             .fillMaxWidth()
             .padding(vertical = 8.dp)
     ) {
-        // Cabecera: Lista Viva estilo Uber Eats (sin cajas)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2020,20 +2050,20 @@ private fun DoctorAgendaDaySection(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.4).sp,
                     ),
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = headerSubtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
             }
 
             if (day.hasJoinableAppointment) {
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = PortalDoctors.copy(alpha = 0.12f),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    color = AutamedicaTokens.Colors.RxSurface,
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -2043,13 +2073,13 @@ private fun DoctorAgendaDaySection(
                             imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
-                            tint = PortalDoctors,
+                            tint = AutamedicaTokens.Colors.RxVivid,
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = stringResource(R.string.appointments_room_ready),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PortalDoctors,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.RxText,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -2059,7 +2089,6 @@ private fun DoctorAgendaDaySection(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Lista fluida directa sobre el fondo (sin cajas grandes ni tarjetas)
         val canonicalPatients = listOf(
             Triple("María López", "Control", "09:00"),
             Triple("Juan Pérez", "Dolor lumbar", "09:30"),
@@ -2098,19 +2127,18 @@ private fun DoctorAgendaDaySection(
                         .padding(vertical = 12.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Avatar circular minimalista
                     Box(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(CircleShape)
-                            .background(if (isCandidate) PortalDoctors.copy(alpha = 0.10f) else AuSurface),
+                            .background(if (isCandidate) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.SurfaceMuted),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = patientName.take(1).uppercase(),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isCandidate) PortalDoctors else AuTextPrimary,
+                            color = if (isCandidate) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextPrimary,
                         )
 
                         if (isCandidate) {
@@ -2119,7 +2147,7 @@ private fun DoctorAgendaDaySection(
                                     .size(11.dp)
                                     .align(Alignment.BottomEnd)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF0284C7)) // Cian Médico
+                                    .background(AutamedicaTokens.Colors.RxVivid)
                                     .border(1.5.dp, Color.White, CircleShape)
                             )
                         }
@@ -2130,19 +2158,17 @@ private fun DoctorAgendaDaySection(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = patientName,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            color = AuTextPrimary,
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                            fontWeight = FontWeight.Bold,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = reason,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                            color = AuTextSecondary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -2152,18 +2178,15 @@ private fun DoctorAgendaDaySection(
 
                     Text(
                         text = timeStr,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = if (isCandidate) PortalDoctors else AuTextSecondary,
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = if (isCandidate) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
 
                 if (i < displayCount - 1) {
                     HorizontalDivider(
                         modifier = Modifier.padding(start = 56.dp),
-                        color = Color(0xFFE2E8F0).copy(alpha = 0.6f),
+                        color = AutamedicaTokens.Colors.Border,
                         thickness = 0.5.dp,
                     )
                 }
@@ -2262,8 +2285,6 @@ private fun parseDateTime(value: String): OffsetDateTime? {
 private fun parseLocalDate(value: String): LocalDate? {
     return parseDateTime(value)?.toLocalDate()
 }
-
-
 
 @Composable
 private fun localizedAppointmentMessage(message: String): String = when (message) {

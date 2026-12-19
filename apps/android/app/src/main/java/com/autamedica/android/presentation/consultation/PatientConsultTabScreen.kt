@@ -22,8 +22,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,19 +35,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
 import com.autamedica.android.presentation.appointments.AppointmentsScreen
 import com.autamedica.android.presentation.main.PatientConsultSegment
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.PortalPatientsAction
-import com.autamedica.android.presentation.theme.PrimaryContainer
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
- * Unified Patient Consultation hub (Apple/Uber segmented pattern).
+ * Unified Patient Consultation hub (Figma v3 segmented pattern).
  * Combines immediate care (ConsultationHubScreen) and scheduled appointments
  * (AppointmentsScreen) under a single unmistakable "Consultar" tab.
  */
@@ -60,47 +60,60 @@ fun PatientConsultTabScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White),
+            .background(AutamedicaTokens.Colors.Background),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color.White,
-            border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
+            color = AutamedicaTokens.Colors.Background,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = PrimaryContainer.copy(alpha = 0.7f),
-                    border = BorderStroke(1.dp, AuBorder),
-                    modifier = Modifier.fillMaxWidth(),
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(
+                            horizontal = AutamedicaTokens.Spacing.Md,
+                            vertical = AutamedicaTokens.Spacing.Xs,
+                        ),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    Surface(
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+                        color = AutamedicaTokens.Colors.SurfaceMuted,
+                        border = BorderStroke(
+                            AutamedicaTokens.Sizing.BorderHairline,
+                            AutamedicaTokens.Colors.Border,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        ConsultSegmentPill(
-                            label = stringResource(R.string.patient_consult_segment_now),
-                            icon = Icons.Outlined.Videocam,
-                            selected = selectedSegment == PatientConsultSegment.IMMEDIATE,
-                            onClick = { onSelectSegment(PatientConsultSegment.IMMEDIATE) },
-                            modifier = Modifier.weight(1f),
-                        )
-                        ConsultSegmentPill(
-                            label = stringResource(R.string.patient_consult_segment_scheduled),
-                            icon = Icons.Outlined.CalendarMonth,
-                            selected = selectedSegment == PatientConsultSegment.SCHEDULED,
-                            onClick = { onSelectSegment(PatientConsultSegment.SCHEDULED) },
-                            modifier = Modifier.weight(1f),
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(AutamedicaTokens.Spacing.Xxs),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+                        ) {
+                            ConsultSegmentPill(
+                                label = stringResource(R.string.patient_consult_segment_now),
+                                activeIcon = Icons.Rounded.Videocam,
+                                inactiveIcon = Icons.Outlined.Videocam,
+                                selected = selectedSegment == PatientConsultSegment.IMMEDIATE,
+                                onClick = { onSelectSegment(PatientConsultSegment.IMMEDIATE) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            ConsultSegmentPill(
+                                label = stringResource(R.string.patient_consult_segment_scheduled),
+                                activeIcon = Icons.Rounded.CalendarMonth,
+                                inactiveIcon = Icons.Outlined.CalendarMonth,
+                                selected = selectedSegment == PatientConsultSegment.SCHEDULED,
+                                onClick = { onSelectSegment(PatientConsultSegment.SCHEDULED) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
+                HorizontalDivider(
+                    thickness = AutamedicaTokens.Sizing.BorderHairline,
+                    color = AutamedicaTokens.Colors.Border,
+                )
             }
         }
 
@@ -119,6 +132,7 @@ fun PatientConsultTabScreen(
                 PatientConsultSegment.SCHEDULED -> AppointmentsScreen(
                     onNavigateToVideoCall = onNavigateToVideoCall,
                     onNavigateToBookAppointment = { onSelectSegment(PatientConsultSegment.SCHEDULED) },
+                    showTopBar = false,
                 )
             }
         }
@@ -128,38 +142,39 @@ fun PatientConsultTabScreen(
 @Composable
 private fun ConsultSegmentPill(
     label: String,
-    icon: ImageVector,
+    activeIcon: ImageVector,
+    inactiveIcon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier
-            .sizeIn(minHeight = 42.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) PortalPatientsAction else Color.Transparent,
+            .sizeIn(minHeight = AutamedicaTokens.Sizing.MinTouchTarget)
+            .clip(AutamedicaTokens.Shapes.Card)
+            .clickable(role = Role.Tab, onClick = onClick),
+        shape = AutamedicaTokens.Shapes.Card,
+        color = if (selected) AutamedicaTokens.Colors.BrandCeleste else Color.Transparent,
         shadowElevation = if (selected) 1.dp else 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = 10.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = icon,
+                imageVector = if (selected) activeIcon else inactiveIcon,
                 contentDescription = null,
-                tint = if (selected) Color.White else AuTextSecondary,
-                modifier = Modifier.size(16.dp),
+                tint = if (selected) AutamedicaTokens.Colors.OnBrandCeleste else AutamedicaTokens.Colors.TextSecondary,
+                modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (selected) Color.White else AuTextSecondary,
+                style = AutamedicaTokens.Typography.BodyStrong,
+                color = if (selected) AutamedicaTokens.Colors.OnBrandCeleste else AutamedicaTokens.Colors.TextSecondary,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                 maxLines = 1,
                 softWrap = false,
