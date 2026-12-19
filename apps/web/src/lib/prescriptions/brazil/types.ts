@@ -24,6 +24,8 @@ export interface BrazilPrescriberInfo {
   specialty?: string;
   address?: string;
   signatureImageUrl?: string;
+  signatureBytes?: Uint8Array;
+  stampBytes?: Uint8Array;
 }
 
 export interface BrazilMedicationItem {

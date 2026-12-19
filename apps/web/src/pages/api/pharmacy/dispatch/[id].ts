@@ -1,3 +1,4 @@
+import { supportsSignedPrescriptionDownload } from '@/lib/prescriptions/prescription-integrity'
 import type { APIRoute } from 'astro'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { conflict, internalError, jsonOk, notFound, unauthorized } from '@/lib/api-helpers'
@@ -249,7 +250,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
           .gte('created_at', startedAt)
           .order('created_at', { ascending: false }),
         dispatchAdmin.from('prescriptions')
-          .select('id,status,country_code,cuir,clinical_data,signed_pdf_url,signature_method,created_at,vendor_name')
+          .select('id,status,country_code,cuir,clinical_data,pdf_format_version,pdf_dispatch_id,signature_method,created_at,vendor_name')
           .eq('patient_id', requestRecord.patient_id)
           .eq('doctor_id', requestRecord.assigned_doctor_id)
           .gte('created_at', startedAt)
@@ -265,6 +266,8 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
         ? `?token=${encodeURIComponent(candidateGuestToken)}`
         : ''
       for (const row of requestRecord.care_country === 'BR' ? memedRows ?? [] : []) {
+        if (requestRecord.status === 'completed'
+          && (!requestRecord.call_ended_at || row.created_at > requestRecord.call_ended_at)) continue
         if (row.status === 'deleted' || !isMemedGuestDeliveryEligible(row) || !findMemedDocumentUrl(row.digital_link_data)) continue
         const provider = row.provider_data && typeof row.provider_data === 'object' ? row.provider_data as Record<string, unknown> : {}
         const linkData = row.digital_link_data
@@ -279,8 +282,10 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
       }
       for (const row of coreRows ?? []) {
         if (row.country_code !== requestRecord.care_country) continue
-        const isArgentineElectronic = row.country_code === 'AR' && row.signature_method === 'electronic_simple';
-        if (row.status !== 'active' || (row.signature_method !== 'ac_external' && !isArgentineElectronic)) continue
+        if (row.pdf_format_version && row.pdf_dispatch_id !== requestRecord.id) continue
+        if (!row.pdf_format_version && isGuestTokenAuthorized && requestRecord.status === 'completed'
+          && (!requestRecord.call_ended_at || row.created_at > requestRecord.call_ended_at)) continue
+        if (row.status !== 'active' || !supportsSignedPrescriptionDownload(row.country_code, row.signature_method)) continue
         const clinical = row.clinical_data && typeof row.clinical_data === 'object' ? row.clinical_data as Record<string, unknown> : {}
         const items = Array.isArray(clinical.items) ? clinical.items as Array<Record<string, unknown>> : []
         const firstNonEmpty = (...values: unknown[]): string | null => {
@@ -298,7 +303,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
         ) ?? (requestRecord.care_country === 'BR' ? 'Receita médica' : 'Receta médica')
         documents.push({
           id: `core-${row.id}`, kind: 'core', title,
-          provider: requestRecord.care_country === 'BR' ? 'Memed BR' : 'RCTA / Core AR',
+          provider: requestRecord.care_country === 'BR' ? 'AutaMedica BR' : 'RCTA / Core AR',
           createdAt: row.created_at, status: row.status, verificationCode: row.cuir,
           downloadUrl: `/api/pharmacy/dispatch/${encodeURIComponent(id)}/documents/core-${encodeURIComponent(row.id)}${tokenSuffix}`,
         })

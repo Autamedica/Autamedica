@@ -1,6 +1,41 @@
 # Prescription provider E2E — real clinical records only
 
-This runbook verifies the four authenticated patient-delivery paths. The verifier performs read-only database queries and downloads; the first successful authenticated Memed PDF download may pin the actual downloaded SHA-256 and byte length on that provider row. It does not create prescriptions, change provider state, insert clinical fixtures, call DEMO endpoints, or count a login redirect as a pass.
+This runbook verifies the four authenticated patient-delivery paths. The verifier performs read-only database queries and downloads. A download cannot establish issuance evidence for a past document. It does not create prescriptions, change provider state, insert clinical fixtures, call DEMO endpoints, or count a login redirect as a pass.
+
+## Originales de recetas emitidas por AutaMedica · #1121
+
+Fecha de diseño 2026-12-19 · Responsable técnico Clinical Core · Revisar a los 90 días o antes de cambiar el formato, la política de guarda o el emisor.
+
+### Vigencia y alcance
+
+La migración `20261219060000_prescription_originals.sql` y el despliegue web requieren aprobaciones separadas de Eduardo y una ventana coordinada. El emisor anterior no puede finalizar después del cambio y el nuevo exige las RPC de la migración. Ante un incidente de publicación, preservar objetos y eventos y reconciliar antes de reintentar. No restaurar una versión que sobrescriba archivos.
+
+La vigencia de la versión 1 comienza con la creación de su archivo privado en cada entorno. La fecha del archivo SQL no acredita aplicación. La siguiente consulta de lectura permite obtener la fecha efectiva en UTC cuando exista el bucket.
+
+```sql
+SELECT created_at AT TIME ZONE 'UTC' AS vigencia_utc
+FROM storage.buckets WHERE id = 'prescription-originals' AND public IS FALSE;
+```
+
+- Se conserva el PDF final con sello y firma gráfica, después de PAdES cuando corresponda. La emisión compara longitud y SHA-256 tras releer Storage. Una única transacción confirma receta, ruta, tamaño, huella, usuario emisor, matrícula, método, versión, vigencia, hora de emisión y de finalización, eventos, orden de dispensa y constancia del proveedor cuando aplica.
+- La política cubre la emisión propia AR, incluida la recuperación de un alta confirmada, y el canal interno BR cuando ya esté habilitado. Una reserva pendiente sin evidencia de sus imágenes requiere conciliación. No repetir el alta. Los documentos de Memed siguen bajo emisión externa. Sus descargas contrastan la evidencia existente y no crean una huella retroactiva.
+- Las recetas anteriores conservan su estado histórico. La verificación pública exige evidencia completa de la versión 1. Una descarga histórica del titular solo es posible si hay eventos previos concordantes y el archivo coincide. Se identifica con `X-PDF-Integrity: historical`. Sin esa evidencia se responde con conflicto. El cambio no revoca enlaces históricos de Storage ya distribuidos.
+- El PDF se sirve por API al paciente o médico emisor de la jurisdicción correspondiente. El invitado usa su token de sala y solicitud sin registro. Para nuevos originales se guarda una única solicitud coincidente por paciente, médico, país e intervalo de consulta. Una asociación ambigua queda sin acceso de invitado. El verificador público acredita la coincidencia del original archivado, sin validar una copia aportada por terceros ni divulgar identidad o datos clínicos.
+
+### Anulación, versiones y guarda
+
+Enviar al endpoint de actualización del médico únicamente `status=cancelada` y `cancellation_reason`. La baja de Farmalink requiere respuesta confirmada. Se agrega un evento con actor, hora, motivo y huella disponible, se actualiza el estado y se cancela la orden pendiente. Para corregir, crear otro borrador mediante `POST /api/doctors/prescriptions` con `supersedes_prescription_id` del original anulado. Deben coincidir emisor, paciente y país. La nueva emisión usa su propio CUIR, archivo y huella, y agrega el enlace inverso en el historial del original.
+
+El archivo no tiene purga ni vencimiento automático. Se bloquean la sustitución, el borrado y la publicación del bucket, incluso tras anulación o vencimiento. Para AR la pauta interna es conservar como mínimo 15 años. No se configura eliminación al cumplirse ese plazo. Ante un fallo entre carga y confirmación puede quedar un objeto privado sin referencia. Contrastar metadatos, receta, eventos y registro del proveedor antes de cualquier intervención autorizada. Nunca borrar por un timeout.
+
+**NO DEMOSTRADO** hasta contar con evidencia específica del entorno para la migración, la retención efectiva, las copias y su restauración, la protección física del almacenamiento y el cumplimiento legal por jurisdicción.
+
+### Evidencia antes de habilitar acceso a Farmalink
+
+1. En GitHub Actions usar únicamente fixtures sintéticas. El contrato SQL simula los metadatos de Storage y usa las RPC reales dentro de una transacción con rollback. Vitest cubre la generación de PDF, la lectura de bytes y la alteración de una copia.
+2. Con aprobación separada, emitir en QA durante una teleconsulta de prueba. En web y dispositivo comprobar legibilidad de sello y firma, país, idioma y coincidencia de los bytes descargados con el SHA-256 guardado. Probar otra cuenta, otro país, otra solicitud y acceso anónimo.
+3. Alterar un byte de una copia aislada y comprobar el rechazo. Anular y emitir una corrección. Comprobar el enlace entre versiones, los eventos y la conservación exacta del original. Confirmar que una histórica sin huella sigue sin verificarse.
+4. Registrar entorno, SHA de código, vigencia, resultados y discrepancias sin identificadores clínicos, imágenes reales, tokens ni enlaces privados. Un caso sin evidencia queda **NO DEMOSTRADO**. La aprobación de envío de evidencia o entrega de usuario a Farmalink es independiente.
 
 ## Production preconditions observed on 2026-11-19
 
@@ -61,11 +96,11 @@ The verifier exits non-zero if the provider row, owner IDs, country, external pr
 
 ## Evidence per case
 
-Each JSON report records `doctor_id`, `patient_id`, `care_country`, `external_id`, provider status, signature evidence, database persistence, patient download/access, cross-user HTTP status (must be **401 or 403**), SHA-256 of the actual downloaded bytes and byte length. It never prints credentials, CPF, date of birth, patient names, provider signed URLs or raw provider payloads.
+Each JSON report records `doctor_id`, `patient_id`, `care_country`, `external_id`, provider status, signature evidence, database persistence, patient download/access, cross-user HTTP status (an authenticated owner must first succeed on the same link, then another user must receive **401, 403 or 404** with no PDF), SHA-256 of the actual downloaded bytes and byte length. It never prints credentials, CPF, date of birth, patient names, provider signed URLs or raw provider payloads.
 
 - **AR Web**: authenticated request to the private PAdES API; checks response SHA header and downloaded bytes against `prescriptions.pdf_sha256`, `pdf_byte_length` and both signature/issuance audit events.
 - **AR Android**: hashes the PDF actually saved by the Android app and compares it with the same persisted prescription digest; probes cross-user denial independently.
-- **BR Web**: authenticated request to the patient-scoped Memed proxy; requires provider signature verification, pins the first real download digest, then verifies the persisted digest against the downloaded bytes.
+- **BR Web**: authenticated request to the patient-scoped Memed proxy; requires provider signature verification and independently persisted issuance evidence. A missing digest is an unproven case.
 - **BR Android**: hashes the file saved by the app's authenticated downloader and compares it with the same persisted Memed digest; probes cross-user denial independently.
 
 Only a case whose verifier exits 0 is passed. The four cases remain **not run / blocked** until the provider emits real prescriptions and the required patient/doctor preconditions exist.

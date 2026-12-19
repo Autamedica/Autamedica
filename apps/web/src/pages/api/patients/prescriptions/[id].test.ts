@@ -102,7 +102,7 @@ describe('GET /api/patients/prescriptions/[id]', () => {
     });
   });
 
-  it('returns 403 when a memed-<uuid> prescription belongs to another patient', async () => {
+  it('returns 404 when a memed-<uuid> prescription belongs to another patient', async () => {
     adminMock.from.mockImplementation(() =>
       buildChain({
         id: VALID_UUID,
@@ -118,12 +118,12 @@ describe('GET /api/patients/prescriptions/[id]', () => {
     );
 
     const response = await GET(makeContext(`memed-${VALID_UUID}`));
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(404);
   });
 
   it('denies another market even for the same patient', async () => {
     adminMock.from.mockImplementation(() => buildChain({ id: VALID_UUID, patient_id: 'patient-1', country_code: 'AR' }));
-    expect((await GET(makeContext(VALID_UUID))).status).toBe(403);
+    expect((await GET(makeContext(VALID_UUID))).status).toBe(404);
     resolvePatientContextMock.mockResolvedValueOnce({ patientId: 'patient-1', userId: 'user-1', careCountry: 'AR' });
     expect((await GET(makeContext(`memed-${VALID_UUID}`))).status).toBe(403);
   });

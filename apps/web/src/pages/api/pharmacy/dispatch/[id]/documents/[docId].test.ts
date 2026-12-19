@@ -56,6 +56,7 @@ describe('GET /api/pharmacy/dispatch/[id]/documents/[docId] Memed PDF proxy', ()
           cloudflare_room_id: 'room-1',
           status: 'completed',
           call_started_at: '2026-11-28T10:00:00.000Z',
+          call_ended_at: '2026-11-28T10:20:00.000Z',
           created_at: '2026-11-28T10:00:00.000Z',
         })
       }
@@ -84,6 +85,25 @@ describe('GET /api/pharmacy/dispatch/[id]/documents/[docId] Memed PDF proxy', ()
 
   afterEach(() => {
     globalThis.fetch = originalFetch
+  })
+
+  it('does not deliver a core original linked to a different encounter for the same patient and doctor', async () => {
+    supabaseMock.from.mockReturnValueOnce(buildChain({
+      id: DISPATCH_ID, patient_id: 'patient', assigned_doctor_id: 'doctor', care_country: 'AR',
+      status: 'completed', cloudflare_room_id: 'room-1', created_at: '2026-12-19T12:00:00Z',
+    })).mockReturnValueOnce(buildChain({
+      id: RECORD_ID, patient_id: 'patient', doctor_id: 'doctor', country_code: 'AR', status: 'active',
+      pdf_format_version: '1', pdf_dispatch_id: 'another-request',
+    }))
+    const guest = await signGuestToken({ callId: DISPATCH_ID, roomId: 'room-1', guestName: 'Fixture' }, TEST_SECRET)
+    const response = await GET({
+      params: { id: DISPATCH_ID, docId: `core-${RECORD_ID}` },
+      request: new Request('https://synthetic.invalid', { headers: { 'x-guest-token': guest } }),
+      locals: { runtime: { env: {} } },
+    } as never)
+    expect(response.status).toBe(404)
+    expect(supabaseMock.storage.from).not.toHaveBeenCalled()
+    expect(patientContextMock.resolve).not.toHaveBeenCalled()
   })
 
   it('uses workerd-safe redirect: manual and streams PDF across an allowlisted S3 redirect', async () => {
@@ -163,6 +183,7 @@ describe('GET /api/pharmacy/dispatch/[id]/documents/[docId] Memed PDF proxy', ()
           cloudflare_room_id: 'room-1',
           status: 'completed',
           call_started_at: '2026-11-28T10:00:00.000Z',
+          call_ended_at: '2026-11-28T10:20:00.000Z',
           created_at: '2026-11-28T10:00:00.000Z',
         })
       }

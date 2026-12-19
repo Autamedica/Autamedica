@@ -1,3 +1,4 @@
+import { supportsSignedPrescriptionDownload } from '@/lib/prescriptions/prescription-integrity';
 import type { APIRoute } from 'astro';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@autamedica/shared';
@@ -78,12 +79,8 @@ function memedAccessCode(value: unknown, depth = 0): string | null {
   return null;
 }
 export function supportsPatientPdfDownload(row: Pick<PrescriptionRow, 'status' | 'signature_method' | 'country_code'>): boolean {
-  return (
-    (row.status === 'active' || row.status === 'sent') &&
-    (row.signature_method === 'ac_external' ||
-      (row.country_code === 'AR' &&
-        (row.signature_method === 'electronic_simple' || row.signature_method === 'electronic_verified')))
-  );
+  return (row.status === 'active' || row.status === 'sent')
+    && supportsSignedPrescriptionDownload(row.country_code ?? null, row.signature_method ?? null);
 }
 
 export function isPureMemedAtestado(providerRaw: unknown): boolean {
@@ -125,7 +122,7 @@ export function mapCore(row: PrescriptionRow, doctorName: string): PatientPrescr
     prescribedDate: row.created_at,
     expiresAt: null,
     doctorName,
-    isDigitalReady: Boolean(row.cuir && (row.qr_code_content || row.signed_pdf_url)),
+    isDigitalReady: supportsPatientPdfDownload(row) && Boolean(row.cuir && (row.qr_code_content || row.signed_pdf_url)),
     provider: row.vendor_name?.toLowerCase() === 'memed' ? 'Memed BR' : 'RCTA / Core AR',
   };
 }

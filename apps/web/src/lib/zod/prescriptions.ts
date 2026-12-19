@@ -39,6 +39,7 @@ export const BrazilPrescriptionModelSchema = z.enum([
 const DoctorPrescriptionCreateBaseSchema = z.object({
   patient_id: z.string().trim().min(1, 'patient_id is required').optional(),
   external_patient: ExternalPrescriptionPatientSchema.optional(),
+  supersedes_prescription_id: z.string().uuid().optional(),
   idempotency_key: z.string().trim().min(8).max(128).optional(),
   country_code: z.enum(['AR', 'BR', 'UY', 'CL', 'MX']).default('AR').optional(),
   prescription_model_br: BrazilPrescriptionModelSchema.optional(),
@@ -72,7 +73,7 @@ const DoctorPrescriptionUpdateStatusSchema = z
   .transform((value) => (value === 'cancelled' ? 'cancelada' : value))
 
 export const DoctorPrescriptionUpdateSchema = DoctorPrescriptionCreateBaseSchema
-  .omit({ patient_id: true, external_patient: true, status: true })
+  .omit({ patient_id: true, external_patient: true, status: true, supersedes_prescription_id: true, country_code: true })
   .extend({
     status: DoctorPrescriptionUpdateStatusSchema.optional(),
     cancellation_reason: OptionalNullableText(1000),

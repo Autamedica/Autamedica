@@ -1,4 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { loadDoctorVisualAssets } from '../doctors/services/clinical-pdf-pipeline';
+import { finalizePrescriptionPdf, prescriptionPdfUrl, sha256BytesHex } from './prescription-integrity';
 import { getRuntimeEnvValue } from '@/lib/runtime-env';
 import { generatePrescriptionPdf, type PrescriptionPdfInput } from './pdf-prescription.service';
 import type { IssuanceResult } from './issue-prescription.service';
@@ -12,6 +14,9 @@ export interface FarmalinkSnapshot {
   prescriptionId: string;
   actorUserId: string;
   doctorId: string;
+  registrationId?: string | null;
+  signatureSha256?: string;
+  stampSha256?: string;
   clinicalData: unknown;
   request: unknown;
   pdfInput: PrescriptionPdfInput & { existingCuir: string; expiresAt: string };
@@ -39,61 +44,7 @@ export function parseFarmalinkSnapshot(
   return s;
 }
 
-export async function sha256FarmalinkEvidence(bytes: Uint8Array): Promise<string> {
-  const hash = await crypto.subtle.digest('SHA-256', new Uint8Array(bytes));
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-/** Shared by original issue and recovery: one transaction commits prescription, order and audit. */
-export async function commitFarmalinkArtifact(
-  db: SupabaseClient,
-  input: {
-    prescriptionId: string;
-    attemptId: string;
-    actorUserId: string;
-    path: string;
-    hash: string;
-    signatureMethod: 'ac_external' | 'electronic_simple' | 'electronic_verified';
-    signedUrl: string;
-    operation: 'initial' | 'recovery';
-  },
-): Promise<RecoveryResult> {
-  try {
-    const { data, error } = await db.rpc('complete_farmalink_artifact', {
-      p_prescription_id: input.prescriptionId,
-      p_attempt_id: input.attemptId,
-      p_actor_user_id: input.actorUserId,
-      p_artifact_path: input.path,
-      p_artifact_sha256: input.hash,
-      p_signature_method: input.signatureMethod,
-      p_signed_pdf_url: input.signedUrl,
-      p_operation: input.operation,
-    });
-    if (error || !data?.artifact_path || !data?.cuir || !data?.vendor_id || !data?.issued_at || !data?.expires_at) {
-      return { ok: false, error: 'farmalink_artifact_commit_failed' };
-    }
-    const { data: url, error: urlError } = await db.storage
-      .from('medical-documents')
-      .createSignedUrl(data.artifact_path, 365 * 24 * 60 * 60);
-    if (urlError || !url?.signedUrl) return { ok: false, error: 'farmalink_artifact_url_failed' };
-    return {
-      ok: true,
-      data: {
-        id: input.prescriptionId,
-        status: 'active',
-        cuir: data.cuir,
-        qrContent: `https://www.autamedica.com/verify/${data.cuir}`,
-        signedPdfUrl: url.signedUrl,
-        issuedAt: data.issued_at,
-        expiresAt: data.expires_at,
-        vendorName: 'farmalink',
-        vendorId: data.vendor_id,
-      },
-    };
-  } catch {
-    return { ok: false, error: 'farmalink_artifact_commit_failed' };
-  }
-}
+export const sha256FarmalinkEvidence = sha256BytesHex;
 
 /** No Farmalink client import: recovery cannot issue, query or cancel an external prescription. */
 export async function recoverFarmalinkPrescription(
@@ -111,26 +62,21 @@ export async function recoverFarmalinkPrescription(
     }
     const snapshot = parseFarmalinkSnapshot(data.snapshot, prescriptionId, actorUserId);
     if (!snapshot) return { ok: false, error: 'farmalink_recovery_snapshot_unavailable' };
-    if (data.artifact_path) {
-      const { data: url, error: urlError } = await db.storage
-        .from('medical-documents')
-        .createSignedUrl(data.artifact_path, 365 * 24 * 60 * 60);
-      if (urlError || !url?.signedUrl) return { ok: false, error: 'farmalink_artifact_url_failed' };
-      return {
-        ok: true,
-        data: {
-          id: prescriptionId,
-          status: 'active',
-          cuir: snapshot.pdfInput.existingCuir,
-          qrContent: `https://www.autamedica.com/verify/${snapshot.pdfInput.existingCuir}`,
-          signedPdfUrl: url.signedUrl,
-          issuedAt: snapshot.pdfInput.issuedAt,
-          expiresAt: snapshot.pdfInput.expiresAt,
-          vendorName: 'farmalink',
-          vendorId: data.vendor_id,
-        },
-      };
-    }
+    const result: RecoveryResult = {
+      ok: true,
+      data: {
+        id: prescriptionId,
+        status: 'active',
+        cuir: snapshot.pdfInput.existingCuir,
+        qrContent: `https://www.autamedica.com/verify/${snapshot.pdfInput.existingCuir}`,
+        signedPdfUrl: prescriptionPdfUrl(prescriptionId),
+        issuedAt: snapshot.pdfInput.issuedAt,
+        expiresAt: snapshot.pdfInput.expiresAt,
+        vendorName: 'farmalink',
+        vendorId: data.vendor_id,
+      },
+    };
+    if (data.artifact_path) return result;
 
     // Fail closed on PAdES signing: never emit an unsigned PDF during recovery.
     const requireExternalAc = getRuntimeEnvValue('FARMALINK_REQUIRE_EXTERNAL_AC') !== 'false';
@@ -139,8 +85,26 @@ export async function recoverFarmalinkPrescription(
       return { ok: false, error: 'digital_signature_required' };
     }
 
+    const assets = await loadDoctorVisualAssets({
+      adminStorage: db.storage,
+      userId: actorUserId,
+      doctorId: snapshot.doctorId,
+      signatureUrl: snapshot.pdfInput.prescriber.signatureImageUrl,
+      stampUrl: snapshot.pdfInput.prescriber.stampImageUrl,
+    });
+    if (!snapshot.signatureSha256 || !snapshot.stampSha256
+      || snapshot.signatureSha256 !== assets.signatureSha256 || snapshot.stampSha256 !== assets.stampSha256) {
+      return { ok: false, error: 'farmalink_recovery_visual_mismatch' };
+    }
     const artifacts = await generatePrescriptionPdf({
       ...snapshot.pdfInput,
+      requireVisualSignatureAssets: true,
+      signatureMethodLabel: 'FIRMA DIGITAL',
+      prescriber: {
+        ...snapshot.pdfInput.prescriber,
+        signatureBytes: assets.signatureBytes,
+        stampBytes: assets.stampBytes,
+      },
       externalPrescription: {
         provider: 'farmalink',
         number: data.vendor_id,
@@ -163,25 +127,29 @@ export async function recoverFarmalinkPrescription(
     if (!bytes?.byteLength) return { ok: false, error: 'farmalink_recovery_failed' };
     const method = cert.signatureMethod === 'ac_external' ? 'ac_external' : 'electronic_simple';
 
-    const path = `prescriptions/${artifacts.cuir}/farmalink-${data.attempt_id}-${crypto.randomUUID()}.pdf`;
-    const { error: uploadError } = await db.storage
-      .from('medical-documents')
-      .upload(path, bytes, { contentType: 'application/pdf', upsert: false });
-    if (uploadError) return { ok: false, error: 'pdf_upload_failed' };
-    const { data: url, error: urlError } = await db.storage
-      .from('medical-documents')
-      .createSignedUrl(path, 365 * 24 * 60 * 60);
-    if (urlError || !url?.signedUrl) return { ok: false, error: 'farmalink_artifact_url_failed' };
-    return commitFarmalinkArtifact(db, {
-      prescriptionId,
+    const committed = await finalizePrescriptionPdf(db, bytes, {
+      id: prescriptionId,
+      actor: actorUserId,
+      doctorId: snapshot.doctorId,
+      patientId: String(snapshot.dispensationOrder.patient_id),
+      license: snapshot.pdfInput.prescriber.license,
+      country: 'AR',
+      clinicalData: snapshot.clinicalData,
+      cuir: artifacts.cuir,
+      registrationId: snapshot.registrationId ?? null,
+      issuedAt: snapshot.pdfInput.issuedAt,
+      expiresAt: snapshot.pdfInput.expiresAt,
+      vendorName: 'farmalink',
+      vendorId: data.vendor_id,
       attemptId: data.attempt_id,
-      actorUserId,
-      path,
-      hash: await sha256FarmalinkEvidence(bytes),
-      signatureMethod: method,
-      signedUrl: url.signedUrl,
       operation: 'recovery',
+      signatureMethod: method,
+      assets,
+      signatureMetadata: { cert_fingerprint: cert.certFingerprint, emission_mode: 'farmalink_provider_live' },
+      order: snapshot.dispensationOrder,
     });
+    if (committed === 'pdf_upload_failed') return { ok: false, error: committed };
+    return committed === 'committed' ? result : { ok: false, error: 'farmalink_artifact_commit_failed' };
   } catch {
     return { ok: false, error: 'farmalink_recovery_failed' };
   }

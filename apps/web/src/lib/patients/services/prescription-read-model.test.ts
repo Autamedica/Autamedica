@@ -51,6 +51,19 @@ describe("prescription-read-model", () => {
     expect(result.source).toBe("prescriptions_core");
   });
 
+  it("does not offer a cancelled original even when the signed content still says active", () => {
+    const result = mapPrescriptionRecordToPatientPrescription({
+      id: "rx-cancelled", title: "Fixture", created_at: "2026-12-19T13:00:00Z",
+      content: {
+        status: "activa", issuance_status: "cancelled", cuir: "synthetic",
+        is_digital_artifact_ready: true, signed_pdf_url: "/api/patients/prescriptions/rx-cancelled/pdf",
+      },
+    });
+    expect(result.status).toBe("cancelled");
+    expect(result.signed_pdf_url).toBeNull();
+    expect(result.is_digital_artifact_ready).toBe(false);
+  });
+
   it("prefers issuance status over clinical status for patient prescription cards", () => {
     const result = mapPrescriptionRecordToPatientPrescription({
       id: "rx-2",

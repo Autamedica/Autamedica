@@ -415,7 +415,8 @@ export function computePrescriptionRenewalStatus(
     dosage: primary.dosage,
     diagnosis,
     notes,
-    signedPdfUrl: rx.signed_pdf_url ?? null,
+    signedPdfUrl: rx.signed_pdf_url && (status === 'active' || status === 'sent')
+      ? `/api/doctors/prescriptions/${encodeURIComponent(rx.id)}/pdf` : null,
     prefill: {
       medicationName: primary.medicationName,
       dosage: primary.dosage,

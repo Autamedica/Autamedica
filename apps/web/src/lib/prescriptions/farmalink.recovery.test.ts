@@ -4,6 +4,7 @@ import { regenerateIssuedPrescriptionPdf } from './issue-prescription.service';
 import { FarmalinkClient } from './farmalink.client';
 import * as pdf from './pdf-prescription.service';
 import * as pdfSigner from './pdf-signer.service';
+import * as pipeline from '../doctors/services/clinical-pdf-pipeline';
 import * as certificates from '../doctors/services/certificate-query.service';
 import {
   parseFarmalinkSnapshot,
@@ -31,9 +32,10 @@ const snapshot: FarmalinkSnapshot = {
   prescriptionId: rx,
   actorUserId: actor,
   doctorId: 'doctor',
+  signatureSha256: 'a'.repeat(64), stampSha256: 'b'.repeat(64),
   clinicalData: {},
   request: { fixture: true },
-  dispensationOrder: {},
+  dispensationOrder: { patient_id: 'synthetic-patient' },
   pdfInput: {
     prescriptionId: rx,
     existingCuir: cuir,
@@ -56,30 +58,28 @@ function db(receipt: unknown, error: unknown = null) {
   const rpc = vi
     .fn()
     .mockResolvedValueOnce({ data: receipt, error })
-    .mockResolvedValue({
-      data: {
-        artifact_path: 'canonical.pdf',
-        cuir,
-        vendor_id: '9600000002992',
-        issued_at: snapshot.pdfInput.issuedAt,
-        expires_at: snapshot.pdfInput.expiresAt,
-      },
-      error: null,
-    });
+    .mockImplementation(async (_name: string, args: { p_artifact: { path: string } }) => ({
+      data: args.p_artifact.path, error: null,
+    }));
   const upload = vi.fn().mockResolvedValue({ error: null });
-  const signed = vi.fn().mockResolvedValue({ data: { signedUrl: 'https://example.invalid/pdf' }, error: null });
-  const storage = { from: vi.fn().mockReturnValue({ upload, createSignedUrl: signed }) };
+  const signed = vi.fn();
+  const download = vi.fn(async () => ({ data: new Blob(['%PDF-synthetic-signed']), error: null }));
+  const storage = { from: vi.fn().mockReturnValue({ upload, download, createSignedUrl: signed }) };
   return { client: { rpc, storage } as unknown as SupabaseClient, rpc, upload, signed };
 }
 
 function mockSigningSuccess() {
+  vi.spyOn(pipeline, 'loadDoctorVisualAssets').mockResolvedValue({
+    signatureSha256: 'a'.repeat(64), stampSha256: 'b'.repeat(64),
+    signatureBytes: new Uint8Array([1]), stampBytes: new Uint8Array([2]),
+  });
   vi.spyOn(certificates, 'getActiveCertificate').mockResolvedValue(validCert);
   vi.spyOn(certificates, 'loadSigningCredentials').mockResolvedValue({
     p12Buffer: Buffer.from([1, 2, 3]),
     password: 'fixture-password',
   });
   vi.spyOn(pdfSigner, 'signPdfWithP12').mockResolvedValue({
-    signedPdfBuffer: new Uint8Array([9, 8, 7, 6]),
+    signedPdfBuffer: new TextEncoder().encode('%PDF-synthetic-signed'),
   } as Awaited<ReturnType<typeof pdfSigner.signPdfWithP12>>);
 }
 
@@ -118,16 +118,37 @@ describe('Farmalink receipt recovery without another alta', () => {
     expect(render).toHaveBeenCalledWith(
       expect.objectContaining({
         existingCuir: cuir,
+        requireVisualSignatureAssets: true,
+        prescriber: expect.objectContaining({ signatureBytes: expect.any(Uint8Array), stampBytes: expect.any(Uint8Array) }),
         issuedAt: snapshot.pdfInput.issuedAt,
         expiresAt: snapshot.pdfInput.expiresAt,
         externalPrescription: expect.objectContaining({ number: '9600000002992' }),
       }),
     );
     expect(d.rpc.mock.calls[1]).toEqual([
-      'complete_farmalink_artifact',
-      expect.objectContaining({ p_actor_user_id: actor, p_attempt_id: attempt, p_operation: 'recovery', p_signature_method: 'ac_external' }),
+      'finalize_prescription_pdf',
+      expect.objectContaining({
+        p_actor: actor,
+        p_artifact: expect.objectContaining({ attemptId: attempt, operation: 'recovery', signatureMethod: 'ac_external' }),
+      }),
     ]);
+    expect(d.upload).toHaveBeenCalledWith(expect.any(String), new TextEncoder().encode('%PDF-synthetic-signed'),
+      { contentType: 'application/pdf', upsert: false });
+    expect(d.signed).not.toHaveBeenCalled();
     expect(alta).not.toHaveBeenCalled();
+  });
+
+  it('blocks a stamp changed since the provider reservation', async () => {
+    const d = db({
+      attempt_id: attempt, vendor_id: '9600000002992', response_code: '00',
+      snapshot: { ...snapshot, stampSha256: 'c'.repeat(64) }, artifact_path: null,
+    });
+    mockSigningSuccess();
+    expect(await recoverFarmalinkPrescription(d.client, rx, actor)).toEqual({
+      ok: false, error: 'farmalink_recovery_visual_mismatch',
+    });
+    expect(d.upload).not.toHaveBeenCalled();
+    expect(d.rpc).toHaveBeenCalledTimes(1);
   });
 
   it('reuses an existing committed artifact without rendering or sending', async () => {

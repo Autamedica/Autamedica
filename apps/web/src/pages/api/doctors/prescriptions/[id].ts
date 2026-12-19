@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import {
   badRequest,
+  conflict,
   forbidden,
   internalError,
   jsonOk,
@@ -67,6 +68,9 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
     if (!updated) return notFound("prescription_not_found");
     return jsonOk(updated);
   } catch (error) {
+    if (error instanceof Error && error.message === "prescription_cancellation_failed") return conflict(error.message);
+    if (error instanceof Error && error.message === "prescription_immutable") return conflict(error.message);
+    if (error instanceof Error && error.message === "prescription_cancellation_invalid") return badRequest(error.message);
     if (error instanceof Error && error.message === "forbidden_patient_access") {
       return forbidden("forbidden_patient_access");
     }

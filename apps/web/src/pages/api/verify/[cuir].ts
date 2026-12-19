@@ -7,6 +7,7 @@ import type { APIRoute } from 'astro';
 import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { jsonOk, internalError } from '@/lib/api-helpers';
+import { PDF_COLUMNS, verifyPrescriptionPdf } from '@/lib/prescriptions/prescription-integrity';
 import { certificateSha256 } from '@/lib/doctors/services/certificate-electronic-assets';
 import { isMedicalCertificatePubliclyVerifiable } from '@/lib/doctors/services/medical-certificate-verification';
 
@@ -31,23 +32,28 @@ function resolveDoctorDisplayLicense(doctor: {
   return label;
 }
 
+// Missing, inactive, historical, incomplete and altered prescriptions share a
+// single negative response. No patient/doctor lookup, URL or digest is public.
+function unverified(): Response {
+  return jsonOk({ valid: false, prescription: null, certificate: null, medicalOrder: null });
+}
+
 export const GET: APIRoute = async ({ params, locals }) => {
   const cuir = params.cuir;
-  if (!cuir) return jsonOk({ valid: false, prescription: null });
+  if (!cuir || cuir.length > 128) return unverified();
 
   try {
     const admin = createAstroAdminClient(locals.runtime?.env);
 
     const { data: rx, error } = await admin
       .from('prescriptions')
-      .select('id')
+      .select(PDF_COLUMNS)
       .eq('cuir', cuir)
       .maybeSingle();
 
-    if (error) {
-      logger.error('[verify] Query error', error);
-      return internalError();
-    }
+    if (error) return unverified();
+    const prescriptionCode = /^[0-9]{41}$/.test(cuir) || /^BR-AUTA-[A-Z0-9]+-[A-F0-9]{8}$/.test(cuir);
+    if (!rx && prescriptionCode) return unverified();
 
     if (!rx) {
       const { data: cert, error: certError } = await admin
@@ -73,7 +79,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
           return internalError();
         }
         if (!order) {
-          return jsonOk({ valid: false, prescription: null, certificate: null, medicalOrder: null });
+          return unverified();
         }
 
         const orderRecord = order as typeof order & {
@@ -253,132 +259,16 @@ export const GET: APIRoute = async ({ params, locals }) => {
       });
     }
 
-    const { data: prescription, error: prescriptionError } = await admin
-      .from('prescriptions')
-      .select('id,doctor_id,patient_id,status,country_code,cuir,signed_pdf_url,signature_method,vendor_name,vendor_id,is_controlled_substance,created_at')
-      // Verify the complete signed row resolved by the incoming CUIR.
-      .eq('id', rx.id)
-      .maybeSingle();
-    if (prescriptionError) return internalError();
+    if (rx.cuir !== cuir || (rx.country_code === 'AR'
+      ? !/^[0-9]{41}$/.test(cuir)
+      : !/^BR-AUTA-[A-Z0-9]+-[A-F0-9]{8}$/.test(cuir))) return unverified();
 
-    // The CUIR row can disappear between the lookup and signature-evidence read.
-    const isArgentineGovernancePades =
-      prescription?.country_code === 'AR' && prescription?.signature_method === 'electronic_simple';
-    const isArgentineElectronicVerified =
-      prescription?.country_code === 'AR' && prescription?.signature_method === 'electronic_verified';
-    const signatureMethodAllowed =
-      prescription?.signature_method === 'ac_external' ||
-      isArgentineGovernancePades ||
-      isArgentineElectronicVerified;
-    if ((prescription?.status !== 'active' && prescription?.status !== 'sent') ||
-        (!prescription?.signed_pdf_url && !prescription?.cuir) ||
-        !signatureMethodAllowed || prescription?.cuir !== cuir) {
-      return jsonOk({
-        valid: false, reason: 'prescription_signature_unverified',
-        documentType: 'prescription', prescription: null, certificate: null,
-      });
-    }
-    if (prescription.country_code === 'BR' && prescription.is_controlled_substance) {
-      return jsonOk({
-        valid: false, reason: 'brazil_special_prescription_provider_required',
-        documentType: 'prescription', prescription: null, certificate: null,
-      });
-    }
-
-    const { data: signatureEvent, error: signatureError } = await admin
-      .from('prescription_audit_events')
-      .select('signature_hash,metadata,timestamp')
-      .eq('prescription_id', prescription.id)
-      .in('event_type', ['ACT_DIGITAL_SIGNATURE', 'ACT_ELECTRONIC_SIGNATURE'])
-      .order('timestamp', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const { data: issueEvent, error: issueError } = await admin
-      .from('prescription_audit_events')
-      .select('metadata,signature_hash')
-      .eq('prescription_id', prescription.id)
-      .eq('event_type', 'issued')
-      .order('timestamp', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (signatureError || issueError || !signatureEvent?.signature_hash || !issueEvent) {
-      return jsonOk({
-        valid: false, reason: 'prescription_signature_evidence_missing',
-        documentType: 'prescription', prescription: null, certificate: null,
-      });
-    }
-    const signatureMetadata = signatureEvent.metadata as Record<string, unknown> | null;
-    const issueMetadata = issueEvent.metadata as Record<string, unknown> | null;
-    const pdfPath = String(issueMetadata?.pdfPath ?? '');
-    const signatureEvidenceMethodOk =
-      signatureMetadata?.method === 'PAdES_AC_EXTERNAL'
-      || (isArgentineGovernancePades && signatureMetadata?.method === 'PAdES_GOVERNANCE_POLICY')
-      || (isArgentineElectronicVerified && signatureMetadata?.method === 'ELECTRONIC_ATTRIBUTABLE');
-    if (!pdfPath.startsWith(`prescriptions/${cuir}/`) || !pdfPath.endsWith('.pdf') ||
-        !signatureEvidenceMethodOk ||
-        signatureMetadata?.document_hash !== signatureEvent.signature_hash ||
-        issueMetadata?.signature_hash !== signatureEvent.signature_hash) {
-      return jsonOk({
-        valid: false, reason: 'prescription_signature_evidence_invalid',
-        documentType: 'prescription', prescription: null, certificate: null,
-      });
-    }
-    const { data: signedPdf, error: downloadError } = await admin.storage
-      .from('medical-documents').download(pdfPath);
-    if (downloadError || !signedPdf) {
-      return jsonOk({
-        valid: false, reason: 'prescription_pdf_missing',
-        documentType: 'prescription', prescription: null, certificate: null,
-      });
-    }
-    const digest = await crypto.subtle.digest('SHA-256', await signedPdf.arrayBuffer());
-    const actualHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-    if (actualHash !== signatureEvent.signature_hash) {
-      return jsonOk({
-        valid: false, reason: 'prescription_pdf_integrity_mismatch',
-        documentType: 'prescription', prescription: null, certificate: null,
-      });
-    }
-
-    let prescriberName = 'Médico';
-    let prescriberLicense = '';
-    const { data: doctor } = await admin.from('doctors')
-      .select('user_id,license_number,specialty,license_type,uf_brazil')
-      .eq('id', prescription.doctor_id).maybeSingle();
-    if (doctor) {
-      const prefix = doctor.license_type === 'CRM' || doctor.uf_brazil
-        ? `CRM/${doctor.uf_brazil ?? 'BR'}`
-        : doctor.license_type === 'MP' ? 'MP' : 'MN';
-      prescriberLicense = `${prefix}: ${doctor.license_number ?? 'N/D'}`;
-      if (doctor.specialty) prescriberLicense += ` | ${doctor.specialty}`;
-      const { data: doctorProfile } = await admin.from('profiles')
-        .select('first_name,last_name').eq('user_id', doctor.user_id).maybeSingle();
-      if (doctorProfile) prescriberName = `Dr. ${doctorProfile.first_name ?? ''} ${doctorProfile.last_name ?? ''}`.trim();
-    }
-
+    const integrity = await verifyPrescriptionPdf(admin, rx).catch(() => null);
+    if (integrity?.state !== 'verified') return unverified();
     return jsonOk({
       valid: true,
       documentType: 'prescription',
-      verificationScope: 'AutaMedica issuer audit and stored PDF integrity',
-      signatureVerified: false,
-      prescription: {
-        cuir: prescription.cuir,
-        status: prescription.status,
-        countryCode: prescription.country_code,
-        prescriberName,
-        prescriberLicense,
-        patientName: 'Datos reservados',
-        issuedAt: signatureEvent.timestamp,
-        signatureMethod: prescription.signature_method,
-        signatureLabel: prescription.signature_method === 'ac_external'
-          ? 'PAdES registrada; integridad del PDF confirmada'
-          : prescription.signature_method === 'electronic_verified'
-            ? 'Firma electrónica atributiva AR (ReNaPDiS); integridad del PDF confirmada'
-            : 'Receta electrónica AR; integridad del PDF confirmada',
-        pdfUrl: null,
-        qrContent: prescription.cuir,
-      },
-      certificate: null,
+      prescription: { integrity: 'verified', countryCode: rx.country_code },
     });
   } catch (err) {
     logger.error('[verify] Error', err);

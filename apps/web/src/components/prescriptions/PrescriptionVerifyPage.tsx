@@ -23,20 +23,8 @@ interface VerifyResult {
     qrContent: string | null;
   } | null;
   prescription: {
-    cuir: string;
-    status: string;
-    countryCode?: string;
-    medication?: string | null;
-    dosage?: string | null;
-    quantity?: number | null;
-    diagnosis?: string | null;
-    signatureLabel?: string | null;
-    prescriberName: string;
-    prescriberLicense: string;
-    patientName: string;
-    issuedAt: string;
-    pdfUrl: string | null;
-    qrContent: string | null;
+    countryCode: 'AR' | 'BR';
+    integrity: 'verified';
   } | null;
   certificate?: {
     cuir: string;
@@ -96,7 +84,7 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
 
   const verify = useCallback(async () => {
     try {
-      const data = await fetchApi<VerifyResult>(`/api/verify/${cuir}`);
+      const data = await fetchApi<VerifyResult>(`/api/verify/${encodeURIComponent(cuir)}`);
       setResult(data);
     } catch (err) {
       logger.error('[PrescriptionVerify] Error', err);
@@ -108,12 +96,13 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
 
   useEffect(() => { void verify(); }, [verify]);
 
+  const brazil = cuir.startsWith('BR-AUTA-');
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-sky-50 flex items-center justify-center">
         <div className="text-center">
           <div className="h-10 w-10 border-2 border-slate-200 border-t-sky-500 rounded-full animate-spin mx-auto" />
-          <p className="mt-4 text-sm text-slate-500">Verificando documento digital...</p>
+          <p className="mt-4 text-sm text-slate-500">{brazil ? 'Verificando o documento…' : 'Verificando el documento…'}</p>
         </div>
       </div>
     );
@@ -130,21 +119,19 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
           </div>
           <h1 className="text-xl font-bold text-slate-900 mb-2">{
             result?.reason === 'certificate_not_verified' ? 'Certificado no verificado'
-              : result?.reason === 'prescription_signature_unverified' ? 'Receta no verificada'
               : result?.reason === 'medical_order_not_verified' ? 'Orden médica no verificada'
-              : 'Documento no encontrado'
+              : brazil ? 'Não foi possível verificar o PDF' : 'No se pudo verificar el PDF'
           }</h1>
           <p className="text-sm text-slate-500 mb-1">CUIR: <code className="bg-slate-100 px-2 py-0.5 rounded text-xs">{cuir}</code></p>
           <p className="text-sm text-slate-500">{
             result?.reason === 'certificate_not_verified'
               ? 'Este documento está pendiente de firma verificable o no puede presentarse como certificado válido.'
-              : result?.reason === 'prescription_signature_unverified'
-              ? 'La receta consta en AutaMedica, pero todavía no hay evidencia independiente suficiente para confirmar su firma y validez. Consulte al profesional emisor.'
               : result?.reason === 'medical_order_not_verified' || result?.reason === 'medical_order_pdf_integrity_mismatch'
               ? 'La orden médica no pudo verificarse o aún no posee firma verificable.'
-              : 'Este identificador no corresponde a ninguna receta, certificado u orden médica registrada en AutaMedica.'
+              : brazil ? 'Confira o código ou consulte o profissional que emitiu o documento.'
+              : 'Revisá el código o consultá al profesional que emitió el documento.'
           }</p>
-          <a href="/" className="mt-6 inline-block text-sm text-sky-600 hover:text-sky-700 font-medium">Ir al inicio</a>
+          <a href="/" className="mt-6 inline-block text-sm text-sky-600 hover:text-sky-700 font-medium">{brazil ? 'Voltar ao início' : 'Ir al inicio'}</a>
         </div>
       </div>
     );
@@ -323,115 +310,24 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
     );
   }
 
-  const rx = result.prescription;
-  if (!rx) return null;
-  const statusDisplay = STATUS_LABELS[rx.status] ?? STATUS_LABELS.draft;
-
+  if (result.prescription?.integrity !== 'verified') return null;
+  const isBr = result.prescription.countryCode === 'BR';
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50 flex items-center justify-center p-6">
-      <div className="max-w-lg w-full bg-white rounded-3xl shadow-xl border border-emerald-100 overflow-hidden">
-        {/* Header */}
-        <div className="bg-slate-900 px-8 py-6 text-white">
-          <div className="flex items-center gap-3 mb-3">
-            <svg className="w-6 h-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
-            <h1 className="text-lg font-bold">Receta verificada</h1>
-          </div>
-          <p className="text-sm text-slate-300">CUIR: <span className="font-mono text-emerald-300">{rx.cuir}</span></p>
+    <main lang={isBr ? 'pt-BR' : 'es-AR'} className="min-h-screen flex items-center justify-center bg-sky-50 p-6">
+      <section className="w-full max-w-md rounded-3xl border border-sky-100 bg-white p-8 shadow-sm">
+        <div className="flex items-center gap-3 text-sky-700">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-10 w-10 fill-sky-100 stroke-sky-600" strokeWidth="1.7">
+            <path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6L12 2Z" />
+            <path d="m8 12 3 3 5-6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <h1 className="text-xl font-bold">PDF original verificado</h1>
         </div>
-
-        {/* QR Code */}
-        {rx.qrContent && (
-          <div className="flex justify-center py-5 border-b border-slate-100">
-            <div className="text-center">
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(rx.qrContent)}&margin=4`}
-                alt={`QR de verificación: ${rx.cuir}`}
-                width={160}
-                height={160}
-                className="mx-auto rounded-lg"
-              />
-              <p className="text-[9px] text-slate-400 mt-2 font-mono">{rx.cuir}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Content */}
-        <div className="px-8 py-6 space-y-5">
-          {/* Status */}
-          <div className="flex items-center gap-3">
-            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${statusDisplay.color}`}>
-              {statusDisplay.label}
-            </span>
-            <span className="text-xs text-slate-400">
-              Emitida {new Date(rx.issuedAt).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}
-            </span>
-          </div>
-
-          {/* Patient */}
-          <div className="bg-slate-50 rounded-xl p-4">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Paciente</p>
-            <p className="text-sm font-semibold text-slate-900">{rx.patientName}</p>
-          </div>
-
-          {/* Medication */}
-          {rx.medication && (
-            <div className="bg-blue-50 rounded-xl p-4">
-              <p className="text-[10px] font-bold text-blue-500 uppercase tracking-wider mb-1">Medicamento</p>
-              <p className="text-base font-bold text-slate-900">{rx.medication}</p>
-              {(rx.dosage || rx.quantity) && (
-                <p className="text-sm text-slate-600 mt-1">
-                  {[rx.dosage, rx.quantity ? `${rx.quantity} unidades` : null].filter(Boolean).join(' — ')}
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Diagnosis */}
-          {rx.diagnosis && (
-            <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Diagnostico</p>
-              <p className="text-sm text-slate-700">{rx.diagnosis}</p>
-            </div>
-          )}
-
-          {/* Signature policy scope */}
-          {rx.signatureLabel && (
-            <p className="text-xs text-slate-500">{rx.signatureLabel}</p>
-          )}
-
-          {/* Prescriber */}
-          <div className="border-t border-slate-100 pt-4">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Prescriptor</p>
-            <p className="text-sm font-semibold text-slate-900">{rx.prescriberName}</p>
-            <p className="text-xs text-slate-500">{rx.prescriberLicense}</p>
-          </div>
-
-          {/* PDF Download */}
-          {rx.pdfUrl && (
-            <a
-              href={rx.pdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 w-full py-3 bg-slate-900 text-white rounded-xl text-sm font-medium hover:bg-slate-800 transition"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              Descargar PDF de la receta
-            </a>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="px-8 py-4 bg-slate-50 border-t border-slate-100">
-          <p className="text-[10px] text-slate-400 text-center">
-            {getLegalFooter(rx.countryCode)}
-          </p>
-        </div>
-      </div>
-    </div>
+        <p className="mt-5 leading-relaxed text-slate-700">
+          {isBr ? 'O PDF guardado pela AutaMedica corresponde ao emitido.'
+            : 'El PDF guardado por AutaMedica coincide con el emitido.'}
+        </p>
+        <p className="mt-6 break-all rounded-xl bg-sky-50 p-4 font-mono text-sm text-sky-800">{cuir}</p>
+      </section>
+    </main>
   );
 }
-

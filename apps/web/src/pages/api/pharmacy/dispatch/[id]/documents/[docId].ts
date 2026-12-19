@@ -6,6 +6,7 @@ import { verifyGuestToken } from '@/lib/calls/lib/guest-token'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 import { badRequest, forbidden, internalError, notFound, unauthorized } from '@/lib/api-helpers'
 import { isMedicalCertificatePubliclyVerifiable } from '@/lib/doctors/services/medical-certificate-verification'
+import { PDF_COLUMNS, prescriptionPdfResponse } from '@/lib/prescriptions/prescription-integrity'
 import { certificateSha256 } from '@/lib/doctors/services/certificate-electronic-assets'
 import { logger } from '@autamedica/shared'
 
@@ -133,7 +134,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
     const { data: dispatch, error: dispatchError } = await admin
       .from('pharmacy_dispatch_requests')
-      .select('id,care_country,patient_id,assigned_doctor_id,requested_by_user_id,cloudflare_room_id,status,call_started_at,created_at')
+      .select('id,care_country,patient_id,assigned_doctor_id,requested_by_user_id,cloudflare_room_id,status,call_started_at,call_ended_at,created_at')
       .eq('id', dispatchId)
       .maybeSingle()
     if (dispatchError) return internalError()
@@ -164,11 +165,12 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
     const createdAfter = String(dispatch.call_started_at ?? dispatch.created_at)
     if (kind === 'memed') {
       const { data: row, error } = await admin.from('memed_prescriptions')
-        .select('id,patient_id,doctor_id,memed_id,status,pdf_signature_verified,provider_data,digital_link_data,created_at')
+        .select('id,patient_id,doctor_id,memed_id,status,pdf_signature_verified,pdf_sha256,pdf_byte_length,provider_data,digital_link_data,created_at')
         .eq('id', recordId).eq('patient_id', dispatch.patient_id)
         .eq('doctor_id', dispatch.assigned_doctor_id).maybeSingle()
       if (error) return internalError()
-      if (!row || row.status === 'deleted' || new Date(row.created_at).getTime() < new Date(createdAfter).getTime()) {
+      if (!row || row.status === 'deleted' || !(Date.parse(row.created_at) >= Date.parse(createdAfter))
+        || (dispatch.status === 'completed' && !(Date.parse(row.created_at) <= Date.parse(dispatch.call_ended_at)))) {
         return notFound('document_not_found')
       }
       if (!isMemedGuestDeliveryEligible(row)) {
@@ -180,6 +182,10 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
           const pdfBytes = await fetchMemedPdfBytes(pdfUrl)
           if (pdfBytes) {
             const sha256 = await certificateSha256(pdfBytes)
+            if ((row.pdf_sha256 && row.pdf_sha256.toLowerCase() !== sha256)
+              || (row.pdf_byte_length != null && row.pdf_byte_length !== pdfBytes.byteLength)) {
+              return forbidden('memed_pdf_integrity_mismatch')
+            }
             return new Response(Uint8Array.from(pdfBytes).buffer, {
               headers: {
                 'Content-Type': 'application/pdf',
@@ -187,6 +193,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
                 'Cache-Control': 'private, no-store, max-age=0',
                 'X-Content-Type-Options': 'nosniff',
                 'X-Content-SHA256': sha256,
+                'X-PDF-Integrity': row.pdf_sha256 ? 'provider-hash-match' : 'unverified',
                 'X-Content-Length': String(pdfBytes.byteLength),
               },
             })
@@ -195,6 +202,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
           // Fall back to safe provider digital link redirect if direct PDF fetch fails cleanly
         }
       }
+      if (row.pdf_sha256 || row.pdf_byte_length != null) return notFound('document_pdf_unavailable')
       const link = findMemedDocumentUrl(row.digital_link_data)
       if (!link) return notFound('memed_document_link_unavailable')
       return new Response(null, {
@@ -205,54 +213,17 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
 
     if (kind === 'core') {
       const { data: row, error } = await admin.from('prescriptions')
-        .select('id,patient_id,doctor_id,status,country_code,cuir,signature_method,created_at')
-        .eq('id', recordId).eq('patient_id', dispatch.patient_id)
-        .eq('doctor_id', dispatch.assigned_doctor_id).maybeSingle()
+        .select(PDF_COLUMNS).eq('id', recordId).eq('patient_id', dispatch.patient_id)
+        .eq('doctor_id', dispatch.assigned_doctor_id).eq('country_code', dispatch.care_country).maybeSingle()
       if (error) return internalError()
-      const isArgentineElectronic = row?.country_code === 'AR' && row?.signature_method === 'electronic_simple'
-      if (row?.status !== 'active' || row.country_code !== dispatch.care_country || !row.cuir
-        || (row.signature_method !== 'ac_external' && !isArgentineElectronic)
-        || new Date(row.created_at).getTime() < new Date(createdAfter).getTime()) {
+      if (!row || row.status !== 'active' || row.country_code !== dispatch.care_country
+        || (row.pdf_format_version
+          ? row.pdf_dispatch_id !== dispatch.id
+          : !(row.created_at >= createdAfter && (dispatch.status === 'in_call'
+            || (dispatch.call_ended_at && row.created_at <= dispatch.call_ended_at))))) {
         return notFound('document_not_found')
       }
-
-      // Match the clinical prescription PDF endpoint: guest delivery requires
-      // the actual PAdES audit evidence and verified document hash, never a
-      // long-lived Supabase signed URL from the database row.
-      const [{ data: signatureEvent, error: signatureError }, { data: issueEvent, error: issueError }] = await Promise.all([
-        admin.from('prescription_audit_events').select('signature_hash,metadata')
-          .eq('prescription_id', recordId).eq('event_type', 'ACT_DIGITAL_SIGNATURE')
-          .order('timestamp', { ascending: false }).limit(1).maybeSingle(),
-        admin.from('prescription_audit_events').select('signature_hash,metadata')
-          .eq('prescription_id', recordId).eq('event_type', 'issued')
-          .order('timestamp', { ascending: false }).limit(1).maybeSingle(),
-      ])
-      if (signatureError || issueError) return internalError()
-      const signatureMeta = signatureEvent?.metadata as Record<string, unknown> | null
-      const issueMeta = issueEvent?.metadata as Record<string, unknown> | null
-      const hash = signatureEvent?.signature_hash
-      const path = String(issueMeta?.pdfPath ?? '')
-      const signatureMethodOk = signatureMeta?.method === 'PAdES_AC_EXTERNAL'
-        || (isArgentineElectronic && signatureMeta?.method === 'PAdES_GOVERNANCE_POLICY')
-      if (!hash || issueMeta?.signature_hash !== hash
-        || !signatureMethodOk
-        || signatureMeta?.document_hash !== hash
-        || !path.startsWith(`prescriptions/${row.cuir}/`) || !path.endsWith('.pdf')) {
-        return forbidden('prescription_signature_evidence_invalid')
-      }
-      const { data: pdf, error: downloadError } = await admin.storage.from('medical-documents').download(path)
-      if (downloadError || !pdf) return notFound('signed_pdf_missing')
-      const pdfBytes = new Uint8Array(await pdf.arrayBuffer())
-      const actualHash = await certificateSha256(pdfBytes)
-      if (actualHash !== hash) return forbidden('prescription_pdf_integrity_mismatch')
-      return new Response(Uint8Array.from(pdfBytes).buffer, {
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `inline; filename="receita-${recordId}.pdf"`,
-          'Cache-Control': 'private, no-store, max-age=0',
-          'X-Content-Type-Options': 'nosniff',
-        },
-      })
+      return await prescriptionPdfResponse(admin, row, request, true)
     }
 
     const { data: certificate, error } = await admin.from('medical_certificates')

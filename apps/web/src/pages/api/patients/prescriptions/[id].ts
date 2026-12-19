@@ -82,7 +82,7 @@ function mapRowToPatientDTO(row: PrescriptionRow, doctorName: string): PatientPr
   const clinical = parseClinicalData(row.clinical_data);
   const primaryMed = clinical.medications?.[0];
   const primaryItem = clinical.items?.[0];
-  const isDigitalReady = Boolean(row.cuir && (row.qr_code_content || row.signed_pdf_url));
+  const isDigitalReady = supportsPatientPdfDownload(row) && Boolean(row.cuir && (row.qr_code_content || row.signed_pdf_url));
 
   const downloadUrl = supportsPatientPdfDownload(row)
     ? `/api/patients/prescriptions/${encodeURIComponent(row.id)}/pdf`
@@ -128,7 +128,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
       const { data: memedRow, error: memedError } = await admin
         .from('memed_prescriptions')
         .select('id, doctor_id, patient_id, memed_id, status, pdf_signature_verified, provider_data, digital_link_data, created_at')
-        .eq('id', memedRowId)
+        .eq('id', memedRowId).eq('patient_id', context.patientId)
         .maybeSingle();
 
       if (memedError) {
@@ -136,7 +136,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
         return internalError();
       }
       if (!memedRow || memedRow.status === 'deleted') return notFound('prescription_not_found');
-      if (memedRow.patient_id !== context.patientId) return forbidden('prescription_not_yours');
+      if (memedRow.patient_id !== context.patientId) return notFound('prescription_not_found');
 
       const provider = asObject(memedRow.provider_data);
       const deliveryEligible = memedRow.pdf_signature_verified === true
@@ -189,10 +189,11 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
 
     if (!UUID_REGEX.test(prescriptionId)) return badRequest('invalid_prescription_id');
 
+    if (!context.careCountry) return notFound('prescription_not_found');
     const { data: row, error: rxError } = await admin
       .from('prescriptions')
       .select('id, status, country_code, signature_method, vendor_name, cuir, signed_pdf_url, qr_code_content, clinical_data, doctor_id, patient_id, created_at')
-      .eq('id', prescriptionId)
+      .eq('id', prescriptionId).eq('patient_id', context.patientId).eq('country_code', context.careCountry)
       .maybeSingle();
 
     if (rxError) {
@@ -201,8 +202,8 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
     }
 
     if (!row) return notFound('prescription_not_found');
-    if (row.patient_id !== context.patientId) return forbidden('prescription_not_yours');
-    if (!context.careCountry || row.country_code !== context.careCountry) return forbidden('prescription_country_mismatch');
+    if (row.patient_id !== context.patientId) return notFound('prescription_not_found');
+    if (row.country_code !== context.careCountry) return notFound('prescription_not_found');
     if (row.status === 'draft' && row.vendor_name?.toLowerCase() !== 'memed') {
       return notFound('prescription_not_found');
     }
