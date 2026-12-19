@@ -12,25 +12,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.HealthAndSafety
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,21 +41,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalPatientsAction
-import com.autamedica.android.presentation.theme.PrimaryContainer
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
- * Compact 2x2 quick-access tiles for secondary clinical areas that do NOT
- * duplicate the bottom navigation bar or the Hero.
+ * Compact 2x2 quick-access tiles for secondary clinical areas styled with Figma v3
+ * vivid semantic badges on clean white surfaces.
  */
 @Composable
 fun CompactServicesSection(
@@ -68,25 +61,26 @@ fun CompactServicesSection(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
     ) {
         Text(
             text = stringResource(R.string.patient_home_other_services_heading),
-            style = MaterialTheme.typography.titleMedium,
-            color = AuTextPrimary,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 2.dp),
+            style = AutamedicaTokens.Typography.Title.copy(fontSize = 18.sp, lineHeight = 24.sp),
+            color = AutamedicaTokens.Colors.TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 CompactServiceTile(
-                    icon = Icons.Outlined.FavoriteBorder,
+                    icon = Icons.Rounded.FavoriteBorder,
+                    badgeColor = AutamedicaTokens.Colors.CardioVivid,
                     title = stringResource(R.string.patient_home_tile_history),
                     onClick = onHistoryClick,
                     modifier = Modifier
@@ -94,7 +88,8 @@ fun CompactServicesSection(
                         .fillMaxHeight(),
                 )
                 CompactServiceTile(
-                    icon = Icons.Outlined.Psychology,
+                    icon = Icons.Rounded.Psychology,
+                    badgeColor = AutamedicaTokens.Colors.OrdersVivid,
                     title = stringResource(R.string.patient_home_tile_mental_health),
                     onClick = onMentalHealthClick,
                     modifier = Modifier
@@ -107,10 +102,11 @@ fun CompactServicesSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 CompactServiceTile(
-                    icon = Icons.Outlined.Shield,
+                    icon = Icons.Rounded.Shield,
+                    badgeColor = AutamedicaTokens.Colors.CertificateVivid,
                     title = stringResource(R.string.patient_home_tile_prevention),
                     onClick = onPreventionClick,
                     modifier = Modifier
@@ -118,10 +114,11 @@ fun CompactServicesSection(
                         .fillMaxHeight(),
                 )
                 CompactServiceTile(
-                    icon = Icons.Outlined.GridView,
+                    icon = Icons.Rounded.GridView,
+                    badgeColor = AutamedicaTokens.Colors.RxVivid,
                     title = stringResource(R.string.patient_home_tile_more),
                     onClick = onMoreServicesClick,
-                    highlighted = true,
+                    subtleSurface = true,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
@@ -134,47 +131,53 @@ fun CompactServicesSection(
 @Composable
 private fun CompactServiceTile(
     icon: ImageVector,
+    badgeColor: Color,
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    highlighted: Boolean = false,
+    subtleSurface: Boolean = false,
 ) {
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .heightIn(min = 60.dp)
+            .clip(AutamedicaTokens.Shapes.Card)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = if (highlighted) Color(0xFFF0F9FF) else Color.White,
-        border = BorderStroke(1.dp, AuBorder),
-        shadowElevation = if (highlighted) 0.dp else 1.dp,
+        shape = AutamedicaTokens.Shapes.Card,
+        color = if (subtleSurface) AutamedicaTokens.Colors.SurfaceSubtle else AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            AutamedicaTokens.Colors.Border,
+        ),
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 14.dp),
+                .padding(
+                    horizontal = AutamedicaTokens.Spacing.Sm,
+                    vertical = AutamedicaTokens.Spacing.Sm,
+                ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Box(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(PrimaryContainer),
+                    .background(badgeColor),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = PortalPatientsAction,
-                    modifier = Modifier.size(18.dp),
+                    tint = AutamedicaTokens.Colors.Surface,
+                    modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                 )
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = AuTextPrimary,
+                style = AutamedicaTokens.Typography.BodyStrong.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = AutamedicaTokens.Colors.TextPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -198,32 +201,32 @@ fun MoreServicesBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = AutamedicaTokens.Colors.Surface,
+        shape = AutamedicaTokens.Shapes.SheetTop,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md)
+                .padding(bottom = AutamedicaTokens.Spacing.Lg),
         ) {
             Text(
                 text = stringResource(R.string.patient_home_more_sheet_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = AuTextPrimary,
+                style = AutamedicaTokens.Typography.Title,
+                color = AutamedicaTokens.Colors.TextPrimary,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
             Text(
                 text = stringResource(R.string.patient_home_more_sheet_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = AuTextSecondary,
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextMuted,
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             MoreServiceRow(
-                icon = Icons.Outlined.FolderOpen,
+                icon = Icons.Rounded.FolderOpen,
+                badgeColor = AutamedicaTokens.Colors.OrdersVivid,
                 title = stringResource(R.string.patient_home_more_documents_title),
                 subtitle = stringResource(R.string.patient_home_more_documents_desc),
                 onClick = {
@@ -231,9 +234,10 @@ fun MoreServicesBottomSheet(
                     onClinicalDocumentsClick()
                 },
             )
-            HorizontalDivider(color = Color(0xFFF1F5F9))
+            HorizontalDivider(color = AutamedicaTokens.Colors.Border)
             MoreServiceRow(
-                icon = Icons.Outlined.HealthAndSafety,
+                icon = Icons.Rounded.HealthAndSafety,
+                badgeColor = AutamedicaTokens.Colors.CardioVivid,
                 title = stringResource(R.string.patient_home_more_reproductive_title),
                 subtitle = stringResource(R.string.patient_home_more_reproductive_desc),
                 onClick = {
@@ -241,9 +245,10 @@ fun MoreServicesBottomSheet(
                     onReproductiveHealthClick()
                 },
             )
-            HorizontalDivider(color = Color(0xFFF1F5F9))
+            HorizontalDivider(color = AutamedicaTokens.Colors.Border)
             MoreServiceRow(
-                icon = Icons.Outlined.Shield,
+                icon = Icons.Rounded.Shield,
+                badgeColor = AutamedicaTokens.Colors.CertificateVivid,
                 title = stringResource(R.string.patient_home_more_continuity_title),
                 subtitle = stringResource(R.string.patient_home_more_continuity_desc),
                 onClick = {
@@ -251,9 +256,10 @@ fun MoreServicesBottomSheet(
                     onContinuityClick()
                 },
             )
-            HorizontalDivider(color = Color(0xFFF1F5F9))
+            HorizontalDivider(color = AutamedicaTokens.Colors.Border)
             MoreServiceRow(
-                icon = Icons.Outlined.Groups,
+                icon = Icons.Rounded.Groups,
+                badgeColor = AutamedicaTokens.Colors.ImagingVivid,
                 title = stringResource(R.string.patient_home_more_community_title),
                 subtitle = stringResource(R.string.patient_home_more_community_desc),
                 onClick = {
@@ -261,9 +267,10 @@ fun MoreServicesBottomSheet(
                     onCommunityClick()
                 },
             )
-            HorizontalDivider(color = Color(0xFFF1F5F9))
+            HorizontalDivider(color = AutamedicaTokens.Colors.Border)
             MoreServiceRow(
-                icon = Icons.Outlined.AutoAwesome,
+                icon = Icons.Rounded.AutoAwesome,
+                badgeColor = AutamedicaTokens.Colors.OtherOrdersVivid,
                 title = stringResource(R.string.patient_home_more_reserve_title),
                 subtitle = stringResource(R.string.patient_home_more_reserve_desc),
                 onClick = {
@@ -278,6 +285,7 @@ fun MoreServicesBottomSheet(
 @Composable
 private fun MoreServiceRow(
     icon: ImageVector,
+    badgeColor: Color,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
@@ -285,47 +293,47 @@ private fun MoreServiceRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget)
             .clickable(onClick = onClick)
-            .padding(vertical = 14.dp),
+            .padding(vertical = AutamedicaTokens.Spacing.Sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
     ) {
         Box(
             modifier = Modifier
-                .size(42.dp)
+                .size(40.dp)
                 .clip(CircleShape)
-                .background(PrimaryContainer),
+                .background(badgeColor),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = PortalPatientsAction,
-                modifier = Modifier.size(20.dp),
+                tint = AutamedicaTokens.Colors.Surface,
+                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
             )
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = AuTextPrimary,
+                style = AutamedicaTokens.Typography.BodyStrong,
+                color = AutamedicaTokens.Colors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = AuTextTertiary,
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextMuted,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = AuTextTertiary,
-            modifier = Modifier.size(20.dp),
+            tint = AutamedicaTokens.Colors.TextMuted,
+            modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
         )
     }
 }

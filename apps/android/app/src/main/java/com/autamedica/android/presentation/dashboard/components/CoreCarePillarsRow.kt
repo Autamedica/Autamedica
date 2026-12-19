@@ -15,13 +15,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Medication
-import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Medication
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,22 +29,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalPatientsAction
-import com.autamedica.android.presentation.theme.PrimaryContainer
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
- * 3-pillar value strip (Consultas · Recetas · Certificados).
- * Gives instant 1-second clarity of AutaMedica's core deliverables while
- * staying visually calm so the Hero primary CTA owns the hierarchy.
+ * 3-pillar value strip (Consultas · Recetas · Certificados) styled with Figma v3
+ * vivid semantic badges on crisp white cards so the Hero CTA owns the primary hierarchy.
  */
 @Composable
 fun CoreCarePillarsRow(
@@ -59,10 +51,11 @@ fun CoreCarePillarsRow(
         modifier = modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
     ) {
         CorePillarCard(
-            icon = Icons.Outlined.Videocam,
+            icon = Icons.Rounded.Videocam,
+            badgeColor = AutamedicaTokens.Colors.ImagingVivid,
             title = stringResource(R.string.patient_home_pillar_consultations),
             subtitle = stringResource(R.string.patient_home_pillar_consultations_sub),
             onClick = onConsultationsClick,
@@ -71,7 +64,8 @@ fun CoreCarePillarsRow(
                 .fillMaxHeight(),
         )
         CorePillarCard(
-            icon = Icons.Outlined.Medication,
+            icon = Icons.Rounded.Medication,
+            badgeColor = AutamedicaTokens.Colors.RxVivid,
             title = stringResource(R.string.patient_home_pillar_prescriptions),
             subtitle = stringResource(R.string.patient_home_pillar_prescriptions_sub),
             onClick = onPrescriptionsClick,
@@ -80,7 +74,8 @@ fun CoreCarePillarsRow(
                 .fillMaxHeight(),
         )
         CorePillarCard(
-            icon = Icons.Outlined.Description,
+            icon = Icons.Rounded.Description,
+            badgeColor = AutamedicaTokens.Colors.CertificateVivid,
             title = stringResource(R.string.patient_home_pillar_certificates),
             subtitle = stringResource(R.string.patient_home_pillar_certificates_sub),
             onClick = onCertificatesClick,
@@ -94,6 +89,7 @@ fun CoreCarePillarsRow(
 @Composable
 private fun CorePillarCard(
     icon: ImageVector,
+    badgeColor: Color,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
@@ -101,17 +97,20 @@ private fun CorePillarCard(
 ) {
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(AutamedicaTokens.Shapes.Card)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, AuBorder),
-        shadowElevation = 1.dp,
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 14.dp),
+                .padding(
+                    horizontal = AutamedicaTokens.Spacing.Xs,
+                    vertical = AutamedicaTokens.Spacing.Md,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -119,23 +118,21 @@ private fun CorePillarCard(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(PrimaryContainer),
+                    .background(badgeColor),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = PortalPatientsAction,
-                    modifier = Modifier.size(20.dp),
+                    tint = AutamedicaTokens.Colors.Surface,
+                    modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = AuTextPrimary,
+                style = AutamedicaTokens.Typography.BodyStrong.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = AutamedicaTokens.Colors.TextPrimary,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 softWrap = false,
@@ -144,9 +141,8 @@ private fun CorePillarCard(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = 11.sp,
-                color = AuTextTertiary,
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextMuted,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 softWrap = false,
