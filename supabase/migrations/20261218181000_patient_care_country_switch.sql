@@ -154,30 +154,42 @@ CREATE POLICY patient_country_duty_anon ON public.doctor_duty_status AS RESTRICT
   FOR SELECT TO anon USING (false);
 CREATE POLICY patient_country_appointment ON public.appointments AS RESTRICTIVE
   FOR INSERT TO authenticated WITH CHECK (
-    NOT public.is_patient() OR app_private.can_view_country_doctor(doctor_id)
+    (NOT public.is_doctor() OR public.is_clinically_approved_doctor()) AND (
+      NOT public.is_patient() OR app_private.can_view_country_doctor(doctor_id)
+    )
   );
 
 -- Limit the patient-facing read paths as well as new bookings. Historic rows
 -- remain intact and are available again when the patient returns to that country.
 CREATE POLICY patient_market_agenda ON public.appointments AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
-    NOT public.is_patient() OR app_private.doctor_in_viewer_country(doctor_id)
+    (NOT public.is_doctor() OR public.is_clinically_approved_doctor()) AND (
+      NOT public.is_patient() OR app_private.doctor_in_viewer_country(doctor_id)
+    )
   );
 CREATE POLICY patient_market_dispatch ON public.pharmacy_dispatch_requests AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
-    NOT public.is_patient() OR care_country=app_private.viewer_care_country()
+    (NOT public.is_doctor() OR public.is_clinically_approved_doctor()) AND (
+      NOT public.is_patient() OR care_country=app_private.viewer_care_country()
+    )
   );
 CREATE POLICY patient_market_prescriptions ON public.prescriptions AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
-    NOT public.is_patient() OR country_code=app_private.viewer_care_country()
+    (NOT public.is_doctor() OR public.is_clinically_approved_doctor()) AND (
+      NOT public.is_patient() OR country_code=app_private.viewer_care_country()
+    )
   );
 CREATE POLICY patient_market_certificates ON public.medical_certificates AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
-    NOT public.is_patient() OR country_code=app_private.viewer_care_country()
+    (NOT public.is_doctor() OR public.is_clinically_approved_doctor()) AND (
+      NOT public.is_patient() OR country_code=app_private.viewer_care_country()
+    )
   );
 CREATE POLICY patient_market_orders ON public.medical_orders AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
-    NOT public.is_patient() OR app_private.doctor_in_viewer_country(doctor_id)
+    (NOT public.is_doctor() OR public.is_clinically_approved_doctor()) AND (
+      NOT public.is_patient() OR app_private.doctor_in_viewer_country(doctor_id)
+    )
   );
 
 -- This provider feed bypasses table RLS and belongs exclusively to BR.
