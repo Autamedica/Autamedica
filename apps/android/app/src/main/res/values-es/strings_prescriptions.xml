@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prescriptions_order_code_label">CÓDIGO</string>
+    <string name="prescriptions_cert_provider_signature_badge">Firma informada</string>
+    <string name="prescriptions_cert_provider_signature_note">Firma informada por el emisor; AutaMedica valida la integridad del PDF (sin verificación criptográfica local).</string>
+</resources>

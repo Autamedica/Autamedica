@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Prescriptions & Certificates: Header & Tabs -->
-    <string name="prescriptions_title">Minhas Prescrições</string>
+    <string name="prescriptions_title">Minhas Receitas</string>
     <string name="prescriptions_certificates_title">Meus Atestados</string>
-    <string name="prescriptions_active_count_one">%1$d ativa para farmácia</string>
-    <string name="prescriptions_active_count_many">%1$d ativas para farmácia</string>
-    <string name="prescriptions_no_pending">Sem prescrições pendentes</string>
+    <string name="prescriptions_active_count_one">%1$d ativa</string>
+    <string name="prescriptions_active_count_many">%1$d ativas</string>
+    <string name="prescriptions_no_pending">Sem receitas ativas</string>
     <string name="prescriptions_cert_valid_count_one">%1$d atestado válido</string>
     <string name="prescriptions_cert_valid_count_many">%1$d atestados válidos</string>
-    <string name="prescriptions_cert_none_issued">Sem atestados emitidos</string>
-    <string name="prescriptions_tab_recipes">Prescrições (%1$d)</string>
+    <string name="prescriptions_cert_none_issued">Sem atestados</string>
+    <string name="prescriptions_tab_recipes">Receitas (%1$d)</string>
     <string name="prescriptions_tab_certificates">Atestados (%1$d)</string>
 
     <!-- Prescriptions & Certificates: Navigation & Common Actions -->
@@ -36,56 +36,59 @@
     <string name="prescriptions_status_paused">Pausada</string>
 
     <!-- Prescriptions: Card & Details BottomSheet -->
-    <string name="prescriptions_error_loading">Não foi possível carregar as prescrições</string>
+    <string name="prescriptions_error_loading">Erro ao carregar receitas</string>
     <string name="prescriptions_qr_pharmacy">QR Farmácia</string>
     <string name="prescriptions_download_pdf_cd">Baixar PDF</string>
     <string name="prescriptions_pdf_badge">PDF</string>
-    <string name="prescriptions_present_code_pharmacy">APRESENTE ESTE CÓDIGO NA FARMÁCIA</string>
+    <string name="prescriptions_present_code_pharmacy">MOSTRE ESTE CÓDIGO NA FARMÁCIA</string>
     <string name="prescriptions_official_validation">Validação oficial CFM nº 2.314/2022 / ICP-Brasil</string>
-    <string name="prescriptions_cuir_code_label">CÓDIGO CUIR:</string>
-    <string name="prescriptions_download_recipe_pdf">Baixar Prescrição (PDF)</string>
-    <string name="prescriptions_how_to_take_title">COMO TOMAR (INSTRUÇÕES MÉDICAS)</string>
+    <string name="prescriptions_cuir_code_label">CÓDIGO DE VALIDAÇÃO:</string>
+    <string name="prescriptions_order_code_label">CÓDIGO</string>
+    <string name="prescriptions_download_recipe_pdf">Baixar PDF</string>
+    <string name="prescriptions_how_to_take_title">COMO TOMAR</string>
     <string name="prescriptions_indication_label">INDICAÇÃO</string>
     <string name="prescriptions_diagnosis_format">Diagnóstico: %1$s</string>
     <string name="prescriptions_notes_format">Notas: %1$s</string>
     <string name="prescriptions_license_format">CRM: %1$s</string>
-    <string name="prescriptions_default_medication">Prescrição médica</string>
-    <string name="prescriptions_default_doctor">Dr. Médico Assistente</string>
+    <string name="prescriptions_default_medication">Receita médica</string>
+    <string name="prescriptions_default_doctor">Dr. Médico</string>
     <string name="prescriptions_posology_frequency">A cada %1$s h</string>
     <string name="prescriptions_posology_duration">%1$s dias</string>
 
     <!-- Prescriptions: Empty States -->
-    <string name="prescriptions_empty_active_title">Sem prescrições ativas</string>
-    <string name="prescriptions_empty_active_desc">Quando seu médico prescrever um medicamento, ele aparecerá aqui com verificação digital.</string>
-    <string name="prescriptions_empty_dispensed_title">Sem prescrições dispensadas</string>
-    <string name="prescriptions_empty_dispensed_desc">Você não possui prescrições retiradas ou dispensadas em farmácia neste momento.</string>
-    <string name="prescriptions_empty_completed_title">Sem prescrições concluídas</string>
-    <string name="prescriptions_empty_completed_desc">Você não possui tratamentos ou prescrições finalizadas neste momento.</string>
-    <string name="prescriptions_request_consultation">Solicitar consulta médica</string>
+    <string name="prescriptions_empty_active_title">Sem receitas ativas</string>
+    <string name="prescriptions_empty_active_desc">Suas receitas digitais aparecem aqui.</string>
+    <string name="prescriptions_empty_dispensed_title">Sem receitas dispensadas</string>
+    <string name="prescriptions_empty_dispensed_desc">Você ainda não retirou receitas na farmácia.</string>
+    <string name="prescriptions_empty_completed_title">Sem receitas concluídas</string>
+    <string name="prescriptions_empty_completed_desc">Sem tratamentos finalizados.</string>
+    <string name="prescriptions_request_consultation">Pedir consulta</string>
 
     <!-- Certificates: Content, Card & Details -->
-    <string name="prescriptions_cert_error_loading">Não foi possível carregar os atestados</string>
-    <string name="prescriptions_cert_empty_title">Sem atestados médicos</string>
-    <string name="prescriptions_cert_empty_desc">Os atestados de repouso laboral, escolar ou aptidão física emitidos em suas consultas aparecerão aqui.</string>
-    <string name="prescriptions_cert_consult_doctor">Consultar um médico</string>
+    <string name="prescriptions_cert_error_loading">Erro ao carregar atestados</string>
+    <string name="prescriptions_cert_empty_title">Sem atestados</string>
+    <string name="prescriptions_cert_empty_desc">Seus atestados médicos aparecem aqui.</string>
+    <string name="prescriptions_cert_consult_doctor">Consultar médico</string>
     <string name="prescriptions_cert_status_valid">Válido</string>
     <string name="prescriptions_cert_status_expired">Vencido</string>
+    <string name="prescriptions_cert_provider_signature_badge">Assinatura informada</string>
+    <string name="prescriptions_cert_provider_signature_note">Assinatura informada pelo emissor; a AutaMedica valida a integridade do PDF (sem verificação criptográfica local).</string>
     <string name="prescriptions_cert_period_from">%1$s · A partir de %2$s</string>
     <string name="prescriptions_cert_issued_on">Emitido em %1$s</string>
     <string name="prescriptions_cert_issued_format">Emitido: %1$s</string>
     <string name="prescriptions_cert_qr_card">QR Atestado</string>
-    <string name="prescriptions_cert_present_code_institution">APRESENTE ESTE CÓDIGO NA SUA INSTITUIÇÃO</string>
-    <string name="prescriptions_cert_qr_content_desc">Código QR de Validação Institucional</string>
-    <string name="prescriptions_cert_download_pdf">Baixar Atestado (PDF)</string>
-    <string name="prescriptions_cert_detail_title">DETALHE DO REPOUSO / ATESTADO</string>
+    <string name="prescriptions_cert_present_code_institution">MOSTRE ESTE CÓDIGO</string>
+    <string name="prescriptions_cert_qr_content_desc">Código QR de validação</string>
+    <string name="prescriptions_cert_download_pdf">Baixar PDF</string>
+    <string name="prescriptions_cert_detail_title">DETALHE</string>
     <string name="prescriptions_cert_diagnosis_reserved">Diagnóstico reservado por sigilo médico (Resolução CFM 1.658/2002)</string>
-    <string name="prescriptions_cert_default_condition">Condição clínica que requer repouso psicofísico</string>
+    <string name="prescriptions_cert_default_condition">Repouso médico indicado</string>
     <string name="prescriptions_cert_observations_format">Observações: %1$s</string>
     <string name="prescriptions_cert_license_verified">Verificada no CFM / ICP-Brasil</string>
-    <string name="prescriptions_cert_rest_none">Sem repouso necessário</string>
-    <string name="prescriptions_cert_rest_1_day">1 dia (24 horas)</string>
-    <string name="prescriptions_cert_rest_2_days">2 dias (48 horas)</string>
-    <string name="prescriptions_cert_rest_3_days">3 dias (72 horas)</string>
+    <string name="prescriptions_cert_rest_none">Sem repouso</string>
+    <string name="prescriptions_cert_rest_1_day">1 dia (24 h)</string>
+    <string name="prescriptions_cert_rest_2_days">2 dias (48 h)</string>
+    <string name="prescriptions_cert_rest_3_days">3 dias (72 h)</string>
     <string name="prescriptions_cert_rest_n_days">%1$d dias</string>
 
     <!-- Certificate Types -->
@@ -97,8 +100,8 @@
     <string name="prescriptions_cert_type_other">Atestado Médico</string>
 
     <!-- Prescriptions: Toasts -->
-    <string name="prescriptions_toast_pdf_error">Não foi possível abrir o PDF oficial.</string>
-    <string name="prescriptions_toast_cert_pdf_error">Não foi possível abrir o atestado oficial.</string>
-    <string name="prescriptions_toast_cuir_copied">CUIR copiado para a área de transferência</string>
+    <string name="prescriptions_toast_pdf_error">Não foi possível abrir o PDF.</string>
+    <string name="prescriptions_toast_cert_pdf_error">Não foi possível abrir o atestado.</string>
+    <string name="prescriptions_toast_cuir_copied">Código copiado</string>
 
 </resources>
