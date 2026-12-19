@@ -5,7 +5,6 @@ import type { EntryRole } from '../../lib/auth-flow';
 import {
   ROLE_ENTRIES,
   buildAuthPath,
-  getRoleEntry,
   resolveEntryRoleFromParams,
 } from '../../lib/auth-flow';
 import { getCanonicalAuthCallbackUrl } from '../../lib/auth-utils';
