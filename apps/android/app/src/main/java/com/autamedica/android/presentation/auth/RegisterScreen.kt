@@ -270,11 +270,7 @@ fun RegisterScreen(
                     }
                 }
             }
-<<<<<<< HEAD
-
             Spacer(modifier = Modifier.height(12.dp))
-=======
->>>>>>> origin/main
         }
     }
 }
@@ -653,7 +649,6 @@ private fun AccountStepContent(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-<<<<<<< HEAD
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Surface(
