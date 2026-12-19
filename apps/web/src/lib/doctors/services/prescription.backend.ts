@@ -20,8 +20,8 @@ import type {
   UUID,
 } from "@/lib/doctors/types/medical";
 import type { Database } from "@autamedica/types";
-import { getServerEnvOrDefault, logger } from "@autamedica/shared";
-import { getRuntimeEnvValue } from "@/lib/runtime-env";
+import { logger } from "@autamedica/shared";
+import { prescriptionPdfUrl } from "@/lib/prescriptions/prescription-integrity";
 import { FarmalinkClient, resolveFarmalinkConfig } from "@/lib/prescriptions/farmalink.client";
 import { buildFarmalinkBajaRecetaRequest } from "@/lib/prescriptions/farmalink.mapper";
 import { validCpf } from "@/lib/prescriptions/brazil/memed-patient";
@@ -45,11 +45,13 @@ type CorePrescriptionRow = Pick<
   | "vendor_id"
   | "qr_code_content"
   | "signed_pdf_url"
->;
+> & Partial<Pick<Database["public"]["Tables"]["prescriptions"]["Row"], "pdf_storage_path" | "supersedes_prescription_id">>;
 
 const DOCTOR_PRESCRIPTION_SELECT = [
   "id",
   "idempotency_key",
+  "supersedes_prescription_id",
+  "pdf_storage_path",
   "created_at",
   "updated_at",
   "doctor_id",
@@ -109,6 +111,7 @@ export interface DoctorPrescriptionWritePayload {
   patient_id?: UUID;
   external_patient?: ExternalPrescriptionPatient;
   idempotency_key?: string;
+  supersedes_prescription_id?: string;
   medication_name: string;
   dosage?: string;
   frequency?: string;
@@ -304,6 +307,7 @@ function normalizeDoctorPrescriptionStatus(
   issuanceStatus: CorePrescriptionStatus,
   fallbackDate: string,
 ): PrescriptionStatus {
+  if (issuanceStatus === "cancelled") return "cancelada";
   const explicitStatus = content.clinical_status ?? content.status;
   if (
     explicitStatus &&
@@ -314,7 +318,6 @@ function normalizeDoctorPrescriptionStatus(
     return explicitStatus;
   }
 
-  if (issuanceStatus === "cancelled") return "cancelada";
   if (issuanceStatus === "expired" || issuanceStatus === "dispensed_total") return "completada";
   if (content.end_date) {
     return new Date(content.end_date) < new Date() ? "completada" : "activa";
@@ -413,92 +416,73 @@ export function mapClinicalStatusToCoreStatus(
   return currentStatus === "signed" ? "signed" : "draft";
 }
 
-function readEnvValue(
-  runtimeEnv: Record<string, unknown> | undefined,
-  key: string,
-  fallback?: string,
-): string | undefined {
-  const fromRuntime = runtimeEnv?.[key];
-  if (typeof fromRuntime === "string" && fromRuntime.trim().length > 0) {
-    return fromRuntime.trim();
-  }
-  return getRuntimeEnvValue(key) ?? getServerEnvOrDefault(key, fallback);
-}
-
 async function cancelFarmalinkPrescriptionRemote(
   supabase: Db,
   existingRow: CorePrescriptionRow,
   actorUserId: string,
   runtimeEnv: Record<string, unknown> | undefined,
-): Promise<{ executed: boolean; referencePayload?: Record<string, unknown> }> {
+): Promise<void> {
   const vendorId = existingRow.vendor_id?.trim();
-  if (existingRow.vendor_name !== "farmalink" || !vendorId) {
-    return { executed: false };
+  if (!vendorId) throw new Error("farmalink_baja_failed");
+  const [doctor, patientRow] = await Promise.all([
+    supabase.from("doctors").select("id").eq("id", existingRow.doctor_id)
+      .eq("user_id", actorUserId).eq("active", true).eq("care_country", "AR").maybeSingle(),
+    supabase.from("patients").select("id").eq("id", existingRow.patient_id)
+      .eq("active", true).eq("care_country", "AR").maybeSingle(),
+  ]);
+  if (doctor.error || patientRow.error || !doctor.data || !patientRow.data) {
+    throw new Error("forbidden_prescription_update");
   }
-
+  // A committed provider acknowledgement survives a failed local cancellation transaction.
+  const prior = await supabase.from("prescription_audit_events").select("metadata")
+    .eq("prescription_id", existingRow.id).eq("user_id", actorUserId)
+    .eq("event_type", "ACT_FARMALINK_BAJA").order("timestamp", { ascending: false }).limit(1).maybeSingle();
+  if (prior.error) throw new Error("farmalink_baja_failed");
+  const receipt = getPrescriptionContent(prior.data?.metadata);
+  if (receipt.vendor_id === vendorId && ["00", "0"].includes(String(receipt.response_code))) return;
   const config = resolveFarmalinkConfig(runtimeEnv);
-  if (!config.enabled || config.missing.length > 0) {
-    return { executed: false };
-  }
+  if (!config.enabled || config.missing.length > 0) throw new Error("farmalink_baja_failed");
 
-  const { data: attemptRow } = await (supabase as unknown as SupabaseClient)
+  // Only the accepted request identifies this recipient. Never substitute demo credentials.
+  const { data, error } = await (supabase as unknown as SupabaseClient)
     .from("farmalink_issue_attempts")
     .select("issue_snapshot")
     .eq("prescription_id", existingRow.id)
+    .eq("doctor_user_id", actorUserId)
+    .eq("vendor_id", vendorId)
+    .eq("state", "confirmed")
     .maybeSingle();
-
-  const typedAttempt = attemptRow as { issue_snapshot?: unknown } | null;
-  const snapshotReq = getPrescriptionContent(
-    getPrescriptionContent(typedAttempt?.issue_snapshot).request,
-  );
-  const altaReq = getPrescriptionContent(snapshotReq.altaRecetaElectRq);
-  const infoCabecera = getPrescriptionContent(altaReq.infoCabeceraRq);
-  const recElectronica = getPrescriptionContent(altaReq.recElectronica);
-  const afiliado = getPrescriptionContent(recElectronica.afiliado);
-  const credencial = getPrescriptionContent(afiliado.credencial);
-
-  const idOrganizacion = asString(infoCabecera.idOrganizacion)
-    ?? readEnvValue(runtimeEnv, "FARMALINK_ORG_ID", "182")
-    ?? "182";
-  const tipoOrganizacion = asString(infoCabecera.tipoOrganizacion)
-    ?? readEnvValue(runtimeEnv, "FARMALINK_ORG_TYPE", "NMD")
-    ?? "NMD";
-  const rawCodEntidad = credencial.codEntidad
-    ?? readEnvValue(runtimeEnv, "FARMALINK_HOMOLOGATION_COD_ENTIDAD", "7110")
-    ?? "7110";
-  const codEntidad = Number(rawCodEntidad);
-  const pan = asString(credencial.pan)
-    ?? readEnvValue(runtimeEnv, "FARMALINK_HOMOLOGATION_CREDENCIAL", "20123456786")
-    ?? "20123456786";
-
-  const bajaRequest = buildFarmalinkBajaRecetaRequest({
-    idOrganizacion,
-    tipoOrganizacion,
-    codEntidad: Number.isFinite(codEntidad) && codEntidad > 0 ? codEntidad : 7110,
-    pan,
-    nroRecElectronica: vendorId,
-  });
+  const snapshot = getPrescriptionContent(data?.issue_snapshot);
+  const alta = getPrescriptionContent(getPrescriptionContent(snapshot.request).altaRecetaElectRq);
+  const header = getPrescriptionContent(alta.infoCabeceraRq);
+  const patient = getPrescriptionContent(getPrescriptionContent(alta.recElectronica).afiliado);
+  const credential = getPrescriptionContent(patient.credencial);
+  if (error || !data || snapshot.providerBaseUrl !== config.baseUrl
+    || !Number.isSafeInteger(Number(credential.codEntidad)) || Number(credential.codEntidad) <= 0) {
+    throw new Error("farmalink_baja_failed");
+  }
 
   try {
     const client = FarmalinkClient.fromEnv(runtimeEnv);
-    const response = await client.bajaReceta(bajaRequest);
-    await supabase.from("prescription_audit_events").insert({
+    if (!client) throw new Error("farmalink_baja_failed");
+    const response = await client.bajaReceta(buildFarmalinkBajaRecetaRequest({
+      idOrganizacion: String(header.idOrganizacion ?? ""),
+      tipoOrganizacion: String(header.tipoOrganizacion ?? ""),
+      codEntidad: Number(credential.codEntidad),
+      pan: String(credential.pan ?? ""),
+      nroRecElectronica: vendorId,
+    }));
+    const body = getPrescriptionContent(getPrescriptionContent(response).bajaRecetaElectRs);
+    const code = String(getPrescriptionContent(body.respuesta).codigo ?? "");
+    if (code !== "00" && code !== "0") throw new Error("farmalink_baja_failed");
+    const audit = await supabase.from("prescription_audit_events").insert({
       prescription_id: existingRow.id,
       event_type: "ACT_FARMALINK_BAJA",
       user_id: actorUserId,
-      metadata: {
-        provider: "farmalink",
-        vendor_id: vendorId,
-        response: (response ?? null) as Database["public"]["Tables"]["prescription_audit_events"]["Insert"]["metadata"],
-      },
+      metadata: { provider: "farmalink", vendor_id: vendorId, response_code: code },
     });
-    return { executed: true, referencePayload: { vendor_id: vendorId } };
-  } catch (err) {
-    logger.error("[doctorPrescriptionBackendService] Farmalink bajaReceta failed", {
-      prescriptionId: existingRow.id,
-      vendorId,
-      err,
-    });
+    if (audit.error) throw new Error("farmalink_baja_failed");
+  } catch {
     throw new Error("farmalink_baja_failed");
   }
 }
@@ -510,7 +494,7 @@ export function mapCoreRowToPrescription(row: CorePrescriptionRow): Prescription
   const startDate = content.start_date || prescribedDate;
   const medicationName =
     content.medication_name || primaryMedication?.name || "Prescripción médica";
-  const digitalArtifactReady = Boolean(row.cuir && (row.qr_code_content || row.signed_pdf_url));
+  const digitalArtifactReady = row.status !== "cancelled" && Boolean(row.cuir && (row.qr_code_content || row.signed_pdf_url));
   const requiresStrictValidation = requiresStrictPrescriptionValidation(medicationName);
   const artifactWarning = buildStrictPrescriptionArtifactWarning(
     medicationName,
@@ -548,7 +532,7 @@ export function mapCoreRowToPrescription(row: CorePrescriptionRow): Prescription
     vendor_name: normalizeVendorName(row.vendor_name),
     vendor_id: row.vendor_id,
     cuir: row.cuir,
-    signed_pdf_url: row.signed_pdf_url,
+    signed_pdf_url: row.signed_pdf_url && row.status !== "cancelled" ? prescriptionPdfUrl(row.id) : null,
     is_digital_artifact_ready: digitalArtifactReady,
     artifact_warning: artifactWarning,
     requires_strict_validation: requiresStrictValidation,
@@ -924,7 +908,9 @@ export const doctorPrescriptionBackendService = {
       if (existingKeyError) throw existingKeyError;
       if (existingByKey) {
         const mappedExisting = mapCoreRowToPrescription(existingByKey as unknown as CorePrescriptionRow);
-        if (!matchesIdempotentPayload(mappedExisting, payload)) {
+        if (!matchesIdempotentPayload(mappedExisting, payload)
+          || ((existingByKey as unknown as CorePrescriptionRow).supersedes_prescription_id ?? null)
+            !== (payload.supersedes_prescription_id ?? null)) {
           throw new Error("idempotency_key_payload_mismatch");
         }
         const [enrichedExisting] = await enrichPrescriptionsWithPatientMetadata(
@@ -998,6 +984,7 @@ export const doctorPrescriptionBackendService = {
         status: mapClinicalStatusToCoreStatus(clinicalStatus),
         vendor_name: "pending",
         idempotency_key: idempotencyKey,
+        supersedes_prescription_id: payload.supersedes_prescription_id ?? null,
         clinical_data: clinicalData,
       })
       .select(DOCTOR_PRESCRIPTION_SELECT)
@@ -1015,7 +1002,9 @@ export const doctorPrescriptionBackendService = {
 
         if (!racedError && racedExisting) {
           const mappedRaced = mapCoreRowToPrescription(racedExisting as unknown as CorePrescriptionRow);
-          if (!matchesIdempotentPayload(mappedRaced, payload)) {
+          if (!matchesIdempotentPayload(mappedRaced, payload)
+            || ((racedExisting as unknown as CorePrescriptionRow).supersedes_prescription_id ?? null)
+              !== (payload.supersedes_prescription_id ?? null)) {
             throw new Error("idempotency_key_payload_mismatch");
           }
           const [enrichedRaced] = await enrichPrescriptionsWithPatientMetadata(
@@ -1102,6 +1091,10 @@ export const doctorPrescriptionBackendService = {
         throw new Error("forbidden_prescription_update");
       }
 
+      const content = getPrescriptionContent(legacyRow.content);
+      if (content.cuir || content.signed_pdf_url || content.signature_method || content.pdf_sha256) {
+        throw new Error("prescription_immutable");
+      }
       const currentLegacyPrescription = mapLegacyRecordToPrescription(legacyRecord);
       const mergedLegacyPayload: DoctorPrescriptionWritePayload = {
         patient_id: currentLegacyPrescription.patient_id,
@@ -1149,6 +1142,27 @@ export const doctorPrescriptionBackendService = {
       throw new Error("forbidden_prescription_update");
     }
 
+    if (updates.status === "cancelada") {
+      const reason = updates.cancellation_reason?.trim();
+      if (!reason || Object.keys(updates).some(key => !["status", "cancellation_reason"].includes(key))) {
+        throw new Error("prescription_cancellation_invalid");
+      }
+      if (!["draft", "signed", "active", "sent", "dispensed_partial"].includes(existingRow.status)
+        || existingRow.vendor_name === "memed") throw new Error("prescription_immutable");
+      if (existingRow.vendor_name === "farmalink") {
+        if (existingRow.country_code !== "AR") throw new Error("forbidden_prescription_update");
+        await cancelFarmalinkPrescriptionRemote(supabase, existingRow, context.userId, runtimeEnv);
+      }
+      const { data, error } = await supabase.rpc("cancel_prescription_original", {
+        p_id: prescriptionId, p_actor: context.userId, p_reason: reason,
+      });
+      if (error || !data) throw new Error("prescription_cancellation_failed");
+      return mapCoreRowToPrescription(data);
+    }
+    if (existingRow.status !== "draft" || existingRow.cuir || existingRow.signed_pdf_url
+      || existingRow.pdf_storage_path) {
+      throw new Error("prescription_immutable");
+    }
     const currentContent = getPrescriptionContent(existingRow.clinical_data);
     const currentPrescription = mapCoreRowToPrescription(existingRow);
     const mergedPayload: DoctorPrescriptionWritePayload = {
@@ -1181,49 +1195,17 @@ export const doctorPrescriptionBackendService = {
       existingRow.status,
     );
 
-    const isCancelling = nextCoreStatus === "cancelled" && existingRow.status !== "cancelled";
-    const isFarmalinkLocked = existingRow.vendor_name === "farmalink";
-    if (isCancelling && isFarmalinkLocked && (existingRow.country_code ?? "AR") === "AR") {
-      await cancelFarmalinkPrescriptionRemote(supabase, existingRow, context.userId, runtimeEnv);
-    }
-
-    // Farmalink-committed prescriptions freeze clinical_data via DB trigger; only transition status on cancellation.
-    const updatePayload = isFarmalinkLocked
-      ? {
-          status: nextCoreStatus,
-          updated_at: new Date().toISOString(),
-        }
-      : {
-          status: nextCoreStatus,
-          clinical_data: clinicalData,
-          updated_at: new Date().toISOString(),
-        };
-
     const { data, error } = await supabase
       .from("prescriptions")
-      .update(updatePayload)
+      .update({ status: nextCoreStatus, clinical_data: clinicalData, updated_at: new Date().toISOString() })
       .eq("id", prescriptionId)
+      .eq("doctor_id", context.doctorId)
+      .eq("status", "draft")
       .select(DOCTOR_PRESCRIPTION_SELECT)
-      .single();
+      .maybeSingle();
 
-    if (error) {
-      logger.error("[doctorPrescriptionBackendService] update failed", { prescriptionId, error });
-      throw error;
-    }
-
-    if (isCancelling) {
-      await supabase.from("prescription_audit_events").insert({
-        prescription_id: prescriptionId,
-        event_type: "cancelled",
-        user_id: context.userId,
-        metadata: {
-          reason: updates.cancellation_reason ?? null,
-          vendor_name: existingRow.vendor_name ?? null,
-          vendor_id: existingRow.vendor_id ?? null,
-        },
-      });
-    }
-
+    if (error) throw error;
+    if (!data) throw new Error("prescription_immutable");
     return mapCoreRowToPrescription(data as unknown as CorePrescriptionRow);
   },
 };

@@ -50,76 +50,54 @@ describe('GET /api/verify/[cuir]', () => {
     vi.clearAllMocks();
   });
 
-  it('verifies AR electronic_verified prescriptions issued via autamedica_renapdis and checks stored PDF integrity', async () => {
+  it('returns only integrity and country, with identical negative responses for tampering, history and misses', async () => {
     const { bytes } = shaBytes('%PDF-1.4-valid-ar-rx');
     const hash = await shaHex(bytes);
     const cuir = '02680042020102000000000000000000000010101';
-
-    let rxCalls = 0;
-    let auditCalls = 0;
+    const path = 'AR/rx-1/00000000-0000-4000-8000-000000000001.pdf';
+    const issued = '2026-12-19T10:00:00.000Z';
+    const row = {
+      id: 'rx-1', status: 'active', country_code: 'AR', cuir, signature_method: 'electronic_verified',
+      pdf_storage_path: path, pdf_sha256: hash, pdf_byte_length: bytes.length,
+      pdf_integrity_captured_at: issued, pdf_issued_at: issued, pdf_integrity_effective_at: issued,
+      pdf_author_license: 'synthetic-license', pdf_author_user_id: 'synthetic-user', pdf_format_version: '1',
+    };
+    const metadata = {
+      pdfPath: path, signature_hash: hash, method: 'ELECTRONIC_ATTRIBUTABLE', document_hash: hash,
+      country: 'AR', issued_at: issued, effective_at: issued, byte_length: bytes.length,
+      license_number: row.pdf_author_license, cuir, signature_method: row.signature_method,
+      signature_image_sha256: 'a'.repeat(64), stamp_image_sha256: 'b'.repeat(64), pdf_format_version: '1',
+    };
+    let record: unknown = row;
     adminMock.from.mockImplementation((table: string) => {
-      if (table === 'prescriptions') {
-        rxCalls += 1;
-        if (rxCalls === 1) return chainOf({ id: 'rx-1' });
-        return chainOf({
-          id: 'rx-1',
-          doctor_id: 'doc-1',
-          patient_id: 'pat-1',
-          status: 'active',
-          country_code: 'AR',
-          cuir,
-          signed_pdf_url: 'https://storage.invalid/signed.pdf',
-          signature_method: 'electronic_verified',
-          vendor_name: 'autamedica_renapdis',
-          vendor_id: cuir,
-          is_controlled_substance: false,
-          created_at: '2026-12-13T10:00:00.000Z',
-        });
-      }
+      if (table === 'prescriptions') return chainOf(record);
       if (table === 'prescription_audit_events') {
-        auditCalls += 1;
-        if (auditCalls === 1) {
-          return chainOf({
-            signature_hash: hash,
-            timestamp: '2026-12-13T10:00:05.000Z',
-            metadata: { method: 'ELECTRONIC_ATTRIBUTABLE', document_hash: hash },
-          });
-        }
-        return chainOf({
-          signature_hash: hash,
-          metadata: { pdfPath: `prescriptions/${cuir}/receta-ar-${cuir}.pdf`, signature_hash: hash },
-        });
-      }
-      if (table === 'doctors') {
-        return chainOf({
-          user_id: 'doc-u-1',
-          license_number: '123456',
-          specialty: 'Clínica Médica',
-          license_type: 'MN',
-          uf_brazil: null,
-        });
-      }
-      if (table === 'profiles') {
-        return chainOf({ first_name: 'Ana', last_name: 'Gomez' });
+        return chainOf({ timestamp: issued, signature_hash: hash, user_id: row.pdf_author_user_id, metadata });
       }
       return chainOf(null);
     });
-
-    adminMock.storage.from.mockReturnValue({
-      download: vi.fn().mockResolvedValue({
-        data: { arrayBuffer: async () => bytes.buffer },
-        error: null,
-      }),
+    const download = vi.fn().mockResolvedValue({ data: new Blob([bytes.slice().buffer]), error: null });
+    adminMock.storage.from.mockReturnValue({ download });
+    const verify = async () => (await (await GET(makeCtx(cuir))).json()).data;
+    expect(await verify()).toEqual({
+      valid: true, documentType: 'prescription', prescription: { integrity: 'verified', countryCode: 'AR' },
     });
-
-    const response = await GET(makeCtx(cuir));
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(body.data.valid).toBe(true);
-    expect(body.data.documentType).toBe('prescription');
-    expect(body.data.prescription.signatureMethod).toBe('electronic_verified');
-    expect(body.data.prescription.patientName).toBe('Datos reservados');
+    expect(adminMock.storage.from).toHaveBeenCalledWith('prescription-originals');
+    expect(download).toHaveBeenCalledWith(path);
+    const altered = bytes.slice();
+    altered[altered.length - 1] ^= 1;
+    expect(await shaHex(altered)).not.toBe(hash);
+    download.mockResolvedValue({ data: new Blob([altered.buffer]), error: null });
+    const invalid = await verify();
+    expect(invalid.valid).toBe(false);
+    for (const value of [
+      { ...row, pdf_sha256: null }, { ...row, pdf_storage_path: null, pdf_format_version: null },
+      { ...row, status: 'cancelled' }, { ...row, country_code: 'BR' }, null,
+    ]) {
+      record = value;
+      expect(await verify()).toEqual(invalid);
+    }
+    expect(download).toHaveBeenCalledTimes(2);
   });
 
   it('verifies signed medical_orders by CUIR and fails closed if stored PDF hash mismatches', async () => {

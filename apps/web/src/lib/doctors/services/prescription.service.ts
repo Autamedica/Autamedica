@@ -37,11 +37,12 @@ export const prescriptionService = {
 
   async create(
     patientId: string,
-    prescription: Omit<Prescription, 'id' | 'created_at' | 'updated_at'>,
+    prescription: Omit<Prescription, 'id' | 'created_at' | 'updated_at'> & { supersedes_prescription_id?: string },
   ): Promise<Prescription> {
     return fetchApi<Prescription>('/api/doctors/prescriptions', {
       body: {
         patient_id: patientId,
+        supersedes_prescription_id: prescription.supersedes_prescription_id,
         medication_name: prescription.medication_name,
         dosage: prescription.dosage,
         frequency: prescription.frequency,
@@ -67,7 +68,7 @@ export const prescriptionService = {
   async update(
     id: string,
     _current: Prescription,
-    updates: Partial<Prescription>,
+    updates: Partial<Prescription> & { cancellation_reason?: string },
   ): Promise<void> {
     await fetchApi<Prescription>(`/api/doctors/prescriptions/${id}`, {
       method: 'PATCH',
@@ -79,6 +80,7 @@ export const prescriptionService = {
         instructions: updates.instructions,
         diagnosis: updates.diagnosis,
         status: updates.status,
+        cancellation_reason: updates.cancellation_reason,
         prescribed_date: updates.prescribed_date,
         start_date: updates.start_date,
         end_date: updates.end_date,

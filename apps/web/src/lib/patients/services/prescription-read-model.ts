@@ -48,12 +48,14 @@ export function mapPrescriptionRecordToPatientPrescription(
   const fallbackDate = asString(record.created_at) ?? new Date().toISOString();
   const medicationName = getMedicationName(record, content);
   const strictValidation = requiresStrictPrescriptionValidation(medicationName);
-  const signedPdfUrl = asString(content.signed_pdf_url);
+  const status = asString(content.issuance_status) ?? asString(content.status) ?? "activa";
+  const cancelled = status === "cancelled" || status === "cancelada";
+  const signedPdfUrl = cancelled ? null : asString(content.signed_pdf_url);
   const qrCodeContent = asString(content.qr_code_content);
   const cuir = asString(content.cuir);
-  const digitalArtifactReady =
-    asBoolean(content.is_digital_artifact_ready) ??
-    Boolean(cuir && (qrCodeContent || signedPdfUrl));
+  const digitalArtifactReady = !cancelled && (
+    asBoolean(content.is_digital_artifact_ready) ?? Boolean(cuir && (qrCodeContent || signedPdfUrl))
+  );
 
   return {
     id: String(record.id ?? ""),
@@ -66,7 +68,7 @@ export function mapPrescriptionRecordToPatientPrescription(
     doctor_name: asString(content.doctor_name),
     prescriber_specialty: asString(content.prescriber_specialty),
     notes: asString(content.notes),
-    status: asString(content.issuance_status) ?? asString(content.status) ?? "activa",
+    status,
     prescribed_date: asString(content.prescribed_date) ?? fallbackDate,
     start_date: asString(content.start_date) ?? fallbackDate,
     end_date: asString(content.end_date),

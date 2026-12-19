@@ -55,7 +55,7 @@ BEGIN
   RETURNING id INTO v_patient_id;
 
   INSERT INTO public.prescriptions(patient_id, doctor_id, country_code, clinical_data, vendor_name, status)
-  VALUES (v_patient_id, v_doc_id, 'AR', '{}'::jsonb, 'internal', 'signed')
+  VALUES (v_patient_id, v_doc_id, 'AR', '{}'::jsonb, 'internal', 'draft')
   RETURNING id INTO v_rx_id;
 
   -- Simulate an authenticated JWT caller whose auth.uid() is NOT the prescriber.

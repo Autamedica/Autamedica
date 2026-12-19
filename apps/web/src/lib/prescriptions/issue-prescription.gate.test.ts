@@ -11,7 +11,7 @@ function fakeDb(country: 'AR' | 'BR', patientCountry: 'AR' | 'BR' | null = count
   };
   const prescription = {
     id: 'rx-demo', doctor_id: 'doctor-demo', patient_id: 'patient-demo',
-    status: 'activa', clinical_data: { items: [{ generic_name: 'DEMO MEDICINE' }] },
+    status: 'draft', clinical_data: { items: [{ generic_name: 'DEMO MEDICINE' }] },
     cuir: null, country_code: country,
   };
   const profile = { sss_validation_status: 'valid' };

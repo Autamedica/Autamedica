@@ -174,3 +174,33 @@ describe('doctor prescription creation uses canonical medical-care country', () 
     expect(inserts).toHaveLength(0);
   });
 });
+
+describe('issued prescription updates', () => {
+  const context = { doctorId: 'issuer', userId: 'user' };
+  const row = {
+    id: 'rx', doctor_id: context.doctorId, patient_id: 'patient', country_code: 'AR',
+    status: 'active', cuir: 'synthetic', vendor_name: 'autamedica_renapdis',
+    clinical_data: { medication_name: 'Fixture', clinical_status: 'activa' },
+    created_at: '2026-12-19T12:00:00Z',
+  };
+
+  it('rejects editing or mixing cancellation and changes and sends only a separate cancellation command', async () => {
+    const query = {
+      select: () => query, eq: () => query, maybeSingle: async () => ({ data: row, error: null }),
+      update: vi.fn(),
+    };
+    const rpc = vi.fn().mockResolvedValue({ data: { ...row, status: 'cancelled' }, error: null });
+    const db = { from: () => query, rpc } as unknown as Parameters<typeof doctorPrescriptionBackendService.update>[0];
+    const update = (changes: Parameters<typeof doctorPrescriptionBackendService.update>[3]) =>
+      doctorPrescriptionBackendService.update(db, context, row.id as UUID, changes);
+    await expect(update({ dosage: 'changed' })).rejects.toThrow('prescription_immutable');
+    await expect(update({ status: 'cancelada', cancellation_reason: 'Fixture', dosage: 'changed' }))
+      .rejects.toThrow('prescription_cancellation_invalid');
+    await expect(update({ status: 'cancelada', cancellation_reason: ' ' }))
+      .rejects.toThrow('prescription_cancellation_invalid');
+    expect(rpc).not.toHaveBeenCalled();
+    expect(await update({ status: 'cancelada', cancellation_reason: 'Fixture' })).toMatchObject({ status: 'cancelada' });
+    expect(rpc).toHaveBeenCalledWith('cancel_prescription_original', { p_id: row.id, p_actor: context.userId, p_reason: 'Fixture' });
+    expect(query.update).not.toHaveBeenCalled();
+  });
+});

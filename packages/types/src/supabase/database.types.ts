@@ -12424,6 +12424,12 @@ export type Database = {
           iti_validation_url: string | null
           organization_id: string | null
           patient_id: string
+          pdf_author_license: string | null
+          pdf_author_user_id: string | null
+          pdf_dispatch_id: string | null
+          pdf_format_version: string | null
+          pdf_integrity_effective_at: string | null
+          pdf_issued_at: string | null
           pdf_byte_length: number | null
           pdf_integrity_captured_at: string | null
           pdf_sha256: string | null
@@ -12435,6 +12441,7 @@ export type Database = {
           signature_method: string | null
           signed_pdf_url: string | null
           status: string
+          supersedes_prescription_id: string | null
           updated_at: string
           vendor_id: string | null
           vendor_name: string
@@ -12456,6 +12463,12 @@ export type Database = {
           iti_validation_url?: string | null
           organization_id?: string | null
           patient_id: string
+          pdf_author_license?: string | null
+          pdf_author_user_id?: string | null
+          pdf_dispatch_id?: string | null
+          pdf_format_version?: string | null
+          pdf_integrity_effective_at?: string | null
+          pdf_issued_at?: string | null
           pdf_byte_length?: number | null
           pdf_integrity_captured_at?: string | null
           pdf_sha256?: string | null
@@ -12467,6 +12480,7 @@ export type Database = {
           signature_method?: string | null
           signed_pdf_url?: string | null
           status?: string
+          supersedes_prescription_id?: string | null
           updated_at?: string
           vendor_id?: string | null
           vendor_name: string
@@ -12488,6 +12502,12 @@ export type Database = {
           iti_validation_url?: string | null
           organization_id?: string | null
           patient_id?: string
+          pdf_author_license?: string | null
+          pdf_author_user_id?: string | null
+          pdf_dispatch_id?: string | null
+          pdf_format_version?: string | null
+          pdf_integrity_effective_at?: string | null
+          pdf_issued_at?: string | null
           pdf_byte_length?: number | null
           pdf_integrity_captured_at?: string | null
           pdf_sha256?: string | null
@@ -12499,11 +12519,19 @@ export type Database = {
           signature_method?: string | null
           signed_pdf_url?: string | null
           status?: string
+          supersedes_prescription_id?: string | null
           updated_at?: string
           vendor_id?: string | null
           vendor_name?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "prescriptions_supersedes_prescription_id_fkey"
+            columns: ["supersedes_prescription_id"]
+            isOneToOne: false
+            referencedRelation: "prescriptions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "prescriptions_appointment_id_fkey"
             columns: ["appointment_id"]
@@ -14394,6 +14422,14 @@ export type Database = {
           p_patient_id: string
         }
         Returns: boolean
+      }
+      cancel_prescription_original: {
+        Args: { p_actor: string; p_id: string; p_reason: string }
+        Returns: Database["public"]["Tables"]["prescriptions"]["Row"]
+      }
+      finalize_prescription_pdf: {
+        Args: { p_actor: string; p_artifact: Json; p_clinical_data: Json; p_id: string; p_order: Json }
+        Returns: string
       }
       cancel_my_pharmacy_dispatch_request: {
         Args: { p_request_id: string }

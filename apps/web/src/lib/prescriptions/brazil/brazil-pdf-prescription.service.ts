@@ -1,3 +1,4 @@
+import { embedPdfVisualAsset } from '../../doctors/services/clinical-pdf-pipeline';
 import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
 import type { BrazilPrescriptionInput } from './types';
@@ -148,13 +149,22 @@ export function generateBrazilPrescriptionPdf(input: BrazilPrescriptionInput): U
 
   doc.setFontSize(10);
   doc.setTextColor(15, 23, 42);
-  doc.text(input.prescriber.name, marginLeft + 4, footerY + 13);
+  doc.text(input.prescriber.name, marginLeft + 4, footerY + 13, { maxWidth: 90 });
 
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
   doc.text(`CRM/${input.prescriber.uf}: ${input.prescriber.crm} ${input.prescriber.rqe ? ` | RQE: ${input.prescriber.rqe}` : ''}`, marginLeft + 4, footerY + 19);
   doc.text(`CPF: ${input.prescriber.cpf}`, marginLeft + 4, footerY + 25);
+
+  const { signatureBytes, stampBytes } = input.prescriber;
+  const box = { y: footerY + 5, width: 36, height: 22 };
+  if (!signatureBytes || !embedPdfVisualAsset(doc, signatureBytes, { ...box, x: marginLeft + 98 })) {
+    throw new Error('doctor_signature_asset_unavailable');
+  }
+  if (!stampBytes || !embedPdfVisualAsset(doc, stampBytes, { ...box, x: marginLeft + 138 })) {
+    throw new Error('doctor_stamp_asset_unavailable');
+  }
 
   // The AutaMedica validation QR is not represented as an ITI/SNCR registration.
   doc.setFontSize(6.5);
@@ -170,5 +180,5 @@ export function generateBrazilPrescriptionPdf(input: BrazilPrescriptionInput): U
     273,
   );
 
-  return doc.output('arraybuffer') as unknown as Uint8Array;
+  return new Uint8Array(doc.output('arraybuffer'));
 }

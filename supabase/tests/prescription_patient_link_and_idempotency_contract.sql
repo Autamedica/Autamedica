@@ -14,6 +14,8 @@ BEGIN
   END IF;
 END $guard$;
 
+\ir prescription_originals_fixture.sql
+
 DO $tests$
 DECLARE
   v_doc1_uid uuid := '1065d101-0000-4000-8000-00000000a101';
@@ -90,7 +92,7 @@ BEGIN
     id, doctor_id, patient_id, country_code, status, cuir, vendor_name, vendor_id,
     idempotency_key, clinical_data
   ) VALUES (
-    v_rx_1, v_doc1_id, v_pat1_id, 'AR', 'active', 'RX1065-CUIR-0001', 'autamedica_renapdis', 'RX1065-01',
+    v_rx_1, v_doc1_id, v_pat1_id, 'AR', 'draft', NULL, 'pending', NULL,
     'idem-key-1065-first', '{"medication_name":"Ibuprofeno","items":[{"generic_name":"Ibuprofeno"}]}'::jsonb
   );
 
@@ -172,6 +174,8 @@ BEGIN
     RAISE EXCEPTION 'Expected medical_records type=prescription with NULL patient_id to raise 23502';
   END IF;
 
+  PERFORM pg_temp.issue_test_prescription(v_rx_1, v_doc1_uid);
+
   -- 6) RLS visibility: owning patient reads active prescription; unrelated patient reads 0 rows.
   PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', v_pat1_uid)::text, true);
   PERFORM set_config('request.jwt.claim.sub', v_pat1_uid::text, true);
@@ -198,7 +202,7 @@ BEGIN
     id, doctor_id, patient_id, country_code, status, cuir, vendor_name, vendor_id,
     idempotency_key, clinical_data
   ) VALUES (
-    v_rx_3, v_doc2_id, v_pat3_id, 'AR', 'active', 'RX1065-CUIR-0003', 'autamedica_renapdis', 'RX1065-03',
+    v_rx_3, v_doc2_id, v_pat3_id, 'AR', 'draft', NULL, 'pending', NULL,
     NULL, '{"medication_name":"Amoxicilina","items":[{"generic_name":"Amoxicilina"}]}'::jsonb
   );
 
