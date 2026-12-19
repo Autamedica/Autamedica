@@ -572,6 +572,7 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
       assigned_doctor_id: 'doc-row-1',
       care_country: 'BR',
       call_started_at: '2026-11-17T00:05:00.000Z',
+      call_ended_at: '2026-11-17T00:15:00.000Z',
     }
     const brDoctor = { ...DOCTOR_ROW, license_type: 'CRM', care_country: 'BR', uf_brazil: 'RS' }
     const memedRows = [
