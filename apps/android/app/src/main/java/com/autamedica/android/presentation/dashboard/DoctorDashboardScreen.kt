@@ -1492,7 +1492,7 @@ private fun UberEatsLiveRowItem(
                         )
                     }
                     Text(
-                        text = "$typeLabel · ${stringResource(R.string.doctor_moment_duration_minutes, appointment.durationMinutes)}",
+                        text = appointment.durationMinutes?.let { "$typeLabel · ${stringResource(R.string.doctor_moment_duration_minutes, it)}" } ?: typeLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = Slate500,
                     )
@@ -1717,7 +1717,7 @@ private fun HeroNextInQueueCard(
                         )
                     }
                     Text(
-                        text = "$typeLabel · ${stringResource(R.string.doctor_moment_duration_minutes, appointment.durationMinutes)}",
+                        text = appointment.durationMinutes?.let { "$typeLabel · ${stringResource(R.string.doctor_moment_duration_minutes, it)}" } ?: typeLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = Slate500,
                     )
