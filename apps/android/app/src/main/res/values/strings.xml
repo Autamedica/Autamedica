@@ -306,7 +306,6 @@
     <string name="notifications_time_minutes_ago">Hace %1$dm</string>
     <string name="notifications_time_hours_ago">Hace %1$dh</string>
     <string name="notifications_time_days_ago">Hace %1$dd</string>
-<<<<<<< HEAD
     <!-- Doctor Home: UX por momento (#1110) -->
     <string name="doctor_moment_loading">Cargando tu día...</string>
     <string name="doctor_moment_retry">Reintentar</string>
