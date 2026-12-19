@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   tokenSecret: 'test-only', domainUrl: 'https://test.invalid', role: 'admin', sessionUser: true, authHeader: 'Bearer test-user',
   firstName: 'Nombre', lastName: 'Prueba', licenseNumber: '123456', licenseType: 'MN', province: 'CABA', validatorConfig: vi.fn(),
-  createAdmin: vi.fn(), verify: vi.fn(), updateProfile: vi.fn(), updateDoctor: vi.fn(), upsertLicense: vi.fn(),
+  record: vi.fn(), createAdmin: vi.fn(), verify: vi.fn(), updateProfile: vi.fn(), updateDoctor: vi.fn(), upsertLicense: vi.fn(),
 }));
 vi.mock('@autamedica/shared', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/supabase', () => ({ createAstroAdminClient: state.createAdmin }));
@@ -33,7 +33,8 @@ beforeEach(() => {
   state.updateDoctor.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
   state.upsertLicense.mockResolvedValue({ error: null });
   const query = (data: unknown) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data, error: null }) }) }) });
-  state.createAdmin.mockReturnValue({ auth: { getUser: async () => ({ data: { user: { id: 'test-user' } }, error: null }) }, from: (name: string) => {
+  state.record.mockReset().mockResolvedValue({ data: true, error: null });
+  state.createAdmin.mockReturnValue({ rpc: state.record, auth: { getUser: async () => ({ data: { user: { id: 'test-user' } }, error: null }) }, from: (name: string) => {
     if (name === 'profiles') return { ...query({ role: state.role, first_name: state.firstName, last_name: state.lastName }), update: state.updateProfile };
     if (name === 'doctors') return {
       ...query({ id: 'test-doctor', user_id: 'test-user', license_number: state.licenseNumber, license_type: state.licenseType,
@@ -176,6 +177,7 @@ describe('administrative official license verification', () => {
   it('does not persist an official result when only verifying', async () => {
     state.verify.mockResolvedValue({ isValid: true, source: 'national_refeps_api', registrationStatus: 'active', matriculaNumber: '123456' });
     const response = await call(); expect(response.status).toBe(200);
+    expect(state.record).not.toHaveBeenCalled();
     expect(state.updateProfile).not.toHaveBeenCalled(); expect(state.updateDoctor).not.toHaveBeenCalled();
   });
   it('refuses local approvals without changing the profile', async () => {
@@ -195,6 +197,16 @@ describe('administrative official license verification', () => {
     expect(state.updateProfile).not.toHaveBeenCalled();
     expect(state.updateDoctor).not.toHaveBeenCalled();
   });
+  it('records an official suspension before syncing the administrative profile', async () => {
+    state.verify.mockResolvedValue({ isValid: false, source: 'national_refeps_api', registrationStatus: 'suspended' });
+    const response = await call('www.autamedica.com', { doctorId: 'test-doctor', persist: true });
+    expect(response.status).toBe(200);
+    expect(state.record).toHaveBeenCalledWith('record_refeps_check', expect.objectContaining({
+      p_reason: 'suspended', p_doctor_id: 'test-doctor', p_origin: 'admin',
+    }));
+    expect(state.record.mock.invocationCallOrder[0]).toBeLessThan(state.upsertLicense.mock.invocationCallOrder[0]);
+  });
+
   it('persists the official license before recording SSS approval', async () => {
     state.verify.mockResolvedValue({ isValid: true, source: 'national_refeps_api', registrationStatus: 'active',
       matriculaNumber: '123456', practitionerId: '541000000001' });

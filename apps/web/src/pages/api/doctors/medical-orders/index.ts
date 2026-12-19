@@ -1,4 +1,4 @@
-import { canIssueDocument } from '@/lib/doctors/api/clinical-approval';
+import { canIssueDocument, documentDenialMessage } from '@/lib/doctors/api/clinical-approval';
 import type { APIRoute } from "astro";
 import { badRequest, forbidden, internalError, jsonOk } from "@/lib/api-helpers";
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from "@/lib/api-auth";
@@ -47,7 +47,7 @@ async function resolveAuthedDoctorContext(
     return forbidden("doctor_profile_required");
   }
   if (request.method === "POST" && !(await canIssueDocument(auth, "medical_order", doctor.id))) {
-    return forbidden("doctor_credentials_required");
+    return forbidden(await documentDenialMessage(auth));
   }
 
   return { userId: auth.user.id, doctorId: doctor.id };

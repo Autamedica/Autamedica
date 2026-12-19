@@ -1,4 +1,4 @@
-import { canIssueDocument } from '@/lib/doctors/api/clinical-approval';
+import { canIssueDocument, documentDenialMessage } from '@/lib/doctors/api/clinical-approval';
 import type { APIRoute } from "astro";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { badRequest, forbidden, internalError, jsonOk } from "@/lib/api-helpers";
@@ -94,7 +94,7 @@ async function resolveAuthedDoctorContext(
     return forbidden("doctor_profile_required");
   }
   if (request.method === "POST" && !(await canIssueDocument(auth, "certificate", doctor.id))) {
-    return forbidden("doctor_credentials_required");
+    return forbidden(await documentDenialMessage(auth));
   }
 
   return {

@@ -431,8 +431,8 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
 });
 
 for (const [kind, issueDocument] of [["prescription", handler], ["medical_order", issueMedicalOrder]] as const) {
-  for (const denied of [false, null]) {
-    Deno.test(`${kind} - ${denied === false ? "denial" : "RPC error"} stops a service write before reading a patient`, async () => {
+  for (const denied of [false, null, "refeps"] as const) {
+    Deno.test(`${kind} - ${denied === "refeps" ? "ReFePS" : denied === false ? "denial" : "RPC error"} stops a service write before reading a patient`, async () => {
       DUMMY_ENV();
       const originalFetch = globalThis.fetch;
       const attempted: string[] = [];
@@ -451,7 +451,11 @@ for (const [kind, issueDocument] of [["prescription", handler], ["medical_order"
         }
         if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) {
           checked = JSON.parse(String(init?.body ?? "{}"));
-          return denied === false ? Response.json(false) : Response.json({ code: "42501" }, { status: 403 });
+          return denied !== null ? Response.json(false) : Response.json({ code: "42501" }, { status: 403 });
+        }
+        if (url.includes("/rest/v1/rpc/refeps_issue_blocked")) {
+          assertEquals(JSON.parse(String(init?.body)), { p_doctor_id: "doctor" });
+          return Response.json(denied === "refeps");
         }
         attempted.push(url);
         return Response.json(null, { status: 403 });
@@ -466,7 +470,13 @@ for (const [kind, issueDocument] of [["prescription", handler], ["medical_order"
           }),
         }));
         assertEquals(response.status, 403);
-        assertEquals((await response.json()).code, "DOCTOR_CREDENTIALS_REQUIRED");
+        const body = await response.json();
+        if (denied === "refeps") {
+          assertEquals(body.code, "REFEPS_LICENSE_IRREGULAR");
+          assertEquals(body.error.includes("administración"), true);
+        } else {
+          assertEquals(body.code, "DOCTOR_CREDENTIALS_REQUIRED");
+        }
         assertEquals(checked, { p_kind: kind, p_doctor_id: "doctor" });
         assertEquals(attempted, []);
       } finally {

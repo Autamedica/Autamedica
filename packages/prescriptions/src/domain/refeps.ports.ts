@@ -11,7 +11,9 @@ export interface RefepsValidationResult {
     text?: string;
     identifiers?: Array<{ system?: string; value?: string }>;
   }>;
-  registrationStatus: 'active' | 'suspended' | 'revoked' | 'not_found';
+  /** Exclusive end of the matched license, independent of the next registry check. */
+  licenseUntil?: string;
+  registrationStatus: 'active' | 'expired' | 'suspended' | 'revoked' | 'not_found';
 }
 
 export interface IRefepsValidator {

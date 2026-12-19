@@ -14890,6 +14890,36 @@ export type Database = {
       }
       get_duty_doctors_summary: { Args: never; Returns: Json }
       get_my_doctor_id: { Args: never; Returns: string }
+      admin_refeps_blocks: { Args: { p_doctor_ids: string[] }; Returns: string[] }
+      refeps_issue_blocked: { Args: { p_doctor_id?: string }; Returns: boolean }
+      due_refeps_checks: {
+        Args: never
+        Returns: {
+          doctor_id: string
+          license_number: string
+          license_type: 'MN' | 'MP'
+          enrollment_jurisdiction: string | null
+          refeps_id: string | null
+          first_name: string | null
+          last_name: string | null
+          revision: string
+          next_check_at: string | null
+        }[]
+      }
+      record_refeps_check: {
+        Args: {
+          p_doctor_id: string
+          p_origin: string
+          p_reason: string
+          p_license_until?: string
+          p_revision?: string
+        }
+        Returns: boolean
+      }
+      refeps_monthly_report: {
+        Args: { p_month?: string }
+        Returns: { reviewed: number; valid: number; irregular: number; errors: number; attempts: number }[]
+      }
       can_issue_doctor_document: {
         Args: { p_kind: string; p_doctor_id?: string }
         Returns: boolean

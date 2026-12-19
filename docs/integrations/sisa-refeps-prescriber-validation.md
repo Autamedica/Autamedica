@@ -1,6 +1,6 @@
 # SISA / REFEPS — validación de profesionales
 
-**Estado del código revisado: 31-10-2026.** El flujo administrativo resuelve el identificador REFEPS a partir de la matrícula y los datos existentes de la ficha, y luego consulta el Bus/FHIR autenticado. La habilitación exige una respuesta oficial explícita.
+**Código de la rama de #1120, 19-12-2026.** El flujo administrativo resuelve el identificador REFEPS a partir de la matrícula y los datos existentes de la ficha, y luego consulta el Bus/FHIR autenticado. La habilitación exige una respuesta oficial explícita.
 
 ## Implementación disponible
 
@@ -8,7 +8,7 @@
 - `packages/prescriptions/src/infrastructure/adapters/RefepsApiValidator.ts` implementa acceso al **Bus de Interoperabilidad del Ministerio de Salud**, autenticación OAuth por client assertion y consulta FHIR `Practitioner` para validación del profesional.
 - `packages/prescriptions/src/infrastructure/adapters/LocalRefepsValidator.ts` permite contraste con datos internos cuando el servicio externo no está disponible. **Esta verificación local NO acredita por sí sola una consulta oficial SISA/REFEPS.**
 - La ruta registra el estado en `profiles.sss_validation_status`, la fecha de control `profiles.sss_last_checked_at` y, cuando el servicio retorna un identificador, `doctors.refeps_id`.
-- La emisión de recetas requiere estado profesional `valid` o excepción autorizada `exempt`.
+- La guarda común conserva el requisito de estado profesional `valid` o excepción autorizada `exempt`, la matrícula activa coincidente y las demás condiciones de emisión. Un bloqueo ReFePS prevalece sobre ambos estados. Los controles específicos de cada proveedor siguen vigentes.
 
 ## Verificación administrativa por matrícula
 
@@ -32,6 +32,35 @@ La estructura del formulario público es una dependencia externa. Una indisponib
 Fuente pública y contrato observado:
 - https://www.argentina.gob.ar/salud/buscador-nacional-de-profesionales-de-la-salud
 - https://www.argentina.gob.ar/profiles/argentinagobar/modules/argentinagobar/argentinagobar_formularios/js/REFEPS/loadDetail.js
+
+## Revisión periódica de emisores argentinos · Ref #1120
+
+**Pendiente de autorización y despliegue.** La migración `20261219142000_monthly_refeps_checks.sql` crea el historial privado y las funciones. No carga resultados históricos ni programa ejecuciones.
+
+- El worker `autamedica-newsletter` reutiliza su cron por minuto. Solo con `REFEPS_MONTHLY_ENABLED=true` llama cada diez minutos a `POST /api/admin/process-refeps-checks` en el portal canónico. Usa el mismo `x-trigger-key` que los trabajos de correo. Comprobar la correspondencia con `CRON_SECRET` o, si falta, `TRIGGER_KEY` del servidor sin imprimir valores.
+- Cada lote toma hasta cinco médicos activos con perfil emisor activo, país de atención AR y matrícula MN o MP, incluso si tenían un bloqueo anterior. Con identificador federal de 12 dígitos consulta directamente el Bus y contrasta el titular. Si falta, hace el descubrimiento oficial por matrícula y nombre. El directorio y el Bus conservan sus límites de 15 segundos y 10 segundos por petición autenticada, respectivamente.
+- Cada intento persistido deja fecha UTC, origen, fuente consultada, resultado, motivo acotado, vigencia y próxima consulta en `app_private.doctor_refeps_checks`. «Solo Verificar» sigue siendo una vista previa sin escrituras. Al autoguardar, la decisión del registro se conserva separada de la aprobación administrativa y de RENAPER.
+- Un resultado válido se renueva a los 27 días, antes de un mes calendario o antes si vence la matrícula. El fin de `qualification.period` limita la emisión aunque el próximo lote se demore. Una fecha sin hora incluye el último día argentino. La antigüedad de una consulta por sí sola no demuestra vencimiento.
+- Una respuesta oficial negativa bloquea receta, certificado y orden. El Bus puede informar inhabilitación sin distinguir suspensión de revocación. Ambas generan el mismo bloqueo y una notificación urgente en el portal a `admin` y `platform_admin`. Al cargar la lista de Médicos, «Revisar matrículas» filtra las fichas bloqueadas. Para regularizar, actualizar la ficha en Administración → Médicos y usar «Verificar y Autoguardar». Una respuesta activa posterior levanta solo el bloqueo ReFePS.
+- Un error técnico, una identidad ambigua o una respuesta sin habilitación explícita se registra por separado y se reintenta a las seis horas. Conserva la última decisión concluyente. La tarea no aprueba perfiles ni cambia roles. Los resultados de lotes concurrentes sobre una ficha ya modificada se descartan.
+- La guarda compartida `can_issue_doctor_document` cubre las rutas Web, Edge y RLS. La base vuelve a comprobar la decisión al emitir con privilegios de servidor. Se preservan los documentos ya emitidos.
+
+### Evidencia agregada para Farmalink
+
+Con acceso de servidor, consultar el mes UTC. Se puede pasar el primer día de otro mes como parámetro de tipo `date`.
+
+```sql
+SELECT reviewed, valid, irregular, errors, attempts
+FROM public.refeps_monthly_report();
+```
+
+Exportar solo mes, fuente y totales. Se cuenta el último intento programado de cada médico dentro del mes. Así, revisados = válidos + irregulares + errores. Los reintentos incrementan `attempts` y el historial conserva los errores previos. Una consulta administrativa no suma al denominador del job.
+
+### Activación con autorización de Eduardo
+
+1. En QA aislado, verificar emisión argentina válida, rechazo de receta y certificado con matrícula irregular, alerta en el portal y continuidad de cada decisión tras un timeout. Comprobar el mensaje en dispositivo y la recuperación mediante nueva verificación oficial.
+2. Con autorización separada, aplicar la migración en qx junto al despliegue de Web, Edge y worker. Mantener la programación deshabilitada hasta comprobar la conexión oficial y la autenticación del job.
+3. Activar `REFEPS_MONTHLY_ENABLED=true` únicamente en el worker autorizado. Verificar el informe y los reintentos. Desactivar la variable detiene los lotes y conserva las decisiones.
 
 ## Evidencia no nominativa de producción (consulta read-only de 27-10-2026)
 

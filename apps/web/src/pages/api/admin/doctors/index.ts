@@ -113,12 +113,13 @@ export const GET: APIRoute = async ({ request, locals }) => {
     if (error) throw error;
 
     const doctorIds = (doctors || []).map((doc) => doc.id);
+    const blocked = new Set<string>();
     const doctorsWithAvailability = new Set<string>();
     const doctorsWithActiveSubscription = new Set<string>();
     const licensesByDoctor = new Map<string, AdminDoctorLicenseRecord[]>();
 
     if (doctorIds.length > 0) {
-      const [availRes, subRes, licensesRes] = await Promise.all([
+      const [availRes, subRes, licensesRes, blocksRes] = await Promise.all([
         admin
           .from('doctor_availability')
           .select('doctor_id, start_time, end_time')
@@ -133,7 +134,11 @@ export const GET: APIRoute = async ({ request, locals }) => {
           .from('doctor_licenses')
           .select('id, doctor_id, license_number, license_type, province, uf_brazil, status, cfm_validation_status, cfm_last_checked_at, cfm_evidence_path, cfm_review_notes, cfm_reviewed_by, cfm_reviewed_at')
           .in('doctor_id', doctorIds),
+        admin.rpc('admin_refeps_blocks', { p_doctor_ids: doctorIds }),
       ]);
+
+      if (blocksRes.error || !blocksRes.data) return internalError('No se pudieron consultar los bloqueos de ReFePS.');
+      for (const id of blocksRes.data) blocked.add(id);
 
       if (availRes.error) {
         logger.warn('[api/admin/doctors] availability lookup failed', availRes.error);
@@ -191,6 +196,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
     const enrichedDoctors = (doctors || []).map((doc) => ({
       ...doc,
+      refeps_blocked: blocked.has(doc.id),
       doctor_licenses: licensesByDoctor.get(doc.id) ?? [],
       has_availability: doctorsWithAvailability.has(doc.id),
       has_active_plan: doctorsWithActiveSubscription.has(doc.id),

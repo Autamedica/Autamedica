@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
+import { ShieldAlert } from 'lucide-react';
 import { DoctorCredentialReview } from './DoctorCredentialReview';
 import { createLicenseVerificationLock } from '@/lib/admin/license-verification-lock';
 import { ApiError, fetchApi } from '@/lib/api-client';
@@ -59,6 +60,7 @@ type Doctor = {
   updated_at: string;
   profile: Profile;
   doctor_licenses?: DoctorLicense[];
+  refeps_blocked?: boolean;
   has_availability?: boolean;
   has_active_plan?: boolean;
 };
@@ -152,7 +154,10 @@ function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: Doc
                   }
                 } else if (country === 'AR') {
                   const sisaStatus = profile.sss_validation_status;
-                  if (sisaStatus === 'valid') {
+                  if (doctor.refeps_blocked) {
+                    validationLabel = 'Emisión bloqueada';
+                    validationClass = 'border-amber-200 bg-amber-50 text-amber-800';
+                  } else if (sisaStatus === 'valid') {
                     validationLabel = 'Validado';
                     validationClass = 'border-emerald-200 bg-emerald-50 text-emerald-700';
                   } else if (sisaStatus === 'pending_review') {
@@ -191,10 +196,10 @@ function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: Doc
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
                             {profile.first_name} {profile.last_name}
-                            {country === 'AR' && (profile.sss_validation_status === 'valid' || profile.sss_validation_status === 'exempt') && doctor.has_availability && (
+                            {country === 'AR' && !doctor.refeps_blocked && (profile.sss_validation_status === 'valid' || profile.sss_validation_status === 'exempt') && doctor.has_availability && (
                               <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700" title="Validación SISA/REFEPS y agenda activa">✓ SISA</span>
                             )}
-                            {doctor.signature_image_url && doctor.stamp_image_url ? (
+                            {doctor.refeps_blocked ? null : doctor.signature_image_url && doctor.stamp_image_url ? (
                               <span className="rounded-md bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700" title="Firma y sello digital cargados">✓ Receta</span>
                             ) : (
                               <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700" title="Falta firma y/o sello digital">⚠ Sin firma</span>
@@ -347,8 +352,8 @@ export function DoctorAdminDashboard() {
       // SISA matches
       const matchesSisa =
         sisaFilter === 'all' ||
-        (sisaFilter === 'null' && p.sss_validation_status === null) ||
-        p.sss_validation_status === sisaFilter;
+        (doc.refeps_blocked ? sisaFilter === 'blocked'
+          : (sisaFilter === 'null' && p.sss_validation_status === null) || p.sss_validation_status === sisaFilter);
 
       // Status matches
       const matchesStatus =
@@ -374,8 +379,8 @@ export function DoctorAdminDashboard() {
     const total = doctors.length;
     const active = doctors.filter((d) => d.active).length;
     const argentineDoctors = doctors.filter((doctor) => getDoctorCountry(doctor) === 'AR');
-    const pendingSisa = argentineDoctors.filter((doctor) => doctor.profile?.sss_validation_status === 'pending_review').length;
-    const validSisa = argentineDoctors.filter((doctor) => doctor.profile?.sss_validation_status === 'valid').length;
+    const pendingSisa = argentineDoctors.filter((doctor) => !doctor.refeps_blocked && doctor.profile?.sss_validation_status === 'pending_review').length;
+    const validSisa = argentineDoctors.filter((doctor) => !doctor.refeps_blocked && doctor.profile?.sss_validation_status === 'valid').length;
     return { total, active, pendingSisa, validSisa };
   }, [doctors]);
 
@@ -422,7 +427,7 @@ export function DoctorAdminDashboard() {
       
       // Update doctors list in-place
       setDoctors((prev) =>
-        prev.map((d) => (d.id === selectedDoctor.id ? data : d))
+        prev.map((d) => (d.id === selectedDoctor.id ? { ...data, refeps_blocked: d.refeps_blocked } : d))
       );
       
       // Refresh current sidebar view
@@ -493,6 +498,7 @@ export function DoctorAdminDashboard() {
             d.id === selectedDoctor.id
               ? {
                   ...d,
+                  refeps_blocked: !data.isValid,
                   license_number: data.matricula,
                   refeps_id: data.practitionerId ?? d.refeps_id,
                   enrollment_jurisdiction: data.province ?? d.enrollment_jurisdiction,
@@ -762,6 +768,7 @@ export function DoctorAdminDashboard() {
               className="h-10 rounded-lg border border-slate-300 px-3 text-sm outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
             >
               <option value="all">Todos los estados</option>
+              <option value="blocked">Bloqueados por ReFePS</option>
               <option value="valid">Validados (Valid)</option>
               <option value="pending_review">Pendientes (Pending Review)</option>
               <option value="rejected">Rechazados (Rejected)</option>
@@ -792,6 +799,17 @@ export function DoctorAdminDashboard() {
           </button>
         </div>
       </section>
+
+      {doctors.some(doctor => doctor.refeps_blocked) && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-sky-200 bg-white p-4">
+          <ShieldAlert aria-hidden="true" className="h-6 w-6 text-amber-500" />
+          <p className="flex-1 text-sm font-semibold text-sky-800">ReFePS bloqueó la emisión por matrícula irregular.</p>
+          <button type="button" className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700"
+            onClick={() => { setSearchQuery(''); setStatusFilter('all'); setSisaFilter('blocked'); }}>
+            Revisar matrículas
+          </button>
+        </div>
+      )}
 
       {/* ⚠️ Messages */}
       {error && (

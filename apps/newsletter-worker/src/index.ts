@@ -19,6 +19,7 @@ export interface Env {
   SUPABASE_URL: string;
   SUPABASE_SERVICE_ROLE_KEY: string;
   AUTAMEDICA_EMAIL_JOBS_URL?: string;
+  REFEPS_MONTHLY_ENABLED?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   WORKER_PUBLIC_URL?: string;
@@ -146,6 +147,12 @@ export default {
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(processEmailJobs(env));
 
+    // Reuse the minute trigger. Only due registrations are selected in Postgres.
+    if (env.REFEPS_MONTHLY_ENABLED === "true" && controller.cron === "* * * * *"
+      && new Date(controller.scheduledTime).getUTCMinutes() % 10 === 0) {
+      ctx.waitUntil(processRefepsChecks(env));
+    }
+
     if (controller.cron === "10 11 * * *") {
       ctx.waitUntil(createNewsletterDraft(env));
     }
@@ -209,6 +216,16 @@ async function handleFetch(req: Request, env: Env): Promise<Response> {
       return jsonResponse({ status: "sent", edition });
     }
     return new Response("autamedica-newsletter worker", { status: 200 });
+}
+
+async function processRefepsChecks(env: Env): Promise<void> {
+  if (!env.TRIGGER_KEY) throw new Error("REFEPS_CRON_AUTH_MISSING");
+  const response = await fetch("https://www.autamedica.com/api/admin/process-refeps-checks", {
+    method: "POST", redirect: "manual", headers: {
+      "x-trigger-key": env.TRIGGER_KEY, "User-Agent": "AutaMedica-REFEPS-Cron/1.0",
+    },
+  });
+  if (!response.ok) throw new Error(`REFEPS_CRON_FAILED_${response.status}`);
 }
 
 export async function processEmailJobs(env: Env) {

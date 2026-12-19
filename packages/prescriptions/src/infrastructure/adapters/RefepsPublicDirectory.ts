@@ -23,7 +23,7 @@ export function normalizeRefepsLicense(value: string, type: 'MN' | 'MP'): string
   return license;
 }
 
-function nameKey(value: string): string {
+export function nameKey(value: string): string {
   return normalized(value).replace(/^(?:dr|dra|doctor|doctora)\.?\s+/, '')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
 }
