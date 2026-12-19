@@ -15,7 +15,7 @@
     <string name="accounting_request_withdrawal_button">Solicitar Transferência / PIX</string>
     <string name="accounting_monthly_consultations_label">Consultas do Mês</string>
     <string name="accounting_pending_settlement_label">Pendente de Repasse</string>
-    <string name="accounting_withdrawal_success_message">Solicitação de repasse enviada com sucesso para sua conta bancária / chave PIX.</string>
+    <string name="accounting_withdrawal_success_message">Transferência solicitada.</string>
     <string name="accounting_recent_settled_consultations">Últimas Consultas Repassadas</string>
     <string name="accounting_status_credited">Creditado</string>
     <string name="accounting_status_in_process">Em processamento</string>
@@ -38,7 +38,7 @@
     <string name="signature_pad_label">Traço da Assinatura Manual:</string>
     <string name="signature_clear_button">Limpar Assinatura</string>
     <string name="signature_save_button">Salvar Assinatura Digital</string>
-    <string name="signature_saved_success">Assinatura digital vinculada e salva com sucesso.</string>
+    <string name="signature_saved_success">Assinatura salva.</string>
 
     <!-- 3. Reportes de Consulta e Historia Clínica (DoctorConsultationReport) -->
     <string name="report_title">Prontuário &amp; Evolução Clínica</string>
@@ -48,7 +48,7 @@
     <string name="report_treatment_plan_label">Conduta &amp; Plano Terapêutico</string>
     <string name="report_close_record_button">Finalizar e Assinar Prontuário</string>
     <string name="report_error_missing_data">Preencha a evolução e o diagnóstico obrigatórios</string>
-    <string name="report_saved_success">Evolução clínica registrada no prontuário com sucesso.</string>
+    <string name="report_saved_success">Evolução salva.</string>
 
     <!-- 4. Certificados Médicos / Atestados (DoctorCertificates & CreateCertificate) -->
     <string name="cert_screen_title">Atestados</string>
@@ -60,8 +60,8 @@
     <string name="cert_filter_valid">Ativos (%1$d)</string>
     <string name="cert_filter_cancelled">Cancelados (%1$d)</string>
     <string name="cert_empty_search_title">Nenhum atestado encontrado para esta busca</string>
-    <string name="cert_empty_list_title">Nenhum atestado médico emitido ainda</string>
-    <string name="cert_empty_list_subtitle">Aqui você encontra os atestados que emitir.</string>
+    <string name="cert_empty_list_title">0 atestados</string>
+    <string name="cert_empty_list_subtitle">Aparecem aqui ao emitir.</string>
     <string name="cert_toast_open_pdf_error">Não foi possível abrir o documento oficial em PDF.</string>
     <string name="cert_toast_cuir_copied">Código de autenticidade copiado</string>
     <string name="cert_qr_validation_content_desc">QR Code de Validação Oficial e Autenticidade</string>
@@ -167,7 +167,7 @@
 
     <!-- In-call clinical documents -->
     <string name="in_call_clinical_title">Operação clínica durante a chamada</string>
-    <string name="in_call_clinical_subtitle">Teleconsulta ativa • Emissão por jurisdição</string>
+    <string name="in_call_clinical_subtitle">Teleconsulta ativa</string>
     <string name="in_call_close">Fechar</string>
     <string name="in_call_patient_fallback">Paciente em atendimento</string>
     <string name="in_call_complaint_prefix">Motivo: %1$s</string>
@@ -220,15 +220,15 @@
 
     <!-- In-call clinical sheet -->
     <string name="in_call_clinical_ops_title">Utilidade Clínica em Chamada</string>
-    <string name="in_call_clinical_ops_status">Chamada ativa • Documentos sujeitos a verificação</string>
+    <string name="in_call_clinical_ops_status">Chamada ativa</string>
     <string name="in_call_chat_send_error">Não foi possível enviar. Verifique a conexão do chat.</string>
 
     <!-- Jurisdiction-aware Certificate Issuance & Memed ICP-Brasil -->
     <string name="cert_create_title_ar">Atestado</string>
-    <string name="cert_create_legal_ar">Assinatura eletrônica verificada · Lei 27.553</string>
+    <string name="cert_create_legal_ar">Assinatura eletrônica verificada</string>
     <string name="cert_create_submit_ar">Emitir atestado</string>
     <string name="cert_create_title_br">Atestado</string>
-    <string name="cert_create_legal_br">Assinatura digital oficial · CFM 2.381/2024</string>
+    <string name="cert_create_legal_br">Assinatura digital oficial</string>
     <string name="cert_create_submit_br">Emitir atestado</string>
     <string name="cert_create_memed_icp_btn">Emitir atestado</string>
     <string name="cert_create_br_icp_card_title">Emissão de Atestado Digital</string>
@@ -236,7 +236,7 @@
     <string name="cert_create_memed_opening">Abrindo emissor digital...</string>
     <string name="cert_create_memed_select_patient">Selecione um paciente antes de continuar.</string>
     <string name="cert_create_memed_title">Atestado Digital Oficial</string>
-    <string name="cert_success_dialog_title_signed">Certificado Emitido com Sucesso!</string>
+    <string name="cert_success_dialog_title_signed">Atestado emitido</string>
     <string name="cert_success_dialog_body_signed">O certificado médico foi assinado eletronicamente e registrado conforme a Lei 27.553.</string>
     <string name="cert_success_cuir_header_signed">CÓDIGO ÚNICO (CUIR):</string>
     <string name="cert_success_dialog_footer_signed">Válido perante empregadores, instituições e seguradoras via código QR.</string>

@@ -15,7 +15,7 @@
     <string name="accounting_request_withdrawal_button">Solicitar Transferencia</string>
     <string name="accounting_monthly_consultations_label">Consultas del Mes</string>
     <string name="accounting_pending_settlement_label">Pendiente Liquidar</string>
-    <string name="accounting_withdrawal_success_message">Solicitud de retiro enviada exitosamente a tu cuenta bancaria.</string>
+    <string name="accounting_withdrawal_success_message">Retiro solicitado.</string>
     <string name="accounting_recent_settled_consultations">Últimas Consultas Liquidadas</string>
     <string name="accounting_status_credited">Acreditado</string>
     <string name="accounting_status_in_process">En proceso</string>
@@ -38,7 +38,7 @@
     <string name="signature_pad_label">Firma:</string>
     <string name="signature_clear_button">Borrar trazo</string>
     <string name="signature_save_button">Guardar firma</string>
-    <string name="signature_saved_success">Firma guardada correctamente.</string>
+    <string name="signature_saved_success">Firma guardada.</string>
 
     <!-- 3. Reportes de Consulta e Historia Clínica (DoctorConsultationReport) -->
     <string name="report_title">Reporte Clínico</string>
@@ -48,7 +48,7 @@
     <string name="report_treatment_plan_label">Plan Terapéutico</string>
     <string name="report_close_record_button">Cerrar Historia Clínica</string>
     <string name="report_error_missing_data">Faltan datos obligatorios</string>
-    <string name="report_saved_success">Reporte guardado exitosamente.</string>
+    <string name="report_saved_success">Reporte guardado.</string>
 
     <!-- 4. Certificados Médicos (DoctorCertificates & CreateCertificate) -->
     <string name="cert_screen_title">Certificados</string>
@@ -60,8 +60,8 @@
     <string name="cert_filter_valid">Válidos (%1$d)</string>
     <string name="cert_filter_cancelled">Cancelados (%1$d)</string>
     <string name="cert_empty_search_title">No hay resultados para la búsqueda</string>
-    <string name="cert_empty_list_title">Sin certificados médicos emitidos</string>
-    <string name="cert_empty_list_subtitle">Acá vas a encontrar los certificados que emitas.</string>
+    <string name="cert_empty_list_title">0 certificados</string>
+    <string name="cert_empty_list_subtitle">Aparecen aquí al emitir.</string>
     <string name="cert_toast_open_pdf_error">No se pudo abrir el certificado oficial.</string>
     <string name="cert_toast_cuir_copied">CUIR copiado</string>
     <string name="cert_qr_validation_content_desc">Código QR de Validación Institucional</string>
@@ -167,7 +167,7 @@
 
     <!-- In-call clinical documents -->
     <string name="in_call_clinical_title">Utilidad clínica durante la llamada</string>
-    <string name="in_call_clinical_subtitle">Videoconsulta activa • Emisión por jurisdicción</string>
+    <string name="in_call_clinical_subtitle">Videoconsulta activa</string>
     <string name="in_call_close">Cerrar</string>
     <string name="in_call_patient_fallback">Paciente en consulta</string>
     <string name="in_call_complaint_prefix">Motivo: %1$s</string>
@@ -220,15 +220,15 @@
 
     <!-- In-call clinical sheet -->
     <string name="in_call_clinical_ops_title">Utilidad Clínica In-Call</string>
-    <string name="in_call_clinical_ops_status">Llamada activa • Documentos sujetos a verificación</string>
+    <string name="in_call_clinical_ops_status">Llamada activa</string>
     <string name="in_call_chat_send_error">No se pudo enviar. Verifica la conexión del chat.</string>
 
     <!-- Jurisdiction-aware Certificate Issuance & Memed ICP-Brasil -->
     <string name="cert_create_title_ar">Certificado</string>
-    <string name="cert_create_legal_ar">Firma electrónica verificada · Ley 27.553</string>
+    <string name="cert_create_legal_ar">Firma electrónica verificada</string>
     <string name="cert_create_submit_ar">Emitir certificado</string>
     <string name="cert_create_title_br">Certificado</string>
-    <string name="cert_create_legal_br">Firma digital oficial · CFM 2.381/2024</string>
+    <string name="cert_create_legal_br">Firma digital oficial</string>
     <string name="cert_create_submit_br">Emitir certificado</string>
     <string name="cert_create_memed_icp_btn">Emitir certificado</string>
     <string name="cert_create_br_icp_card_title">Emisión de Certificado Digital</string>
@@ -236,7 +236,7 @@
     <string name="cert_create_memed_opening">Abriendo emisor digital...</string>
     <string name="cert_create_memed_select_patient">Seleccioná un paciente antes de continuar.</string>
     <string name="cert_create_memed_title">Certificado Digital Oficial</string>
-    <string name="cert_success_dialog_title_signed">¡Certificado Emitido con Éxito!</string>
+    <string name="cert_success_dialog_title_signed">Certificado emitido</string>
     <string name="cert_success_dialog_body_signed">El certificado médico ha sido firmado electrónicamente y registrado según la Ley 27.553.</string>
     <string name="cert_success_cuir_header_signed">CÓDIGO ÚNICO (CUIR):</string>
     <string name="cert_success_dialog_footer_signed">Válido ante empleadores, instituciones educativas y obras sociales mediante código QR.</string>
