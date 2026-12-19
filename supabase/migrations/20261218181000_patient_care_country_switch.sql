@@ -163,31 +163,31 @@ CREATE POLICY patient_country_appointment ON public.appointments AS RESTRICTIVE
 -- remain intact and are available again when the patient returns to that country.
 CREATE POLICY patient_market_agenda ON public.appointments AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
-    (NOT public.is_doctor() OR public.is_clinically_approved_doctor()) AND (
+    (NOT public.is_doctor() OR public.is_clinically_authorized_doctor_read_for_patient(patient_id)) AND (
       NOT public.is_patient() OR app_private.doctor_in_viewer_country(doctor_id)
     )
   );
 CREATE POLICY patient_market_dispatch ON public.pharmacy_dispatch_requests AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
-    (NOT public.is_doctor() OR public.is_clinically_approved_doctor()) AND (
+    (NOT public.is_doctor() OR public.is_clinically_authorized_doctor_read_for_patient(patient_id)) AND (
       NOT public.is_patient() OR care_country=app_private.viewer_care_country()
     )
   );
 CREATE POLICY patient_market_prescriptions ON public.prescriptions AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
-    (NOT public.is_doctor() OR public.is_clinically_approved_doctor()) AND (
+    (NOT public.is_doctor() OR public.is_clinically_authorized_doctor_read_for_patient(patient_id)) AND (
       NOT public.is_patient() OR country_code=app_private.viewer_care_country()
     )
   );
 CREATE POLICY patient_market_certificates ON public.medical_certificates AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
-    (NOT public.is_doctor() OR public.is_clinically_approved_doctor()) AND (
+    (NOT public.is_doctor() OR public.is_clinically_authorized_doctor_read_for_patient(patient_id)) AND (
       NOT public.is_patient() OR country_code=app_private.viewer_care_country()
     )
   );
 CREATE POLICY patient_market_orders ON public.medical_orders AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
-    (NOT public.is_doctor() OR public.is_clinically_approved_doctor()) AND (
+    (NOT public.is_doctor() OR public.is_clinically_authorized_doctor_read_for_patient(patient_id)) AND (
       NOT public.is_patient() OR app_private.doctor_in_viewer_country(doctor_id)
     )
   );
