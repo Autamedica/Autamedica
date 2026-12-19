@@ -3,8 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@autamedica/types'
 import { assertCountryPair, isCareCountry } from './care-country'
 
-function database(patientCountry: unknown, doctorCountry: unknown, active = true, error: unknown = null) {
-  return { from(table: string) {
+function database(patientCountry: unknown, doctorCountry: unknown, active = true, error: unknown = null, approved = true) {
+  return { async rpc() { return { data: approved, error } }, from(table: string) {
     const chain = {
       select() { return chain },
       eq() { return chain },
@@ -24,6 +24,9 @@ describe('persisted care country authorization', () => {
     'rejects mismatched or missing countries %s / %s', async (patient, doctor) => {
       await expect(assertCountryPair(database(patient, doctor), 'patient', 'doctor')).rejects.toMatchObject({ code: 'CARE_COUNTRY' })
     })
+  it('rejects a matching doctor without active credential approval', async () => {
+    await expect(assertCountryPair(database('BR', 'BR', true, null, false), 'patient', 'doctor')).rejects.toMatchObject({ code: 'CARE_COUNTRY' })
+  })
   it('rejects inactive doctors', async () => {
     await expect(assertCountryPair(database('BR', 'BR', false), 'patient', 'doctor')).rejects.toMatchObject({ code: 'CARE_COUNTRY' })
   })

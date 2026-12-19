@@ -80,7 +80,7 @@ const COPY = {
 
 const QUICK_REASONS = [
   'Dolor / malestar',
-  'Receta',
+  'Revisar tratamiento',
   'Otro motivo',
 ] as const
 
@@ -171,10 +171,11 @@ export function PharmacyExpressConsultation({
         if (!saved.requestId || !saved.recoveryToken || (country !== 'AR' && country !== 'BR')) {
           window.sessionStorage.removeItem(key); window.localStorage.removeItem(key); return
         }
+        if (initialCareCountry && country !== initialCareCountry) return
         const restored = await fetchApi<{ request: DispatchRequest; accessToken: string }>('/api/pharmacy/dispatch/resume', {
           method: 'POST', body: { requestId: saved.requestId, recoveryToken: saved.recoveryToken },
         })
-        if (!active || !restored?.accessToken) return
+        if (!active || !restored?.accessToken || (restored.request.care_country && restored.request.care_country !== country)) return
         setRequestId(saved.requestId)
         setAccessToken(restored.accessToken)
         setRecoveryToken(saved.recoveryToken)
@@ -195,25 +196,25 @@ export function PharmacyExpressConsultation({
     }
     void restore()
     return () => { active = false }
-  }, [isJordanReferral])
+  }, [isJordanReferral, initialCareCountry])
 
   // Care jurisdiction owns the clinical/payment language once selected;
   // before a country is chosen, follow the page's uiLocale so PT users
   // never land on an unexpected Spanish screen.
   const isPortuguese = formData.careCountry === 'BR' || (formData.careCountry === '' && uiLocale === 'pt')
-  const currentPricing = formData.careCountry ? pricingByCountry[formData.careCountry] : undefined
+  const pricing = formData.careCountry ? pricingByCountry[formData.careCountry] : undefined
+  const currentPricing = pricing?.currency === (isPortuguese ? 'BRL' : 'ARS') ? pricing : undefined
   const requiresCountryPayment = currentPricing?.require_payment_before_dispatch === true
-  const amountLabel = currentPricing ? new Intl.NumberFormat(currentPricing.currency === 'BRL' ? 'pt-BR' : 'es-AR', { style: 'currency', currency: currentPricing.currency }).format(currentPricing.consultation_price_minor / 100) : null
+  const amountLabel = currentPricing ? new Intl.NumberFormat(currentPricing.currency === 'BRL' ? 'pt-BR' : 'es-AR', { style: 'currency', currencyDisplay: 'code', currency: currentPricing.currency }).format(currentPricing.consultation_price_minor / 100) : null
   const copy = isPortuguese ? COPY.BR : COPY.AR
-  // Civil document type is determined only by the selected clinical country.
-  const documentLabel = formData.careCountry === 'BR' ? 'CPF' : 'DNI'
-  const documentPlaceholder = formData.careCountry === 'BR' ? '123.456.789-09' : '35.123.456'
-  const selectedReason = reasonCategory === 'pain' ? (isPortuguese ? 'Dor / mal-estar' : 'Dolor / malestar') : reasonCategory === 'prescription' ? (isPortuguese ? 'Receita' : 'Receta') : reasonCategory === 'other' ? (isPortuguese ? 'Outro motivo' : 'Otro motivo') : ''
+  const documentLabel = 'DNI / CPF'
+  const isCpf = formData.dni.replace(/\D/g, '').length === 11
+  const selectedReason = reasonCategory === 'pain' ? (isPortuguese ? 'Dor / mal-estar' : 'Dolor / malestar') : reasonCategory === 'prescription' ? (isPortuguese ? 'Revisão do tratamento' : 'Revisar tratamiento') : reasonCategory === 'other' ? (isPortuguese ? 'Outro motivo' : 'Otro motivo') : ''
   const reasonSummary = [selectedReason, formData.reason.trim()].filter(Boolean).join(': ')
   const reasonOptions = isPortuguese
     ? [
         { value: 'pain' as const, label: 'Dor / mal-estar' },
-        { value: 'prescription' as const, label: 'Receita' },
+        { value: 'prescription' as const, label: 'Revisão do tratamento' },
         { value: 'other' as const, label: 'Outro motivo' },
       ]
     : [
@@ -297,7 +298,7 @@ export function PharmacyExpressConsultation({
       }>(`/api/pharmacy/dispatch/${encodeURIComponent(id)}${tokenParam}`)
 
       const req = data?.request
-      if (!req) return
+      if (!req || (req.care_country && req.care_country !== formData.careCountry)) return
       if (Array.isArray(data.documents)) setDocuments(data.documents)
       if (req.search_started_at) setWaitingStartedAt(Date.parse(req.search_started_at))
       if (req.status === 'searching' || req.status === 'matched' || req.status === 'in_call' || req.status === 'expired') {
@@ -357,6 +358,7 @@ export function PharmacyExpressConsultation({
           body: { requestId: id, recoveryToken: secret },
         })
         const country = saved?.country ?? saved?.careCountry ?? formData.careCountry
+        if (country !== formData.careCountry || (restored.request.care_country && restored.request.care_country !== country)) return
         const next = {
           requestId: id,
           guestToken: restored.accessToken,
@@ -492,13 +494,9 @@ export function PharmacyExpressConsultation({
       return
     }
     const documentNumber = formData.dni.replace(/\D/g, '')
-    if (formData.careCountry === 'BR' ? !validCpf(documentNumber) : documentNumber.length < 5 || documentNumber.length > 10) {
-      setFormError(formData.careCountry === 'BR' ? 'Informe os 11 dígitos válidos do CPF.' : 'Ingresá un DNI válido.')
+    if (isCpf ? !validCpf(documentNumber) : documentNumber.length < 5 || documentNumber.length > 10) {
+      setFormError(isPortuguese ? 'Informe um DNI ou CPF válido.' : 'Ingresá un DNI o CPF válido.')
       return
-    }
-    if (formData.careCountry === 'AR' && !['F', 'M', 'X'].includes(formData.genderCode)) {
-      setFormError('Seleccioná el sexo que figura en el DNI (F, M o X) para consultar RENAPER.');
-      return;
     }
     if (!formData.name.trim() || formData.name.trim().length < 3) {
       setFormError(isPortuguese ? 'Digite seu nome completo.' : 'Ingresá tu nombre y apellido completos.')
@@ -527,11 +525,10 @@ export function PharmacyExpressConsultation({
         method: 'POST',
         body: {
           careCountry: formData.careCountry,
-          ...(formData.careCountry === 'BR' ? {
-            patientCpf: documentNumber,
-            lgpdConsent: true,
-            telemedicineConsent: true,
-          } : { patientDni: documentNumber, patientGenderCode: formData.genderCode }),
+          currency: currentPricing.currency,
+          ...(isCpf ? { patientCpf: documentNumber } : { patientDni: documentNumber }),
+          ...(formData.careCountry === 'BR' ? { lgpdConsent: true, telemedicineConsent: true } : {}),
+          ...(formData.careCountry === 'AR' && !isCpf && formData.genderCode ? { patientGenderCode: formData.genderCode } : {}),
           patientName: formData.name.trim(),
           patientPhone: formData.phone.trim(),
           symptomSummary: reasonSummary,
@@ -542,6 +539,7 @@ export function PharmacyExpressConsultation({
         },
       })
 
+      if (res.request.care_country && res.request.care_country !== formData.careCountry) throw new Error('country_mismatch')
       const reqId = res.request.id
       const token = res.accessToken
       const roomId = res.cloudflare_room_id || res.request.cloudflare_room_id
@@ -612,8 +610,8 @@ export function PharmacyExpressConsultation({
           <span className="font-bold tracking-tight text-slate-900">{pharmacyName || copy.brand}</span>
           {referralPartnerName && <span className="hidden text-slate-500 sm:inline">· {referralPartnerName}</span>}
           <span className="text-slate-400">•</span>
-          <span className={isCallMediaConnected ? 'text-emerald-700 flex items-center gap-1.5 font-semibold' : 'text-amber-700 flex items-center gap-1.5 font-semibold'}>
-            <span className={isCallMediaConnected ? 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping' : 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse'} />
+          <span className={isCallMediaConnected ? 'text-sky-700 flex items-center gap-1.5 font-semibold' : 'text-amber-700 flex items-center gap-1.5 font-semibold'}>
+            <span className={isCallMediaConnected ? 'w-1.5 h-1.5 rounded-full bg-sky-500 animate-ping' : 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse'} />
             {isCallMediaConnected ? copy.ready : copy.connectingCall}
           </span>
           <span className="text-slate-400 hidden sm:inline">•</span>
@@ -715,7 +713,13 @@ export function PharmacyExpressConsultation({
                   const selected = formData.careCountry === country
                   return (
                     <label key={country} className={selected ? 'flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#0EA5E9] bg-sky-50 px-3 text-sm font-medium text-sky-800' : 'flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700'}>
-                      <input type="radio" name="careCountry" required checked={selected} onChange={() => { setFormData({ ...formData, careCountry: country, dni: '', reason: '' }); setReasonCategory(''); setLgpdConsent(false) }} className="sr-only" />
+                      <input type="radio" name="careCountry" required disabled={submitting || recoveringQueue || !sessionRestoreFinished} checked={selected} onChange={() => {
+                        setFormData({ ...formData, careCountry: country })
+                        setFormError(null)
+                        setAvailabilityChecked(false)
+                        setOnDutyDoctorCount(null)
+                        setLgpdConsent(false)
+                      }} className="sr-only" />
                       <span aria-hidden="true">{country === 'BR' ? '🇧🇷' : '🇦🇷'}</span>
                       <span>{country === 'BR' ? 'Brasil' : 'Argentina'}</span>
                     </label>
@@ -736,15 +740,15 @@ export function PharmacyExpressConsultation({
                     inputMode="numeric"
                     pattern="[0-9]*"
                     required
-                    placeholder={documentPlaceholder}
+                    placeholder={documentLabel}
                     value={formData.dni}
-                    onChange={(e) => setFormData({ ...formData, dni: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, dni: e.target.value.replace(/\D/g, '') })}
                     className="min-h-12 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-base focus:outline-none focus:border-[#0EA5E9] focus:ring-1 focus:ring-[#0EA5E9] transition"
                   />
-                  {formData.careCountry === 'AR' && (
+                  {formData.careCountry === 'AR' && !isCpf && (
                     <div className="mt-2">
-                      <label className="mb-1 block text-xs font-medium text-slate-600" htmlFor="pharmacy-express-renaper-sex">Sexo según DNI</label>
-                      <select id="pharmacy-express-renaper-sex" required value={formData.genderCode}
+                      <label className="mb-1 block text-xs font-medium text-slate-600" htmlFor="pharmacy-express-renaper-sex">Sexo según DNI (opcional)</label>
+                      <select id="pharmacy-express-renaper-sex" value={formData.genderCode}
                         onChange={(event) => setFormData({ ...formData, genderCode: event.target.value as '' | 'F' | 'M' | 'X' })}
                         className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
                         <option value="">Seleccionar…</option><option value="F">F — Femenino</option><option value="M">M — Masculino</option><option value="X">X — No binario</option>
@@ -902,7 +906,7 @@ export function PharmacyExpressConsultation({
                 height={48}
                 className="object-contain rounded-xl"
               />
-              <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center text-white border-2 border-white shadow-md">
+              <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-sky-500 flex items-center justify-center text-white border-2 border-white shadow-md">
                 <CheckCircle2 className="w-3.5 h-3.5" />
               </div>
             </div>
@@ -920,11 +924,11 @@ export function PharmacyExpressConsultation({
                   <article key={document.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900">{document.kind === 'certificate' ? (isPortuguese ? 'Atestado / Certificado Médico' : 'Atestado / Certificado Médico') : document.kind === 'memed' ? 'Receita Digital BR' : 'Receta Digital RCTA'}</p>
+                        <p className="text-sm font-semibold text-slate-900">{document.kind === 'certificate' ? (isPortuguese ? 'Atestado médico' : 'Certificado médico') : isPortuguese ? 'Receita digital' : 'Receta digital'}</p>
                         <p className="mt-0.5 truncate text-xs text-slate-600">{document.title} · {document.provider}</p>
                         {document.verificationCode && <p className="mt-1 text-[11px] text-slate-500">{isPortuguese ? 'Código de verificação' : 'Código de verificación'}: <span className="font-mono font-semibold text-slate-800">{document.verificationCode}</span></p>}
                       </div>
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
                     </div>
                     <div className="mt-3 flex gap-2">
                       <a href={documentUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg bg-[#0EA5E9] px-3 text-xs font-semibold text-white hover:bg-[#0284C7]">{isPortuguese ? 'Abrir documento' : 'Abrir documento'}</a>

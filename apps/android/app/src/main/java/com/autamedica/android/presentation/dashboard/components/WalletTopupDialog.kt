@@ -57,8 +57,8 @@ internal fun walletQuickAmountsFor(currency: String?): List<String> = when (curr
 }
 
 internal fun walletCurrencyPrefixFor(currency: String?): String? = when (currency) {
-    "BRL" -> "R$ "
-    "ARS" -> "$ "
+    "BRL" -> "BRL "
+    "ARS" -> "ARS "
     else -> null
 }
 
@@ -75,7 +75,7 @@ fun WalletTopupDialog(
     var amountText by remember(currency) { mutableStateOf(walletDefaultAmountFor(currency)) }
     val quickAmounts = walletQuickAmountsFor(currency)
     val currencyPrefix = walletCurrencyPrefixFor(currency)
-    val chipSymbol = if (currency == "BRL") "R$" else "$"
+    val chipSymbol = currencyPrefix.orEmpty()
 
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
@@ -186,7 +186,7 @@ fun WalletTopupDialog(
 
                 if (!errorMessage.isNullOrBlank()) {
                     Text(
-                        text = errorMessage,
+                        text = stringResource(R.string.market_payment_error),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFFDC2626),
@@ -205,7 +205,7 @@ fun WalletTopupDialog(
                 shape = RoundedCornerShape(999.dp),
                 enabled = !isLoading && supportedCurrency,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF0F172A),
+                    containerColor = Color(0xFF0284C7),
                     contentColor = Color.White,
                 ),
                 modifier = Modifier.sizeIn(minHeight = 48.dp),

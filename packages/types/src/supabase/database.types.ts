@@ -14324,6 +14324,7 @@ export type Database = {
           online_count: number
         }[]
       }
+      admin_approved_market_doctors: { Args: { p_country: string }; Returns: string[] }
       admin_is_dispatch_doctor_approved: {
         Args: { p_doctor_id: string }
         Returns: boolean
@@ -14893,6 +14894,10 @@ export type Database = {
           overdue_total: number
           overdue_with_approved_payment: number
         }[]
+      }
+      set_my_care_country: {
+        Args: { p_country: string; p_expected_country: string | null }
+        Returns: string
       }
       get_patient_doctor_directory: { Args: never; Returns: Json }
       get_pharmacy_consultation_request_status: {

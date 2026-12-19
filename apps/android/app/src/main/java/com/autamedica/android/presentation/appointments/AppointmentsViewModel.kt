@@ -369,7 +369,11 @@ class AppointmentsViewModel @Inject constructor(
 
                 val startTimeIso = startDateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
                 val endTimeIso = endDateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-                val reason = "Videoconsulta de ${doctor.specialty} con ${doctor.name}"
+                val reason = if (state.careCountry == "BR") {
+                    "Teleconsulta de ${doctor.specialty} com ${doctor.name}"
+                } else {
+                    "Videoconsulta de ${doctor.specialty} con ${doctor.name}"
+                }
 
                 createdAppointment = appointmentRepository.bookAppointment(
                     doctorId = doctor.id,

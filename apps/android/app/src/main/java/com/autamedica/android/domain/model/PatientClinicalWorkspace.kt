@@ -228,7 +228,18 @@ object ClinicalWorkspaceLogic {
     fun localizeSpecialty(raw: String?, isPortuguese: Boolean): String {
         val clean = raw?.trim().orEmpty()
         if (clean.isEmpty()) return ""
-        if (!isPortuguese) return clean
+        if (!isPortuguese) return when (clean.lowercase()) {
+            "clínica geral", "clinica geral", "medicina geral", "general_medicine" -> "Medicina General"
+            "pediatria" -> "Pediatría"
+            "cardiologia" -> "Cardiología"
+            "dermatologia" -> "Dermatología"
+            "ginecologia" -> "Ginecología"
+            "psiquiatria" -> "Psiquiatría"
+            "endocrinologia" -> "Endocrinología"
+            "neurologia" -> "Neurología"
+            "oftalmologia" -> "Oftalmología"
+            else -> clean
+        }
         return when (clean.lowercase()) {
             "medicina general", "clínica médica", "clinica medica", "general_medicine" -> "Clínica Geral"
             "pediatría", "pediatria" -> "Pediatria"
@@ -236,6 +247,9 @@ object ClinicalWorkspaceLogic {
             "dermatología", "dermatologia" -> "Dermatologia"
             "ginecología", "ginecologia" -> "Ginecologia"
             "psiquiatría", "psiquiatria" -> "Psiquiatria"
+            "endocrinología" -> "Endocrinologia"
+            "neurología" -> "Neurologia"
+            "oftalmología" -> "Oftalmologia"
             else -> clean
         }
     }

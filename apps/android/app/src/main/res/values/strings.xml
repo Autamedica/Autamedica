@@ -199,7 +199,7 @@
     <string name="health_reserve_capacity_accumulated">Capacidad acumulada</string>
     <string name="health_reserve_catalog_title">Red de Prestadores</string>
     <string name="health_reserve_cuidado_cta">Suscribir Plan Cuidado</string>
-    <string name="health_reserve_cuidado_payment_tag">$49.900 / mes</string>
+    <string name="health_reserve_cuidado_payment_tag">ARS 49.900 / mes</string>
     <string name="health_reserve_cuidado_plan">Plan Cuidado</string>
     <string name="health_reserve_history_title">Movimientos</string>
     <string name="health_reserve_plans_pill">Reserva de Salud y Planes</string>
@@ -283,7 +283,7 @@
     <string name="doctor_guard_alert_readiness_body_battery">Desactivá las restricciones de batería en segundo plano para evitar demoras con pantalla apagada.</string>
     <string name="doctor_guard_alert_readiness_cta">Configurar</string>
     <string name="jordan_payment_start_message">Confirmá el pago para iniciar tu videoconsulta ahora.</string>
-    <string name="pharmacy_lgpd_consent">Autorizo el tratamiento de mis datos personales para gestionar esta consulta, conforme a la LGPD.</string>
+    <string name="pharmacy_lgpd_consent">Acepto la teleconsulta por medios digitales y el tratamiento de mis datos personales y de salud para esta atención conforme a la LGPD.</string>
 
     <!-- Login & Auth Error Localization -->
     <string name="login_error_invalid_credentials_detail">Correo o contraseña incorrectos. Revisá tus datos e intentá nuevamente.</string>

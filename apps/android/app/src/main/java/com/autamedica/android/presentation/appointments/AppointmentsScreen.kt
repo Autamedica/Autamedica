@@ -104,7 +104,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val spanishLocale = Locale("es", "AR")
+private val agendaLocale: Locale
+    @Composable get() = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
 
 private data class AgendaDay(
     val key: String,
@@ -156,7 +157,6 @@ fun AppointmentsScreen(
                         selectedCountry = uiState.careCountry,
                         onCountrySelected = viewModel::selectCareCountry,
                         showTitle = false,
-                        showMedicalRegistration = true,
                         enabled = !uiState.isSavingCareCountry,
                     )
                     Text(
@@ -306,7 +306,7 @@ fun AppointmentsScreen(
                                 iconSize = 24.dp,
                             )
                             Text(
-                                text = uiState.error ?: stringResource(R.string.appointments_error_loading),
+                                text = stringResource(R.string.appointments_error_loading),
                                 color = AutamedicaTokens.Colors.DangerText,
                                 style = AutamedicaTokens.Typography.BodyStrong,
                             )
@@ -860,9 +860,11 @@ private fun RescheduleSheet(
     }
 }
 
+@Composable
 private fun formatShortDate(date: LocalDate): String {
-    return date.format(DateTimeFormatter.ofPattern("EEE d 'de' MMM", spanishLocale))
-        .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
+    val locale = agendaLocale
+    return date.format(DateTimeFormatter.ofPattern("EEE d 'de' MMM", locale))
+        .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
 }
 
 @Composable
@@ -1332,7 +1334,7 @@ private fun BookingCalendarCard(
                                             text = if (selectedDoctor.consultationFee != null && selectedDoctor.consultationFee > 0) {
                                                 DoctorFeeFormatter.format(
                                                     selectedDoctor.consultationFee,
-                                                    selectedDoctor.licenseNumber,
+                                                    selectedDoctor.careCountry,
                                                 )
                                             } else {
                                                 stringResource(R.string.appointments_covered_by_plan)
@@ -1584,10 +1586,10 @@ private fun DatePill(
     val dayName = when (date) {
         today -> stringResource(R.string.appointments_day_today_short)
         today.plusDays(1) -> stringResource(R.string.appointments_day_tomorrow_short)
-        else -> date.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault())).uppercase()
+        else -> date.format(DateTimeFormatter.ofPattern("EEE", agendaLocale)).uppercase()
     }
     val dayNum = date.dayOfMonth.toString()
-    val monthName = date.format(DateTimeFormatter.ofPattern("MMM", Locale.getDefault())).uppercase()
+    val monthName = date.format(DateTimeFormatter.ofPattern("MMM", agendaLocale)).uppercase()
 
     Surface(
         shape = AutamedicaTokens.Shapes.Card,
@@ -1879,7 +1881,7 @@ private fun DoctorPickerBottomSheet(
                                         text = if (doctor.consultationFee != null && doctor.consultationFee > 0) {
                                             stringResource(
                                                 R.string.appointments_doctor_fee,
-                                                DoctorFeeFormatter.format(doctor.consultationFee, doctor.licenseNumber),
+                                                DoctorFeeFormatter.format(doctor.consultationFee, doctor.careCountry),
                                             )
                                         } else {
                                             stringResource(R.string.appointments_covered_by_plan)
@@ -2219,7 +2221,7 @@ private fun buildDoctorAgendaDays(
 }
 
 @Composable
-private fun displayAppointmentType(type: AppointmentType): String = when (type) {
+internal fun displayAppointmentType(type: AppointmentType): String = when (type) {
     AppointmentType.CONSULTATION -> stringResource(R.string.appointment_type_consultation)
     AppointmentType.FOLLOW_UP -> stringResource(R.string.appointment_type_follow_up)
     AppointmentType.EMERGENCY -> stringResource(R.string.appointment_type_emergency)
@@ -2234,7 +2236,7 @@ private fun formatHeroDate(isoString: String): String {
     val today = LocalDate.now()
     val date = dateTime.toLocalDate()
     val time = dateTime.format(DateTimeFormatter.ofPattern("HH:mm"))
-    val locale = Locale.getDefault()
+    val locale = agendaLocale
     val otherPattern = if (locale.language.equals("pt", ignoreCase = true)) {
         "EEE d MMM · HH:mm 'h'"
     } else {
@@ -2254,7 +2256,7 @@ private fun formatSectionDate(date: LocalDate): String {
     return when {
         date == today -> stringResource(R.string.appointments_date_today)
         date == today.plusDays(1) -> stringResource(R.string.appointments_date_tomorrow)
-        else -> date.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale.getDefault()))
+        else -> date.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", agendaLocale))
             .replaceFirstChar { it.uppercase() }
     }
 }
@@ -2265,7 +2267,7 @@ private fun formatSectionDateShort(date: LocalDate): String {
     return when (date) {
         today -> stringResource(R.string.appointments_date_today)
         today.plusDays(1) -> stringResource(R.string.appointments_date_tomorrow)
-        else -> date.format(DateTimeFormatter.ofPattern("d 'de' MMMM", Locale.getDefault()))
+        else -> date.format(DateTimeFormatter.ofPattern("d 'de' MMMM", agendaLocale))
     }
 }
 

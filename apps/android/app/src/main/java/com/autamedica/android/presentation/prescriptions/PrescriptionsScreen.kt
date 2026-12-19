@@ -123,12 +123,15 @@ fun PrescriptionsScreen(
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val rxFileLabel = stringResource(R.string.ui_clinical_prescription)
+    val orderFileLabel = stringResource(R.string.doctor_create_order_title)
+    val documentsError = uiState.error?.let { stringResource(R.string.market_documents_error) }
     var activeDocumentViewer by remember { mutableStateOf<DocumentViewerSource?>(null) }
     var pendingPrescriptionMeta by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val openPrescriptionPdf: (Prescription, String) -> Unit = { prescription, fallbackUrl ->
         val rxTitle = prescription.medicationName.ifBlank { context.getString(R.string.prescriptions_title) }
-        val rxFileName = "Receta_${prescription.cuir ?: prescription.id.take(8)}.pdf"
+        val rxFileName = "${rxFileLabel}_${prescription.cuir ?: prescription.id.take(8)}.pdf"
         if (!prescription.signedPdfUrl.isNullOrBlank()) {
             pendingPrescriptionMeta = rxTitle to rxFileName
             viewModel.downloadPrescriptionPdf(prescription)
@@ -149,7 +152,8 @@ fun PrescriptionsScreen(
 
     val onOpenCertificatePdf: (MedicalCertificate) -> Unit = { certificate ->
         val certTitle = context.getString(R.string.prescriptions_certificates_title)
-        val certFileName = if (certificate.source == "memed_br") "Atestado_${certificate.id.takeLast(8)}.pdf" else "Certificado_${certificate.cuir.ifBlank { certificate.id.take(8) }}.pdf"
+        val certId = if (certificate.source == "memed_br") certificate.id.takeLast(8) else certificate.cuir.ifBlank { certificate.id.take(8) }
+        val certFileName = "${context.getString(R.string.ui_clinical_certificate)}_$certId.pdf"
         viewModel.openCertificatePdf(
             certificate = certificate,
             onReady = { signedUrl ->
@@ -172,15 +176,15 @@ fun PrescriptionsScreen(
                     }
                 }
             },
-            onFailure = { message ->
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            onFailure = {
+                Toast.makeText(context, context.getString(R.string.prescriptions_toast_cert_pdf_error), Toast.LENGTH_LONG).show()
             },
         )
     }
 
     val onOpenOrderPdf: (MedicalOrder) -> Unit = { order ->
         val orderTitle = context.getString(R.string.docs_orders_screen_title)
-        val orderFileName = "Orden_${order.cuir ?: order.id.take(8)}.pdf"
+        val orderFileName = "${orderFileLabel}_${order.cuir ?: order.id.take(8)}.pdf"
         viewModel.openMedicalOrderPdf(
             order = order,
             onReady = { signedUrl ->
@@ -204,7 +208,7 @@ fun PrescriptionsScreen(
     LaunchedEffect(uiState.downloadedPdf?.localPath) {
         val downloadedPdf = uiState.downloadedPdf ?: return@LaunchedEffect
         val (rxTitle, rxFileName) = pendingPrescriptionMeta
-            ?: (context.getString(R.string.prescriptions_title) to "Receta.pdf")
+            ?: (context.getString(R.string.prescriptions_title) to "$rxFileLabel.pdf")
         activeDocumentViewer = DocumentViewerSource.LocalPdfFile(
             filePath = downloadedPdf.localPath,
             title = rxTitle,
@@ -286,7 +290,7 @@ fun PrescriptionsScreen(
                             Text(
                                 text = subtitle,
                                 style = AutamedicaTokens.Typography.Caption,
-                                color = if (hasConfirmedInTab) AutamedicaTokens.Colors.CertificateText else AutamedicaTokens.Colors.TextSecondary,
+                                color = if (hasConfirmedInTab) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
                                 fontWeight = FontWeight.Medium,
                             )
                         }
@@ -396,7 +400,7 @@ fun PrescriptionsScreen(
                                         color = AutamedicaTokens.Colors.TextPrimary,
                                     )
                                     Text(
-                                        text = uiState.error ?: "",
+                                        text = documentsError.orEmpty(),
                                         style = AutamedicaTokens.Typography.Caption,
                                         color = AutamedicaTokens.Colors.TextSecondary,
                                         textAlign = TextAlign.Center,
@@ -461,7 +465,7 @@ fun PrescriptionsScreen(
                         CertificatesContentView(
                             certificates = uiState.certificates,
                             isLoading = uiState.isLoading,
-                            error = uiState.error,
+                            error = documentsError,
                             onSelectCertificate = viewModel::selectCertificate,
                             onOpenPdf = onOpenCertificatePdf,
                             onRequestConsultation = onRequestConsultation,
@@ -476,7 +480,7 @@ fun PrescriptionsScreen(
                         MedicalOrdersContentView(
                             orders = uiState.orders,
                             isLoading = uiState.isLoading,
-                            error = uiState.error,
+                            error = documentsError,
                             onSelectOrder = viewModel::selectOrder,
                             onOpenPdf = onOpenOrderPdf,
                             onRequestConsultation = onRequestConsultation,
@@ -584,7 +588,7 @@ private fun PrescriptionCard(
         rawDoctor = prescription.doctorName,
         fallback = stringResource(R.string.rx_doctor_fallback),
     )
-    val dateStr = formatPrescriptionDate(prescription.prescribedDate ?: prescription.createdAt)
+    val dateStr = prescriptionDates(prescription)
     val downloadablePdfUrl = getDownloadablePdfUrl(prescription.signedPdfUrl, prescription.cuir)
     val formattedMedication = formatMedicationName(
         raw = prescription.medicationName,
@@ -623,7 +627,7 @@ private fun PrescriptionCard(
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                PrescriptionStatusBadge(status = prescription.status)
+                PrescriptionStatusBadge(status = prescription.displayStatus)
             }
 
             if (formattedPosology.isNotBlank()) {
@@ -647,7 +651,7 @@ private fun PrescriptionCard(
 
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
 
-            Surface(
+            if (!prescription.isExpired && !prescription.isCompleted) Surface(
                 shape = AutamedicaTokens.Shapes.Tag,
                 color = AutamedicaTokens.Colors.SurfaceSubtle,
                 border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
@@ -836,7 +840,7 @@ private fun PrescriptionDetailBottomSheet(
         rawDoctor = prescription.doctorName,
         fallback = stringResource(R.string.rx_doctor_fallback),
     )
-    val dateStr = formatPrescriptionDate(prescription.prescribedDate ?: prescription.createdAt)
+    val dateStr = prescriptionDates(prescription)
     val formattedMedication = formatMedicationName(
         raw = prescription.medicationName,
         fallback = stringResource(R.string.prescriptions_default_medication),
@@ -881,7 +885,7 @@ private fun PrescriptionDetailBottomSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
-                        PrescriptionStatusBadge(status = prescription.status)
+                        PrescriptionStatusBadge(status = prescription.displayStatus)
                         Text(
                             text = "$doctorText · $dateStr",
                             style = AutamedicaTokens.Typography.Caption,
@@ -904,7 +908,7 @@ private fun PrescriptionDetailBottomSheet(
 
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
-            Surface(
+            if (!prescription.isExpired && !prescription.isCompleted) Surface(
                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = AutamedicaTokens.Colors.Surface,
                 border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
@@ -946,7 +950,7 @@ private fun PrescriptionDetailBottomSheet(
                         Icon(
                             imageVector = Icons.Outlined.VerifiedUser,
                             contentDescription = null,
-                            tint = AutamedicaTokens.Colors.CertificateVivid,
+                            tint = AutamedicaTokens.Colors.RxVivid,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1157,7 +1161,7 @@ private fun PrescriptionDetailBottomSheet(
                     Icon(
                         imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = null,
-                        tint = AutamedicaTokens.Colors.CertificateVivid,
+                        tint = AutamedicaTokens.Colors.RxVivid,
                         modifier = Modifier.size(18.dp),
                     )
                     Column {
@@ -1194,10 +1198,10 @@ private data class StatusBadgeStyle(
 @Composable
 private fun getPrescriptionStatusStyle(status: String): StatusBadgeStyle {
     return when (status.lowercase()) {
-        "activa", "active", "sent", "signed", "firmada" -> StatusBadgeStyle(
+        "activa", "active", "sent", "signed", "firmada", "verified_at_provider" -> StatusBadgeStyle(
             label = stringResource(R.string.prescriptions_status_active),
-            containerColor = AutamedicaTokens.Colors.CertificateTint,
-            contentColor = AutamedicaTokens.Colors.CertificateText,
+            containerColor = AutamedicaTokens.Colors.RxSurface,
+            contentColor = AutamedicaTokens.Colors.RxText,
         )
         "dispensed", "dispensada", "dispensed_total" -> StatusBadgeStyle(
             label = stringResource(R.string.prescriptions_status_dispensed),
@@ -1237,7 +1241,7 @@ private fun getPrescriptionStatusStyle(status: String): StatusBadgeStyle {
             borderColor = AutamedicaTokens.Colors.WarningBorder,
         )
         else -> StatusBadgeStyle(
-            label = status.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() },
+            label = stringResource(R.string.ui_clinical_prescription),
             containerColor = AutamedicaTokens.Colors.SurfaceMuted,
             contentColor = AutamedicaTokens.Colors.TextMuted,
         )
@@ -1297,11 +1301,21 @@ private fun formatDoctorName(rawDoctor: String?, fallback: String): String {
         trimmed.startsWith("Doctor ", ignoreCase = true) -> "Dr. ${trimmed.substring(7).trim()}"
         trimmed.startsWith("Dra ", ignoreCase = true) -> "Dra. ${trimmed.substring(4).trim()}"
         trimmed.startsWith("Dr ", ignoreCase = true) -> "Dr. ${trimmed.substring(3).trim()}"
-        else -> "Dr. $trimmed"
+        else -> trimmed
     }
 }
 
+@Composable
+private fun prescriptionDates(rx: Prescription): String {
+    val issued = formatPrescriptionDate(rx.prescribedDate ?: rx.createdAt)
+    val date = rx.expiryDate ?: rx.treatmentEnd ?: return issued
+    val label = if (rx.expiryDate != null) R.string.market_rx_expiry else R.string.market_rx_end
+    return issued + "\n" + stringResource(label, formatPrescriptionDate(date.toString()))
+}
+
+@Composable
 private fun formatPrescriptionDate(dateStr: String?): String {
+    val currentLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     if (dateStr.isNullOrBlank()) return ""
     return runCatching {
         val parsedDate = try {
@@ -1313,7 +1327,6 @@ private fun formatPrescriptionDate(dateStr: String?): String {
                 LocalDate.parse(dateStr.take(10))
             }
         }
-        val currentLocale = Locale.getDefault()
         parsedDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(currentLocale))
     }.getOrElse {
         dateStr

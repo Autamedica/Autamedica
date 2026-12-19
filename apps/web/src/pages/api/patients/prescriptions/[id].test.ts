@@ -121,7 +121,15 @@ describe('GET /api/patients/prescriptions/[id]', () => {
     expect(response.status).toBe(403);
   });
 
+  it('denies another market even for the same patient', async () => {
+    adminMock.from.mockImplementation(() => buildChain({ id: VALID_UUID, patient_id: 'patient-1', country_code: 'AR' }));
+    expect((await GET(makeContext(VALID_UUID))).status).toBe(403);
+    resolvePatientContextMock.mockResolvedValueOnce({ patientId: 'patient-1', userId: 'user-1', careCountry: 'AR' });
+    expect((await GET(makeContext(`memed-${VALID_UUID}`))).status).toBe(403);
+  });
+
   it('resolves generic_name when commercial_name is an empty string on core prescriptions', async () => {
+    resolvePatientContextMock.mockResolvedValueOnce({ patientId: 'patient-1', userId: 'user-1', careCountry: 'AR' });
     adminMock.from.mockImplementation((table: string) => {
       if (table === 'prescriptions') {
         return buildChain({

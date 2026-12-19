@@ -139,6 +139,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
       if (error) throw error;
       if (!rx || (rx.status !== 'active' && rx.status !== 'sent')) return notFound();
       if (rx.patient_id !== context.patientId) return forbidden('prescription_access_denied');
+      if (!context.careCountry || rx.country_code !== context.careCountry) return forbidden('prescription_country_mismatch');
       if (!rx.cuir || !supportsSignedPrescriptionDownload(rx.country_code, rx.signature_method)) {
         return notFound();
       }
@@ -229,6 +230,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
       });
     }
 
+    if (context.careCountry !== 'BR') return forbidden('prescription_country_mismatch');
     const { data, error } = await admin.from('memed_prescriptions')
       .select('id,patient_id,status,provider_data,digital_link_data,pdf_signature_verified,pdf_sha256,pdf_byte_length')
       .eq('id', rowId)

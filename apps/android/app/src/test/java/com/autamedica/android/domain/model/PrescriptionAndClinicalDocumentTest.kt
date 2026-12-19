@@ -24,6 +24,15 @@ class PrescriptionAndClinicalDocumentTest {
         )
 
         assertThat(activeSigned.isActive).isTrue()
+        val shortCourse = activeSigned.copy(duration = "7 días", prescribedDate = "2020-01-01")
+        assertThat(shortCourse.treatmentEnd.toString()).isEqualTo("2020-01-07")
+        assertThat(shortCourse.isActive).isFalse()
+        assertThat(shortCourse.displayStatus).isEqualTo("completed")
+        assertThat(shortCourse.isExpired).isFalse()
+        val expired = activeSigned.copy(validUntil = "2020-01-07")
+        assertThat(expired.displayStatus).isEqualTo("expired")
+        assertThat(expired.effectiveQrContent).isEmpty()
+        assertThat(expired.isActive).isFalse()
         assertThat(activeSigned.isDispensed).isFalse()
         assertThat(activeSigned.effectiveQrContent).isEqualTo("https://autamedica.com/verify/CUIR-2026-0001")
     }

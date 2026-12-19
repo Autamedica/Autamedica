@@ -201,7 +201,7 @@ fun PatientWalletBottomSheet(
                     },
                     shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF0F172A),
+                        containerColor = Color(0xFF0284C7),
                         contentColor = Color.White,
                     ),
                     modifier = Modifier
@@ -230,7 +230,7 @@ fun PatientWalletBottomSheet(
                     shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFF1F5F9),
-                        contentColor = Color(0xFF0F172A),
+                        contentColor = Color(0xFF050505),
                     ),
                     modifier = Modifier
                         .fillMaxWidth()

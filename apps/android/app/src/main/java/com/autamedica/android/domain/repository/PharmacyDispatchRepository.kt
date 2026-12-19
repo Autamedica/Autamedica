@@ -100,6 +100,7 @@ interface PharmacyDispatchRepository {
         patientCpf: String? = null,
         careCountry: String? = null,
         referralCode: String? = null,
+        acceptedTeleconsultation: Boolean = false,
     ): Result<PharmacyDispatchRequest>
 
     /** Short-lived HMAC JWT for the active device-owned guest request in this exact room. */

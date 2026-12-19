@@ -111,13 +111,16 @@ class PrescriptionRepositoryImpl @Inject constructor(
     ): Result<DownloadedPrescriptionPdf> = pdfDownloader.download(prescriptionId)
 
     override suspend fun getPatientPrescriptions(): Result<List<Prescription>> = runCatching {
-        val patientId = resolvePatientId()
+        val patient = resolvePatientMarket()
+        val patientId = patient.id
+        val market = requireNotNull(patient.countryCode?.takeIf { it == "AR" || it == "BR" })
 
         val rows = supabaseClient.postgrest
             .from("prescriptions")
             .select(Columns.ALL) {
                 filter {
                     eq("patient_id", patientId)
+                    eq("country_code", market)
                     neq("status", "draft")
                 }
                 order("created_at", Order.DESCENDING)
@@ -126,9 +129,9 @@ class PrescriptionRepositoryImpl @Inject constructor(
 
         // Read the service-owned Memed feed as well as the normalized prescription
         // feed so Brazilian patients see provider records without a mirror dependency.
-        val memedRows = supabaseClient.postgrest
+        val memedRows = if (market == "BR") supabaseClient.postgrest
             .rpc("patient_memed_prescriptions_get")
-            .decodeList<MemedPrescriptionRowDto>()
+            .decodeList<MemedPrescriptionRowDto>() else emptyList()
 
         val doctorIds = (rows.mapNotNull { it.doctorId } + memedRows.map { it.doctorId }).distinct()
         val (doctorNameMap, doctorLicenseMap) = resolveDoctorsInfo(doctorIds)
@@ -150,6 +153,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 doctorLicense = docId?.let { doctorLicenseMap[it] },
                 createdAt = row.createdAt,
                 countryCode = row.countryCode,
+                validUntil = (row.clinicalData as? JsonObject)?.memedString("valid_until", "validUntil", "expires_at"),
                 duration = clinical.duration,
                 diagnosis = clinical.diagnosis,
                 notes = clinical.notes,
@@ -184,6 +188,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 doctorLicense = doctorLicenseMap[row.doctorId],
                 createdAt = row.createdAt,
                 countryCode = "BR",
+                validUntil = provider?.memedString("valid_until", "validUntil", "expires_at"),
                 duration = clinical.duration,
                 diagnosis = clinical.diagnosis,
                 notes = clinical.notes,
@@ -1008,18 +1013,15 @@ class PrescriptionRepositoryImpl @Inject constructor(
         }
     }
 
-    private suspend fun resolvePatientId(): String {
-        val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
-            ?: throw IllegalStateException("No authenticated user ID found")
-
-        return supabaseClient.postgrest
-            .from("patients")
-            .select(Columns.list("id")) {
-                filter { eq("user_id", userId) }
-            }
-            .decodeSingleOrNull<RecordIdDto>()
-            ?.id
-            ?: throw IllegalStateException("No patient profile found for user $userId")
+    private suspend fun resolvePatientMarket(): PatientCountryDto {
+        val userId = requireNotNull(securePreferences.getString(SecurePreferences.KEY_USER_ID))
+        return supabaseClient.postgrest.from("patients")
+            .select(Columns.list("id", "care_country")) {
+                filter {
+                    eq("user_id", userId)
+                    eq("active", true)
+                }
+            }.decodeSingle<PatientCountryDto>()
     }
 
     private suspend fun resolveDoctorId(): String {

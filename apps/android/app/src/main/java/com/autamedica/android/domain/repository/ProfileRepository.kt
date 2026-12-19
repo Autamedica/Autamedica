@@ -8,6 +8,8 @@ interface ProfileRepository {
     suspend fun getPatientProfileSnapshot(): Result<PatientProfileSnapshot?>
     suspend fun getCareCountry(): Result<String?> = Result.success(null)
     suspend fun persistCareCountry(country: String): Result<String> = Result.failure(UnsupportedOperationException("Care country persistence is not implemented"))
+    suspend fun switchCareCountry(country: String, expected: String?): Result<String> =
+        Result.failure(UnsupportedOperationException("Care country switching is not implemented"))
     suspend fun updateProfile(firstName: String, lastName: String, phone: String?): Result<User>
     suspend fun updatePatientDemographics(
         birthDate: String?,

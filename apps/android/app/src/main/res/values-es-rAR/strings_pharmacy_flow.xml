@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Pharmacy consultation UI. Clinical country is independent from language. -->
+    <!-- Pharmacy consultation UI. The care country selects the clinical language and currency. -->
     <string name="pharmacy_flow_country_title">¿Dónde querés atenderte?</string>
     <string name="pharmacy_flow_country_hint">Elegí un país</string>
     <string name="pharmacy_flow_country_select">Seleccionar %1$s</string>
     <string name="pharmacy_flow_reason_title">Motivo de consulta</string>
     <string name="pharmacy_flow_reason_label">Motivo o medicamento</string>
-    <string name="pharmacy_flow_reason_hint">Ej.: renovar receta o dolor de garganta</string>
+    <string name="pharmacy_flow_reason_hint">Ej.: revisar tratamiento o dolor de garganta</string>
     <string name="pharmacy_flow_patient_title">Tus datos</string>
     <string name="pharmacy_flow_patient_name">Nombre y apellido</string>
+    <string name="patient_market_change">Cambiar país</string>
+    <string name="pharmacy_flow_patient_document">Documento (DNI / CPF)</string>
     <string name="pharmacy_flow_patient_dni">DNI / Documento</string>
     <string name="pharmacy_flow_patient_cpf">CPF (11 dígitos)</string>
     <string name="pharmacy_flow_patient_phone">Teléfono / WhatsApp</string>
@@ -43,7 +45,7 @@
     <string name="pharmacy_flow_immediate">Consulta inmediata</string>
     <string name="pharmacy_flow_pending_confirmation">Por confirmar</string>
     <string name="pharmacy_flow_no_estimate">Sin estimación</string>
-    <string name="pharmacy_flow_reason_rx">Renovación de receta</string>
+    <string name="pharmacy_flow_reason_rx">Revisar tratamiento</string>
     <string name="pharmacy_flow_reason_bp">Presión / Hipertensión</string>
     <string name="pharmacy_flow_reason_flu">Gripe / Fiebre</string>
     <string name="pharmacy_flow_reason_allergy">Alergia</string>
@@ -63,7 +65,7 @@
     <string name="pharmacy_flow_error_name">Ingresá el nombre completo del paciente</string>
     <string name="pharmacy_flow_error_country">Seleccioná Argentina o Brasil</string>
     <string name="pharmacy_flow_error_cpf">Ingresá un CPF de 11 dígitos</string>
-    <string name="pharmacy_flow_error_dni">Ingresá un DNI válido</string>
+    <string name="pharmacy_flow_error_dni">Ingresá un DNI o CPF válido</string>
     <string name="pharmacy_flow_error_phone">Ingresá un teléfono de contacto válido</string>
     <string name="pharmacy_flow_error_reason">Indicá el motivo de consulta o medicamento solicitado</string>
     <string name="pharmacy_flow_error_complete">Completá los datos obligatorios</string>

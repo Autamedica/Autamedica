@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@autamedica/shared';
 import { resolvePatientContext } from '@/lib/patients/api/patient-context';
 import { createAstroAdminClient } from '@/lib/supabase';
-import { jsonOk, unauthorized, internalError } from '@/lib/api-helpers';
+import { conflict, jsonOk, unauthorized, internalError } from '@/lib/api-helpers';
 import type { PatientPrescriptionDTO } from '@/lib/doctors/types/prescription-core.dto';
 
 interface ClinicalDataShape {
@@ -139,6 +139,7 @@ function safeTimestamp(value: string | null | undefined): number {
 export const GET: APIRoute = async ({ request, locals }) => {
   const context = await resolvePatientContext(request, locals);
   if (!context) return unauthorized();
+  if (!context.careCountry) return conflict('care_country_required');
 
   try {
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient;
@@ -150,9 +151,10 @@ export const GET: APIRoute = async ({ request, locals }) => {
       admin.from('prescriptions')
         .select('id,status,cuir,signed_pdf_url,qr_code_content,clinical_data,doctor_id,vendor_id,vendor_name,signature_method,country_code,created_at')
         .eq('patient_id', context.patientId)
+        .eq('country_code', context.careCountry)
         .neq('status', 'draft')
         .order('created_at', { ascending: false }),
-      authenticated?.rpc
+      context.careCountry === 'BR' && authenticated?.rpc
         ? authenticated.rpc('patient_memed_prescriptions_get')
         : Promise.resolve({ data: null, error: null }),
     ]);
@@ -162,7 +164,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
     }
 
     let memedRows = (memedResult.data ?? []) as MemedRow[];
-    if (memedResult.error || !authenticated?.rpc) {
+    if (context.careCountry === 'BR' && (memedResult.error || !authenticated?.rpc)) {
       if (memedResult.error) logger.warn('[patients/prescriptions] scoped Memed RPC unavailable; using patient-scoped service query');
       const fallback = await admin.from('memed_prescriptions')
         .select('id,doctor_id,patient_id,memed_id,status,pdf_signature_verified,provider_data,digital_link_data,created_at')

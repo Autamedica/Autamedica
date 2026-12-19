@@ -147,7 +147,9 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
       if (authUserId) {
         // The authenticated owner may read their own request.
         if (requestRecord.requested_by_user_id === authUserId) {
-          isAuthorized = true
+          const patient = await resolvePatientContext(request, locals)
+          isAuthorized = Boolean(patient?.careCountry && patient.userId === authUserId &&
+            patient.patientId === requestRecord.patient_id && patient.careCountry === requestRecord.care_country)
         } else {
           const { data: doctorRow } = await supabase
             .from('doctors')
@@ -165,7 +167,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
           const countryVerified = Boolean(
             doctorRow?.active && credentialCountry &&
             requestRecord.care_country === credentialCountry &&
-            (!doctorRow.care_country || doctorRow.care_country === credentialCountry),
+            doctorRow.care_country === credentialCountry,
           )
 
           if (countryVerified && doctorRow) {
@@ -208,6 +210,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
       const { data: doctorRow } = await supabase
         .from('doctors')
         .select('id, user_id, license_number, specialty')
+        .eq('care_country', requestRecord.care_country)
         .eq('id', requestRecord.assigned_doctor_id)
         .maybeSingle()
 
@@ -235,6 +238,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
       accessCode?: string | null; downloadUrl: string;
     }> = []
     if (['in_call', 'completed'].includes(String(requestRecord.status))
+      && (requestRecord.care_country === 'BR' || requestRecord.care_country === 'AR')
       && requestRecord.patient_id && requestRecord.assigned_doctor_id) {
       const startedAt = String(requestRecord.call_started_at ?? requestRecord.created_at)
       const [{ data: memedRows }, { data: coreRows }, { data: certificates }] = await Promise.all([
@@ -251,7 +255,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
           .gte('created_at', startedAt)
           .order('created_at', { ascending: false }),
         dispatchAdmin.from('medical_certificates')
-          .select('id,status,cuir,certificate_type,signed_pdf_url,created_at')
+          .select('id,status,country_code,cuir,certificate_type,signed_pdf_url,created_at')
           .eq('patient_id', requestRecord.patient_id)
           .eq('doctor_id', requestRecord.assigned_doctor_id)
           .gte('created_at', startedAt)
@@ -260,7 +264,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
       const tokenSuffix = isGuestTokenAuthorized && candidateGuestToken
         ? `?token=${encodeURIComponent(candidateGuestToken)}`
         : ''
-      for (const row of memedRows ?? []) {
+      for (const row of requestRecord.care_country === 'BR' ? memedRows ?? [] : []) {
         if (row.status === 'deleted' || !isMemedGuestDeliveryEligible(row) || !findMemedDocumentUrl(row.digital_link_data)) continue
         const provider = row.provider_data && typeof row.provider_data === 'object' ? row.provider_data as Record<string, unknown> : {}
         const linkData = row.digital_link_data
@@ -274,6 +278,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
         })
       }
       for (const row of coreRows ?? []) {
+        if (row.country_code !== requestRecord.care_country) continue
         const isArgentineElectronic = row.country_code === 'AR' && row.signature_method === 'electronic_simple';
         if (row.status !== 'active' || (row.signature_method !== 'ac_external' && !isArgentineElectronic)) continue
         const clinical = row.clinical_data && typeof row.clinical_data === 'object' ? row.clinical_data as Record<string, unknown> : {}
@@ -290,16 +295,16 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
           items[0]?.commercialName,
           items[0]?.generic_name,
           items[0]?.genericName,
-        ) ?? 'Receta médica'
+        ) ?? (requestRecord.care_country === 'BR' ? 'Receita médica' : 'Receta médica')
         documents.push({
           id: `core-${row.id}`, kind: 'core', title,
-          provider: row.vendor_name === 'memed' ? 'Memed BR' : 'RCTA / Core AR',
+          provider: requestRecord.care_country === 'BR' ? 'Memed BR' : 'RCTA / Core AR',
           createdAt: row.created_at, status: row.status, verificationCode: row.cuir,
           downloadUrl: `/api/pharmacy/dispatch/${encodeURIComponent(id)}/documents/core-${encodeURIComponent(row.id)}${tokenSuffix}`,
         })
       }
       for (const row of certificates ?? []) {
-        if (row.status !== 'signed') continue
+        if (row.status !== 'signed' || row.country_code !== requestRecord.care_country) continue
         const isBrRequest = requestRecord.care_country === 'BR'
         documents.push({
           id: `certificate-${row.id}`, kind: 'certificate',

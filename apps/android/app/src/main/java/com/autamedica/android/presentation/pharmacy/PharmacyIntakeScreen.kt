@@ -1,5 +1,7 @@
 package com.autamedica.android.presentation.pharmacy
 
+import com.autamedica.android.presentation.theme.PortalPatientsAction
+import com.autamedica.android.presentation.theme.PrimaryContainer
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -86,7 +88,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.ExplicitCurrency
 import com.autamedica.android.presentation.common.CareCountryPicker
+import com.autamedica.android.presentation.common.LocalCareMarket
+import com.autamedica.android.domain.model.PatientDocumentKind
+import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyConsultationStatus
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -96,25 +102,16 @@ import com.autamedica.android.presentation.theme.PrimaryLight
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuCyan
-import com.autamedica.android.presentation.theme.AuCyanDeep
-import com.autamedica.android.presentation.theme.AuCyanSoft
 import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuEmerald
-import com.autamedica.android.presentation.theme.AuNavy
-import com.autamedica.android.presentation.theme.AuSuccess
 import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalPharmacists
 import com.autamedica.android.presentation.theme.PortalPharmacistsSoft
-import com.autamedica.android.presentation.theme.SuccessContainer
 import com.autamedica.android.presentation.pharmacy.components.DispatchTelemetryTicker
 import com.autamedica.android.presentation.pharmacy.components.LiveMedicalPresenceRadar
-import java.text.NumberFormat
-import java.util.Currency
-import java.util.Locale
+import com.autamedica.android.util.CareCountryLocale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,6 +123,31 @@ fun PharmacyIntakeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val market = LocalCareMarket.current
+    if (market != null && market.name != uiState.careCountry) {
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (uiState.isLoadingProfile) {
+                CircularProgressIndicator()
+            } else {
+                Button(onClick = onBack) { Text(stringResource(R.string.common_back)) }
+            }
+        }
+        return
+    }
+    CareCountryLocale.Provide(market?.name ?: uiState.careCountry) {
+        PharmacyIntakeContent(onBack, onNavigateToCall, modifier, viewModel, uiState)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PharmacyIntakeContent(
+    onBack: () -> Unit,
+    onNavigateToCall: (String) -> Unit,
+    modifier: Modifier,
+    viewModel: PharmacyIntakeViewModel,
+    uiState: PharmacyIntakeUiState,
+) {
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -435,7 +457,7 @@ private fun PharmacyIntakeFormView(
         OutlinedTextField(
             value = uiState.patientDni,
             onValueChange = onPatientDniChanged,
-            label = { Text(if (uiState.careCountry == "BR") stringResource(R.string.pharmacy_flow_patient_cpf) else stringResource(R.string.pharmacy_flow_patient_dni)) },
+            label = { Text(stringResource(R.string.pharmacy_flow_patient_document)) },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Outlined.Badge,
@@ -505,8 +527,8 @@ private fun PharmacyIntakeFormView(
                 Spacer(modifier = Modifier.height(12.dp))
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = AuCyanSoft,
-                    border = BorderStroke(1.dp, AuCyan.copy(alpha = 0.25f)),
+                    color = PrimaryContainer,
+                    border = BorderStroke(1.dp, AuAccent.copy(alpha = 0.25f)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
@@ -627,8 +649,8 @@ private fun PharmacyWaitingRoomView(
         if (uiState.statusNotice != null) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = AuCyanSoft,
-                border = BorderStroke(1.dp, AuCyan.copy(alpha = 0.25f)),
+                color = PrimaryContainer,
+                border = BorderStroke(1.dp, AuAccent.copy(alpha = 0.25f)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
@@ -742,11 +764,11 @@ private fun PharmacyWaitingRoomView(
                     }
                 } else {
                     Button(onClick = onRetryDocuments, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (uiState.careCountry == "BR") "Reintentar documentos" else "Actualizar documentos")
+                        Text(if (uiState.careCountry == "BR") "Atualizar documentos" else "Actualizar documentos")
                     }
                 }
-                uiState.documentsError?.let { error ->
-                    Text(error, style = MaterialTheme.typography.bodySmall, color = AuTextSecondary)
+                uiState.documentsError?.let {
+                    Text(stringResource(R.string.market_documents_error), style = MaterialTheme.typography.bodySmall, color = AuTextSecondary)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -804,8 +826,8 @@ private fun PharmacyWaitingRoomView(
                             Text(stringResource(R.string.pharmacy_flow_new_consultation))
                         }
                     }
-                    uiState.paymentError?.let { error ->
-                        Text(error, style = MaterialTheme.typography.bodySmall, color = AuDanger)
+                    if (uiState.paymentError != null) {
+                        Text(stringResource(R.string.market_payment_error), style = MaterialTheme.typography.bodySmall, color = AuDanger)
                     }
                 }
             }
@@ -818,7 +840,7 @@ private fun PharmacyWaitingRoomView(
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = AuSurface,
-                border = BorderStroke(1.5.dp, AuEmerald.copy(alpha = 0.4f)),
+                border = BorderStroke(1.5.dp, AuAccent.copy(alpha = 0.4f)),
                 shadowElevation = 8.dp,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -830,15 +852,15 @@ private fun PharmacyWaitingRoomView(
                     Box(contentAlignment = Alignment.Center) {
                         Surface(
                             shape = CircleShape,
-                            color = AuEmerald.copy(alpha = 0.12f),
-                            border = BorderStroke(2.dp, AuEmerald.copy(alpha = 0.5f)),
+                            color = AuAccent.copy(alpha = 0.12f),
+                            border = BorderStroke(2.dp, AuAccent.copy(alpha = 0.5f)),
                             modifier = Modifier.size(80.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.CheckCircle,
                                     contentDescription = null,
-                                    tint = AuEmerald,
+                                    tint = AuAccent,
                                     modifier = Modifier.size(44.dp),
                                 )
                             }
@@ -850,8 +872,8 @@ private fun PharmacyWaitingRoomView(
                     // Badge de Estado Instantáneo
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = AuEmerald.copy(alpha = 0.12f),
-                        border = BorderStroke(0.5.dp, AuEmerald.copy(alpha = 0.3f)),
+                        color = AuAccent.copy(alpha = 0.12f),
+                        border = BorderStroke(0.5.dp, AuAccent.copy(alpha = 0.3f)),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -862,13 +884,13 @@ private fun PharmacyWaitingRoomView(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .clip(CircleShape)
-                                    .background(AuEmerald)
+                                    .background(AuAccent)
                             )
                             Text(
                                 text = stringResource(R.string.pharmacy_flow_ready_badge),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = AuEmerald,
+                                color = AuAccent,
                                 letterSpacing = 0.5.sp,
                             )
                         }
@@ -893,7 +915,9 @@ private fun PharmacyWaitingRoomView(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = uiState.assignedDoctorSpecialty ?: stringResource(R.string.pharmacy_flow_video_consultation),
+                        text = uiState.assignedDoctorSpecialty?.let {
+                            com.autamedica.android.domain.model.ClinicalWorkspaceLogic.localizeSpecialty(it, uiState.careCountry == "BR")
+                        } ?: stringResource(R.string.pharmacy_flow_video_consultation),
                         style = MaterialTheme.typography.bodySmall,
                         color = AuTextTertiary,
                         textAlign = TextAlign.Center,
@@ -908,7 +932,7 @@ private fun PharmacyWaitingRoomView(
                             onJoinCall()
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AuEmerald,
+                            containerColor = AuAccent,
                             contentColor = Color.White,
                         ),
                         shape = RoundedCornerShape(16.dp),
@@ -989,8 +1013,8 @@ private fun PharmacyWaitingRoomView(
             if (!hasDispatchCapacity && !doctorAssigned) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = AuCyanSoft,
-                    border = BorderStroke(1.dp, AuCyan.copy(alpha = 0.25f)),
+                    color = PrimaryContainer,
+                    border = BorderStroke(1.dp, AuAccent.copy(alpha = 0.25f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 12.dp),
@@ -1002,7 +1026,7 @@ private fun PharmacyWaitingRoomView(
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = AuCyanDeep,
+                            color = PortalPatientsAction,
                             strokeWidth = 2.dp,
                         )
                         Column {
@@ -1184,7 +1208,7 @@ private fun CaseDetailsCard(
                     Text(
                         text = stringResource(
                             R.string.pharmacy_flow_case_detail,
-                            if (uiState.careCountry == "BR") "CPF" else "DNI",
+                            if (PatientIdentityDocument.classify(uiState.patientDni)?.kind == PatientDocumentKind.CPF) "CPF" else "DNI",
                             uiState.patientDni,
                             uiState.effectiveReason,
                         ),
@@ -1197,14 +1221,14 @@ private fun CaseDetailsCard(
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = AuCyanSoft,
-                    border = BorderStroke(0.5.dp, AuCyan.copy(alpha = 0.3f)),
+                    color = PrimaryContainer,
+                    border = BorderStroke(0.5.dp, AuAccent.copy(alpha = 0.3f)),
                 ) {
                     Text(
                         text = stringResource(R.string.pharmacy_flow_immediate),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = AuCyanDeep,
+                        color = PortalPatientsAction,
                         fontSize = 10.sp,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     )
@@ -1253,16 +1277,10 @@ private fun localizedPharmacyMessage(message: String): String = when (message) {
     "No pudimos cancelar la solicitud. Verificá tu conexión e intentá nuevamente." -> stringResource(R.string.pharmacy_flow_error_cancel)
     "Esta solicitud anterior finalizó. Podés iniciar una nueva consulta." -> stringResource(R.string.pharmacy_flow_notice_expired)
     "La solicitud fue cancelada." -> stringResource(R.string.pharmacy_flow_notice_cancelled)
-    else -> message // Keep unexpected backend failures visible for diagnostics.
+    else -> stringResource(R.string.pharmacy_flow_error_generic)
 }
 
 private fun formatDispatchPrice(priceMinor: Int?, currencyCode: String?): String? {
     if (priceMinor == null || priceMinor <= 0 || currencyCode !in setOf("BRL", "ARS")) return null
-    val locale = if (currencyCode == "BRL") Locale.forLanguageTag("pt-BR")
-        else Locale.forLanguageTag("es-AR")
-    return NumberFormat.getCurrencyInstance(locale).apply {
-        currency = Currency.getInstance(currencyCode)
-        maximumFractionDigits = 2
-        minimumFractionDigits = 2
-    }.format(priceMinor / 100.0)
+    return ExplicitCurrency.formatMinor(priceMinor.toLong(), currencyCode)
 }

@@ -50,6 +50,7 @@ describe('GET /api/pharmacy/dispatch/[id]/documents/[docId] Memed PDF proxy', ()
         return buildChain({
           id: DISPATCH_ID,
           patient_id: 'patient-1',
+          care_country: 'BR',
           assigned_doctor_id: 'doc-1',
           requested_by_user_id: null,
           cloudflare_room_id: 'room-1',
@@ -156,6 +157,7 @@ describe('GET /api/pharmacy/dispatch/[id]/documents/[docId] Memed PDF proxy', ()
         return buildChain({
           id: DISPATCH_ID,
           patient_id: 'patient-1',
+          care_country: 'BR',
           assigned_doctor_id: 'doc-1',
           requested_by_user_id: null,
           cloudflare_room_id: 'room-1',

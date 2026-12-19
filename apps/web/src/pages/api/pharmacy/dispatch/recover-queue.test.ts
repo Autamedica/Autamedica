@@ -137,6 +137,19 @@ describe('POST /api/pharmacy/dispatch/recover-queue', () => {
     expect(token?.roomId).toBe('guest-room-test')
   })
 
+  it.each([
+    ['BR', '12345678', 'patient_dni'],
+    ['AR', '12345678909', 'patient_cpf'],
+  ])('recovers a foreign document only within %s', async (country, digits, field) => {
+    const { requests } = setup([row({
+      care_country: country, patient_cpf: null, patient_dni: null, [field]: digits, patient_phone: '0000000000',
+    })])
+    const response = await POST(context(digits, '0000000000', country))
+    expect(response.status).toBe(200)
+    expect(requests.eq).toHaveBeenCalledWith('care_country', country)
+    expect(requests.eq).toHaveBeenCalledWith(field, digits)
+  })
+
   it('recovers an exact DNI + phone match only inside Argentina', async () => {
     const arRequest = row({
       care_country: 'AR',

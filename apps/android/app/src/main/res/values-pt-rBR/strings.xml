@@ -196,7 +196,7 @@
     <string name="health_reserve_badge">RESERVA DE SAÚDE</string>
     <string name="health_reserve_plans_pill">Reserva de Saúde e Planos</string>
     <string name="health_reserve_cuidado_plan">Plano Cuidado</string>
-    <string name="health_reserve_cuidado_payment_tag">R$ 49,90 / mês via Pix</string>
+    <string name="health_reserve_cuidado_payment_tag">BRL 49,90 / mês via Pix</string>
     <string name="health_reserve_cuidado_cta">Assinar Plano Cuidado com Pix</string>
     <string name="health_reserve_view_details">Detalhes</string>
     <string name="health_reserve_balance_available">SALDO DISPONÍVEL</string>
@@ -293,7 +293,7 @@
     <string name="doctor_guard_alert_readiness_body_battery">Desative as restrições de bateria em segundo plano para evitar atrasos com a tela apagada.</string>
     <string name="doctor_guard_alert_readiness_cta">Configurar</string>
     <string name="jordan_payment_start_message">Confirme o pagamento para iniciar sua videoconsulta agora.</string>
-    <string name="pharmacy_lgpd_consent">Autorizo o tratamento dos meus dados pessoais para gerenciar esta consulta, conforme a LGPD.</string>
+    <string name="pharmacy_lgpd_consent">Autorizo a realização desta teleconsulta por meios digitais e concordo com o tratamento dos meus dados pessoais e de saúde para este atendimento, conforme a LGPD.</string>
 
     <!-- Login & Auth Error Localization -->
     <string name="login_error_invalid_credentials_detail">E-mail ou senha incorretos. Verifique seus dados e tente novamente.</string>

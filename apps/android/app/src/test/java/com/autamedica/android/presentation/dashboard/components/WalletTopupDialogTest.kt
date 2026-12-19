@@ -10,7 +10,7 @@ class WalletTopupDialogTest {
         assertThat(isSupportedWalletCurrency("BRL")).isTrue()
         assertThat(walletDefaultAmountFor("BRL")).isEqualTo("50")
         assertThat(walletQuickAmountsFor("BRL")).containsExactly("20", "50", "100").inOrder()
-        assertThat(walletCurrencyPrefixFor("BRL")).isEqualTo("R$ ")
+        assertThat(walletCurrencyPrefixFor("BRL")).isEqualTo("BRL ")
     }
 
     @Test
@@ -18,7 +18,7 @@ class WalletTopupDialogTest {
         assertThat(isSupportedWalletCurrency("ARS")).isTrue()
         assertThat(walletDefaultAmountFor("ARS")).isEqualTo("5000")
         assertThat(walletQuickAmountsFor("ARS")).containsExactly("2000", "5000", "10000").inOrder()
-        assertThat(walletCurrencyPrefixFor("ARS")).isEqualTo("$ ")
+        assertThat(walletCurrencyPrefixFor("ARS")).isEqualTo("ARS ")
     }
 
     @Test

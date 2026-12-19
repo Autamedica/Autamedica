@@ -489,7 +489,7 @@ private data class PharmacyDispatchItemDto(
             id = id,
             pharmacyId = null,
             pharmacyName = "Farmacia de Guardia",
-            patientDni = if (careCountry == "BR") patientCpf.orEmpty() else patientDni.orEmpty(),
+            patientDni = patientCpf?.takeIf { it.isNotBlank() } ?: patientDni.orEmpty(),
             patientName = patientName?.ifBlank { null } ?: "Paciente en espera",
             patientPhone = patientPhone,
             reason = symptomSummary?.ifBlank { null } ?: "Motivo no especificado",

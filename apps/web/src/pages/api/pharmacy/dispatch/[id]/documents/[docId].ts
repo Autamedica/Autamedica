@@ -133,7 +133,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
     const { data: dispatch, error: dispatchError } = await admin
       .from('pharmacy_dispatch_requests')
-      .select('id,patient_id,assigned_doctor_id,requested_by_user_id,cloudflare_room_id,status,call_started_at,created_at')
+      .select('id,care_country,patient_id,assigned_doctor_id,requested_by_user_id,cloudflare_room_id,status,call_started_at,created_at')
       .eq('id', dispatchId)
       .maybeSingle()
     if (dispatchError) return internalError()
@@ -155,10 +155,12 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
     }
     if (!authorized) {
       const patientContext = await resolvePatientContext(request, locals).catch(() => null)
-      authorized = Boolean(patientContext && patientContext.patientId === dispatch.patient_id)
+      authorized = Boolean(patientContext && patientContext.patientId === dispatch.patient_id && patientContext.careCountry === dispatch.care_country)
     }
     if (!authorized) return unauthorized()
 
+    if (dispatch.care_country !== 'AR' && dispatch.care_country !== 'BR') return notFound('document_not_found')
+    if (kind === 'memed' && dispatch.care_country !== 'BR') return notFound('document_not_found')
     const createdAfter = String(dispatch.call_started_at ?? dispatch.created_at)
     if (kind === 'memed') {
       const { data: row, error } = await admin.from('memed_prescriptions')
@@ -208,7 +210,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
         .eq('doctor_id', dispatch.assigned_doctor_id).maybeSingle()
       if (error) return internalError()
       const isArgentineElectronic = row?.country_code === 'AR' && row?.signature_method === 'electronic_simple'
-      if (row?.status !== 'active' || !row.cuir
+      if (row?.status !== 'active' || row.country_code !== dispatch.care_country || !row.cuir
         || (row.signature_method !== 'ac_external' && !isArgentineElectronic)
         || new Date(row.created_at).getTime() < new Date(createdAfter).getTime()) {
         return notFound('document_not_found')
@@ -257,7 +259,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
       .select('*').eq('id', recordId).eq('patient_id', dispatch.patient_id)
       .eq('doctor_id', dispatch.assigned_doctor_id).maybeSingle()
     if (error) return internalError()
-    if (certificate?.status !== 'signed'
+    if (certificate?.status !== 'signed' || certificate.country_code !== dispatch.care_country
       || new Date(certificate.created_at).getTime() < new Date(createdAfter).getTime()) {
       return notFound('document_not_found')
     }

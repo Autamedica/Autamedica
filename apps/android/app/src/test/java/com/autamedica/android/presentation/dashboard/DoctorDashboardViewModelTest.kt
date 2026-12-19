@@ -163,6 +163,7 @@ private class FakePharmacyDispatchRepo : PharmacyDispatchRepository {
         patientCpf: String?,
         careCountry: String?,
         referralCode: String?,
+        acceptedTeleconsultation: Boolean,
     ): Result<PharmacyDispatchRequest> = Result.failure(NotImplementedError())
     override fun observePatientRequest(requestId: String): Flow<PharmacyDispatchRequest> = flowOf()
     override suspend fun getActiveOnDutyDoctors(): Result<List<com.autamedica.android.presentation.pharmacy.components.OnDutyDoctorInfo>> = Result.success(emptyList())

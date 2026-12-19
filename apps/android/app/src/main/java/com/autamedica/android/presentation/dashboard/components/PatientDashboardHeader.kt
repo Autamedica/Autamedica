@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.autamedica.android.domain.model.ExplicitCurrency
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuBorder
@@ -44,8 +45,6 @@ import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.PortalPatients
-import java.text.NumberFormat
-import java.util.Locale
 
 @Composable
 fun PatientDashboardHeader(
@@ -156,7 +155,7 @@ fun PatientDashboardHeader(
                             text = walletText,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF1E293B),
+                            color = Color(0xFF050505),
                         )
                     }
                 }
@@ -191,7 +190,7 @@ fun PatientDashboardHeader(
                                 .padding(top = 4.dp, end = 4.dp)
                                 .sizeIn(minWidth = 16.dp, minHeight = 16.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFDC2626)),
+                                .background(Color(0xFF0EA5E9)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -219,10 +218,5 @@ fun PatientDashboardHeader(
 }
 
 fun formatCents(cents: Long, currency: String? = null): String {
-    val locale = when (currency) {
-        "BRL" -> Locale.forLanguageTag("pt-BR")
-        "ARS" -> Locale.forLanguageTag("es-AR")
-        else -> return "—"
-    }
-    return NumberFormat.getCurrencyInstance(locale).format(cents / 100.0)
+    return ExplicitCurrency.formatMinor(cents, currency) ?: "—"
 }

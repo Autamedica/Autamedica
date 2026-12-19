@@ -8,66 +8,19 @@ import {
 } from './billing-currency'
 
 describe('resolveBillingCurrency', () => {
-  it('resolves BRL from CPF or BR care_country', () => {
-    expect(resolveBillingCurrency({ patientCpf: '12345678901' })).toEqual({
-      ok: true,
-      currency: 'BRL',
-    })
-    expect(resolveBillingCurrency({ patientCareCountry: 'br' })).toEqual({
-      ok: true,
-      currency: 'BRL',
-    })
+  it('selects the persisted market even with a foreign document', () => {
+    expect(resolveBillingCurrency({ patientCareCountry: 'br', patientDni: '12345678' })).toEqual({ ok: true, currency: 'BRL' })
+    expect(resolveBillingCurrency({ patientCareCountry: 'AR', patientCpf: '12345678909' })).toEqual({ ok: true, currency: 'ARS' })
   })
 
-  it('resolves ARS from DNI or AR care_country', () => {
-    expect(resolveBillingCurrency({ patientDni: '35123456' })).toEqual({
-      ok: true,
-      currency: 'ARS',
-    })
-    expect(resolveBillingCurrency({ patientCareCountry: 'AR' })).toEqual({
-      ok: true,
-      currency: 'ARS',
-    })
+  it('never derives the market from identity or ledger', () => {
+    for (const evidence of [{ patientDni: '12345678' }, { patientCpf: '12345678909' }, { walletCurrency: 'ARS' }, {}]) {
+      expect(resolveBillingCurrency(evidence)).toEqual({ ok: false, error: 'billing_currency_unresolved' })
+    }
   })
 
-  it('gives precedence to stored walletCurrency', () => {
-    expect(
-      resolveBillingCurrency({
-        walletCurrency: 'BRL',
-        patientCareCountry: 'AR',
-      }),
-    ).toEqual({
-      ok: true,
-      currency: 'BRL',
-    })
-  })
-
-  it('returns billing_currency_conflict on contradictory BR/AR evidence', () => {
-    expect(
-      resolveBillingCurrency({
-        patientCpf: '12345678901',
-        patientDni: '35123456',
-      }),
-    ).toEqual({
-      ok: false,
-      error: 'billing_currency_conflict',
-    })
-    expect(
-      resolveBillingCurrency({
-        patientCareCountry: 'BR',
-        patientDni: '35123456',
-      }),
-    ).toEqual({
-      ok: false,
-      error: 'billing_currency_conflict',
-    })
-  })
-
-  it('returns billing_currency_unresolved when no country or document evidence exists', () => {
-    expect(resolveBillingCurrency({})).toEqual({
-      ok: false,
-      error: 'billing_currency_unresolved',
-    })
+  it.each([['AR', 'BRL'], ['BR', 'ARS']])('rejects %s funding from a %s wallet', (patientCareCountry, walletCurrency) => {
+    expect(resolveBillingCurrency({ patientCareCountry, walletCurrency })).toEqual({ ok: false, error: 'billing_currency_conflict' })
   })
 })
 
