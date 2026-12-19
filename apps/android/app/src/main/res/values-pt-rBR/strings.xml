@@ -316,6 +316,25 @@
     <string name="notifications_time_minutes_ago">Há %1$dm</string>
     <string name="notifications_time_hours_ago">Há %1$dh</string>
     <string name="notifications_time_days_ago">Há %1$dd</string>
+    <!-- Doctor Home: UX por momento (#1110) -->
+    <string name="doctor_moment_loading">Carregando seu dia...</string>
+    <string name="doctor_moment_retry">Tentar novamente</string>
+    <string name="doctor_moment_actions_title">Emissão rápida</string>
+    <string name="doctor_moment_status_ready">Pronta para entrar</string>
+    <string name="doctor_moment_status_scheduled">Agendada</string>
+    <string name="doctor_moment_detail_expanded">Detalhes abertos</string>
+    <string name="doctor_moment_detail_collapsed">Toque para ver detalhes</string>
+    <string name="doctor_moment_duration_minutes">%1$d min</string>
+    <string name="doctor_moment_open_agenda">Abrir agenda</string>
+    <string name="doctor_moment_empty_agenda">Sem consultas hoje</string>
+    <string name="doctor_moment_close">Fechar</string>
+    <string name="doctor_moment_resume_call_title">Consulta aceita em espera</string>
+    <string name="doctor_moment_type_follow_up">Acompanhamento</string>
+    <string name="doctor_moment_type_emergency">Urgência</string>
+    <string name="doctor_moment_type_lab_test">Exame</string>
+    <string name="doctor_moment_type_checkup">Revisão</string>
+    <string name="doctor_moment_type_telemedicine">Teleconsulta</string>
+    <string name="doctor_moment_type_consultation">Consulta</string>
     <string name="doctor_patients_loading">Carregando pacientes…</string>
     <string name="doctor_patients_next_label">Próxima consulta</string>
     <string name="doctor_patients_open_record">Abrir prontuário</string>

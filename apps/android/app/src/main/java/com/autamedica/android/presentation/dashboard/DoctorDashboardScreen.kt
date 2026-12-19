@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.border
@@ -47,12 +48,14 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Timer
@@ -62,6 +65,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.BottomSheetDefaults
@@ -94,11 +98,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -323,17 +332,33 @@ fun DoctorDashboardScreen(
 
                 else -> {
                     // The next patient must be an actual appointment, never a synthetic one.
-                    val nextInQueue = uiState.todayAppointments.firstOrNull {
-                        it.status == AppointmentStatus.SCHEDULED ||
-                            it.status == AppointmentStatus.CONFIRMED ||
-                            it.status == AppointmentStatus.IN_PROGRESS
-                    }
+                    val nextInQueue = selectNextActiveAppointment(uiState.todayAppointments)
                     val nextSummary = nextInQueue?.patientId?.let { uiState.patientsMap[it] }
+                    val fallbackPatientName = stringResource(R.string.doctor_patient_fallback_name)
                     val nextName = nextSummary?.let {
-                        "${it.firstName} ${it.lastName}".trim().ifBlank { "Paciente" }
-                    } ?: "Paciente"
-                    val nextReason = nextInQueue?.let { cleanConsultationReason(it.notes, it.type) }.orEmpty()
+                        "${it.firstName} ${it.lastName}".trim().ifBlank { fallbackPatientName }
+                    } ?: fallbackPatientName
+                    val nextReason = nextInQueue?.let { resolveConsultationReason(it.notes, it.type) }.orEmpty()
+                    val nextTypeLabel = nextInQueue?.let { appointmentTypeLabel(it.type) }.orEmpty()
                     val isNextJoinable = nextInQueue?.let { it.id in uiState.joinableAppointmentIds } ?: false
+                    val momentFocus = resolveDoctorMomentFocus(
+                        acceptedDispatchRoomId = uiState.acceptedDispatchRoomId,
+                        nextAppointment = nextInQueue,
+                        joinableAppointmentIds = uiState.joinableAppointmentIds,
+                        isOnDuty = uiState.pharmacyOnDutyState.isOnDuty,
+                        waitingQueueCount = uiState.liveWaitingQueue.size,
+                    )
+                    val sectionOrder = resolveDoctorMomentSectionOrder(
+                        focus = momentFocus,
+                        isOnDuty = uiState.pharmacyOnDutyState.isOnDuty,
+                        hasNextAppointment = nextInQueue != null,
+                    )
+                    val visibleError = resolveVisibleError(uiState.error, uiState.telemedicineError)
+                    val showInitialLoading = shouldShowInitialLoading(
+                        isLoading = uiState.isLoading,
+                        isRefreshing = uiState.isRefreshing,
+                        appointments = uiState.todayAppointments,
+                    )
 
                     var inspectingPatient by remember { mutableStateOf<QueuedPatient?>(null) }
                     val context = LocalContext.current
@@ -367,20 +392,17 @@ fun DoctorDashboardScreen(
                         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 140.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
-                        // 1. COCKPIT HEADER & STATUS RING (Uber Driver + Epic Haiku)
+                        // Interruption that changes the immediate decision: accepted dispatch call waiting.
                         if (!uiState.acceptedDispatchRoomId.isNullOrBlank()) {
-                            item {
-                                Button(
-                                    onClick = { viewModel.retryAcceptedVideo(onNavigateToVideoCall) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(stringResource(R.string.ui_doctor_retry_video))
-                                }
+                            item(key = "resume_accepted_call") {
+                                DoctorMomentResumeCallCard(
+                                    onRetryCall = { viewModel.retryAcceptedVideo(onNavigateToVideoCall) },
+                                )
                             }
                         }
 
-                        // 1. HEADER DR. + FOTO AVATAR + SWITCH DE GUARDIA
-                        item {
+                        // Compact doctor identity + duty switch.
+                        item(key = "cockpit_header") {
                             DoctorCockpitHeader(
                                 doctorName = uiState.userName,
                                 specialty = uiState.doctorProfile?.specialty?.let { raw ->
@@ -399,8 +421,12 @@ fun DoctorDashboardScreen(
                             )
                         }
 
-                        if (uiState.pharmacyOnDutyState.isOnDuty && alertReadiness.needsAttention) {
-                            item {
+                        // Only interrupt with readiness settings when on duty and no accepted call is pending.
+                        if (uiState.pharmacyOnDutyState.isOnDuty &&
+                            alertReadiness.needsAttention &&
+                            uiState.acceptedDispatchRoomId.isNullOrBlank()
+                        ) {
+                            item(key = "alert_readiness") {
                                 DispatchAlertReadinessBanner(
                                     status = alertReadiness,
                                     onConfigure = {
@@ -410,54 +436,90 @@ fun DoctorDashboardScreen(
                             }
                         }
 
-                        // 2. 3 BOTONES GRANDES DE EMISIÓN DIRECTA ARRIBA DE TODO (Receta · Certificado · Órdenes)
-                        item {
-                            QuickClinicalActionsBar(
-                                access = uiState.access,
-                                onNavigateToPrescriptions = onNavigateToCreatePrescription,
-                                onNavigateToCertificates = onNavigateToCreateCertificate,
-                                onNavigateToMedicalOrders = onNavigateToCreateMedicalOrder,
-                            )
-                        }
-
-                        // 3. RADAR DE GUARDIA (Visible SOLO cuando el switch de Guardia está ACTIVO)
-                        if (uiState.pharmacyOnDutyState.isOnDuty) {
-                            item {
-                                LivePatientRadarDrawer(
-                                    isOnDuty = true,
-                                    liveWaitingQueue = uiState.liveWaitingQueue,
-                                    activelyDispatchedPatientId = uiState.activelyDispatchedPatientId,
-                                    onViewPatientChart = { patient ->
-                                        inspectingPatient = patient
-                                    },
-                                    onNavigateToRadarDetail = onNavigateToDoctorOnDemand,
+                        if (visibleError != null) {
+                            item(key = "moment_error") {
+                                DoctorMomentErrorCard(
+                                    message = visibleError,
+                                    onRetry = viewModel::refresh,
                                 )
                             }
                         }
 
-                        // 4. PRÓXIMO PACIENTE EN ESPERA + AGENDA DE HOY
-                        if (nextInQueue != null) {
-                            item {
-                                HeroNextInQueueCard(
-                                    appointment = nextInQueue,
-                                    patientName = nextName,
-                                    avatarUrl = nextSummary?.avatarUrl,
-                                    reason = nextReason,
-                                    isJoinable = isNextJoinable,
-                                    onJoinCall = { onNavigateToVideoCall(nextInQueue.id) },
-                                )
+                        if (showInitialLoading) {
+                            item(key = "moment_loading") {
+                                DoctorMomentLoadingCard()
                             }
                         }
 
-                        item {
-                            UberEatsLiveAgendaSection(
-                                appointments = uiState.todayAppointments,
-                                joinableAppointmentIds = uiState.joinableAppointmentIds,
-                                patientsMap = uiState.patientsMap,
-                                onJoinCall = onNavigateToVideoCall,
-                                onViewAll = onNavigateToDoctorAgenda,
-                                onNavigateToCreateAppointment = onNavigateToDoctorAgenda,
-                            )
+                        // Moment-ordered sections: next action of the moment first.
+                        sectionOrder.forEach { section ->
+                            when (section) {
+                                DoctorDashboardSection.NEXT_PATIENT -> {
+                                    if (nextInQueue != null) {
+                                        item(key = "next_patient") {
+                                            HeroNextInQueueCard(
+                                                appointment = nextInQueue,
+                                                patientName = nextName,
+                                                avatarUrl = nextSummary?.avatarUrl,
+                                                reason = nextReason,
+                                                typeLabel = nextTypeLabel,
+                                                isJoinable = isNextJoinable,
+                                                onJoinCall = { onNavigateToVideoCall(nextInQueue.id) },
+                                            )
+                                        }
+                                    }
+                                }
+
+                                DoctorDashboardSection.LIVE_RADAR -> {
+                                    if (uiState.pharmacyOnDutyState.isOnDuty) {
+                                        item(key = "live_radar") {
+                                            LivePatientRadarDrawer(
+                                                isOnDuty = true,
+                                                liveWaitingQueue = uiState.liveWaitingQueue,
+                                                activelyDispatchedPatientId = uiState.activelyDispatchedPatientId,
+                                                onViewPatientChart = { patient ->
+                                                    inspectingPatient = patient
+                                                },
+                                                onNavigateToRadarDetail = onNavigateToDoctorOnDemand,
+                                            )
+                                        }
+                                    }
+                                }
+
+                                DoctorDashboardSection.TODAY_AGENDA -> {
+                                    item(key = "today_agenda") {
+                                        UberEatsLiveAgendaSection(
+                                            appointments = uiState.todayAppointments,
+                                            joinableAppointmentIds = uiState.joinableAppointmentIds,
+                                            patientsMap = uiState.patientsMap,
+                                            onJoinCall = onNavigateToVideoCall,
+                                            onViewAll = onNavigateToDoctorAgenda,
+                                            onNavigateToCreateAppointment = onNavigateToDoctorAgenda,
+                                        )
+                                    }
+                                }
+
+                                DoctorDashboardSection.QUICK_ACTIONS -> {
+                                    item(key = "quick_actions") {
+                                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Text(
+                                                text = stringResource(R.string.doctor_moment_actions_title),
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                ),
+                                                color = Slate900,
+                                                modifier = Modifier.semantics { heading() },
+                                            )
+                                            QuickClinicalActionsBar(
+                                                access = uiState.access,
+                                                onNavigateToPrescriptions = onNavigateToCreatePrescription,
+                                                onNavigateToCertificates = onNavigateToCreateCertificate,
+                                                onNavigateToMedicalOrders = onNavigateToCreateMedicalOrder,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -469,6 +531,129 @@ fun DoctorDashboardScreen(
 // ─────────────────────────────────────────────────────────────────────────────
 // COMPONENTES JETPACK COMPOSE MATERIAL 3
 // ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun DoctorMomentResumeCallCard(
+    onRetryCall: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Assertive },
+        shape = RoundedCornerShape(CardRadius),
+        color = Color.White,
+        border = BorderStroke(1.5.dp, AutaBlue),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.doctor_moment_resume_call_title),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = Slate900,
+                modifier = Modifier.semantics { heading() },
+            )
+            Button(
+                onClick = onRetryCall,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 52.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AutaBlue,
+                    contentColor = Color.White,
+                ),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Videocam,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.ui_doctor_retry_video),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DoctorMomentLoadingCard() {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        shape = RoundedCornerShape(CardRadius),
+        color = Color.White,
+        border = BorderStroke(1.dp, Slate200),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = AutaBlue,
+            )
+            Text(
+                text = stringResource(R.string.doctor_moment_loading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Slate700,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DoctorMomentErrorCard(
+    message: String,
+    onRetry: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        shape = RoundedCornerShape(CardRadius),
+        color = Color.White,
+        border = BorderStroke(1.dp, AutaRed.copy(alpha = 0.4f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Slate900,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                onClick = onRetry,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.doctor_moment_retry),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MedicalSky,
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun DispatchAlertReadinessBanner(
@@ -485,9 +670,11 @@ private fun DispatchAlertReadinessBanner(
     }
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(16.dp),
-        color = Color(0xFFF0F9FF),
+        color = SoftSkyBg,
         border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
     ) {
         Row(
@@ -507,7 +694,7 @@ private fun DispatchAlertReadinessBanner(
                 Icon(
                     imageVector = Icons.Outlined.NotificationsActive,
                     contentDescription = null,
-                    tint = Color(0xFF0284C7),
+                    tint = MedicalSky,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -528,12 +715,12 @@ private fun DispatchAlertReadinessBanner(
             }
             TextButton(
                 onClick = onConfigure,
-                modifier = Modifier.minimumInteractiveComponentSize(),
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
             ) {
                 Text(
                     text = stringResource(R.string.doctor_guard_alert_readiness_cta),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = com.autamedica.android.presentation.theme.PortalPatientsAction,
+                    color = MedicalSky,
                 )
             }
         }
@@ -993,6 +1180,7 @@ private fun FollowUpPatientCard(
 
 /**
  * Today's actual scheduled appointments (without synthetic patients or click targets).
+ * Progressive disclosure: tap any row to reveal full consultation details and one contextual action.
  */
 @Composable
 private fun UberEatsLiveAgendaSection(
@@ -1009,6 +1197,7 @@ private fun UberEatsLiveAgendaSection(
         LocalDate.now(),
         ZoneId.systemDefault(),
     )
+    var expandedAppointmentId by remember(todayScheduled) { mutableStateOf<String?>(null) }
     val countText = if (todayScheduled.size == 1) {
         stringResource(R.string.doctor_schedule_count_single, todayScheduled.size)
     } else {
@@ -1021,102 +1210,146 @@ private fun UberEatsLiveAgendaSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.doctor_schedule_today_title),
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.4).sp,
                     ),
                     color = Slate900,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(text = countText, style = MaterialTheme.typography.bodyMedium, color = Slate500)
-            }
-            IconButton(
-                onClick = onNavigateToCreateAppointment,
-                modifier = Modifier.size(36.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(R.string.doctor_schedule_create_appointment_cd),
-                    tint = MedicalBlue,
-                    modifier = Modifier.size(24.dp),
+                Text(
+                    text = countText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Slate500,
                 )
             }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-        if (todayScheduled.isEmpty()) {
-            Text(
-                text = stringResource(R.string.doctor_schedule_empty_state),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Slate500,
-                modifier = Modifier.padding(vertical = 14.dp),
-            )
-        } else {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                todayScheduled.forEachIndexed { index, appointment ->
-                    val patient = appointment.patientId?.let { patientsMap[it] }
-                    val patientName = patient?.let {
-                        "${it.firstName} ${it.lastName}".trim().ifBlank { stringResource(R.string.doctor_patient_fallback_name) }
-                    } ?: stringResource(R.string.doctor_patient_fallback_name)
-                    val isJoinable = appointment.id in joinableAppointmentIds
-                    UberEatsLiveRowItem(
-                        patientName = patientName,
-                        reason = cleanConsultationReason(appointment.notes, appointment.type),
-                        time = formatTime(appointment.startTime),
-                        avatarUrl = patient?.avatarUrl,
-                        isJoinable = isJoinable,
-                        onJoinCall = { if (isJoinable) onJoinCall(appointment.id) },
-                    )
-                    if (index < todayScheduled.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 56.dp),
-                            color = Slate200.copy(alpha = 0.5f),
-                            thickness = 0.5.dp,
-                        )
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.doctor_schedule_new),
-                style = MaterialTheme.typography.labelMedium,
-                color = MedicalBlue,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onNavigateToCreateAppointment)
-                    .padding(vertical = 6.dp, horizontal = 4.dp),
-            )
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onViewAll)
-                    .padding(vertical = 6.dp, horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            TextButton(
+                onClick = onViewAll,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
             ) {
                 Text(
                     text = stringResource(R.string.doctor_schedule_view_all),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MedicalBlue,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MedicalSky,
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
                     contentDescription = null,
-                    tint = MedicalBlue,
-                    modifier = Modifier.size(14.dp),
+                    tint = MedicalSky,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        if (todayScheduled.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(CardRadius),
+                color = Color.White,
+                border = BorderStroke(1.dp, Slate200),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.doctor_moment_empty_agenda),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Slate700,
+                    )
+                    OutlinedButton(
+                        onClick = onNavigateToCreateAppointment,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, AutaBlue.copy(alpha = 0.5f)),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            tint = MedicalSky,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.doctor_schedule_new),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MedicalSky,
+                        )
+                    }
+                }
+            }
+        } else {
+            val fallbackPatientName = stringResource(R.string.doctor_patient_fallback_name)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(CardRadius),
+                color = Color.White,
+                border = BorderStroke(1.dp, Slate200),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                ) {
+                    todayScheduled.forEachIndexed { index, appointment ->
+                        val patient = appointment.patientId?.let { patientsMap[it] }
+                        val patientName = patient?.let {
+                            "${it.firstName} ${it.lastName}".trim().ifBlank { fallbackPatientName }
+                        } ?: fallbackPatientName
+                        val isJoinable = appointment.id in joinableAppointmentIds
+                        val isExpanded = expandedAppointmentId == appointment.id
+                        UberEatsLiveRowItem(
+                            appointment = appointment,
+                            patientName = patientName,
+                            reason = resolveConsultationReason(appointment.notes, appointment.type),
+                            typeLabel = appointmentTypeLabel(appointment.type),
+                            time = formatTime(appointment.startTime),
+                            avatarUrl = patient?.avatarUrl,
+                            isJoinable = isJoinable,
+                            isExpanded = isExpanded,
+                            onToggleExpand = {
+                                expandedAppointmentId = if (isExpanded) null else appointment.id
+                            },
+                            onJoinCall = { if (isJoinable) onJoinCall(appointment.id) },
+                            onOpenAgenda = onViewAll,
+                        )
+                        if (index < todayScheduled.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 56.dp),
+                                color = Slate200.copy(alpha = 0.7f),
+                                thickness = 0.5.dp,
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(
+                onClick = onNavigateToCreateAppointment,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = stringResource(R.string.doctor_schedule_create_appointment_cd),
+                    tint = MedicalSky,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = stringResource(R.string.doctor_schedule_new),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MedicalSky,
                 )
             }
         }
@@ -1125,100 +1358,199 @@ private fun UberEatsLiveAgendaSection(
 
 @Composable
 private fun UberEatsLiveRowItem(
+    appointment: Appointment,
     patientName: String,
     reason: String,
+    typeLabel: String,
     time: String,
     avatarUrl: String?,
     isJoinable: Boolean,
+    isExpanded: Boolean,
+    onToggleExpand: () -> Unit,
     onJoinCall: () -> Unit,
+    onOpenAgenda: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (isJoinable) Modifier.clickable(onClick = onJoinCall) else Modifier)
-            .padding(vertical = 12.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Avatar circular minimalista con indicador de estado en vivo
-        Box(
+    val detailStateLabel = if (isExpanded) {
+        stringResource(R.string.doctor_moment_detail_expanded)
+    } else {
+        stringResource(R.string.doctor_moment_detail_collapsed)
+    }
+    val statusText = if (isJoinable) {
+        stringResource(R.string.doctor_moment_status_ready)
+    } else {
+        stringResource(R.string.doctor_moment_status_scheduled)
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .background(if (isJoinable) SoftBlueBg else Slate100),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 56.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .semantics {
+                    selected = isExpanded
+                    stateDescription = detailStateLabel
+                }
+                .clickable(onClick = onToggleExpand)
+                .padding(vertical = 12.dp, horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (!avatarUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = avatarUrl,
-                    contentDescription = patientName,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(if (isJoinable) SoftSkyBg else Slate100),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (!avatarUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = avatarUrl,
+                        contentDescription = patientName,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    Text(
+                        text = initialsOf(patientName),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = if (isJoinable) MedicalSky else Slate800,
+                    )
+                }
+
+                if (isJoinable) {
+                    Box(
+                        modifier = Modifier
+                            .size(11.dp)
+                            .align(Alignment.BottomEnd)
+                            .clip(CircleShape)
+                            .background(AutaBlue)
+                            .border(1.5.dp, Color.White, CircleShape),
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = initialsOf(patientName),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isJoinable) MedicalBlue else Slate800,
+                    text = patientName,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Slate900,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = reason,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Slate500,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
-            if (isJoinable) {
-                Box(
-                    modifier = Modifier
-                        .size(11.dp)
-                        .align(Alignment.BottomEnd)
-                        .clip(CircleShape)
-                        .background(MedicalSky)
-                        .border(1.5.dp, Color.White, CircleShape)
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = time,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = if (isJoinable) MedicalSky else Slate700,
+                )
+                Icon(
+                    imageVector = if (isExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = Slate500,
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
 
-        Spacer(modifier = Modifier.width(14.dp))
+        AnimatedVisibility(visible = isExpanded) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 54.dp, end = 4.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isJoinable) SoftSkyBg else Slate100,
+                    ) {
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (isJoinable) MedicalSky else Slate700,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                    Text(
+                        text = appointment.durationMinutes?.let { "$typeLabel · ${stringResource(R.string.doctor_moment_duration_minutes, it)}" } ?: typeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Slate500,
+                    )
+                }
 
-        // Columna central: Nombre en negrita + Motivo clínico específico
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = patientName,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                color = Slate900,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = reason,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                color = Slate500,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+                Text(
+                    text = reason,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Slate800,
+                )
+
+                if (isJoinable) {
+                    Button(
+                        onClick = onJoinCall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AutaBlue,
+                            contentColor = Color.White,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Videocam,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.doctor_consult_start_now),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        )
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = onOpenAgenda,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, AutaBlue.copy(alpha = 0.45f)),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.doctor_moment_open_agenda),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MedicalSky,
+                        )
+                    }
+                }
+            }
         }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        // Extremo derecho: Horario limpio (09:00, 09:30...)
-        Text(
-            text = time,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-            ),
-            color = if (isJoinable) MedicalBlue else Slate700,
-        )
     }
 }
 
 /**
- * Tarjeta Hero para el próximo paciente de la cola de trabajo
- * Card radius: 28dp | Botón Principal: Altura 58dp, Radio 20dp
+ * Tarjeta Hero para el próximo paciente de la cola de trabajo.
+ * Diseño limpio blanco + azul celeste (#0EA5E9), divulgación progresiva a un toque y una acción primaria.
  */
 @Composable
 private fun HeroNextInQueueCard(
@@ -1226,71 +1558,101 @@ private fun HeroNextInQueueCard(
     patientName: String,
     avatarUrl: String?,
     reason: String,
+    typeLabel: String,
     isJoinable: Boolean,
     onJoinCall: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var detailExpanded by remember(appointment.id) { mutableStateOf(false) }
+    val detailStateLabel = if (detailExpanded) {
+        stringResource(R.string.doctor_moment_detail_expanded)
+    } else {
+        stringResource(R.string.doctor_moment_detail_collapsed)
+    }
+    val statusText = if (isJoinable) {
+        stringResource(R.string.doctor_moment_status_ready)
+    } else {
+        stringResource(R.string.doctor_moment_status_scheduled)
+    }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
             .auSoftShadow(CardRadius),
         shape = RoundedCornerShape(CardRadius),
         colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isJoinable) AutaBlue.copy(alpha = 0.45f) else Slate200,
+        ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(SoftBlueBg, Color.White)
-                    )
-                )
-                .padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Icon(
                         imageVector = Icons.Filled.MedicalServices,
                         contentDescription = null,
                         tint = MedicalSky,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(16.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.doctor_next_waiting),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.8.sp,
+                            letterSpacing = 0.6.sp,
                         ),
                         color = MedicalSky,
+                        modifier = Modifier.semantics { heading() },
                     )
                 }
 
-                Text(
-                    text = stringResource(R.string.doctor_appointment_time_label, formatTime(appointment.startTime)), 
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = Slate800,
-                )
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (isJoinable) SoftSkyBg else Slate100,
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.doctor_appointment_time_label,
+                            formatTime(appointment.startTime),
+                        ),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = if (isJoinable) MedicalSky else Slate800,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
             }
 
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 56.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .semantics {
+                        selected = detailExpanded
+                        stateDescription = detailStateLabel
+                    }
+                    .clickable { detailExpanded = !detailExpanded }
+                    .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Avatar destacado con iniciales o AsyncImage
                 Box(
                     modifier = Modifier
-                        .size(54.dp)
+                        .size(52.dp)
                         .clip(CircleShape)
-                        .background(Color.White),
+                        .background(SoftSkyBg),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (!avatarUrl.isNullOrBlank()) {
@@ -1305,9 +1667,8 @@ private fun HeroNextInQueueCard(
                     } else {
                         Text(
                             text = initialsOf(patientName),
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MedicalBlue,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MedicalSky,
                         )
                     }
                 }
@@ -1315,29 +1676,56 @@ private fun HeroNextInQueueCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = patientName,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        ),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                         color = Slate900,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = reason,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = MedicalSky,
-                        maxLines = 2,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Slate700,
+                        maxLines = if (detailExpanded) Int.MAX_VALUE else 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Icon(
+                    imageVector = if (detailExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = Slate500,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+
+            AnimatedVisibility(visible = detailExpanded) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isJoinable) SoftSkyBg else Slate100,
+                    ) {
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (isJoinable) MedicalSky else Slate700,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                    Text(
+                        text = appointment.durationMinutes?.let { "$typeLabel · ${stringResource(R.string.doctor_moment_duration_minutes, it)}" } ?: typeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Slate500,
                     )
                 }
             }
 
             val hapticFeedback = LocalHapticFeedback.current
 
-            // BOTÓN PRINCIPAL: ALTURA EXACTA 58 DP, RADIO 20 DP CON HÁPTICA INMEDIATA
             Button(
                 onClick = {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -1345,10 +1733,10 @@ private fun HeroNextInQueueCard(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp),
-                shape = RoundedCornerShape(20.dp),
+                    .defaultMinSize(minHeight = 56.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MedicalBlue,
+                    containerColor = AutaBlue,
                     contentColor = Color.White,
                 ),
             ) {
@@ -1364,8 +1752,7 @@ private fun HeroNextInQueueCard(
                     )
                     Text(
                         text = if (isJoinable) stringResource(R.string.doctor_consult_start_now) else stringResource(R.string.doctor_consult_open),
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     )
                 }
             }
@@ -2057,12 +2444,15 @@ private fun PreConsultationBottomSheet(
                     )
                 }
 
-                IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Cerrar",
+                        contentDescription = stringResource(R.string.doctor_moment_close),
                         tint = Slate500,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -2073,30 +2463,15 @@ private fun PreConsultationBottomSheet(
             Column {
                 Text(
                     text = preConsultDisplayName,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                     color = Slate900,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = stringResource(R.string.doctor_preconsultation_summary),
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = Slate500,
-                )
-            }
-
-            // Banner de certeza clínica
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = SoftBlueBg,
-                border = BorderStroke(0.5.dp, GlassBorder),
-            ) {
-                Text(
-                    text = stringResource(R.string.doctor_preconsultation_quote),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AutaBlue,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 )
             }
 
@@ -2104,10 +2479,11 @@ private fun PreConsultationBottomSheet(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = stringResource(R.string.doctor_vitals_recorded),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.5.sp,
+                    ),
                     color = Slate500,
-                    letterSpacing = 0.5.sp,
                 )
                 Surface(
                     shape = RoundedCornerShape(10.dp),
@@ -2115,8 +2491,7 @@ private fun PreConsultationBottomSheet(
                 ) {
                     Text(
                         text = patient.vitals,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = Slate900,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     )
@@ -2127,16 +2502,16 @@ private fun PreConsultationBottomSheet(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = stringResource(R.string.doctor_intake_anamnesis),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.5.sp,
+                    ),
                     color = Slate500,
-                    letterSpacing = 0.5.sp,
                 )
                 Text(
                     text = patient.intakeSummary,
-                    fontSize = 13.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = Slate800,
-                    lineHeight = 18.sp,
                 )
             }
 
@@ -2144,15 +2519,15 @@ private fun PreConsultationBottomSheet(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = stringResource(R.string.doctor_history_medication),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.5.sp,
+                    ),
                     color = Slate500,
-                    letterSpacing = 0.5.sp,
                 )
                 Text(
                     text = patient.antecedents,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = Slate800,
                 )
             }
@@ -2164,7 +2539,7 @@ private fun PreConsultationBottomSheet(
                 onClick = onDismiss,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .defaultMinSize(minHeight = 48.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = AutaBlue),
             ) {
@@ -2184,7 +2559,8 @@ private fun PreConsultationBottomSheet(
 // HELPERS DE PRESENTACIÓN CLÍNICA SIN DATOS INVENTADOS
 // ─────────────────────────────────────────────────────────────────────────────
 
-private fun cleanConsultationReason(notes: String?, type: AppointmentType): String {
+@Composable
+private fun resolveConsultationReason(notes: String?, type: AppointmentType): String {
     val recordedReason = notes.orEmpty().trim().removePrefix("Motivo:").trim()
     if (recordedReason.isNotBlank() &&
         !recordedReason.startsWith("http://", ignoreCase = true) &&
@@ -2192,14 +2568,17 @@ private fun cleanConsultationReason(notes: String?, type: AppointmentType): Stri
     ) {
         return recordedReason
     }
-    return when (type) {
-        AppointmentType.FOLLOW_UP -> "Seguimiento"
-        AppointmentType.EMERGENCY -> "Urgencia"
-        AppointmentType.LAB_TEST -> "Estudio"
-        AppointmentType.CHECKUP -> "Control"
-        AppointmentType.TELEMEDICINE -> "Teleconsulta"
-        AppointmentType.CONSULTATION -> "Consulta"
-    }
+    return appointmentTypeLabel(type)
+}
+
+@Composable
+private fun appointmentTypeLabel(type: AppointmentType): String = when (type) {
+    AppointmentType.FOLLOW_UP -> stringResource(R.string.doctor_moment_type_follow_up)
+    AppointmentType.EMERGENCY -> stringResource(R.string.doctor_moment_type_emergency)
+    AppointmentType.LAB_TEST -> stringResource(R.string.doctor_moment_type_lab_test)
+    AppointmentType.CHECKUP -> stringResource(R.string.doctor_moment_type_checkup)
+    AppointmentType.TELEMEDICINE -> stringResource(R.string.doctor_moment_type_telemedicine)
+    AppointmentType.CONSULTATION -> stringResource(R.string.doctor_moment_type_consultation)
 }
 
 private fun initialsOf(raw: String): String {
