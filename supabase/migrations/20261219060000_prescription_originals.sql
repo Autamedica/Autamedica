@@ -1,6 +1,37 @@
 -- #1121. No backfill. Effective date = creation of this private archive in each environment.
 BEGIN;
 
+-- qx skipped 20261121011500. Restore only the prerequisites for originals.
+ALTER TABLE public.farmalink_issue_attempts ADD COLUMN IF NOT EXISTS issue_snapshot jsonb;
+ALTER TABLE public.farmalink_issue_attempts ADD COLUMN IF NOT EXISTS artifact_path text;
+ALTER TABLE public.farmalink_issue_attempts ADD COLUMN IF NOT EXISTS artifact_sha256 text;
+COMMENT ON COLUMN public.farmalink_issue_attempts.issue_snapshot IS
+ 'Protected clinical/PDF snapshot. Service role only. Contains personal health information; never log or return in pending lists.';
+
+CREATE TABLE IF NOT EXISTS public.farmalink_operation_events (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ prescription_id uuid NOT NULL REFERENCES public.prescriptions(id) ON DELETE RESTRICT,
+ attempt_id uuid NOT NULL REFERENCES public.farmalink_issue_attempts(attempt_id) ON DELETE RESTRICT,
+ actor_user_id uuid NOT NULL,
+ action text NOT NULL CHECK (action IN ('reconciled','artifact_committed','artifact_superseded')),
+ evidence_sha256 text NOT NULL CHECK (evidence_sha256 ~ '^[0-9a-f]{64}$'),
+ provider_reference text,
+ artifact_path text,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.farmalink_operation_events ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.farmalink_operation_events FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT,INSERT ON public.farmalink_operation_events TO service_role;
+
+CREATE OR REPLACE FUNCTION app_private.guard_farmalink_operation_event()
+RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$
+BEGIN RAISE EXCEPTION 'farmalink_audit_immutable' USING ERRCODE='42501'; END;
+$$;
+REVOKE ALL ON FUNCTION app_private.guard_farmalink_operation_event() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS trg_farmalink_operation_immutable ON public.farmalink_operation_events;
+CREATE TRIGGER trg_farmalink_operation_immutable BEFORE UPDATE OR DELETE ON public.farmalink_operation_events
+FOR EACH ROW EXECUTE FUNCTION app_private.guard_farmalink_operation_event();
+
 INSERT INTO storage.buckets (id, name, public, allowed_mime_types, file_size_limit)
 VALUES ('prescription-originals', 'prescription-originals', false, ARRAY['application/pdf'], 26214400)
 ON CONFLICT (id) DO NOTHING;
