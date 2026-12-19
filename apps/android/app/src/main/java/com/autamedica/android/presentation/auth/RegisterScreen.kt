@@ -561,12 +561,6 @@ private fun RoleOptionCard(
                 )
             }
 
-                RoleIcon(
-                    role = role,
-                    tint = if (isSelected) OnboardingAccentText else AuTextSecondary,
-                )
-            }
-
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
