@@ -14,6 +14,13 @@ declare module '@figma/code-connect' {
     links?: ReadonlyArray<FigmaConnectLink>;
   }
 
+  export type FigmaEnumValue =
+    | string
+    | number
+    | boolean
+    | ReactElement
+    | undefined;
+
   export interface FigmaAPI {
     connect<TMappedProps extends Record<string, unknown> = Record<string, never>>(
       component: ElementType,
@@ -22,16 +29,19 @@ declare module '@figma/code-connect' {
     ): void;
     string(layerName: string): string;
     boolean(layerName: string): boolean;
-    boolean<TTrue, TFalse = undefined>(
+    boolean<
+      TTrue extends FigmaEnumValue,
+      TFalse extends FigmaEnumValue = undefined,
+    >(
       layerName: string,
-      valueMapping: { true?: TTrue; false?: TFalse },
+      valueMapping: Readonly<{ true?: TTrue; false?: TFalse }>,
     ): TTrue | TFalse;
-    enum<TValue>(
+    enum<TValue extends FigmaEnumValue>(
       layerName: string,
-      valueMapping: Record<string, TValue>,
+      valueMapping: Readonly<Record<string, TValue>>,
     ): TValue;
     instance<TInstance = ReactNode>(layerName: string): TInstance;
-    children(layerNames: string | string[]): ReactNode;
+    children(layerNames: string | ReadonlyArray<string>): ReactNode;
     textContent(layerName: string): string;
     nestedProps<TProps extends Record<string, unknown>>(
       layerName: string,
