@@ -3,6 +3,8 @@ package com.autamedica.android.presentation.pharmacy
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.autamedica.android.domain.model.PatientDocumentKind
+import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyConsultationStatus
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.domain.repository.AuthRepository
@@ -114,7 +116,8 @@ data class PharmacyIntakeUiState(
         get() = patientName.trim().isNotBlank() &&
             patientPhone.trim().length >= 6 &&
             careCountry in setOf("AR", "BR") &&
-            (if (careCountry == "BR") isValidBrazilianCpf(patientDni) else patientDni.count(Char::isDigit) in 5..10) &&
+            // The document is the person's own (DNI or CPF) and valid in both countries.
+            PatientIdentityDocument.classify(patientDni) != null &&
             (careCountry != "BR" || hasAcceptedLgpdConsent) &&
             effectiveReason.trim().isNotBlank()
 
@@ -277,10 +280,11 @@ class PharmacyIntakeViewModel @Inject constructor(
                     val resolvedCareCountry = persistedCareCountry
                         ?: careCountryParam.takeIf(String::isNotBlank)
                         ?: if (referralCodeParam == "JORDAN") "BR" else null
+                    // The stored document is the person's own, whichever country attends them.
                     val initialDocument = if (resolvedCareCountry == "BR") {
                         snapshot?.cpf?.takeIf { it.isNotBlank() } ?: snapshot?.dni.orEmpty()
                     } else {
-                        snapshot?.dni.orEmpty()
+                        snapshot?.dni?.takeIf { it.isNotBlank() } ?: snapshot?.cpf.orEmpty()
                     }
 
                     _uiState.update { state ->
@@ -405,8 +409,8 @@ class PharmacyIntakeViewModel @Inject constructor(
                 state.reasonText == state.selectedReasonChip
             state.copy(
                 careCountry = country,
-                // Do not reuse one patient's national identifier in another jurisdiction.
-                patientDni = if (countryChanged) "" else state.patientDni,
+                // The identity document is the person's own and stays valid in both countries.
+                patientDni = state.patientDni,
                 // A localized reason chip must never travel to the other country's intake.
                 selectedReasonChip = if (countryChanged) null else state.selectedReasonChip,
                 reasonText = if (countryChanged && reasonWasAutoFilled) "" else state.reasonText,
@@ -461,11 +465,12 @@ class PharmacyIntakeViewModel @Inject constructor(
                     error = when {
                         state.patientName.isBlank() -> "pharmacy_error_patient_name"
                         state.careCountry !in setOf("AR", "BR") -> "pharmacy_error_country"
-                        state.careCountry == "BR" && !isValidBrazilianCpf(state.patientDni) ->
+                        PatientIdentityDocument.classify(state.patientDni) == null &&
+                            PatientIdentityDocument.digitsOf(state.patientDni).length == 11 ->
                             "pharmacy_error_cpf_checksum"
                         state.careCountry == "BR" && !state.hasAcceptedLgpdConsent ->
                             "pharmacy_error_lgpd_required"
-                        state.patientDni.count(Char::isDigit) !in 5..10 -> "pharmacy_error_dni"
+                        PatientIdentityDocument.classify(state.patientDni) == null -> "pharmacy_error_dni"
                         state.patientPhone.length < 6 -> "pharmacy_error_phone"
                         state.effectiveReason.isBlank() -> "pharmacy_error_reason"
                         else -> "pharmacy_error_complete"
@@ -499,7 +504,9 @@ class PharmacyIntakeViewModel @Inject constructor(
                 patientName = state.patientName.trim(),
                 tierRequested = "general",
                 symptomSummary = state.effectiveReason.trim(),
-                patientCpf = if (state.careCountry == "BR") state.patientDni.trim() else null,
+                patientCpf = PatientIdentityDocument.classify(state.patientDni)
+                    ?.takeIf { it.kind == PatientDocumentKind.CPF }
+                    ?.digits,
                 careCountry = state.careCountry,
                 referralCode = state.referralCode.ifBlank { null },
             ).onSuccess { request ->
@@ -940,19 +947,6 @@ internal fun classifyIntakeCreationFailure(error: Throwable): String {
         else ->
             "No pudimos registrar tu consulta. Intentá nuevamente o contactá soporte."
     }
-}
-
-private fun isValidBrazilianCpf(value: String): Boolean {
-    val digits = value.filter(Char::isDigit)
-    if (digits.length != 11 || digits.all { it == digits.first() }) return false
-    fun verifier(length: Int): Int {
-        val sum = (0 until length).sumOf { index ->
-            digits[index].digitToInt() * (length + 1 - index)
-        }
-        val remainder = (sum * 10) % 11
-        return if (remainder == 10) 0 else remainder
-    }
-    return verifier(9) == digits[9].digitToInt() && verifier(10) == digits[10].digitToInt()
 }
 
 @kotlinx.serialization.Serializable

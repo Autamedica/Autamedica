@@ -78,6 +78,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.autamedica.android.domain.model.ExplicitCurrency
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuSurface
@@ -229,9 +230,8 @@ fun formatCredits(credits: Int): String =
     NumberFormat.getNumberInstance(Locale("es", "AR")).format(credits)
 
 fun formatArs(amount: Int): String {
-    val format = NumberFormat.getCurrencyInstance(Locale("es", "AR"))
-    format.maximumFractionDigits = 0
-    return format.format(amount)
+    // "ARS 15.000": the bare "$" is ambiguous between Argentine and Brazilian users.
+    return ExplicitCurrency.formatMajor(amount.toDouble(), ExplicitCurrency.ARS, fractionDigits = 0).orEmpty()
 }
 
 fun getPlanByTier(tierKey: String): ReservePlan =

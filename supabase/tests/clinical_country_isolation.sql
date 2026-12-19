@@ -182,21 +182,90 @@ BEGIN
 END $patient_checks$;
 RESET ROLE;
 
+-- A deliberate switch is an owner-only compare-and-set. The raw REST update
+-- just tested must still fail. All reads after confirmation use the new market.
+INSERT INTO public.doctor_availability(doctor_id,day_of_week,start_time,end_time,slot_duration,is_active)
+ SELECT id,2,'10:00','11:00',30,true FROM country_fixture WHERE kind IN ('doctor_ar','doctor_br');
+SET LOCAL ROLE authenticated;
+DO $switch$
+DECLARE
+  actor uuid;
+  next_country text;
+  previous text := 'AR';
+  seen integer;
+  before_docs jsonb;
+  after_docs jsonb;
+BEGIN
+  IF has_function_privilege('anon','public.set_my_care_country(text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Guest switch permission';
+  END IF;
+  SELECT uid INTO actor FROM country_fixture WHERE kind='patient_ar';
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',actor)::text,true);
+  SELECT jsonb_build_array(dni,cpf) INTO before_docs FROM public.patients WHERE user_id=actor;
+  FOREACH next_country IN ARRAY ARRAY['BR','AR'] LOOP
+    IF public.set_my_care_country(next_country,previous) IS DISTINCT FROM next_country
+      THEN RAISE EXCEPTION 'Switch not confirmed'; END IF;
+    IF app_private.viewer_care_country() IS DISTINCT FROM next_country THEN
+      RAISE EXCEPTION 'Stale session country';
+    END IF;
+    SELECT count(*) INTO seen FROM public.doctor_availability a
+      JOIN country_fixture f ON f.id=a.doctor_id WHERE f.kind='doctor_'||lower(next_country);
+    IF seen < 1 OR EXISTS(SELECT 1 FROM public.doctor_availability a JOIN country_fixture f
+        ON f.id=a.doctor_id WHERE f.kind<>'doctor_'||lower(next_country)) THEN
+      RAISE EXCEPTION 'Wrong availability in %', next_country;
+    END IF;
+    IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(public.get_patient_doctor_directory()) d
+        JOIN country_fixture f ON f.id::text=d->>'id' WHERE f.kind='doctor_'||lower(next_country))
+       OR EXISTS(SELECT 1 FROM jsonb_array_elements(public.get_patient_doctor_directory()) d
+        WHERE d->>'care_country' IS DISTINCT FROM next_country) THEN
+      RAISE EXCEPTION 'Mixed directory after switch to %', next_country;
+    END IF;
+    BEGIN
+      PERFORM public.set_my_care_country(previous,previous);
+      RAISE EXCEPTION 'Stale client overwrote a newer country';
+    EXCEPTION WHEN serialization_failure THEN NULL; END;
+    SELECT jsonb_build_array(dni,cpf) INTO after_docs FROM public.patients WHERE user_id=actor;
+    IF before_docs IS DISTINCT FROM after_docs OR app_private.viewer_care_country() IS DISTINCT FROM next_country
+      THEN RAISE EXCEPTION 'Identity changed or rollback leaked'; END IF;
+    previous := next_country;
+  END LOOP;
+  BEGIN
+    PERFORM public.set_my_care_country('XX','AR');
+    RAISE EXCEPTION 'Unknown country accepted';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+END $switch$;
+RESET ROLE;
+
 -- Service-role API writes cannot bypass pairing. Both mismatch directions and unknown.
 SET LOCAL ROLE service_role;
 SELECT set_config('request.jwt.claims','{"role":"service_role"}',true);
 DO $service_checks$
-DECLARE p record; d record; v_market text; v_doc uuid;
+DECLARE p record; d record; v_market text; v_doc uuid; v_visit uuid;
 BEGIN
   FOR p IN SELECT * FROM country_fixture WHERE kind LIKE 'patient%' LOOP
     FOR d IN SELECT * FROM country_fixture WHERE kind LIKE 'doctor%' LOOP
       IF p.kind='patient_ar' AND d.kind='doctor_ar' OR p.kind='patient_br' AND d.kind='doctor_br' THEN
         INSERT INTO public.appointments(patient_id,doctor_id,start_time,end_time,status,type)
-        VALUES(p.id,d.id,now()+interval '20 days',now()+interval '20 days 30 minutes','scheduled','telemedicine');
+        VALUES(p.id,d.id,now()+interval '20 days',now()+interval '20 days 30 minutes','scheduled','telemedicine') RETURNING id INTO v_visit;
         IF NOT EXISTS(SELECT 1 FROM public.get_doctor_busy_slots(d.id,current_date+20,current_date+20)) THEN
           RAISE EXCEPTION 'Trusted availability query lost booked slots';
         END IF;
         v_market := CASE p.kind WHEN 'patient_ar' THEN 'AR' ELSE 'BR' END;
+        BEGIN
+          INSERT INTO public.appointment_payments(appointment_id,patient_id,doctor_id,gross_amount,currency)
+          VALUES(v_visit,p.id,d.id,100,CASE v_market WHEN 'AR' THEN 'BRL' ELSE 'ARS' END);
+          RAISE EXCEPTION 'Payment accepted in opposite currency';
+        EXCEPTION WHEN insufficient_privilege THEN
+          IF SQLERRM <> 'billing_currency_conflict' THEN RAISE; END IF;
+        END;
+        INSERT INTO public.appointment_payments(appointment_id,patient_id,doctor_id,gross_amount,currency)
+        VALUES(v_visit,p.id,d.id,100,CASE v_market WHEN 'AR' THEN 'ARS' ELSE 'BRL' END);
+        BEGIN
+          INSERT INTO public.medical_certificates(patient_id,doctor_id,country_code,cuir,certificate_type,status)
+          VALUES(p.id,d.id,CASE v_market WHEN 'AR' THEN 'BR' ELSE 'AR' END,
+            'CI-'||gen_random_uuid(),'constancia_atencion','draft');
+          RAISE EXCEPTION 'Certificate accepted in opposite jurisdiction';
+        EXCEPTION WHEN insufficient_privilege THEN NULL; END;
         INSERT INTO public.prescriptions(patient_id,doctor_id,country_code,clinical_data,vendor_name,status)
         VALUES(p.id,d.id,v_market,'{}','internal','draft') RETURNING id INTO v_doc;
         BEGIN

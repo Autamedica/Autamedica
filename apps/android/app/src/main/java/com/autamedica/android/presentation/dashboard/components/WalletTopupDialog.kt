@@ -58,7 +58,7 @@ internal fun walletQuickAmountsFor(currency: String?): List<String> = when (curr
 
 internal fun walletCurrencyPrefixFor(currency: String?): String? = when (currency) {
     "BRL" -> "R$ "
-    "ARS" -> "$ "
+    "ARS" -> "ARS "
     else -> null
 }
 

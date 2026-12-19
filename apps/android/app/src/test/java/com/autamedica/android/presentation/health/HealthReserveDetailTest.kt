@@ -113,7 +113,8 @@ class HealthReserveDetailTest {
     fun `formatArs formats currency without decimals`() {
         val formatted = formatArs(15000)
         assertThat(formatted).contains("15.000")
-        assertThat(formatted).contains("$")
+        assertThat(formatted).contains("ARS")
+        assertThat(formatted).doesNotContain("$")
     }
 
     @Test
@@ -162,7 +163,7 @@ class HealthReserveDetailTest {
             isPortuguese = true,
             isBrazilMarket = isBrazil,
         )
-        assertThat(cuidadoPrice).contains("$")
+        assertThat(cuidadoPrice).contains("ARS")
         assertThat(cuidadoPrice).doesNotContain("R$")
         assertThat(cuidadoPrice).contains("/ mês")
 

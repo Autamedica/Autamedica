@@ -23,7 +23,7 @@ class DoctorFeeFormatterTest {
     @Test
     fun `formats Argentine license fee in ARS regardless of pt-BR device locale`() {
         Locale.setDefault(Locale("pt", "BR"))
-        assertThat(DoctorFeeFormatter.format(15000.0, "MN 187068")).isEqualTo("$ 15.000")
+        assertThat(DoctorFeeFormatter.format(15000.0, "MN 187068")).isEqualTo("ARS 15.000")
     }
 
     @Test

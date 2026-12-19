@@ -348,6 +348,77 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     expect(table.insert.mock.calls[0][0]).not.toHaveProperty('patient_gender_code')
   })
 
+  it('admite a una persona argentina atendida en Brasil con su DNI, sin exigir CPF', async () => {
+    const dispatch = {
+      id: 'dispatch-br-ar-document',
+      patient_id: 'patient-row-br-dni',
+      patient_dni: '38123456',
+      care_country: 'BR',
+      cloudflare_room_id: 'cf-room-general-3456-test',
+      status: 'searching',
+    }
+    const table = buildTableChain(dispatch)
+    const patientTable = buildTableChain({ id: 'patient-row-br-dni' })
+    supabaseMock.from.mockImplementation((tableName: string) => {
+      if (tableName === 'pharmacy_dispatch_pricing_configs') return buildTableChain(pricingRow('BR'))
+      if (tableName === 'pharmacy_dispatch_requests') return table
+      if (tableName === 'patients') return patientTable
+      return buildTableChain(null)
+    })
+
+    const response = await POST(makeContext({
+      body: {
+        careCountry: 'BR', lgpdConsent: true, telemedicineConsent: true,
+        patientDni: '38123456',
+        patientPhone: '+5551987654321',
+        patientName: 'PACIENTE DEMO',
+        tier: 'general',
+      },
+    }))
+    expect(response.status).toBe(200)
+    expect(table.insert).toHaveBeenCalledWith(expect.objectContaining({
+      care_country: 'BR',
+      patient_dni: '38123456',
+      patient_cpf: null,
+      lgpd_consent: true,
+    }))
+    expect(table.insert.mock.calls[0][0]).not.toHaveProperty('patient_gender_code')
+  })
+
+  it('admite a una persona brasileña atendida en Argentina con su CPF, sin exigir DNI ni sexo RENAPER', async () => {
+    const dispatch = {
+      id: 'dispatch-ar-br-document',
+      patient_id: 'patient-row-ar-cpf',
+      patient_cpf: '12345678909',
+      care_country: 'AR',
+      cloudflare_room_id: 'cf-room-general-8909-test',
+      status: 'searching',
+    }
+    const table = buildTableChain(dispatch)
+    supabaseMock.from.mockImplementation((tableName: string) => {
+      if (tableName === 'pharmacy_dispatch_pricing_configs') return buildTableChain(pricingRow('AR'))
+      if (tableName === 'pharmacy_dispatch_requests') return table
+      return buildTableChain(null)
+    })
+
+    const response = await POST(makeContext({
+      body: {
+        careCountry: 'AR',
+        patientCpf: '12345678909',
+        patientPhone: '+5491122334455',
+        patientName: 'PACIENTE DEMO',
+        tier: 'general',
+      },
+    }))
+    expect(response.status).toBe(200)
+    expect(table.insert).toHaveBeenCalledWith(expect.objectContaining({
+      care_country: 'AR',
+      patient_cpf: '12345678909',
+      patient_dni: null,
+    }))
+    expect(table.insert.mock.calls[0][0]).not.toHaveProperty('patient_gender_code')
+  })
+
   it('rechaza CPF brasileño incompleto', async () => {
     const response = await POST(makeContext({
       body: { careCountry: 'BR', lgpdConsent: true, telemedicineConsent: true, patientCpf: '1234', patientPhone: '+5551987654321' },

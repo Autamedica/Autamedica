@@ -30,6 +30,31 @@ const VALID_TIERS: DispatchTierCategory[] = [
   'endocrinologia',
 ]
 
+type DispatchDocument =
+  | { ok: true; dni: string | null; cpf: string | null }
+  | { ok: false; message: string }
+
+/**
+ * Classifies the patient's own document independently of the care country.
+ * A declared CPF must be a valid CPF; a declared DNI keeps the 5-10 digit rule.
+ * Legacy Brazilian clients that sent a CPF inside `patientDni` keep working.
+ */
+function resolveDispatchDocument(patientDni: unknown, patientCpf: unknown): DispatchDocument {
+  const digitsOf = (value: unknown): string | null =>
+    typeof value === 'string' && value.trim() ? value.replace(/\D/g, '') : null
+  const cpfDigits = digitsOf(patientCpf)
+  const dniDigits = digitsOf(patientDni)
+  if (cpfDigits === null && dniDigits === null) return { ok: false, message: 'Número de documento requerido' }
+  if (cpfDigits !== null) {
+    if (!validCpf(cpfDigits)) return { ok: false, message: 'CPF inválido: informe os 11 dígitos válidos' }
+    return { ok: true, dni: null, cpf: cpfDigits }
+  }
+  const digits = dniDigits as string
+  if (digits.length === 11 && validCpf(digits)) return { ok: true, dni: null, cpf: digits }
+  if (digits.length < 5 || digits.length > 10) return { ok: false, message: 'DNI inválido' }
+  return { ok: true, dni: digits, cpf: null }
+}
+
 export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const body = await request.json().catch(() => null)
@@ -64,18 +89,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (referralCode === 'JORDAN' && !operationalSwitches.jordan_qr_payments_enabled) {
       return serviceUnavailable('jordan_checkout_not_ready')
     }
-    const rawDocument = careCountry === 'BR' ? (patientCpf ?? patientDni) : patientDni
-    if (typeof rawDocument !== 'string' || !rawDocument.trim()) {
-      return badRequest('Número de documento requerido')
-    }
-    const normalizedDocument = rawDocument.replace(/\D/g, '')
-    if (careCountry === 'BR' ? !validCpf(normalizedDocument) : normalizedDocument.length < 5 || normalizedDocument.length > 10) {
-      return badRequest(careCountry === 'BR' ? 'CPF inválido: informe os 11 dígitos válidos' : 'DNI inválido')
-    }
-    const sanitizedDni = careCountry === 'AR' ? normalizedDocument : null
-    const sanitizedCpf = careCountry === 'BR' ? normalizedDocument : null
-    const sanitizedGenderCode = careCountry === 'AR' && ['F', 'M', 'X'].includes(patientGenderCode) ? patientGenderCode as 'F' | 'M' | 'X' : null
-    if (careCountry === 'AR' && !sanitizedGenderCode) return badRequest('Sexo según DNI requerido para validar RENAPER')
+    // The patient's identity document belongs to the person, not to the market
+    // where care is delivered: an Argentine can be seen in Brazil with their DNI
+    // and a Brazilian in Argentina with their CPF. Never demand a foreign document.
+    const document = resolveDispatchDocument(patientDni, patientCpf)
+    if (!document.ok) return badRequest(document.message)
+    const sanitizedDni = document.dni
+    const sanitizedCpf = document.cpf
+    // RENAPER enrichment only applies when an Argentine DNI is actually provided.
+    const requiresRenaperSex = careCountry === 'AR' && sanitizedDni !== null
+    const sanitizedGenderCode = requiresRenaperSex && ['F', 'M', 'X'].includes(patientGenderCode) ? patientGenderCode as 'F' | 'M' | 'X' : null
+    if (requiresRenaperSex && !sanitizedGenderCode) return badRequest('Sexo según DNI requerido para validar RENAPER')
 
     if (!patientPhone || typeof patientPhone !== 'string') {
       return badRequest('Teléfono celular requerido')
@@ -254,7 +278,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       } : {}),
       patient_dni: sanitizedDni,
       patient_cpf: sanitizedCpf,
-      ...(careCountry === 'AR' ? { patient_gender_code: sanitizedGenderCode } : {}),
+      ...(sanitizedGenderCode ? { patient_gender_code: sanitizedGenderCode } : {}),
       patient_phone: sanitizedPhone,
       patient_name: sanitizedName,
       tier_requested: selectedTier,

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.autamedica.android.domain.model.ExplicitCurrency
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuBorder
@@ -219,10 +220,5 @@ fun PatientDashboardHeader(
 }
 
 fun formatCents(cents: Long, currency: String? = null): String {
-    val locale = when (currency) {
-        "BRL" -> Locale.forLanguageTag("pt-BR")
-        "ARS" -> Locale.forLanguageTag("es-AR")
-        else -> return "—"
-    }
-    return NumberFormat.getCurrencyInstance(locale).format(cents / 100.0)
+    return ExplicitCurrency.formatMinor(cents, currency) ?: "—"
 }

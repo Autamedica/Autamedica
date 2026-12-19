@@ -17,6 +17,8 @@ import com.autamedica.android.di.IoDispatcher
 import com.autamedica.android.domain.model.DispatchClaimResult
 import com.autamedica.android.domain.model.DoctorDutyStatus
 import com.autamedica.android.domain.model.DoctorGuardApproval
+import com.autamedica.android.domain.model.PatientDocumentKind
+import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.data.remote.awaitAuthenticatedUserIdOrNull
@@ -605,12 +607,13 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         require(careCountry == "AR" || careCountry == "BR") {
             "Seleccioná Argentina o Brasil como país de atención"
         }
-        val documentDigits = (if (careCountry == "BR") patientCpf ?: patientDni else patientDni)
-            .filter(Char::isDigit)
-        require(if (careCountry == "BR") documentDigits.length == 11
-                else documentDigits.length in 5..10) {
-            "Documento del paciente inválido para el país seleccionado"
+        // The identity document is the person's own (DNI or CPF) and is accepted in
+        // both countries; the care country never decides which document is valid.
+        val document = requireNotNull(PatientIdentityDocument.resolve(patientDni, patientCpf)) {
+            "Documento del paciente inválido"
         }
+        val documentDigits = document.digits
+        val documentIsCpf = document.kind == PatientDocumentKind.CPF
         val currentUser = authRepository.getCurrentUser()
         val commercialCode = referralCode?.trim()?.uppercase(java.util.Locale.ROOT)?.takeIf { it.isNotBlank() }
         require(commercialCode == null || commercialCode.matches(Regex("^[A-Z0-9_-]{3,32}$"))) {
@@ -653,12 +656,8 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         if (currentUser == null || commercialCode != null || careCountry == "BR") {
             val guestPayload = buildJsonObject {
                 put("careCountry", careCountry)
-                if (careCountry == "BR") {
-                    put("patientCpf", documentDigits)
-                    put("lgpdConsent", true)
-                } else {
-                    put("patientDni", documentDigits)
-                }
+                put(if (documentIsCpf) "patientCpf" else "patientDni", documentDigits)
+                if (careCountry == "BR") put("lgpdConsent", true)
                 put("patientPhone", patientPhone.trim())
                 if (!patientName.isNullOrBlank()) put("patientName", patientName.trim())
                 put("tier", tierRequested.ifBlank { "general" })
@@ -677,12 +676,8 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
 
         val payload = buildJsonObject {
             put("care_country", careCountry)
-            if (careCountry == "BR") {
-                put("patient_cpf", documentDigits)
-                put("lgpd_consent", true)
-            } else {
-                put("patient_dni", documentDigits)
-            }
+            put(if (documentIsCpf) "patient_cpf" else "patient_dni", documentDigits)
+            if (careCountry == "BR") put("lgpd_consent", true)
             put("patient_phone", patientPhone.trim())
             if (!patientName.isNullOrBlank()) {
                 put("patient_name", patientName.trim())
@@ -1189,7 +1184,7 @@ private data class DispatchRequestDto(
         referralPartnerId = referralPartnerId,
         currency = currency,
         priceMinor = priceMinor,
-        patientDni = if (careCountry == "BR") patientCpf.orEmpty() else patientDni.orEmpty(),
+        patientDni = patientCpf?.takeIf { it.isNotBlank() } ?: patientDni.orEmpty(),
         patientPhone = patientPhone,
         patientName = patientName,
         tierRequested = tierRequested,

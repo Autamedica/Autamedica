@@ -86,7 +86,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.ExplicitCurrency
 import com.autamedica.android.presentation.common.CareCountryPicker
+import com.autamedica.android.domain.model.PatientDocumentKind
+import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyConsultationStatus
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -435,7 +438,7 @@ private fun PharmacyIntakeFormView(
         OutlinedTextField(
             value = uiState.patientDni,
             onValueChange = onPatientDniChanged,
-            label = { Text(if (uiState.careCountry == "BR") stringResource(R.string.pharmacy_flow_patient_cpf) else stringResource(R.string.pharmacy_flow_patient_dni)) },
+            label = { Text(stringResource(R.string.pharmacy_flow_patient_document)) },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Outlined.Badge,
@@ -1184,7 +1187,7 @@ private fun CaseDetailsCard(
                     Text(
                         text = stringResource(
                             R.string.pharmacy_flow_case_detail,
-                            if (uiState.careCountry == "BR") "CPF" else "DNI",
+                            if (PatientIdentityDocument.classify(uiState.patientDni)?.kind == PatientDocumentKind.CPF) "CPF" else "DNI",
                             uiState.patientDni,
                             uiState.effectiveReason,
                         ),
@@ -1258,11 +1261,5 @@ private fun localizedPharmacyMessage(message: String): String = when (message) {
 
 private fun formatDispatchPrice(priceMinor: Int?, currencyCode: String?): String? {
     if (priceMinor == null || priceMinor <= 0 || currencyCode !in setOf("BRL", "ARS")) return null
-    val locale = if (currencyCode == "BRL") Locale.forLanguageTag("pt-BR")
-        else Locale.forLanguageTag("es-AR")
-    return NumberFormat.getCurrencyInstance(locale).apply {
-        currency = Currency.getInstance(currencyCode)
-        maximumFractionDigits = 2
-        minimumFractionDigits = 2
-    }.format(priceMinor / 100.0)
+    return ExplicitCurrency.formatMinor(priceMinor.toLong(), currencyCode)
 }
