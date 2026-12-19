@@ -72,9 +72,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS prescription_one_successor
 
 -- The existing append-only trigger prevents UPDATE and DELETE. A client could
 -- previously append a forged signature, cancellation or 'issued' event.
+REVOKE INSERT ON public.prescription_audit_events FROM PUBLIC, anon;
 DROP POLICY IF EXISTS prescription_evidence_server_only ON public.prescription_audit_events;
 CREATE POLICY prescription_evidence_server_only ON public.prescription_audit_events AS RESTRICTIVE
-  FOR INSERT TO anon, authenticated WITH CHECK (
+  FOR INSERT TO authenticated WITH CHECK (
     (NOT public.is_doctor() OR public.is_clinically_approved_doctor())
     AND signature_hash IS NULL AND event_type NOT IN
       ('ACT_DIGITAL_SIGNATURE','ACT_ELECTRONIC_SIGNATURE','issued','cancelled','superseded',
