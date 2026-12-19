@@ -10,8 +10,11 @@ import com.autamedica.android.domain.model.ClinicalSheetStatus
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DoctorEligibility
 import com.autamedica.android.domain.model.EvaluateClinicalCandidateResponse
+import com.autamedica.android.domain.model.GuardiaContextAlert
 import com.autamedica.android.domain.model.GuardiaDecisionTier
 import com.autamedica.android.domain.model.GuardiaInteractionAlert
+import com.autamedica.android.domain.model.GuardiaJustifiedAlternative
+import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.PatientActiveTreatmentContext
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionItem
@@ -22,6 +25,7 @@ import com.autamedica.android.domain.model.VademecumCatalogItem
 import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.repository.PrescriptionRepository
 import com.google.common.truth.Truth.assertThat
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -513,14 +517,209 @@ class DoctorPrescriptionsViewModelTest {
         assertThat(viewModel.uiState.value.evaluationGeneration).isGreaterThan(genBefore)
     }
 
+    private val hepatic = "severe_hepatic_impairment_prodrug_activation"
+    private val pregnancy = "pregnancy_fetopathy_contraindicated"
+    private val lisinopril = GuardiaJustifiedAlternative(
+        alternativeId = "ALT-CH30-004", problematicDrugId = "DRG-ENALAPRIL", problematicInnEs = "Enalapril",
+        alternativeDrugId = "DRG-LISINOPRIL", alternativeInnEs = "Lisinopril", triggerCode = hepatic,
+        blockingScenarioEs = "test", clinicalJustification = "test",
+        metabolicOrSafetyAdvantage = "test", crossReactivityStatus = "test",
+    )
+    private val context = GuardiaPatientContextInput(
+        ageYears = 35, egfrMlMin = 80.0, hepaticChildPugh = "severe", pregnancyStatusKnown = true,
+        lactationStatusKnown = true, allergyClasses = listOf("test"), clinicalFlags = listOf("ckd"),
+    )
+    private val clear = RegimenEvaluationResult(coverageVerified = true, resolvedCount = 1)
+
+    private fun alert(id: String, key: String, tier: String) = GuardiaContextAlert(
+        ruleId = "rule-$key", regimenRole = "candidate", targetDrugId = id, targetInnEs = id,
+        contextDomain = if (key == pregnancy) "pregnancy" else "hepatic",
+        conditionKey = key, conditionLabelEs = key, thresholdSpec = "", severityTier = tier,
+        clinicalConsequence = "test", doseAdjustmentRule = "", actionNow = "test",
+    )
+
+    private fun prepareReplacement(
+        alt: GuardiaJustifiedAlternative = lisinopril,
+        patient: GuardiaPatientContextInput = context,
+        probe: (RegimenEvaluationRequest) -> RegimenEvaluationResult = { clear },
+    ) {
+        val pat = samplePatients.first()
+        fakeRepository.treatmentContextByPatient[pat.patientId] = PatientActiveTreatmentContext(
+            patientId = pat.patientId, ageYears = 35, historyComplete = true,
+        )
+        fakeRepository.evaluationResponder = { request ->
+            val id = request.candidateDrugs.firstOrNull()?.drugId.orEmpty()
+            if (id == alt.alternativeDrugId) {
+                probe(request)
+            } else if (id == alt.problematicDrugId) {
+                val pregnant = request.patientContext.isPregnant
+                clear.copy(
+                    resolvedCount = request.candidateDrugs.size + request.comedicationDrugs.size,
+                    overallDecision = if (pregnant) GuardiaDecisionTier.CONTRAINDICATED else GuardiaDecisionTier.MODERATE_MONITOR,
+                    requiresOverrideReason = pregnant,
+                    patientContextAlerts = buildList {
+                        add(alert(id, alt.triggerCode, "moderate_monitor"))
+                        if (pregnant) add(alert(id, pregnancy, "contraindicated"))
+                    },
+                    justifiedAlternatives = listOf(alt),
+                )
+            } else clear
+        }
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+        viewModel.onUpdatePatientSafetyContext { patient }
+    }
+
+    private fun selectEnalapril() {
+        viewModel.onSelectVademecumIngredient(0, VademecumIngredientSuggestion("DRG-ENALAPRIL", "Enalapril"))
+    }
+
+    private fun suggestions() =
+        SafetyAlertsModel.from(checkNotNull(viewModel.uiState.value.regimenEvaluation), Locale.ROOT)
+            .cards.flatMap { it.suggestions }
+
+    @Test
+    fun coughOnlyOffersLosartanAfterCheckingTheSubstitutionWithoutPregnancy() = runTest {
+        val losartan = lisinopril.copy(
+            alternativeId = "ALT-CH30-001", triggerCode = "acei_induced_dry_cough",
+            alternativeDrugId = "DRG-LOSARTAN", alternativeInnEs = "Losartán",
+        )
+        val patient = context.copy(hepaticChildPugh = null, conditionKeys = listOf(losartan.triggerCode))
+        val probes = mutableListOf<RegimenEvaluationRequest>()
+        prepareReplacement(losartan, patient) {
+            probes += it
+            clear
+        }
+        selectEnalapril()
+        assertThat(probes.single().patientContext).isEqualTo(patient)
+        assertThat(probes.single().candidateDrugs.single().drugId).isEqualTo("DRG-LOSARTAN")
+        assertThat(suggestions().single().alternativeDrugId).isEqualTo("DRG-LOSARTAN")
+    }
+
+    @Test
+    fun hepaticTriggerWithPregnancyRechecksLisinoprilAndRetainsOriginalAlerts() = runTest {
+        val pregnant = context.copy(isPregnant = true, gestationalWeeks = 12)
+        val probes = mutableListOf<RegimenEvaluationRequest>()
+        prepareReplacement(patient = pregnant) {
+            probes += it
+            clear.copy(
+                overallDecision = GuardiaDecisionTier.CONTRAINDICATED, requiresOverrideReason = true,
+                patientContextAlerts = listOf(alert("DRG-LISINOPRIL", pregnancy, "contraindicated")),
+            )
+        }
+        selectEnalapril()
+        assertThat(probes.single().candidateDrugs.single().drugId).isEqualTo("DRG-LISINOPRIL")
+        assertThat(probes.single().patientContext).isEqualTo(pregnant)
+        assertThat(suggestions()).isEmpty()
+        val evaluation = checkNotNull(viewModel.uiState.value.regimenEvaluation)
+        assertThat(evaluation.patientContextAlerts.map { it.conditionKey }).containsExactly(hepatic, pregnancy)
+        assertThat(evaluation.requiresOverrideReason).isTrue()
+    }
+
+    @Test
+    fun replacementChecksIncludeBaselineManualDrugsAndEveryPatientFactor() = runTest {
+        val patient = context.copy(isLactating = true)
+        val probes = mutableListOf<RegimenEvaluationRequest>()
+        prepareReplacement(patient = patient) {
+            probes += it
+            clear.copy(
+                resolvedCount = 3, overallDecision = GuardiaDecisionTier.MAJOR_ACTION_REQUIRED,
+                requiresOverrideReason = true,
+            )
+        }
+        val pat = samplePatients.first()
+        fakeRepository.treatmentContextByPatient[pat.patientId] = PatientActiveTreatmentContext(
+            patientId = pat.patientId, ageYears = 35, historyComplete = true, anamnesisMedicationsText = "Baseline",
+        )
+        viewModel.onSelectPatient(pat)
+        viewModel.onUpdatePatientSafetyContext { patient }
+        viewModel.onAddManualComedication("Manual", "DRG-MANUAL")
+        selectEnalapril()
+        val request = probes.single()
+        assertThat(request.patientContext).isEqualTo(patient)
+        assertThat(request.comedicationDrugs.map { it.rawName }).containsExactly("Baseline", "Manual")
+        assertThat(suggestions()).isEmpty()
+    }
+
+    @Test
+    fun majorFindingOnConfirmationRejectsPreviouslySafeReplacementEvenWithOverride() = runTest {
+        var calls = 0
+        prepareReplacement {
+            calls++
+            if (calls == 1) clear else clear.copy(
+                patientContextAlerts = listOf(alert("DRG-LISINOPRIL", "renal", "major_action_required")),
+            )
+        }
+        selectEnalapril()
+        val suggestion = suggestions().single()
+        assertThat(suggestion.alternativeDrugId).isEqualTo("DRG-LISINOPRIL")
+        viewModel.onSafetyOverrideReasonChanged("test")
+        val before = viewModel.uiState.value.items
+        assertThat(viewModel.onApplyDrugReplacement(suggestion)).isFalse()
+        assertThat(calls).isEqualTo(2)
+        assertThat(viewModel.uiState.value.items).isEqualTo(before)
+        assertThat(viewModel.uiState.value.lastDrugReplacement).isNull()
+        assertThat(suggestions()).isEmpty()
+    }
+
+    @Test
+    fun staleOrForgedReplacementCannotMutatePrescription() = runTest {
+        prepareReplacement()
+        selectEnalapril()
+        val suggestion = suggestions().single()
+        assertThat(viewModel.onApplyDrugReplacement(suggestion.copy(triggerCode = pregnancy))).isFalse()
+        assertThat(viewModel.onApplyDrugReplacement(suggestion.copy(alternativeDrugId = "DRG-OTHER"))).isFalse()
+        viewModel.onUpdatePatientSafetyContext { it.copy(isPregnant = true) }
+        assertThat(viewModel.onApplyDrugReplacement(suggestion)).isFalse()
+        assertThat(viewModel.uiState.value.items.single().vademecumDrugId).isEqualTo("DRG-ENALAPRIL")
+    }
+
+    @Test
+    fun newBaselineMedicationBetweenPreviewAndConfirmationInvalidatesReplacement() = runTest {
+        prepareReplacement()
+        selectEnalapril()
+        val suggestion = suggestions().single()
+        val history = checkNotNull(viewModel.uiState.value.patientTreatmentContext)
+        fakeRepository.treatmentContextByPatient[history.patientId] = history.copy(anamnesisMedicationsText = "Other")
+        assertThat(viewModel.onApplyDrugReplacement(suggestion)).isFalse()
+        assertThat(viewModel.uiState.value.items.single().vademecumDrugId).isEqualTo("DRG-ENALAPRIL")
+        assertThat(suggestions()).isEmpty()
+    }
+
+    @Test
+    fun missingContextAndIncompleteOrUnapprovedProbesAreNeverActionable() = runTest {
+        var check = clear
+        prepareReplacement(patient = context.copy(egfrMlMin = null)) { check }
+        selectEnalapril()
+        assertThat(suggestions()).isEmpty()
+        viewModel.onUpdatePatientSafetyContext { context.copy(lactationStatusKnown = false) }
+        assertThat(suggestions()).isEmpty()
+        viewModel.onUpdatePatientSafetyContext { context.copy(pregnancyStatusKnown = false) }
+        assertThat(suggestions()).isEmpty()
+        viewModel.onUpdatePatientSafetyContext { context.copy(isPregnant = false, gestationalWeeks = 12) }
+        assertThat(suggestions()).isEmpty()
+        for (invalid in listOf(
+            clear.copy(coverageVerified = false), clear.copy(publishedOnly = false),
+            clear.copy(pendingApprovalCount = 1), clear.copy(unresolvedCount = 1),
+            clear.copy(overallDecision = GuardiaDecisionTier.INCOMPLETE_COVERAGE),
+            clear.copy(requiresOverrideReason = true),
+        )) {
+            check = invalid
+            viewModel.onUpdatePatientSafetyContext { context }
+            assertThat(suggestions()).isEmpty()
+        }
+    }
+
     @Test
     fun applyDrugReplacementSwapsOnlyTheDrugKeepsDoseAndCanBeUndone() = runTest {
         fakeRepository.searchResults = listOf(
             VademecumIngredientSuggestion(id = "DRG-IBUPROFENO", innEs = "Ibuprofeno"),
         )
-        val pat = samplePatients.first()
-        viewModel.initCreatePrescription(pat.patientId)
-        viewModel.onSelectPatient(pat)
+        prepareReplacement(alt = lisinopril.copy(
+            alternativeId = "ALT-TEST", triggerCode = "test",
+            problematicDrugId = "DRG-IBUPROFENO", problematicInnEs = "Ibuprofeno",
+            alternativeDrugId = "DRG-PARACETAMOL", alternativeInnEs = "Paracetamol",
+        ))
         viewModel.onMedicationNameChanged(0, "Ibu")
         val suggestion = viewModel.uiState.value.ingredientSuggestionsByIndex[0]!!.first()
         viewModel.onSelectVademecumIngredient(0, suggestion)
@@ -533,6 +732,7 @@ class DoctorPrescriptionsViewModelTest {
             alternativeDrugId = "DRG-PARACETAMOL",
             alternativeInnEs = "Paracetamol",
             alternativeName = "Paracetamol",
+            triggerCode = "test",
         )
         val itemsBefore = viewModel.uiState.value.items
 

@@ -62,6 +62,7 @@ data class SafetyAlertSuggestion(
     val alternativeDrugId: String,
     val alternativeInnEs: String,
     val alternativeName: String,
+    val triggerCode: String = "",
 )
 
 data class SafetyAlertCard(
@@ -109,8 +110,6 @@ data class SafetyAlertsModel(
     companion object {
         val EMPTY = SafetyAlertsModel(emptyList(), SafetyAlertCounts())
 
-        private val BLOCKING_TIERS = setOf("contraindicated", "major_action_required")
-
         fun from(evaluation: RegimenEvaluationResult, locale: Locale): SafetyAlertsModel {
             val cards = mutableListOf<SafetyAlertCard>()
             val usedDuplications = mutableSetOf<Int>()
@@ -133,7 +132,7 @@ data class SafetyAlertsModel(
                 val interSuggestions = suggestionsFor(
                     evaluation = evaluation,
                     drugIds = listOf(inter.leftDrugId, inter.rightDrugId),
-                    innNames = listOf(inter.leftInnEs, inter.rightInnEs),
+                    triggerCode = inter.interactionId,
                     locale = locale,
                 )
                 cards += SafetyAlertCard(
@@ -216,7 +215,7 @@ data class SafetyAlertsModel(
             val ctxSuggestions = suggestionsFor(
                 evaluation = evaluation,
                 drugIds = listOf(ctx.targetDrugId),
-                innNames = listOf(ctx.targetInnEs),
+                triggerCode = ctx.conditionKey,
                 locale = locale,
             )
             return SafetyAlertCard(
@@ -250,12 +249,10 @@ data class SafetyAlertsModel(
                 val reaction = cleanText(locs.first().reactionName)
                 val action = cleanText(locs.first().actionNow)
                 val names = locs.map { it.drugName }.distinct()
-                val adrSuggestions = suggestionsFor(
-                    evaluation = evaluation,
-                    drugIds = adrs.map { it.targetDrugId },
-                    innNames = adrs.map { it.targetInnEs },
-                    locale = locale,
-                )
+                // Grouped reactions must retain the original (drug, ADR) pair.
+                val adrSuggestions = adrs.flatMap { adr ->
+                    suggestionsFor(evaluation, listOf(adr.targetDrugId), adr.adrId, locale)
+                }.distinct()
                 SafetyAlertCard(
                     id = "adr:$index:${adrs.first().adrId}",
                     kind = SafetyAlertKind.ADR,
@@ -284,14 +281,15 @@ data class SafetyAlertsModel(
         private fun suggestionsFor(
             evaluation: RegimenEvaluationResult,
             drugIds: List<String>,
-            innNames: List<String>,
+            triggerCode: String,
             locale: Locale,
         ): List<SafetyAlertSuggestion> {
-            val names = innNames.map { it.trim().lowercase(Locale.ROOT) }
-            return evaluation.justifiedAlternatives.filter { a ->
-                a.problematicDrugId in drugIds || a.problematicInnEs.trim().lowercase(Locale.ROOT) in names
+            if (!evaluation.hasFullCoverage) return emptyList()
+            return evaluation.verifiedAlternatives.filter { alt ->
+                alt in evaluation.justifiedAlternatives && drugIds.any { alt.matches(it, triggerCode) }
             }.map { alt ->
                 SafetyAlertSuggestion(
+                    triggerCode = alt.triggerCode,
                     problematicDrugId = alt.problematicDrugId,
                     problematicName = VademecumGuardiaLocalizer.drugName(alt.problematicInnEs, locale = locale),
                     problematicInnEs = alt.problematicInnEs,

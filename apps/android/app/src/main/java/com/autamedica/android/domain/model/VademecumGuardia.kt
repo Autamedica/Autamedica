@@ -83,6 +83,9 @@ data class GuardiaPatientContextInput(
     val cie10Codes: List<String> = emptyList(),
     val clinicalFlags: List<String> = emptyList(),
     val conditionKeys: List<String> = emptyList(),
+    // The default unchecked state is not a documented negative for a substitution.
+    val pregnancyStatusKnown: Boolean = isPregnant || gestationalWeeks != null,
+    val lactationStatusKnown: Boolean = isLactating,
 )
 
 data class PatientActiveTreatmentContext(
@@ -93,6 +96,7 @@ data class PatientActiveTreatmentContext(
     val chronicConditions: List<String> = emptyList(),
     val anamnesisMedicationsText: String? = null,
     val activePrescriptions: List<ActiveBaselinePrescription> = emptyList(),
+    val historyComplete: Boolean = false,
 ) {
     /**
      * Collects the complete baseline pharmacological burden across ALL prescribers' active
@@ -294,7 +298,15 @@ data class GuardiaJustifiedAlternative(
     val clinicalJustification: String,
     val metabolicOrSafetyAdvantage: String,
     val crossReactivityStatus: String,
-)
+    /** blocking_scenario_key in evaluate_treatment_guardia. Never infer this from localized text. */
+    val triggerCode: String = "",
+) {
+    fun matches(drugId: String, trigger: String): Boolean =
+        problematicDrugId.isNotBlank() && problematicDrugId == drugId &&
+            triggerCode.isNotBlank() && triggerCode == trigger && triggerCode == triggerCode.trim() &&
+            alternativeId.isNotBlank() && alternativeDrugId.isNotBlank() && alternativeDrugId != drugId &&
+            problematicInnEs.isNotBlank() && alternativeInnEs.isNotBlank()
+}
 
 data class GuardiaUnresolvedItem(
     val regimenRole: String,
@@ -315,7 +327,32 @@ data class RegimenEvaluationResult(
     val patientContextAlerts: List<GuardiaContextAlert> = emptyList(),
     val guardiaRedFlagAdrs: List<GuardiaRedFlagAdr> = emptyList(),
     val justifiedAlternatives: List<GuardiaJustifiedAlternative> = emptyList(),
+    val coverageVerified: Boolean = false,
+    /** Only populated after a separate evaluation of the substituted regimen. */
+    val verifiedAlternatives: List<GuardiaJustifiedAlternative> = emptyList(),
 ) {
+    fun hasTrigger(alt: GuardiaJustifiedAlternative): Boolean =
+        patientContextAlerts.any { alt.matches(it.targetDrugId, it.conditionKey) } ||
+            interactions.any { alt.matches(it.leftDrugId, it.interactionId) || alt.matches(it.rightDrugId, it.interactionId) } ||
+            guardiaRedFlagAdrs.any { alt.matches(it.targetDrugId, it.adrId) }
+
+    val hasFullCoverage: Boolean
+        get() = coverageVerified && publishedOnly && pendingApprovalCount == 0 && resolvedCount > 0 &&
+            unresolvedCount == 0 && unresolvedItems.isEmpty() &&
+            overallDecision != GuardiaDecisionTier.INCOMPLETE_COVERAGE &&
+            overallDecision != GuardiaDecisionTier.PENDING_CLINICAL_APPROVAL
+
+    val allowsReplacement: Boolean
+        get() = hasFullCoverage && !requiresOverrideReason &&
+            (overallDecision == GuardiaDecisionTier.CLEAR || overallDecision == GuardiaDecisionTier.MODERATE_MONITOR) &&
+            interactions.all { it.severityTier in NON_BLOCKING_TIERS } &&
+            patientContextAlerts.all { it.severityTier in NON_BLOCKING_TIERS } &&
+            duplicationAlerts.all { it.severityTier in NON_BLOCKING_TIERS }
+
+    private companion object {
+        val NON_BLOCKING_TIERS = setOf("moderate_monitor", "minor", "precaution")
+    }
+
     val totalBlockingAlertsCount: Int
         get() = interactions.count { it.severityTier in setOf("contraindicated", "major_action_required") } +
             patientContextAlerts.count { it.severityTier in setOf("contraindicated", "major_action_required") } +

@@ -11,6 +11,7 @@ import com.autamedica.android.domain.model.ClinicalSheetStatus
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DoctorEligibility
 import com.autamedica.android.domain.model.EvaluateClinicalCandidateResponse
+import com.autamedica.android.domain.model.GuardiaJustifiedAlternative
 import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.PatientActiveTreatmentContext
 import com.autamedica.android.domain.model.Prescription
@@ -33,6 +34,7 @@ import com.autamedica.android.presentation.doctors.common.PrescriptionErrorMappe
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -435,6 +437,7 @@ class DoctorPrescriptionsViewModel private constructor(
             it.copy(
                 patientId = patient.patientId,
                 selectedPatient = patient,
+                patientSafetyContext = if (patient.patientId == it.patientId) it.patientSafetyContext else GuardiaPatientContextInput(),
                 patientTreatmentContext = null,
                 baselineComedications = emptyList(),
                 regimenEvaluation = null,
@@ -475,6 +478,7 @@ class DoctorPrescriptionsViewModel private constructor(
                         isRegisteringDni = false,
                         selectedPatient = patient,
                         patientId = patient.patientId,
+                        patientSafetyContext = if (patient.patientId == current.patientId) current.patientSafetyContext else GuardiaPatientContextInput(),
                         patientTreatmentContext = null,
                         baselineComedications = emptyList(),
                         regimenEvaluation = null,
@@ -770,58 +774,53 @@ class DoctorPrescriptionsViewModel private constructor(
         triggerFullTreatmentEvaluation()
     }
 
-    /**
-     * One-tap replacement of the drug suggested by the engine. Only swaps the drug identity in the
-     * prescription item and/or manual co-medication that matches the problematic drug: dose,
-     * frequency, duration and instructions are left as typed, and no drug is ever added.
-     * Baseline medications from other prescribers are not editable here. Returns false when nothing matched.
-     */
-    fun onApplyDrugReplacement(suggestion: SafetyAlertSuggestion): Boolean {
+    /** Never apply a stale confirmation or an unchecked catalog entry, even with an override. */
+    suspend fun onApplyDrugReplacement(suggestion: SafetyAlertSuggestion): Boolean {
         val current = _uiState.value
-        if (suggestion.alternativeDrugId.isBlank() || suggestion.alternativeInnEs.isBlank()) return false
-        var replaced = false
-        val newItems = current.items.map { item ->
-            if (item.matchesDrug(suggestion)) {
-                replaced = true
-                item.copy(
-                    medicationName = suggestion.alternativeInnEs,
-                    genericName = suggestion.alternativeInnEs,
-                    vademecumDrugId = suggestion.alternativeDrugId,
-                )
-            } else item
-        }
-        val newManual = current.manualComedications.map { med ->
-            if (med.matchesDrug(suggestion)) {
-                replaced = true
-                med.copy(drugId = suggestion.alternativeDrugId, rawName = suggestion.alternativeInnEs)
-            } else med
-        }
-        if (!replaced) return false
-        val note = "${suggestion.problematicInnEs} -> ${suggestion.alternativeInnEs}"
-        _uiState.update {
-            it.copy(
-                items = newItems,
-                manualComedications = newManual,
-                regimenEvaluation = null,
-                evaluationGeneration = it.evaluationGeneration + 1,
-                lastDrugReplacement = AppliedDrugReplacement(
-                    fromDrugId = suggestion.problematicDrugId,
-                    fromName = suggestion.problematicName,
-                    toDrugId = suggestion.alternativeDrugId,
-                    toName = suggestion.alternativeName,
-                    previousItems = current.items,
-                    previousManualComedications = current.manualComedications,
+        val alternative = current.verifiedAlternative(suggestion) ?: return false
+        val proposed = current.substitute(alternative) ?: return false
+        val history = prescriptionRepository.getPatientActiveTreatmentContext(current.patientId).getOrNull()
+        currentCoroutineContext().ensureActive()
+        if (history != current.patientTreatmentContext || !replacementIsSafe(proposed)) {
+            _uiState.compareAndSet(
+                current,
+                current.copy(
+                    regimenEvaluation = current.regimenEvaluation?.copy(verifiedAlternatives = emptyList()),
+                    patientTreatmentContext = if (history == current.patientTreatmentContext) history
+                        else current.patientTreatmentContext?.copy(historyComplete = false),
                 ),
-                drugReplacementLog = it.drugReplacementLog + note,
-                createError = null,
-                createErrorResId = null,
-                createErrorArgs = emptyList(),
-                createErrorAction = ClinicalErrorAction.NONE,
             )
+            return false
         }
-        SecureLog.info("[Vademecum] Drug replacement applied from safety panel: $note")
+        val note = "${alternative.problematicInnEs} -> ${alternative.alternativeInnEs}"
+        val applied = proposed.copy(
+            regimenEvaluation = null,
+            evaluationGeneration = current.evaluationGeneration + 1,
+            lastDrugReplacement = AppliedDrugReplacement(
+                fromDrugId = alternative.problematicDrugId,
+                fromName = suggestion.problematicName,
+                toDrugId = alternative.alternativeDrugId,
+                toName = suggestion.alternativeName,
+                previousItems = current.items,
+                previousManualComedications = current.manualComedications,
+            ),
+            drugReplacementLog = current.drugReplacementLog + note,
+            createError = null,
+            createErrorResId = null,
+            createErrorArgs = emptyList(),
+            createErrorAction = ClinicalErrorAction.NONE,
+        )
+        if (!_uiState.compareAndSet(current, applied)) return false
         triggerFullTreatmentEvaluation()
         return true
+    }
+
+    // Keep probes separate from evaluateRegimenNow: they must never replace the real alerts.
+    private suspend fun replacementIsSafe(proposed: DoctorPrescriptionsUiState): Boolean {
+        val request = buildRegimenEvaluationRequest(proposed) ?: return false
+        val check = prescriptionRepository.evaluateTreatmentGuardia(request).getOrNull()
+        currentCoroutineContext().ensureActive()
+        return check?.allowsReplacement == true
     }
 
     fun onUndoDrugReplacement() {
@@ -1225,8 +1224,10 @@ class DoctorPrescriptionsViewModel private constructor(
                                     egfrMlMin = current.patientSafetyContext.egfrMlMin ?: derivedSafetyCtx.egfrMlMin,
                                     hepaticChildPugh = current.patientSafetyContext.hepaticChildPugh ?: derivedSafetyCtx.hepaticChildPugh,
                                     isPregnant = current.patientSafetyContext.isPregnant || derivedSafetyCtx.isPregnant,
+                                    pregnancyStatusKnown = current.patientSafetyContext.pregnancyStatusKnown || derivedSafetyCtx.pregnancyStatusKnown,
                                     gestationalWeeks = current.patientSafetyContext.gestationalWeeks ?: derivedSafetyCtx.gestationalWeeks,
                                     isLactating = current.patientSafetyContext.isLactating || derivedSafetyCtx.isLactating,
+                                    lactationStatusKnown = current.patientSafetyContext.lactationStatusKnown || derivedSafetyCtx.lactationStatusKnown,
                                 ),
                             )
                         }
@@ -1276,7 +1277,20 @@ class DoctorPrescriptionsViewModel private constructor(
         val expectedGeneration = snapshot.evaluationGeneration
         regimenEvalJob?.cancel()
         regimenEvalJob = viewModelScope.launch {
-            evaluateRegimenNow(req, expectedGeneration)
+            val result = evaluateRegimenNow(req, expectedGeneration) ?: return@launch
+            if (!result.hasFullCoverage || result.justifiedAlternatives.isEmpty()) return@launch
+            val verified = result.justifiedAlternatives.filter(result::hasTrigger).filter { alt ->
+                ensureActive()
+                val proposed = snapshot.substitute(alt)
+                proposed != null && replacementIsSafe(proposed)
+            }
+            if (verified.isEmpty()) return@launch
+            _uiState.update { current ->
+                if (current.evaluationGeneration == expectedGeneration && current.regimenEvaluation === result &&
+                    buildRegimenEvaluationRequest(current) == req
+                ) current.copy(regimenEvaluation = result.copy(verifiedAlternatives = verified))
+                else current
+            }
         }
     }
 
@@ -1374,21 +1388,47 @@ class DoctorPrescriptionsViewModel private constructor(
     }
 }
 
-private fun String?.sameDrugName(other: String): Boolean =
-    this != null && isNotBlank() && trim().equals(other.trim(), ignoreCase = true)
+private fun DoctorPrescriptionsUiState.verifiedAlternative(s: SafetyAlertSuggestion): GuardiaJustifiedAlternative? {
+    val evaluation = regimenEvaluation ?: return null
+    if (isEvaluatingRegimen || isSubmitting || isOpeningMemed || !evaluation.hasFullCoverage) return null
+    return evaluation.verifiedAlternatives.singleOrNull { alt ->
+        alt in evaluation.justifiedAlternatives && evaluation.hasTrigger(alt) &&
+            alt.matches(s.problematicDrugId, s.triggerCode) && alt.problematicInnEs == s.problematicInnEs &&
+            alt.alternativeDrugId == s.alternativeDrugId && alt.alternativeInnEs == s.alternativeInnEs
+    }
+}
 
-private fun PrescriptionItemFormState.matchesDrug(s: SafetyAlertSuggestion): Boolean =
-    (!vademecumDrugId.isNullOrBlank() && vademecumDrugId == s.problematicDrugId) ||
-        genericName.sameDrugName(s.problematicInnEs) || medicationName.sameDrugName(s.problematicInnEs) ||
-        genericName.sameDrugName(s.problematicName) || medicationName.sameDrugName(s.problematicName)
-
-private fun RegimenDrugInput.matchesDrug(s: SafetyAlertSuggestion): Boolean =
-    (!drugId.isNullOrBlank() && drugId == s.problematicDrugId) ||
-        rawName.sameDrugName(s.problematicInnEs) || rawName.sameDrugName(s.problematicName)
-
-/**
- * True when the problematic drug of [suggestion] sits in an editable part of the regimen (the
- * prescription items or manual co-medications). Baseline medications from other prescribers are not.
- */
 fun DoctorPrescriptionsUiState.canReplaceDrug(suggestion: SafetyAlertSuggestion): Boolean =
-    items.any { it.matchesDrug(suggestion) } || manualComedications.any { it.matchesDrug(suggestion) }
+    verifiedAlternative(suggestion)?.let { substitute(it) } != null
+
+/** Build exactly the same treatment for the preview and confirmation. Never edit the baseline. */
+private fun DoctorPrescriptionsUiState.substitute(alt: GuardiaJustifiedAlternative): DoctorPrescriptionsUiState? {
+    val history = patientTreatmentContext ?: return null
+    val ctx = patientSafetyContext
+    if (patientId.isBlank() || history.patientId != patientId || isLoadingTreatmentContext ||
+        !history.historyComplete || history.allergies.isNotEmpty() ||
+        ctx.ageYears == null || ctx.ageYears !in 0..130 ||
+        (history.ageYears != null && history.ageYears != ctx.ageYears) ||
+        (ctx.egfrMlMin ?: ctx.crclMlMin ?: return null) !in 0.0..300.0 ||
+        !ctx.pregnancyStatusKnown || !ctx.lactationStatusKnown ||
+        ctx.isPregnant != (ctx.gestationalWeeks != null) ||
+        (ctx.gestationalWeeks != null && ctx.gestationalWeeks !in 0..46)
+    ) return null
+    val recorded = history.deriveInitialPatientContext()
+    if ((recorded.isPregnant && !ctx.isPregnant) || (recorded.isLactating && !ctx.isLactating)) return null
+    if (items.any { it.vademecumDrugId.isNullOrBlank() && it.genericName.ifBlank { it.medicationName }.trim().length == 1 }) return null
+    val id = alt.problematicDrugId
+    if (items.count { it.vademecumDrugId == id } + manualComedications.count { it.drugId == id } != 1) return null
+    return copy(
+        items = items.map { item ->
+            if (item.vademecumDrugId != id) item else item.copy(
+                medicationName = alt.alternativeInnEs,
+                genericName = alt.alternativeInnEs,
+                vademecumDrugId = alt.alternativeDrugId,
+            )
+        },
+        manualComedications = manualComedications.map { med ->
+            if (med.drugId != id) med else med.copy(drugId = alt.alternativeDrugId, rawName = alt.alternativeInnEs)
+        },
+    )
+}

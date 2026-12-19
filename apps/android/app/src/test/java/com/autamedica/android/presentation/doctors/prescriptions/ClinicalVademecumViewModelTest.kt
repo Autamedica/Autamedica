@@ -48,6 +48,21 @@ class ClinicalVademecumViewModelTest {
     }
 
     @Test
+    fun edgeContextDistinguishesUnknownFromConfirmedNegative() {
+        val context = GuardiaPatientContextInput()
+        viewModel.onRegimenContextUpdated("patient-1", emptyList(), emptyList(), context)
+        val unknown = checkNotNull(viewModel.uiState.value.patientContext)
+        assertThat(unknown.isPregnant).isNull()
+        assertThat(unknown.isLactating).isNull()
+
+        val confirmed = context.copy(pregnancyStatusKnown = true, lactationStatusKnown = true)
+        viewModel.onRegimenContextUpdated("patient-1", emptyList(), emptyList(), confirmed)
+        val negative = checkNotNull(viewModel.uiState.value.patientContext)
+        assertThat(negative.isPregnant).isEqualTo(false)
+        assertThat(negative.isLactating).isEqualTo(false)
+    }
+
+    @Test
     fun staleEvaluationResponseFromPreviousGenerationNeverEnablesNewPatientOrContext() = runTest(testDispatcher) {
         val item = approvedCatalogItem("DRG-ENALAPRIL", "Enalapril")
         val staleGen1Deferred = CompletableDeferred<Result<EvaluateClinicalCandidateResponse>>()

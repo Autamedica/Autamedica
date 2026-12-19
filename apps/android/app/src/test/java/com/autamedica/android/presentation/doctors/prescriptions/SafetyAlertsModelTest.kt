@@ -67,20 +67,100 @@ class SafetyAlertsModelTest {
             GuardiaRedFlagAdr("ADR-CH42-006", "comedication", "DRG-IBUPROFENO", "Ibuprofeno", "gi", "Dispepsia", "major", "Reevaluar"),
             GuardiaRedFlagAdr("ADR-CH42-009", "candidate", "DRG-PARACETAMOL", "Paracetamol", "hepatic", "Necrosis hepática", "major", "NAC"),
         ),
-        justifiedAlternatives = listOf(
-            GuardiaJustifiedAlternative(
-                alternativeId = "ALT-1",
-                problematicDrugId = "DRG-IBUPROFENO",
-                problematicInnEs = "Ibuprofeno",
-                blockingScenarioEs = "x",
-                alternativeDrugId = "DRG-PARACETAMOL",
-                alternativeInnEs = "Paracetamol",
-                clinicalJustification = "x",
-                metabolicOrSafetyAdvantage = "x",
-                crossReactivityStatus = "none",
-            ),
-        ),
+        resolvedCount = 2,
+        coverageVerified = true,
+        justifiedAlternatives = listOf(ibuprofenAlternative),
+        verifiedAlternatives = listOf(ibuprofenAlternative),
     )
+
+    private val ibuprofenAlternative = GuardiaJustifiedAlternative(
+        alternativeId = "ALT-1",
+        problematicDrugId = "DRG-IBUPROFENO",
+        problematicInnEs = "Ibuprofeno",
+        blockingScenarioEs = "x",
+        alternativeDrugId = "DRG-PARACETAMOL",
+        alternativeInnEs = "Paracetamol",
+        clinicalJustification = "x",
+        metabolicOrSafetyAdvantage = "x",
+        crossReactivityStatus = "none",
+        triggerCode = "INT-TEST-001",
+    )
+
+    private val cough = "acei_induced_dry_cough"
+    private val hepatic = "severe_hepatic_impairment_prodrug_activation"
+    private val pregnancy = "pregnancy_fetopathy_contraindicated"
+
+    private fun enalaprilCards(vararg triggers: String, checked: Boolean = true): List<SafetyAlertCard> {
+        val base = screenshotScenario()
+        val alternatives = listOf(
+            Triple("ALT-CH30-001", cough, "LOSARTAN"),
+            Triple("ALT-CH30-003", "hfref_superior_mortality_benefit_without_angioedema", "SACUBITRIL-VALSARTAN"),
+            Triple("ALT-CH30-004", hepatic, "LISINOPRIL"),
+            Triple("ALT-TEST-1", "", "ALISKIREN"),
+            Triple("ALT-TEST-2", "other", "VALSARTAN"),
+        ).map { (id, trigger, drug) ->
+            ibuprofenAlternative.copy(
+                alternativeId = id, problematicDrugId = "DRG-ENALAPRIL", problematicInnEs = "Enalapril",
+                alternativeDrugId = "DRG-$drug", alternativeInnEs = drug, triggerCode = trigger,
+            )
+        }
+        val evaluation = base.copy(
+            patientContextAlerts = triggers.map { key ->
+                base.patientContextAlerts.single().copy(
+                    targetDrugId = "DRG-ENALAPRIL", targetInnEs = "Enalapril",
+                    ruleId = "rule-$key", conditionKey = key,
+                    contextDomain = if (key == pregnancy) "pregnancy" else "comorbidity",
+                    severityTier = if (key == pregnancy) "contraindicated" else "moderate_monitor",
+                )
+            },
+            interactions = emptyList(), duplicationAlerts = emptyList(), guardiaRedFlagAdrs = emptyList(),
+            justifiedAlternatives = alternatives,
+            verifiedAlternatives = if (checked) alternatives else emptyList(),
+        )
+        return SafetyAlertsModel.from(evaluation, ptBr).cards
+    }
+
+    @Test
+    fun enalaprilPregnancyNeverListsRasReplacements() {
+        val card = enalaprilCards(pregnancy).single()
+        assertThat(card.kind).isEqualTo(SafetyAlertKind.CONTRAINDICATED)
+        assertThat(card.suggestion).isNull()
+        assertThat(card.suggestions).isEmpty()
+    }
+
+    @Test
+    fun eachCardOnlyGetsItsOwnExactTrigger() {
+        val cards = enalaprilCards(cough, hepatic)
+        assertThat(cards[0].suggestions.map { it.alternativeDrugId }).containsExactly("DRG-LOSARTAN")
+        assertThat(cards[1].suggestions.map { it.alternativeDrugId }).containsExactly("DRG-LISINOPRIL")
+    }
+
+    @Test
+    fun absentUnmatchedOrUnverifiedTriggersNeverFallBackToDrugOrName() {
+        assertThat(enalaprilCards("", "hepatic", "other_condition").flatMap { it.suggestions }).isEmpty()
+        assertThat(enalaprilCards(hepatic, checked = false).single().suggestions).isEmpty()
+        val wrongId = ibuprofenAlternative.copy(problematicDrugId = "DRG-OTHER")
+        val evaluation = screenshotScenario().copy(
+            justifiedAlternatives = listOf(wrongId), verifiedAlternatives = listOf(wrongId),
+        )
+        assertThat(SafetyAlertsModel.from(evaluation, ptBr).cards.flatMap { it.suggestions }).isEmpty()
+    }
+
+    @Test
+    fun groupedAdrsKeepDrugAndTriggerPairedAndNeverInheritInteractionSuggestions() {
+        val base = screenshotScenario()
+        val adrs = base.guardiaRedFlagAdrs.take(2)
+        val wrongPair = ibuprofenAlternative.copy(triggerCode = adrs.first().adrId)
+        val evaluation = base.copy(
+            guardiaRedFlagAdrs = listOf(adrs.first(), adrs.last().copy(adrId = "ADR-OTHER")),
+            justifiedAlternatives = listOf(wrongPair, ibuprofenAlternative),
+            verifiedAlternatives = listOf(wrongPair, ibuprofenAlternative),
+        )
+        val model = SafetyAlertsModel.from(evaluation, ptBr)
+        assertThat(model.cardsFor(SafetyAlertKind.ADR).flatMap { it.suggestions }).isEmpty()
+        assertThat(model.cardsFor(SafetyAlertKind.MAJOR).single().suggestions.single().triggerCode)
+            .isEqualTo("INT-TEST-001")
+    }
 
     @Test
     fun `groups the screenshot scenario into 4 cards with summary counts`() {
