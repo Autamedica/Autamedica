@@ -146,12 +146,12 @@ function VademecumValidationContent({ locale }: { locale: VademecumUiLocale }) {
 
   if (verificationBlocked) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900">
+      <div className="rounded-2xl border border-sky-200 bg-sky-50 p-6 text-slate-900">
         <div className="flex items-start gap-3">
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#0284C7]" />
           <div>
             <h2 className="text-base font-semibold">{copy.verificationRequiredTitle}</h2>
-            <p className="mt-1 text-sm text-amber-800">{copy.verificationRequiredBody}</p>
+            <p className="mt-1 text-sm text-slate-700">{copy.verificationRequiredBody}</p>
             <a
               href="/doctors/perfil"
               className="mt-4 inline-flex items-center rounded-full bg-[#0EA5E9] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0284C7]"

@@ -323,8 +323,8 @@ export function VademecumInteractionDrawer({
                     {detail.consensus.correct_count}
                   </p>
                 </div>
-                <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
-                  <p className="text-xs text-amber-800">{copy.drawer.consensusNuanceLabel}</p>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <p className="text-xs text-slate-700">{copy.drawer.consensusNuanceLabel}</p>
                   <p className="mt-1 text-xl font-semibold text-slate-900">
                     {detail.consensus.correct_with_nuance_count}
                   </p>
@@ -353,8 +353,8 @@ export function VademecumInteractionDrawer({
                 </div>
 
                 {isLocked ? (
-                  <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-slate-900">
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#0284C7]" />
                     <span>
                       {copy.drawer.lockedNoticePrefix}{" "}
                       <strong>{formatValidationStatusLabel(myStatus, resolvedLocale)}</strong>.{" "}
@@ -442,7 +442,7 @@ export function VademecumInteractionDrawer({
                               {formatVerdictLabel(peer.verdict, resolvedLocale)}
                             </span>
                             {peer.status !== "active" || peer.abuse_flag_active ? (
-                              <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                              <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
                                 <AlertTriangle className="mr-1 h-3 w-3" />
                                 {peer.abuse_flag_active
                                   ? copy.drawer.abuseSignalBadge
