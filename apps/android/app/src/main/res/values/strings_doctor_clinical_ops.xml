@@ -50,7 +50,7 @@
     <string name="report_error_missing_data">Faltan datos obligatorios</string>
     <string name="report_saved_success">Reporte guardado exitosamente.</string>
 
-    <!-- 4. Certificados Médicos / Atestados (DoctorCertificates & CreateCertificate) -->
+    <!-- 4. Certificados Médicos (DoctorCertificates & CreateCertificate) -->
     <string name="cert_screen_title">Certificados</string>
     <string name="clinical_info_action">Información</string>
     <string name="cert_header_counts">%1$d registrados · %2$d documentos</string>
@@ -62,7 +62,7 @@
     <string name="cert_empty_search_title">No hay resultados para la búsqueda</string>
     <string name="cert_empty_list_title">Sin certificados médicos emitidos</string>
     <string name="cert_empty_list_subtitle">Acá vas a encontrar los certificados que emitas.</string>
-    <string name="cert_toast_open_pdf_error">No se pudo abrir el atestado oficial.</string>
+    <string name="cert_toast_open_pdf_error">No se pudo abrir el certificado oficial.</string>
     <string name="cert_toast_cuir_copied">CUIR copiado</string>
     <string name="cert_qr_validation_content_desc">Código QR de Validación Institucional</string>
     <string name="cert_detail_cuir_label">CUIR: %1$s</string>
@@ -93,14 +93,14 @@
     <!-- 5. Emisión de Certificado (CreateCertificateScreen) -->
     <string name="cert_create_title">Preparar certificado médico (borrador)</string>
     <string name="cert_create_legal_basis">Referencia interna de AutaMedica · Pendiente de firma</string>
-    <string name="cert_create_submitting">Firmando y Sellando Digitalmente...</string>
+    <string name="cert_create_submitting">Guardando borrador del certificado...</string>
     <string name="cert_create_submit_button">Guardar borrador sin firma</string>
     <string name="cert_reg_active_title">Habilitación Profesional Activa</string>
     <string name="cert_reg_pending_title">Verificación Pendiente</string>
     <string name="cert_reg_license_active">Matrícula: %1$s · Identidad registrada</string>
-    <string name="cert_reg_license_required">Requiere matricula activa en SISA para firma con validez oficial.</string>
+    <string name="cert_reg_license_required">Requiere matrícula activa en SISA para firma con validez oficial.</string>
     <string name="cert_reg_registered">Registrada</string>
-    <string name="cert_patient_recipient_title">Destinatario del Atestado</string>
+    <string name="cert_patient_recipient_title">Destinatario del certificado</string>
     <string name="cert_patient_recipient_subtitle">Paciente registrado que recibirá el certificado</string>
     <string name="cert_patient_dni_label">DNI: %1$s</string>
     <string name="cert_patient_search_placeholder">Buscar paciente por nombre o DNI...</string>
@@ -131,8 +131,8 @@
     <string name="cert_rest_end_date_label">Reintegro previsto:</string>
     <string name="cert_diag_section_title">Diagnóstico y Certificación Clínica</string>
     <string name="cert_diag_placeholder">Describa el diagnóstico, cuadro o aptitud clínica...</string>
-    <string name="cert_cid10_optional_label">CID-10 (opcional)</string>
-    <string name="cert_cid10_optional_placeholder">Informe o código CID-10 opcional</string>
+    <string name="cert_cid10_optional_label">CIE-10 (opcional)</string>
+    <string name="cert_cid10_optional_placeholder">Ingresá el código CIE-10 (opcional)</string>
     <string name="cert_privacy_hide_diagnosis_title">Ocultar diagnóstico</string>
     <string name="cert_privacy_hide_diagnosis_subtitle">Garantía de Secreto Médico y confidencialidad ante empleadores (secreto médico profesional)</string>
     <string name="cert_obs_section_title">Observación</string>
@@ -141,7 +141,7 @@
     <string name="cert_success_dialog_body">El documento está pendiente de firma y no tiene validez como certificado oficial.</string>
     <string name="cert_success_cuir_header">REFERENCIA INTERNA:</string>
     <string name="cert_success_dialog_footer">No presentar este borrador ante empleadores ni instituciones.</string>
-    <string name="cert_success_back_to_certificates">Volver a Mis Atestados</string>
+    <string name="cert_success_back_to_certificates">Volver a mis certificados</string>
 
     <!-- 6. Diagnósticos Comunes Sugeridos -->
     <string name="cert_diag_gastroenteritis">Cuadro de gastroenteritis aguda febril</string>
@@ -154,7 +154,7 @@
     <string name="cert_diag_pharyngitis">Faringoamigdalitis pultácea con reposo domiciliario</string>
 
     <!-- 7. Errores y Mensajes de ViewModel (DoctorCertificates) -->
-    <string name="cert_error_load_failed">No se pudieron cargar los atestados: %1$s</string>
+    <string name="cert_error_load_failed">No se pudieron cargar los certificados: %1$s</string>
     <string name="cert_error_network">Error de red</string>
     <string name="cert_error_load_patients">Error al cargar lista de pacientes: %1$s</string>
     <string name="cert_error_select_patient">Seleccione un paciente de la lista</string>
@@ -197,8 +197,8 @@
     <string name="in_call_rest_days">Días de dispensa laboral</string>
     <string name="in_call_certificate_diagnosis">Diagnóstico / motivo clínico</string>
     <string name="in_call_certificate_diagnosis_placeholder">Ej.: Gastroenteritis aguda / Cefalea tensional</string>
-    <string name="in_call_certificate_saving">Preparando atestado...</string>
-    <string name="in_call_certificate_submit">Preparar atestado médico</string>
+    <string name="in_call_certificate_saving">Preparando certificado...</string>
+    <string name="in_call_certificate_submit">Preparar certificado médico</string>
     <string name="in_call_validation_medication_diagnosis">Indique medicamento y diagnóstico clínico.</string>
     <string name="in_call_patient_missing">No se pudo identificar al paciente de la llamada.</string>
     <string name="in_call_prescription_issuer_unavailable">El emisor de recetas no está habilitado para esta jurisdicción.</string>
@@ -212,7 +212,7 @@
     <string name="in_call_certificate_diagnosis_required">El médico debe indicar el diagnóstico para justificar el reposo.</string>
     <string name="in_call_certificate_draft_observations">Borrador preparado durante videoconsulta AutaMedica; pendiente de firma.</string>
     <string name="in_call_prescription_error">No se pudo emitir la receta.</string>
-    <string name="in_call_certificate_error">No se pudo preparar el atestado.</string>
+    <string name="in_call_certificate_error">No se pudo preparar el certificado.</string>
     <string name="signature_status_cfm_verified">Matrícula CRM validada con evidencia CFM</string>
     <string name="signature_error_invalid_cpf">Ingrese un CPF brasileño válido de 11 dígitos.</string>
     <string name="signature_error_cpf_mismatch">El CPF no coincide con el registrado en el perfil médico.</string>
@@ -232,7 +232,7 @@
     <string name="cert_create_submit_br">Emitir certificado</string>
     <string name="cert_create_memed_icp_btn">Emitir certificado</string>
     <string name="cert_create_br_icp_card_title">Emisión de Certificado Digital</string>
-    <string name="cert_create_br_icp_card_body">1. Seleccioná o registrá un paciente de Brasil con CPF válido.\n2. Tocá «Emitir Certificado Digital» para completar y firmar con validez legal (CFM 2.381/2024). El documento se guarda automáticamente en AutaMedica.</string>
+    <string name="cert_create_br_icp_card_body">1. Seleccioná o registrá un paciente de Brasil con CPF válido.\n2. Tocá «Emitir certificado» para completar y firmar con validez legal (CFM 2.381/2024). El documento se guarda automáticamente en AutaMedica.</string>
     <string name="cert_create_memed_opening">Abriendo emisor digital...</string>
     <string name="cert_create_memed_select_patient">Seleccioná un paciente antes de continuar.</string>
     <string name="cert_create_memed_title">Certificado Digital Oficial</string>
