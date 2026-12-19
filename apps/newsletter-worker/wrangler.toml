@@ -7,6 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 crons = ["* * * * *", "10 11 * * *"]
 
 [vars]
+REFEPS_MONTHLY_ENABLED = "true"
 FROM_EMAIL = "contacto@autamedica.com"
 FROM_NAME = "AutaMedica"
 SUBJECT_PREFIX = "Salud Digital"
