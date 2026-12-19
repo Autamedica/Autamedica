@@ -12,12 +12,40 @@ const LANG_LABELS: Record<Locale, string> = {
   pt: 'PT',
 };
 
+const LANG_ATTRS: Record<Locale, string> = {
+  es: 'es',
+  pt: 'pt-BR',
+};
+
+function getCookieDomain(): string | undefined {
+  const hostname = location.hostname;
+  if (hostname === 'autamedica.com' || hostname.endsWith('.autamedica.com')) {
+    return '.autamedica.com';
+  }
+  return undefined;
+}
+
+function hasDuplicateLocaleCookie(): boolean {
+  const matches = document.cookie.match(new RegExp(`(?:^|;\\s*)${LOCALE_COOKIE}=`, 'g'));
+  return (matches?.length ?? 0) > 1;
+}
+
 export function LanguageSwitcher({ currentLocale }: Props) {
   const handleSwitch = (newLocale: Locale) => {
-    if (newLocale === currentLocale) return;
+    if (newLocale === currentLocale && !hasDuplicateLocaleCookie()) return;
+
     const secure = location.protocol === 'https:' ? '; secure' : '';
     const maxAge = 60 * 60 * 24 * 365;
-    document.cookie = `${LOCALE_COOKIE}=${newLocale}; path=/; max-age=${maxAge}; samesite=lax${secure}`;
+    const domain = getCookieDomain();
+
+    if (domain) {
+      // Clear any legacy host-only duplicate so the shared domain cookie wins on SSR.
+      document.cookie = `${LOCALE_COOKIE}=; path=/; max-age=0; samesite=lax${secure}`;
+      document.cookie = `${LOCALE_COOKIE}=${newLocale}; domain=${domain}; path=/; max-age=${maxAge}; samesite=lax${secure}`;
+    } else {
+      document.cookie = `${LOCALE_COOKIE}=${newLocale}; path=/; max-age=${maxAge}; samesite=lax${secure}`;
+    }
+
     window.location.reload();
   };
 
@@ -25,26 +53,31 @@ export function LanguageSwitcher({ currentLocale }: Props) {
 
   return (
     <div
+      data-language-switcher
       role="group"
       aria-label={isPt ? 'Selecionar idioma' : 'Seleccionar idioma'}
-      className="flex items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-50 p-0.5"
+      className="inline-flex items-center gap-0.5 rounded-lg border border-[#bae6fd] bg-white p-0.5"
     >
-      {(Object.keys(LANG_LABELS) as Locale[]).map((lang) => (
-        <button
-          key={lang}
-          type="button"
-          onClick={() => handleSwitch(lang)}
-          aria-pressed={currentLocale === lang}
-          aria-label={isPt ? `Mudar para ${LANG_LABELS[lang]}` : `Cambiar a ${LANG_LABELS[lang]}`}
-          className={`min-h-[32px] min-w-[36px] rounded-md px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all ${
-            currentLocale === lang
-              ? 'bg-[#0369a1] text-white shadow-sm'
-              : 'text-slate-700 hover:bg-white hover:text-slate-950'
-          }`}
-        >
-          {LANG_LABELS[lang]}
-        </button>
-      ))}
+      {(Object.keys(LANG_LABELS) as Locale[]).map((lang) => {
+        const isActive = currentLocale === lang;
+        return (
+          <button
+            key={lang}
+            type="button"
+            lang={LANG_ATTRS[lang]}
+            onClick={() => handleSwitch(lang)}
+            aria-pressed={isActive}
+            aria-label={isPt ? `Mudar para ${LANG_LABELS[lang]}` : `Cambiar a ${LANG_LABELS[lang]}`}
+            className={`min-h-[32px] min-w-[36px] rounded-md border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+              isActive
+                ? 'border-[#0ea5e9] bg-[#0ea5e9] text-[#050505] shadow-sm'
+                : 'border-transparent bg-white text-[#334155] hover:bg-[#f0f9ff] hover:text-[#050505]'
+            }`}
+          >
+            {LANG_LABELS[lang]}
+          </button>
+        );
+      })}
     </div>
   );
 }

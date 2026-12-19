@@ -346,6 +346,26 @@
     <string name="onboarding_ds_state_not_selected">Não selecionado</string>
     <string name="onboarding_ds_state_expanded">Expandido</string>
     <string name="onboarding_ds_state_collapsed">Recolhido</string>
+
+    <!-- Doctor Home: UX por momento (#1110) -->
+    <string name="doctor_moment_loading">Carregando seu dia...</string>
+    <string name="doctor_moment_retry">Tentar novamente</string>
+    <string name="doctor_moment_actions_title">Emissão rápida</string>
+    <string name="doctor_moment_status_ready">Pronta para entrar</string>
+    <string name="doctor_moment_status_scheduled">Agendada</string>
+    <string name="doctor_moment_detail_expanded">Detalhes abertos</string>
+    <string name="doctor_moment_detail_collapsed">Toque para ver detalhes</string>
+    <string name="doctor_moment_duration_minutes">%1$d min</string>
+    <string name="doctor_moment_open_agenda">Abrir agenda</string>
+    <string name="doctor_moment_empty_agenda">Sem consultas hoje</string>
+    <string name="doctor_moment_close">Fechar</string>
+    <string name="doctor_moment_resume_call_title">Consulta aceita em espera</string>
+    <string name="doctor_moment_type_follow_up">Acompanhamento</string>
+    <string name="doctor_moment_type_emergency">Urgência</string>
+    <string name="doctor_moment_type_lab_test">Exame</string>
+    <string name="doctor_moment_type_checkup">Revisão</string>
+    <string name="doctor_moment_type_telemedicine">Teleconsulta</string>
+    <string name="doctor_moment_type_consultation">Consulta</string>
     <string name="doctor_patients_loading">Carregando pacientes…</string>
     <string name="doctor_patients_next_label">Próxima consulta</string>
     <string name="doctor_patients_open_record">Abrir prontuário</string>
@@ -364,4 +384,30 @@
     <string name="doctor_patients_doc_prefix">Doc: %1$s</string>
     <string name="doctor_patients_contact_prefix">Contato: %1$s</string>
     <string name="doctor_patients_no_upcoming">Sem consulta agendada</string>
+
+    <!-- Patient profile UX por momento (#1062) -->
+    <string name="patient_ux_loading">Carregando perfil…</string>
+    <string name="patient_ux_error_title">Não foi possível carregar seu perfil</string>
+    <string name="patient_ux_error_fallback">Verifique sua conexão e tente novamente.</string>
+    <string name="patient_ux_empty_title">Sem dados de perfil</string>
+    <string name="patient_ux_empty_subtitle">Atualize para ver sua conta.</string>
+    <string name="patient_ux_modules_heading">Módulos e preferências</string>
+    <string name="patient_ux_section_expanded">Seção expandida</string>
+    <string name="patient_ux_section_collapsed">Seção recolhida</string>
+    <string name="patient_ux_option_selected">Selecionado</string>
+    <string name="patient_ux_option_not_selected">Não selecionado</string>
+    <string name="patient_ux_locale_title">Idioma e região</string>
+    <string name="patient_ux_locale_hint">Escolha o país e o idioma do atendimento.</string>
+    <string name="patient_ux_personal_title">Dados pessoais</string>
+    <string name="patient_ux_personal_complete">Dados completos</string>
+    <string name="patient_ux_personal_pending_one">1 dado pendente</string>
+    <string name="patient_ux_personal_pending_many">%1$d dados pendentes</string>
+    <string name="patient_ux_identity_pending">Documento pendente</string>
+    <string name="patient_ux_wallet_section_title">Carteira</string>
+    <string name="patient_ux_privacy_title">Privacidade e conta</string>
+    <string name="patient_ux_privacy_summary">Exclusão de conta e controle de dados</string>
+    <string name="patient_ux_privacy_body">Você pode solicitar a exclusão da conta por e-mail. Sua sessão continua ativa até concluir o pedido.</string>
+    <string name="patient_ux_deletion_confirm_title">Solicitar exclusão da conta?</string>
+    <string name="patient_ux_deletion_confirm_message">Seu e-mail será aberto para enviar o pedido de exclusão. Esta ação é sensível e processada pelo suporte.</string>
+    <string name="patient_ux_deletion_confirm_action">Confirmar solicitação</string>
 </resources>

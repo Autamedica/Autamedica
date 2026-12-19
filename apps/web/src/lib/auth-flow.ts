@@ -38,7 +38,7 @@ export const ROLE_ENTRIES: readonly RoleEntry[] = [
     label: 'Farmacéutico',
     shortLabel: 'Farmacia',
     description: 'Valida y dispensa recetas médicas',
-    accent: 'var(--portal-pharmacy, #0ea5e9)',
+    accent: 'var(--portal-pharmacy, var(--au-accent))',
   },
   {
     role: 'company_admin',
