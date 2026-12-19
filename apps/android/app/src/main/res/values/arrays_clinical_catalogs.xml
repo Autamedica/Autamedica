@@ -25,6 +25,15 @@
         <item>Por 30 días</item>
     </string-array>
 
+    <string-array name="rx_recommendation_presets">
+        <item>Con comidas</item>
+        <item>En ayunas</item>
+        <item>Con abundante agua</item>
+        <item>Antes de dormir</item>
+        <item>No suspender sin aviso</item>
+        <item>Evitar alcohol</item>
+    </string-array>
+
     <string-array name="order_suggestions_lab">
         <item>Hemograma completo</item>
         <item>Glucemia en ayunas</item>

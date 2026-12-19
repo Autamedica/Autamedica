@@ -81,4 +81,55 @@ class DoctorDailyUxHelpersTest {
             assertThat(clinicalSeverityLabelRes(severity)).isEqualTo(expected[severity])
         }
     }
+
+    @Test
+    fun `filterDrugSuggestionsFuzzy matches accents typos and transpositions`() {
+        val catalog = listOf(
+            "Amoxicilina 500 mg",
+            "Ibuprofeno 400 mg",
+            "Losartán 50 mg",
+            "Paracetamol 500 mg",
+        )
+
+        assertThat(filterDrugSuggestionsFuzzy("losartan", catalog)).contains("Losartán 50 mg")
+        assertThat(filterDrugSuggestionsFuzzy("amoxiclina", catalog).first()).isEqualTo("Amoxicilina 500 mg")
+        assertThat(filterDrugSuggestionsFuzzy("ibuprofeon", catalog).first()).isEqualTo("Ibuprofeno 400 mg")
+        assertThat(filterDrugSuggestionsFuzzy("paracetmol", catalog).first()).isEqualTo("Paracetamol 500 mg")
+    }
+
+    @Test
+    fun `suggestTypoCorrectedQuery recovers misspelled drug stem without altering valid queries`() {
+        assertThat(suggestTypoCorrectedQuery("amoxiclina")).isEqualTo("Amoxicilina")
+        assertThat(suggestTypoCorrectedQuery("ibuprofeon")).isEqualTo("Ibuprofeno")
+        assertThat(suggestTypoCorrectedQuery("amoxicilina")).isNull()
+        assertThat(suggestTypoCorrectedQuery("ab")).isNull()
+    }
+
+    @Test
+    fun `toggleRecommendationInInstructions adds removes and detects recommendations cleanly`() {
+        val added = toggleRecommendationInInstructions("", "Con comidas")
+        assertThat(added).isEqualTo("Con comidas")
+        assertThat(hasRecommendationSelected(added, "con comidas")).isTrue()
+
+        val withSecond = toggleRecommendationInInstructions(added, "Con abundante agua")
+        assertThat(withSecond).isEqualTo("Con comidas · Con abundante agua")
+
+        val removed = toggleRecommendationInInstructions(withSecond, "Con comidas")
+        assertThat(removed).isEqualTo("Con abundante agua")
+        assertThat(hasRecommendationSelected(removed, "Con comidas")).isFalse()
+    }
+
+    @Test
+    fun `formatPosologyPreview joins only non blank segments`() {
+        assertThat(
+            formatPosologyPreview(
+                dosage = "500 mg",
+                frequency = "Cada 8 horas",
+                duration = "Por 7 días",
+                instructions = "Con comidas",
+            ),
+        ).isEqualTo("500 mg · Cada 8 horas · Por 7 días · Con comidas")
+
+        assertThat(formatPosologyPreview("500 mg", "", "Por 5 días", "")).isEqualTo("500 mg · Por 5 días")
+    }
 }
