@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -47,7 +46,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,14 +58,6 @@ import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
 import com.autamedica.android.presentation.theme.AutamedicaTokens
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalDoctors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,14 +90,14 @@ private fun DoctorOnboardingForm(
     var ufDropdownExpanded by remember { mutableStateOf(false) }
 
     val textFieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = PortalDoctors,
-        unfocusedBorderColor = AuBorder,
-        focusedLabelColor = PortalDoctors,
-        unfocusedLabelColor = AuTextTertiary,
-        focusedTextColor = AuTextPrimary,
-        unfocusedTextColor = AuTextPrimary,
-        focusedContainerColor = AuSurface,
-        unfocusedContainerColor = AuSurface,
+        focusedBorderColor = AutamedicaTokens.Colors.TextPrimary,
+        unfocusedBorderColor = AutamedicaTokens.Colors.BorderInteractive,
+        focusedLabelColor = AutamedicaTokens.Colors.TextPrimary,
+        unfocusedLabelColor = AutamedicaTokens.Colors.TextMuted,
+        focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+        unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+        focusedContainerColor = AutamedicaTokens.Colors.Surface,
+        unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
     )
 
     Scaffold(
@@ -118,13 +108,13 @@ private fun DoctorOnboardingForm(
                         Text(
                             text = stringResource(R.string.doctor_onboarding_title),
                             style = MaterialTheme.typography.titleLarge,
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
                             text = stringResource(R.string.doctor_onboarding_subtitle),
                             style = MaterialTheme.typography.bodySmall,
-                            color = AuTextTertiary,
+                            color = AutamedicaTokens.Colors.TextMuted,
                         )
                     }
                 },
@@ -133,14 +123,14 @@ private fun DoctorOnboardingForm(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.doctor_onboarding_back),
-                            tint = AuTextPrimary,
+                            tint = AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AuBackground),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Background),
             )
         },
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { innerPadding ->
         when {
@@ -151,7 +141,7 @@ private fun DoctorOnboardingForm(
                         .padding(innerPadding),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = PortalDoctors)
+                    CircularProgressIndicator(color = AutamedicaTokens.Colors.BrandCyan)
                 }
             }
 
@@ -164,9 +154,9 @@ private fun DoctorOnboardingForm(
                     contentAlignment = Alignment.Center,
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = AuSurface,
-                        border = BorderStroke(1.dp, AuBorder),
+                        shape = AutamedicaTokens.Shapes.Card,
+                        color = AutamedicaTokens.Colors.Surface,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
@@ -175,7 +165,7 @@ private fun DoctorOnboardingForm(
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = AutamedicaTokens.Shapes.Dialog,
                                 color = AutamedicaTokens.Colors.SuccessSurface,
                                 modifier = Modifier.size(64.dp),
                             ) {
@@ -191,24 +181,24 @@ private fun DoctorOnboardingForm(
                             Text(
                                 text = stringResource(R.string.doctor_onboarding_success_title),
                                 style = MaterialTheme.typography.titleLarge,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                             )
                             Text(
                                 text = stringResource(R.string.doctor_onboarding_success_body),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = AuTextSecondary,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                                 textAlign = TextAlign.Center,
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Button(
                                 onClick = onOnboardingSubmitted,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = PortalDoctors,
-                                    contentColor = Color.White,
+                                    containerColor = AutamedicaTokens.Colors.BrandCyan,
+                                    contentColor = AutamedicaTokens.Colors.OnBrandCyan,
                                 ),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = AutamedicaTokens.Shapes.Pill,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp),
@@ -233,9 +223,9 @@ private fun DoctorOnboardingForm(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = PortalDoctors.copy(alpha = 0.08f),
-                        border = BorderStroke(1.dp, PortalDoctors.copy(alpha = 0.25f)),
+                        shape = AutamedicaTokens.Shapes.Dialog,
+                        color = AutamedicaTokens.Colors.SurfaceSubtle,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
@@ -246,22 +236,22 @@ private fun DoctorOnboardingForm(
                             Icon(
                                 imageVector = Icons.Outlined.VerifiedUser,
                                 contentDescription = null,
-                                tint = PortalDoctors,
+                                tint = AutamedicaTokens.Colors.TextSecondary,
                                 modifier = Modifier.size(22.dp),
                             )
                             Text(
                                 text = stringResource(R.string.doctor_onboarding_review_notice),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AuTextSecondary,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                             )
                         }
                     }
 
                     // Country selection
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = AuSurface,
-                        border = BorderStroke(1.dp, AuBorder),
+                        shape = AutamedicaTokens.Shapes.Card,
+                        color = AutamedicaTokens.Colors.Surface,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
@@ -271,7 +261,7 @@ private fun DoctorOnboardingForm(
                             Text(
                                 text = stringResource(R.string.doctor_onboarding_country_label),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -281,8 +271,8 @@ private fun DoctorOnboardingForm(
                                     label = { Text(stringResource(R.string.doctor_onboarding_country_ar)) },
                                     enabled = !uiState.isSubmitting,
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = PortalDoctors.copy(alpha = 0.14f),
-                                        selectedLabelColor = PortalDoctors,
+                                        selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
+                                        selectedLabelColor = AutamedicaTokens.Colors.RxText,
                                     ),
                                 )
                                 FilterChip(
@@ -291,8 +281,8 @@ private fun DoctorOnboardingForm(
                                     label = { Text(stringResource(R.string.doctor_onboarding_country_br)) },
                                     enabled = !uiState.isSubmitting,
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = PortalDoctors.copy(alpha = 0.14f),
-                                        selectedLabelColor = PortalDoctors,
+                                        selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
+                                        selectedLabelColor = AutamedicaTokens.Colors.RxText,
                                     ),
                                 )
                             }
@@ -301,9 +291,9 @@ private fun DoctorOnboardingForm(
 
                     // Personal data
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = AuSurface,
-                        border = BorderStroke(1.dp, AuBorder),
+                        shape = AutamedicaTokens.Shapes.Card,
+                        color = AutamedicaTokens.Colors.Surface,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
@@ -313,7 +303,7 @@ private fun DoctorOnboardingForm(
                             Text(
                                 text = stringResource(R.string.doctor_onboarding_personal_section),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             OutlinedTextField(
@@ -322,7 +312,7 @@ private fun DoctorOnboardingForm(
                                 label = { Text(stringResource(R.string.doctor_onboarding_first_name)) },
                                 singleLine = true,
                                 enabled = !uiState.isSubmitting,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = AutamedicaTokens.Shapes.Card,
                                 colors = textFieldColors,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -332,7 +322,7 @@ private fun DoctorOnboardingForm(
                                 label = { Text(stringResource(R.string.doctor_onboarding_last_name)) },
                                 singleLine = true,
                                 enabled = !uiState.isSubmitting,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = AutamedicaTokens.Shapes.Card,
                                 colors = textFieldColors,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -342,7 +332,7 @@ private fun DoctorOnboardingForm(
                                 label = { Text(stringResource(R.string.doctor_onboarding_phone)) },
                                 singleLine = true,
                                 enabled = !uiState.isSubmitting,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = AutamedicaTokens.Shapes.Card,
                                 colors = textFieldColors,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -351,9 +341,9 @@ private fun DoctorOnboardingForm(
 
                     // Professional credentials
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = AuSurface,
-                        border = BorderStroke(1.dp, AuBorder),
+                        shape = AutamedicaTokens.Shapes.Card,
+                        color = AutamedicaTokens.Colors.Surface,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
@@ -363,7 +353,7 @@ private fun DoctorOnboardingForm(
                             Text(
                                 text = stringResource(R.string.doctor_onboarding_credentials_section),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                                 fontWeight = FontWeight.SemiBold,
                             )
 
@@ -371,7 +361,7 @@ private fun DoctorOnboardingForm(
                                 Text(
                                     text = stringResource(R.string.doctor_onboarding_license_type_label),
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = AuTextSecondary,
+                                    color = AutamedicaTokens.Colors.TextSecondary,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     FilterChip(
@@ -380,8 +370,8 @@ private fun DoctorOnboardingForm(
                                         label = { Text(stringResource(R.string.doctor_onboarding_license_mn)) },
                                         enabled = !uiState.isSubmitting,
                                         colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = PortalDoctors.copy(alpha = 0.14f),
-                                            selectedLabelColor = PortalDoctors,
+                                            selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
+                                            selectedLabelColor = AutamedicaTokens.Colors.RxText,
                                         ),
                                     )
                                     FilterChip(
@@ -390,8 +380,8 @@ private fun DoctorOnboardingForm(
                                         label = { Text(stringResource(R.string.doctor_onboarding_license_mp)) },
                                         enabled = !uiState.isSubmitting,
                                         colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = PortalDoctors.copy(alpha = 0.14f),
-                                            selectedLabelColor = PortalDoctors,
+                                            selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
+                                            selectedLabelColor = AutamedicaTokens.Colors.RxText,
                                         ),
                                     )
                                 }
@@ -402,7 +392,7 @@ private fun DoctorOnboardingForm(
                                     label = { Text(stringResource(R.string.doctor_onboarding_license_number_ar)) },
                                     singleLine = true,
                                     enabled = !uiState.isSubmitting,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = AutamedicaTokens.Shapes.Card,
                                     colors = textFieldColors,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
@@ -413,19 +403,19 @@ private fun DoctorOnboardingForm(
                                     label = { Text(stringResource(R.string.doctor_onboarding_jurisdiction)) },
                                     singleLine = true,
                                     enabled = !uiState.isSubmitting,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = AutamedicaTokens.Shapes.Card,
                                     colors = textFieldColors,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             } else {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = PortalDoctors.copy(alpha = 0.12f),
+                                    shape = AutamedicaTokens.Shapes.Tag,
+                                    color = AutamedicaTokens.Colors.RxSurface,
                                 ) {
                                     Text(
                                         text = stringResource(R.string.doctor_onboarding_license_crm_badge),
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = PortalDoctors,
+                                        color = AutamedicaTokens.Colors.RxText,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                     )
@@ -437,7 +427,7 @@ private fun DoctorOnboardingForm(
                                     label = { Text(stringResource(R.string.doctor_onboarding_license_number_br)) },
                                     singleLine = true,
                                     enabled = !uiState.isSubmitting,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = AutamedicaTokens.Shapes.Card,
                                     colors = textFieldColors,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
@@ -456,7 +446,7 @@ private fun DoctorOnboardingForm(
                                         },
                                         singleLine = true,
                                         enabled = !uiState.isSubmitting,
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = AutamedicaTokens.Shapes.Card,
                                         colors = textFieldColors,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -494,7 +484,7 @@ private fun DoctorOnboardingForm(
                                     label = { Text(stringResource(R.string.doctor_onboarding_cpf_optional)) },
                                     singleLine = true,
                                     enabled = !uiState.isSubmitting,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = AutamedicaTokens.Shapes.Card,
                                     colors = textFieldColors,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
@@ -506,7 +496,7 @@ private fun DoctorOnboardingForm(
                                 label = { Text(stringResource(R.string.doctor_onboarding_specialty)) },
                                 singleLine = true,
                                 enabled = !uiState.isSubmitting,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = AutamedicaTokens.Shapes.Card,
                                 colors = textFieldColors,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -515,15 +505,15 @@ private fun DoctorOnboardingForm(
 
                     uiState.error?.let { err ->
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = AuDanger.copy(alpha = 0.10f),
-                            border = BorderStroke(1.dp, AuDanger.copy(alpha = 0.35f)),
+                            shape = AutamedicaTokens.Shapes.Card,
+                            color = AutamedicaTokens.Colors.DangerSurface,
+                            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DangerBorder),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
                                 text = err,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AuDanger,
+                                color = AutamedicaTokens.Colors.DangerText,
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier.padding(12.dp),
                             )
@@ -534,10 +524,10 @@ private fun DoctorOnboardingForm(
                         onClick = viewModel::submit,
                         enabled = !uiState.isSubmitting,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PortalDoctors,
-                            contentColor = Color.White,
+                            containerColor = AutamedicaTokens.Colors.BrandCyan,
+                            contentColor = AutamedicaTokens.Colors.OnBrandCyan,
                         ),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = AutamedicaTokens.Shapes.Pill,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -546,7 +536,7 @@ private fun DoctorOnboardingForm(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
-                                color = Color.White,
+                                color = AutamedicaTokens.Colors.OnBrandCyan,
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
