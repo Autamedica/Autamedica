@@ -9,14 +9,14 @@
     <string name="doctor_agenda_cd_view_timeline">Ver línea de tiempo</string>
     <string name="doctor_agenda_cd_waffle_calendar">Calendario 30 días</string>
     <string name="doctor_agenda_btn_new_appointment">Nuevo Turno</string>
-    <string name="doctor_agenda_loading_sync">SINCRONIZANDO AGENDA MÉDICA...</string>
+    <string name="doctor_agenda_loading_sync">Actualizando…</string>
     <string name="doctor_agenda_swipe_retry">Deslizar hacia abajo para reintentar</string>
     <string name="doctor_agenda_error_loading">No se pudo cargar la agenda médica</string>
     <string name="doctor_agenda_daily_list_title">LISTA DE TURNOS DEL DÍA</string>
     <string name="doctor_agenda_appointments_count_single">%1$d turno</string>
     <string name="doctor_agenda_appointments_count_plural">%1$d turnos</string>
-    <string name="doctor_agenda_empty_day_title">Agenda vacía para este día</string>
-    <string name="doctor_agenda_empty_day_hint">Tocá \'+ Nuevo Turno\' para agendar un paciente.</string>
+    <string name="doctor_agenda_empty_day_title">0 turnos</string>
+    <string name="doctor_agenda_empty_day_hint">Tocá + para agendar.</string>
 
     <!-- Filters & Patient Classification -->
     <string name="doctor_agenda_filter_all">Todo</string>
@@ -137,7 +137,7 @@
     <string name="doctor_agenda_create_error_permission">Tu cuenta médica no tiene permisos habilitados para agendar este paciente.</string>
     <string name="doctor_agenda_create_error_generic">No pudimos agendar la consulta. Revisá los datos e intentá nuevamente.</string>
     <string name="doctor_agenda_create_submitting">Agendando...</string>
-    <string name="doctor_agenda_create_btn_confirm">Confirmar y agendar turno</string>
+    <string name="doctor_agenda_create_btn_confirm">Agendar</string>
 
     <!-- Clinical Context Summary -->
     <string name="doctor_agenda_clinical_loading">Cargando contexto clínico...</string>
@@ -176,7 +176,7 @@
     <string name="doctor_agenda_details_no_notes">Sin observaciones para este turno.</string>
     <string name="doctor_agenda_details_telemed_title">TELEMEDICINA</string>
     <string name="doctor_agenda_details_connection_window">Ventana de conexión</string>
-    <string name="doctor_agenda_details_telemed_ready">La sala de videoconsulta está habilitada</string>
+    <string name="doctor_agenda_details_telemed_ready">Sala lista</string>
     <string name="doctor_agenda_details_btn_enter_telemed">ENTRAR A VIDEOCONSULTA</string>
     <string name="doctor_agenda_details_guest_share_hint">El paciente no tiene cuenta. Compartí el enlace para que ingrese desde su navegador.</string>
     <string name="doctor_agenda_details_btn_copy_link">Copiar Link</string>
@@ -199,8 +199,8 @@
     <string name="doctor_agenda_list_item_video_badge">Video</string>
 
     <!-- Doctor Dispatch Incoming Alert -->
-    <string name="uber_dispatch_alert_title">DERIVACIÓN MÉDICA EN TIEMPO REAL</string>
-    <string name="uber_dispatch_alert_subtitle">Paciente en espera de atención inmediata</string>
+    <string name="uber_dispatch_alert_title">NUEVA CONSULTA</string>
+    <string name="uber_dispatch_alert_subtitle">En espera ahora</string>
     <string name="uber_dispatch_accept_cta">INGRESAR A CONSULTA</string>
     <string name="uber_dispatch_reject_btn">Omitir</string>
     <string name="uber_dispatch_patient_kiosk">Paciente en guardia</string>

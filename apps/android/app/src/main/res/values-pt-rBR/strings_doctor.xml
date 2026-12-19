@@ -33,10 +33,10 @@
     <string name="doctor_cockpit_metric_completed">Realizadas</string>
 
     <!-- Today's Schedule Section -->
-    <string name="doctor_schedule_today_title">Agenda de hoje</string>
-    <string name="doctor_schedule_count_single">%1$d consulta agendada</string>
-    <string name="doctor_schedule_count_plural">%1$d consultas agendadas</string>
-    <string name="doctor_schedule_empty_title">Sem consultas hoje</string>
+    <string name="doctor_schedule_today_title">Hoje</string>
+    <string name="doctor_schedule_count_single">%1$d consulta</string>
+    <string name="doctor_schedule_count_plural">%1$d consultas</string>
+    <string name="doctor_schedule_empty_title">Hoje: 0 consultas</string>
     <string name="doctor_schedule_empty_subtitle">Novas consultas aparecem aqui.</string>
     <string name="doctor_schedule_manage">Ver agenda</string>
     <string name="doctor_appointment_duration_format">· %1$dmin</string>
@@ -94,7 +94,7 @@
     <string name="doctor_prior_consultations_single">%1$d consulta anterior</string>
     <string name="doctor_prior_consultations_plural">%1$d consultas anteriores</string>
     <string name="doctor_telemetry_adherence_ok">Telemetria e adesão OK</string>
-    <string name="doctor_schedule_empty_state">Sem consultas hoje.</string>
+    <string name="doctor_schedule_empty_state">Hoje: 0 consultas</string>
     <string name="doctor_schedule_new">+ Agendar</string>
     <string name="doctor_schedule_view_all">Ver agenda</string>
     <string name="doctor_next_waiting">PRÓXIMO NA FILA</string>
@@ -103,14 +103,14 @@
     <string name="doctor_consult_open">ABRIR CONSULTA</string>
     <string name="doctor_last_seven_days">Últimos 7 dias</string>
     <string name="doctor_seven_days_badge">7 DIAS</string>
-    <string name="doctor_duty_active_no_waiting">Plantão ativo · Sem fila</string>
+    <string name="doctor_duty_active_no_waiting">● Plantão ativo — 0 na fila</string>
     <string name="doctor_patients_waiting_now">Pacientes aguardando agora</string>
     <string name="doctor_wait_time_minutes">%1$d min</string>
     <string name="doctor_offer_countdown">⏱ 30 s · Ofertada</string>
     <string name="doctor_waiting_status">Aguardando</string>
     <string name="doctor_view_patient_record">VER FICHA</string>
     <string name="doctor_preconsultation_summary">Ficha clínica pré-consulta · Resumo em 20 segundos</string>
-    <string name="doctor_preconsultation_quote">“Nenhum médico atende às cegas. A ficha clínica fica pronta antes de conectar.”</string>
+    <string name="doctor_preconsultation_quote">Ficha pronta antes de conectar.</string>
     <string name="doctor_vitals_recorded">SINAIS VITAIS REGISTRADOS</string>
     <string name="doctor_intake_anamnesis">ANAMNESE INICIAL</string>
     <string name="doctor_history_medication">ANTECEDENTES E MEDICAÇÃO HABITUAL</string>
@@ -126,7 +126,7 @@
     <string name="doctor_dashboard_average_time_label">Tempo médio</string>
     <string name="doctor_patient_name_with_age">%1$s, %2$d anos</string>
     <string name="doctor_agenda_retry">Tentar novamente</string>
-    <string name="profile_doctor_license_label">CRM / matrícula</string>
+    <string name="profile_doctor_license_label">Registro profissional</string>
     <string name="profile_doctor_license_pending">Matrícula não informada</string>
     <string name="profile_doctor_specialty_label">Especialidade</string>
     <string name="profile_doctor_specialty_pending">Especialidade não informada</string>
