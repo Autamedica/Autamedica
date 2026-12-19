@@ -127,7 +127,7 @@
     <string name="doctor_patient_name_with_age">%1$s, %2$d anos</string>
     <string name="doctor_agenda_retry">Tentar novamente</string>
     <string name="profile_doctor_license_label">Registro profissional</string>
-    <string name="profile_doctor_license_pending">Matrícula não informada</string>
+    <string name="profile_doctor_license_pending">Registro não informado</string>
     <string name="profile_doctor_specialty_label">Especialidade</string>
     <string name="profile_doctor_specialty_pending">Especialidade não informada</string>
     <string name="profile_doctor_signature_label">Status da assinatura</string>
