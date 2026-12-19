@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -41,7 +40,7 @@ import com.autamedica.android.presentation.dashboard.components.PatientWalletBot
 import com.autamedica.android.presentation.dashboard.components.ProfileReadinessCompactBanner
 import com.autamedica.android.presentation.dashboard.components.UpcomingAppointmentHeroCard
 import com.autamedica.android.presentation.dashboard.components.WalletTopupDialog
-import com.autamedica.android.presentation.theme.AuAccent
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private const val PATIENT_TAB_CONSULT = 1
 
@@ -142,7 +141,7 @@ fun DashboardScreen(
                 PatientMarketSelector()
             }
         },
-        containerColor = Color(0xFFF8FAFC),
+        containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { innerPadding ->
         PullToRefreshBox(
@@ -158,14 +157,20 @@ fun DashboardScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(color = AuAccent, strokeWidth = 2.dp)
+                        CircularProgressIndicator(
+                            color = AutamedicaTokens.Colors.BrandCeleste,
+                            strokeWidth = 2.dp,
+                        )
                     }
                 }
 
                 else -> {
                     LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = AutamedicaTokens.Spacing.Md,
+                            vertical = AutamedicaTokens.Spacing.Md,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Lg),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         // 0. Priority #1 (Conditional): Upcoming or live appointment right on top
@@ -259,7 +264,7 @@ fun DashboardScreen(
                         }
 
                         item {
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
                         }
                     }
                 }

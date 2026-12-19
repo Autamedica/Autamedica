@@ -19,12 +19,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,11 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.PortalPatientsAction
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.util.Calendar
 
 @Composable
@@ -71,18 +66,22 @@ fun PatientHeroSection(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, AuBorder),
-        shadowElevation = 2.dp,
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+        shadowElevation = 0.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Visual anchor loved by users — clean full-bleed banner with AutaMedica sky gradient
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(136.dp)
-                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
+                    .clip(
+                        RoundedCornerShape(
+                            topStart = AutamedicaTokens.Radius.Lg,
+                            topEnd = AutamedicaTokens.Radius.Lg,
+                        ),
+                    ),
             ) {
                 Image(
                     painter = painterResource(R.drawable.hero_patient_bg),
@@ -104,13 +103,12 @@ fun PatientHeroSection(
                         ),
                 )
 
-                // Live readiness badge (Uber-style instant signal, zero clutter)
                 Surface(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(14.dp),
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color.White.copy(alpha = 0.94f),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    color = AutamedicaTokens.Colors.Surface.copy(alpha = 0.94f),
                     shadowElevation = 1.dp,
                 ) {
                     Row(
@@ -122,121 +120,123 @@ fun PatientHeroSection(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(AuAccent),
+                                .background(AutamedicaTokens.Colors.Success),
                         )
                         Text(
                             text = stringResource(R.string.patient_home_live_badge),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.SemiBold,
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                             maxLines = 1,
                             softWrap = false,
                         )
                     }
                 }
 
-                // Greeting eyebrow anchored cleanly at the bottom of the hero image
                 Text(
                     text = greeting,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(horizontal = 18.dp, vertical = 12.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.Surface,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.4.sp,
                 )
             }
 
-            // Street-readable content block: 1 title + 1 clear 3-pillar sentence + 2 thumb-friendly actions
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(AutamedicaTokens.Spacing.Md),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                     Text(
                         text = stringResource(R.string.hero_health_on_track, firstName),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = AuTextPrimary,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 28.sp,
+                        style = AutamedicaTokens.Typography.Title,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = stringResource(R.string.patient_home_value_prop_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = AuTextSecondary,
-                        lineHeight = 20.sp,
+                        style = AutamedicaTokens.Typography.Body,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
 
-                // Primary CTA — High-contrast AutaMedica Blue (5.93:1 WCAG AA, 56dp street thumb target)
-                Button(
-                    onClick = onPharmacyExpressClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 54.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PortalPatientsAction,
-                        contentColor = Color.White,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
+                    Button(
+                        onClick = onPharmacyExpressClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp),
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                            contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                        ),
+                        contentPadding = PaddingValues(
+                            horizontal = AutamedicaTokens.Spacing.Md,
+                            vertical = AutamedicaTokens.Spacing.Sm,
+                        ),
                     ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.patient_home_primary_cta),
+                                style = AutamedicaTokens.Typography.BodyStrong,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                            )
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = onBookConsultation,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        border = BorderStroke(
+                            AutamedicaTokens.Sizing.BorderInteractive,
+                            AutamedicaTokens.Colors.BorderInteractive,
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = AutamedicaTokens.Colors.TextPrimary,
+                            containerColor = AutamedicaTokens.Colors.Surface,
+                        ),
+                        contentPadding = PaddingValues(
+                            horizontal = AutamedicaTokens.Spacing.Md,
+                            vertical = AutamedicaTokens.Spacing.Sm,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CalendarMonth,
+                            contentDescription = null,
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
-                            text = stringResource(R.string.patient_home_primary_cta),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = stringResource(R.string.patient_home_secondary_cta),
+                            style = AutamedicaTokens.Typography.BodyStrong,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
                     }
-                }
-
-                // Secondary CTA — Calm outlined sky action for scheduled appointments
-                OutlinedButton(
-                    onClick = onBookConsultation,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = PortalPatientsAction,
-                        containerColor = Color(0xFFF0F9FF),
-                    ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.CalendarMonth,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.patient_home_secondary_cta),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
             }
         }

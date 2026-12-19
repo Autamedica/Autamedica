@@ -21,13 +21,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,12 +51,7 @@ import com.autamedica.android.domain.model.ClinicalWorkspaceLogic
 import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.model.DoctorFeeFormatter
 import com.autamedica.android.presentation.health.isPortugueseUi
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalPatientsAction
-import com.autamedica.android.presentation.theme.SecondaryDark
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.abs
@@ -96,65 +88,78 @@ fun AvailableDoctorsCarousel(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 2.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
                     text = stringResource(R.string.patient_home_doctors_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = AuTextPrimary,
-                    fontWeight = FontWeight.Bold,
+                    style = AutamedicaTokens.Typography.Title.copy(fontSize = 18.sp, lineHeight = 24.sp),
+                    color = AutamedicaTokens.Colors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = stringResource(R.string.patient_home_doctors_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
             val viewAllLabel = stringResource(R.string.patient_home_doctors_view_all)
-            Text(
-                text = viewAllLabel,
-                style = MaterialTheme.typography.labelLarge,
-                color = PortalPatientsAction,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .sizeIn(
+                        minWidth = AutamedicaTokens.Sizing.MinTouchTarget,
+                        minHeight = AutamedicaTokens.Sizing.MinTouchTarget,
+                    )
+                    .clip(AutamedicaTokens.Shapes.Pill)
                     .clickable(
                         onClickLabel = viewAllLabel,
                         onClick = onViewAllClick,
                     )
-                    .padding(horizontal = 8.dp, vertical = 14.dp),
-            )
+                    .padding(horizontal = AutamedicaTokens.Spacing.Xs),
+            ) {
+                Text(
+                    text = viewAllLabel,
+                    style = AutamedicaTokens.Typography.BodyStrong.copy(fontSize = 14.sp),
+                    color = AutamedicaTokens.Colors.RxText,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
         }
 
         if (doctors.isEmpty() && !isLoading) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, AuBorder),
+                shape = AutamedicaTokens.Shapes.Card,
+                color = AutamedicaTokens.Colors.SurfaceSubtle,
+                border = BorderStroke(
+                    AutamedicaTokens.Sizing.BorderHairline,
+                    AutamedicaTokens.Colors.Border,
+                ),
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp),
+                        .padding(AutamedicaTokens.Spacing.Md),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = stringResource(R.string.patient_home_doctors_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = AuTextSecondary,
+                        style = AutamedicaTokens.Typography.Body,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -162,8 +167,8 @@ fun AvailableDoctorsCarousel(
         } else {
             LazyRow(
                 state = listState,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                contentPadding = PaddingValues(vertical = AutamedicaTokens.Spacing.Xxs),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 itemsIndexed(doctors, key = { _, doc -> doc.id }) { _, doctor ->
@@ -189,31 +194,34 @@ private fun DoctorCard(
 
     Surface(
         modifier = modifier
-            .width(284.dp)
-            .height(172.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .width(280.dp)
+            .height(180.dp)
+            .clip(AutamedicaTokens.Shapes.Dialog)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, AuBorder),
-        shadowElevation = 2.dp,
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            AutamedicaTokens.Colors.Border,
+        ),
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(AutamedicaTokens.Spacing.Md),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
                 verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 val fallbackAvatarRes = getDoctorFallbackAvatar(doctor.id, doctor.name)
                 Box(
                     modifier = Modifier
                         .size(54.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFE0F2FE)),
+                        .clip(AutamedicaTokens.Shapes.Card)
+                        .background(AutamedicaTokens.Colors.RxSurface),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (!doctor.avatarUrl.isNullOrBlank()) {
@@ -235,7 +243,10 @@ private fun DoctorCard(
                     }
                 }
 
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -243,32 +254,32 @@ private fun DoctorCard(
                     ) {
                         Text(
                             text = doctor.name,
-                            style = MaterialTheme.typography.titleSmall.copy(
+                            style = AutamedicaTokens.Typography.BodyStrong.copy(
                                 fontSize = 14.sp,
                                 lineHeight = 18.sp,
+                                fontWeight = FontWeight.Bold,
                             ),
-                            fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         val isVerified = doctor.sssValidationStatus == "valid" || doctor.sssValidationStatus == "exempt"
                         if (isVerified) {
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                             Icon(
-                                imageVector = Icons.Outlined.CheckCircle,
+                                imageVector = Icons.Rounded.CheckCircle,
                                 contentDescription = stringResource(R.string.patient_home_doctor_verified),
-                                tint = SecondaryDark,
-                                modifier = Modifier.size(16.dp),
+                                tint = AutamedicaTokens.Colors.RxVivid,
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }
 
                     Text(
                         text = ClinicalWorkspaceLogic.localizeSpecialty(doctor.specialty, isPortugueseUi()),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = SecondaryDark,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.RxText,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -280,11 +291,10 @@ private fun DoctorCard(
                         numericPrefix = licensePrefix,
                     )
                     if (formattedLicense.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = formattedLicense,
-                            fontSize = 11.sp,
-                            color = AuTextTertiary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -295,8 +305,8 @@ private fun DoctorCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Color(0xFFF1F5F9)),
+                    .height(AutamedicaTokens.Sizing.BorderHairline)
+                    .background(AutamedicaTokens.Colors.Border),
             )
 
             Row(
@@ -307,36 +317,44 @@ private fun DoctorCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.patient_home_doctor_fee_label),
-                        fontSize = 10.5.sp,
-                        color = AuTextTertiary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                     val feeText = doctor.consultationFee?.takeIf { it > 0 }?.let { fee ->
                         DoctorFeeFormatter.format(fee, doctor.careCountry)
                     } ?: feeFallback
                     Text(
                         text = feeText,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        style = AutamedicaTokens.Typography.BodyStrong.copy(fontWeight = FontWeight.Bold),
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
 
-                Button(
+                OutlinedButton(
                     onClick = onClick,
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PortalPatientsAction,
-                        contentColor = Color.White,
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    border = BorderStroke(
+                        AutamedicaTokens.Sizing.BorderInteractive,
+                        AutamedicaTokens.Colors.BorderInteractive,
                     ),
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 42.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = AutamedicaTokens.Colors.Surface,
+                        contentColor = AutamedicaTokens.Colors.TextPrimary,
+                    ),
+                    modifier = Modifier.sizeIn(
+                        minWidth = AutamedicaTokens.Sizing.MinTouchTarget,
+                        minHeight = AutamedicaTokens.Sizing.ButtonHeight,
+                    ),
+                    contentPadding = PaddingValues(
+                        horizontal = AutamedicaTokens.Spacing.Md,
+                        vertical = AutamedicaTokens.Spacing.Xs,
+                    ),
                 ) {
                     Text(
                         text = stringResource(R.string.patient_home_doctor_book_action),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = AutamedicaTokens.Typography.BodyStrong.copy(fontSize = 13.sp),
                         maxLines = 1,
                         softWrap = false,
                     )
