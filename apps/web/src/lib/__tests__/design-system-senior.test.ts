@@ -1,8 +1,17 @@
 // @vitest-environment happy-dom
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { semanticTokens } from '@autamedica/ui';
+import {
+  motionDuration,
+  motionEasing,
+  motionTokens,
+  reducedMotionTransition,
+  semanticTokens,
+} from '@autamedica/ui';
 import { es, getI18n, pt } from '@/i18n/index';
 import {
   formatLocalCurrency,
@@ -15,8 +24,16 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { SkeletonDashboard } from '@/components/ui/Skeleton';
 import { StateFeedback } from '@/components/ui/StateFeedback';
+import {
+  createStatePanelVariants,
+  getMotionTransition,
+} from '@/components/ui/motion/MotionPrimitives';
 import { DesignSystemWorkbench } from '@/components/ui/design-system/DesignSystemWorkbench';
 import { FlowPrototypes } from '@/components/ui/design-system/FlowPrototypes';
+
+const TEST_DIR = dirname(fileURLToPath(import.meta.url));
+const WEB_ROOT = resolve(TEST_DIR, '../../..');
+const REPO_ROOT = resolve(WEB_ROOT, '../..');
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -379,5 +396,135 @@ describe('Design System Senior — Components, States & Accessibility (happy-dom
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
       'Sem conexão com a internet',
     );
+  });
+
+  it('toggles Reduced Motion in DesignSystemWorkbench and propagates data-motion-reduced without blocking keyboard tabs', async () => {
+    await act(async () => {
+      root.render(React.createElement(DesignSystemWorkbench, { initialLocale: 'pt' }));
+    });
+
+    expect(container.querySelector('[data-motion-mode="standard"]')).toBeTruthy();
+
+    const reducedToggle = Array.from(container.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('Reduzir movimento'),
+    );
+    expect(reducedToggle).toBeTruthy();
+
+    await act(async () => {
+      reducedToggle?.click();
+    });
+
+    expect(container.querySelector('[data-motion-mode="reduced"]')).toBeTruthy();
+    expect(container.querySelector('[data-motion-reduced="true"]')).toBeTruthy();
+    expect(container.textContent).toContain(
+      'Modo de movimento reduzido ativo: todas as transições são resolvidas em 0 ms.',
+    );
+
+    const errorTab = container.querySelector('#ds-state-tab-error') as HTMLButtonElement | null;
+    await act(async () => {
+      errorTab?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+      );
+    });
+    expect(container.querySelector('#ds-state-tab-success')?.getAttribute('aria-selected')).toBe(
+      'true',
+    );
+  });
+});
+
+describe('Design System Senior — Motion Tokens & Reduced Motion WCAG Contract', () => {
+  it('exposes calibrated clinical motion tokens and collapses to 0ms under reduced motion', () => {
+    expect(motionDuration.instant.ms).toBe(0);
+    expect(motionDuration.fast.ms).toBe(150);
+    expect(motionDuration.base.ms).toBe(200);
+    expect(motionDuration.moderate.ms).toBe(260);
+    expect(motionDuration.slow.ms).toBe(320);
+    expect(motionEasing.standard.tuple).toHaveLength(4);
+    expect(motionEasing.editorial.tuple).toHaveLength(4);
+    expect(motionTokens.reduced).toEqual(reducedMotionTransition);
+    expect(reducedMotionTransition.duration).toBe(0);
+
+    const standardTransition = getMotionTransition('stateSwap', false);
+    const reducedTransition = getMotionTransition('stateSwap', true);
+    expect(standardTransition).toMatchObject({ duration: 0.26 });
+    expect(reducedTransition).toEqual({ duration: 0 });
+
+    const reducedVariants = createStatePanelVariants(true);
+    expect(reducedVariants.initial).toEqual({ opacity: 1, y: 0 });
+    expect(reducedVariants.animate).toEqual({
+      opacity: 1,
+      y: 0,
+      transition: reducedMotionTransition,
+    });
+  });
+
+  it('mirrors motion custom properties and prefers-reduced-motion reset in globals.css', () => {
+    const css = readFileSync(resolve(WEB_ROOT, 'src/styles/globals.css'), 'utf8');
+    expect(css).toContain('--au-duration-fast: 150ms;');
+    expect(css).toContain('--au-duration-moderate: 260ms;');
+    expect(css).toContain('--au-ease-standard: cubic-bezier(0.16, 1, 0.3, 1);');
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(css).toContain('--au-duration-fast: 0ms;');
+  });
+});
+
+describe('Design System Senior — Figma Code Connect Readiness', () => {
+  it('defines figma.config.json with documented single placeholders and zero fabricated Figma URLs', () => {
+    const configPath = resolve(REPO_ROOT, 'figma.config.json');
+    expect(existsSync(configPath)).toBe(true);
+
+    const parsed = JSON.parse(readFileSync(configPath, 'utf8')) as {
+      codeConnect: {
+        parser: string;
+        include: string[];
+        documentUrlSubstitutions: Record<string, string>;
+      };
+    };
+
+    expect(parsed.codeConnect.parser).toBe('react');
+    expect(parsed.codeConnect.include).toContain(
+      'apps/web/src/components/ui/figma/**/*.figma.tsx',
+    );
+
+    const expectedKeys = [
+      '<FIGMA_BUTTON_AM>',
+      '<FIGMA_INPUT_AM>',
+      '<FIGMA_STATE_FEEDBACK>',
+      '<FIGMA_SKELETON>',
+      '<FIGMA_WORKBENCH>',
+    ];
+
+    for (const key of expectedKeys) {
+      const value = parsed.codeConnect.documentUrlSubstitutions[key];
+      expect(typeof value).toBe('string');
+      expect(value.startsWith('REPLACE_WITH_FIGMA_FILE_URL?node-id=REPLACE_NODE_ID_')).toBe(true);
+      expect(value).not.toMatch(/figma\.com\/(file|design)\//i);
+    }
+  });
+
+  it('ships typed @figma/code-connect ambient definitions and 5 declarative *.figma.tsx mappings', () => {
+    const dtsPath = resolve(WEB_ROOT, 'src/types/figma-code-connect.d.ts');
+    expect(existsSync(dtsPath)).toBe(true);
+    const dtsSource = readFileSync(dtsPath, 'utf8');
+    expect(dtsSource).toContain("declare module '@figma/code-connect'");
+    expect(dtsSource).not.toMatch(/\bany\b/);
+
+    const figmaFiles = [
+      { file: 'ButtonAM.figma.tsx', placeholder: '<FIGMA_BUTTON_AM>' },
+      { file: 'InputAM.figma.tsx', placeholder: '<FIGMA_INPUT_AM>' },
+      { file: 'StateFeedback.figma.tsx', placeholder: '<FIGMA_STATE_FEEDBACK>' },
+      { file: 'Skeleton.figma.tsx', placeholder: '<FIGMA_SKELETON>' },
+      { file: 'DesignSystemWorkbench.figma.tsx', placeholder: '<FIGMA_WORKBENCH>' },
+    ];
+
+    for (const entry of figmaFiles) {
+      const fullPath = resolve(WEB_ROOT, 'src/components/ui/figma', entry.file);
+      expect(existsSync(fullPath)).toBe(true);
+      const source = readFileSync(fullPath, 'utf8');
+      expect(source).toContain("import figma from '@figma/code-connect';");
+      expect(source).toContain('figma.connect(');
+      expect(source).toContain(entry.placeholder);
+      expect(source).not.toMatch(/figma\.com\/(file|design)\//i);
+    }
   });
 });
