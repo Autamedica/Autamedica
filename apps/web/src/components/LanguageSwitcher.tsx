@@ -38,7 +38,7 @@ export function LanguageSwitcher({ currentLocale }: Props) {
           aria-label={isPt ? `Mudar para ${LANG_LABELS[lang]}` : `Cambiar a ${LANG_LABELS[lang]}`}
           className={`min-h-[32px] min-w-[36px] rounded-md px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9] ${
             currentLocale === lang
-              ? 'bg-[#0ea5e9] text-white shadow-sm'
+              ? 'bg-[#0ea5e9] text-[#050505] shadow-sm'
               : 'text-slate-700 hover:bg-white hover:text-slate-950'
           }`}
         >

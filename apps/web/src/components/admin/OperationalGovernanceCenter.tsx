@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useState } from 'react';
 import { AdminPreferencesBar } from './AdminPreferencesBar';
-import { formatDateTime, formatTime } from '../../lib/date-utils';
+import { formatTime } from '../../lib/date-utils';
 type Scope={scope_key:string;operational_status:string;clinical_status:string;financial_status:string;commercial_status:string;updated_at:string;reason:string|null};
 type License={id:string;license_number:string;license_type:string;province?:string|null;uf_brazil?:string|null;status:string;cfm_validation_status?:string|null;cfm_evidence_path?:string|null};
 type Doctor={id:string;user_id:string;display_name:string;email:string|null;care_country:string|null;active:boolean;fcm_token_active:boolean;on_duty:boolean;last_heartbeat_at:string|null;is_online:boolean;presence_last_seen_at:string|null;licenses:License[]};
