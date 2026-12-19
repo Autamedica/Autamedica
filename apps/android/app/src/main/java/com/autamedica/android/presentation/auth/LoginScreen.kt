@@ -93,6 +93,7 @@ import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.ErrorContainer
 import com.autamedica.android.presentation.theme.LogoObsidianBg
 import com.autamedica.android.presentation.theme.LogoRingBorder
+import com.autamedica.android.presentation.theme.OnPrimary
 import com.autamedica.android.presentation.theme.PortalCompanies
 import com.autamedica.android.presentation.theme.PortalDoctors
 import com.autamedica.android.presentation.theme.PortalPatients
@@ -629,7 +630,7 @@ private fun LoginFormCard(
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = activeColor,
-                    contentColor = Color.White,
+                    contentColor = OnPrimary,
                     disabledContainerColor = AuSurfaceHover,
                     disabledContentColor = AuTextTertiary,
                 ),
@@ -637,7 +638,7 @@ private fun LoginFormCard(
                 if (uiState.isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = Color.White,
+                        color = OnPrimary,
                         strokeWidth = 2.dp,
                     )
                 } else {
@@ -645,7 +646,7 @@ private fun LoginFormCard(
                         text = buttonLabel,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = OnPrimary,
                     )
                 }
             }
