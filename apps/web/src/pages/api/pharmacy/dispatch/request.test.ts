@@ -427,11 +427,19 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     expect(supabaseMock.from).not.toHaveBeenCalledWith('pharmacy_dispatch_requests')
   })
 
+  it('rechaza una solicitud sin documento antes de crear el despacho', async () => {
+    const response = await POST(makeContext({ body: { careCountry: 'AR' } }))
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: { message: 'Número de documento requerido' } })
+    expect(supabaseMock.from).not.toHaveBeenCalled()
+  })
+
   it('rechaza CPF brasileño incompleto', async () => {
     const response = await POST(makeContext({
       body: { careCountry: 'BR', lgpdConsent: true, telemedicineConsent: true, patientCpf: '1234', patientPhone: '+5551987654321' },
     }))
     expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: { message: 'CPF inválido: informe os 11 dígitos válidos' } })
     expect(supabaseMock.from).not.toHaveBeenCalled()
   })
 

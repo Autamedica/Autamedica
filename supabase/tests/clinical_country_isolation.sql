@@ -202,6 +202,10 @@ BEGIN
   IF has_function_privilege('anon','public.set_my_care_country(text,text)','EXECUTE') THEN
     RAISE EXCEPTION 'Guest switch permission';
   END IF;
+  IF has_function_privilege('authenticated','public.admin_approved_market_doctors(text)','EXECUTE')
+     OR has_function_privilege('anon','public.admin_approved_market_doctors(text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Server directory exposed to a client role';
+  END IF;
   SELECT uid INTO actor FROM country_fixture WHERE kind='patient_ar';
   PERFORM set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',actor)::text,true);
   SELECT jsonb_build_array(dni,cpf) INTO before_docs FROM public.patients WHERE user_id=actor;
@@ -209,6 +213,18 @@ BEGIN
   FOREACH next_country IN ARRAY ARRAY['BR','AR'] LOOP
     IF public.set_my_care_country(next_country,previous) IS DISTINCT FROM next_country
       THEN RAISE EXCEPTION 'Switch not confirmed'; END IF;
+    IF nullif(current_setting('autamedica.switch_patient',true),'') IS NOT NULL THEN
+      RAISE EXCEPTION 'Switch authorization leaked past the RPC';
+    END IF;
+    IF next_country='BR' THEN
+      -- A second definer in the same transaction must not inherit permission.
+      BEGIN
+        PERFORM pg_temp.country_definer_attempt((SELECT id FROM country_fixture WHERE kind='patient_ar'));
+        RAISE EXCEPTION 'Another definer reused switch authorization';
+      EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM <> 'care_country_already_selected' THEN RAISE; END IF;
+      END;
+    END IF;
     IF app_private.viewer_care_country() IS DISTINCT FROM next_country THEN
       RAISE EXCEPTION 'Stale session country';
     END IF;
@@ -244,8 +260,15 @@ RESET ROLE;
 SET LOCAL ROLE service_role;
 SELECT set_config('request.jwt.claims','{"role":"service_role"}',true);
 DO $service_checks$
-DECLARE p record; d record; v_market text; v_doc uuid; v_visit uuid;
+DECLARE p record; d record; v_market text; v_doc uuid; v_visit uuid; approved_ids uuid[];
 BEGIN
+  FOREACH v_market IN ARRAY ARRAY['AR','BR'] LOOP
+    approved_ids := public.admin_approved_market_doctors(v_market);
+    IF EXISTS (SELECT 1 FROM country_fixture f WHERE f.kind IN ('doctor_ar','doctor_br')
+      AND (f.id = ANY(approved_ids)) IS DISTINCT FROM (f.kind='doctor_'||lower(v_market))) THEN
+      RAISE EXCEPTION 'Server directory returned the wrong providers for %', v_market;
+    END IF;
+  END LOOP;
   BEGIN
     INSERT INTO public.pharmacy_dispatch_requests(care_country,currency,patient_dni,patient_phone,
         patient_name,tier_requested,status,cloudflare_room_id)

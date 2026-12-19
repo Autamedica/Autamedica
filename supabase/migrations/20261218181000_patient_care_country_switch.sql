@@ -36,13 +36,14 @@ $$;
 
 CREATE FUNCTION public.set_my_care_country(p_country text, p_expected_country text)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER
-SET search_path = '' SET autamedica.switch_patient = ''
+SET search_path = ''
 AS $$
 DECLARE
   actor uuid := auth.uid();
   patient uuid;
   previous text;
   confirmed text;
+  previous_switch text;
 BEGIN
   IF actor IS NULL OR auth.role() IS DISTINCT FROM 'authenticated' THEN
     RAISE EXCEPTION 'authentication_required' USING ERRCODE='42501';
@@ -73,10 +74,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'care_country_visit_active' USING ERRCODE='55000';
   END IF;
+  -- Scope the marker to this UPDATE without requiring a custom function SET
+  -- at migration time. An exception rolls back both the update and SET LOCAL.
+  previous_switch := current_setting('autamedica.switch_patient', true);
   PERFORM set_config('autamedica.switch_patient',patient::text,true);
   UPDATE public.patients SET care_country=p_country
     WHERE id=patient AND user_id=actor AND active IS TRUE
     RETURNING care_country INTO STRICT confirmed;
+  PERFORM set_config('autamedica.switch_patient',coalesce(previous_switch, ''),true);
   RETURN confirmed;
 END;
 $$;

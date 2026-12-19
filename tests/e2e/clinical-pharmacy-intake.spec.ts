@@ -16,14 +16,14 @@ async function waitForPharmacyHydration(page: Page): Promise<void> {
 
 test.describe('Pharmacy intake AR/BR clinical country', () => {
   const cases = [
-    { country: 'AR', countryLabel: 'Argentina', idLabel: 'DNI', nameLabel: 'Nombre y apellido', reasonOption: 'Dolor / malestar', submitLabel: 'Continuar',
+    { country: 'AR', countryLabel: 'Argentina', currency: 'ARS', nameLabel: 'Nombre y apellido', reasonOption: 'Dolor / malestar', submitLabel: 'Continuar',
       document: '38123456', phone: '+5491122223333', docField: 'patientDni', absentField: 'patientCpf' },
-    { country: 'BR', countryLabel: 'Brasil', idLabel: 'CPF', nameLabel: 'Nome completo', reasonOption: 'Dor / mal-estar', submitLabel: 'Iniciar consulta',
+    { country: 'BR', countryLabel: 'Brasil', currency: 'BRL', nameLabel: 'Nome completo', reasonOption: 'Dor / mal-estar', submitLabel: 'Iniciar consulta',
       document: '11144477735', phone: '+5551999998888', docField: 'patientCpf', absentField: 'patientDni' },
   ] as const
 
   for (const c of cases) {
-    test(`submits explicit ${c.country} with only its matching document and reaches waiting state`, async ({ page }) => {
+    test(`submits ${c.docField} with the currency of ${c.country} and reaches waiting state`, async ({ page }) => {
       let receivedBody: Record<string, unknown> | null = null
       await page.route('**/api/pharmacy/dispatch/request', async (route) => {
         receivedBody = route.request().postDataJSON() as Record<string, unknown>
@@ -59,8 +59,7 @@ test.describe('Pharmacy intake AR/BR clinical country', () => {
       await expect(page.getByRole('heading', { name: /Consulta médica/ })).toBeVisible()
       await page.getByText(c.countryLabel, { exact: true }).click()
       await expect(page.getByRole('radio', { name: c.countryLabel })).toBeChecked()
-      await expect(page.getByRole('textbox', { name: c.idLabel })).toBeVisible({ timeout: 10000 })
-      await page.getByRole('textbox', { name: c.idLabel }).fill(c.document)
+      await page.getByRole('textbox', { name: 'DNI / CPF', exact: true }).fill(c.document)
       if (c.country === 'AR') await page.getByLabel('Sexo según DNI').selectOption('F')
       await page.getByLabel(c.nameLabel).fill('PACIENTE SINTETICO TEST')
       await page.getByLabel('WhatsApp').fill(c.phone)
@@ -74,6 +73,7 @@ test.describe('Pharmacy intake AR/BR clinical country', () => {
       expect(receivedBody).not.toBeNull()
       const body = receivedBody as Record<string, unknown> | null
       expect(body?.careCountry).toBe(c.country)
+      expect(body?.currency).toBe(c.currency)
       expect(body?.[c.docField]).toBe(c.document)
       expect(body?.[c.absentField]).toBeUndefined()
       expect(body?.patientName).toBe('PACIENTE SINTETICO TEST')
@@ -116,7 +116,7 @@ test.describe('Pharmacy intake AR/BR clinical country', () => {
 
     await page.goto('/farmacia/solicitar?careCountry=BR&qr=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
     await waitForPharmacyHydration(page)
-    await page.getByRole('textbox', { name: 'CPF' }).fill('11144477735')
+    await page.getByRole('textbox', { name: 'DNI / CPF', exact: true }).fill('38123456')
     await page.getByLabel('Nome completo').fill('PACIENTE SINTETICO TEST')
     await page.getByLabel('WhatsApp').fill('+5551999998888')
     await page.getByRole('button', { name: 'Dor / mal-estar' }).click()
@@ -126,28 +126,43 @@ test.describe('Pharmacy intake AR/BR clinical country', () => {
 
     expect(receivedBody).toMatchObject({
       careCountry: 'BR',
+      currency: 'BRL',
+      patientDni: '38123456',
+      lgpdConsent: true,
+      telemedicineConsent: true,
       qrToken: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     })
+    expect(receivedBody).not.toHaveProperty('patientCpf')
+    expect(receivedBody).not.toHaveProperty('patientGenderCode')
   })
 
-  test('Jordan QR defaults the clinical market to Brazil while keeping the Spanish UI locale', async ({ page }) => {
+  test('Jordan QR defaults to Brazil, Portuguese and BRL even with a Spanish browser', async ({ page }) => {
     await page.setExtraHTTPHeaders({ 'Accept-Language': 'es-AR,es;q=0.9' })
     await page.goto('/farmacia/solicitar?ref=JORDAN')
     await waitForPharmacyHydration(page)
 
-    await expect(page.getByRole('heading', { name: 'Consulta médica' })).toBeVisible()
-    await expect(page.getByRole('textbox', { name: 'CPF' })).toBeVisible()
-    await expect(page.getByRole('textbox', { name: 'DNI' })).toHaveCount(0)
-    await expect(page.getByText('País de atención')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Consulta médica de plantão', exact: true })).toBeVisible()
+    await expect(page.getByRole('radio')).toHaveCount(0)
+    await expect(page.getByText(/\bBRL\b/)).toBeVisible()
+    await expect(page.getByRole('checkbox', { name: /LGPD/ })).toBeVisible()
+    await page.getByRole('textbox', { name: 'DNI / CPF', exact: true }).fill('38123456')
+    await expect(page.getByLabel('Sexo según DNI')).toHaveCount(0)
   })
 
-  test('explicit Argentine QR market keeps DNI despite Jordan commercial attribution', async ({ page }) => {
+  test('explicit Argentine QR keeps Spanish and ARS for both DNI and CPF despite Jordan attribution', async ({ page }) => {
+    await page.setExtraHTTPHeaders({ 'Accept-Language': 'pt-BR,pt;q=0.9' })
     await page.goto('/farmacia/solicitar?ref=JORDAN&careCountry=AR')
     await waitForPharmacyHydration(page)
 
-    await expect(page.getByRole('textbox', { name: 'DNI' })).toBeVisible()
-    await expect(page.getByLabel('Sexo según DNI')).toBeVisible()
-    await expect(page.getByRole('textbox', { name: 'CPF' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Consulta médica', exact: true })).toBeVisible()
+    await expect(page.getByRole('radio')).toHaveCount(0)
+    const document = page.getByRole('textbox', { name: 'DNI / CPF', exact: true })
+    await document.fill('38123456')
+    await expect(page.getByLabel('Sexo según DNI (opcional)')).toBeVisible()
+    await document.fill('11144477735')
+    await expect(page.getByLabel('Sexo según DNI')).toHaveCount(0)
+    await expect(page.getByRole('checkbox', { name: /LGPD/ })).toHaveCount(0)
+    await expect(page.getByText(/\bARS\b/)).toBeVisible()
   })
 
   test('does not display a national document field until clinical country is selected', async ({ page }) => {

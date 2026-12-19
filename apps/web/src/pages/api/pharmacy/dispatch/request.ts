@@ -96,7 +96,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return conflict('billing_currency_conflict')
     }
     const document = resolveDispatchDocument(patientDni, patientCpf)
-    if (!document.ok) return badRequest(document.message)
+    if (document.ok === false) return badRequest(document.message)
     const sanitizedDni = document.dni
     const sanitizedCpf = document.cpf
     // RENAPER enrichment only applies when an Argentine DNI is actually provided.

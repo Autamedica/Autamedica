@@ -105,6 +105,4 @@
     <string name="market_notification_action">Ver detalhes</string>
     <string name="market_rx_end">Fim do tratamento · %1$s</string>
     <string name="market_rx_expiry">Validade · %1$s</string>
-    <string name="market_rx_signed">Assinatura informada pelo emissor</string>
-    <string name="market_rx_provider_note">O emissor informou a assinatura. A AutaMedica verifica a integridade do PDF.</string>
 </resources>
