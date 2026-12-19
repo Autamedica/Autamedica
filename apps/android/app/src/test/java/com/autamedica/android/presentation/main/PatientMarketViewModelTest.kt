@@ -17,6 +17,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -52,7 +53,7 @@ class PatientMarketViewModelTest {
         val response = CompletableDeferred<String>()
         coEvery { profiles.switchCareCountry("BR", "AR") } coAnswers { Result.success(response.await()) }
         val model = create()
-        runCurrent()
+        advanceUntilIdle()
         val initial = model.state.value as PatientSession.Ready
         assertThat(initial.market).isEqualTo(CareMarket.AR)
         assertThat(initial.market?.currency).isEqualTo("ARS")
@@ -63,7 +64,7 @@ class PatientMarketViewModelTest {
         assertThat(model.state.value).isEqualTo(PatientSession.Loading)
         verify(exactly = 0) { preferences.saveNotificationCountry("patient", "BR") }
         response.complete("BR")
-        runCurrent()
+        advanceUntilIdle()
         val confirmed = model.state.value as PatientSession.Ready
         assertThat(confirmed.market).isEqualTo(CareMarket.BR)
         assertThat(confirmed.market?.currency).isEqualTo("BRL")
@@ -74,7 +75,7 @@ class PatientMarketViewModelTest {
 
         coEvery { profiles.switchCareCountry("AR", "BR") } returns Result.success("AR")
         model.select("AR")
-        runCurrent()
+        advanceUntilIdle()
         val returned = model.state.value as PatientSession.Ready
         assertThat(returned.market).isEqualTo(initial.market)
         assertThat(returned.revision).isGreaterThan(confirmed.revision)
@@ -84,15 +85,15 @@ class PatientMarketViewModelTest {
     fun interruptedConfirmationReloadsInsteadOfGuessingWhetherWriteCommitted() = runTest(dispatcher) {
         coEvery { profiles.switchCareCountry("BR", "AR") } returns Result.failure(IllegalStateException("timeout"))
         val model = create()
-        runCurrent()
+        advanceUntilIdle()
         model.select("BR")
-        runCurrent()
+        advanceUntilIdle()
         val rejected = model.state.value as PatientSession.Ready
         assertThat(rejected.switchFailed).isTrue()
         assertThat(rejected.market).isEqualTo(CareMarket.AR)
         coEvery { profiles.getCareCountry() } returns Result.success("BR")
         model.select("BR")
-        runCurrent()
+        advanceUntilIdle()
         val recovered = model.state.value as PatientSession.Ready
         assertThat(recovered.market).isEqualTo(CareMarket.BR)
         assertThat(recovered.switchFailed).isFalse()
@@ -101,11 +102,11 @@ class PatientMarketViewModelTest {
     @Test
     fun offlineAfterSwitchDoesNotRemountCachedPatientData() = runTest(dispatcher) {
         val model = create()
-        runCurrent()
+        advanceUntilIdle()
         coEvery { profiles.switchCareCountry("BR", "AR") } returns Result.failure(IllegalStateException())
         coEvery { profiles.getCareCountry() } returns Result.failure(IllegalStateException())
         model.select("BR")
-        runCurrent()
+        advanceUntilIdle()
         assertThat(model.state.value).isEqualTo(PatientSession.LookupFailed)
     }
 }

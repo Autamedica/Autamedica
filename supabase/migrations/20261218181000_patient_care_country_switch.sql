@@ -149,7 +149,10 @@ CREATE POLICY patient_country_appointment ON public.appointments AS RESTRICTIVE
 -- remain intact and are available again when the patient returns to that country.
 CREATE POLICY patient_market_agenda ON public.appointments AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
-    NOT public.is_patient() OR app_private.can_view_country_doctor(doctor_id)
+    NOT public.is_patient() OR doctor_id IS NULL OR EXISTS (
+      SELECT 1 FROM public.doctors d
+      WHERE d.id=doctor_id AND d.care_country=app_private.viewer_care_country()
+    )
   );
 CREATE POLICY patient_market_dispatch ON public.pharmacy_dispatch_requests AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
@@ -165,7 +168,10 @@ CREATE POLICY patient_market_certificates ON public.medical_certificates AS REST
   );
 CREATE POLICY patient_market_orders ON public.medical_orders AS RESTRICTIVE
   FOR SELECT TO authenticated USING (
-    NOT public.is_patient() OR app_private.can_view_country_doctor(doctor_id)
+    NOT public.is_patient() OR doctor_id IS NULL OR EXISTS (
+      SELECT 1 FROM public.doctors d
+      WHERE d.id=doctor_id AND d.care_country=app_private.viewer_care_country()
+    )
   );
 
 -- This provider feed bypasses table RLS and belongs exclusively to BR.
