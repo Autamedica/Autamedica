@@ -15,6 +15,7 @@ TIMEZONE_LABEL = "Argentina"
 HEADER_IMAGE_URL = "https://qxjjrpksmwwrmubhvjew.supabase.co/storage/v1/object/public/public_assets/autamedica-reference-style.gif"
 AUTAMEDICA_EMAIL_JOBS_URL = "https://www.autamedica.com/api/admin/process-email-jobs"
 WORKER_PUBLIC_URL = "https://autamedica-newsletter.marques-eduardo95466020.workers.dev"
+REFEPS_MONTHLY_ENABLED = "true"
 # Para fallback real por Brevo:
 # - configurar BREVO_LIST_IDS como secret/var con IDs separados por coma para enviar campaña a listas
 # - o BREVO_NEWSLETTER_RECIPIENTS con emails separados por coma para envío SMTP controlado
