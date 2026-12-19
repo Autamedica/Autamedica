@@ -1,13 +1,13 @@
 package com.autamedica.android.presentation.documents
 
 import android.net.Uri
-import com.autamedica.android.presentation.common.DocumentViewerSource
-import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
 import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,26 +19,30 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Biotech
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,8 +54,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -62,6 +64,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -71,10 +74,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,19 +92,21 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.ClinicalDocument
+import com.autamedica.android.presentation.common.DocumentViewerSource
+import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
+import com.autamedica.android.presentation.prescriptions.ClinicalDocumentMoment
+import com.autamedica.android.presentation.prescriptions.PatientDocumentMomentPolicy
 import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSuccess
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuSurfaceHover
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalPatients
-import com.autamedica.android.presentation.theme.PortalPatientsSoft
-import com.autamedica.android.presentation.theme.SuccessContainer
+import com.autamedica.android.presentation.theme.AutamedicaTokens
+import java.time.Instant
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+private val DocsSkyPrimary: Color = AuAccent // #0EA5E9
+private val DocsOnSkyPrimary: Color = AutamedicaTokens.Colors.TextPrimary
 
 private data class SelectedFileInfo(
     val uri: Uri,
@@ -118,6 +129,14 @@ fun ClinicalDocumentsScreen(
     var selectedFileForUpload by remember { mutableStateOf<SelectedFileInfo?>(null) }
     var showUploadModal by remember { mutableStateOf(false) }
     var activeDocumentViewer by remember { mutableStateOf<DocumentViewerSource?>(null) }
+    var expandedDocId by remember { mutableStateOf<String?>(null) }
+
+    val sortedDocuments = remember(uiState.documents) {
+        PatientDocumentMomentPolicy.sortDocuments(uiState.documents)
+    }
+    val (readyDocuments, processingDocuments) = remember(sortedDocuments) {
+        sortedDocuments.partition { PatientDocumentMomentPolicy.resolveDocument(it).isUsable }
+    }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
@@ -165,68 +184,81 @@ fun ClinicalDocumentsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.clinical_docs_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = AuTextPrimary,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = stringResource(R.string.clinical_docs_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextTertiary,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.clinical_docs_back),
-                            tint = AuTextPrimary,
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = viewModel::refresh) {
-                        Icon(
-                            imageVector = Icons.Outlined.Refresh,
-                            contentDescription = stringResource(R.string.clinical_docs_refresh),
-                            tint = AuTextSecondary,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = AuBackground,
-                ),
-            )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.clinical_docs_title),
+                                style = AutamedicaTokens.Typography.Title,
+                                color = AutamedicaTokens.Colors.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            Text(
+                                text = stringResource(R.string.clinical_docs_subtitle),
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.clinical_docs_back),
+                                tint = AutamedicaTokens.Colors.TextPrimary,
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = viewModel::refresh,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Refresh,
+                                contentDescription = stringResource(R.string.clinical_docs_refresh),
+                                tint = AutamedicaTokens.Colors.TextSecondary,
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = AutamedicaTokens.Colors.Background,
+                    ),
+                )
+                HorizontalDivider(
+                    thickness = AutamedicaTokens.Sizing.BorderHairline,
+                    color = AutamedicaTokens.Colors.Border,
+                )
+            }
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = {
-                    filePickerLauncher.launch("*/*")
-                },
-                containerColor = PortalPatients,
-                contentColor = Color.White,
+                onClick = { filePickerLauncher.launch("*/*") },
+                containerColor = DocsSkyPrimary,
+                contentColor = DocsOnSkyPrimary,
+                shape = AutamedicaTokens.Shapes.Pill,
                 icon = {
                     Icon(
-                        imageVector = Icons.Filled.CloudUpload,
+                        imageVector = Icons.Outlined.CloudUpload,
                         contentDescription = null,
                     )
                 },
                 text = {
                     Text(
                         text = stringResource(R.string.clinical_docs_fab_upload),
-                        fontWeight = FontWeight.Bold,
+                        style = AutamedicaTokens.Typography.BodyStrong,
                     )
                 },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { innerPadding ->
         PullToRefreshBox(
@@ -239,13 +271,25 @@ fun ClinicalDocumentsScreen(
             when {
                 uiState.isLoading && uiState.documents.isEmpty() -> {
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(
-                            color = PortalPatients,
-                            strokeWidth = 3.dp,
-                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                        ) {
+                            CircularProgressIndicator(
+                                color = DocsSkyPrimary,
+                                strokeWidth = 3.dp,
+                            )
+                            Text(
+                                text = stringResource(R.string.clinical_docs_loading),
+                                style = AutamedicaTokens.Typography.Body,
+                                color = AutamedicaTokens.Colors.TextSecondary,
+                            )
+                        }
                     }
                 }
 
@@ -253,95 +297,109 @@ fun ClinicalDocumentsScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(24.dp),
+                            .padding(AutamedicaTokens.Spacing.Lg)
+                            .semantics { liveRegion = LiveRegionMode.Assertive },
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Description,
                                 contentDescription = null,
-                                tint = AuDanger,
+                                tint = AutamedicaTokens.Colors.Danger,
                                 modifier = Modifier.size(54.dp),
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = stringResource(R.string.clinical_docs_error_loading),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = AuTextPrimary,
-                                fontWeight = FontWeight.SemiBold,
+                                style = AutamedicaTokens.Typography.BodyStrong,
+                                color = AutamedicaTokens.Colors.TextPrimary,
+                                modifier = Modifier.semantics { heading() },
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = uiState.error ?: "",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AuTextSecondary,
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                                 textAlign = TextAlign.Center,
                             )
-                            Spacer(modifier = Modifier.height(16.dp))
                             Button(
                                 onClick = viewModel::loadDocuments,
-                                colors = ButtonDefaults.buttonColors(containerColor = PortalPatients),
+                                shape = AutamedicaTokens.Shapes.Pill,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = DocsSkyPrimary,
+                                    contentColor = DocsOnSkyPrimary,
+                                ),
+                                modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                             ) {
-                                Text(stringResource(R.string.clinical_docs_retry))
+                                Text(
+                                    text = stringResource(R.string.clinical_docs_retry),
+                                    style = AutamedicaTokens.Typography.BodyStrong,
+                                )
                             }
                         }
                     }
                 }
 
-                uiState.documents.isEmpty() -> {
+                sortedDocuments.isEmpty() -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(24.dp),
+                            .padding(AutamedicaTokens.Spacing.Lg),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = PortalPatientsSoft,
+                                color = AutamedicaTokens.Colors.RxSurface,
                                 modifier = Modifier.size(72.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Outlined.UploadFile,
                                         contentDescription = null,
-                                        tint = PortalPatients,
+                                        tint = AutamedicaTokens.Colors.RxText,
                                         modifier = Modifier.size(36.dp),
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = stringResource(R.string.clinical_docs_empty_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = AuTextPrimary,
-                                fontWeight = FontWeight.Bold,
+                                style = AutamedicaTokens.Typography.BodyStrong,
+                                color = AutamedicaTokens.Colors.TextPrimary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.semantics { heading() },
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = stringResource(R.string.clinical_docs_empty_desc),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = AuTextSecondary,
+                                style = AutamedicaTokens.Typography.Body,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                                 textAlign = TextAlign.Center,
                             )
-                            Spacer(modifier = Modifier.height(20.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                             Button(
                                 onClick = { filePickerLauncher.launch("*/*") },
-                                colors = ButtonDefaults.buttonColors(containerColor = PortalPatients),
+                                shape = AutamedicaTokens.Shapes.Pill,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = DocsSkyPrimary,
+                                    contentColor = DocsOnSkyPrimary,
+                                ),
+                                modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Add,
+                                    imageVector = Icons.Rounded.Add,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.clinical_docs_select_file))
+                                Text(
+                                    text = stringResource(R.string.clinical_docs_select_file),
+                                    style = AutamedicaTokens.Typography.BodyStrong,
+                                )
                             }
                         }
                     }
@@ -350,17 +408,38 @@ fun ClinicalDocumentsScreen(
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(
+                            start = AutamedicaTokens.Spacing.Md,
+                            end = AutamedicaTokens.Spacing.Md,
+                            top = AutamedicaTokens.Spacing.Md,
+                            bottom = AutamedicaTokens.Spacing.Lg,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
-                        items(
-                            items = uiState.documents,
-                            key = { it.id },
-                        ) { doc ->
-                            ClinicalDocumentCard(
-                                document = doc,
-                                onOpen = {
-                                    if (doc.fileUrl.isNotBlank()) {
+                        if (readyDocuments.isNotEmpty()) {
+                            item(key = "docs_section_available") {
+                                Text(
+                                    text = stringResource(R.string.clinical_docs_section_available, readyDocuments.size),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AutamedicaTokens.Colors.RxText,
+                                    modifier = Modifier.semantics { heading() },
+                                )
+                            }
+                            items(
+                                items = readyDocuments,
+                                key = { it.id },
+                            ) { doc ->
+                                ClinicalDocumentCard(
+                                    document = doc,
+                                    expanded = expandedDocId == doc.id,
+                                    onToggleExpand = {
+                                        expandedDocId = PatientDocumentMomentPolicy.toggleExpandedId(
+                                            expandedDocId,
+                                            doc.id,
+                                        )
+                                    },
+                                    onOpen = {
                                         val ext = if (doc.isImage) "jpg" else "pdf"
                                         activeDocumentViewer = DocumentViewerSource.RemoteDocumentUrl(
                                             url = doc.fileUrl,
@@ -368,14 +447,42 @@ fun ClinicalDocumentsScreen(
                                             fileName = "${doc.title.ifBlank { "Estudio" }}.$ext",
                                             isImageHint = doc.isImage,
                                         )
-                                    } else {
-                                        Toast.makeText(context, context.getString(R.string.clinical_docs_toast_processing), Toast.LENGTH_SHORT).show()
-                                    }
-                                },
-                            )
+                                    },
+                                )
+                            }
                         }
-                        // Spacer for Extended FAB visibility
-                        item { Spacer(modifier = Modifier.height(72.dp)) }
+
+                        if (processingDocuments.isNotEmpty()) {
+                            item(key = "docs_section_processing") {
+                                Text(
+                                    text = stringResource(R.string.clinical_docs_section_processing, processingDocuments.size),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AutamedicaTokens.Colors.TextMuted,
+                                    modifier = Modifier
+                                        .padding(top = AutamedicaTokens.Spacing.Xs)
+                                        .semantics { heading() },
+                                )
+                            }
+                            items(
+                                items = processingDocuments,
+                                key = { it.id },
+                            ) { doc ->
+                                ClinicalDocumentCard(
+                                    document = doc,
+                                    expanded = expandedDocId == doc.id,
+                                    onToggleExpand = {
+                                        expandedDocId = PatientDocumentMomentPolicy.toggleExpandedId(
+                                            expandedDocId,
+                                            doc.id,
+                                        )
+                                    },
+                                    onOpen = {},
+                                )
+                            }
+                        }
+
+                        item(key = "docs_fab_spacer") { Spacer(modifier = Modifier.height(72.dp)) }
                     }
                 }
             }
@@ -389,7 +496,6 @@ fun ClinicalDocumentsScreen(
         )
     }
 
-    // Modal para ingresar título y tipo antes de subir
     if (showUploadModal && selectedFileForUpload != null) {
         val fileInfo = selectedFileForUpload!!
         UploadDocumentDialog(
@@ -424,96 +530,285 @@ fun ClinicalDocumentsScreen(
 @Composable
 private fun ClinicalDocumentCard(
     document: ClinicalDocument,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val moment = remember(document) { PatientDocumentMomentPolicy.resolveDocument(document) }
+    val formattedDate = formatDocumentDate(document.dateRecorded)
+    val stateLabel = if (moment.isUsable) {
+        stringResource(R.string.clinical_docs_state_ready)
+    } else {
+        stringResource(R.string.clinical_docs_state_processing)
+    }
+    val expandStateLabel = if (expanded) {
+        stringResource(R.string.clinical_docs_state_expanded)
+    } else {
+        stringResource(R.string.clinical_docs_state_collapsed)
+    }
+
+    val (icon, iconColor, iconBg) = when {
+        !moment.isUsable -> Triple(Icons.Outlined.Schedule, AutamedicaTokens.Colors.TextSecondary, AutamedicaTokens.Colors.SurfaceMuted)
+        document.isPdf -> Triple(Icons.Outlined.PictureAsPdf, AutamedicaTokens.Colors.DangerText, AutamedicaTokens.Colors.DangerSurface)
+        document.isImage -> Triple(Icons.Outlined.Image, AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface)
+        document.type == "lab_result" -> Triple(Icons.Outlined.Biotech, AutamedicaTokens.Colors.SuccessText, AutamedicaTokens.Colors.SuccessSurface)
+        else -> Triple(Icons.Outlined.Description, AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface)
+    }
+
     Surface(
-        onClick = onOpen,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuBorder),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { stateDescription = stateLabel },
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+        color = if (moment.isUsable) AutamedicaTokens.Colors.Surface else AutamedicaTokens.Colors.SurfaceSubtle,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            if (moment.isUsable) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.Border,
+        ),
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
-            // Document type icon
-            val (icon, iconColor, iconBg) = when {
-                document.isPdf -> Triple(Icons.Outlined.PictureAsPdf, AuDanger, Color(0xFFFEE2E2))
-                document.isImage -> Triple(Icons.Outlined.Image, PortalPatients, PortalPatientsSoft)
-                document.type == "lab_result" -> Triple(Icons.Outlined.Biotech, AuSuccess, SuccessContainer)
-                else -> Triple(Icons.Outlined.Description, PortalPatients, PortalPatientsSoft)
-            }
-
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = iconBg,
-                modifier = Modifier.size(46.dp),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(AutamedicaTokens.Shapes.Tag)
+                    .clickable(onClick = onToggleExpand)
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconColor,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = document.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = iconBg,
+                    modifier = Modifier.size(44.dp),
                 ) {
-                    Text(
-                        text = formatDocumentType(document.type),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = PortalPatients,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    if (document.formattedFileSize.isNotBlank()) {
-                        Text(
-                            text = "•",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextTertiary,
-                        )
-                        Text(
-                            text = document.formattedFileSize,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextTertiary,
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = iconColor,
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
-                if (document.dateRecorded.isNotBlank()) {
+
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
+
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = document.dateRecorded.take(10),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AuTextTertiary,
+                        text = document.title,
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = if (moment.isUsable) AutamedicaTokens.Colors.TextPrimary else AutamedicaTokens.Colors.TextSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    Text(
+                        text = formatDocumentType(document.type),
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = if (moment.isUsable) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextMuted,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                ClinicalDocumentStatusBadge(moment = moment)
+            }
+
+            if (formattedDate.isNotBlank()) {
+                Surface(
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    color = if (moment.isUsable) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.SurfaceMuted,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CalendarMonth,
+                            contentDescription = null,
+                            tint = if (moment.isUsable) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextMuted,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.clinical_docs_date_recorded, formattedDate),
+                            style = AutamedicaTokens.Typography.Caption,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (moment.isUsable) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
+                        )
+                    }
                 }
             }
 
-            IconButton(onClick = onOpen) {
-                Icon(
-                    imageVector = Icons.Outlined.OpenInNew,
-                    contentDescription = stringResource(R.string.clinical_docs_open),
-                    tint = PortalPatients,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget)
+                    .clip(AutamedicaTokens.Shapes.Tag)
+                    .clickable(onClick = onToggleExpand)
+                    .semantics { stateDescription = expandStateLabel }
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (expanded) {
+                        stringResource(R.string.clinical_docs_toggle_hide_detail)
+                    } else {
+                        stringResource(R.string.clinical_docs_toggle_show_detail)
+                    },
+                    style = AutamedicaTokens.Typography.Caption,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AutamedicaTokens.Colors.RxText,
                 )
+                Icon(
+                    imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = null,
+                    tint = AutamedicaTokens.Colors.RxText,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+                    modifier = Modifier.padding(bottom = AutamedicaTokens.Spacing.Xxs),
+                ) {
+                    HorizontalDivider(color = AutamedicaTokens.Colors.Border)
+                    if (document.fileName.isNotBlank()) {
+                        Text(
+                            text = stringResource(R.string.clinical_docs_file_label, document.fileName),
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
+                        )
+                    }
+                    if (document.formattedFileSize.isNotBlank()) {
+                        Text(
+                            text = "${formatDocumentType(document.type)} · ${document.formattedFileSize}",
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextMuted,
+                        )
+                    }
+                }
+            }
+
+            if (moment.canOpen) {
+                Button(
+                    onClick = onOpen,
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DocsSkyPrimary,
+                        contentColor = DocsOnSkyPrimary,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                    )
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                    Text(
+                        text = stringResource(R.string.clinical_docs_action_open),
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                    )
+                }
+            } else {
+                Surface(
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    color = AutamedicaTokens.Colors.WarningSurface,
+                    border = BorderStroke(
+                        AutamedicaTokens.Sizing.BorderHairline,
+                        AutamedicaTokens.Colors.WarningBorder,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Schedule,
+                            contentDescription = null,
+                            tint = AutamedicaTokens.Colors.WarningContent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.clinical_docs_processing_hint),
+                            style = AutamedicaTokens.Typography.Caption,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AutamedicaTokens.Colors.WarningContent,
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun ClinicalDocumentStatusBadge(moment: ClinicalDocumentMoment) {
+    val label = if (moment.isUsable) {
+        stringResource(R.string.clinical_docs_status_ready)
+    } else {
+        stringResource(R.string.clinical_docs_status_processing)
+    }
+    val bg = if (moment.isUsable) AutamedicaTokens.Colors.SuccessSurface else AutamedicaTokens.Colors.WarningSurface
+    val border = if (moment.isUsable) AutamedicaTokens.Colors.SuccessBorder else AutamedicaTokens.Colors.WarningBorder
+    val fg = if (moment.isUsable) AutamedicaTokens.Colors.SuccessText else AutamedicaTokens.Colors.WarningContent
+    val icon = if (moment.isUsable) Icons.Rounded.CheckCircle else Icons.Outlined.Schedule
+
+    Surface(
+        shape = AutamedicaTokens.Shapes.Pill,
+        color = bg,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, border),
+        modifier = Modifier.semantics { stateDescription = label },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = label,
+                style = AutamedicaTokens.Typography.Caption,
+                fontWeight = FontWeight.Bold,
+                color = fg,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun formatDocumentDate(dateStr: String?): String {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    if (dateStr.isNullOrBlank()) return ""
+    return runCatching {
+        val localDate = try {
+            OffsetDateTime.parse(dateStr).toLocalDate()
+        } catch (_: Exception) {
+            try {
+                Instant.parse(dateStr).atZone(ZoneId.systemDefault()).toLocalDate()
+            } catch (_: Exception) {
+                LocalDate.parse(dateStr.take(10))
+            }
+        }
+        localDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+    }.getOrDefault(dateStr.take(10))
 }
 
 @Composable
@@ -535,15 +830,17 @@ private fun UploadDocumentDialog(
 ) {
     var title by remember { mutableStateOf(fileInfo.fileName.substringBeforeLast(".")) }
     var selectedType by remember { mutableStateOf("lab_result") }
+    val selectedStateLabel = stringResource(R.string.clinical_docs_state_selected)
+    val unselectedStateLabel = stringResource(R.string.clinical_docs_state_unselected)
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
                 text = stringResource(R.string.clinical_docs_dialog_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = AuTextPrimary,
+                style = AutamedicaTokens.Typography.Title,
+                color = AutamedicaTokens.Colors.TextPrimary,
+                modifier = Modifier.semantics { heading() },
             )
         },
         text = {
@@ -551,11 +848,10 @@ private fun UploadDocumentDialog(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // File info chip
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = AuSurfaceHover,
-                    border = BorderStroke(1.dp, AuBorder),
+                    color = AutamedicaTokens.Colors.SurfaceSubtle,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -565,16 +861,16 @@ private fun UploadDocumentDialog(
                         Icon(
                             imageVector = if (fileInfo.mimeType.contains("pdf")) Icons.Outlined.PictureAsPdf else Icons.Outlined.Image,
                             contentDescription = null,
-                            tint = PortalPatients,
+                            tint = AutamedicaTokens.Colors.RxText,
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
                             Text(
                                 text = fileInfo.fileName,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = AutamedicaTokens.Typography.Caption,
                                 fontWeight = FontWeight.SemiBold,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -586,15 +882,14 @@ private fun UploadDocumentDialog(
                                 }
                                 Text(
                                     text = sizeText,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = AuTextTertiary,
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = AutamedicaTokens.Colors.TextMuted,
                                 )
                             }
                         }
                     }
                 }
 
-                // Title input
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -604,17 +899,17 @@ private fun UploadDocumentDialog(
                     enabled = !isUploading,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = PortalPatients,
-                        focusedLabelColor = PortalPatients,
+                        focusedBorderColor = DocsSkyPrimary,
+                        focusedLabelColor = AutamedicaTokens.Colors.RxText,
+                        unfocusedBorderColor = AutamedicaTokens.Colors.BorderInteractive,
                     ),
                 )
 
-                // Study type selector
                 Text(
                     text = stringResource(R.string.clinical_docs_type_selector_label),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = AutamedicaTokens.Typography.Caption,
                     fontWeight = FontWeight.SemiBold,
-                    color = AuTextSecondary,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
 
                 val types = listOf(
@@ -630,9 +925,16 @@ private fun UploadDocumentDialog(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     types.forEach { (key, label) ->
+                        val isSelected = selectedType == key
                         FilterChip(
-                            selected = selectedType == key,
+                            selected = isSelected,
                             onClick = { if (!isUploading) selectedType = key },
+                            modifier = Modifier
+                                .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget)
+                                .semantics {
+                                    selected = isSelected
+                                    stateDescription = if (isSelected) selectedStateLabel else unselectedStateLabel
+                                },
                             label = {
                                 Text(
                                     text = label,
@@ -641,8 +943,8 @@ private fun UploadDocumentDialog(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PortalPatientsSoft,
-                                selectedLabelColor = PortalPatients,
+                                selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
+                                selectedLabelColor = AutamedicaTokens.Colors.RxText,
                             ),
                         )
                     }
@@ -651,20 +953,22 @@ private fun UploadDocumentDialog(
                 if (isUploading) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(24.dp),
-                            color = PortalPatients,
+                            color = DocsSkyPrimary,
                             strokeWidth = 2.5.dp,
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = stringResource(R.string.clinical_docs_uploading),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextSecondary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                 }
@@ -672,8 +976,9 @@ private fun UploadDocumentDialog(
                 if (errorMessage != null && !isUploading) {
                     Text(
                         text = errorMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuDanger,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.DangerText,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                     )
                 }
             }
@@ -682,18 +987,32 @@ private fun UploadDocumentDialog(
             Button(
                 onClick = { onConfirm(title.ifBlank { fileInfo.fileName }, selectedType) },
                 enabled = !isUploading && title.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = PortalPatients),
+                shape = AutamedicaTokens.Shapes.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = DocsSkyPrimary,
+                    contentColor = DocsOnSkyPrimary,
+                ),
+                modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
             ) {
-                Text(stringResource(R.string.clinical_docs_confirm_upload))
+                Text(
+                    text = stringResource(R.string.clinical_docs_confirm_upload),
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                )
             }
         },
         dismissButton = {
             if (!isUploading) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.clinical_docs_cancel), color = AuTextSecondary)
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget),
+                ) {
+                    Text(
+                        text = stringResource(R.string.clinical_docs_cancel),
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                    )
                 }
             }
         },
-        containerColor = AuSurface,
+        containerColor = AutamedicaTokens.Colors.Surface,
     )
 }
