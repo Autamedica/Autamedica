@@ -1,0 +1,490 @@
+/* ═══════════════════════════════════════════
+   Onboarding Design System — Scoped Layer
+   White + Sky palette using --au-* tokens from globals.css
+   No duplicated global tokens, no navy/emerald/teal.
+   ═══════════════════════════════════════════ */
+
+.au-onboarding-card {
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--au-border);
+  background: var(--au-surface);
+  color: var(--au-text-primary);
+}
+
+.au-onboarding-header {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: transparent;
+  border: none;
+  color: var(--au-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.au-onboarding-header:hover {
+  background: var(--au-surface-hover);
+}
+
+.au-onboarding-header:focus-visible,
+.au-onboarding-item:focus-visible,
+.au-onboarding-dismiss:focus-visible,
+.au-onboarding-cta-primary:focus-visible,
+.au-onboarding-icon-btn:focus-visible,
+.au-onboarding-question-btn:focus-visible,
+.au-onboarding-link-btn:focus-visible {
+  outline: 2px solid var(--au-accent-text);
+  outline-offset: 2px;
+}
+
+.au-onboarding-title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--au-text-primary);
+}
+
+.au-onboarding-subtitle {
+  font-size: var(--text-xs);
+  color: var(--au-text-secondary);
+}
+
+.au-onboarding-chevron {
+  flex-shrink: 0;
+  color: var(--au-text-secondary);
+}
+
+.au-onboarding-collapse {
+  overflow: hidden;
+  transition: max-height var(--transition-slow);
+}
+
+.au-onboarding-body {
+  border-top: 1px solid var(--au-border);
+  background: var(--au-bg);
+  padding: var(--space-2) var(--space-4) var(--space-3);
+}
+
+.au-onboarding-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.au-onboarding-item {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  color: var(--au-text-primary);
+  text-decoration: none;
+  transition: background-color var(--transition-fast);
+}
+
+.au-onboarding-item:hover {
+  background: var(--au-surface-hover);
+}
+
+.au-onboarding-item-main {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.au-onboarding-check {
+  display: inline-flex;
+  height: 1.25rem;
+  width: 1.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+}
+
+.au-onboarding-check--done {
+  background: var(--au-accent-text);
+  color: var(--au-bg);
+}
+
+.au-onboarding-check--pending {
+  border: 2px solid var(--au-text-tertiary);
+  background: var(--au-bg);
+}
+
+.au-onboarding-item-label {
+  font-size: var(--text-sm);
+  color: var(--au-text-primary);
+}
+
+.au-onboarding-item-label--done {
+  color: var(--au-text-secondary);
+  text-decoration: line-through;
+}
+
+.au-onboarding-item-cta {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--au-accent-text);
+  opacity: 1;
+  transition: transform var(--transition-fast), text-decoration-color var(--transition-fast);
+}
+
+.au-onboarding-item:hover .au-onboarding-item-cta,
+.au-onboarding-item:focus-visible .au-onboarding-item-cta {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transform: translateX(2px);
+}
+
+.au-onboarding-dismiss {
+  margin-top: var(--space-2);
+  display: inline-flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  color: var(--au-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.au-onboarding-dismiss:hover {
+  background: var(--au-surface-hover);
+  color: var(--au-text-primary);
+}
+
+/* ── Mini-Chat (Auta Onboarding Assistant) ── */
+
+.au-onboarding-minichat {
+  margin-top: var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--au-border-hover);
+  background: var(--au-bg);
+  color: var(--au-text-primary);
+}
+
+.au-onboarding-minichat-header {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: none;
+  background: var(--au-surface);
+  color: var(--au-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.au-onboarding-minichat-header:hover {
+  background: var(--au-surface-hover);
+}
+
+.au-onboarding-minichat-header:focus-visible {
+  outline: 2px solid var(--au-accent-text);
+  outline-offset: -2px;
+}
+
+.au-onboarding-avatar {
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--au-accent-text);
+  color: var(--au-bg);
+}
+
+.au-onboarding-avatar--sm {
+  height: 1.5rem;
+  width: 1.5rem;
+}
+
+.au-onboarding-minichat-body {
+  border-top: 1px solid var(--au-border);
+  background: var(--au-bg);
+  padding: var(--space-4);
+}
+
+.au-onboarding-tip {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--au-border);
+  background: var(--au-surface);
+  padding: var(--space-3);
+}
+
+.au-onboarding-tip-icon {
+  flex-shrink: 0;
+  color: var(--au-accent-text);
+}
+
+.au-onboarding-tip-text {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--au-text-secondary);
+  margin: 0;
+}
+
+.au-onboarding-question-btn {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--au-border);
+  background: var(--au-bg);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  color: var(--au-text-primary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.au-onboarding-question-btn:hover {
+  border-color: var(--au-border-hover);
+  background: var(--au-surface-hover);
+}
+
+.au-onboarding-question-btn--selected {
+  border-color: var(--au-accent-text);
+  background: var(--au-surface-hover);
+  font-weight: var(--font-semibold);
+  color: var(--au-accent-text);
+}
+
+.au-onboarding-answer {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--au-border-hover);
+  background: var(--au-surface);
+  padding: var(--space-3);
+}
+
+.au-onboarding-answer-text {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--au-text-primary);
+  margin: 0;
+}
+
+.au-onboarding-link-btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--au-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.au-onboarding-link-btn:hover {
+  background: var(--au-surface-hover);
+  color: var(--au-text-primary);
+}
+
+/* ── Doctor Onboarding Banners & Reminder ── */
+
+.au-onboarding-banner {
+  margin-bottom: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--au-border-hover);
+  background: var(--au-surface);
+  padding: var(--space-3) var(--space-4);
+  color: var(--au-text-primary);
+}
+
+.au-onboarding-reminder {
+  position: fixed;
+  bottom: var(--space-6);
+  right: var(--space-6);
+  z-index: 50;
+  display: flex;
+  max-width: calc(100vw - 2rem);
+  align-items: center;
+  gap: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--au-border-hover);
+  background: var(--au-bg);
+  padding: var(--space-3) var(--space-4);
+  color: var(--au-text-primary);
+  box-shadow: var(--shadow-glow-accent);
+}
+
+@media (max-width: 639px) {
+  .au-onboarding-reminder {
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: var(--space-4);
+  }
+}
+
+.au-onboarding-banner-icon {
+  flex-shrink: 0;
+  color: var(--au-accent-text);
+}
+
+.au-onboarding-cta-primary {
+  display: inline-flex;
+  min-height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: var(--au-accent-text);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--au-bg);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.au-onboarding-cta-primary:hover {
+  background: color-mix(in srgb, var(--au-accent-text) 85%, var(--au-text-primary));
+}
+
+.au-onboarding-icon-btn {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--au-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.au-onboarding-icon-btn:hover {
+  background: var(--au-surface-hover);
+  color: var(--au-text-primary);
+}
+
+/* ── Care Country Gate (CareCountrySelection.astro scoped override) ── */
+
+section.country-gate[aria-labelledby="care-country-title"] {
+  background: var(--au-surface);
+  color: var(--au-text-primary);
+}
+
+section.country-gate[aria-labelledby="care-country-title"] form.country-form {
+  border: 1px solid var(--au-border-hover);
+  border-radius: var(--radius-lg);
+  background: var(--au-bg);
+  box-shadow: var(--shadow-glow);
+}
+
+section.country-gate[aria-labelledby="care-country-title"] form.country-form h1,
+section.country-gate[aria-labelledby="care-country-title"] form.country-form legend {
+  color: var(--au-text-primary);
+}
+
+section.country-gate[aria-labelledby="care-country-title"] form.country-form p {
+  color: var(--au-text-secondary);
+}
+
+section.country-gate[aria-labelledby="care-country-title"] form.country-form label {
+  min-height: 44px;
+  border: 1px solid var(--au-border-hover);
+  border-radius: var(--radius-sm);
+  background: var(--au-surface);
+  color: var(--au-text-primary);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+section.country-gate[aria-labelledby="care-country-title"] form.country-form label:hover,
+section.country-gate[aria-labelledby="care-country-title"] form.country-form label:has(input:checked) {
+  border-color: var(--au-accent-text);
+  background: var(--au-surface-hover);
+}
+
+section.country-gate[aria-labelledby="care-country-title"] form.country-form input[type="radio"] {
+  accent-color: var(--au-accent-text);
+}
+
+section.country-gate[aria-labelledby="care-country-title"] form.country-form button[type="submit"] {
+  min-height: 44px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--au-accent-text);
+  color: var(--au-bg);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+section.country-gate[aria-labelledby="care-country-title"] form.country-form button[type="submit"]:hover {
+  background: color-mix(in srgb, var(--au-accent-text) 85%, var(--au-text-primary));
+}
+
+section.country-gate[aria-labelledby="care-country-title"] form.country-form button[type="submit"]:focus-visible,
+section.country-gate[aria-labelledby="care-country-title"] form.country-form input[type="radio"]:focus-visible {
+  outline: 2px solid var(--au-accent-text);
+  outline-offset: 2px;
+}
+
+/* ── Reduced Motion ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .au-onboarding-header,
+  .au-onboarding-collapse,
+  .au-onboarding-item,
+  .au-onboarding-item-cta,
+  .au-onboarding-dismiss,
+  .au-onboarding-minichat-header,
+  .au-onboarding-question-btn,
+  .au-onboarding-link-btn,
+  .au-onboarding-cta-primary,
+  .au-onboarding-icon-btn,
+  section.country-gate[aria-labelledby="care-country-title"] form.country-form label,
+  section.country-gate[aria-labelledby="care-country-title"] form.country-form button[type="submit"] {
+    transition: none !important;
+  }
+
+  .au-onboarding-item:hover .au-onboarding-item-cta,
+  .au-onboarding-item:focus-visible .au-onboarding-item-cta {
+    transform: none;
+  }
+}

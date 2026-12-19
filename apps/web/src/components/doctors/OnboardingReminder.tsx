@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { AlertTriangle, X } from 'lucide-react'
 
 interface OnboardingReminderProps {
@@ -10,6 +10,7 @@ interface OnboardingReminderProps {
 
 export function OnboardingReminder({ daysRemaining }: OnboardingReminderProps) {
   const [dismissed, setDismissed] = useState(false)
+  const shouldReduceMotion = useReducedMotion()
 
   if (dismissed) return null
 
@@ -20,30 +21,30 @@ export function OnboardingReminder({ daysRemaining }: OnboardingReminderProps) {
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.95 }}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 20, scale: 0.95 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 20, scale: 0.95 }}
-        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 shadow-lg shadow-amber-500/10"
+        exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.95 }}
+        transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+        className="au-onboarding-reminder"
       >
-        <AlertTriangle className="h-5 w-5 shrink-0 text-amber-700" />
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-amber-800">Completa tu perfil</p>
-          <p className="text-xs text-amber-700">{label}</p>
+        <AlertTriangle aria-hidden="true" className="au-onboarding-banner-icon h-5 w-5" />
+        <div className="min-w-0 flex-1">
+          <p className="au-onboarding-title">Completa tu perfil</p>
+          <p className="au-onboarding-subtitle">{label}</p>
         </div>
         <a
           href="/doctors/perfil"
-          className="ml-2 shrink-0 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-amber-600"
+          className="au-onboarding-cta-primary ml-2"
         >
           Completar
         </a>
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className="ml-1 shrink-0 rounded-lg p-1 text-amber-400 transition-colors hover:bg-amber-100 hover:text-amber-700"
+          className="au-onboarding-icon-btn"
           aria-label="Cerrar recordatorio"
         >
-          <X className="h-4 w-4" />
+          <X aria-hidden="true" className="h-4 w-4" />
         </button>
       </motion.div>
     </AnimatePresence>

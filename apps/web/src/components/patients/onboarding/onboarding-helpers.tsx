@@ -11,62 +11,61 @@ export function generateAutaMiniChatHTML(stepInfo: OnboardingStepInfo): string {
   const { autaTip, suggestedQuestions } = stepInfo;
 
   return `
-    <div class="auta-minichat-container" style="margin-top: 1rem; border-radius: 0.75rem; border: 2px solid #e7e5e4; background: linear-gradient(to bottom right, #fafaf9, white); overflow: hidden;">
+    <div class="auta-minichat-container au-onboarding-minichat">
       <!-- Header -->
       <button
-        class="auta-minichat-header"
-        onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'; this.querySelector('.chevron').textContent = this.nextElementSibling.style.display === 'none' ? '▼' : '▲';"
-        style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0.75rem; background: white; border: none; cursor: pointer; transition: background-color 0.2s;"
-        onmouseover="this.style.backgroundColor='#f5f5f4'"
-        onmouseout="this.style.backgroundColor='white'"
+        type="button"
+        aria-expanded="false"
+        class="auta-minichat-header au-onboarding-minichat-header"
+        onclick="const content = this.nextElementSibling; const nextOpen = content.style.display === 'none'; content.style.display = nextOpen ? 'block' : 'none'; this.setAttribute('aria-expanded', nextOpen ? 'true' : 'false'); this.querySelector('.chevron').textContent = nextOpen ? '▲' : '▼';"
       >
         <div style="display: flex; align-items: center; gap: 0.5rem;">
-          <div style="display: flex; align-items: center; justify-center; width: 2rem; height: 2rem; border-radius: 9999px; background: linear-gradient(to bottom right, #57534e, #1c1917); color: white;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/></svg>
+          <div class="au-onboarding-avatar">
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/></svg>
           </div>
           <div style="text-align: left;">
-            <p style="font-size: 0.875rem; font-weight: 600; color: #1c1917; margin: 0;">🤖 Pregúntale a Auta</p>
-            <p style="font-size: 0.75rem; color: #57534e; margin: 0;">Asistente IA de este paso</p>
+            <p class="au-onboarding-title" style="margin: 0;">🤖 Pregúntale a Auta</p>
+            <p class="au-onboarding-subtitle" style="margin: 0;">Asistente IA de este paso</p>
           </div>
         </div>
-        <span class="chevron" style="color: #57534e;">▼</span>
+        <span class="chevron au-onboarding-chevron" aria-hidden="true">▼</span>
       </button>
 
       <!-- Content -->
-      <div class="auta-minichat-content" style="display: none; border-top: 1px solid #e7e5e4; background: white; padding: 1rem; max-height: 400px; overflow-y: auto;">
+      <div class="auta-minichat-content au-onboarding-minichat-body" style="display: none; max-height: 400px; overflow-y: auto;">
         <!-- Auta's Tip -->
-        <div style="border-radius: 0.5rem; background: #fafaf9; border: 1px solid #e7e5e4; padding: 0.75rem; margin-bottom: 0.75rem;">
+        <div class="au-onboarding-tip" style="margin-bottom: 0.75rem;">
           <div style="display: flex; align-items: start; gap: 0.5rem;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#44403c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 0.125rem;"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/></svg>
-            <p style="font-size: 0.875rem; color: #44403c; line-height: 1.5; margin: 0;">${autaTip}</p>
+            <svg aria-hidden="true" class="au-onboarding-tip-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top: 0.125rem;"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/></svg>
+            <p class="au-onboarding-tip-text">${autaTip}</p>
           </div>
         </div>
 
         <!-- Suggested Questions -->
         <div>
-          <p style="font-size: 0.75rem; font-weight: 600; color: #57534e; margin-bottom: 0.5rem;">💬 Preguntas frecuentes:</p>
+          <p class="au-onboarding-subtitle" style="font-weight: 600; margin: 0 0 0.5rem 0;">💬 Preguntas frecuentes:</p>
           <div style="display: flex; flex-direction: column; gap: 0.5rem;">
             ${suggestedQuestions.map((question, idx) => `
               <button
-                class="auta-question-btn-${idx}"
+                type="button"
+                aria-expanded="false"
+                class="auta-question-btn-${idx} au-onboarding-question-btn"
                 onclick="
                   const answer = this.parentElement.parentElement.querySelector('.auta-answer-${idx}');
-                  answer.style.display = answer.style.display === 'none' ? 'block' : 'none';
-                  this.style.borderColor = answer.style.display === 'none' ? '#e7e5e4' : '#57534e';
-                  this.style.backgroundColor = answer.style.display === 'none' ? 'white' : '#f5f5f4';
+                  const nextOpen = answer.style.display === 'none';
+                  answer.style.display = nextOpen ? 'block' : 'none';
+                  this.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+                  this.classList.toggle('au-onboarding-question-btn--selected', nextOpen);
                 "
-                style="width: 100%; text-align: left; border-radius: 0.5rem; border: 1px solid #e7e5e4; padding: 0.5rem 0.75rem; font-size: 0.75rem; background: white; color: #44403c; cursor: pointer; transition: all 0.2s;"
-                onmouseover="this.style.borderColor='#a8a29e'; this.style.backgroundColor='#fafaf9'"
-                onmouseout="this.style.borderColor='#e7e5e4'; this.style.backgroundColor='white'"
               >
                 ${question}
               </button>
-              <div class="auta-answer-${idx}" style="display: none; border-radius: 0.5rem; border: 2px solid #bbf7d0; background: #f0fdf4; padding: 0.75rem; margin-bottom: 0.5rem;">
+              <div class="auta-answer-${idx} au-onboarding-answer" style="display: none; margin-bottom: 0.5rem;">
                 <div style="display: flex; align-items: start; gap: 0.5rem;">
-                  <div style="display: flex; align-items: center; justify-center; width: 1.5rem; height: 1.5rem; border-radius: 9999px; background: #16a34a; color: white; flex-shrink: 0;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/></svg>
+                  <div class="au-onboarding-avatar au-onboarding-avatar--sm">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/></svg>
                   </div>
-                  <p style="font-size: 0.875rem; color: #14532d; line-height: 1.5; margin: 0;">${getQuickAnswer(question)}</p>
+                  <p class="au-onboarding-answer-text">${getQuickAnswer(question)}</p>
                 </div>
               </div>
             `).join('')}
@@ -74,12 +73,11 @@ export function generateAutaMiniChatHTML(stepInfo: OnboardingStepInfo): string {
         </div>
 
         <!-- Call to Action -->
-        <div style="text-align: center; padding-top: 0.5rem; margin-top: 0.75rem; border-top: 1px solid #e7e5e4;">
+        <div style="text-align: center; padding-top: 0.5rem; margin-top: 0.75rem; border-top: 1px solid var(--au-border);">
           <button
+            type="button"
             onclick="window.dispatchEvent(new CustomEvent('open-auta-chat'))"
-            style="font-size: 0.75rem; font-weight: 600; color: #44403c; text-decoration: underline; background: none; border: none; cursor: pointer;"
-            onmouseover="this.style.color='#1c1917'"
-            onmouseout="this.style.color='#44403c'"
+            class="au-onboarding-link-btn"
           >
             💬 Abrir chat completo con Auta AI
           </button>
