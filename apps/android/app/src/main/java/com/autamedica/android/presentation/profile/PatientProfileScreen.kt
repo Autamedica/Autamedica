@@ -1,7 +1,5 @@
 package com.autamedica.android.presentation.profile
 
-import com.autamedica.android.presentation.common.LocalCareMarket
-import com.autamedica.android.presentation.common.PatientMarketSelector
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,24 +11,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Cake
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
@@ -67,29 +67,42 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.autamedica.android.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.autamedica.android.R
 import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.RenaperLookupPolicy
 import com.autamedica.android.domain.model.RenaperSexId
 import com.autamedica.android.domain.model.User
-import com.autamedica.android.domain.model.UserRole
+import com.autamedica.android.presentation.common.LocalCareMarket
+import com.autamedica.android.presentation.common.PatientMarketSelector
 import com.autamedica.android.presentation.dashboard.components.WalletTopupDialog
 import com.autamedica.android.presentation.dashboard.components.formatCents
-import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalPatients
+import java.util.Locale
+
+private val PatientSkyAccent = Color(0xFF0EA5E9)
+private val PatientSkyAccentText = Color(0xFF0369A1)
+private val PatientSkyTint = Color(0xFFF0F9FF)
+private val PatientSkyBorder = Color(0xFFBAE6FD)
+private val PatientBorderSubtle = Color(0xFFE2E8F0)
+private val PatientCanvas = Color(0xFFF8FAFC)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,7 +118,20 @@ fun PatientProfileScreen(
     val walletCurrency = uiState.walletCurrency?.takeIf { it == market?.currency }
     val uriHandler = LocalUriHandler.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val deletionMailto = stringResource(R.string.patient_deletion_mailto_url)
+
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showDeletionConfirmDialog by remember { mutableStateOf(false) }
+
+    val showRenaper = shouldShowRenaperSection(uiState.user, uiState.patientSnapshot)
+    var expandedSection by remember(showRenaper, uiState.patientSnapshot?.dni.isNullOrBlank()) {
+        mutableStateOf(
+            initialPatientProfileSection(
+                showRenaper = showRenaper,
+                dni = uiState.patientSnapshot?.dni,
+            )
+        )
+    }
 
     // Refrescar balance al volver del navegador (ej. tras pago en MercadoPago)
     DisposableEffect(lifecycleOwner) {
@@ -138,6 +164,7 @@ fun PatientProfileScreen(
                         style = MaterialTheme.typography.titleLarge,
                         color = AuTextPrimary,
                         fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() },
                     )
                 },
                 navigationIcon = {
@@ -157,99 +184,247 @@ fun PatientProfileScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
             )
         },
-        containerColor = Color(0xFFF8FAFC),
+        containerColor = PatientCanvas,
         modifier = modifier,
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
+        val screenState = resolvePatientProfileScreenState(
+            isLoading = uiState.isLoading,
+            hasUser = uiState.user != null,
+            error = uiState.error,
+        )
+        when (screenState) {
+            PatientProfileScreenState.LOADING -> {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
+                        .padding(innerPadding)
+                        .padding(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = AuAccent, strokeWidth = 2.dp)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    ) {
+                        CircularProgressIndicator(color = PatientSkyAccent, strokeWidth = 2.5.dp)
+                        Text(
+                            text = stringResource(R.string.patient_ux_loading),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = AuTextSecondary,
+                        )
+                    }
                 }
             }
 
-            else -> {
+            PatientProfileScreenState.ERROR -> {
+                PatientProfileStateCard(
+                    title = stringResource(R.string.patient_ux_error_title),
+                    subtitle = uiState.error ?: stringResource(R.string.patient_ux_error_fallback),
+                    actionLabel = stringResource(R.string.common_retry),
+                    onAction = viewModel::retryProfile,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                )
+            }
+
+            PatientProfileScreenState.EMPTY -> {
+                PatientProfileStateCard(
+                    title = stringResource(R.string.patient_ux_empty_title),
+                    subtitle = stringResource(R.string.patient_ux_empty_subtitle),
+                    actionLabel = stringResource(R.string.common_retry),
+                    onAction = viewModel::retryProfile,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                )
+            }
+
+            PatientProfileScreenState.CONTENT -> {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     val launchAvatarPicker = rememberAvatarPickerLauncher(
                         onPicked = viewModel::uploadAvatar,
                         onError = viewModel::onAvatarError,
                     )
 
-                    PatientMarketSelector()
-                    // 1. Patient Info Card
-                    PatientInfoCard(
+                    // Compact identity header (always visible for orientation)
+                    PatientIdentityHeaderCard(
                         user = uiState.user,
-                        snapshot = uiState.patientSnapshot,
                         isUploadingAvatar = uiState.isUploadingAvatar,
                         avatarError = uiState.avatarError,
                         saveSuccess = uiState.saveSuccess,
                         onPickAvatar = launchAvatarPicker,
-                        onEditProfile = viewModel::openPatientProfileEditor,
                     )
 
-                    // 1b. Argentina-only RENAPER identity consultation (Kotlin-native)
-                    uiState.patientSnapshot
-                        ?.takeIf { it.careCountry == "AR" && it.cpf.isNullOrBlank() && uiState.user?.role == UserRole.PATIENT }
-                        ?.let { patient ->
-                            var expanded by remember(patient.dni) { mutableStateOf(patient.dni.isNullOrBlank()) }
-                            if (!patient.dni.isNullOrBlank()) {
-                                TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.renaper_title)) }
-                            }
-                            if (expanded) RenaperIdentityCard(
-                                patient = patient,
-                                loading = uiState.renaperLoading,
-                                identity = uiState.renaperResult,
-                                errorStatus = uiState.renaperErrorStatus,
-                                dniSavedNotice = uiState.dniSaveSuccess,
-                                onEditDni = viewModel::openDniEditor,
-                                onLookup = viewModel::lookupRenaper,
-                                onClear = viewModel::clearRenaperResponse,
+                    Text(
+                        text = stringResource(R.string.patient_ux_modules_heading),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AuTextSecondary,
+                        modifier = Modifier
+                            .padding(top = 4.dp, start = 4.dp)
+                            .semantics { heading() },
+                    )
+
+                    // 1. Idioma y región (divulgación progresiva)
+                    val localeSummary = formatPatientLocaleSummary(
+                        languageTag = Locale.getDefault().toLanguageTag(),
+                        careCountry = uiState.patientSnapshot?.careCountry,
+                        marketCurrency = market?.currency,
+                    )
+                    PatientExpandableSectionCard(
+                        icon = Icons.Outlined.Language,
+                        title = stringResource(R.string.patient_ux_locale_title),
+                        summary = localeSummary,
+                        expanded = expandedSection == PatientProfileSection.LANGUAGE_REGION,
+                        onToggle = {
+                            expandedSection = togglePatientProfileSection(
+                                current = expandedSection,
+                                target = PatientProfileSection.LANGUAGE_REGION,
                             )
-                        }
-
-                    // 2. Wallet Balance Card
-                    PatientWalletCard(
-                        balanceCents = uiState.walletBalanceCents,
-                        currency = walletCurrency,
-                        isLoading = uiState.isTopupLoading,
-                        onTopupClick = { viewModel.setTopupDialogVisible(true) },
-                    )
-
-                    // 3. Account Deletion Section (Mirroring eliminar-cuenta.astro)
-                    val deletionMailto = stringResource(R.string.patient_deletion_mailto_url)
-                    var showDeletion by remember { mutableStateOf(false) }
-                    TextButton(onClick = { showDeletion = !showDeletion }) {
-                        Text(stringResource(R.string.patient_deletion_title))
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.patient_ux_locale_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AuTextSecondary,
+                        )
+                        PatientMarketSelector()
                     }
-                    if (showDeletion) AccountDeletionSection(
-                        onRequestDeletion = {
-                            runCatching {
-                                uriHandler.openUri(deletionMailto)
+
+                    // 2. Datos personales (detalle completo a un toque + acción primaria única)
+                    val missingPersonalFields = countMissingPersonalFields(
+                        phone = uiState.user?.phone,
+                        birthDate = uiState.patientSnapshot?.birthDate,
+                        gender = uiState.patientSnapshot?.gender,
+                    )
+                    val personalSummary = when (missingPersonalFields) {
+                        0 -> stringResource(R.string.patient_ux_personal_complete)
+                        1 -> stringResource(R.string.patient_ux_personal_pending_one)
+                        else -> stringResource(R.string.patient_ux_personal_pending_many, missingPersonalFields)
+                    }
+                    PatientExpandableSectionCard(
+                        icon = Icons.Outlined.Person,
+                        title = stringResource(R.string.patient_ux_personal_title),
+                        summary = personalSummary,
+                        expanded = expandedSection == PatientProfileSection.PERSONAL_DATA,
+                        onToggle = {
+                            expandedSection = togglePatientProfileSection(
+                                current = expandedSection,
+                                target = PatientProfileSection.PERSONAL_DATA,
+                            )
+                        },
+                    ) {
+                        PatientPersonalDataContent(
+                            user = uiState.user,
+                            snapshot = uiState.patientSnapshot,
+                            onEditProfile = viewModel::openPatientProfileEditor,
+                        )
+                    }
+
+                    // 3. Identidad RENAPER (solo AR sin CPF; abre por defecto solo si falta DNI)
+                    if (showRenaper) {
+                        val patient = uiState.patientSnapshot
+                        if (patient != null) {
+                            val identitySummary = RenaperLookupPolicy.maskedDni(patient)
+                                ?: stringResource(R.string.patient_ux_identity_pending)
+                            PatientExpandableSectionCard(
+                                icon = Icons.Outlined.VerifiedUser,
+                                title = stringResource(R.string.renaper_title),
+                                summary = identitySummary,
+                                expanded = expandedSection == PatientProfileSection.IDENTITY,
+                                onToggle = {
+                                    expandedSection = togglePatientProfileSection(
+                                        current = expandedSection,
+                                        target = PatientProfileSection.IDENTITY,
+                                    )
+                                },
+                            ) {
+                                RenaperIdentityCard(
+                                    patient = patient,
+                                    loading = uiState.renaperLoading,
+                                    identity = uiState.renaperResult,
+                                    errorStatus = uiState.renaperErrorStatus,
+                                    dniSavedNotice = uiState.dniSaveSuccess,
+                                    onEditDni = viewModel::openDniEditor,
+                                    onLookup = viewModel::lookupRenaper,
+                                    onClear = viewModel::clearRenaperResponse,
+                                )
+                            }
+                        }
+                    }
+
+                    // 4. Billetera (saldo visible en resumen + acción primaria única al abrir)
+                    PatientExpandableSectionCard(
+                        icon = Icons.Outlined.AccountBalanceWallet,
+                        title = stringResource(R.string.patient_ux_wallet_section_title),
+                        summary = formatCents(uiState.walletBalanceCents, walletCurrency),
+                        expanded = expandedSection == PatientProfileSection.WALLET,
+                        onToggle = {
+                            expandedSection = togglePatientProfileSection(
+                                current = expandedSection,
+                                target = PatientProfileSection.WALLET,
+                            )
+                        },
+                    ) {
+                        PatientWalletContent(
+                            balanceCents = uiState.walletBalanceCents,
+                            currency = walletCurrency,
+                            isLoading = uiState.isTopupLoading,
+                            onTopupClick = { viewModel.setTopupDialogVisible(true) },
+                        )
+                    }
+
+                    // 5. Privacidad y cuenta (acción primaria única con confirmación explícita)
+                    PatientExpandableSectionCard(
+                        icon = Icons.Outlined.Lock,
+                        title = stringResource(R.string.patient_ux_privacy_title),
+                        summary = stringResource(R.string.patient_ux_privacy_summary),
+                        expanded = expandedSection == PatientProfileSection.PRIVACY,
+                        onToggle = {
+                            expandedSection = togglePatientProfileSection(
+                                current = expandedSection,
+                                target = PatientProfileSection.PRIVACY,
+                            )
+                        },
+                    ) {
+                        PatientPrivacyContent(
+                            onRequestDeletion = {
+                                if (requiresPrivacyConfirmation(PatientPrivacyAction.REQUEST_ACCOUNT_DELETION)) {
+                                    showDeletionConfirmDialog = true
+                                } else {
+                                    runCatching { uriHandler.openUri(deletionMailto) }
+                                }
+                            },
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    // 6. Cierre de sesión (acción secundaria separada, con confirmación explícita)
+                    OutlinedButton(
+                        onClick = {
+                            if (requiresPrivacyConfirmation(PatientPrivacyAction.SIGN_OUT)) {
+                                showLogoutDialog = true
+                            } else {
+                                viewModel.logout { onLogout() }
                             }
                         },
-                    )
-
-                    // 4. Logout
-                    Button(
-                        onClick = { showLogoutDialog = true },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
+                            .heightIn(min = 52.dp),
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF0284C7),
-                            contentColor = Color.White,
+                        border = BorderStroke(1.dp, PatientBorderSubtle),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color.White,
+                            contentColor = AuTextPrimary,
                         ),
                     ) {
                         Icon(
@@ -260,8 +435,8 @@ fun PatientProfileScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.patient_profile_logout_button),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
 
@@ -324,6 +499,56 @@ fun PatientProfileScreen(
         )
     }
 
+    // Confirmación explícita para acción sensible de privacidad (solicitud de baja)
+    if (showDeletionConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeletionConfirmDialog = false },
+            title = {
+                Text(
+                    text = stringResource(R.string.patient_ux_deletion_confirm_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = AuTextPrimary,
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.patient_ux_deletion_confirm_message),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AuTextSecondary,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeletionConfirmDialog = false
+                        runCatching { uriHandler.openUri(deletionMailto) }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PatientSkyAccent,
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Text(
+                        text = stringResource(R.string.patient_ux_deletion_confirm_action),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDeletionConfirmDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.common_cancel), color = AuTextSecondary)
+                }
+            },
+            shape = RoundedCornerShape(20.dp),
+            containerColor = Color.White,
+        )
+    }
+
     // Diálogo de confirmación de cierre de sesión
     if (showLogoutDialog) {
         AlertDialog(
@@ -331,6 +556,7 @@ fun PatientProfileScreen(
             title = {
                 Text(
                     text = stringResource(R.string.patient_logout_dialog_title),
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = AuTextPrimary,
                 )
@@ -338,6 +564,7 @@ fun PatientProfileScreen(
             text = {
                 Text(
                     text = stringResource(R.string.patient_logout_dialog_message),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = AuTextSecondary,
                 )
             },
@@ -347,13 +574,23 @@ fun PatientProfileScreen(
                         showLogoutDialog = false
                         viewModel.logout { onLogout() }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PatientSkyAccent,
+                        contentColor = Color.White,
+                    ),
                 ) {
-                    Text(stringResource(R.string.patient_profile_logout_button), color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = stringResource(R.string.patient_profile_logout_button),
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showLogoutDialog = false }) {
+                TextButton(
+                    onClick = { showLogoutDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
                     Text(stringResource(R.string.common_cancel), color = AuTextSecondary)
                 }
             },
@@ -364,34 +601,86 @@ fun PatientProfileScreen(
 }
 
 @Composable
-private fun PatientInfoCard(
+private fun PatientProfileStateCard(
+    title: String,
+    subtitle: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier.padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = Color.White,
+            border = BorderStroke(1.dp, PatientBorderSubtle),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = AuTextPrimary,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AuTextSecondary,
+                )
+                Button(
+                    onClick = onAction,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PatientSkyAccent,
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Text(
+                        text = actionLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PatientIdentityHeaderCard(
     user: User?,
-    snapshot: PatientProfileSnapshot?,
     isUploadingAvatar: Boolean,
     avatarError: String?,
     saveSuccess: Boolean,
     onPickAvatar: () -> Unit,
-    onEditProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val defaultPatientName = stringResource(R.string.role_label_patient)
     val displayName = user?.displayName?.ifBlank { defaultPatientName } ?: defaultPatientName
     val initial = displayName.firstOrNull()?.uppercase() ?: "P"
-    val notRegistered = stringResource(R.string.patient_profile_not_registered)
-    val notRegisteredFem = stringResource(R.string.patient_profile_not_registered_fem)
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 1.dp,
+        border = BorderStroke(1.dp, PatientBorderSubtle),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Avatar + Name Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -399,39 +688,30 @@ private fun PatientInfoCard(
                 ProfileAvatarBadge(
                     avatarUrl = user?.avatarUrl,
                     initials = initial,
-                    accentColor = PortalPatients,
+                    accentColor = PatientSkyAccent,
                     isUploading = isUploadingAvatar,
-                    size = 58.dp,
+                    size = 56.dp,
                     contentDescription = stringResource(R.string.profile_change_avatar_cd),
                     onClick = onPickAvatar,
                 )
 
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
                         text = displayName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = AuTextPrimary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
                     )
                     Text(
                         text = stringResource(R.string.patient_profile_role_tag),
                         style = MaterialTheme.typography.bodySmall,
-                        color = PortalPatients,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-
-                TextButton(onClick = onEditProfile) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.patient_profile_edit_button),
+                        color = PatientSkyAccentText,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -441,8 +721,9 @@ private fun PatientInfoCard(
                 Text(
                     text = stringResource(R.string.profile_save_success),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF0284C7),
+                    color = PatientSkyAccentText,
                     fontWeight = FontWeight.Medium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
 
@@ -450,70 +731,202 @@ private fun PatientInfoCard(
                 Text(
                     text = avatarError,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF0284C7),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PatientExpandableSectionCard(
+    icon: ImageVector,
+    title: String,
+    summary: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val stateText = stringResource(
+        if (expanded) R.string.patient_ux_section_expanded else R.string.patient_ux_section_collapsed
+    )
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (expanded) PatientSkyBorder else PatientBorderSubtle,
+        ),
+        shadowElevation = if (expanded) 1.dp else 0.dp,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp)
+                    .background(if (expanded) PatientSkyTint else Color.White)
+                    .semantics(mergeDescendants = true) {
+                        selected = expanded
+                        stateDescription = stateText
+                    }
+                    .clickable(role = Role.Button, onClick = onToggle)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (expanded) Color.White else PatientCanvas),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (expanded) PatientSkyAccentText else Color(0xFF475569),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = AuTextPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (expanded) PatientSkyAccentText else AuTextSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = if (expanded) PatientSkyAccentText else AuTextTertiary,
+                    modifier = Modifier.size(22.dp),
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Color(0xFFF1F5F9))
-            )
-
-            // Info items
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ProfileInfoRow(
-                    icon = Icons.Outlined.Person,
-                    label = stringResource(R.string.patient_profile_label_full_name),
-                    value = displayName,
+            if (expanded) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(PatientSkyBorder),
                 )
-                ProfileInfoRow(
-                    icon = Icons.Outlined.Email,
-                    label = stringResource(R.string.patient_profile_label_email),
-                    value = user?.email?.ifBlank { notRegistered } ?: notRegistered,
-                )
-                ProfileInfoRow(
-                    icon = Icons.Outlined.Phone,
-                    label = stringResource(R.string.patient_profile_label_phone),
-                    value = user?.phone?.takeIf { it.isNotBlank() } ?: notRegistered,
-                )
-                ProfileInfoRow(
-                    icon = Icons.Outlined.Cake,
-                    label = stringResource(R.string.patient_profile_label_birth_date),
-                    value = snapshot?.birthDate?.takeIf { it.isNotBlank() } ?: notRegisteredFem,
-                )
-                ProfileInfoRow(
-                    icon = Icons.Outlined.Wc,
-                    label = stringResource(R.string.patient_profile_label_gender),
-                    value = profileGenderLabel(snapshot?.gender, notRegistered),
-                )
-                val cpf = snapshot?.cpf?.takeIf { it.isNotBlank() }
-                val dni = snapshot?.dni?.takeIf { it.isNotBlank() }
-                if (cpf != null || (dni != null && snapshot?.careCountry != "AR")) {
-                    ProfileInfoRow(
-                        icon = Icons.Outlined.VerifiedUser,
-                        label = if (cpf != null) "CPF" else "DNI",
-                        value = "••••" + (cpf ?: dni.orEmpty()).takeLast(3),
-                    )
-                } else if (snapshot?.careCountry == "AR") {
-                    val maskedDni = RenaperLookupPolicy.maskedDni(snapshot)
-                    val isIdentityLocked = RenaperLookupPolicy.isIdentityLocked(snapshot)
-                    ProfileInfoRow(
-                        icon = if (isIdentityLocked) Icons.Outlined.Lock else Icons.Outlined.VerifiedUser,
-                        label = stringResource(R.string.patient_profile_label_dni),
-                        value = maskedDni ?: notRegistered,
-                    )
-                    if (isIdentityLocked) {
-                        Text(
-                            text = stringResource(R.string.renaper_identity_locked_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextSecondary,
-                        )
-                    }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    content()
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PatientPersonalDataContent(
+    user: User?,
+    snapshot: PatientProfileSnapshot?,
+    onEditProfile: () -> Unit,
+) {
+    val defaultPatientName = stringResource(R.string.role_label_patient)
+    val displayName = user?.displayName?.ifBlank { defaultPatientName } ?: defaultPatientName
+    val notRegistered = stringResource(R.string.patient_profile_not_registered)
+    val notRegisteredFem = stringResource(R.string.patient_profile_not_registered_fem)
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ProfileInfoRow(
+            icon = Icons.Outlined.Person,
+            label = stringResource(R.string.patient_profile_label_full_name),
+            value = displayName,
+        )
+        ProfileInfoRow(
+            icon = Icons.Outlined.Email,
+            label = stringResource(R.string.patient_profile_label_email),
+            value = user?.email?.ifBlank { notRegistered } ?: notRegistered,
+        )
+        ProfileInfoRow(
+            icon = Icons.Outlined.Phone,
+            label = stringResource(R.string.patient_profile_label_phone),
+            value = user?.phone?.takeIf { it.isNotBlank() } ?: notRegistered,
+        )
+        ProfileInfoRow(
+            icon = Icons.Outlined.Cake,
+            label = stringResource(R.string.patient_profile_label_birth_date),
+            value = snapshot?.birthDate?.takeIf { it.isNotBlank() } ?: notRegisteredFem,
+        )
+        ProfileInfoRow(
+            icon = Icons.Outlined.Wc,
+            label = stringResource(R.string.patient_profile_label_gender),
+            value = profileGenderLabel(snapshot?.gender, notRegistered),
+        )
+        val cpf = snapshot?.cpf?.takeIf { it.isNotBlank() }
+        val dni = snapshot?.dni?.takeIf { it.isNotBlank() }
+        if (cpf != null || (dni != null && snapshot?.careCountry != "AR")) {
+            ProfileInfoRow(
+                icon = Icons.Outlined.VerifiedUser,
+                label = if (cpf != null) "CPF" else "DNI",
+                value = "••••" + (cpf ?: dni.orEmpty()).takeLast(3),
+            )
+        } else if (snapshot?.careCountry == "AR") {
+            val maskedDni = RenaperLookupPolicy.maskedDni(snapshot)
+            val isIdentityLocked = RenaperLookupPolicy.isIdentityLocked(snapshot)
+            ProfileInfoRow(
+                icon = if (isIdentityLocked) Icons.Outlined.Lock else Icons.Outlined.VerifiedUser,
+                label = stringResource(R.string.patient_profile_label_dni),
+                value = maskedDni ?: notRegistered,
+            )
+            if (isIdentityLocked) {
+                Text(
+                    text = stringResource(R.string.renaper_identity_locked_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AuTextSecondary,
+                )
+            }
+        }
+    }
+
+    Button(
+        onClick = onEditProfile,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = PatientSkyAccent,
+            contentColor = Color.White,
+        ),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Edit,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.patient_profile_edit_button),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -541,12 +954,15 @@ private fun PatientProfileEditorDialog(
         "other" to R.string.patient_profile_gender_other,
         "prefer_not_to_say" to R.string.patient_profile_gender_prefer_not_to_say,
     )
+    val selectedStateLabel = stringResource(R.string.patient_ux_option_selected)
+    val notSelectedStateLabel = stringResource(R.string.patient_ux_option_not_selected)
 
     AlertDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
         title = {
             Text(
                 text = stringResource(R.string.patient_profile_edit_title),
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = AuTextPrimary,
             )
@@ -605,18 +1021,25 @@ private fun PatientProfileEditorDialog(
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         genderOptions.forEach { (key, labelRes) ->
+                            val isSelected = selectedGender == key
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable(enabled = !isSaving) { onGenderChange(key) }
+                                    .heightIn(min = 48.dp)
+                                    .semantics(mergeDescendants = true) {
+                                        selected = isSelected
+                                        stateDescription = if (isSelected) selectedStateLabel else notSelectedStateLabel
+                                    }
+                                    .clickable(enabled = !isSaving, role = Role.RadioButton) { onGenderChange(key) }
                                     .padding(vertical = 2.dp),
                             ) {
                                 RadioButton(
-                                    selected = selectedGender == key,
-                                    onClick = { if (!isSaving) onGenderChange(key) },
+                                    selected = isSelected,
+                                    onClick = null,
                                     enabled = !isSaving,
                                 )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stringResource(labelRes),
                                     style = MaterialTheme.typography.bodyMedium,
@@ -630,7 +1053,8 @@ private fun PatientProfileEditorDialog(
                     Text(
                         text = errorMessage,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF0284C7),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
             }
@@ -639,7 +1063,11 @@ private fun PatientProfileEditorDialog(
             Button(
                 onClick = onSave,
                 enabled = !isSaving,
-                colors = ButtonDefaults.buttonColors(containerColor = PortalPatients),
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PatientSkyAccent,
+                    contentColor = Color.White,
+                ),
             ) {
                 if (isSaving) {
                     CircularProgressIndicator(
@@ -650,14 +1078,17 @@ private fun PatientProfileEditorDialog(
                 } else {
                     Text(
                         text = stringResource(R.string.profile_save_button),
-                        color = Color.White,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isSaving) {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isSaving,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
                 Text(stringResource(R.string.common_cancel), color = AuTextSecondary)
             }
         },
@@ -677,11 +1108,15 @@ private fun ArgentineIdentityEditorDialog(
     onDismiss: () -> Unit,
     onSave: () -> Unit,
 ) {
+    val selectedStateLabel = stringResource(R.string.patient_ux_option_selected)
+    val notSelectedStateLabel = stringResource(R.string.patient_ux_option_not_selected)
+
     AlertDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
         title = {
             Text(
                 text = stringResource(R.string.renaper_dni_editor_title),
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = AuTextPrimary,
             )
@@ -705,7 +1140,7 @@ private fun ArgentineIdentityEditorDialog(
                 )
                 Text(
                     text = stringResource(R.string.renaper_sex_label),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = AuTextPrimary,
                 )
@@ -714,20 +1149,28 @@ private fun ArgentineIdentityEditorDialog(
                     RenaperSexId.MALE to R.string.renaper_sex_male,
                     RenaperSexId.OTHER to R.string.renaper_sex_other,
                 ).forEach { (value, labelRes) ->
+                    val isSelected = selectedSex == value
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(enabled = !isSaving) { onSexChange(value) },
+                            .heightIn(min = 48.dp)
+                            .semantics(mergeDescendants = true) {
+                                selected = isSelected
+                                stateDescription = if (isSelected) selectedStateLabel else notSelectedStateLabel
+                            }
+                            .clickable(enabled = !isSaving, role = Role.RadioButton) { onSexChange(value) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(
-                            selected = selectedSex == value,
+                            selected = isSelected,
                             enabled = !isSaving,
-                            onClick = { onSexChange(value) },
+                            onClick = null,
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(labelRes),
                             style = MaterialTheme.typography.bodyMedium,
+                            color = AuTextPrimary,
                         )
                     }
                 }
@@ -736,6 +1179,7 @@ private fun ArgentineIdentityEditorDialog(
                         text = stringResource(errorRes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
             }
@@ -744,6 +1188,11 @@ private fun ArgentineIdentityEditorDialog(
             Button(
                 onClick = onSave,
                 enabled = !isSaving,
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PatientSkyAccent,
+                    contentColor = Color.White,
+                ),
             ) {
                 if (isSaving) {
                     CircularProgressIndicator(
@@ -752,7 +1201,10 @@ private fun ArgentineIdentityEditorDialog(
                         modifier = Modifier.size(16.dp),
                     )
                 } else {
-                    Text(stringResource(R.string.renaper_dni_editor_save))
+                    Text(
+                        text = stringResource(R.string.renaper_dni_editor_save),
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
         },
@@ -760,6 +1212,7 @@ private fun ArgentineIdentityEditorDialog(
             TextButton(
                 onClick = onDismiss,
                 enabled = !isSaving,
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(stringResource(R.string.common_cancel), color = AuTextSecondary)
             }
@@ -777,7 +1230,9 @@ private fun ProfileInfoRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -785,7 +1240,7 @@ private fun ProfileInfoRow(
             modifier = Modifier
                 .size(36.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFFF8FAFC)),
+                .background(PatientCanvas),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -799,15 +1254,15 @@ private fun ProfileInfoRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 color = AuTextTertiary,
             )
             Text(
                 text = value,
-                fontSize = 13.5.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = AuTextPrimary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -815,213 +1270,106 @@ private fun ProfileInfoRow(
 }
 
 @Composable
-private fun PatientWalletCard(
+private fun PatientWalletContent(
     balanceCents: Long,
     currency: String? = null,
     isLoading: Boolean,
     onTopupClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 1.dp,
-        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = PatientCanvas,
+        border = BorderStroke(1.dp, PatientBorderSubtle),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFF1F5F9)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AccountBalanceWallet,
-                        contentDescription = null,
-                        tint = Color(0xFF334155),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-
-                Column {
-                    Text(
-                        text = stringResource(R.string.patient_wallet_title),
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AuTextTertiary,
-                        letterSpacing = 0.8.sp,
-                    )
-                    Text(
-                        text = stringResource(R.string.patient_wallet_available_balance),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AuTextPrimary,
-                    )
-                }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.patient_wallet_available_balance),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = AuTextSecondary,
+                )
+                Text(
+                    text = formatCents(balanceCents, currency),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = AuTextPrimary,
+                )
             }
+        }
+    }
 
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color(0xFFF8FAFC),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.patient_wallet_account_balance),
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFF475569),
-                    )
-                    Text(
-                        text = formatCents(balanceCents, currency),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF050505),
-                    )
-                }
-            }
-
-            Button(
-                onClick = onTopupClick,
-                enabled = !isLoading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF0284C7),
-                    contentColor = Color.White,
-                ),
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        color = Color.White,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(18.dp),
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.patient_wallet_topup_button),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
+    Button(
+        onClick = onTopupClick,
+        enabled = !isLoading,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = PatientSkyAccent,
+            contentColor = Color.White,
+        ),
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                color = Color.White,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(18.dp),
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Outlined.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.patient_wallet_topup_button),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
 
 @Composable
-private fun AccountDeletionSection(
+private fun PatientPrivacyContent(
     onRequestDeletion: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 1.dp,
-        modifier = modifier.fillMaxWidth(),
+    Text(
+        text = stringResource(R.string.patient_ux_privacy_body),
+        style = MaterialTheme.typography.bodyMedium,
+        color = AuTextSecondary,
+    )
+
+    Button(
+        onClick = onRequestDeletion,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = PatientSkyAccent,
+            contentColor = Color.White,
+        ),
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = Color(0xFF475569),
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(R.string.patient_deletion_title),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
-                )
-            }
-
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = Color(0xFFF8FAFC),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.patient_deletion_law_argentina),
-                        fontSize = 12.sp,
-                        color = Color(0xFF334155),
-                        lineHeight = 16.sp,
-                    )
-                    Text(
-                        text = stringResource(R.string.patient_deletion_retention_warning),
-                        fontSize = 12.sp,
-                        color = Color(0xFF475569),
-                        lineHeight = 16.sp,
-                    )
-                    Text(
-                        text = stringResource(R.string.patient_deletion_processing_time),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF050505),
-                        lineHeight = 16.sp,
-                    )
-                }
-            }
-
-            OutlinedButton(
-                onClick = onRequestDeletion,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFF334155),
-                ),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Email,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.patient_deletion_request_button),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
+        Icon(
+            imageVector = Icons.Outlined.Email,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.patient_deletion_request_button),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
