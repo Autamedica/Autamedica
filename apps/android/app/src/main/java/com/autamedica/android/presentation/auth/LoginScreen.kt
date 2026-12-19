@@ -81,6 +81,7 @@ import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.presentation.theme.AuAccent
+import com.autamedica.android.presentation.theme.AuAccentSoft
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuBorderHover
@@ -91,13 +92,9 @@ import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.ErrorContainer
-import com.autamedica.android.presentation.theme.LogoObsidianBg
-import com.autamedica.android.presentation.theme.LogoRingBorder
 import com.autamedica.android.presentation.theme.OnPrimary
-import com.autamedica.android.presentation.theme.PortalCompanies
 import com.autamedica.android.presentation.theme.PortalDoctors
 import com.autamedica.android.presentation.theme.PortalPatients
-import com.autamedica.android.presentation.theme.PortalPharmacists
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -152,8 +149,7 @@ fun LoginScreen(
     val activeColor = when (uiState.selectedRole) {
         UserRole.PATIENT -> PortalPatients
         UserRole.DOCTOR -> PortalDoctors
-        UserRole.PHARMACIST -> PortalPharmacists
-        else -> PortalCompanies
+        else -> AuAccent
     }
 
     Box(
@@ -167,9 +163,9 @@ fun LoginScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // ── AutaMedica Branding ──
             AutamedicaHeader()
@@ -226,46 +222,22 @@ fun LoginScreen(
                     },
                 )
             }
-
-            // ── Security & Privacy Legend ──
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 12.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Lock,
-                    contentDescription = null,
-                    tint = AuTextTertiary,
-                    modifier = Modifier.size(13.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.auth_encrypted_connection),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = AuTextTertiary,
-                    textAlign = TextAlign.Center,
-                )
-            }
         }
     }
 }
 
 /**
  * Encabezado con el isotipo oficial de AutaMedica:
- * Contenedor squircle (96x96dp) color obsidiana (#09090B), esquinas de 30dp (rounded-[2rem]),
- * anillo translúcido (border-white/10) y sombra de vidrio ahumado profunda.
+ * Contenedor squircle (96x96dp) en celeste AutaMedica (#0EA5E9).
  */
 @Composable
 private fun AutamedicaHeader() {
     Surface(
         modifier = Modifier.size(96.dp),
-        shape = RoundedCornerShape(30.dp),
-        color = LogoObsidianBg,
-        border = BorderStroke(1.dp, LogoRingBorder),
-        shadowElevation = 16.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = AuAccent,
+        border = BorderStroke(1.dp, AuBorder),
+        shadowElevation = 8.dp,
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -317,15 +289,15 @@ private fun RoleSegmentedPicker(
     onRoleSelected: (UserRole) -> Unit,
 ) {
     val roles = listOf(
-        Triple(UserRole.PATIENT, stringResource(R.string.auth_role_patient), com.autamedica.android.presentation.theme.PortalPatients to com.autamedica.android.presentation.theme.PortalPatientsSoft),
-        Triple(UserRole.DOCTOR, stringResource(R.string.auth_role_doctor), com.autamedica.android.presentation.theme.PortalDoctors to com.autamedica.android.presentation.theme.PortalDoctorsSoft),
-        Triple(UserRole.PHARMACIST, stringResource(R.string.auth_role_pharmacy), com.autamedica.android.presentation.theme.PortalPharmacists to com.autamedica.android.presentation.theme.PortalPharmacistsSoft),
-        Triple(UserRole.COMPANY, stringResource(R.string.auth_role_company), com.autamedica.android.presentation.theme.PortalCompanies to com.autamedica.android.presentation.theme.PortalCompaniesSoft),
+        Triple(UserRole.PATIENT, stringResource(R.string.auth_role_patient), PortalPatients to AuAccentSoft),
+        Triple(UserRole.DOCTOR, stringResource(R.string.auth_role_doctor), PortalDoctors to AuAccentSoft),
+        Triple(UserRole.PHARMACIST, stringResource(R.string.auth_role_pharmacy), AuAccent to AuAccentSoft),
+        Triple(UserRole.COMPANY, stringResource(R.string.auth_role_company), AuAccent to AuAccentSoft),
     )
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = AuSurface,
         border = BorderStroke(1.dp, AuBorder),
     ) {
@@ -343,7 +315,7 @@ private fun RoleSegmentedPicker(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(if (isSelected) roleSoft else Color.Transparent)
                         .border(
                             width = 1.dp,
@@ -420,24 +392,24 @@ private fun LoginFormCard(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(16.dp),
         color = AuSurface,
         border = BorderStroke(1.dp, AuBorder),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Google Sign-In
             OutlinedButton(
                 onClick = onGoogleSignIn,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
+                    .height(48.dp),
                 enabled = !uiState.isLoading && !uiState.isGoogleLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, AuBorder),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = AuBackground,
@@ -513,7 +485,7 @@ private fun LoginFormCard(
                 ),
                 singleLine = true,
                 enabled = !uiState.isLoading && !uiState.isGoogleLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = textFieldColors,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -578,7 +550,7 @@ private fun LoginFormCard(
                     ),
                     singleLine = true,
                     enabled = !uiState.isLoading && !uiState.isGoogleLoading,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = textFieldColors,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -625,9 +597,9 @@ private fun LoginFormCard(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .height(48.dp),
                 enabled = !uiState.isLoading && !uiState.isGoogleLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = activeColor,
                     contentColor = OnPrimary,
