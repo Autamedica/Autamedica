@@ -11,8 +11,7 @@ export type BillingCurrency = 'ARS' | 'BRL'
 interface CurrencyEvidence {
   patientCpf?: string | null
   patientDni?: string | null
-  doctorBrazilUf?: string | null
-  doctorArgentinaRefeps?: string | null
+  doctorCareCountry?: string | null
   walletCurrency?: string | null
   patientCareCountry?: string | null
 }
@@ -22,33 +21,16 @@ export type BillingCurrencyResolution =
   | { ok: false; error: 'billing_currency_unresolved' | 'billing_currency_conflict' | 'billing_currency_unsupported' }
 
 export function resolveBillingCurrency(evidence: CurrencyEvidence): BillingCurrencyResolution {
-  const cpf = evidence.patientCpf?.trim() || ''
-  const dni = evidence.patientDni?.trim() || ''
-  const brDoctor = evidence.doctorBrazilUf?.trim() || ''
-  const arDoctor = evidence.doctorArgentinaRefeps?.trim() || ''
-  const wallet = evidence.walletCurrency?.trim().toUpperCase() || ''
-
-  // The stored wallet currency is authoritative for existing ledger balances.
-  // Never reinterpret or convert a historical wallet because care_country changed.
-  if (wallet) {
-    if (wallet !== 'BRL' && wallet !== 'ARS') return { ok: false, error: 'billing_currency_unsupported' }
-    return { ok: true, currency: wallet as BillingCurrency }
-  }
-
-  const careCountry = evidence.patientCareCountry?.trim().toUpperCase() || ''
-  if (careCountry && careCountry !== 'BR' && careCountry !== 'AR') {
-    return { ok: false, error: 'billing_currency_unsupported' }
-  }
-  if ((cpf && dni) || (brDoctor && arDoctor)) {
+  const country = evidence.patientCareCountry?.trim().toUpperCase()
+  const wallet = evidence.walletCurrency?.trim().toUpperCase()
+  if (wallet && wallet !== 'ARS' && wallet !== 'BRL') return { ok: false, error: 'billing_currency_unsupported' }
+  if (!country) return { ok: false, error: 'billing_currency_unresolved' }
+  if (country !== 'AR' && country !== 'BR') return { ok: false, error: 'billing_currency_unsupported' }
+  if ('doctorCareCountry' in evidence && evidence.doctorCareCountry !== country) {
     return { ok: false, error: 'billing_currency_conflict' }
   }
-
-  const evidenceCurrencies: BillingCurrency[] = []
-  if (careCountry) evidenceCurrencies.push(careCountry === 'BR' ? 'BRL' : 'ARS')
-  if (cpf || brDoctor) evidenceCurrencies.push('BRL')
-  if (dni || arDoctor) evidenceCurrencies.push('ARS')
-  const unique = new Set(evidenceCurrencies)
-  if (unique.size > 1) return { ok: false, error: 'billing_currency_conflict' }
-  if (unique.size === 0) return { ok: false, error: 'billing_currency_unresolved' }
-  return { ok: true, currency: evidenceCurrencies[0] }
+  // A historic ledger can only fund care in its original denomination.
+  const currency = country === 'BR' ? 'BRL' : 'ARS'
+  if (wallet && wallet !== currency) return { ok: false, error: 'billing_currency_conflict' }
+  return { ok: true, currency }
 }

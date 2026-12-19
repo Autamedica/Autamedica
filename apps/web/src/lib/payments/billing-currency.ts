@@ -40,37 +40,14 @@ export type BillingCurrencyResolution =
     }
 
 export function resolveBillingCurrency(evidence: WalletCurrencyEvidence): BillingCurrencyResolution {
-  const wallet = evidence.walletCurrency?.trim().toUpperCase() || ''
-  if (wallet) {
-    if (wallet !== 'BRL' && wallet !== 'ARS') {
-      return { ok: false, error: 'billing_currency_unsupported' }
-    }
-    return { ok: true, currency: wallet }
-  }
-
-  const cpf = evidence.patientCpf?.trim() || ''
-  const dni = evidence.patientDni?.trim() || ''
-  const careCountry = evidence.patientCareCountry?.trim().toUpperCase() || ''
-
-  if (careCountry && careCountry !== 'BR' && careCountry !== 'AR') {
-    return { ok: false, error: 'billing_currency_unsupported' }
-  }
-  if (cpf && dni) {
-    return { ok: false, error: 'billing_currency_conflict' }
-  }
-
-  const resolvedCandidates = new Set<BillingCurrency>()
-  if (careCountry === 'BR' || cpf) resolvedCandidates.add('BRL')
-  if (careCountry === 'AR' || dni) resolvedCandidates.add('ARS')
-
-  if (resolvedCandidates.size > 1) {
-    return { ok: false, error: 'billing_currency_conflict' }
-  }
-  if (resolvedCandidates.size === 0) {
-    return { ok: false, error: 'billing_currency_unresolved' }
-  }
-
-  const [currency] = Array.from(resolvedCandidates)
+  const country = evidence.patientCareCountry?.trim().toUpperCase()
+  const wallet = evidence.walletCurrency?.trim().toUpperCase()
+  if (wallet && wallet !== 'ARS' && wallet !== 'BRL') return { ok: false, error: 'billing_currency_unsupported' }
+  if (!country) return { ok: false, error: 'billing_currency_unresolved' }
+  if (country !== 'AR' && country !== 'BR') return { ok: false, error: 'billing_currency_unsupported' }
+  // A historic ledger can only fund care in its original denomination.
+  const currency = country === 'BR' ? 'BRL' : 'ARS'
+  if (wallet && wallet !== currency) return { ok: false, error: 'billing_currency_conflict' }
   return { ok: true, currency }
 }
 

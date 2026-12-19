@@ -1,5 +1,7 @@
 package com.autamedica.android.presentation.dashboard
 
+import com.autamedica.android.presentation.common.LocalCareMarket
+import com.autamedica.android.presentation.common.PatientMarketSelector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -75,6 +77,8 @@ fun DashboardScreen(
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val market = LocalCareMarket.current
+    val walletCurrency = uiState.walletCurrency?.takeIf { it == market?.currency }
     val uriHandler = LocalUriHandler.current
     var showMoreServicesSheet by remember { mutableStateOf(false) }
 
@@ -113,26 +117,29 @@ fun DashboardScreen(
             uiState.subscriptionTier,
             uiState.benefitBalanceCredits,
             uiState.maxCapCredits,
-            uiState.patientSnapshot?.careCountry,
-            uiState.walletCurrency,
+            market?.name,
+            walletCurrency,
         )
         onNavigateToHealthReserve()
     }
 
     Scaffold(
         topBar = {
-            PatientDashboardHeader(
-                userName = uiState.userName,
-                subscriptionTier = uiState.subscriptionTier,
-                subscriptionStatus = uiState.subscriptionStatus,
-                walletBalanceCents = uiState.walletBalanceCents,
-                walletCurrency = uiState.walletCurrency,
-                hasUpcomingAppointment = nextAppointment != null,
-                unreadNotificationsCount = uiState.unreadNotificationsCount,
-                onWalletClick = { viewModel.setWalletSheetVisible(true) },
-                onNotificationsClick = { viewModel.setNotificationsSheetVisible(true) },
-                onProfileClick = onNavigateToPatientProfile,
-            )
+            androidx.compose.foundation.layout.Column {
+                PatientDashboardHeader(
+                    userName = uiState.userName,
+                    subscriptionTier = uiState.subscriptionTier,
+                    subscriptionStatus = uiState.subscriptionStatus,
+                    walletBalanceCents = uiState.walletBalanceCents,
+                    walletCurrency = walletCurrency,
+                    hasUpcomingAppointment = nextAppointment != null,
+                    unreadNotificationsCount = uiState.unreadNotificationsCount,
+                    onWalletClick = { viewModel.setWalletSheetVisible(true) },
+                    onNotificationsClick = { viewModel.setNotificationsSheetVisible(true) },
+                    onProfileClick = onNavigateToPatientProfile,
+                )
+                PatientMarketSelector()
+            }
         },
         containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
@@ -280,7 +287,7 @@ fun DashboardScreen(
     if (uiState.isWalletSheetOpen) {
         PatientWalletBottomSheet(
             walletBalanceCents = uiState.walletBalanceCents,
-            walletCurrency = uiState.walletCurrency,
+            walletCurrency = walletCurrency,
             freeConsultationsCount = uiState.freeConsultationsCount,
             onDismiss = { viewModel.setWalletSheetVisible(false) },
             onTopupClick = {
@@ -297,7 +304,7 @@ fun DashboardScreen(
     // Top-up Dialog
     if (uiState.isTopupDialogOpen) {
         WalletTopupDialog(
-            currency = uiState.walletCurrency,
+            currency = walletCurrency,
             isLoading = uiState.isTopupLoading,
             errorMessage = uiState.topupError,
             onDismiss = { viewModel.setTopupDialogVisible(false) },

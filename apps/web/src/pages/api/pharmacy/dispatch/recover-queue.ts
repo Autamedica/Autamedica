@@ -62,7 +62,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .select('id,status,created_at,care_country,patient_dni,patient_cpf,patient_phone,patient_name,cloudflare_room_id')
       .gte('created_at', since)
       .eq('care_country', careCountry)
-      .eq(careCountry === 'BR' ? 'patient_cpf' : 'patient_dni', document)
+      .eq(document.length === 11 ? 'patient_cpf' : 'patient_dni', document)
       .order('created_at', { ascending: false })
 
     if (requestError) {
@@ -73,7 +73,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const match = (candidates ?? []).find((row) =>
       ACTIVE_STATUSES.includes(String(row.status))
       && row.care_country === careCountry
-      && digits(careCountry === 'BR' ? row.patient_cpf : row.patient_dni) === document
+      && digits(document.length === 11 ? row.patient_cpf : row.patient_dni) === document
       && digits(row.patient_phone) === phone
       && Date.now() - new Date(row.created_at).getTime() <= 24 * 60 * 60 * 1000,
     )

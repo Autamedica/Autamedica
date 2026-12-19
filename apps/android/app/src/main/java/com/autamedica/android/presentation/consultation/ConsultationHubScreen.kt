@@ -64,12 +64,10 @@ import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuSuccess
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.PortalPatientsAction
 import com.autamedica.android.presentation.theme.PrimaryContainer
-import com.autamedica.android.presentation.theme.SuccessContainer
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -119,13 +117,13 @@ fun ConsultationHubScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    // 1. Payment confirmation banner (green strictly for confirmed payment)
+                    // 1. Payment confirmation banner
                     uiState.paymentMessage?.let { msg ->
                         item {
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
-                                color = SuccessContainer,
-                                border = BorderStroke(1.dp, AuSuccess.copy(alpha = 0.35f)),
+                                color = PrimaryContainer,
+                                border = BorderStroke(1.dp, AuAccent.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
@@ -136,11 +134,15 @@ fun ConsultationHubScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.CheckCircle,
                                         contentDescription = null,
-                                        tint = AuSuccess,
+                                        tint = AuAccent,
                                         modifier = Modifier.size(20.dp),
                                     )
                                     Text(
-                                        text = msg,
+                                        text = when {
+                                            msg.startsWith("Pago confirmado") -> stringResource(R.string.market_payment_confirmed)
+                                            msg.startsWith("Completá") -> stringResource(R.string.consult_pending_payment_subtitle)
+                                            else -> stringResource(R.string.market_payment_error)
+                                        },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = AuTextPrimary,
                                         modifier = Modifier.weight(1f),
@@ -148,7 +150,7 @@ fun ConsultationHubScreen(
                                     TextButton(onClick = viewModel::clearPaymentMessage) {
                                         Text(
                                             text = stringResource(R.string.consultation_ok),
-                                            color = Color(0xFF15803D),
+                                            color = Color(0xFF0284C7),
                                             fontWeight = FontWeight.Bold,
                                         )
                                     }
@@ -292,10 +294,10 @@ private fun DoctorRadarActionCard(
             // Availability status pill — GREEN ONLY when confirming live doctors online
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = if (hasDoctorsOnline) SuccessContainer else Color(0xFFF0F9FF),
+                color = if (hasDoctorsOnline) PrimaryContainer else Color(0xFFF0F9FF),
                 border = BorderStroke(
                     1.dp,
-                    if (hasDoctorsOnline) AuSuccess.copy(alpha = 0.35f) else AuBorder,
+                    if (hasDoctorsOnline) AuAccent.copy(alpha = 0.35f) else AuBorder,
                 ),
             ) {
                 Row(
@@ -307,7 +309,7 @@ private fun DoctorRadarActionCard(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(if (hasDoctorsOnline) AuSuccess else AuAccent),
+                            .background(AuAccent),
                     )
                     Text(
                         text = when {
@@ -317,7 +319,7 @@ private fun DoctorRadarActionCard(
                         },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (hasDoctorsOnline) Color(0xFF15803D) else PortalPatientsAction,
+                        color = if (hasDoctorsOnline) Color(0xFF0284C7) else PortalPatientsAction,
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -493,8 +495,8 @@ private fun ActiveTelemedicineCard(
         ) {
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = SuccessContainer,
-                border = BorderStroke(1.dp, AuSuccess.copy(alpha = 0.35f)),
+                color = PrimaryContainer,
+                border = BorderStroke(1.dp, AuAccent.copy(alpha = 0.35f)),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -505,13 +507,13 @@ private fun ActiveTelemedicineCard(
                         modifier = Modifier
                             .size(7.dp)
                             .clip(CircleShape)
-                            .background(AuSuccess),
+                            .background(AuAccent),
                     )
                     Text(
                         text = stringResource(R.string.consult_active_room_badge),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF15803D),
+                        color = Color(0xFF0284C7),
                     )
                 }
             }

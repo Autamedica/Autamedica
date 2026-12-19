@@ -5,6 +5,7 @@ import { resolveBillingCurrency } from '../_shared/billing-currency.ts'
 import { getMercadoPagoMarketToken } from '../_shared/mercadopago-market-token.ts'
 
 interface CreatePaymentBody {
+  currency?: unknown
   appointmentId?: string
 }
 
@@ -13,8 +14,7 @@ interface DoctorRow {
   consultation_fee: number | string | null
   payout_cbu: string | null
   payout_alias: string | null
-  uf_brazil?: string | null
-  refeps_id?: string | null
+  care_country: string | null
 }
 
 interface AppointmentRow {
@@ -116,7 +116,7 @@ export async function handler(req: Request): Promise<Response> {
     // 2. Fetch patient record for this user
     const { data: patient, error: patientError } = await supabaseAdmin
       .from('patients')
-      .select('id, user_id, cpf, dni, care_country')
+      .select('id, user_id, care_country')
       .eq('user_id', user.id)
       .maybeSingle()
 
@@ -172,8 +172,7 @@ export async function handler(req: Request): Promise<Response> {
           consultation_fee,
           payout_cbu,
           payout_alias,
-          uf_brazil,
-          refeps_id
+          care_country
         )
       `)
       .eq('id', appointmentId)
@@ -233,7 +232,7 @@ export async function handler(req: Request): Promise<Response> {
     if (!doctor) {
       const { data: directDoctor, error: directDoctorError } = await supabaseAdmin
         .from('doctors')
-        .select('id, consultation_fee, payout_cbu, payout_alias, uf_brazil, refeps_id')
+        .select('id, consultation_fee, payout_cbu, payout_alias, care_country')
         .eq('id', appointment.doctor_id)
         .maybeSingle()
 
@@ -268,21 +267,24 @@ export async function handler(req: Request): Promise<Response> {
       )
     }
 
-    if (existingPayment) {
-      const existingMarket = resolveBillingCurrency({
-        patientCpf: patient.cpf,
-        patientDni: patient.dni,
-        patientCareCountry: patient.care_country,
-        doctorBrazilUf: doctor.uf_brazil,
-        doctorArgentinaRefeps: doctor.refeps_id,
+    const billing = resolveBillingCurrency({
+      patientCareCountry: patient.care_country,
+      doctorCareCountry: doctor.care_country,
+    })
+    if (!billing.ok || (existingPayment && existingPayment.currency !== billing.currency)) {
+      return new Response(JSON.stringify({
+        error: billing.ok ? 'billing_currency_conflict' : billing.error,
+      }), {
+        status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
-      if (!existingMarket.ok || existingPayment.currency !== existingMarket.currency) {
-        return new Response(JSON.stringify({
-          error: existingMarket.ok ? 'billing_currency_conflict' : existingMarket.error,
-        }), {
-          status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        })
-      }
+    }
+    const billingCurrency = billing.currency
+    if (body?.currency != null && body.currency !== billingCurrency) {
+      return new Response(JSON.stringify({ error: 'billing_currency_conflict' }), {
+        status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    if (existingPayment) {
       if (existingPayment.status === 'approved') {
         return new Response(
           JSON.stringify({
@@ -340,23 +342,8 @@ export async function handler(req: Request): Promise<Response> {
         status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
-    const billing = resolveBillingCurrency({
-      patientCpf: patient.cpf,
-      patientDni: patient.dni,
-      patientCareCountry: patient.care_country,
-      doctorBrazilUf: doctor.uf_brazil,
-      doctorArgentinaRefeps: doctor.refeps_id,
-      walletCurrency: walletRecord?.currency,
-    })
-    if (!billing.ok) {
-      return new Response(JSON.stringify({ error: billing.error }), {
-        status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
-    }
-    const billingCurrency = billing.currency
-
     let walletBalance: WalletBalanceRow | null = null
-    if (walletRecord) {
+    if (walletRecord?.currency === billingCurrency) {
       const { data: walletRows, error: walletError } = await supabaseAdmin
         .rpc('patient_wallet_get_balance', { p_patient_id: patient.id })
       if (walletError) {

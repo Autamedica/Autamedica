@@ -19,6 +19,16 @@ export async function assertCountryPair(
       || patient.data.care_country !== doctor.data.care_country) {
     throw Object.assign(new Error('care_country_mismatch_or_unset'), { code: 'CARE_COUNTRY' })
   }
+  const approval = await db.rpc('admin_is_dispatch_doctor_approved', { p_doctor_id: doctorId })
+  if (approval.error || approval.data !== true) {
+    throw Object.assign(new Error('doctor_not_approved'), { code: 'CARE_COUNTRY' })
+  }
   return patient.data.care_country
 }
 
+
+export async function approvedDoctorIds(db: SupabaseClient<Database>, country: CareCountry) {
+  const { data, error } = await db.rpc('admin_approved_market_doctors', { p_country: country })
+  if (error) throw error
+  return new Set(data ?? [])
+}

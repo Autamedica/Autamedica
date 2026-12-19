@@ -9,8 +9,6 @@ export const prerender = false
 
 interface PatientCurrencyRow {
   id: string
-  cpf: string | null
-  dni: string | null
   care_country: string | null
 }
 
@@ -29,7 +27,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
       await Promise.all([
         admin
           .from('patients')
-          .select('id, cpf, dni, care_country')
+          .select('id, care_country')
           .eq('id', context.patientId)
           .maybeSingle<PatientCurrencyRow>(),
         admin
@@ -43,8 +41,6 @@ export const GET: APIRoute = async ({ request, locals }) => {
     if (storedWalletError) throw storedWalletError
 
     const resolved = resolveBillingCurrency({
-      patientCpf: patient?.cpf,
-      patientDni: patient?.dni,
       patientCareCountry: patient?.care_country ?? context.careCountry,
       walletCurrency: storedWallet?.currency,
     })
@@ -57,8 +53,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
       )
     }
 
+    if (!resolved.ok) return jsonOk({
+      balance: { patient_id: context.patientId, available_credit_cents: 0, locked_credit_cents: 0, total_credit_cents: 0, currency: null },
+      movements: [],
+    })
     let balance = null
-    if (storedWallet) {
+    if (storedWallet && resolved.ok) {
       const { data: balanceRows, error: balanceError } = await admin
         .rpc('patient_wallet_get_balance' as never, { p_patient_id: context.patientId } as never)
 
@@ -72,6 +72,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
       .from('patient_wallet_ledger' as never)
       .select('id, kind, amount_cents, balance_after_cents, currency, appointment_id, reason, expires_at, created_at')
       .eq('patient_id', context.patientId)
+      .eq('currency', resolved.currency)
       .order('created_at', { ascending: false })
       .limit(20)
 

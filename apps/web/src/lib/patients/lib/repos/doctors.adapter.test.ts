@@ -68,7 +68,9 @@ function buildMockSupabase(
       }
       throw new Error(`Unexpected table: ${table}`)
     },
-    rpc: vi.fn(async () => rpcResult),
+    rpc: vi.fn(async (name: string) => name === 'admin_approved_market_doctors'
+      ? { data: doctorRows.map(row => row.id), error: null }
+      : rpcResult),
   }
 }
 

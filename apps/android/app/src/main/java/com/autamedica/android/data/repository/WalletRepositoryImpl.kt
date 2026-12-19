@@ -66,6 +66,7 @@ class WalletRepositoryImpl @Inject constructor(
             val baseUrl = BuildConfig.WEB_API_URL.trimEnd('/')
             val payload = buildJsonObject {
                 put("amount", amount)
+                put("currency", verifiedCurrency)
             }.toString()
 
             val request = Request.Builder()

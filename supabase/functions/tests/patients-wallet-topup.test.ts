@@ -92,7 +92,7 @@ Deno.test("patients-wallet-topup - Successful preference creation", async () => 
     }
     if (url.includes("/rest/v1/patients")) {
       return new Response(
-        JSON.stringify({ id: "patient-123", user_id: "user-123", cpf: "12345678901", dni: null }),
+        JSON.stringify({ id: "patient-123", user_id: "user-123", care_country: "BR", dni: "12345678" }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
@@ -179,7 +179,7 @@ Deno.test("patients-wallet-topup - Successful ARS preference creation", async ()
     }
     if (url.includes("/rest/v1/patients")) {
       return new Response(
-        JSON.stringify({ id: "patient-123", user_id: "user-123", cpf: null, dni: "30123456" }),
+        JSON.stringify({ id: "patient-123", user_id: "user-123", care_country: "AR" }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
@@ -258,7 +258,7 @@ Deno.test("patients-wallet-topup - MercadoPago error returns 502", async () => {
     }
     if (url.includes("/rest/v1/patients")) {
       return new Response(
-        JSON.stringify({ id: "patient-123", user_id: "user-123", cpf: "12345678901", dni: null }),
+        JSON.stringify({ id: "patient-123", user_id: "user-123", care_country: "BR", dni: "12345678" }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }

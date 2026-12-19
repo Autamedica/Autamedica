@@ -321,7 +321,7 @@ private fun DoctorCard(
                         color = AutamedicaTokens.Colors.TextMuted,
                     )
                     val feeText = doctor.consultationFee?.takeIf { it > 0 }?.let { fee ->
-                        DoctorFeeFormatter.format(fee, doctor.licenseNumber)
+                        DoctorFeeFormatter.format(fee, doctor.careCountry)
                     } ?: feeFallback
                     Text(
                         text = feeText,

@@ -5,13 +5,12 @@ import { getMercadoPagoMarketToken } from '../_shared/mercadopago-market-token.t
 import { withEdgeSentry } from '../_shared/sentry.ts';
 
 interface TopupRequestBody {
+  currency?: unknown
   amount?: unknown
 }
 
 interface PatientRow {
   id: string
-  cpf?: string | null
-  dni?: string | null
   care_country?: string | null
 }
 
@@ -142,7 +141,7 @@ export async function handler(req: Request): Promise<Response> {
     // Fetch patient row
     let { data: patient, error: patientError } = await supabaseAdmin
       .from('patients')
-      .select('id, cpf, dni, care_country')
+      .select('id, care_country')
       .eq('user_id', user.id)
       .maybeSingle<PatientRow>()
 
@@ -151,7 +150,7 @@ export async function handler(req: Request): Promise<Response> {
       const { data: insertedPatient, error: insertError } = await supabaseAdmin
         .from('patients')
         .upsert({ user_id: user.id, active: true }, { onConflict: 'user_id' })
-        .select('id, cpf, dni, care_country')
+        .select('id, care_country')
         .maybeSingle<PatientRow>()
 
       if (insertError) {
@@ -199,8 +198,6 @@ export async function handler(req: Request): Promise<Response> {
     }
 
     const billing = resolveBillingCurrency({
-      patientCpf: patient.cpf,
-      patientDni: patient.dni,
       patientCareCountry: patient.care_country,
       walletCurrency: existingWallet?.currency,
     })
@@ -210,6 +207,11 @@ export async function handler(req: Request): Promise<Response> {
       })
     }
     const billingCurrency = billing.currency
+    if (body?.currency != null && body.currency !== billingCurrency) {
+      return new Response(JSON.stringify({ error: 'billing_currency_conflict' }), {
+        status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
 
     // New verified patient wallet: preserve denomination at creation. Never
     // overwrite an existing wallet's currency or convert an existing balance.

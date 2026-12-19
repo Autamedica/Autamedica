@@ -61,7 +61,11 @@ class PatientClinicStore @Inject constructor(
      * Limpia el caché en memoria al cerrar sesión o cambiar de cuenta para
      * evitar que datos de otro país/paciente queden visibles entre sesiones.
      */
+    @Volatile private var generation = 0L
+
+    @Synchronized
     fun clear() {
+        generation++
         refreshJob?.cancel()
         refreshJob = null
         ownerUserId = null
@@ -79,8 +83,7 @@ class PatientClinicStore @Inject constructor(
         }
         val previousOwner = ownerUserId
         if (previousOwner != null && previousOwner != userId) {
-            refreshJob?.cancel()
-            refreshJob = null
+            clear()
             ownerUserId = userId
             _data.value = PatientClinicData(isLoading = true)
             refresh()
@@ -97,11 +100,14 @@ class PatientClinicStore @Inject constructor(
      * Refresca los datos compartidos. Asegura que solo una operación de refresh
      * esté activa a la vez (un pull-to-refresh en cualquier tab actualiza ambos).
      */
+    @Synchronized
     fun refresh() {
+        val requestedGeneration = generation
         if (refreshJob?.isActive == true) return
         refreshJob = storeScope.launch {
             refreshMutex.withLock {
                 _data.update {
+                    if (generation != requestedGeneration) return@update it
                     it.copy(
                         isRefreshing = true,
                         isLoading = it.appointments.isEmpty() && it.availableDoctors.isEmpty(),
@@ -129,6 +135,7 @@ class PatientClinicStore @Inject constructor(
                         val (joinableIds, telemedicineError) = resolveJoinableAppointmentIds(appointments)
 
                         _data.update {
+                            if (generation != requestedGeneration) return@update it
                             it.copy(
                                 appointments = appointments,
                                 availableDoctors = rawDoctors,
@@ -143,6 +150,7 @@ class PatientClinicStore @Inject constructor(
                     .onFailure { err ->
                         Timber.e(err, "[PatientClinicStore] Failed to load appointments")
                         _data.update { current ->
+                            if (generation != requestedGeneration) return@update current
                             current.copy(
                                 availableDoctors = rawDoctors,
                                 isLoading = false,

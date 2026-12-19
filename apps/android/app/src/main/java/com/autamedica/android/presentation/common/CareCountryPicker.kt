@@ -18,6 +18,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import com.autamedica.android.domain.model.CareMarket
+import com.autamedica.android.presentation.main.PatientSession
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -114,7 +124,7 @@ fun CareCountryPicker(
                             text = if (showMedicalRegistration) {
                                 if (country == "BR") "CRM" else "MN / MP"
                             } else {
-                                if (country == "BR") "CPF" else "DNI"
+                                if (country == "BR") "Português · BRL" else "Español · ARS"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = AuTextSecondary,
@@ -123,5 +133,76 @@ fun CareCountryPicker(
                 }
             }
         }
+    }
+}
+
+internal val LocalCareMarket = staticCompositionLocalOf<CareMarket?> { null }
+private val LocalSelectMarket = staticCompositionLocalOf<(String) -> Unit> { {} }
+
+@Composable
+internal fun PatientMarketContent(
+    session: PatientSession.Ready,
+    select: (String) -> Unit,
+    dismissError: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (session.patient != null && session.market == null) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 72.dp)) {
+            CareCountryPicker(null, select)
+        }
+    } else {
+        CompositionLocalProvider(LocalCareMarket provides session.market, LocalSelectMarket provides select) {
+            content()
+        }
+    }
+    if (session.switchFailed) {
+        AlertDialog(
+            onDismissRequest = dismissError,
+            title = { Text(stringResource(R.string.appointments_error_country_save)) },
+            confirmButton = {
+                TextButton(onClick = dismissError) { Text(stringResource(R.string.common_back)) }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun PatientMarketSelector() {
+    val market = LocalCareMarket.current ?: return
+    val select = LocalSelectMarket.current
+    var expanded by remember { mutableStateOf(false) }
+    Surface(
+        onClick = { expanded = true },
+        color = Color(0xFFF0F9FF),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                if (market == CareMarket.BR) "🇧🇷 Brasil · Português · BRL" else "🇦🇷 Argentina · Español · ARS",
+                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0369A1),
+                modifier = Modifier.weight(1f),
+            )
+            Text(stringResource(R.string.patient_market_change), fontSize = 13.sp, color = Color(0xFF0284C7))
+        }
+    }
+    if (expanded) {
+        AlertDialog(
+            onDismissRequest = { expanded = false },
+            containerColor = Color.White,
+            text = {
+                CareCountryPicker(market.name, { country ->
+                    expanded = false
+                    select(country)
+                })
+            },
+            confirmButton = {
+                TextButton(onClick = { expanded = false }) { Text(stringResource(R.string.common_back)) }
+            },
+        )
     }
 }

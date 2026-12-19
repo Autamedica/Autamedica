@@ -27,6 +27,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.autamedica.android.R
+import com.autamedica.android.presentation.health.healthText
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,12 +66,12 @@ fun AppointmentCard(
         ?: guestNameMatch
         ?: appointment.doctorName
         ?: appointment.doctorSpecialty
-        ?: "Consulta Médica"
+        ?: healthText("Consulta Médica", "Consulta médica")
 
     val subHeading = if (patientName != null || guestNameMatch != null) {
-        appointment.doctorName ?: "Profesional asignado"
+        appointment.doctorName ?: healthText("Profesional asignado", "Profissional responsável")
     } else {
-        appointment.doctorSpecialty ?: "Medicina General"
+        appointment.doctorSpecialty ?: healthText("Medicina General", "Clínica Geral")
     }
 
     Surface(
@@ -206,12 +209,12 @@ fun AppointmentCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Videocam,
-                        contentDescription = "Entrar a videoconsulta",
+                        contentDescription = stringResource(R.string.pharmacy_flow_enter_call),
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Entrar a Consulta",
+                        text = stringResource(R.string.pharmacy_flow_enter_call),
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                     )
@@ -244,7 +247,7 @@ fun AppointmentCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                "Reprogramar",
+                                healthText("Reprogramar", "Reagendar"),
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
                                 maxLines = 1,
@@ -306,7 +309,7 @@ private fun TypeBadge(isTelemed: Boolean) {
                     tint = AutamedicaTokens.Colors.RxVivid,
                 )
                 Text(
-                    text = "Video",
+                    text = healthText("Video", "Vídeo"),
                     style = MaterialTheme.typography.labelSmall,
                     color = AutamedicaTokens.Colors.RxText,
                     fontWeight = FontWeight.SemiBold,
@@ -355,19 +358,20 @@ private data class StatusInfo(
 )
 
 // Zero-Amber Figma v3 semantic palette
+@Composable
 private fun AppointmentStatus.toStatusInfo(): StatusInfo = when (this) {
     AppointmentStatus.PAYMENT_PENDING -> StatusInfo(
-        label = "Pago pendiente",
+        label = stringResource(R.string.patient_appointment_status_payment_pending),
         color = AutamedicaTokens.Colors.WarningContent,
         containerColor = AutamedicaTokens.Colors.WarningSurface,
         borderColor = AutamedicaTokens.Colors.WarningBorder,
     )
-    AppointmentStatus.SCHEDULED -> StatusInfo("Programada", AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface)
-    AppointmentStatus.CONFIRMED -> StatusInfo("Confirmada", AutamedicaTokens.Colors.CertificateText, AutamedicaTokens.Colors.CertificateTint)
-    AppointmentStatus.IN_PROGRESS -> StatusInfo("En curso", AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface)
-    AppointmentStatus.COMPLETED -> StatusInfo("Completada", AutamedicaTokens.Colors.TextMuted, AutamedicaTokens.Colors.SurfaceMuted)
-    AppointmentStatus.CANCELLED -> StatusInfo("Cancelada", AutamedicaTokens.Colors.DangerText, AutamedicaTokens.Colors.DangerTint)
-    AppointmentStatus.NO_SHOW -> StatusInfo("Ausente", AutamedicaTokens.Colors.TextMuted, AutamedicaTokens.Colors.SurfaceSubtle)
+    AppointmentStatus.SCHEDULED -> StatusInfo(stringResource(R.string.patient_appointment_status_scheduled), AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface)
+    AppointmentStatus.CONFIRMED -> StatusInfo(stringResource(R.string.patient_appointment_status_confirmed), AutamedicaTokens.Colors.CertificateText, AutamedicaTokens.Colors.CertificateTint)
+    AppointmentStatus.IN_PROGRESS -> StatusInfo(stringResource(R.string.patient_appointment_status_in_progress), AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface)
+    AppointmentStatus.COMPLETED -> StatusInfo(stringResource(R.string.patient_appointment_status_completed), AutamedicaTokens.Colors.TextMuted, AutamedicaTokens.Colors.SurfaceMuted)
+    AppointmentStatus.CANCELLED -> StatusInfo(stringResource(R.string.patient_appointment_status_cancelled), AutamedicaTokens.Colors.DangerText, AutamedicaTokens.Colors.DangerTint)
+    AppointmentStatus.NO_SHOW -> StatusInfo(stringResource(R.string.patient_appointment_status_no_show), AutamedicaTokens.Colors.TextMuted, AutamedicaTokens.Colors.SurfaceSubtle)
 }
 
 @Composable
@@ -388,15 +392,6 @@ private fun StatusChip(info: StatusInfo) {
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
         )
     }
-}
-
-private fun AppointmentType.displayName(): String = when (this) {
-    AppointmentType.CONSULTATION -> "Consulta Médica"
-    AppointmentType.FOLLOW_UP -> "Seguimiento Clínico"
-    AppointmentType.EMERGENCY -> "Urgencia"
-    AppointmentType.TELEMEDICINE -> "Teleconsulta"
-    AppointmentType.LAB_TEST -> "Laboratorio"
-    AppointmentType.CHECKUP -> "Chequeo Preventivo"
 }
 
 private fun cleanNotesContent(notes: String?): String {
@@ -445,6 +440,10 @@ internal fun formatAppointmentCardTime(
     }
 }
 
-private fun formatDate(isoString: String): String = formatAppointmentCardDate(isoString)
+@Composable
+private fun formatDate(isoString: String): String =
+    formatAppointmentCardDate(isoString, locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
 
-private fun formatTime(isoString: String): String = formatAppointmentCardTime(isoString)
+@Composable
+private fun formatTime(isoString: String): String =
+    formatAppointmentCardTime(isoString, locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0])

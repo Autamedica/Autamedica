@@ -32,8 +32,6 @@ export interface WalletTopupReconciliationResult {
 
 interface PatientCurrencyRow {
   id: string
-  cpf: string | null
-  dni: string | null
   care_country: string | null
 }
 
@@ -141,7 +139,7 @@ export async function reconcileWalletTopupPayment(
   ] = await Promise.all([
     supabase
       .from('patients')
-      .select('id, cpf, dni, care_country')
+      .select('id, care_country')
       .eq('id', patientId)
       .maybeSingle<PatientCurrencyRow>(),
     supabase
@@ -169,8 +167,6 @@ export async function reconcileWalletTopupPayment(
   }
 
   const resolved = resolveBillingCurrency({
-    patientCpf: patient?.cpf,
-    patientDni: patient?.dni,
     patientCareCountry: patient?.care_country,
     walletCurrency: storedWallet?.currency,
   })

@@ -1,6 +1,10 @@
 package com.autamedica.android.domain.model
 
 import androidx.annotation.StringRes
+import java.time.LocalDate
+import java.time.ZoneId
+
+private val DAY_COUNT = Regex("""([0-9]{1,4})(?:\s*d[ií]as?)?""", RegexOption.IGNORE_CASE)
 
 /** Clinical prescription record: status and an access URL do not prove signature or homologation. */
 data class Prescription(
@@ -26,12 +30,40 @@ data class Prescription(
     val items: List<PrescriptionItem> = emptyList(),
     val providerId: String? = null,
     val accessCode: String? = null,
+    val validUntil: String? = null,
 ) {
     /**
      * Determines whether this prescription is currently active and valid.
      */
+    // Treatment duration is not a legal dispensing deadline. Prefer explicit
+    // provider validity and otherwise stop listing a completed course as active.
+    val expiryDate: LocalDate?
+        get() = validUntil?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+
+    val treatmentEnd: LocalDate?
+        get() {
+            val courses = items.map { it.duration }.ifEmpty { listOf(duration) }
+            val days = courses.map { course ->
+                DAY_COUNT.matchEntire(course.trim())?.groupValues?.get(1)?.toLongOrNull()
+                    ?.takeIf { it > 0 } ?: return null
+            }.maxOrNull() ?: return null
+            return runCatching {
+                LocalDate.parse((prescribedDate ?: createdAt).take(10)).plusDays(days - 1)
+            }.getOrNull()
+        }
+
+    private val today: LocalDate
+        get() = LocalDate.now(ZoneId.of(if (countryCode == "BR") "America/Sao_Paulo" else "America/Argentina/Buenos_Aires"))
+
+    val displayStatus: String
+        get() = when {
+            isExpired -> "expired"
+            isCompleted -> "completed"
+            else -> status
+        }
+
     val isActive: Boolean
-        get() = !signedPdfUrl.isNullOrBlank() && (
+        get() = !isExpired && displayStatus != "completed" && !signedPdfUrl.isNullOrBlank() && (
             status.equals("activa", ignoreCase = true) ||
             status.equals("active", ignoreCase = true) ||
             status.equals("sent", ignoreCase = true) ||
@@ -53,7 +85,9 @@ data class Prescription(
      * Determines whether this prescription was completed.
      */
     val isCompleted: Boolean
-        get() = status.equals("completed", ignoreCase = true) ||
+        get() = (!isDispensed && !isCancelled && status != "draft" && expiryDate == null &&
+                treatmentEnd?.isBefore(today) == true) ||
+                status.equals("completed", ignoreCase = true) ||
                 status.equals("completada", ignoreCase = true)
 
     /**
@@ -68,13 +102,14 @@ data class Prescription(
      */
     val isExpired: Boolean
         get() = status.equals("expired", ignoreCase = true) ||
-                status.equals("vencida", ignoreCase = true)
+                status.equals("vencida", ignoreCase = true) ||
+                (!isCancelled && !isDispensed && expiryDate?.isBefore(today) == true)
 
     /**
      * Effective QR content for pharmacy scanning (falls back to verification URL if cuir is present).
      */
     val effectiveQrContent: String
-        get() = if (status.equals("draft", ignoreCase = true)) "" else (
+        get() = if (isExpired || status.equals("draft", ignoreCase = true)) "" else (
             qrCodeContent?.takeIf { it.isNotBlank() }
                 ?: cuir?.let { "https://autamedica.com/verify/$it" }
                 ?: ""

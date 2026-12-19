@@ -59,7 +59,6 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
 @Composable
 fun MedicalOrdersContentView(
@@ -559,12 +558,14 @@ private fun StudyType.localizedTitle(): String = when (this) {
     StudyType.OTHER -> stringResource(R.string.docs_study_type_other)
 }
 
+@Composable
 private fun formatOrderDate(dateStr: String?): String {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     if (dateStr.isNullOrBlank()) return ""
     return runCatching {
         val instant = runCatching { Instant.parse(dateStr) }.getOrNull()
             ?: OffsetDateTime.parse(dateStr).toInstant()
         val localDate = instant.atZone(ZoneId.systemDefault()).toLocalDate()
-        localDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()))
+        localDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
     }.getOrDefault(dateStr.take(10))
 }

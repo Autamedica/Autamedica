@@ -144,6 +144,7 @@ export const DISPATCH_TIERS: TierDefinition[] = [
 ]
 
 export interface DispatchRequest {
+  care_country?: 'AR' | 'BR' | null
   id: string
   kiosk_id: string | null
   pharmacy_id: string | null

@@ -44,6 +44,16 @@ class SecurePreferences @Inject constructor(
         prefs.edit().remove(key).apply()
     }
 
+    // A hint for background notifications only. Foreground care always reloads from the server.
+    fun notificationCountry(): String? =
+        if (getString(KEY_USER_ROLE) == "patient" && getString(KEY_USER_ID) == getString("market_owner")) {
+            getString("market_country")
+        } else null
+
+    fun saveNotificationCountry(owner: String?, country: String?) {
+        prefs.edit().putString("market_owner", owner).putString("market_country", country).apply()
+    }
+
     fun clear() {
         prefs.edit().clear().apply()
     }

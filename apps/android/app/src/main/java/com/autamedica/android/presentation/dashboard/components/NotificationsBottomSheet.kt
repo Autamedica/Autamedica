@@ -47,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.NotificationType
+import com.autamedica.android.service.patientNotificationTitle
 import com.autamedica.android.domain.model.PortalNotification
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuTextPrimary
@@ -97,7 +99,7 @@ fun NotificationsBottomSheet(
                         Icon(
                             imageVector = Icons.Outlined.Notifications,
                             contentDescription = null,
-                            tint = Color(0xFF0F172A),
+                            tint = Color(0xFF050505),
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -182,7 +184,7 @@ fun NotificationsBottomSheet(
                         Icon(
                             imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
-                            tint = Color(0xFF10B981),
+                            tint = Color(0xFF0284C7),
                             modifier = Modifier.size(32.dp),
                         )
                     }
@@ -267,7 +269,7 @@ private fun NotificationCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = notification.title,
+                        text = stringResource(patientNotificationTitle(NotificationType.fromString(notification.type))),
                         fontSize = 13.5.sp,
                         fontWeight = if (isUnread) FontWeight.Bold else FontWeight.SemiBold,
                         color = AuTextPrimary,
@@ -300,7 +302,7 @@ private fun NotificationCard(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = notification.body,
+                    text = stringResource(R.string.market_notification_open),
                     fontSize = 12.5.sp,
                     color = if (isUnread) Color(0xFF334155) else AuTextSecondary,
                     lineHeight = 17.sp,
@@ -312,14 +314,14 @@ private fun NotificationCard(
                         onClick = onClick,
                         shape = RoundedCornerShape(999.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF0F172A),
+                            containerColor = Color(0xFF0284C7),
                             contentColor = Color.White,
                         ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         modifier = Modifier.height(34.dp),
                     ) {
                         Text(
-                            text = notification.actionLabel,
+                            text = stringResource(R.string.market_notification_action),
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -356,8 +358,8 @@ private fun resolveCategoryStyle(category: String?): CategoryStyle {
         )
         "message", "chat" -> CategoryStyle(
             icon = Icons.Outlined.Forum,
-            bgTint = Color(0xFFCCFBF1),
-            iconTint = Color(0xFF0D9488),
+            bgTint = Color(0xFFE0F2FE),
+            iconTint = Color(0xFF0284C7),
         )
         else -> CategoryStyle(
             icon = Icons.Outlined.Notifications,

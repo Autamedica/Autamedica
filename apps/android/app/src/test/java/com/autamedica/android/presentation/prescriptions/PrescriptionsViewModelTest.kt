@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrescriptionsViewModelTest {
@@ -45,7 +46,7 @@ class PrescriptionsViewModelTest {
             instructions = "En ayunas",
             doctorName = "Dr. Eduardo Marques",
             doctorLicense = "MN 12345",
-            createdAt = "2026-09-08T00:00:00Z",
+            createdAt = Instant.now().toString(),
             countryCode = "AR",
             duration = "30 días",
         ),
@@ -200,6 +201,21 @@ class PrescriptionsViewModelTest {
         assertThat(state.selectedFilter).isEqualTo(PrescriptionFilter.COMPLETADAS)
         assertThat(state.filteredPrescriptions).hasSize(1)
         assertThat(state.filteredPrescriptions.first().id).isEqualTo("rx-3")
+    }
+
+    @Test
+    fun completedCourseAndIssuerExpiryStayDistinctInFilters() {
+        val course = samplePrescriptions.first().copy(prescribedDate = "2020-01-01", duration = "7 días")
+        val expired = course.copy(id = "rx-expired", validUntil = "2020-02-01")
+        val state = PrescriptionsUiState(
+            prescriptions = listOf(course, expired),
+            selectedFilter = PrescriptionFilter.COMPLETADAS,
+        )
+
+        assertThat(state.activeCount).isEqualTo(0)
+        assertThat(state.filteredPrescriptions).containsExactly(course)
+        assertThat(course.displayStatus).isEqualTo("completed")
+        assertThat(expired.displayStatus).isEqualTo("expired")
     }
 
     @Test

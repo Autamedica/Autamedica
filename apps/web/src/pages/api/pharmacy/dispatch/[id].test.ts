@@ -379,6 +379,13 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
     expect(body.data.request.id).toBe('req-1')
   })
 
+  it('no devuelve la solicitud de otra jurisdicción tras un cambio de país', async () => {
+    patientContextMock.resolve.mockResolvedValue({ careCountry: 'BR', patientId: 'patient-row-1', userId: 'patient-user-1' })
+    supabaseMock.from.mockImplementation(() => buildTableChain(REQUEST_RECORD))
+    const response = await GET(makeContext({ session: { user: { id: 'patient-user-1' } } }))
+    expect(response.status).toBe(401)
+  })
+
   it('devuelve 200 si el usuario autenticado es el paciente dueño (requested_by_user_id)', async () => {
     supabaseMock.from.mockImplementation((table: string) => {
       if (table === 'pharmacy_dispatch_requests') {
@@ -633,6 +640,7 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
         id: 'cert-1',
         status: 'signed',
         cuir: 'CERT-AR-1',
+        country_code: 'AR',
         certificate_type: 'reposo_laboral',
         signed_pdf_url: 'certificates/electronic/cert-1/hash.pdf',
         created_at: '2026-11-17T00:11:00.000Z',

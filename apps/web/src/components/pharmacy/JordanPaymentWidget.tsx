@@ -24,7 +24,7 @@ export function JordanPaymentWidget({
   onStatusChange?: (status: PaymentStatus) => void
 }) {
   const amountLabel = new Intl.NumberFormat(currency === 'BRL' ? 'pt-BR' : 'es-AR', {
-    style: 'currency', currency, minimumFractionDigits: 2,
+    style: 'currency', currencyDisplay: 'code', currency, minimumFractionDigits: 2,
   }).format(amountMinor / 100)
   const [status, setStatus] = useState<PaymentStatus>('not_started')
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
@@ -66,7 +66,7 @@ export function JordanPaymentWidget({
       const res = await fetchApi<{ status: PaymentStatus; checkoutUrl: string | null; manualApprovalRequired?: boolean }>(
         '/api/pharmacy/dispatch/payment/create', {
           method: 'POST',
-          body: { requestId: dispatchId, accessToken: guestToken },
+          body: { requestId: dispatchId, accessToken: guestToken, currency },
         },
       )
       setStatus(res.status)
@@ -91,7 +91,7 @@ export function JordanPaymentWidget({
   return (
     <aside className="mx-auto w-full max-w-sm rounded-2xl border border-sky-200 bg-white p-3.5 text-sm text-slate-900 shadow-sm" aria-label={countryCode === 'AR' ? 'Pago de la consulta' : 'Pagamento da consulta'}>
       <div className="flex items-center justify-between gap-3"><span className="font-semibold text-slate-900">Consulta médica</span><strong className="text-base tabular-nums text-slate-900">{amountLabel}</strong></div>
-      {status === 'approved' ? <p role="status" className="mt-2 text-sm font-semibold text-emerald-700">{countryCode === 'AR' ? 'Pago confirmado.' : 'Pagamento confirmado.'}</p> : (
+      {status === 'approved' ? <p role="status" className="mt-2 text-sm font-semibold text-sky-700">{countryCode === 'AR' ? 'Pago confirmado.' : 'Pagamento confirmado.'}</p> : (
         <>
           {manualApprovalRequired ? <p role="status" className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{countryCode === 'AR' ? 'Estamos preparando tu pago. Volvé a intentar en unos segundos.' : 'Estamos preparando seu pagamento. Tente novamente em alguns segundos.'}</p> : checkoutUrl ? <a href={checkoutUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0EA5E9] px-4 py-3 font-semibold text-white transition hover:bg-sky-600">{countryCode === 'AR' ? 'Continuar al pago' : 'Continuar pagamento'}</a> : <button onClick={() => void beginCheckout()} disabled={busy} type="button" className="mt-3 min-h-12 w-full rounded-xl bg-[#0EA5E9] px-4 py-3 font-semibold text-white transition hover:bg-sky-600 disabled:opacity-50">{busy ? (countryCode === 'AR' ? 'Abriendo el pago...' : 'Abrindo pagamento...') : (countryCode === 'AR' ? 'Pagar consulta' : 'Pagar consulta')}</button>}
           {status === 'pending' && !manualApprovalRequired && <p role="status" className="mt-2 text-xs text-amber-700">{countryCode === 'AR' ? 'Esperando confirmación del pago.' : 'Aguardando confirmação do pagamento.'}</p>}

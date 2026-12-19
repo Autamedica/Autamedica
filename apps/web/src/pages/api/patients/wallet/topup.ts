@@ -10,8 +10,6 @@ export const prerender = false
 
 interface PatientCurrencyRow {
   id: string
-  cpf: string | null
-  dni: string | null
   care_country: string | null
 }
 
@@ -45,7 +43,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     ] = await Promise.all([
       supabase
         .from('patients')
-        .select('id, cpf, dni, care_country')
+        .select('id, care_country')
         .eq('id', context.patientId)
         .maybeSingle<PatientCurrencyRow>(),
       supabase
@@ -64,8 +62,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (storedWalletError) throw storedWalletError
 
     const resolved = resolveBillingCurrency({
-      patientCpf: patient?.cpf,
-      patientDni: patient?.dni,
       patientCareCountry: patient?.care_country ?? context.careCountry,
       walletCurrency: storedWallet?.currency,
     })
@@ -76,6 +72,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
         JSON.stringify({ success: false, error: errorCode }),
         { status: 409, headers: { 'Content-Type': 'application/json' } },
       )
+    }
+
+    if (body?.currency != null && body.currency !== resolved.currency) {
+      return new Response(JSON.stringify({ success: false, error: 'billing_currency_conflict' }), {
+        status: 409, headers: { 'Content-Type': 'application/json' },
+      })
     }
 
     if (profileError || !profile?.email) {

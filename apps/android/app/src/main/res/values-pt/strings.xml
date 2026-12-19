@@ -196,7 +196,7 @@
     <string name="health_reserve_badge">RESERVA DE SAÚDE</string>
     <string name="health_reserve_plans_pill">Reserva de Saúde e Planos</string>
     <string name="health_reserve_cuidado_plan">Plano Cuidado</string>
-    <string name="health_reserve_cuidado_payment_tag">R$ 49,90 / mês via Pix</string>
+    <string name="health_reserve_cuidado_payment_tag">BRL 49,90 / mês via Pix</string>
     <string name="health_reserve_cuidado_cta">Assinar Plano Cuidado com Pix</string>
     <string name="health_reserve_view_details">Detalhes</string>
     <string name="health_reserve_balance_available">SALDO DISPONÍVEL</string>

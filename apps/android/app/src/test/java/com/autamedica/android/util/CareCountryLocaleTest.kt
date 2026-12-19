@@ -7,7 +7,7 @@ class CareCountryLocaleTest {
     @Test
     fun clinicalMarketSelectsPortugueseOrSpanishInterface() {
         assertThat(CareCountryLocale.languageTagForCountry("BR")).isEqualTo("pt-BR")
-        assertThat(CareCountryLocale.languageTagForCountry("AR")).isEqualTo("es")
+        assertThat(CareCountryLocale.languageTagForCountry("AR")).isEqualTo("es-AR")
     }
 
     @Test

@@ -1,6 +1,5 @@
 package com.autamedica.android
 
-import android.content.Context
 import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.res.Configuration
@@ -15,7 +14,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.produceState
+import androidx.activity.viewModels
+import androidx.compose.runtime.key
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.autamedica.android.presentation.main.PatientMarketViewModel
+import com.autamedica.android.presentation.main.PatientSession
+import com.autamedica.android.presentation.common.PatientMarketContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,7 +44,6 @@ import com.autamedica.android.domain.model.VideoCallStateHolder
 import com.autamedica.android.navigation.AppNavHost
 import com.autamedica.android.navigation.NotificationRouteResolver
 import com.autamedica.android.navigation.Route
-import com.autamedica.android.navigation.resolveStartupRoute
 import com.autamedica.android.presentation.theme.AutamedicaTheme
 import com.autamedica.android.util.CareCountryLocale
 import com.autamedica.android.logging.SecureLog
@@ -72,9 +75,7 @@ class MainActivity : ComponentActivity() {
     private var incomingIntent by mutableStateOf<Intent?>(null)
     private var pendingPostLoginRoute by mutableStateOf<Route?>(null)
 
-    override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(CareCountryLocale.wrap(newBase))
-    }
+    private val marketSession by viewModels<PatientMarketViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -124,12 +125,7 @@ class MainActivity : ComponentActivity() {
         )
         incomingIntent = intent
         setContent {
-            // Never construct a protected navigation destination before Supabase has
-            // restored the session AND the server-authoritative profile role.
-            // getCurrentUser() awaits auth initialization and fails closed to null.
-            val initialRoute by produceState<Route?>(initialValue = null, authRepository) {
-                value = resolveStartupRoute { authRepository.getCurrentUser() }
-            }
+            val session by marketSession.state.collectAsStateWithLifecycle()
             val activeIntent = incomingIntent
 
             LaunchedEffect(activeIntent) {
@@ -143,21 +139,43 @@ class MainActivity : ComponentActivity() {
             }
 
             AutamedicaTheme {
-                val destination = initialRoute
-                if (destination == null) {
-                    // Suspend navigation while the session is being restored.
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                when (val current = session) {
+                    PatientSession.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
-                } else {
-                    val navController = rememberNavController()
-                    AppNavHost(
-                        startDestination = destination,
-                        postLoginRoute = pendingPostLoginRoute,
-                        onPostLoginRouteConsumed = { pendingPostLoginRoute = null },
-                        isInPipMode = isInPipMode,
-                        navController = navController,
-                    )
+                    PatientSession.LookupFailed -> androidx.compose.foundation.layout.Box(
+                        Modifier.fillMaxSize(), contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.compose.material3.Button(onClick = marketSession::reload) {
+                            androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.common_retry_connection))
+                        }
+                    }
+                    is PatientSession.Ready -> key(current.patient, current.market, current.route, current.revision) {
+                        CareCountryLocale.Provide(current.market?.name) {
+                            val navController = rememberNavController()
+                            PatientMarketContent(
+                                session = current,
+                                select = { country ->
+                                    if (current.market != null && current.market.name != country &&
+                                        navController.currentBackStackEntry != null
+                                    ) {
+                                        navController.popBackStack(navController.graph.id, inclusive = true)
+                                    }
+                                    marketSession.select(country)
+                                },
+                                dismissError = marketSession::dismissError,
+                            ) {
+                                AppNavHost(
+                                    startDestination = current.route,
+                                    postLoginRoute = pendingPostLoginRoute,
+                                    onPostLoginRouteConsumed = { pendingPostLoginRoute = null },
+                                    isInPipMode = isInPipMode,
+                                    navController = navController,
+                                    onSessionChanged = marketSession::reload,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

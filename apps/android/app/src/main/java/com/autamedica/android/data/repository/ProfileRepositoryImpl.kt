@@ -15,6 +15,8 @@ import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -78,51 +80,24 @@ class ProfileRepositoryImpl @Inject constructor(
         SecureLog.error("[Profile] Failed fetching active patient care country", it)
     }
 
+    // Intake may confirm a first selection but cannot overwrite a different country.
     override suspend fun persistCareCountry(country: String): Result<String> = runCatching {
+        val current = getCareCountry().getOrThrow()
+        check(current == null || current == country) { "care_country_dispatch_mismatch" }
+        switchCareCountry(country, current).getOrThrow()
+    }
+
+    override suspend fun switchCareCountry(country: String, expected: String?): Result<String> = runCatching {
+        val owner = authenticatedPatientUserId()
         require(country == "AR" || country == "BR") { "care_country_required" }
-        val userId = authenticatedPatientUserId()
-        val activePatient = supabaseClient.postgrest
-            .from("patients")
-            .select(Columns.list("id", "care_country")) {
-                filter {
-                    eq("user_id", userId)
-                    eq("active", true)
-                }
-            }
-            .decodeList<PatientCareCountryDto>()
-            .firstOrNull()
-            ?: throw IllegalStateException("patient_profile_missing")
-        val activePatientId = activePatient.id
-            ?: throw IllegalStateException("patient_profile_missing")
-
-        val existingCountry = activePatient.careCountry
-        if (existingCountry != null) {
-            check(existingCountry == country) { "care_country_dispatch_mismatch" }
-            return@runCatching existingCountry
+        val confirmed = supabaseClient.postgrest.rpc("set_my_care_country", buildJsonObject {
+            put("p_country", country)
+            put("p_expected_country", expected)
+        }).decodeAs<String>()
+        check(confirmed == country && owner == authenticatedPatientUserId()) {
+            "care_country_persist_confirmation_failed"
         }
-
-        // RLS and the existing patient-country trigger authorize this one-row update.
-        val updatedCountry = supabaseClient.postgrest
-            .from("patients")
-            .update({
-                set("care_country", country)
-            }) {
-                filter {
-                    eq("id", activePatientId)
-                    eq("user_id", userId)
-                    eq("active", true)
-                }
-                select(Columns.list("care_country"))
-            }
-            .decodeList<PatientCareCountryDto>()
-            .firstOrNull()
-            ?.careCountry
-            ?: throw IllegalStateException("care_country_persist_confirmation_failed")
-
-        check(updatedCountry == country) { "care_country_persist_confirmation_failed" }
-        updatedCountry
-    }.onFailure {
-        SecureLog.error("[Profile] Failed persisting active patient care country", it)
+        confirmed
     }
 
     override suspend fun getPatientProfileSnapshot(): Result<PatientProfileSnapshot?> = runCatching {

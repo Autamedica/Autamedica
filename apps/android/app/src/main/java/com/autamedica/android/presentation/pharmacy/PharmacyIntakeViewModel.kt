@@ -3,6 +3,9 @@ package com.autamedica.android.presentation.pharmacy
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.autamedica.android.domain.model.CareMarket
+import com.autamedica.android.domain.model.PatientDocumentKind
+import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyConsultationStatus
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.domain.repository.AuthRepository
@@ -114,7 +117,8 @@ data class PharmacyIntakeUiState(
         get() = patientName.trim().isNotBlank() &&
             patientPhone.trim().length >= 6 &&
             careCountry in setOf("AR", "BR") &&
-            (if (careCountry == "BR") isValidBrazilianCpf(patientDni) else patientDni.count(Char::isDigit) in 5..10) &&
+            // The document is the person's own (DNI or CPF) and valid in both countries.
+            PatientIdentityDocument.classify(patientDni) != null &&
             (careCountry != "BR" || hasAcceptedLgpdConsent) &&
             effectiveReason.trim().isNotBlank()
 
@@ -277,11 +281,8 @@ class PharmacyIntakeViewModel @Inject constructor(
                     val resolvedCareCountry = persistedCareCountry
                         ?: careCountryParam.takeIf(String::isNotBlank)
                         ?: if (referralCodeParam == "JORDAN") "BR" else null
-                    val initialDocument = if (resolvedCareCountry == "BR") {
-                        snapshot?.cpf?.takeIf { it.isNotBlank() } ?: snapshot?.dni.orEmpty()
-                    } else {
-                        snapshot?.dni.orEmpty()
-                    }
+                    // The stored document is the person's own, whichever country attends them.
+                    val initialDocument = snapshot?.dni?.takeIf { it.isNotBlank() } ?: snapshot?.cpf.orEmpty()
 
                     _uiState.update { state ->
                         val currentName = state.patientName
@@ -329,13 +330,14 @@ class PharmacyIntakeViewModel @Inject constructor(
             if (_uiState.value.activeRequestId == null) {
                 pharmacyDispatchRepository.getActivePatientDispatchRequest()
                     .onSuccess { request ->
-                        if (request != null && _uiState.value.activeRequestId == null) {
+                        if (request != null && _uiState.value.activeRequestId == null &&
+                            request.matchesMarket(_uiState.value.careCountry)) {
                             _uiState.update {
                                 it.copy(
                                     activeRequestId = request.id,
                                     searchStartedAt = parseSearchStartedAt(request),
                                     waitingSeconds = elapsedSearchSeconds(parseSearchStartedAt(request)),
-                                    careCountry = request.careCountry,
+                                    careCountry = request.careCountry ?: it.careCountry,
                                     currency = request.currency,
                                     priceMinor = request.priceMinor,
                                     activeReferralPartnerId = request.referralPartnerId,
@@ -353,8 +355,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                                         !(
                                             (request.priceMinor != null && request.priceMinor > 0 &&
                                                 request.currency in setOf("ARS", "BRL")) ||
-                                                (request.careCountry == "BR" &&
-                                                    (referralCodeParam == "JORDAN" || request.referralPartnerId != null))
+                                                referralCodeParam == "JORDAN" || request.referralPartnerId != null
                                         ),
                                     error = null,
                                 )
@@ -392,12 +393,12 @@ class PharmacyIntakeViewModel @Inject constructor(
     fun onCountrySelected(country: String) {
         require(country == "AR" || country == "BR")
         val previous = _uiState.value
-        // A persisted clinical jurisdiction is immutable; don't let local UI drift from it.
+        // Only the session selector can change a confirmed country.
         if (previous.careCountryPersisted && previous.careCountry != country) return
         if (previous.careCountry == country &&
             (previous.careCountryPersisted || previous.isPersistingCareCountry)) return
-        // Brazil-only QR partner may never be submitted as an Argentine intake.
-        if (previous.referralCode == "JORDAN" && country != "BR") return
+        // Keep an initialized QR in its own market. The same partner can operate in AR and BR.
+        if (previous.referralCode == "JORDAN" && previous.careCountry != null && country != previous.careCountry) return
         _uiState.update { state ->
             // Initial selection is not a switch between clinical markets.
             val countryChanged = state.careCountry != null && state.careCountry != country
@@ -405,8 +406,8 @@ class PharmacyIntakeViewModel @Inject constructor(
                 state.reasonText == state.selectedReasonChip
             state.copy(
                 careCountry = country,
-                // Do not reuse one patient's national identifier in another jurisdiction.
-                patientDni = if (countryChanged) "" else state.patientDni,
+                // Consent belongs to the selected market. The identity document stays unchanged.
+                hasAcceptedLgpdConsent = if (countryChanged) false else state.hasAcceptedLgpdConsent,
                 // A localized reason chip must never travel to the other country's intake.
                 selectedReasonChip = if (countryChanged) null else state.selectedReasonChip,
                 reasonText = if (countryChanged && reasonWasAutoFilled) "" else state.reasonText,
@@ -461,11 +462,12 @@ class PharmacyIntakeViewModel @Inject constructor(
                     error = when {
                         state.patientName.isBlank() -> "pharmacy_error_patient_name"
                         state.careCountry !in setOf("AR", "BR") -> "pharmacy_error_country"
-                        state.careCountry == "BR" && !isValidBrazilianCpf(state.patientDni) ->
+                        PatientIdentityDocument.classify(state.patientDni) == null &&
+                            PatientIdentityDocument.digitsOf(state.patientDni).length == 11 ->
                             "pharmacy_error_cpf_checksum"
                         state.careCountry == "BR" && !state.hasAcceptedLgpdConsent ->
                             "pharmacy_error_lgpd_required"
-                        state.patientDni.count(Char::isDigit) !in 5..10 -> "pharmacy_error_dni"
+                        PatientIdentityDocument.classify(state.patientDni) == null -> "pharmacy_error_dni"
                         state.patientPhone.length < 6 -> "pharmacy_error_phone"
                         state.effectiveReason.isBlank() -> "pharmacy_error_reason"
                         else -> "pharmacy_error_complete"
@@ -499,10 +501,17 @@ class PharmacyIntakeViewModel @Inject constructor(
                 patientName = state.patientName.trim(),
                 tierRequested = "general",
                 symptomSummary = state.effectiveReason.trim(),
-                patientCpf = if (state.careCountry == "BR") state.patientDni.trim() else null,
+                patientCpf = PatientIdentityDocument.classify(state.patientDni)
+                    ?.takeIf { it.kind == PatientDocumentKind.CPF }
+                    ?.digits,
                 careCountry = state.careCountry,
                 referralCode = state.referralCode.ifBlank { null },
+                acceptedTeleconsultation = state.hasAcceptedLgpdConsent,
             ).onSuccess { request ->
+                if (!request.matchesMarket(state.careCountry)) {
+                    _uiState.update { it.copy(isSubmitting = false, error = "pharmacy_flow_error_country_mismatch") }
+                    return@onSuccess
+                }
                 val hasRoom = request.cloudflareRoomId.isNotBlank()
                 _uiState.update {
                     it.copy(
@@ -553,6 +562,7 @@ class PharmacyIntakeViewModel @Inject constructor(
             pharmacyDispatchRepository.startDispatchCheckout(requestId)
                 .onSuccess { payment ->
                     _uiState.update { current ->
+                        if (current.activeRequestId != requestId || current.careCountry != state.careCountry) return@update current
                         current.copy(
                             isPaymentLoading = false,
                             paymentStatus = payment.status,
@@ -579,6 +589,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                         else -> "Não foi possível iniciar ou confirmar o pagamento. Tente novamente."
                     }
                     _uiState.update {
+                        if (it.activeRequestId != requestId || it.careCountry != state.careCountry) return@update it
                         it.copy(
                             isPaymentLoading = false,
                             paymentError = userError,
@@ -638,6 +649,10 @@ class PharmacyIntakeViewModel @Inject constructor(
             // event clock. An idle Realtime stream cannot stop payment polling.
             launch {
                 pharmacyDispatchRepository.observePatientRequest(requestId).collect { request ->
+                    if (!request.matchesMarket(_uiState.value.careCountry)) {
+                        _uiState.update { it.copy(readyToJoinCall = false, error = "pharmacy_flow_error_country_mismatch") }
+                        return@collect
+                    }
                     val joinable = request.status == "in_call" && request.doctorAttendedCall
                     val completed = request.status == "completed"
                     val terminal = request.status == "cancelled"
@@ -645,8 +660,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                     val paymentRequired =
                         (request.priceMinor != null && request.priceMinor > 0 &&
                             request.currency in setOf("ARS", "BRL")) ||
-                            (request.careCountry == "BR" &&
-                                (_uiState.value.referralCode == "JORDAN" || request.referralPartnerId != null))
+                            _uiState.value.referralCode == "JORDAN" || request.referralPartnerId != null
 
                     if (request.status == "pending_payment" || request.status == "searching" || request.status == "matched") {
                         refreshCountryDoctorCount(_uiState.value.careCountry)
@@ -942,22 +956,15 @@ internal fun classifyIntakeCreationFailure(error: Throwable): String {
     }
 }
 
-private fun isValidBrazilianCpf(value: String): Boolean {
-    val digits = value.filter(Char::isDigit)
-    if (digits.length != 11 || digits.all { it == digits.first() }) return false
-    fun verifier(length: Int): Int {
-        val sum = (0 until length).sumOf { index ->
-            digits[index].digitToInt() * (length + 1 - index)
-        }
-        val remainder = (sum * 10) % 11
-        return if (remainder == 10) 0 else remainder
-    }
-    return verifier(9) == digits[9].digitToInt() && verifier(10) == digits[10].digitToInt()
-}
-
 @kotlinx.serialization.Serializable
 private data class PharmacyLgpdConsentDto(
     @kotlinx.serialization.SerialName("lgpd_consent") val lgpdConsent: Boolean = false,
     @kotlinx.serialization.SerialName("lgpd_consent_date") val lgpdConsentDate: String? = null,
     @kotlinx.serialization.SerialName("lgpd_consent_version") val lgpdConsentVersion: String? = null,
 )
+
+internal fun PharmacyDispatchRequest.matchesMarket(expected: String?): Boolean {
+    if (careCountry != null && expected != null && careCountry != expected) return false
+    val market = CareMarket.from(careCountry ?: expected)
+    return if (currency == null) priceMinor == null || priceMinor <= 0 else market?.currency == currency
+}
