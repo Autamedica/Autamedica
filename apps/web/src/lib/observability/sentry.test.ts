@@ -100,4 +100,19 @@ describe('Sentry telemetry sanitization', () => {
     });
     expect(JSON.stringify(log)).not.toContain('52998224725');
   });
+
+  it('returns undefined dsn when env vars are absent', () => {
+    const prevPublic = process.env.PUBLIC_SENTRY_DSN;
+    const prevServer = process.env.SENTRY_DSN;
+    delete process.env.PUBLIC_SENTRY_DSN;
+    delete process.env.SENTRY_DSN;
+
+    try {
+      const config = getBaseSentryConfig('server');
+      expect(config.dsn).toBeUndefined();
+    } finally {
+      if (prevPublic !== undefined) process.env.PUBLIC_SENTRY_DSN = prevPublic;
+      if (prevServer !== undefined) process.env.SENTRY_DSN = prevServer;
+    }
+  });
 });
