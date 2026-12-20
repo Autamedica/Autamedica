@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Camera, CameraOff, Mic, RefreshCw, ShieldCheck, Wifi } from 'lucide-react';
+import { withErrorBoundary } from '@/components/ErrorBoundary';
 
 type PermissionState = 'idle' | 'starting' | 'active' | 'blocked' | 'unsupported';
 
@@ -24,7 +25,7 @@ function describeError(error: unknown): string {
   return `${error.name}: ${error.message}`;
 }
 
-export default function CameraTestPage(): ReactElement {
+function CameraTestPageContent(): ReactElement {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [state, setState] = useState<PermissionState>('idle');
@@ -182,3 +183,11 @@ export default function CameraTestPage(): ReactElement {
     </main>
   );
 }
+
+const CameraTestPage = withErrorBoundary(CameraTestPageContent, {
+  surface: 'patients/test-camera',
+  variant: 'light',
+  homeHref: '/patients',
+});
+
+export default CameraTestPage;

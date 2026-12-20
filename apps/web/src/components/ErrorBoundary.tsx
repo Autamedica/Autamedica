@@ -1,12 +1,15 @@
 'use client';
 
-import { Component, ReactNode } from 'react';
+import { Component, type ComponentType, type ErrorInfo, type ReactNode } from 'react';
 import { logger } from '@autamedica/shared';
 import { captureSentryException } from '@/lib/observability/sentry';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
   fallback?: ReactNode;
+  surface?: string;
+  variant?: 'dark' | 'light';
+  homeHref?: string;
 }
 
 interface ErrorBoundaryState {
@@ -24,10 +27,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     captureSentryException(error, {
       layer: 'ui',
-      surface: 'components/ErrorBoundary',
+      surface: this.props.surface ?? 'components/ErrorBoundary',
       owner: 'Web Platform',
       context: {
         componentStack: errorInfo.componentStack,
@@ -42,8 +45,39 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         return this.props.fallback;
       }
 
+      if (this.props.variant === 'light') {
+        const homeHref = this.props.homeHref ?? '/';
+        return (
+          <div className="flex min-h-[280px] items-center justify-center p-4" role="alert">
+            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+              <h2 className="mb-2 text-lg font-bold text-slate-900">
+                Algo salió mal
+              </h2>
+              <p className="mb-5 text-sm text-slate-600">
+                Ocurrió un error inesperado. Intentá recargar la página o volver al inicio.
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-700"
+                >
+                  Recargar página
+                </button>
+                <a
+                  href={homeHref}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+                >
+                  Ir al inicio
+                </a>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
       return (
-        <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
+        <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4" role="alert">
           <div className="max-w-md w-full bg-gray-800 rounded-lg p-6 text-center">
             <div className="text-red-600 text-5xl mb-4">⚠️</div>
             <h2 className="text-2xl font-bold text-white mb-2">
@@ -75,4 +109,30 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
     return this.props.children;
   }
+}
+
+export function withErrorBoundary<P extends object>(
+  WrappedComponent: ComponentType<P>,
+  options?: {
+    surface?: string;
+    variant?: 'dark' | 'light';
+    homeHref?: string;
+    fallback?: ReactNode;
+  },
+): ComponentType<P> {
+  function WithErrorBoundary(props: P) {
+    return (
+      <ErrorBoundary
+        surface={options?.surface}
+        variant={options?.variant}
+        homeHref={options?.homeHref}
+        fallback={options?.fallback}
+      >
+        <WrappedComponent {...props} />
+      </ErrorBoundary>
+    );
+  }
+
+  WithErrorBoundary.displayName = `WithErrorBoundary(${WrappedComponent.displayName ?? WrappedComponent.name ?? 'Component'})`;
+  return WithErrorBoundary;
 }

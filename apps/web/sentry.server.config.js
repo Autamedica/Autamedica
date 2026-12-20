@@ -6,8 +6,12 @@ const registry = globalThis;
 const baseConfig = getBaseSentryConfig('server');
 
 if (baseConfig.dsn && !registry[SERVER_INIT_KEY]) {
-  registry[SERVER_INIT_KEY] = true;
-  Sentry.init({
-    ...baseConfig,
-  });
+  try {
+    Sentry.init({
+      ...baseConfig,
+    });
+    registry[SERVER_INIT_KEY] = true;
+  } catch {
+    // Server must continue operating if Sentry initialization fails.
+  }
 }

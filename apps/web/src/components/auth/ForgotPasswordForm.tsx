@@ -8,8 +8,9 @@ import { AuthButton } from './AuthButton';
 import { AuthAlert } from './AuthAlert';
 import { getClientI18n } from '../../i18n/index';
 import type { Locale } from '../../i18n/index';
+import { withErrorBoundary } from '@/components/ErrorBoundary';
 
-export function ForgotPasswordForm({ locale = 'es' }: { locale?: Locale }) {
+function ForgotPasswordFormContent({ locale = 'es' }: { locale?: Locale }) {
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -137,3 +138,9 @@ export function ForgotPasswordForm({ locale = 'es' }: { locale?: Locale }) {
     </div>
   );
 }
+
+export const ForgotPasswordForm = withErrorBoundary(ForgotPasswordFormContent, {
+  surface: 'auth/forgot-password',
+  variant: 'light',
+  homeHref: '/',
+});

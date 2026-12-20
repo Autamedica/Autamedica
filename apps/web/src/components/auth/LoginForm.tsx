@@ -27,6 +27,7 @@ import { AuthAlert } from "./AuthAlert";
 import { getClientI18n } from "../../i18n/index";
 import type { Locale } from "../../i18n/index";
 import { logger } from "@autamedica/shared";
+import { withErrorBoundary } from "@/components/ErrorBoundary";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -46,7 +47,7 @@ function buildAuxHref(
   return query ? `${path}?${query}` : path;
 }
 
-export function LoginForm({ locale = "es" }: { locale?: Locale }) {
+function LoginFormContent({ locale = "es" }: { locale?: Locale }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<EntryRole | undefined>(undefined);
@@ -608,3 +609,9 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
     </div>
   );
 }
+
+export const LoginForm = withErrorBoundary(LoginFormContent, {
+  surface: "auth/login",
+  variant: "light",
+  homeHref: "/",
+});

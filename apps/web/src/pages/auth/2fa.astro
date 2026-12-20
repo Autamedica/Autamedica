@@ -1,5 +1,6 @@
 ---
 import '../../styles/globals.css'
+import SentryBootstrap from '@/layouts/SentryBootstrap.astro'
 import { SecondFactor } from '@/components/auth/SecondFactor'
 
 export const prerender = false
@@ -18,6 +19,7 @@ const returnTo = /^\/(admin|doctors|patients|auditor|farmalink-auditor)(\/|\?|$)
     <meta name="robots" content="noindex, nofollow, noarchive" />
     <meta name="referrer" content="no-referrer" />
     <title>{pt ? 'Verificação em duas etapas' : 'Verificación en dos pasos'} | AutaMedica</title>
+    <SentryBootstrap layout="standalone" />
   </head>
   <body class="bg-sky-50">
     <main class="grid min-h-dvh place-items-center px-4 py-10">

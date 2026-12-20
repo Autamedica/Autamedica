@@ -2,11 +2,11 @@
 import '../styles/globals.css';
 import '../styles/auth.css';
 import { SentryInit } from '../components/SentryInit';
+import SentryBootstrap from './SentryBootstrap.astro';
 import GoogleTag from '../components/analytics/GoogleTag.astro';
 import SeoMeta from '../components/seo/SeoMeta.astro';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { getI18n } from '../i18n/index';
-import { resolvePublicClientEnv } from '../lib/runtime-env';
 import { getSafeAuthNavigationSearch } from '../lib/auth/safe-auth-navigation';
 
 interface Props {
@@ -36,9 +36,6 @@ const authFlowLinks = [
   { href: '/auth/login', label: t('auth.signIn') },
   { href: '/auth/register', label: t('auth.createAccount') },
 ];
-const { publicSupabaseUrl, publicSupabaseAnonKey, publicSentryDsn } = resolvePublicClientEnv(
-  Astro.locals.runtime?.env,
-);
 ---
 
 <!doctype html>
@@ -63,13 +60,7 @@ const { publicSupabaseUrl, publicSupabaseAnonKey, publicSentryDsn } = resolvePub
       rel="stylesheet"
     />
     <!-- Env vars for pre-compiled packages (@autamedica/auth) that can't use import.meta.env -->
-    <script is:inline define:vars={{
-      PUBLIC_SUPABASE_URL: publicSupabaseUrl,
-      PUBLIC_SUPABASE_ANON_KEY: publicSupabaseAnonKey,
-      PUBLIC_SENTRY_DSN: publicSentryDsn,
-    }}>
-      window.__ENV = { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SENTRY_DSN };
-    </script>
+    <SentryBootstrap layout="auth" role={role} />
     {import.meta.env.DEV && (
       <script type="module" is:inline>
         import RefreshRuntime from '/@react-refresh';

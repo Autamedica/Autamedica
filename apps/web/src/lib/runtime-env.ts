@@ -43,6 +43,16 @@ function readProcess(keys: string[]): string | undefined {
   return undefined;
 }
 
+function readPublicProcessValue(keys: string[]): string | undefined {
+  for (const key of keys) {
+    // eslint-disable-next-line no-restricted-properties -- Non-secret public telemetry metadata (environment/release/toggle).
+    const value = typeof process !== 'undefined' ? process.env[key] : undefined;
+    if (typeof value === 'string' && value.length > 0) return value;
+  }
+
+  return undefined;
+}
+
 /**
  * Read a single env var from the Cloudflare runtime cache.
  * Use after primeRuntimeEnv() has been called by middleware.
@@ -199,6 +209,52 @@ export function resolvePublicClientEnv(runtimeEnv?: RuntimeEnvRecord): {
     publicSupabaseAnonKey: publicSupabaseAnonKey ?? '',
     publicSentryDsn: publicSentryDsn ?? '',
   };
+}
+
+export function resolveSentryEnvironment(runtimeEnv?: RuntimeEnvRecord): string {
+  primeRuntimeEnv(runtimeEnv);
+
+  const explicit =
+    readFirst(runtimeEnv, ['PUBLIC_SENTRY_ENVIRONMENT', 'SENTRY_ENVIRONMENT', 'PUBLIC_APP_ENV']) ??
+    readCached(['PUBLIC_SENTRY_ENVIRONMENT', 'SENTRY_ENVIRONMENT', 'PUBLIC_APP_ENV']) ??
+    import.meta.env.PUBLIC_SENTRY_ENVIRONMENT ??
+    readPublicProcessValue(['PUBLIC_SENTRY_ENVIRONMENT', 'SENTRY_ENVIRONMENT', 'PUBLIC_APP_ENV']);
+  if (explicit) return explicit;
+
+  const cfBranch =
+    readFirst(runtimeEnv, ['CF_PAGES_BRANCH']) ??
+    readCached(['CF_PAGES_BRANCH']) ??
+    readPublicProcessValue(['CF_PAGES_BRANCH']);
+  if (cfBranch) {
+    return cfBranch === 'main' ? 'production' : 'preview';
+  }
+
+  // eslint-disable-next-line no-restricted-properties -- NODE_ENV determines default telemetry environment.
+  const nodeEnv = typeof process !== 'undefined' ? process.env.NODE_ENV : undefined;
+  return nodeEnv || (import.meta.env.PROD ? 'production' : 'development');
+}
+
+export function resolveSentryRelease(runtimeEnv?: RuntimeEnvRecord): string | undefined {
+  primeRuntimeEnv(runtimeEnv);
+
+  return (
+    readFirst(runtimeEnv, ['PUBLIC_SENTRY_RELEASE', 'SENTRY_RELEASE', 'CF_PAGES_COMMIT_SHA', 'GITHUB_SHA']) ??
+    readCached(['PUBLIC_SENTRY_RELEASE', 'SENTRY_RELEASE', 'CF_PAGES_COMMIT_SHA', 'GITHUB_SHA']) ??
+    import.meta.env.PUBLIC_SENTRY_RELEASE ??
+    readPublicProcessValue(['PUBLIC_SENTRY_RELEASE', 'SENTRY_RELEASE', 'CF_PAGES_COMMIT_SHA', 'GITHUB_SHA'])
+  );
+}
+
+export function isSentryDisabled(runtimeEnv?: RuntimeEnvRecord): boolean {
+  primeRuntimeEnv(runtimeEnv);
+
+  const raw =
+    readFirst(runtimeEnv, ['PUBLIC_SENTRY_ENABLED', 'SENTRY_ENABLED']) ??
+    readCached(['PUBLIC_SENTRY_ENABLED', 'SENTRY_ENABLED']) ??
+    import.meta.env.PUBLIC_SENTRY_ENABLED ??
+    readPublicProcessValue(['PUBLIC_SENTRY_ENABLED', 'SENTRY_ENABLED']);
+
+  return raw?.toLowerCase() === 'false' || raw === '0';
 }
 
 export function resolveBusTokenSecret(runtimeEnv?: RuntimeEnvRecord): string | undefined {

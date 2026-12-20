@@ -11,6 +11,7 @@ import { UnifiedVideoCall, createCallProvider } from '@autamedica/telemedicine'
 import { useGuestCallSession } from '@/hooks/calls/useGuestCallSession'
 import PatientWaitingRoom from '@/components/calls/PatientWaitingRoom'
 import { getBrowserSupabaseClient } from '@/lib/supabase-browser'
+import { withErrorBoundary } from '@/components/ErrorBoundary'
 
 interface GuestCallPageProps {
   roomId: string
@@ -272,7 +273,7 @@ function LoadingScreen({ language }: { language: 'pt' | 'es' }) {
     </div>
   )
 }
-export default function GuestCallPage({
+function GuestCallPageContent({
   roomId,
   dispatchId,
   guestToken,
@@ -451,3 +452,11 @@ export default function GuestCallPage({
     />
   )
 }
+
+const GuestCallPage = withErrorBoundary(GuestCallPageContent, {
+  surface: 'call/join',
+  variant: 'light',
+  homeHref: '/',
+})
+
+export default GuestCallPage

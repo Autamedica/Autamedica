@@ -15,6 +15,7 @@ import { AuthButton } from './AuthButton';
 import { AuthLogo } from './AuthLogo';
 import { getClientI18n } from '../../i18n/index';
 import type { Locale } from '../../i18n/index';
+import { withErrorBoundary } from '@/components/ErrorBoundary';
 
 function getRoleIcon(role: EntryRole) {
   const cls = 'h-6 w-6';
@@ -43,7 +44,7 @@ function getRoleIcon(role: EntryRole) {
   }
 }
 
-export function RoleSelectionForm({ locale = 'es' }: { locale?: Locale }) {
+function RoleSelectionFormContent({ locale = 'es' }: { locale?: Locale }) {
   const [selectedRole, setSelectedRole] = useState<EntryRole | null>(null);
   const [returnTo, setReturnTo] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -209,3 +210,9 @@ export function RoleSelectionForm({ locale = 'es' }: { locale?: Locale }) {
     </div>
   );
 }
+
+export const RoleSelectionForm = withErrorBoundary(RoleSelectionFormContent, {
+  surface: 'auth/select-role',
+  variant: 'light',
+  homeHref: '/',
+});

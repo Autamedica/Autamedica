@@ -1,8 +1,22 @@
 import * as Sentry from '@sentry/astro'
 import { registerLogReporter, type LogEntry } from '@autamedica/shared'
-import { getRuntimeEnvValue, resolvePublicSentryDsn } from '@/lib/runtime-env'
+import {
+  getRuntimeEnvValue,
+  isSentryDisabled,
+  resolvePublicSentryDsn,
+  resolveSentryEnvironment,
+  resolveSentryRelease,
+} from '@/lib/runtime-env'
 
 type RuntimeEnvRecord = Record<string, unknown> | null | undefined
+
+export interface SentryPageContext {
+  route?: string
+  role?: string
+  environment?: string
+  release?: string
+  layout?: string
+}
 
 interface CaptureMeta {
   runtimeEnv?: RuntimeEnvRecord
@@ -63,6 +77,8 @@ const BLOCKED_FIELD_NAMES = new Set([
   'full_name',
   'email',
   'phone',
+  'telephone',
+  'whatsapp',
   'document',
   'dni',
   'address',
@@ -70,13 +86,68 @@ const BLOCKED_FIELD_NAMES = new Set([
   'date_of_birth',
   'pdf',
   'qr',
+  'qrtoken',
+  'qr_token',
   'signed_pdf_url',
   'file_url',
+  'sha256',
+  'reference',
+  'verification_code',
+  'access_code',
 ])
 
-const CLIENT_INIT_KEY = '__AUTAMEDICA_SENTRY_CLIENT_INIT__'
-const SERVER_INIT_KEY = '__AUTAMEDICA_SENTRY_SERVER_INIT__'
+const CLIENT_INIT_KEY = '__autamedica_sentry_client_init__'
+const SERVER_INIT_KEY = '__autamedica_sentry_server_init__'
 const LOGGER_BRIDGE_KEY = '__AUTAMEDICA_SENTRY_LOGGER_BRIDGE__'
+const CLIENT_LISTENERS_KEY = '__autamedica_sentry_client_listeners__'
+const REPORTED_ERRORS_KEY = Symbol.for('autamedica.sentry.reportedErrors')
+
+const CHUNK_RELOAD_FLAG = '__autamedica_chunk_reload__'
+const CHUNK_ERROR_PATTERNS = [
+  'Failed to fetch dynamically imported module',
+  'Importing a module script failed',
+  'error loading dynamically imported module',
+  'Unable to preload CSS',
+]
+
+const GENERIC_ROLE_ALLOWLIST = new Set([
+  'patient',
+  'doctor',
+  'pharmacist',
+  'company',
+  'admin',
+  'guest',
+  'anonymous',
+])
+
+const ROLE_NORMALIZATION_MAP: Record<string, string> = {
+  patient: 'patient',
+  doctor: 'doctor',
+  pharmacist: 'pharmacist',
+  company: 'company',
+  company_admin: 'company',
+  admin: 'admin',
+  organization_admin: 'admin',
+  platform_admin: 'admin',
+  guest: 'guest',
+  anonymous: 'anonymous',
+}
+
+const TRACE_PROPAGATION_TARGETS: Array<string | RegExp> = [
+  /^\/api\//,
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'https://autamedica.com',
+  'https://www.autamedica.com',
+  'https://paciente.autamedica.com',
+  'https://patients.autamedica.com',
+  'https://doctor.autamedica.com',
+  'https://doctors.autamedica.com',
+  'https://empresa.autamedica.com',
+  'https://companies.autamedica.com',
+  'https://farmacia.autamedica.com',
+  'https://admin.autamedica.com',
+]
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -87,7 +158,39 @@ function readStringValue(source: RuntimeEnvRecord, key: string): string | undefi
   return typeof value === 'string' && value.length > 0 ? value : undefined
 }
 
+function getReportedErrorsRegistry(): WeakSet<object> {
+  const registry = globalThis as Record<symbol, unknown>
+  if (!(registry[REPORTED_ERRORS_KEY] instanceof WeakSet)) {
+    registry[REPORTED_ERRORS_KEY] = new WeakSet<object>()
+  }
+  return registry[REPORTED_ERRORS_KEY] as WeakSet<object>
+}
+
+export function markErrorReported(error: unknown): boolean {
+  if (error === null || typeof error !== 'object') {
+    return true
+  }
+  const reported = getReportedErrorsRegistry()
+  if (reported.has(error)) {
+    return false
+  }
+  reported.add(error)
+  return true
+}
+
+function isSentryClientActive(): boolean {
+  try {
+    const sdk = Sentry as unknown as { getClient?: () => unknown }
+    return typeof sdk.getClient === 'function' && Boolean(sdk.getClient())
+  } catch {
+    return false
+  }
+}
+
 function getSentryDsn(runtimeEnv?: RuntimeEnvRecord): string | undefined {
+  if (isSentryDisabled(runtimeEnv)) {
+    return undefined
+  }
   return (
     readStringValue(runtimeEnv, 'PUBLIC_SENTRY_DSN') ??
     (typeof window !== 'undefined' ? window.__ENV?.PUBLIC_SENTRY_DSN : undefined) ??
@@ -96,39 +199,156 @@ function getSentryDsn(runtimeEnv?: RuntimeEnvRecord): string | undefined {
   )
 }
 
-const SENSITIVE_AUTH_QUERY_KEY = /^(?:code|token|token_hash|access_token|refresh_token|id_token|otp|otp_hash|recovery_token|password|secret|api[_-]?key|cpf|dni|cuil|(?:patient|doctor|user|prescription|dispatch|order)[_-]?id)$/i;
-const SENSITIVE_AUTH_PATH = /\/auth\/reset-password\/?$/i;
+const SENSITIVE_AUTH_QUERY_KEY =
+  /^(?:code|token|token_hash|access_token|refresh_token|id_token|otp|otp_hash|recovery_token|password|secret|api[_-]?key|cpf|dni|cuil|email|phone|telephone|whatsapp|name|patient_name|qr_token|qrtoken|sha256|reference|verification_code|access_code|(?:patient|doctor|user|prescription|dispatch|order)[_-]?id)$/i
+const SENSITIVE_AUTH_PATH = /\/auth\/reset-password\/?$/i
+
+function redactRouteSegment(segment: string, previousSegment?: string): string {
+  if (!segment) return segment
+
+  if (
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment) ||
+    /^(?:\d{3,15}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(segment) ||
+    /^DOC-[A-Fa-f0-9]{16,}$/i.test(segment) ||
+    /^(?:AR|BR)-CERT-[A-F0-9-]+$/i.test(segment)
+  ) {
+    return ':id'
+  }
+
+  if (previousSegment === 'call' || previousSegment === 'join') {
+    return segment === 'index' ? segment : ':roomId'
+  }
+  if (previousSegment === 'patients' && segment !== 'dashboard' && segment !== 'index') {
+    return ':patientId'
+  }
+  if (previousSegment === 'farmacia' && !['on-demand', 'pago', 'solicitar'].includes(segment)) {
+    return ':pharmacyId'
+  }
+  if (previousSegment === 'documentos' && segment !== 'archivar' && segment !== 'index') {
+    return ':reference'
+  }
+  if (previousSegment === 'verify' && !['documentos', 'index'].includes(segment)) {
+    return ':cuir'
+  }
+  if (previousSegment === 'j') {
+    return ':code'
+  }
+
+  return segment
+}
+
+/**
+ * Normalizes a route path for Sentry tags/context:
+ * removes query strings, fragments, and patient/document/session identifiers.
+ */
+export function normalizeSentryRoute(rawRoute?: string | null): string {
+  if (!rawRoute || typeof rawRoute !== 'string') {
+    return '/'
+  }
+
+  let pathname = rawRoute.trim()
+  try {
+    if (/^https?:\/\//i.test(pathname)) {
+      pathname = new URL(pathname).pathname
+    }
+  } catch {
+    // Fall back to string splitting below.
+  }
+
+  pathname = pathname.split('?')[0]?.split('#')[0] ?? '/'
+  if (!pathname.startsWith('/')) {
+    pathname = `/${pathname}`
+  }
+
+  const rawSegments = pathname.split('/').filter(Boolean)
+  if (rawSegments.length === 0) {
+    return '/'
+  }
+
+  const sanitizedSegments = rawSegments.map((segment, index) =>
+    redactRouteSegment(segment, rawSegments[index - 1]),
+  )
+
+  return `/${sanitizedSegments.join('/')}`
+}
+
+/**
+ * Resolves a safe generic role label without exposing user IDs or PII.
+ */
+export function resolveGenericRole(input?: {
+  session?: {
+    user?: {
+      app_metadata?: Record<string, unknown>
+      user_metadata?: Record<string, unknown>
+    }
+  } | null
+  pathname?: string
+  role?: unknown
+}): string {
+  const candidates = [
+    input?.role,
+    input?.session?.user?.app_metadata?.role,
+    input?.session?.user?.user_metadata?.role,
+  ]
+
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string') {
+      const normalized = ROLE_NORMALIZATION_MAP[candidate.trim().toLowerCase()]
+      if (normalized && GENERIC_ROLE_ALLOWLIST.has(normalized)) {
+        return normalized
+      }
+    }
+  }
+
+  const path = normalizeSentryRoute(input?.pathname)
+  if (path.startsWith('/doctors')) return 'doctor'
+  if (path.startsWith('/patients')) return 'patient'
+  if (path.startsWith('/admin')) return 'admin'
+  if (path.startsWith('/companies')) return 'company'
+  if (path.startsWith('/pharmacy')) return 'pharmacist'
+  if (path.startsWith('/call/join') || path.startsWith('/farmacia')) return 'guest'
+  return 'anonymous'
+}
 
 function redactSensitiveUrl(value: string): string {
   try {
-    const url = new URL(value);
-    url.pathname = url.pathname.split('/').map((segment) => {
-      const identifierSegment = /^(?:\d{3,15}|\d{3}\.\d{3}\.\d{3}-\d{2}|[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})$/i;
-      return identifierSegment.test(segment) ? '[Redacted]' : segment;
-    }).join('/');
+    const url = new URL(value)
+    url.pathname = url.pathname
+      .split('/')
+      .map((segment) => {
+        const identifierSegment =
+          /^(?:\d{3,15}|\d{3}\.\d{3}\.\d{3}-\d{2}|[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}|DOC-[A-Fa-f0-9]{16,}|(?:AR|BR)-CERT-[A-F0-9-]+)$/i
+        return identifierSegment.test(segment) ? '[Redacted]' : segment
+      })
+      .join('/')
 
     if (SENSITIVE_AUTH_PATH.test(url.pathname)) {
       // Reset links may contain single-use OTP hashes or PKCE codes.
       // Keep only the origin and path in telemetry.
-      return url.origin + url.pathname;
+      return url.origin + url.pathname
     }
 
     for (const key of Array.from(url.searchParams.keys())) {
-      if (SENSITIVE_AUTH_QUERY_KEY.test(key) || /(?:token|secret|password)/i.test(key)) {
-        url.searchParams.set(key, '[Redacted]');
+      if (SENSITIVE_AUTH_QUERY_KEY.test(key) || /(?:token|secret|password|email|phone|dni|cpf|cuil)/i.test(key)) {
+        url.searchParams.set(key, '[Redacted]')
       }
     }
 
-    const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
-    if (Array.from(hashParams.keys()).some((key) =>
-      SENSITIVE_AUTH_QUERY_KEY.test(key) || /(?:token|secret|password)/i.test(key),
-    )) {
-      url.hash = '';
+    const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''))
+    if (
+      Array.from(hashParams.keys()).some(
+        (key) => SENSITIVE_AUTH_QUERY_KEY.test(key) || /(?:token|secret|password|email|phone|dni|cpf|cuil)/i.test(key),
+      )
+    ) {
+      url.hash = ''
     }
 
-    return url.toString();
+    return url.toString()
   } catch {
-    return value.replace(/([?&#](?:code|token(?:_hash)?|access_token|refresh_token|id_token|otp(?:_hash)?|recovery_token|password|secret|api[_-]?key)=)[^&#\s"'<>]*/gi, '$1[Redacted]');
+    return value.replace(
+      /([?&#](?:code|token(?:_hash)?|access_token|refresh_token|id_token|otp(?:_hash)?|recovery_token|password|secret|api[_-]?key|email|phone|dni|cpf|cuil|sha256|reference)=)[^&#\s"'<>]*/gi,
+      '$1[Redacted]',
+    )
   }
 }
 
@@ -136,10 +356,14 @@ function redactMemedText(value: string): string {
   return value
     .replace(/https?:\/\/(?:[a-z0-9-]+\.)*memed\.com\.br[^\s"'<>]*/gi, '[Memed URL redacted]')
     .replace(/(Bearer\s+)[A-Za-z0-9._~+/-]+=*/gi, '$1[Redacted]')
-    .replace(/((?:[?&#]|^)(?:api[-_]?key|secret[-_]?key|token|token_hash|access_token|refresh_token|id_token|code|otp|otp_hash|recovery_token|password|secret)=)[^&#\s"'<>]*/gi, '$1[Redacted]')
+    .replace(
+      /((?:[?&#]|^)(?:api[-_]?key|secret[-_]?key|token|token_hash|access_token|refresh_token|id_token|code|otp|otp_hash|recovery_token|password|secret|email|phone|dni|cpf|cuil|qr_token|qrtoken|sha256|reference)=)[^&#\s"'<>]*/gi,
+      '$1[Redacted]',
+    )
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[Email redacted]')
-    .replace(/(?<!\d)(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{7,15})(?!\d)/g, '[Identifier redacted]');
+    .replace(/(?<!\d)(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{7,15})(?!\d)/g, '[Identifier redacted]')
 }
+
 function redactTelemetry(value: unknown): unknown {
   return sanitizeValue(value)
 }
@@ -199,16 +423,28 @@ function sanitizeValue(value: unknown, depth = 0): unknown {
 }
 
 function sanitizeEvent<T>(event: T): T {
+  if (!event || typeof event !== 'object') {
+    return event
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Sentry event structure requires dynamic property access for sanitization
   const mutableEvent = event as Record<string, any>
 
-  if (typeof mutableEvent.request?.url === 'string') mutableEvent.request.url = redactSensitiveUrl(mutableEvent.request.url);
-  if (Array.isArray(mutableEvent.spans)) {
-    mutableEvent.spans = mutableEvent.spans.map((span: Record<string, unknown>) => redactTelemetry(span));
+  if (typeof mutableEvent.request?.url === 'string') {
+    mutableEvent.request.url = redactSensitiveUrl(mutableEvent.request.url)
   }
-  if (mutableEvent.exception) mutableEvent.exception = redactTelemetry(mutableEvent.exception);
+  if (typeof mutableEvent.request?.query_string === 'string') {
+    mutableEvent.request.query_string = redactMemedText(mutableEvent.request.query_string)
+  } else if (isPlainObject(mutableEvent.request?.query_string)) {
+    mutableEvent.request.query_string = sanitizeValue(mutableEvent.request.query_string)
+  }
+  if (Array.isArray(mutableEvent.spans)) {
+    mutableEvent.spans = mutableEvent.spans.map((span: Record<string, unknown>) => redactTelemetry(span))
+  }
+  if (mutableEvent.exception) mutableEvent.exception = redactTelemetry(mutableEvent.exception)
   if (mutableEvent.request) {
     delete mutableEvent.request.data
+    delete mutableEvent.request.cookies
 
     if (isPlainObject(mutableEvent.request.headers)) {
       delete mutableEvent.request.headers.Authorization
@@ -218,7 +454,9 @@ function sanitizeEvent<T>(event: T): T {
       delete mutableEvent.request.headers['Set-Cookie']
       delete mutableEvent.request.headers['set-cookie']
       for (const key of Object.keys(mutableEvent.request.headers)) {
-        if (/^(?:x-api-key|api-key|apikey|x-auth-token|x-issuance-proof|x-issuer-grant)$/i.test(key)) delete mutableEvent.request.headers[key]
+        if (/^(?:x-api-key|api-key|apikey|x-auth-token|x-issuance-proof|x-issuer-grant)$/i.test(key)) {
+          delete mutableEvent.request.headers[key]
+        }
       }
     }
   }
@@ -227,12 +465,18 @@ function sanitizeEvent<T>(event: T): T {
     delete mutableEvent.user.email
     delete mutableEvent.user.username
     delete mutableEvent.user.ip_address
+    delete mutableEvent.user.ip
     delete mutableEvent.user.id
     delete mutableEvent.user.name
+    delete mutableEvent.user.phone
+    delete mutableEvent.user.geo
+    delete mutableEvent.user.segment
   }
 
   if (typeof mutableEvent.message === 'string') mutableEvent.message = redactMemedText(mutableEvent.message)
-  if (typeof mutableEvent.transaction === 'string') mutableEvent.transaction = redactMemedText(mutableEvent.transaction)
+  if (typeof mutableEvent.transaction === 'string') {
+    mutableEvent.transaction = normalizeSentryRoute(mutableEvent.transaction)
+  }
   if (mutableEvent.tags) mutableEvent.tags = sanitizeValue(mutableEvent.tags)
   if (mutableEvent.logentry) mutableEvent.logentry = sanitizeValue(mutableEvent.logentry)
 
@@ -306,11 +550,24 @@ function setScopeMetadata(
     scope.setTag('owner', meta.owner)
   }
 
+  if (typeof window !== 'undefined') {
+    const currentContext = resolveClientPageContext()
+    scope.setTag('route', currentContext.route)
+    scope.setTag('role', currentContext.role)
+    if (currentContext.layout) {
+      scope.setTag('layout', currentContext.layout)
+    }
+  }
+
   if (meta.tags) {
     for (const [key, value] of Object.entries(meta.tags)) {
       const normalizedKey = key.toLowerCase().replace(/[-_.]/g, '')
-      if (value !== null && typeof value !== 'undefined' &&
-        !BLOCKED_FIELD_NAMES.has(key.toLowerCase()) && !BLOCKED_FIELD_NAMES.has(normalizedKey)) {
+      if (
+        value !== null &&
+        typeof value !== 'undefined' &&
+        !BLOCKED_FIELD_NAMES.has(key.toLowerCase()) &&
+        !BLOCKED_FIELD_NAMES.has(normalizedKey)
+      ) {
         scope.setTag(key, redactMemedText(String(value)).slice(0, 120))
       }
     }
@@ -322,6 +579,64 @@ function setScopeMetadata(
 
   if (meta.fingerprint && meta.fingerprint.length > 0) {
     scope.setFingerprint(meta.fingerprint)
+  }
+}
+
+function resolveClientPageContext(override?: SentryPageContext): {
+  route: string
+  role: string
+  layout?: string
+  environment?: string
+  release?: string
+} {
+  const windowContext = typeof window !== 'undefined' ? window.__SENTRY_CONTEXT : undefined
+  const pathname =
+    override?.route ??
+    windowContext?.route ??
+    (typeof window !== 'undefined' ? window.location.pathname : '/')
+  const route = normalizeSentryRoute(pathname)
+  const role = resolveGenericRole({
+    role: override?.role ?? windowContext?.role,
+    pathname: route,
+  })
+  const layout = override?.layout ?? windowContext?.layout
+  const environment = override?.environment ?? windowContext?.environment
+  const release = override?.release ?? windowContext?.release
+
+  return { route, role, layout, environment, release }
+}
+
+export function applySentryPageContext(pageContext?: SentryPageContext): void {
+  try {
+    const sdk = Sentry as unknown as {
+      setTag?: (key: string, value: string) => void
+      setContext?: (name: string, context: Record<string, unknown>) => void
+    }
+    const resolved =
+      typeof window !== 'undefined'
+        ? resolveClientPageContext(pageContext)
+        : {
+            route: normalizeSentryRoute(pageContext?.route),
+            role: resolveGenericRole({ role: pageContext?.role, pathname: pageContext?.route }),
+            layout: pageContext?.layout,
+            environment: pageContext?.environment,
+            release: pageContext?.release,
+          }
+
+    sdk.setTag?.('route', resolved.route)
+    sdk.setTag?.('role', resolved.role)
+    if (resolved.layout) {
+      sdk.setTag?.('layout', resolved.layout)
+    }
+    sdk.setContext?.('autamedica_route', {
+      route: resolved.route,
+      role: resolved.role,
+      ...(resolved.layout ? { layout: resolved.layout } : {}),
+      ...(resolved.environment ? { environment: resolved.environment } : {}),
+      ...(resolved.release ? { release: resolved.release } : {}),
+    })
+  } catch {
+    // Telemetry context failures must never impact application execution.
   }
 }
 
@@ -337,64 +652,240 @@ function ensureLoggerBridge(): void {
     }
 
     const error = extractErrorFromLogEntry(entry)
+    if (error && !markErrorReported(error)) {
+      return
+    }
 
-    Sentry.withScope((scope) => {
-      scope.setTag('logger_level', entry.level)
-      scope.setTag('runtime', typeof window === 'undefined' ? 'server' : 'client')
-      scope.setContext('logger', {
-        message: entry.message,
-        ...(entry.context ? { context: sanitizeValue(entry.context) } : {}),
-        ...(entry.payload ? { payload: sanitizeValue(entry.payload) } : {}),
-        ...(entry.extraArgs.length > 0 ? { extraArgs: sanitizeValue(entry.extraArgs) } : {}),
+    try {
+      Sentry.withScope((scope) => {
+        scope.setTag('logger_level', entry.level)
+        scope.setTag('runtime', typeof window === 'undefined' ? 'server' : 'client')
+        scope.setContext('logger', {
+          message: entry.message,
+          ...(entry.context ? { context: sanitizeValue(entry.context) } : {}),
+          ...(entry.payload ? { payload: sanitizeValue(entry.payload) } : {}),
+          ...(entry.extraArgs.length > 0 ? { extraArgs: sanitizeValue(entry.extraArgs) } : {}),
+        })
+
+        if (error) {
+          Sentry.captureException(error)
+        } else {
+          Sentry.captureMessage(entry.message, 'error')
+        }
       })
-
-      if (error) {
-        Sentry.captureException(error)
-      } else {
-        Sentry.captureMessage(entry.message, 'error')
-      }
-    })
+    } catch {
+      // Never let Sentry transport errors break logging.
+    }
   })
 
   registry[LOGGER_BRIDGE_KEY] = true
 }
 
-export function initClientSentry(runtimeEnv?: RuntimeEnvRecord): void {
+function buildRuntimeSentryOptions(
+  runtime: 'client' | 'server',
+  dsn: string,
+  runtimeEnv?: RuntimeEnvRecord,
+) {
+  const environmentName = resolveSentryEnvironment(runtimeEnv)
+  const release = resolveSentryRelease(runtimeEnv)
+  const tracesSampleRate = environmentName === 'development' ? 1.0 : 0.1
+  const sdk = Sentry as unknown as {
+    browserTracingIntegration?: () => unknown
+  }
+
+  return {
+    dsn,
+    environment: `${runtime}-${environmentName}`,
+    ...(release ? { release } : {}),
+    sendDefaultPii: false,
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: 0,
+    enableLogs: true,
+    tracesSampleRate,
+    ...(runtime === 'client' && typeof sdk.browserTracingIntegration === 'function'
+      ? {
+          integrations: [sdk.browserTracingIntegration()],
+          tracePropagationTargets: TRACE_PROPAGATION_TARGETS,
+        }
+      : {}),
+    beforeBreadcrumb(breadcrumb: unknown) {
+      return sanitizeValue(breadcrumb)
+    },
+    beforeSendSpan(span: unknown) {
+      return sanitizeValue(span)
+    },
+    beforeSendTransaction(event: unknown) {
+      return sanitizeEvent(event)
+    },
+    beforeSendLog(log: unknown) {
+      return sanitizeValue(log)
+    },
+    beforeSend(event: unknown) {
+      return sanitizeEvent(event)
+    },
+  }
+}
+
+export function initClientSentry(
+  runtimeEnv?: RuntimeEnvRecord,
+  pageContext?: SentryPageContext,
+): void {
   if (typeof window === 'undefined') {
     return
   }
 
-  const registry = globalThis as Record<string, unknown>
-  if (registry[CLIENT_INIT_KEY]) {
+  const effectiveEnv = runtimeEnv ?? window.__ENV
+  if (isSentryDisabled(effectiveEnv)) {
     return
   }
 
-  const dsn = getSentryDsn(runtimeEnv)
-  if (!dsn) {
-    return
+  const registry = globalThis as Record<string, unknown>
+  if (!registry[CLIENT_INIT_KEY] && !isSentryClientActive()) {
+    const dsn = getSentryDsn(effectiveEnv)
+    if (!dsn) {
+      return
+    }
+
+    try {
+      const options = buildRuntimeSentryOptions('client', dsn, effectiveEnv)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- @sentry/astro init options vary slightly across browser/server bundles
+      Sentry.init(options as any)
+      registry[CLIENT_INIT_KEY] = true
+    } catch {
+      // App must continue working if Sentry SDK fails or is blocked.
+      return
+    }
+  } else {
+    registry[CLIENT_INIT_KEY] = true
   }
 
   ensureLoggerBridge()
-  registry[CLIENT_INIT_KEY] = true
+  applySentryPageContext(pageContext)
 }
 
-export function initServerSentry(runtimeEnv?: RuntimeEnvRecord): void {
+export function initServerSentry(
+  runtimeEnv?: RuntimeEnvRecord,
+  pageContext?: SentryPageContext,
+): void {
   if (typeof window !== 'undefined') {
     return
   }
 
-  const registry = globalThis as Record<string, unknown>
-  if (registry[SERVER_INIT_KEY]) {
+  if (isSentryDisabled(runtimeEnv)) {
     return
   }
 
-  const dsn = getSentryDsn(runtimeEnv)
-  if (!dsn) {
-    return
+  const registry = globalThis as Record<string, unknown>
+  if (!registry[SERVER_INIT_KEY] && !isSentryClientActive()) {
+    const dsn = getSentryDsn(runtimeEnv)
+    if (!dsn) {
+      return
+    }
+
+    try {
+      const options = buildRuntimeSentryOptions('server', dsn, runtimeEnv)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- @sentry/astro init options vary slightly across browser/server bundles
+      Sentry.init(options as any)
+      registry[SERVER_INIT_KEY] = true
+    } catch {
+      return
+    }
+  } else {
+    registry[SERVER_INIT_KEY] = true
   }
 
   ensureLoggerBridge()
-  registry[SERVER_INIT_KEY] = true
+  if (pageContext) {
+    applySentryPageContext(pageContext)
+  }
+}
+
+function isChunkLoadError(message: unknown): boolean {
+  if (typeof message !== 'string') return false
+  return CHUNK_ERROR_PATTERNS.some((pattern) => message.includes(pattern))
+}
+
+function handleStaleChunk(): void {
+  if (typeof window === 'undefined') return
+
+  let alreadyReloaded = false
+  try {
+    alreadyReloaded = window.sessionStorage.getItem(CHUNK_RELOAD_FLAG) === '1'
+  } catch {
+    // sessionStorage may fail in private browsing; proceed with best effort.
+  }
+
+  if (alreadyReloaded) return
+
+  try {
+    window.sessionStorage.setItem(CHUNK_RELOAD_FLAG, '1')
+  } catch {
+    // Ignore storage restriction.
+  }
+
+  window.setTimeout(() => {
+    window.location.reload()
+  }, 150)
+}
+
+export function installClientErrorListeners(defaultContext?: SentryPageContext): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  try {
+    window.sessionStorage.removeItem(CHUNK_RELOAD_FLAG)
+  } catch {
+    // Ignore storage restriction.
+  }
+
+  const registry = globalThis as Record<string, unknown>
+  if (registry[CLIENT_LISTENERS_KEY]) {
+    return
+  }
+  registry[CLIENT_LISTENERS_KEY] = true
+
+  window.addEventListener('error', (event: ErrorEvent) => {
+    const message = event.message || event.error?.message || ''
+    if (isChunkLoadError(message)) {
+      handleStaleChunk()
+      return
+    }
+
+    const error = event.error ?? (message ? new Error(message) : null)
+    if (!error) return
+
+    captureSentryException(error, {
+      layer: 'ui',
+      surface: 'window.error',
+      owner: 'Web Platform',
+      tags: {
+        layout: defaultContext?.layout ?? window.__SENTRY_CONTEXT?.layout ?? 'unknown',
+      },
+    })
+  })
+
+  window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
+    const reason = event.reason
+    const message =
+      typeof reason === 'string'
+        ? reason
+        : reason?.message ?? reason?.toString?.() ?? ''
+
+    if (isChunkLoadError(message)) {
+      handleStaleChunk()
+      return
+    }
+
+    captureSentryException(reason ?? new Error('Unhandled promise rejection'), {
+      layer: 'ui',
+      surface: 'window.unhandledrejection',
+      owner: 'Web Platform',
+      tags: {
+        layout: defaultContext?.layout ?? window.__SENTRY_CONTEXT?.layout ?? 'unknown',
+      },
+    })
+  })
 }
 
 export function captureSentryException(error: unknown, meta: CaptureMeta): string | undefined {
@@ -409,11 +900,18 @@ export function captureSentryException(error: unknown, meta: CaptureMeta): strin
     return undefined
   }
 
-  return Sentry.withScope((scope) => {
-    setScopeMetadata(scope, meta)
-    return Sentry.captureException(ensureError(error, meta.surface))
-  })
+  if (!markErrorReported(error)) {
+    return undefined
+  }
+
+  try {
+    return Sentry.withScope((scope) => {
+      setScopeMetadata(scope, meta)
+      return Sentry.captureException(ensureError(error, meta.surface))
+    })
+  } catch {
+    return undefined
+  }
 }
 
 export { sanitizeEvent }
-

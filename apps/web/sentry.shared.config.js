@@ -2,11 +2,12 @@ const BLOCKED_FIELD_NAMES = new Set([
   'authorization', 'cookie', 'cookies', 'setcookie', 'proxyauthorization',
   'body', 'payload', 'headers', 'state', 'clinicaldata', 'notes', 'details',
   'metadata', 'anamnesis', 'chat', 'patientname', 'firstname', 'lastname',
-  'fullname', 'email', 'phone', 'document', 'dni', 'cpf', 'cuil', 'address',
-  'birthdate', 'dateofbirth', 'datanascimento', 'pdf', 'qr', 'signedpdfurl',
+  'fullname', 'email', 'phone', 'telephone', 'whatsapp', 'document', 'dni', 'cpf', 'cuil', 'address',
+  'birthdate', 'dateofbirth', 'datanascimento', 'pdf', 'qr', 'qrtoken', 'signedpdfurl',
   'fileurl', 'patientid', 'doctorid', 'userid', 'prescriptionid', 'dispatchid',
   'orderid', 'accesstoken', 'refreshtoken', 'idtoken', 'tokenhash',
   'recoverytoken', 'otp', 'otphash', 'password', 'apikey', 'secretkey', 'secret',
+  'sha256', 'reference', 'verificationcode', 'accesscode',
 ]);
 
 function isPlainObject(value) {
@@ -23,7 +24,7 @@ function redactSensitiveText(value) {
   return value
     .replace(/https?:\/\/(?:[a-z0-9-]+\.)*memed\.com\.br[^\s"'<>]*/gi, '[Memed URL redacted]')
     .replace(/(Bearer\s+)[A-Za-z0-9._~+/-]+=*/gi, '$1[Redacted]')
-    .replace(/((?:api[-_]?key|secret[-_]?key|access_token|refresh_token|id_token|token_hash|recovery_token|otp_hash|otp|token|password)=)[^&#\s"'<>]+/gi, '$1[Redacted]')
+    .replace(/((?:api[-_]?key|secret[-_]?key|access_token|refresh_token|id_token|token_hash|recovery_token|otp_hash|otp|token|password|email|phone|dni|cpf|cuil|qr_token|qrtoken|sha256|reference|code)=)[^&#\s"'<>]+/gi, '$1[Redacted]')
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[Email redacted]')
     .replace(/(?<!\d)(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{7,15})(?!\d)/g, '[Identifier redacted]');
 }
@@ -99,14 +100,31 @@ export function sanitizeSentryEvent(event) {
 export function getBaseSentryConfig(runtime) {
   const isServer = typeof process !== 'undefined';
   const nodeEnv = (isServer ? process.env.NODE_ENV : null) || 'development';
-  const sentryDsn = isServer
+  const envName = (isServer
+    ? process.env.PUBLIC_SENTRY_ENVIRONMENT ||
+      process.env.SENTRY_ENVIRONMENT ||
+      (process.env.CF_PAGES_BRANCH ? (process.env.CF_PAGES_BRANCH === 'main' ? 'production' : 'preview') : null)
+    : null) || nodeEnv;
+  const disabled = isServer &&
+    ((process.env.PUBLIC_SENTRY_ENABLED || process.env.SENTRY_ENABLED || '').toLowerCase() === 'false');
+  const sentryDsn = !disabled && isServer
     ? process.env.PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN || undefined
+    : undefined;
+  const release = isServer
+    ? process.env.SENTRY_RELEASE ||
+      process.env.PUBLIC_SENTRY_RELEASE ||
+      process.env.CF_PAGES_COMMIT_SHA ||
+      process.env.GITHUB_SHA ||
+      undefined
     : undefined;
 
   return {
     dsn: sentryDsn,
-    environment: runtime + '-' + nodeEnv,
+    environment: runtime + '-' + envName,
+    release,
     sendDefaultPii: false,
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: 0,
     enableLogs: true,
     tracesSampleRate: nodeEnv === 'development' ? 1.0 : 0.1,
     beforeBreadcrumb(breadcrumb) { return sanitizeValue(breadcrumb); },

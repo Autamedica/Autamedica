@@ -14,8 +14,9 @@ import { AuthButton } from './AuthButton';
 import { AuthAlert } from './AuthAlert';
 import { getClientI18n } from '../../i18n/index';
 import type { Locale } from '../../i18n/index';
+import { withErrorBoundary } from '@/components/ErrorBoundary';
 
-export function RegisterForm({ locale = 'es' }: { locale?: Locale }) {
+function RegisterFormContent({ locale = 'es' }: { locale?: Locale }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -403,3 +404,9 @@ export function RegisterForm({ locale = 'es' }: { locale?: Locale }) {
     </div>
   );
 }
+
+export const RegisterForm = withErrorBoundary(RegisterFormContent, {
+  surface: 'auth/register',
+  variant: 'light',
+  homeHref: '/',
+});
