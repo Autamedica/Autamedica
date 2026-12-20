@@ -68,7 +68,7 @@ export function LanguageSwitcher({ currentLocale }: Props) {
             onClick={() => handleSwitch(lang)}
             aria-pressed={isActive}
             aria-label={isPt ? `Mudar para ${LANG_LABELS[lang]}` : `Cambiar a ${LANG_LABELS[lang]}`}
-            className={`min-h-[32px] min-w-[36px] rounded-md border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+            className={`min-h-[32px] min-w-[36px] rounded-md border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9] ${
               isActive
                 ? 'border-[#0ea5e9] bg-[#0ea5e9] text-[#050505] shadow-sm'
                 : 'border-transparent bg-white text-[#334155] hover:bg-[#f0f9ff] hover:text-[#050505]'

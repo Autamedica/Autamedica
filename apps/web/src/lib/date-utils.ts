@@ -18,15 +18,15 @@ export function formatDuration(seconds: number): string {
  * Relative time from a date string. Spanish output.
  * Examples: "ahora", "5m", "3h", "2d"
  */
-export function timeAgo(dateStr: string): string {
+export function timeAgo(dateStr: string, locale: 'es' | 'pt' = 'es'): string {
   const diff = Date.now() - new Date(dateStr).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'ahora'
-  if (mins < 60) return `${mins}m`
+  if (mins < 1) return locale === 'pt' ? 'agora' : 'ahora'
+  if (mins < 60) return locale === 'pt' ? `há ${mins}m` : `${mins}m`
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h`
+  if (hours < 24) return locale === 'pt' ? `há ${hours}h` : `${hours}h`
   const days = Math.floor(hours / 24)
-  return `${days}d`
+  return locale === 'pt' ? `há ${days}d` : `${days}d`
 }
 
 /**
@@ -37,15 +37,16 @@ export function timeAgo(dateStr: string): string {
  */
 export function formatDate(
   dateStr: string | undefined | null,
-  opts?: Intl.DateTimeFormatOptions & { locale?: string },
+  opts?: Intl.DateTimeFormatOptions & { locale?: string; timeZone?: string },
 ): string {
   if (!dateStr) return ''
   try {
-    const { locale, ...dtfOpts } = opts ?? {}
+    const { locale, timeZone, ...dtfOpts } = opts ?? {}
     return new Intl.DateTimeFormat(locale ?? DEFAULT_LOCALE, {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
+      ...(timeZone ? { timeZone } : {}),
       ...dtfOpts,
     }).format(new Date(dateStr))
   } catch {
@@ -59,17 +60,18 @@ export function formatDate(
  */
 export function formatDateTime(
   dateStr: string | undefined | null,
-  opts?: Intl.DateTimeFormatOptions & { locale?: string },
+  opts?: Intl.DateTimeFormatOptions & { locale?: string; timeZone?: string },
 ): string {
   if (!dateStr) return ''
   try {
-    const { locale, ...dtfOpts } = opts ?? {}
+    const { locale, timeZone, ...dtfOpts } = opts ?? {}
     return new Intl.DateTimeFormat(locale ?? DEFAULT_LOCALE, {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
+      ...(timeZone ? { timeZone } : {}),
       ...dtfOpts,
     }).format(new Date(dateStr))
   } catch {
@@ -83,15 +85,16 @@ export function formatDateTime(
  */
 export function formatTime(
   dateStr: string | Date | undefined | null,
-  opts?: Intl.DateTimeFormatOptions & { locale?: string },
+  opts?: Intl.DateTimeFormatOptions & { locale?: string; timeZone?: string },
 ): string {
   if (!dateStr) return ''
   try {
-    const { locale, ...dtfOpts } = opts ?? {}
+    const { locale, timeZone, ...dtfOpts } = opts ?? {}
     const date = typeof dateStr === 'string' ? new Date(dateStr) : dateStr
     return new Intl.DateTimeFormat(locale ?? DEFAULT_LOCALE, {
       hour: '2-digit',
       minute: '2-digit',
+      ...(timeZone ? { timeZone } : {}),
       ...dtfOpts,
     }).format(date)
   } catch {
