@@ -651,3 +651,119 @@ export const faqItems: FAQItem[] = [
     )
   }
 ];
+
+export interface FAQItemLocaleMeta {
+  questionPt: string;
+  tagsPt: string[];
+  summaryPt: string;
+  relatedHref: string;
+  relatedLabel: { es: string; pt: string };
+}
+
+export const faqMetaById: Record<string, FAQItemLocaleMeta> = {
+  "atender-externo": {
+    questionPt: "Como faço para atender um paciente do meu consultório particular? (Paciente Externo)",
+    tagsPt: ["paciente externo", "sem conta", "novo paciente", "cadastro", "manual", "formulário"],
+    summaryPt: "Você pode cadastrar um paciente particular diretamente em Receitas → Nova Receita → \"+ Atender Paciente Externo / Registrar Novo Paciente\", informando nome completo, documento, endereço e contato (WhatsApp ou e-mail) para enviar a receita.",
+    relatedHref: "/doctors/prescriptions",
+    relatedLabel: { es: "Ir a Recetas", pt: "Ir para Receitas" },
+  },
+  "paciente-otros-medicos": {
+    questionPt: "Esse paciente externo ficará visível para outros médicos?",
+    tagsPt: ["privacidade", "prontuário", "histórico clínico", "sigilo", "lgpd", "lei 13.709", "lei 13.787", "ley 25.326"],
+    summaryPt: "Não. Pacientes externos e suas evoluções clínicas ficam vinculados exclusivamente ao seu perfil profissional, respeitando LGPD / Lei 13.787 (Brasil) e Ley 25.326 / Ley 26.529 (Argentina). Notas SOAP privadas permanecem restritas ao médico responsável.",
+    relatedHref: "/doctors/patients",
+    relatedLabel: { es: "Ir a Pacientes", pt: "Ir para Pacientes" },
+  },
+  "paciente-decidir-otro": {
+    questionPt: "O paciente que eu trouxe para a plataforma pode se consultar com outro médico?",
+    tagsPt: ["paciente", "autonomia", "portabilidade", "privacidade", "outro médico"],
+    summaryPt: "Sim, o paciente tem autonomia para escolher outros profissionais se criar conta própria. Mesmo assim, suas notas SOAP, evoluções e registros privados de atendimento continuam inacessíveis para outros médicos.",
+    relatedHref: "/doctors/patients",
+    relatedLabel: { es: "Ver Pacientes", pt: "Ver Pacientes" },
+  },
+  "emitir-receta": {
+    questionPt: "Como emito uma receita digital oficial passo a passo e quais dados são exigidos?",
+    tagsPt: ["receita digital", "prescrição", "assinatura", "vademécum", "medicamento", "emitir"],
+    summaryPt: "Acesse Receitas, selecione o paciente, busque o medicamento no catálogo vigente, revise posologia e dados obrigatórios e finalize a emissão conforme o fluxo de assinatura habilitado para sua jurisdição.",
+    relatedHref: "/doctors/prescriptions",
+    relatedLabel: { es: "Abrir Receitas / Recetas", pt: "Abrir Receitas / Atestados" },
+  },
+  "que-son-borradores": {
+    questionPt: "O que são os rascunhos (Drafts) de receitas e para que servem?",
+    tagsPt: ["rascunho", "draft", "receita", "salvar", "editar"],
+    summaryPt: "Rascunhos permitem salvar prescrições em preparo antes da assinatura final, para revisar depois sem emitir documento oficial. Não entregue um rascunho ao paciente como receita válida.",
+    relatedHref: "/doctors/prescriptions",
+    relatedLabel: { es: "Gestionar borradores en Recetas", pt: "Gerenciar rascunhos em Receitas" },
+  },
+  "donde-llega-paciente": {
+    questionPt: "Onde e como o paciente recebe a receita emitida?",
+    tagsPt: ["receita", "envio", "whatsapp", "email", "portal do paciente", "pdf"],
+    summaryPt: "Após emitida e assinada, a receita fica disponível no portal do paciente e pode ser compartilhada pelo canal de contato cadastrado (WhatsApp ou e-mail).",
+    relatedHref: "/doctors/prescriptions",
+    relatedLabel: { es: "Ver emisiones", pt: "Ver emissões" },
+  },
+  "llamada-telemedicina": {
+    questionPt: "Como faço uma videochamada de teleconsulta? (Uso da sala virtual e controles)",
+    tagsPt: ["videochamada", "teleconsulta", "telemedicina", "câmera", "microfone", "sala"],
+    summaryPt: "Abra a consulta agendada em Agenda ou Consultas para entrar na sala virtual. Verifique permissões de câmera e microfone no navegador antes de iniciar o atendimento.",
+    relatedHref: "/doctors/consultations",
+    relatedLabel: { es: "Ir a Historiales / Consultas", pt: "Ir para Prontuários / Consultas" },
+  },
+  "plataforma-da-pacientes": {
+    questionPt: "A plataforma envia pacientes ou preciso trazer os meus? (Modelo Híbrido)",
+    tagsPt: ["pacientes", "modelo híbrido", "demanda", "agenda", "marketplace"],
+    summaryPt: "A AutaMedica funciona em modelo híbrido: você pode atender seus pacientes particulares e também receber solicitações de pacientes da plataforma conforme disponibilidade e perfil.",
+    relatedHref: "/doctors/agenda",
+    relatedLabel: { es: "Configurar Agenda", pt: "Configurar Agenda" },
+  },
+  "recomendar-medico": {
+    questionPt: "Como faço para a AutaMedica recomendar meu perfil no diretório público?",
+    tagsPt: ["perfil público", "diretório", "verificação", "registro", "crm", "matrícula"],
+    summaryPt: "Mantenha seu perfil completo, foto profissional, especialidade, agenda atualizada e registro profissional verificado para melhorar a visibilidade na busca pública.",
+    relatedHref: "/doctors/perfil",
+    relatedLabel: { es: "Completar Perfil", pt: "Completar Perfil" },
+  },
+  "solicitar-examenes": {
+    questionPt: "Posso solicitar exames e estudos complementares? Como faço?",
+    tagsPt: ["exames", "estudos", "pedidos médicos", "laboratório", "imagem", "solicitar"],
+    summaryPt: "Sim. Acesse o módulo Exames no menu lateral para criar e acompanhar pedidos de exames laboratoriais e de imagem vinculados ao paciente.",
+    relatedHref: "/doctors/medical-orders",
+    relatedLabel: { es: "Ir a Exámenes", pt: "Ir para Exames" },
+  },
+  "que-escribir-soap": {
+    questionPt: "O que devo registrar no SOAP? Como funciona o apoio à redação de notas?",
+    tagsPt: ["soap", "prontuário", "evolução", "notas clínicas", "subjetivo", "objetivo", "plano"],
+    summaryPt: "Estruture o atendimento em Subjetivo (queixa e história), Objetivo (exame/sinais), Avaliação (hipótese/diagnóstico) e Plano (conduta, prescrição e seguimento). O apoio de redação é opcional e deve sempre ser revisado pelo médico.",
+    relatedHref: "/doctors/consultations",
+    relatedLabel: { es: "Ir a Historiales", pt: "Ir para Prontuários" },
+  },
+  "agenda-eventos": {
+    questionPt: "A plataforma agenda eventos automaticamente? O que são os eventos?",
+    tagsPt: ["agenda", "eventos", "horários", "disponibilidade", "bloqueio"],
+    summaryPt: "Sua agenda organiza consultas e bloqueios de horário em um só lugar. Mantenha sua disponibilidade atualizada para evitar conflitos de agendamento.",
+    relatedHref: "/doctors/agenda",
+    relatedLabel: { es: "Abrir Agenda", pt: "Abrir Agenda" },
+  },
+  "vincular-mercadopago": {
+    questionPt: "Como cobro minhas consultas particulares e como vinculo o MercadoPago?",
+    tagsPt: ["pagamentos", "mercadopago", "honorários", "cobrança", "financeiro"],
+    summaryPt: "Acesse Financeiro para configurar e acompanhar seus recebimentos, repasses e status de pagamento das consultas.",
+    relatedHref: "/doctors/accounting",
+    relatedLabel: { es: "Ir a Contabilidad", pt: "Ir para Financeiro" },
+  },
+  "comisiones-plataforma": {
+    questionPt: "A AutaMedica cobra comissões sobre minhas consultas particulares?",
+    tagsPt: ["comissões", "taxas", "consultas particulares", "financeiro", "honorários"],
+    summaryPt: "Consulte os detalhes de valores, repasses e condições comerciais vigentes diretamente no módulo Financeiro e na página de Planos.",
+    relatedHref: "/doctors/accounting",
+    relatedLabel: { es: "Ver Contabilidad", pt: "Ver Financeiro" },
+  },
+  "suscripciones-planes": {
+    questionPt: "Como funcionam as assinaturas de planos (Pro e Premium)?",
+    tagsPt: ["assinatura", "planos", "pro", "premium", "mensalidade", "upgrade", "cancelar"],
+    summaryPt: "Os planos mensais adicionam recursos operacionais avançados. Você pode consultar o plano atual, fazer upgrade ou cancelar diretamente em Assinatura, sem fidelidade obrigatória.",
+    relatedHref: "/doctors/subscription",
+    relatedLabel: { es: "Gestionar Suscripción", pt: "Gerenciar Assinatura" },
+  },
+};

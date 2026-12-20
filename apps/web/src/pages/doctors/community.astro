@@ -2,8 +2,12 @@
 import { DoctorsCommunityPage } from '@/components/doctors/DoctorsCommunityPage';
 import Layout from '@/layouts/Layout.astro';
 
-const title = 'Comunidad medica | AutaMedica';
-const description = 'Preguntas de la comunidad para responder desde el portal medico';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Comunidade médica | AutaMedica' : 'Comunidad médica | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Perguntas da comunidade para responder pelo portal médico'
+    : 'Preguntas de la comunidad para responder desde el portal médico';
 ---
 
 <Layout title={title} description={description} robots="noindex, nofollow, noarchive">

@@ -2,8 +2,12 @@
 import Layout from '@/layouts/Layout.astro';
 import { DoctorsMedicalOrdersPage } from '@/components/doctors/DoctorsMedicalOrdersPage';
 
-const title = 'Exámenes | Portal Médico | AutaMedica';
-const description = 'Solicitudes de estudios y exámenes complementarios';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Exames | Portal Médico | AutaMedica' : 'Exámenes | Portal Médico | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Solicitações de estudos e exames complementares'
+    : 'Solicitudes de estudios y exámenes complementarios';
 ---
 
 <Layout title={title} description={description}>

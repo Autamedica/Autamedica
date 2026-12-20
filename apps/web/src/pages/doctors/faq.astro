@@ -2,10 +2,17 @@
 import Layout from '@/layouts/Layout.astro';
 import { DoctorFAQPage } from '@/components/doctors/DoctorFAQPage';
 
-const title = 'Centro de Ayuda | Portal Médico | AutaMedica';
-const description = 'Guía interactiva y preguntas frecuentes para profesionales de la salud';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title =
+  locale === 'pt'
+    ? 'Central de Ajuda | Portal Médico | AutaMedica'
+    : 'Centro de Ayuda | Portal Médico | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Guia interativo e perguntas frequentes para profissionais de saúde'
+    : 'Guía interactiva y preguntas frecuentes para profesionales de la salud';
 ---
 
 <Layout title={title} description={description}>
-  <DoctorFAQPage client:load />
+  <DoctorFAQPage client:load locale={locale} />
 </Layout>

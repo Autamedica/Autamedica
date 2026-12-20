@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   Calendar,
@@ -12,19 +12,20 @@ import {
 } from 'lucide-react';
 import { useDoctorNotifications } from '@/hooks/doctors/useDoctorNotifications';
 import type { DoctorPortalNotification } from '@/lib/doctors/types/notifications.types';
+import { resolveClientLocale, type Locale } from '@/i18n/index';
 
-function timeAgo(dateStr: string): string {
+function timeAgo(dateStr: string, isPt: boolean): string {
   const diff = Date.now() - new Date(dateStr).getTime();
   const mins = Math.floor(diff / 60000);
 
-  if (mins < 1) return 'Ahora';
-  if (mins < 60) return `Hace ${mins}m`;
+  if (mins < 1) return isPt ? 'Agora' : 'Ahora';
+  if (mins < 60) return isPt ? `Há ${mins}m` : `Hace ${mins}m`;
 
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `Hace ${hours}h`;
+  if (hours < 24) return isPt ? `Há ${hours}h` : `Hace ${hours}h`;
 
   const days = Math.floor(hours / 24);
-  return `Hace ${days}d`;
+  return isPt ? `Há ${days}d` : `Hace ${days}d`;
 }
 
 function notificationIcon(category: DoctorPortalNotification['category']) {
@@ -42,7 +43,13 @@ function notificationIcon(category: DoctorPortalNotification['category']) {
   }
 }
 
-export default function DoctorNotificationsBell() {
+export default function DoctorNotificationsBell({ locale: propLocale }: { locale?: Locale } = {}) {
+  const [locale, setLocale] = useState<Locale>(propLocale ?? 'es');
+  useEffect(() => {
+    setLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+  const isPt = locale === 'pt';
+
   const {
     notifications,
     unreadCount,
@@ -99,7 +106,7 @@ export default function DoctorNotificationsBell() {
         type="button"
         onClick={() => setIsOpen((current) => !current)}
         className="relative rounded-full p-2.5 transition-colors hover:bg-neutral-100"
-        aria-label="Notificaciones"
+        aria-label={isPt ? 'Notificações' : 'Notificaciones'}
         aria-expanded={isOpen}
         aria-controls="doctor-notifications-panel"
       >
@@ -115,7 +122,7 @@ export default function DoctorNotificationsBell() {
         <>
           <button
             type="button"
-            aria-label="Cerrar notificaciones"
+            aria-label={isPt ? 'Fechar notificações' : 'Cerrar notificaciones'}
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setIsOpen(false)}
           />
@@ -123,16 +130,16 @@ export default function DoctorNotificationsBell() {
           <section
             id="doctor-notifications-panel"
             role="dialog"
-            aria-label="Notificaciones"
+            aria-label={isPt ? 'Notificações' : 'Notificaciones'}
             className="absolute right-0 top-12 z-50 w-[min(92vw,388px)] overflow-hidden rounded-[26px] border border-neutral-200 bg-white shadow-2xl"
           >
             <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-4">
               <div>
                 <p className="text-[13px] font-semibold text-neutral-900">
-                  Notificaciones
+                  {isPt ? 'Notificações' : 'Notificaciones'}
                 </p>
                 <p className="text-[11px] text-neutral-500">
-                  Agenda, recetas y comunidad
+                  {isPt ? 'Agenda, receitas e comunidade' : 'Agenda, recetas y comunidad'}
                 </p>
               </div>
 
@@ -148,7 +155,7 @@ export default function DoctorNotificationsBell() {
                   ) : (
                     <CheckCheck className="h-3.5 w-3.5" />
                   )}
-                  Marcar todo
+                  {isPt ? 'Marcar tudo' : 'Marcar todo'}
                 </button>
               ) : null}
             </header>
@@ -162,10 +169,10 @@ export default function DoctorNotificationsBell() {
             ) : notifications.length === 0 ? (
               <div className="px-4 py-8 text-center">
                 <p className="text-sm font-medium text-neutral-900">
-                  No hay novedades por ahora
+                  {isPt ? 'Sem novidades por enquanto' : 'No hay novedades por ahora'}
                 </p>
                 <p className="mt-1 text-[12px] text-neutral-500">
-                  Cuando ocurra algo importante, va a aparecer aca.
+                  {isPt ? 'Quando acontecer algo importante, aparecerá aqui.' : 'Cuando ocurra algo importante, va a aparecer acá.'}
                 </p>
               </div>
             ) : (
@@ -189,7 +196,7 @@ export default function DoctorNotificationsBell() {
                           {notification.title}
                         </span>
                         <span className="shrink-0 text-[11px] text-neutral-400">
-                          {timeAgo(notification.created_at)}
+                          {timeAgo(notification.created_at, isPt)}
                         </span>
                       </span>
 
@@ -200,7 +207,7 @@ export default function DoctorNotificationsBell() {
                       {notification.action_label ? (
                         <span className="mt-2 inline-flex rounded-full border border-neutral-200 px-2.5 py-1 text-[11px] font-medium text-neutral-700">
                           {pendingId === notification.id
-                            ? 'Abriendo...'
+                            ? (isPt ? 'Abrindo...' : 'Abriendo...')
                             : notification.action_label}
                         </span>
                       ) : null}

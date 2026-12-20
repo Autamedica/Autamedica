@@ -2,8 +2,15 @@
 import Layout from '@/layouts/Layout.astro';
 import { DoctorsPrescriptionsPage } from '@/components/doctors/DoctorsPrescriptionsPage';
 
-const title = 'Recetas | Portal Médico | AutaMedica';
-const description = 'Gestión de prescripciones médicas electrónicas';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title =
+  locale === 'pt'
+    ? 'Receitas | Portal Médico | AutaMedica'
+    : 'Recetas | Portal Médico | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Gestão de prescrições médicas eletrônicas'
+    : 'Gestión de prescripciones médicas electrónicas';
 ---
 
 <Layout title={title} description={description}>

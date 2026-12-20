@@ -3,9 +3,10 @@ import Layout from '@/layouts/Layout.astro';
 import PostConsultationReport from '@/components/doctors/calls/PostConsultationReport';
 
 const { roomId } = Astro.params;
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
 
-const title = `Reporte de consulta | AutaMedica`;
-const description = 'Reporte clínico post-consulta';
+const title = locale === 'pt' ? 'Relatório da consulta | AutaMedica' : 'Reporte de consulta | AutaMedica';
+const description = locale === 'pt' ? 'Relatório clínico pós-consulta' : 'Reporte clínico post-consulta';
 ---
 
 <Layout title={title} description={description}>

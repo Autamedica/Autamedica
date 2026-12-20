@@ -2,10 +2,14 @@
 import { DoctorsProfilePage } from '@/components/doctors/DoctorsProfilePage';
 import Layout from '@/layouts/Layout.astro';
 
-const title = 'Completar Perfil | AutaMedica';
-const description = 'Completa tu perfil profesional médico';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Completar Perfil | AutaMedica' : 'Completar Perfil | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Complete seu perfil profissional médico'
+    : 'Completa tu perfil profesional médico';
 ---
 
 <Layout title={title} description={description}>
-  <DoctorsProfilePage pt={Astro.locals.locale === "pt"} client:load />
+  <DoctorsProfilePage pt={locale === "pt"} client:load />
 </Layout>
