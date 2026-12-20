@@ -1,14 +1,15 @@
 import type { APIRoute } from 'astro'
 import { logger, BASE_URL_BY_ROLE } from '@autamedica/shared'
 import { createAstroAdminClient } from '@/lib/supabase'
-import { badRequest, internalError, jsonOk, notFound } from '@/lib/api-helpers'
-import { pharmacyOnDemandService } from '@/lib/pharmacy/services/pharmacy-on-demand.service'
+import { badRequest, internalError, jsonFail, jsonOk, notFound } from '@/lib/api-helpers'
+import { readPharmacySession } from '@/lib/pharmacy/guest-session'
+import { PharmacyGuestRateLimited, pharmacyOnDemandService } from '@/lib/pharmacy/services/pharmacy-on-demand.service'
 
 export const GET: APIRoute = async ({ request, params, locals, cookies }) => {
   const requestId = params.id?.trim()
   if (!requestId) return badRequest('missing_request_id')
 
-  const session = cookies.get(`pharmacy_session_${requestId}`)?.value
+  const session = readPharmacySession(cookies, requestId, locals.runtime?.env)
   if (!session) return notFound('Solicitud no encontrada')
 
   try {
@@ -23,7 +24,8 @@ export const GET: APIRoute = async ({ request, params, locals, cookies }) => {
     }
 
     return jsonOk({ ...status, id: requestId })
-  } catch {
+  } catch (error) {
+    if (error instanceof PharmacyGuestRateLimited) return jsonFail('RATE_LIMITED', 'guest_rate_limited', 429)
     logger.error('[api/pharmacy/on-demand/status/[id]] GET error')
     return internalError('Error al consultar estado de la solicitud')
   }

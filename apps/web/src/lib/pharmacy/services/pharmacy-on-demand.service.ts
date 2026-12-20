@@ -22,6 +22,8 @@ interface DoctorProfileRow {
   } | null
 }
 
+export class PharmacyGuestRateLimited extends Error {}
+
 export class PharmacyOnDemandService {
   /**
    * Resolves doctor record and profile by auth user ID
@@ -71,6 +73,7 @@ export class PharmacyOnDemandService {
       p_reason: input.reason.trim(),
     })
 
+    if (error?.code === 'PT429') throw new PharmacyGuestRateLimited()
     if (error || !data?.id || data.status !== 'pending' || !data.created_at) {
       throw new Error('failed_to_create_request')
     }
@@ -91,6 +94,7 @@ export class PharmacyOnDemandService {
     const { data, error } = await admin.rpc('get_pharmacy_consultation_request_status', {
       p_request_id: requestId,
     })
+    if (error?.code === 'PT429') throw new PharmacyGuestRateLimited()
     if (error) throw new Error('failed_to_read_guest_status')
     if (!data?.found || data.id !== requestId) return null
 
@@ -117,6 +121,7 @@ export class PharmacyOnDemandService {
     const { data, error } = await admin.rpc('cancel_pharmacy_consultation_request', {
       p_request_id: requestId,
     })
+    if (error?.code === 'PT429') throw new PharmacyGuestRateLimited()
     return !error && data?.success === true
   }
 

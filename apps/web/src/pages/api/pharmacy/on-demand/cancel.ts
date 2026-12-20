@@ -2,27 +2,38 @@ import type { APIRoute } from 'astro'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@autamedica/shared'
 import { createAstroAdminClient } from '@/lib/supabase'
-import { badRequest, internalError, jsonOk, unauthorized } from '@/lib/api-helpers'
+import { badRequest, internalError, jsonFail, jsonOk, unauthorized } from '@/lib/api-helpers'
 import { verifyGuestToken } from '@/lib/calls/lib/guest-token'
 import { resolveGuestSecret } from '@/lib/runtime-env'
+import { readPharmacySession } from '@/lib/pharmacy/guest-session'
+import { PharmacyGuestRateLimited, pharmacyOnDemandService } from '@/lib/pharmacy/services/pharmacy-on-demand.service'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 /**
  * POST /api/pharmacy/on-demand/cancel
  *
- * The public pharmacy kiosk uses Gen-2 pharmacy_dispatch_requests.
- * A UUID is an identifier, never authorization. Only the authenticated owner
- * or a valid, room-bound guest token can cancel a still-searching request.
- * No service-role update is attempted before identity is checked.
+ * A consultation handle requires its signed cookie. Gen-2 dispatch instead
+ * requires an authenticated owner or a valid, room-bound guest token.
  */
-export const POST: APIRoute = async ({ request, locals }) => {
+export const POST: APIRoute = async ({ request, locals, cookies }) => {
   try {
     const body = await request.json().catch(() => null)
     const requestId = typeof body?.requestId === 'string' ? body.requestId.trim() : ''
     const guestToken = typeof body?.accessToken === 'string' ? body.accessToken.trim() : ''
 
     if (!UUID_REGEX.test(requestId)) return badRequest('invalid_request_id')
+
+    const session = readPharmacySession(cookies, requestId, locals.runtime?.env)
+    if (session !== undefined) {
+      if (!session) return unauthorized('request_not_authorized')
+      const admin = createAstroAdminClient(locals.runtime?.env)
+      const cancelled = await pharmacyOnDemandService.cancelRequest(admin, session)
+      return jsonOk({ cancelled })
+    }
+
+    const sessionUser = (locals as { user?: { id: string } }).user ?? locals.session?.user
+    if (!sessionUser?.id && !guestToken) return unauthorized('request_not_authorized')
 
     // dispatch_offers is not yet represented in the generated database types.
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
@@ -35,7 +46,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // A missing request and an unauthorized request must not reveal identifiers.
     if (readError || !existing) return unauthorized('request_not_authorized')
 
-    const sessionUser = (locals as { user?: { id: string } }).user ?? locals.session?.user
     const ownerAuthorized = Boolean(
       sessionUser?.id && existing.requested_by_user_id && sessionUser.id === existing.requested_by_user_id,
     )
@@ -89,7 +99,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     return jsonOk({ cancelled: Boolean(updated?.id) })
-  } catch {
+  } catch (error) {
+    if (error instanceof PharmacyGuestRateLimited) return jsonFail('RATE_LIMITED', 'guest_rate_limited', 429)
     logger.error('[api/pharmacy/on-demand/cancel] unexpected_failure')
     return internalError('cancel_failed')
   }
