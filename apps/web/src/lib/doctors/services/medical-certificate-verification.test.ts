@@ -30,4 +30,13 @@ describe("public medical certificate verification", () => {
     expect(isMedicalCertificatePubliclyVerifiable(verified)).toBe(true);
     expect(isMedicalCertificatePubliclyVerifiable({ ...verified, signature_method: "electronic_verified" })).toBe(true);
   });
+
+  it("rejects revoked certificates even if status remained signed", () => {
+    expect(
+      isMedicalCertificatePubliclyVerifiable({
+        ...verified,
+        revoked_at: "2026-12-20T10:00:00Z",
+      }),
+    ).toBe(false);
+  });
 });

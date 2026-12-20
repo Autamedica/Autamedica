@@ -3,11 +3,16 @@ import Layout from '@/layouts/Layout.astro';
 import { PrescriptionVerifyPage } from '@/components/prescriptions/PrescriptionVerifyPage';
 
 const { cuir } = Astro.params;
-if (cuir && /^(?:AR|BR)-CERT-[A-F0-9]+-[A-F0-9]{6}$/i.test(cuir)) {
-  return Astro.redirect(`/verify/documentos/${encodeURIComponent(cuir.toUpperCase())}`, 302);
-}
-const title = `Verificar Receta ${cuir} | AutaMedica`;
+const isCertificate = Boolean(cuir && /^(?:AR|BR)-CERT-[A-F0-9]+-[A-F0-9]{6,32}$/i.test(cuir));
+const normalizedCode = isCertificate ? cuir!.toUpperCase() : cuir!;
+const title = isCertificate
+  ? `Verificar Certificado ${normalizedCode} | AutaMedica`
+  : `Verificar Documento ${normalizedCode} | AutaMedica`;
 ---
-<Layout title={title} description="Verificación de receta electrónica" robots="noindex, nofollow, noarchive">
-  <PrescriptionVerifyPage cuir={cuir!} client:load />
+<Layout
+  title={title}
+  description={isCertificate ? 'Verificación pública de certificado médico' : 'Verificación de documento electrónico'}
+  robots="noindex, nofollow, noarchive"
+>
+  <PrescriptionVerifyPage cuir={normalizedCode} client:load />
 </Layout>

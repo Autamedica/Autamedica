@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { isMedicalCertificatePubliclyVerifiable } from '@/lib/doctors/services/medical-certificate-verification';
 import { loadPublicDocumentArchive, type PublicDocumentArchive } from './archive-verification';
 
-const CERTIFICATE_REFERENCE = /^(?:AR|BR)-CERT-[A-F0-9]+-[A-F0-9]{6}$/;
+const CERTIFICATE_REFERENCE = /^(?:AR|BR)-CERT-[A-F0-9]+-[A-F0-9]{6,32}$/;
 
 export function isPublicCertificateReference(value: string): boolean {
   return CERTIFICATE_REFERENCE.test(value);
@@ -26,7 +26,7 @@ async function loadIssuedCertificate(
   if (!isPublicCertificateReference(reference)) return null;
 
   const { data: cert, error } = await admin.from('medical_certificates')
-    .select('id,doctor_id,country_code,created_at,status,signature_method,signature_hash,signed_pdf_url,signature_verified_at,cuir')
+    .select('id,doctor_id,country_code,created_at,status,signature_method,signature_hash,signed_pdf_url,signature_verified_at,revoked_at,cuir')
     .eq('cuir', reference).maybeSingle();
   if (error) throw new Error('issued_certificate_lookup_failed');
   if (!cert || !isMedicalCertificatePubliclyVerifiable(cert)) return null;

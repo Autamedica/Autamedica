@@ -18,12 +18,19 @@ import {
   projectMemedAtestadosToCertificateHistory,
   type MemedAtestadoRow,
 } from "@/lib/doctors/services/certificate-memed-handoff";
+import {
+  createCorrelationId,
+  DEFAULT_CERTIFICATE_TIMEZONE,
+  generateCertificateVerificationCode,
+} from "@/lib/doctors/services/certificate-catalog";
 import { isMemedEnabled, isMemedPilotDoctor } from "@/lib/prescriptions/brazil/memed-pilot";
 
 const MedicalCertificateCreateSchema = z.object({
   patient_id: z.string().uuid("ID de paciente inválido"),
   appointment_id: z.string().uuid().optional().nullable(),
   dispatch_request_id: z.string().uuid().optional().nullable(),
+  idempotency_key: z.string().trim().min(8).max(128).optional().nullable(),
+  timezone: z.string().trim().min(3).max(64).optional().nullable(),
   certificate_type: z.enum([
     "reposo_laboral",
     "reposo_escolar",
@@ -32,7 +39,7 @@ const MedicalCertificateCreateSchema = z.object({
     "tratamiento",
     "otro",
   ]),
-  days_of_rest: z.number().int().min(0).default(0),
+  days_of_rest: z.number().int().min(0).max(365).default(0),
   rest_hours: z.number().int().min(0).max(8760).default(0),
   start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato de fecha de inicio inválido (AAAA-MM-DD)"),
   end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato de fecha de fin inválido (AAAA-MM-DD)").optional().nullable(),
@@ -58,11 +65,37 @@ const MedicalCertificateCreateSchema = z.object({
       message: "A dispensa por horas não utiliza data de reintegração por dias",
     });
   }
+  if (value.days_of_rest > 0) {
+    const start = new Date(`${value.start_date}T12:00:00Z`);
+    if (Number.isNaN(start.getTime()) || start.toISOString().slice(0, 10) !== value.start_date) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["start_date"],
+        message: value.country_code === "BR"
+          ? "A data de início do afastamento é inválida."
+          : "La fecha de inicio del reposo es inválida.",
+      });
+    } else {
+      start.setUTCDate(start.getUTCDate() + value.days_of_rest - 1);
+      const expectedEnd = start.toISOString().slice(0, 10);
+      if (value.end_date && value.end_date !== expectedEnd) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["end_date"],
+          message: value.country_code === "BR"
+            ? "A data final não coincide com a quantidade de dias informada."
+            : "La fecha final no coincide con la cantidad de días indicada.",
+        });
+      }
+    }
+  }
   if ((value.days_of_rest > 0 || value.rest_hours > 0) && !value.diagnosis?.trim()) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["diagnosis"],
-      message: "Informe o diagnóstico clínico para justificar o afastamento",
+      message: value.country_code === "BR"
+        ? "Informe o diagnóstico clínico para justificar o afastamento"
+        : "Indicá el diagnóstico clínico para justificar el reposo",
     });
   }
 });
@@ -115,19 +148,26 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
   const url = new URL(request.url);
   if (url.searchParams.get("context") === "country") {
-    // These are operational availability indicators only, never provider
-    // tokens or private integration configuration. Limit Memed to its
-    // explicitly configured pilot until the clinical E2E is approved.
+    // Certificates in Argentina use direct attributable electronic signature
+    // (signature + stamp + passkey), NEVER Farmalink or personal remote PAdES.
+    // Brazil keeps Memed ICP-Brasil qualification per document type (#1035).
     const env = locals.runtime?.env;
-    const externalProvider = context.countryCode === "AR" ? "farmalink"
-      : context.countryCode === "BR" ? "memed" : null;
-    const externalProviderEnabled = context.countryCode === "AR"
-      ? env?.FARMALINK_ENABLED === "true"
-      : context.countryCode === "BR"
-        ? isMemedEnabled(env as unknown as Record<string, unknown> | undefined)
-          && isMemedPilotDoctor(env as unknown as Record<string, unknown> | undefined, context.doctorId)
-        : false;
-    const response = jsonOk({ countryCode: context.countryCode, externalProvider, externalProviderEnabled });
+    const externalProvider = context.countryCode === "BR" ? "memed" : null;
+    const externalProviderEnabled = context.countryCode === "BR"
+      ? isMemedEnabled(env as unknown as Record<string, unknown> | undefined)
+        && isMemedPilotDoctor(env as unknown as Record<string, unknown> | undefined, context.doctorId)
+      : false;
+    const signatureMode = context.countryCode === "BR"
+      ? "memed_icp_brasil"
+      : context.countryCode === "AR"
+        ? "electronic_verified"
+        : null;
+    const response = jsonOk({
+      countryCode: context.countryCode,
+      externalProvider,
+      externalProviderEnabled,
+      signatureMode,
+    });
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   }
@@ -228,8 +268,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
       : await filterDoctorLinkedPatientIds(admin as never, context.doctorId, candidatePatientIds);
 
     const visibleCertificates = (certificates ?? []).filter((cert) => {
-      if (cert.revoked_at) return false;
       if (!linkedPatientIds.has(cert.patient_id)) return false;
+      if (cert.revoked_at || cert.status === "cancelled" || cert.status === "superseded") {
+        // Issuing doctor sees cancelled/superseded records in their own history
+        // for full audit visibility; other doctors never see revoked documents.
+        return cert.doctor_id === context.doctorId;
+      }
       if (patientId) {
         return cert.status === "signed" || cert.doctor_id === context.doctorId;
       }
@@ -351,7 +395,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
   let hasDispatchRequestId = false;
 
   try {
-    const body = await request.json();
+    const rawBody = await request.json();
+    const headerIdempotencyKey = request.headers.get("idempotency-key")?.trim();
+    const body =
+      rawBody && typeof rawBody === "object" && !Array.isArray(rawBody) && headerIdempotencyKey && !("idempotency_key" in rawBody && rawBody.idempotency_key)
+        ? { ...rawBody, idempotency_key: headerIdempotencyKey }
+        : rawBody;
     const result = MedicalCertificateCreateSchema.safeParse(body);
     if (!result.success) return badRequest(result.error.message);
 
@@ -373,7 +422,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const admin = createAstroAdminClient(locals?.runtime?.env);
     const db = admin as unknown as SupabaseClient;
     const dispatchRequestId = result.data.dispatch_request_id ?? null;
+    const idempotencyKey = result.data.idempotency_key?.trim() || null;
+    const timezone =
+      result.data.timezone?.trim() || DEFAULT_CERTIFICATE_TIMEZONE[result.data.country_code];
     hasDispatchRequestId = Boolean(dispatchRequestId);
+
+    // Normalize end_date for day-based rest periods so draft and RPC agree.
+    let normalizedEndDate: string | null = null;
+    if (result.data.days_of_rest > 0) {
+      const start = new Date(`${result.data.start_date}T12:00:00Z`);
+      start.setUTCDate(start.getUTCDate() + result.data.days_of_rest - 1);
+      normalizedEndDate = start.toISOString().slice(0, 10);
+    }
 
     // A dispatch encounter grants access only to its assigned doctor and linked patient.
     // Other certificates continue to require the patient's established care relationship.
@@ -408,24 +468,59 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (!hasAccess) return forbidden("forbidden_patient_access");
     }
 
-    // Generate an internal draft reference; this is not a national ReNaPDiS registration.
-    const timestampHex = Date.now().toString(16).toUpperCase();
-    const randomHex = crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase();
-    const cuir = `${result.data.country_code}-CERT-${timestampHex}-${randomHex}`;
-    const qrContent = `https://autamedica.com/verify/${cuir}`;
+    // Replay existing draft/certificate on duplicate idempotency_key before creating a new row.
+    let canPersistIdempotencyKey = Boolean(idempotencyKey);
+    if (idempotencyKey) {
+      const { data: existingByKey, error: existingByKeyError } = await db
+        .from("medical_certificates")
+        .select("*")
+        .eq("doctor_id", context.doctorId)
+        .eq("idempotency_key", idempotencyKey)
+        .maybeSingle();
+
+      if (existingByKeyError) {
+        const meta = extractPgErrorMetadata(existingByKeyError);
+        if (meta.pgCode === "42703" && meta.pgMessage.includes("idempotency_key")) {
+          // Migration 20261220103000 not yet applied in this environment.
+          canPersistIdempotencyKey = false;
+          logger.warn("[api/doctors/certificates] idempotency_key column unavailable; continuing without persistence", {
+            doctorId: context.doctorId,
+          });
+        } else {
+          throw existingByKeyError;
+        }
+      } else if (existingByKey) {
+        if (
+          existingByKey.patient_id !== result.data.patient_id ||
+          existingByKey.certificate_type !== result.data.certificate_type ||
+          Number(existingByKey.days_of_rest ?? 0) !== result.data.days_of_rest ||
+          existingByKey.start_date !== result.data.start_date
+        ) {
+          return forbidden("idempotency_key_payload_mismatch");
+        }
+        return jsonOk(existingByKey, 200);
+      }
+    }
+
+    // Generate an unpredictable verification reference (64 bits of CSPRNG entropy).
+    // This is an internal AutaMedica verification code, not a national ReNaPDiS ID.
+    const cuir = generateCertificateVerificationCode(result.data.country_code);
+    const qrContent = `https://www.autamedica.com/verify/${cuir}`;
 
     const insertPayload: Record<string, unknown> = {
       doctor_id: context.doctorId,
       patient_id: result.data.patient_id,
       appointment_id: result.data.appointment_id ?? null,
       ...(dispatchRequestId ? { dispatch_request_id: dispatchRequestId } : {}),
+      ...(canPersistIdempotencyKey && idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
+      ...(result.data.timezone ? { timezone } : {}),
       cuir,
       status: "draft",
       certificate_type: result.data.certificate_type,
       days_of_rest: result.data.days_of_rest,
       rest_hours: result.data.rest_hours,
       start_date: result.data.start_date,
-      end_date: result.data.end_date ?? null,
+      end_date: normalizedEndDate,
       diagnosis: result.data.diagnosis ?? null,
       hide_diagnosis: result.data.country_code === "BR" ? true : result.data.hide_diagnosis,
       cid10_code: cid10Code,
@@ -438,13 +533,55 @@ export const POST: APIRoute = async ({ request, locals }) => {
       country_code: result.data.country_code,
     };
 
-    const { data: created, error } = await db
-      .from("medical_certificates")
-      .insert(insertPayload)
-      .select()
-      .single();
+    let created: Record<string, unknown> | null = null;
+    let error: unknown = null;
+    {
+      const insertRes = await db
+        .from("medical_certificates")
+        .insert(insertPayload)
+        .select()
+        .single();
+      created = insertRes.data;
+      error = insertRes.error;
+    }
+
+    // Compatibility fallback while migration 20261220103000 is pending approval on prod.
+    if (error && (extractPgErrorMetadata(error).pgCode === "42703")) {
+      const msg = extractPgErrorMetadata(error).pgMessage;
+      const retryPayload = { ...insertPayload };
+      let stripped = false;
+      if (msg.includes("timezone") && "timezone" in retryPayload) {
+        delete retryPayload.timezone;
+        stripped = true;
+      }
+      if (msg.includes("idempotency_key") && "idempotency_key" in retryPayload) {
+        delete retryPayload.idempotency_key;
+        stripped = true;
+      }
+      if (stripped) {
+        const retryRes = await db
+          .from("medical_certificates")
+          .insert(retryPayload)
+          .select()
+          .single();
+        created = retryRes.data;
+        error = retryRes.error;
+      }
+    }
+
+    // Handle concurrent duplicate insert winning the unique (doctor_id, idempotency_key) index.
+    if (error && extractPgErrorMetadata(error).pgCode === "23505" && canPersistIdempotencyKey && idempotencyKey) {
+      const { data: winner } = await db
+        .from("medical_certificates")
+        .select("*")
+        .eq("doctor_id", context.doctorId)
+        .eq("idempotency_key", idempotencyKey)
+        .maybeSingle();
+      if (winner) return jsonOk(winner, 200);
+    }
 
     if (error) throw error;
+    if (!created) throw new Error("certificate_insert_empty_result");
 
     logger.info("[api/doctors/certificates] unsigned certificate draft saved", {
       certificateId: created.id,
@@ -455,8 +592,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     return jsonOk(created, 201);
   } catch (error) {
+    const correlationId = createCorrelationId();
     const pgMeta = extractPgErrorMetadata(error);
     logger.error("[api/doctors/certificates] POST error", {
+      correlationId,
       code: pgMeta.pgCode,
       message: pgMeta.pgMessage,
       hint: pgMeta.pgHint,
@@ -464,6 +603,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
       countryCode: context.countryCode,
       hasDispatchRequestId,
     });
-    return internalError("medical_certificates_post_failed");
+    return internalError("medical_certificates_post_failed", { correlationId });
   }
 };

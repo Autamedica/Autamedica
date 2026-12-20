@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   insertError: null as { code?: string; message?: string; hint?: string } | null,
   insertedPayloads: [] as Array<Record<string, unknown>>,
   certificateRows: [] as Array<Record<string, unknown>>,
+  existingByIdempotencyKey: null as Record<string, unknown> | null,
   linkedCertificateRows: [] as Array<Record<string, unknown>>,
   memedRows: [] as Array<Record<string, unknown>>,
   patientRows: null as Array<Record<string, unknown>> | null,
@@ -92,6 +93,7 @@ vi.mock("@/lib/supabase", () => ({
         const selectChain = {
           eq: vi.fn(() => selectChain),
           in: vi.fn(async () => ({ data: mocks.linkedCertificateRows, error: null })),
+          maybeSingle: vi.fn(async () => ({ data: mocks.existingByIdempotencyKey, error: null })),
           order: vi.fn(async () => ({
             data: mocks.certificateRows,
             error: null,
@@ -219,6 +221,7 @@ beforeEach(() => {
   mocks.insertError = null;
   mocks.insertedPayloads = [];
   mocks.certificateRows = [];
+  mocks.existingByIdempotencyKey = null;
   mocks.linkedCertificateRows = [];
   mocks.memedRows = [];
   mocks.patientRows = null;
@@ -328,11 +331,16 @@ describe("POST /api/doctors/certificates", () => {
     };
     expect(json.success).toBe(false);
     expect(json.error.message).toBe("medical_certificates_post_failed");
-    expect(json.error.details).toBeUndefined();
+    expect(json.error.details).toEqual({
+      correlationId: expect.stringMatching(/^[A-F0-9]{8}$/),
+    });
+    expect(JSON.stringify(json.error)).not.toContain("dispatch_request_id");
+    expect(JSON.stringify(json.error)).not.toContain("42703");
 
     expect(mocks.loggerError).toHaveBeenCalledWith(
       "[api/doctors/certificates] POST error",
       expect.objectContaining({
+        correlationId: expect.stringMatching(/^[A-F0-9]{8}$/),
         code: "42703",
         message: 'column "dispatch_request_id" of relation "medical_certificates" does not exist',
         hint: "Apply migration 20261116110000",
@@ -609,5 +617,162 @@ describe("GET /api/doctors/certificates", () => {
     expect(json.success).toBe(true);
     expect(json.data).toHaveLength(1);
     expect(json.data[0].id).toBe("cert-linked-1");
+  });
+
+  it("does not report Farmalink as an external gate for Argentina certificates", async () => {
+    mocks.doctorCountry = "AR";
+    mocks.doctorLicenseType = "MN";
+    mocks.doctorUfBrazil = null;
+
+    const req = new Request(
+      "https://doctor.autamedica.com/api/doctors/certificates?context=country",
+      { method: "GET" },
+    );
+
+    const res = await GET({
+      request: req,
+      locals: { runtime: { env: { FARMALINK_ENABLED: "false" } } },
+    } as unknown as Parameters<typeof GET>[0]);
+
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as {
+      success: boolean;
+      data: { countryCode: string; externalProvider: string | null; externalProviderEnabled: boolean; signatureMode: string };
+    };
+    expect(json.data).toEqual({
+      countryCode: "AR",
+      externalProvider: null,
+      externalProviderEnabled: false,
+      signatureMode: "electronic_verified",
+    });
+  });
+
+  it("replays existing draft on duplicate idempotency_key without inserting twice", async () => {
+    mocks.doctorCountry = "AR";
+    mocks.doctorLicenseType = "MN";
+    mocks.doctorUfBrazil = null;
+    mocks.existingByIdempotencyKey = {
+      id: "88888888-8888-4888-8888-888888888888",
+      doctor_id: DOCTOR_ID,
+      patient_id: PATIENT_ID,
+      certificate_type: "reposo_laboral",
+      days_of_rest: 2,
+      start_date: "2026-12-20",
+      status: "draft",
+      cuir: "AR-CERT-19A8B2-0123456789ABCDEF",
+    };
+
+    const req = new Request("https://doctor.autamedica.com/api/doctors/certificates", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": "idem-key-123456",
+      },
+      body: JSON.stringify({
+        patient_id: PATIENT_ID,
+        certificate_type: "reposo_laboral",
+        days_of_rest: 2,
+        start_date: "2026-12-20",
+        end_date: "2026-12-21",
+        diagnosis: "Cuadro gripal",
+        country_code: "AR",
+      }),
+    });
+
+    const res = await POST({
+      request: req,
+      locals: makeLocals(),
+    } as unknown as Parameters<typeof POST>[0]);
+
+    expect(res.status).toBe(200);
+    expect(mocks.insertedPayloads).toHaveLength(0);
+    const json = (await res.json()) as { data: { id: string } };
+    expect(json.data.id).toBe("88888888-8888-4888-8888-888888888888");
+  });
+
+  it("rejects mismatched payload on duplicate idempotency_key", async () => {
+    mocks.doctorCountry = "AR";
+    mocks.doctorLicenseType = "MN";
+    mocks.doctorUfBrazil = null;
+    mocks.existingByIdempotencyKey = {
+      id: "88888888-8888-4888-8888-888888888888",
+      doctor_id: DOCTOR_ID,
+      patient_id: PATIENT_ID,
+      certificate_type: "reposo_laboral",
+      days_of_rest: 5,
+      start_date: "2026-12-20",
+      status: "draft",
+    };
+
+    const req = new Request("https://doctor.autamedica.com/api/doctors/certificates", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        idempotency_key: "idem-key-123456",
+        patient_id: PATIENT_ID,
+        certificate_type: "reposo_laboral",
+        days_of_rest: 2,
+        start_date: "2026-12-20",
+        end_date: "2026-12-21",
+        diagnosis: "Cuadro gripal",
+        country_code: "AR",
+      }),
+    });
+
+    const res = await POST({
+      request: req,
+      locals: makeLocals(),
+    } as unknown as Parameters<typeof POST>[0]);
+
+    expect(res.status).toBe(403);
+    expect(mocks.insertedPayloads).toHaveLength(0);
+  });
+
+  it("keeps issuing doctor own cancelled certificate visible for audit trail", async () => {
+    mocks.certificateRows = [
+      {
+        id: "cert-cancelled-own",
+        doctor_id: DOCTOR_ID,
+        patient_id: PATIENT_ID,
+        certificate_type: "reposo_laboral",
+        status: "cancelled",
+        revoked_at: "2026-12-20T09:00:00Z",
+        country_code: "AR",
+        cuir: "AR-CERT-19A8B2-ABCDEF0123456789",
+        days_of_rest: 2,
+        start_date: "2026-12-20",
+        created_at: "2026-12-20T08:00:00Z",
+      },
+      {
+        id: "cert-cancelled-other",
+        doctor_id: "other-doctor-id",
+        patient_id: PATIENT_ID,
+        certificate_type: "reposo_laboral",
+        status: "cancelled",
+        revoked_at: "2026-12-20T09:00:00Z",
+        country_code: "AR",
+        cuir: "AR-CERT-19A8B2-1111111111111111",
+        days_of_rest: 2,
+        start_date: "2026-12-20",
+        created_at: "2026-12-20T08:00:00Z",
+      },
+    ];
+    mocks.patientRows = [
+      { id: PATIENT_ID, user_id: null, dni: "30111222", cpf: null, official_full_name: "Ana Linked" },
+    ];
+
+    const req = new Request(
+      `https://doctor.autamedica.com/api/doctors/certificates?patientId=${PATIENT_ID}`,
+      { method: "GET" },
+    );
+
+    const res = await GET({
+      request: req,
+      locals: makeLocals(),
+    } as unknown as Parameters<typeof GET>[0]);
+
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as { data: Array<{ id: string }> };
+    expect(json.data.map((row) => row.id)).toEqual(["cert-cancelled-own"]);
   });
 });
