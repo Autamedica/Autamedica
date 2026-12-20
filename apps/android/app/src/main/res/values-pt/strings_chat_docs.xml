@@ -105,4 +105,23 @@
     <string name="clinical_docs_toast_processing">Arquivo em processamento</string>
     <string name="clinical_docs_toast_read_error">Não foi possível ler o arquivo selecionado</string>
     <string name="clinical_docs_upload_success">Exame enviado com sucesso ao histórico médico.</string>
+
+    <!-- Clinical Documents: UX by Moment & Accessibility -->
+    <string name="clinical_docs_loading">Carregando documentos…</string>
+    <string name="clinical_docs_section_available">Disponíveis (%1$d)</string>
+    <string name="clinical_docs_section_processing">Em processamento (%1$d)</string>
+    <string name="clinical_docs_status_ready">Disponível</string>
+    <string name="clinical_docs_status_processing">Processando</string>
+    <string name="clinical_docs_date_recorded">Data: %1$s</string>
+    <string name="clinical_docs_action_open">Abrir documento</string>
+    <string name="clinical_docs_processing_hint">Ainda está em processamento. Atualize em instantes.</string>
+    <string name="clinical_docs_file_label">Arquivo: %1$s</string>
+    <string name="clinical_docs_toggle_show_detail">Ver detalhe</string>
+    <string name="clinical_docs_toggle_hide_detail">Ocultar detalhe</string>
+    <string name="clinical_docs_state_ready">Disponível para abrir</string>
+    <string name="clinical_docs_state_processing">Em processamento, ainda não disponível</string>
+    <string name="clinical_docs_state_expanded">Detalhe expandido</string>
+    <string name="clinical_docs_state_collapsed">Detalhe recolhido</string>
+    <string name="clinical_docs_state_selected">Selecionado</string>
+    <string name="clinical_docs_state_unselected">Não selecionado</string>
 </resources>
