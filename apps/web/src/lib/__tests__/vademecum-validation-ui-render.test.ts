@@ -78,13 +78,13 @@ describe('Vademecum validation UI rendering (#1104)', () => {
   it.each([
     {
       locale: 'es' as const,
-      expectedTitle: 'Validación entre pares disponible pronto',
+      expectedTitle: 'Validación no disponible ahora',
       expectedButton: 'Reintentar',
       forbiddenMixedWord: 'Tentar novamente',
     },
     {
       locale: 'pt' as const,
-      expectedTitle: 'Validação entre pares disponível em breve',
+      expectedTitle: 'Validação indisponível agora',
       expectedButton: 'Tentar novamente',
       forbiddenMixedWord: 'Reintentar',
     },
@@ -134,11 +134,11 @@ describe('Vademecum validation UI rendering (#1104)', () => {
   it.each([
     {
       locale: 'es' as const,
-      expectedFragment: 'No pudimos completar esta operación en el vademécum en este momento',
+      expectedFragment: 'Error inesperado en vademécum. Reintentá en unos minutos.',
     },
     {
       locale: 'pt' as const,
-      expectedFragment: 'Não foi possível concluir esta operação no vademécum neste momento',
+      expectedFragment: 'Erro inesperado no vademécum. Tente em alguns minutos.',
     },
   ])(
     'never renders raw vademecum_validation_error on 500 INTERNAL in $locale',
@@ -175,7 +175,7 @@ describe('Vademecum validation UI rendering (#1104)', () => {
     await flush()
 
     const text = container.textContent ?? ''
-    expect(text).toContain('Registro profissional verificado obrigatório')
+    expect(text).toContain('Registro verificado obrigatório')
     expect(text).not.toContain('doctor_verification_required')
     expect(text).not.toContain('vademecum_validation_error')
     expect(text).not.toContain('INT-')
@@ -195,7 +195,7 @@ describe('Vademecum validation UI rendering (#1104)', () => {
     await flush()
 
     const text = container.textContent ?? ''
-    expect(text).toContain('Tu sesión venció o no está activa')
+    expect(text).toContain('Sesión vencida. Iniciá sesión para continuar.')
     expect(text).not.toContain('vademecum_validation_error')
   })
 
@@ -205,14 +205,14 @@ describe('Vademecum validation UI rendering (#1104)', () => {
       status: 503,
       code: 'SERVICE_UNAVAILABLE',
       rawMessage: 'vademecum_validation_unavailable',
-      expectedFragment: 'estará disponible pronto',
+      expectedFragment: 'Validación temporalmente no disponible. Reintentá más tarde.',
     },
     {
       locale: 'pt' as const,
       status: 500,
       code: 'INTERNAL',
       rawMessage: 'vademecum_validation_error',
-      expectedFragment: 'Não foi possível concluir esta operação no vademécum neste momento',
+      expectedFragment: 'Erro inesperado no vademécum. Tente em alguns minutos.',
     },
   ])(
     'hides raw codes inside VademecumInteractionDrawer on $status failure in $locale',
