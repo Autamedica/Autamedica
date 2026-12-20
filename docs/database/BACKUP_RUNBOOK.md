@@ -1,5 +1,7 @@
 # Backup and isolated recovery runbook
 
+> **Runbook operativo unificado (Ref #1054):** para el procedimiento paso a paso en orden `BD → Storage → Config → Verificaciones`, metas objetivo RPO/RTO, retención GFS (`scripts/db/backup_retention.py`), verificación post-restore (`scripts/db/verify_post_restore.py`) y plantilla de reporte qx, consultar [BACKUP_RESTORE_RUNBOOK.md](BACKUP_RESTORE_RUNBOOK.md).
+
 > **Estado actualizado del Nivel 4 (04/11/2026):** consultar [NIVEL4_ESTADO_VERIFICADO_2026-11-04.md](NIVEL4_ESTADO_VERIFICADO_2026-11-04.md) para la evidencia vigente de recuperación real #38, custodia cifrada en Cloudflare R2, riesgos y puertas pendientes. La sección del 02/11 siguiente es un **hito histórico**, no el estado actual.
 
 ## Evidence status — 2026-11-02

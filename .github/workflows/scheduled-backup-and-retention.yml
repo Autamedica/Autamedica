@@ -1,0 +1,429 @@
+name: Scheduled encrypted backup, retention and RPO monitor
+
+# Ref #1054: Daily encrypted DB + Storage backup to private Cloudflare R2,
+# GFS retention (daily/weekly/monthly, never deleting the last valid backup),
+# and 6-hourly RPO staleness monitoring with failure/delay alerting.
+# No secrets are stored in this repository; all credentials come from GitHub
+# Secrets/Variables on trusted main runs only (never exposed to PR jobs).
+on:
+  schedule:
+    # Daily encrypted DB + Storage backup at 03:15 UTC
+    - cron: '15 3 * * *'
+    # RPO freshness / staleness monitor every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Operation mode (backup_and_retention, check_rpo_only, retention_dry_run)
+        type: choice
+        default: check_rpo_only
+        options:
+          - check_rpo_only
+          - retention_dry_run
+          - backup_and_retention
+      apply_retention_prune:
+        description: Apply R2 expiration pruning after a new valid backup succeeds (never deletes last valid)
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - scripts/db/backup_retention.py
+      - scripts/db/test_backup_retention.py
+      - scripts/db/verify_post_restore.py
+      - scripts/db/test_verify_post_restore.py
+      - .github/workflows/scheduled-backup-and-retention.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-backup-retention-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  guards:
+    name: Verify backup retention and post-restore guards
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONPATH: scripts/db
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run backup retention and post-restore unit tests
+        run: python3 -m unittest -v test_backup_retention test_verify_post_restore
+      - name: Run existing recovery isolation unit tests
+        run: |
+          python3 scripts/db/test_recovery_source.py
+          python3 scripts/db/test_production_recovery_drill.py
+          python3 scripts/db/test_retained_recovery_bundle.py
+          python3 scripts/db/test_restore_retained_bundle.py
+
+  backup-and-retain:
+    name: Daily encrypted DB + Storage backup and GFS retention
+    needs: [guards]
+    if: >-
+      github.ref == 'refs/heads/main' && (
+        (github.event_name == 'schedule' && github.event.schedule == '15 3 * * *') ||
+        (github.event_name == 'workflow_dispatch' && inputs.mode == 'backup_and_retention')
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    env:
+      PYTHONUNBUFFERED: '1'
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_EC2_METADATA_DISABLED: 'true'
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      BACKUP_R2_ENDPOINT: ${{ vars.BACKUP_R2_ENDPOINT }}
+      BACKUP_R2_BUCKET: ${{ vars.BACKUP_R2_BUCKET }}
+      BACKUP_R2_PREFIX: ${{ vars.BACKUP_R2_PREFIX || 'scheduled' }}
+      BACKUP_KEEP_DAILY: ${{ vars.BACKUP_KEEP_DAILY || '7' }}
+      BACKUP_KEEP_WEEKLY: ${{ vars.BACKUP_KEEP_WEEKLY || '4' }}
+      BACKUP_KEEP_MONTHLY: ${{ vars.BACKUP_KEEP_MONTHLY || '12' }}
+      BACKUP_RPO_MAX_HOURS: ${{ vars.BACKUP_RPO_MAX_HOURS || '26' }}
+      APPLY_RETENTION_PRUNE: ${{ (github.event_name == 'schedule' || inputs.apply_retention_prune) && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preflight required backup and R2 configuration (names only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -z "${BACKUP_R2_ENDPOINT:-}" ]] && missing+=("vars.BACKUP_R2_ENDPOINT")
+          [[ -z "${BACKUP_R2_BUCKET:-}" ]] && missing+=("vars.BACKUP_R2_BUCKET")
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" ]] && missing+=("secrets.R2_ACCESS_KEY_ID")
+          [[ -z "${AWS_SECRET_ACCESS_KEY:-}" ]] && missing+=("secrets.R2_SECRET_ACCESS_KEY")
+          if [[ ${#missing[@]} -gt 0 ]]; then
+            echo "::error::Missing required offsite backup configuration: ${missing[*]}"
+            exit 1
+          fi
+          if [[ "$BACKUP_R2_ENDPOINT" != https://* ]]; then
+            echo "::error::BACKUP_R2_ENDPOINT must use https://"
+            exit 1
+          fi
+          echo "Offsite R2 configuration present (credentials never printed)."
+
+      - uses: supabase/setup-cli@b60b5899c73b63a2d2d651b1e90db8d4c9392f51 # v1.6.0
+        with:
+          version: 2.122.0
+
+      - name: Authenticate GHCR for pinned Supabase Postgres image
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Record backup start timestamp
+        id: timing
+        shell: bash
+        run: |
+          set -euo pipefail
+          started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          backup_id="prod-$(date -u +%Y%m%dT%H%M%SZ)-run${GITHUB_RUN_ID}-a${GITHUB_RUN_ATTEMPT}"
+          echo "started_at=$started" >> "$GITHUB_OUTPUT"
+          echo "backup_id=$backup_id" >> "$GITHUB_OUTPUT"
+
+      - name: Export, verify offline restore, capture Storage and encrypt with GPG
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          RECOVERY_DRILL_CONFIRMATION: RESTORE-qxjjrpksmwwrmubhvjew
+          RECOVERY_RETAIN_BUNDLE: 'true'
+          RECOVERY_BACKUP_PUBLIC_KEY: ${{ vars.RECOVERY_BACKUP_PUBLIC_KEY }}
+          RECOVERY_BACKUP_FINGERPRINT: ${{ vars.RECOVERY_BACKUP_FINGERPRINT }}
+        run: python3 scripts/db/production_recovery_drill.py
+
+      - name: Transfer encrypted ciphertext to private R2 and verify roundtrip SHA-256
+        id: upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          backup_id="${{ steps.timing.outputs.backup_id }}"
+          prefix="${BACKUP_R2_PREFIX%/}/${backup_id}"
+          work="$RUNNER_TEMP/offsite-${backup_id}"
+          mkdir -p "$work/parts" "$work/readback"
+
+          test -f recovery-output/recovery.tar.gz.gpg
+          test -f recovery-output/SHA256SUMS
+          (cd recovery-output && sha256sum -c SHA256SUMS)
+
+          expected_sha="$(awk '$2=="recovery.tar.gz.gpg"{print $1}' recovery-output/SHA256SUMS)"
+          size_bytes="$(stat -c %s recovery-output/recovery.tar.gz.gpg)"
+          test -n "$expected_sha"
+
+          cd "$work/parts"
+          split -b 128M -d -a 2 "$GITHUB_WORKSPACE/recovery-output/recovery.tar.gz.gpg" recovery.tar.gz.gpg.part-
+          cp "$GITHUB_WORKSPACE/recovery-output/SHA256SUMS" SHA256SUMS
+          sha256sum recovery.tar.gz.gpg.part-* > PARTS.sha256
+          reconstructed_sha="$(cat recovery.tar.gz.gpg.part-* | sha256sum | cut -d' ' -f1)"
+          test "$expected_sha" = "$reconstructed_sha"
+
+          finished_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          printf 'backup_id=%s\nstarted_at=%s\nfinished_at=%s\nciphertext_sha256=%s\nciphertext_bytes=%s\n' \
+            "$backup_id" "${{ steps.timing.outputs.started_at }}" "$finished_at" "$expected_sha" "$size_bytes" > MANIFEST.txt
+
+          for f in recovery.tar.gz.gpg.part-*; do
+            aws --endpoint-url "$BACKUP_R2_ENDPOINT" s3 cp "$f" \
+              "s3://${BACKUP_R2_BUCKET}/${prefix}/${f}" --no-progress --only-show-errors
+          done
+
+          # Independently read back and verify full ciphertext SHA-256.
+          cd "$work/readback"
+          for f in "$work/parts"/recovery.tar.gz.gpg.part-*; do
+            base="$(basename "$f")"
+            aws --endpoint-url "$BACKUP_R2_ENDPOINT" s3 cp \
+              "s3://${BACKUP_R2_BUCKET}/${prefix}/${base}" "$base" --no-progress --only-show-errors
+            cmp -s "$f" "$base"
+          done
+          cp "$work/parts/PARTS.sha256" PARTS.sha256
+          sha256sum -c PARTS.sha256
+          readback_sha="$(cat recovery.tar.gz.gpg.part-* | sha256sum | cut -d' ' -f1)"
+          test "$expected_sha" = "$readback_sha"
+
+          cd "$work/parts"
+          for f in SHA256SUMS PARTS.sha256 MANIFEST.txt; do
+            aws --endpoint-url "$BACKUP_R2_ENDPOINT" s3 cp "$f" \
+              "s3://${BACKUP_R2_BUCKET}/${prefix}/${f}" --no-progress --only-show-errors
+          done
+
+          echo "checksum=$expected_sha" >> "$GITHUB_OUTPUT"
+          echo "size_bytes=$size_bytes" >> "$GITHUB_OUTPUT"
+          echo "finished_at=$finished_at" >> "$GITHUB_OUTPUT"
+          echo "storage_location=r2://${BACKUP_R2_BUCKET}/${prefix}" >> "$GITHUB_OUTPUT"
+
+      - name: Update backup index and apply GFS retention (never deletes last valid)
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          index_local="$RUNNER_TEMP/backup-index.json"
+          index_s3="s3://${BACKUP_R2_BUCKET}/${BACKUP_R2_PREFIX%/}/index.json"
+
+          if aws --endpoint-url "$BACKUP_R2_ENDPOINT" s3 ls "$index_s3" >/dev/null 2>&1; then
+            aws --endpoint-url "$BACKUP_R2_ENDPOINT" s3 cp "$index_s3" "$index_local" --no-progress --only-show-errors
+          else
+            printf '{"schema_version": 1, "backups": []}\n' > "$index_local"
+          fi
+
+          tier_json="$(python3 scripts/db/backup_retention.py classify \
+            --timestamp "${{ steps.timing.outputs.started_at }}" \
+            --keep-daily "$BACKUP_KEEP_DAILY" \
+            --keep-weekly "$BACKUP_KEEP_WEEKLY" \
+            --keep-monthly "$BACKUP_KEEP_MONTHLY")"
+
+          entry_file="$RUNNER_TEMP/backup-entry.json"
+          python3 - "$tier_json" "$entry_file" <<'PY'
+          import json, os, sys
+          tier = json.loads(sys.argv[1])
+          entry = {
+              "id": os.environ["ENTRY_ID"],
+              "environment": "production",
+              "backup_tier": tier["backup_tier"],
+              "started_at": os.environ["ENTRY_STARTED_AT"],
+              "finished_at": os.environ["ENTRY_FINISHED_AT"],
+              "status": "completed",
+              "size_bytes": int(os.environ["ENTRY_SIZE_BYTES"]),
+              "checksum": os.environ["ENTRY_CHECKSUM"],
+              "retention_until": tier["retention_until"],
+              "storage_location": os.environ["ENTRY_STORAGE_LOCATION"],
+              "pinned": False,
+          }
+          with open(sys.argv[2], "w", encoding="utf-8") as fh:
+              json.dump(entry, fh, sort_keys=True)
+          PY
+
+          python3 scripts/db/backup_retention.py record-index \
+            --index "$index_local" --entry-json "@${entry_file}"
+
+          prune_args=(
+            python3 scripts/db/backup_retention.py prune
+            --index "$index_local"
+            --environment production
+            --keep-daily "$BACKUP_KEEP_DAILY"
+            --keep-weekly "$BACKUP_KEEP_WEEKLY"
+            --keep-monthly "$BACKUP_KEEP_MONTHLY"
+            --max-rpo-hours "$BACKUP_RPO_MAX_HOURS"
+            --r2-endpoint "$BACKUP_R2_ENDPOINT"
+            --bucket "$BACKUP_R2_BUCKET"
+            --prefix-root "${BACKUP_R2_PREFIX%/}"
+          )
+          if [[ "$APPLY_RETENTION_PRUNE" == "true" ]]; then
+            prune_args+=(--apply)
+          fi
+          "${prune_args[@]}"
+
+          aws --endpoint-url "$BACKUP_R2_ENDPOINT" s3 cp "$index_local" "$index_s3" \
+            --no-progress --only-show-errors
+        env:
+          ENTRY_ID: ${{ steps.timing.outputs.backup_id }}
+          ENTRY_STARTED_AT: ${{ steps.timing.outputs.started_at }}
+          ENTRY_FINISHED_AT: ${{ steps.upload.outputs.finished_at }}
+          ENTRY_SIZE_BYTES: ${{ steps.upload.outputs.size_bytes }}
+          ENTRY_CHECKSUM: ${{ steps.upload.outputs.checksum }}
+          ENTRY_STORAGE_LOCATION: ${{ steps.upload.outputs.storage_location }}
+
+      - name: Destroy ephemeral working files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/recovery-output" \
+            "$RUNNER_TEMP/offsite-${{ steps.timing.outputs.backup_id }}" \
+            "$RUNNER_TEMP/backup-index.json" \
+            "$RUNNER_TEMP/backup-entry.json"
+
+  check-rpo-and-retention:
+    name: Monitor backup freshness against RPO target
+    needs: [guards]
+    if: >-
+      github.ref == 'refs/heads/main' && (
+        (github.event_name == 'schedule' && github.event.schedule == '0 */6 * * *') ||
+        (github.event_name == 'workflow_dispatch' && (inputs.mode == 'check_rpo_only' || inputs.mode == 'retention_dry_run'))
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_EC2_METADATA_DISABLED: 'true'
+      BACKUP_R2_ENDPOINT: ${{ vars.BACKUP_R2_ENDPOINT }}
+      BACKUP_R2_BUCKET: ${{ vars.BACKUP_R2_BUCKET }}
+      BACKUP_R2_PREFIX: ${{ vars.BACKUP_R2_PREFIX || 'scheduled' }}
+      BACKUP_RPO_MAX_HOURS: ${{ vars.BACKUP_RPO_MAX_HOURS || '26' }}
+      BACKUP_KEEP_DAILY: ${{ vars.BACKUP_KEEP_DAILY || '7' }}
+      BACKUP_KEEP_WEEKLY: ${{ vars.BACKUP_KEEP_WEEKLY || '4' }}
+      BACKUP_KEEP_MONTHLY: ${{ vars.BACKUP_KEEP_MONTHLY || '12' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch backup index and validate RPO threshold
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${BACKUP_R2_ENDPOINT:-}" || -z "${BACKUP_R2_BUCKET:-}" || -z "${AWS_ACCESS_KEY_ID:-}" || -z "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
+            echo "::error::R2 monitoring configuration missing; cannot verify backup freshness"
+            exit 1
+          fi
+          index_local="$RUNNER_TEMP/backup-index.json"
+          index_s3="s3://${BACKUP_R2_BUCKET}/${BACKUP_R2_PREFIX%/}/index.json"
+          aws --endpoint-url "$BACKUP_R2_ENDPOINT" s3 cp "$index_s3" "$index_local" \
+            --no-progress --only-show-errors
+
+          if [[ "${{ inputs.mode }}" == "retention_dry_run" ]]; then
+            python3 scripts/db/backup_retention.py plan \
+              --index "$index_local" \
+              --environment production \
+              --keep-daily "$BACKUP_KEEP_DAILY" \
+              --keep-weekly "$BACKUP_KEEP_WEEKLY" \
+              --keep-monthly "$BACKUP_KEEP_MONTHLY" \
+              --max-rpo-hours "$BACKUP_RPO_MAX_HOURS"
+          else
+            python3 scripts/db/backup_retention.py check-rpo \
+              --index "$index_local" \
+              --environment production \
+              --max-rpo-hours "$BACKUP_RPO_MAX_HOURS"
+          fi
+
+      - name: Remove temporary index copy
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/backup-index.json"
+
+  alert-on-failure:
+    name: Emit backup failure or RPO delay alert
+    needs: [backup-and-retain, check-rpo-and-retention]
+    if: >-
+      always() &&
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' && (
+        needs.backup-and-retain.result == 'failure' ||
+        needs.check-rpo-and-retention.result == 'failure'
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Send webhook alert if configured (sanitized, no secrets/PII)
+        env:
+          BACKUP_ALERT_WEBHOOK_URL: ${{ secrets.BACKUP_ALERT_WEBHOOK_URL }}
+          BACKUP_RESULT: ${{ needs.backup-and-retain.result }}
+          RPO_RESULT: ${{ needs.check-rpo-and-retention.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${BACKUP_ALERT_WEBHOOK_URL:-}" ]]; then
+            echo "BACKUP_ALERT_WEBHOOK_URL not configured; using GitHub issue alert only."
+            exit 0
+          fi
+          payload="$(python3 - <<'PY'
+          import json, os
+          text = (
+              "[AutaMedica OPS ALERT] Scheduled backup or RPO check failed. "
+              f"backup={os.environ['BACKUP_RESULT']}, rpo_check={os.environ['RPO_RESULT']}. "
+              f"Run: {os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          )
+          print(json.dumps({"text": text, "content": text}))
+          PY
+          )"
+          curl -fsS -X POST -H "Content-Type: application/json" \
+            -d "$payload" "$BACKUP_ALERT_WEBHOOK_URL" >/dev/null
+
+      - name: Create or update deduplicated GitHub ops alert issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          BACKUP_RESULT: ${{ needs.backup-and-retain.result }}
+          RPO_RESULT: ${{ needs.check-rpo-and-retention.result }}
+        with:
+          script: |
+            const title = '[OPS ALERT] Backup failure or RPO delay (Ref #1054)';
+            const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+            const body = [
+              'Automated backup or RPO freshness monitor reported a failure.',
+              '',
+              `- **Backup job:** \`${process.env.BACKUP_RESULT}\``,
+              `- **RPO monitor job:** \`${process.env.RPO_RESULT}\``,
+              `- **Event:** \`${context.eventName}\``,
+              `- **Workflow run:** ${runUrl}`,
+              '- **Runbook:** `docs/database/BACKUP_RESTORE_RUNBOOK.md`',
+              '',
+              '_Sanitized ops notification: no secrets, dumps, or clinical PII included._',
+            ].join('\n');
+
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 50,
+            });
+            const existing = issues.find((i) => !i.pull_request && i.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+              });
+            }
