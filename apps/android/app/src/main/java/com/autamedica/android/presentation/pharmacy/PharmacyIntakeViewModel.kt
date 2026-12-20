@@ -4,10 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.autamedica.android.domain.model.CareMarket
+import com.autamedica.android.domain.model.DEFAULT_DISPATCH_AVG_CONSULT_MINUTES
 import com.autamedica.android.domain.model.PatientDocumentKind
 import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyConsultationStatus
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
+import com.autamedica.android.domain.model.PharmacyQueueStatus
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.PharmacyDispatchRepository
 import com.autamedica.android.domain.repository.PharmacyEncounterDocument
@@ -63,7 +65,15 @@ data class PharmacyIntakeUiState(
     val isLoadingDocuments: Boolean = false,
     val documentsError: String? = null,
     val queuePosition: Int = 0,
+    val queueRequestsAhead: Int = 0,
+    val queuePositionBasis: String? = null,
+    val queuePresentDoctorsCount: Int? = null,
+    val queueAttendingDoctorsCount: Int? = null,
+    val queueFreeDoctorsCount: Int? = null,
+    val queueAssumedAvgMinutes: Int = DEFAULT_DISPATCH_AVG_CONSULT_MINUTES,
     val estimatedMinutes: Int = 0,
+    val queueEstimateBasis: String? = null,
+    val isQueueStatusUnavailable: Boolean = false,
     val assignedDoctorName: String? = null,
     val assignedDoctorSpecialty: String? = null,
     val roomId: String? = null,
@@ -156,6 +166,96 @@ class PharmacyIntakeViewModel @Inject constructor(
     private var documentsPollingJob: Job? = null
     private var observeActiveDoctorsJob: Job? = null
     private var marketCapacityJob: Job? = null
+    private var queueStatusJob: Job? = null
+
+    private fun refreshQueueStatus(requestId: String) {
+        queueStatusJob?.cancel()
+        queueStatusJob = viewModelScope.launch {
+            pharmacyDispatchRepository.getPatientQueueStatus(requestId)
+                .onSuccess { queueStatus ->
+                    _uiState.update { state ->
+                        if (state.activeRequestId != requestId) state
+                        else applyQueueStatus(
+                            state = state,
+                            incoming = queueStatus,
+                            nextStatus = state.status,
+                            markUnavailableWhenMissing = true,
+                        )
+                    }
+                }
+                .onFailure {
+                    _uiState.update { state ->
+                        if (state.activeRequestId != requestId) state
+                        else applyQueueStatus(
+                            state = state,
+                            incoming = null,
+                            nextStatus = state.status,
+                            markUnavailableWhenMissing = true,
+                        )
+                    }
+                }
+        }
+    }
+
+    private fun applyQueueStatus(
+        state: PharmacyIntakeUiState,
+        incoming: PharmacyQueueStatus?,
+        nextStatus: PharmacyConsultationStatus?,
+        markUnavailableWhenMissing: Boolean,
+    ): PharmacyIntakeUiState {
+        val isWaitingStatus = nextStatus in setOf(
+            PharmacyConsultationStatus.PENDING,
+            PharmacyConsultationStatus.ASSIGNED,
+        )
+        if (!isWaitingStatus) {
+            return state.copy(
+                queuePosition = 0,
+                queueRequestsAhead = 0,
+                queuePositionBasis = null,
+                queuePresentDoctorsCount = null,
+                queueAttendingDoctorsCount = null,
+                queueFreeDoctorsCount = null,
+                queueAssumedAvgMinutes = DEFAULT_DISPATCH_AVG_CONSULT_MINUTES,
+                estimatedMinutes = 0,
+                queueEstimateBasis = null,
+                isQueueStatusUnavailable = false,
+            )
+        }
+        if (incoming != null && incoming.queuePosition > 0) {
+            return state.copy(
+                queuePosition = incoming.queuePosition,
+                queueRequestsAhead = incoming.requestsAhead,
+                queuePositionBasis = incoming.positionBasis,
+                queuePresentDoctorsCount = incoming.presentDoctorsCount,
+                queueAttendingDoctorsCount = incoming.attendingDoctorsCount,
+                queueFreeDoctorsCount = incoming.freeDoctorsCount,
+                queueAssumedAvgMinutes = incoming.assumedAvgMinutes,
+                estimatedMinutes = incoming.estimatedMinutes,
+                queueEstimateBasis = incoming.estimateBasis,
+                isQueueStatusUnavailable = false,
+            )
+        }
+        // Preserve the last confirmed server values across transient poll gaps.
+        return if (state.queuePosition > 0) {
+            state
+        } else {
+            state.copy(isQueueStatusUnavailable = markUnavailableWhenMissing)
+        }
+    }
+
+    private fun clearQueueFields(state: PharmacyIntakeUiState): PharmacyIntakeUiState =
+        state.copy(
+            queuePosition = 0,
+            queueRequestsAhead = 0,
+            queuePositionBasis = null,
+            queuePresentDoctorsCount = null,
+            queueAttendingDoctorsCount = null,
+            queueFreeDoctorsCount = null,
+            queueAssumedAvgMinutes = DEFAULT_DISPATCH_AVG_CONSULT_MINUTES,
+            estimatedMinutes = 0,
+            queueEstimateBasis = null,
+            isQueueStatusUnavailable = false,
+        )
 
     private fun refreshCountryDoctorCount(country: String?) {
         if (country !in setOf("AR", "BR")) return
@@ -333,34 +433,44 @@ class PharmacyIntakeViewModel @Inject constructor(
                         if (request != null && _uiState.value.activeRequestId == null &&
                             request.matchesMarket(_uiState.value.careCountry)) {
                             _uiState.update {
-                                it.copy(
-                                    activeRequestId = request.id,
-                                    searchStartedAt = parseSearchStartedAt(request),
-                                    waitingSeconds = elapsedSearchSeconds(parseSearchStartedAt(request)),
-                                    careCountry = request.careCountry ?: it.careCountry,
-                                    currency = request.currency,
-                                    priceMinor = request.priceMinor,
-                                    activeReferralPartnerId = request.referralPartnerId,
-                                    patientName = request.patientName ?: it.patientName,
-                                    patientDni = request.patientDni,
-                                    patientPhone = request.patientPhone,
-                                    reasonText = request.symptomSummary ?: it.reasonText,
-                                    status = mapDispatchStatus(request.status),
-                                    roomId = request.cloudflareRoomId.takeIf(String::isNotBlank),
-                                    statusNotice = if (request.status == "completed") "pharmacy_flow_notice_completed" else null,
-                                    hasJoinedCall = request.status == "completed",
-                                    // Dispatch state alone never authorizes a Jordan video call after process death.
-                                    readyToJoinCall = request.status == "in_call" && request.doctorAttendedCall &&
-                                        request.cloudflareRoomId.isNotBlank() &&
-                                        !(
-                                            (request.priceMinor != null && request.priceMinor > 0 &&
-                                                request.currency in setOf("ARS", "BRL")) ||
-                                                referralCodeParam == "JORDAN" || request.referralPartnerId != null
-                                        ),
-                                    error = null,
+                                val nextStatus = mapDispatchStatus(request.status)
+                                applyQueueStatus(
+                                    state = it.copy(
+                                        activeRequestId = request.id,
+                                        searchStartedAt = parseSearchStartedAt(request),
+                                        waitingSeconds = elapsedSearchSeconds(parseSearchStartedAt(request)),
+                                        careCountry = request.careCountry ?: it.careCountry,
+                                        currency = request.currency,
+                                        priceMinor = request.priceMinor,
+                                        activeReferralPartnerId = request.referralPartnerId,
+                                        patientName = request.patientName ?: it.patientName,
+                                        patientDni = request.patientDni,
+                                        patientPhone = request.patientPhone,
+                                        reasonText = request.symptomSummary ?: it.reasonText,
+                                        status = nextStatus,
+                                        roomId = request.cloudflareRoomId.takeIf(String::isNotBlank),
+                                        statusNotice = if (request.status == "completed") "pharmacy_flow_notice_completed" else null,
+                                        hasJoinedCall = request.status == "completed",
+                                        // Dispatch state alone never authorizes a Jordan video call after process death.
+                                        readyToJoinCall = request.status == "in_call" && request.doctorAttendedCall &&
+                                            request.cloudflareRoomId.isNotBlank() &&
+                                            !(
+                                                (request.priceMinor != null && request.priceMinor > 0 &&
+                                                    request.currency in setOf("ARS", "BRL")) ||
+                                                    referralCodeParam == "JORDAN" || request.referralPartnerId != null
+                                            ),
+                                        error = null,
+                                    ),
+                                    incoming = request.queueStatus,
+                                    nextStatus = nextStatus,
+                                    markUnavailableWhenMissing = false,
                                 )
                             }
                             refreshCountryDoctorCount(request.careCountry)
+                            if (request.status in setOf("pending_payment", "searching", "matched") &&
+                                request.queueStatus == null) {
+                                refreshQueueStatus(request.id)
+                            }
                             // Observe the request even if the doctor already attended: payment is independent.
                             startStatusPolling(request.id)
                             if (request.status == "completed") refreshEncounterDocuments(request.id)
@@ -514,30 +624,34 @@ class PharmacyIntakeViewModel @Inject constructor(
                 }
                 val hasRoom = request.cloudflareRoomId.isNotBlank()
                 _uiState.update {
-                    it.copy(
-                        isSubmitting = false,
-                        activeRequestId = request.id,
-                        searchStartedAt = parseSearchStartedAt(request),
-                        waitingSeconds = elapsedSearchSeconds(parseSearchStartedAt(request)),
-                        careCountry = request.careCountry ?: state.careCountry,
-                        currency = request.currency,
-                        priceMinor = request.priceMinor,
-                        activeReferralPartnerId = request.referralPartnerId,
-                        paymentStatus = "not_started",
-                        paymentCheckoutUrl = null,
-                        status = mapDispatchStatus(request.status) ?: PharmacyConsultationStatus.PENDING,
-                        // Queue position and wait time have not been confirmed by the backend.
-                        queuePosition = 0,
-                        estimatedMinutes = 0,
-                        roomId = if (hasRoom) request.cloudflareRoomId else null,
-                        readyToJoinCall = false,
-                        hasJoinedCall = false,
-                        statusNotice = null,
-                        error = null,
+                    val nextStatus = mapDispatchStatus(request.status) ?: PharmacyConsultationStatus.PENDING
+                    applyQueueStatus(
+                        state = clearQueueFields(it).copy(
+                            isSubmitting = false,
+                            activeRequestId = request.id,
+                            searchStartedAt = parseSearchStartedAt(request),
+                            waitingSeconds = elapsedSearchSeconds(parseSearchStartedAt(request)),
+                            careCountry = request.careCountry ?: state.careCountry,
+                            currency = request.currency,
+                            priceMinor = request.priceMinor,
+                            activeReferralPartnerId = request.referralPartnerId,
+                            paymentStatus = "not_started",
+                            paymentCheckoutUrl = null,
+                            status = nextStatus,
+                            roomId = if (hasRoom) request.cloudflareRoomId else null,
+                            readyToJoinCall = false,
+                            hasJoinedCall = false,
+                            statusNotice = null,
+                            error = null,
+                        ),
+                        incoming = request.queueStatus,
+                        nextStatus = nextStatus,
+                        markUnavailableWhenMissing = false,
                     )
                 }
                 // La espera queda activa (radar) mientras el request está searching/matched.
                 // readyToJoinCall solo se enciende cuando el médico atiende (in_call) y la sala existe.
+                if (request.queueStatus == null) refreshQueueStatus(request.id)
                 startStatusPolling(request.id)
                 refreshCountryDoctorCount(request.careCountry ?: state.careCountry)
             }.onFailure { err ->
@@ -666,19 +780,23 @@ class PharmacyIntakeViewModel @Inject constructor(
                         refreshCountryDoctorCount(_uiState.value.careCountry)
                     }
                     _uiState.update { state ->
-                        state.copy(
-                            status = mapDispatchStatus(request.status),
-                            searchStartedAt = parseSearchStartedAt(request) ?: state.searchStartedAt,
-                            waitingSeconds = elapsedSearchSeconds(parseSearchStartedAt(request) ?: state.searchStartedAt),
-                            activeReferralPartnerId = request.referralPartnerId ?: state.activeReferralPartnerId,
-                            currency = request.currency ?: state.currency,
-                            priceMinor = request.priceMinor ?: state.priceMinor,
-                            queuePosition = 0,
-                            estimatedMinutes = 0,
-                            roomId = if (hasRoom) request.cloudflareRoomId else state.roomId,
-                            readyToJoinCall = joinable && hasRoom && !state.hasJoinedCall &&
-                                (!paymentRequired || state.paymentStatus == "approved"),
-                            statusNotice = if (completed) "pharmacy_flow_notice_completed" else state.statusNotice,
+                        val nextStatus = mapDispatchStatus(request.status)
+                        applyQueueStatus(
+                            state = state.copy(
+                                status = nextStatus,
+                                searchStartedAt = parseSearchStartedAt(request) ?: state.searchStartedAt,
+                                waitingSeconds = elapsedSearchSeconds(parseSearchStartedAt(request) ?: state.searchStartedAt),
+                                activeReferralPartnerId = request.referralPartnerId ?: state.activeReferralPartnerId,
+                                currency = request.currency ?: state.currency,
+                                priceMinor = request.priceMinor ?: state.priceMinor,
+                                roomId = if (hasRoom) request.cloudflareRoomId else state.roomId,
+                                readyToJoinCall = joinable && hasRoom && !state.hasJoinedCall &&
+                                    (!paymentRequired || state.paymentStatus == "approved"),
+                                statusNotice = if (completed) "pharmacy_flow_notice_completed" else state.statusNotice,
+                            ),
+                            incoming = request.queueStatus,
+                            nextStatus = nextStatus,
+                            markUnavailableWhenMissing = true,
                         )
                     }
                     if (joinable && hasRoom && !_uiState.value.hasJoinedCall &&
@@ -691,8 +809,9 @@ class PharmacyIntakeViewModel @Inject constructor(
                     }
                     if (terminal) {
                         statusPollingJob?.cancel()
+                        queueStatusJob?.cancel()
                         _uiState.update {
-                            it.copy(
+                            clearQueueFields(it).copy(
                                 error = null,
                                 statusNotice = "La solicitud fue cancelada.",
                                 activeRequestId = null,
@@ -747,14 +866,14 @@ class PharmacyIntakeViewModel @Inject constructor(
         if (!state.canStartNewConsultation && state.activeRequestId != null) return
         statusPollingJob?.cancel()
         statusPollingJob = null
+        queueStatusJob?.cancel()
+        queueStatusJob = null
         _uiState.update {
-            it.copy(
+            clearQueueFields(it).copy(
                 activeRequestId = null,
                 searchStartedAt = null,
                 waitingSeconds = 0,
                 status = null,
-                queuePosition = 0,
-                estimatedMinutes = 0,
                 assignedDoctorName = null,
                 assignedDoctorSpecialty = null,
                 roomId = null,
@@ -825,15 +944,15 @@ class PharmacyIntakeViewModel @Inject constructor(
                     if (cancelled) {
                         statusPollingJob?.cancel()
                         statusPollingJob = null
+                        queueStatusJob?.cancel()
+                        queueStatusJob = null
                         _uiState.update {
-                            it.copy(
+                            clearQueueFields(it).copy(
                                 isSubmitting = false,
                                 activeRequestId = null,
                                 searchStartedAt = null,
                                 waitingSeconds = 0,
                                 status = null,
-                                queuePosition = 0,
-                                estimatedMinutes = 0,
                                 assignedDoctorName = null,
                                 assignedDoctorSpecialty = null,
                                 roomId = null,
@@ -868,6 +987,7 @@ class PharmacyIntakeViewModel @Inject constructor(
     override fun onCleared() {
         super.onCleared()
         statusPollingJob?.cancel()
+        queueStatusJob?.cancel()
         observeActiveDoctorsJob?.cancel()
     }
 }
