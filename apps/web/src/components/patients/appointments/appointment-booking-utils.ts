@@ -21,16 +21,16 @@ export function getWeekRange(baseDate: Date): { from: string; to: string } {
   }
 }
 
-export function formatDayShort(dateStr: string): { weekday: string; day: string } {
+export function formatDayShort(dateStr: string, intlLocale = 'es-AR'): { weekday: string; day: string } {
   const d = new Date(dateStr + 'T12:00:00')
   return {
-    weekday: d.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', ''),
-    day: d.toLocaleDateString('es-AR', { day: 'numeric' }),
+    weekday: d.toLocaleDateString(intlLocale, { weekday: 'short' }).replace('.', ''),
+    day: d.toLocaleDateString(intlLocale, { day: 'numeric' }),
   }
 }
 
-export function formatTime(isoString: string): string {
-  return new Date(isoString).toLocaleTimeString('es-AR', {
+export function formatTime(isoString: string, intlLocale = 'es-AR'): string {
+  return new Date(isoString).toLocaleTimeString(intlLocale, {
     hour: '2-digit',
     minute: '2-digit',
   })
@@ -47,9 +47,16 @@ export function getDaysInRange(from: string, to: string): string[] {
   return days
 }
 
-export const APPOINTMENT_TYPES: { value: AppointmentType; label: string; icon: LucideIcon; desc: string }[] = [
-  { value: 'telemedicine', label: 'Telemedicina', icon: Video, desc: 'Consulta por videollamada' },
-  { value: 'consultation', label: 'Presencial', icon: MapPin, desc: 'Consulta en consultorio' },
-  { value: 'follow_up', label: 'Control de continuidad', icon: ArrowRight, desc: 'Revisión y renovación' },
-  { value: 'emergency', label: 'Urgencia', icon: Clock, desc: 'Atención prioritaria' },
+export const APPOINTMENT_TYPES: {
+  value: AppointmentType
+  label: string
+  labelPt: string
+  icon: LucideIcon
+  desc: string
+  descPt: string
+}[] = [
+  { value: 'telemedicine', label: 'Telemedicina', labelPt: 'Telemedicina', icon: Video, desc: 'Consulta por videollamada', descPt: 'Consulta por videochamada' },
+  { value: 'consultation', label: 'Presencial', labelPt: 'Presencial', icon: MapPin, desc: 'Consulta en consultorio', descPt: 'Consulta no consultório' },
+  { value: 'follow_up', label: 'Control de continuidad', labelPt: 'Retorno de continuidade', icon: ArrowRight, desc: 'Revisión y renovación', descPt: 'Revisão e renovação' },
+  { value: 'emergency', label: 'Urgencia', labelPt: 'Urgência', icon: Clock, desc: 'Atención prioritaria', descPt: 'Atendimento prioritário' },
 ]

@@ -1,16 +1,19 @@
 ---
 import CameraTestPage from '@/components/patients/CameraTestPage';
+
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Teste de câmera | AutaMedica' : 'Prueba de camara | AutaMedica';
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang={locale}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
     <meta name="robots" content="noindex, nofollow, noarchive" />
-    <title>Prueba de camara | AutaMedica</title>
+    <title>{title}</title>
   </head>
   <body>
-    <CameraTestPage client:load />
+    <CameraTestPage client:load locale={locale} />
   </body>
 </html>

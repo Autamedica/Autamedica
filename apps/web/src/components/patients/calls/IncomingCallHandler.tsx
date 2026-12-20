@@ -9,6 +9,7 @@ import type { Call, InviteMessage } from '@autamedica/telemedicine'
 import { logger } from '@autamedica/shared'
 import { respondCallBrowserService } from '@/lib/calls/services/respond-call.browser'
 import { selectCurrentIncomingCall } from '@/lib/calls/services/select-current-incoming-call'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
 function tryShowBrowserNotification(title: string, body: string) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
@@ -23,6 +24,7 @@ interface IncomingCallHandlerProps {
   patientId: string
   patientName?: string
   focusAppointmentId?: string | null
+  locale?: Locale
 }
 
 type AudioAvailability = 'idle' | 'ready' | 'playing' | 'blocked' | 'unsupported'
@@ -55,12 +57,13 @@ function formatDoctorName(input: { first_name?: string | null; last_name?: strin
 function toInviteMessage(
   call: Pick<Call, 'id' | 'room_id' | 'doctor_id' | 'patient_id'>,
   doctorName?: string,
+  fallbackDoctorName = 'Tu médico',
 ): InviteMessage {
   return {
     type: 'invite',
     callId: call.id,
     roomId: call.room_id,
-    from: { doctorId: call.doctor_id, name: doctorName || 'Tu médico' },
+    from: { doctorId: call.doctor_id, name: doctorName || fallbackDoctorName },
     to: { patientId: call.patient_id },
   }
 }
@@ -69,7 +72,14 @@ export function IncomingCallHandler({
   patientId,
   patientName: _patientName = 'Paciente',
   focusAppointmentId = null,
+  locale: propLocale,
 }: IncomingCallHandlerProps) {
+  const [locale, setLocale] = useState<Locale>(propLocale ?? 'es')
+  useEffect(() => {
+    setLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+  const isPt = locale === 'pt'
+  const fallbackDoctorLabel = isPt ? 'Seu médico' : 'Tu médico'
   const [incomingCall, setIncomingCall] = useState<InviteMessage | null>(null)
   const [isConnecting, setIsConnecting] = useState(false)
   const [audioAvailability, setAudioAvailability] = useState<AudioAvailability>('idle')
@@ -264,11 +274,13 @@ export function IncomingCallHandler({
         return currentInvite
       }
 
-      const inviteMessage = toInviteMessage(nextCall)
+      const inviteMessage = toInviteMessage(nextCall, undefined, fallbackDoctorLabel)
 
       tryShowBrowserNotification(
-        'Videollamada entrante',
-        `${inviteMessage.from.name || 'Tu médico'} te está llamando`,
+        isPt ? 'Videochamada recebida' : 'Videollamada entrante',
+        isPt
+          ? `${inviteMessage.from.name || fallbackDoctorLabel} está chamando você`
+          : `${inviteMessage.from.name || fallbackDoctorLabel} te está llamando`,
       )
 
       void resolveDoctorNameForCall(nextCall).then((doctorName) => {
@@ -295,7 +307,7 @@ export function IncomingCallHandler({
 
       return inviteMessage
     })
-  }, [focusAppointmentId, resolveDoctorNameForCall])
+  }, [fallbackDoctorLabel, focusAppointmentId, isPt, resolveDoctorNameForCall])
 
   const refreshIncomingCall = useCallback(async (): Promise<Call | null> => {
     const callService = getCallService()
@@ -489,17 +501,21 @@ export function IncomingCallHandler({
           </div>
 
           <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-emerald-300/80">
-            Telemedicina paciente
+            {isPt ? 'Telemedicina paciente' : 'Telemedicina paciente'}
           </p>
           <h2 className="mt-3 text-[28px] font-semibold leading-tight text-white">
-            Videollamada entrante
+            {isPt ? 'Videochamada recebida' : 'Videollamada entrante'}
           </h2>
 
           <p className="mt-3 text-base font-medium text-slate-100">
-            {incomingCall.from.name || 'Tu médico'} te está llamando
+            {isPt
+              ? `${incomingCall.from.name || fallbackDoctorLabel} está chamando você`
+              : `${incomingCall.from.name || fallbackDoctorLabel} te está llamando`}
           </p>
           <p className="mt-2 text-sm leading-6 text-slate-300">
-            Atendé para entrar ahora mismo a la teleconsulta.
+            {isPt
+              ? 'Atenda para entrar agora mesmo na teleconsulta.'
+              : 'Atendé para entrar ahora mismo a la teleconsulta.'}
           </p>
         </div>
 
@@ -511,19 +527,19 @@ export function IncomingCallHandler({
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-slate-100">
                 {audioAvailability === 'blocked'
-                  ? 'El navegador bloqueó el tono automático'
+                  ? (isPt ? 'O navegador bloqueou o toque automático' : 'El navegador bloqueó el tono automático')
                   : audioAvailability === 'unsupported'
-                    ? 'Este dispositivo no permite tono web'
+                    ? (isPt ? 'Este dispositivo não permite toque web' : 'Este dispositivo no permite tono web')
                     : audioAvailability === 'playing'
-                      ? 'Tono de llamada activo'
+                      ? (isPt ? 'Toque de chamada ativo' : 'Tono de llamada activo')
                       : audioAvailability === 'ready'
-                        ? 'Sonido preparado para llamadas'
-                        : 'Preparando alerta de llamada'}
+                        ? (isPt ? 'Som preparado para chamadas' : 'Sonido preparado para llamadas')
+                        : (isPt ? 'Preparando alerta de chamada' : 'Preparando alerta de llamada')}
               </p>
               <p className="mt-1 text-xs leading-5 text-slate-400">
                 {audioAvailability === 'blocked'
-                  ? 'Tocá “Activar sonido” para permitir el tono en este navegador.'
-                  : 'Si estás lejos del teléfono, mantené esta pestaña activa para escuchar la llamada.'}
+                  ? (isPt ? 'Toque em “Ativar som” para permitir o toque neste navegador.' : 'Tocá “Activar sonido” para permitir el tono en este navegador.')
+                  : (isPt ? 'Se estiver longe do telefone, mantenha esta aba ativa para ouvir a chamada.' : 'Si estás lejos del teléfono, mantené esta pestaña activa para escuchar la llamada.')}
               </p>
             </div>
           </div>
@@ -549,7 +565,7 @@ export function IncomingCallHandler({
             whileTap={{ scale: 0.95 }}
           >
             <X className="h-5 w-5" />
-            <span>Rechazar</span>
+            <span>{isPt ? 'Recusar' : 'Rechazar'}</span>
           </motion.button>
 
           <motion.button
@@ -566,12 +582,12 @@ export function IncomingCallHandler({
                   animate={{ rotate: 360 }}
                   transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                 />
-                <span>Conectando...</span>
+                <span>{isPt ? 'Conectando...' : 'Conectando...'}</span>
               </>
             ) : (
               <>
                 <CheckCircle2 className="h-5 w-5" />
-                <span>Atender videollamada</span>
+                <span>{isPt ? 'Atender videochamada' : 'Atender videollamada'}</span>
               </>
             )}
           </motion.button>
@@ -587,16 +603,16 @@ export function IncomingCallHandler({
             {audioAvailability === 'blocked' ? (
               <>
                 <VolumeX className="h-3.5 w-3.5" />
-                Activar sonido
+                {isPt ? 'Ativar som' : 'Activar sonido'}
               </>
             ) : (
               <>
                 <Volume2 className="h-3.5 w-3.5" />
-                Probar sonido
+                {isPt ? 'Testar som' : 'Probar sonido'}
               </>
             )}
           </button>
-          <span className="text-xs text-slate-500">Llamada {incomingCall.callId.slice(-8)}</span>
+          <span className="text-xs text-slate-500">{isPt ? 'Chamada' : 'Llamada'} {incomingCall.callId.slice(-8)}</span>
         </div>
       </motion.div>
     </motion.div>

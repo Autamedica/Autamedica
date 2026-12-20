@@ -3,8 +3,9 @@ import CallLayout from '@/layouts/CallLayout.astro';
 import PatientCallPage from '@/components/patients/calls/PatientCallPage';
 
 const { roomId } = Astro.params;
-const title = 'Videollamada | AutaMedica';
-const description = 'Videollamada con tu médico';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Videochamada | AutaMedica' : 'Videollamada | AutaMedica';
+const description = locale === 'pt' ? 'Videochamada com seu médico' : 'Videollamada con tu médico';
 ---
 
 <CallLayout title={title} description={description}>

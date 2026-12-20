@@ -2,8 +2,9 @@
 import PatientAppLayout from '@/layouts/PatientAppLayout.astro';
 import MedicalHistoryPage from '@/components/patients/MedicalHistoryPage';
 
-const title = 'Mis Recetas | AutaMedica';
-const description = 'Gestiona tus recetas médicas';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Minhas Receitas | AutaMedica' : 'Mis Recetas | AutaMedica';
+const description = locale === 'pt' ? 'Gerencie suas receitas médicas' : 'Gestiona tus recetas médicas';
 ---
 
 <PatientAppLayout title={title} description={description} activeTab="historial">

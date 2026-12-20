@@ -36,9 +36,12 @@ export interface SlotData {
   is_available: boolean
 }
 
+import type { Locale } from '@/i18n/index'
+
 export interface CreateAppointmentModalProps {
   isOpen: boolean
   onClose: () => void
   onSubmit: (data: CreateAppointmentInput) => Promise<void>
   initialDoctorId?: string
+  locale?: Locale
 }

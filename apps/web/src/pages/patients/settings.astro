@@ -2,8 +2,12 @@
 import Layout from '@/layouts/Layout.astro';
 import PatientSettingsPage from '@/components/patients/PatientSettingsPage';
 
-const title = 'Configuracion | AutaMedica';
-const description = 'Configuracion de cuenta, notificaciones y privacidad';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Configurações | AutaMedica' : 'Configuración | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Configurações de conta, notificações e privacidade'
+    : 'Configuración de cuenta, notificaciones y privacidad';
 ---
 
 <Layout title={title} description={description} robots="noindex, nofollow, noarchive">

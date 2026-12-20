@@ -2,8 +2,12 @@
 import PatientAppLayout from '@/layouts/PatientAppLayout.astro';
 import PreventiveHealthPage from '@/components/patients/preventive/PreventiveHealthPage';
 
-const title = 'Salud Preventiva | AutaMedica';
-const description = 'Tus screenings preventivos y recomendaciones médicas';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Saúde Preventiva | AutaMedica' : 'Salud Preventiva | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Seus rastreamentos preventivos e recomendações médicas'
+    : 'Tus screenings preventivos y recomendaciones médicas';
 ---
 
 <PatientAppLayout title={title} description={description} activeTab="historial">
