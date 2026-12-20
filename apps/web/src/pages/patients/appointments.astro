@@ -2,12 +2,21 @@
 import Layout from '@/layouts/Layout.astro';
 import AppointmentsPage from '@/components/patients/AppointmentsPage';
 
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
 const isTelemedicineView = Astro.url.searchParams.get('type') === 'telemedicine';
 const focusAppointmentId = Astro.url.searchParams.get('appointmentId');
-const title = isTelemedicineView ? 'Telemedicina | AutaMedica' : 'Mis Citas | AutaMedica';
+const title = isTelemedicineView
+  ? 'Telemedicina | AutaMedica'
+  : locale === 'pt'
+    ? 'Minhas Consultas | AutaMedica'
+    : 'Mis Citas | AutaMedica';
 const description = isTelemedicineView
-  ? 'Gestiona tus videoconsultas y accede a tus turnos online'
-  : 'Gestiona tus citas médicas programadas';
+  ? locale === 'pt'
+    ? 'Gerencie suas videoconsultas e acesse seus atendimentos online'
+    : 'Gestiona tus videoconsultas y accede a tus turnos online'
+  : locale === 'pt'
+    ? 'Gerencie suas consultas médicas agendadas'
+    : 'Gestiona tus citas médicas programadas';
 ---
 
 <Layout title={title} description={description}>
@@ -15,5 +24,6 @@ const description = isTelemedicineView
     client:load
     mode={isTelemedicineView ? 'telemedicine' : 'all'}
     focusAppointmentId={focusAppointmentId}
+    locale={locale}
   />
 </Layout>

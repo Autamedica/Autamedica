@@ -2,9 +2,12 @@
 import PatientAppLayout from '@/layouts/PatientAppLayout.astro';
 import PatientsHomePage from '@/components/patients/PatientsHomePage';
 
-const title = 'Panel de Paciente | AutaMedica';
-const description = 'Portal de videoconsultas y gestión de salud para pacientes';
-const locale = Astro.locals.locale ?? 'es';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Painel do Paciente | AutaMedica' : 'Panel de Paciente | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Portal de videoconsultas e gestão de saúde para pacientes'
+    : 'Portal de videoconsultas y gestión de salud para pacientes';
 ---
 
 <PatientAppLayout title={title} description={description} activeTab="inicio">

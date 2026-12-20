@@ -6,8 +6,14 @@ import { Send, Loader2, User, Stethoscope, MessageSquare, X, Minus } from 'lucid
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
 import { chatRepo, type AssignedChatDoctor } from '@/lib/doctors/lib/repos/chat'
 import { motion, AnimatePresence } from 'framer-motion'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
-export function PatientDoctorChat() {
+export function PatientDoctorChat({ locale: propLocale }: { locale?: Locale } = {}) {
+  const [locale, setLocale] = useState<Locale>(propLocale ?? 'es')
+  useEffect(() => {
+    setLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+  const isPt = locale === 'pt'
   const { patient } = usePatientSession()
   const [isOpen, setIsOpen] = useState(false)
   const [isMinimized, setIsMinimized] = useState(false)
@@ -39,7 +45,11 @@ export function PatientDoctorChat() {
         if (!cancelled) setAssignedDoctor(doctor)
       })
       .catch(() => {
-        if (!cancelled) setDoctorError('No pudimos encontrar tu médico asignado.')
+        if (!cancelled) {
+          setDoctorError(
+            isPt ? 'Não encontramos seu médico responsável.' : 'No pudimos encontrar tu médico asignado.',
+          )
+        }
       })
       .finally(() => {
         if (!cancelled) setDoctorLoading(false)
@@ -48,7 +58,7 @@ export function PatientDoctorChat() {
     return () => {
       cancelled = true
     }
-  }, [patient?.id])
+  }, [patient?.id, isPt])
 
   useEffect(() => {
     if (isOpen && !isMinimized) {
@@ -77,7 +87,7 @@ export function PatientDoctorChat() {
         initial={{ scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         onClick={() => { setIsOpen(true); setIsMinimized(false) }}
-        aria-label="Abrir chat con tu médico"
+        aria-label={isPt ? 'Abrir chat com seu médico' : 'Abrir chat con tu médico'}
         className={`fixed bottom-24 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-stone-900 text-white shadow-2xl transition-all hover:bg-stone-800 sm:right-6 ${isOpen ? 'hidden' : 'flex'}`}
       >
         <MessageSquare className="h-6 w-6" />
@@ -104,8 +114,8 @@ export function PatientDoctorChat() {
                   <Stethoscope className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold">{assignedDoctor?.label ?? 'Tu médico'}</p>
-                  <p className="text-[10px] text-white/60">{assignedDoctor?.specialty ?? 'Consulta directa'}</p>
+                  <p className="text-sm font-bold">{assignedDoctor?.label ?? (isPt ? 'Seu médico' : 'Tu médico')}</p>
+                  <p className="text-[10px] text-white/60">{assignedDoctor?.specialty ?? (isPt ? 'Consulta direta' : 'Consulta directa')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
@@ -128,15 +138,17 @@ export function PatientDoctorChat() {
                     </div>
                   ) : doctorError || !assignedDoctor ? (
                     <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-                      <p className="text-sm font-bold text-stone-900">No hay médico asignado</p>
+                      <p className="text-sm font-bold text-stone-900">{isPt ? 'Nenhum médico atribuído' : 'No hay médico asignado'}</p>
                       <p className="mt-1 text-xs text-stone-500">
-                        Cuando tengas un profesional activo en tu equipo de atención, este canal se habilita automáticamente.
+                        {isPt
+                          ? 'Quando houver um profissional ativo na sua equipe de cuidado, este canal será habilitado automaticamente.'
+                          : 'Cuando tengas un profesional activo en tu equipo de atención, este canal se habilita automáticamente.'}
                       </p>
                     </div>
                   ) : error ? (
                     <div className="flex h-full flex-col items-center justify-center p-6 text-center">
                       <p className="text-sm font-bold text-red-700">{error}</p>
-                      <p className="mt-1 text-xs text-stone-500">Intentá nuevamente en unos segundos.</p>
+                      <p className="mt-1 text-xs text-stone-500">{isPt ? 'Tente novamente em alguns segundos.' : 'Intentá nuevamente en unos segundos.'}</p>
                     </div>
                   ) : messages.length === 0 ? (
                     <div className="text-center p-6 space-y-4 mt-10">
@@ -144,8 +156,12 @@ export function PatientDoctorChat() {
                         <MessageSquare className="h-8 w-8 text-stone-300" />
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-stone-900">¿Tenés alguna duda?</p>
-                        <p className="text-xs text-stone-500 mt-1">Escribile a {assignedDoctor.label}. Te responderá lo antes posible.</p>
+                        <p className="text-sm font-bold text-stone-900">{isPt ? 'Tem alguma dúvida?' : '¿Tenés alguna duda?'}</p>
+                        <p className="text-xs text-stone-500 mt-1">
+                          {isPt
+                            ? `Escreva para ${assignedDoctor.label}. Responderá assim que possível.`
+                            : `Escribile a ${assignedDoctor.label}. Te responderá lo antes posible.`}
+                        </p>
                       </div>
                     </div>
                   ) : (
@@ -179,7 +195,7 @@ export function PatientDoctorChat() {
                       type="text"
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
-                      placeholder="Escribe tu consulta..."
+                      placeholder={isPt ? 'Escreva sua mensagem...' : 'Escribe tu consulta...'}
                       className="flex-1 px-4 py-2 bg-stone-50 border border-stone-200 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-stone-900/10 focus:border-stone-900 transition-all"
                     />
                     <button

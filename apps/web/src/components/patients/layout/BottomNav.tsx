@@ -1,27 +1,42 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { Calendar, Home, MessageCircle, Pill, Video } from 'lucide-react'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
 export type PatientTab = 'inicio' | 'agenda' | 'consultar' | 'historial' | 'comunidad'
 
 interface BottomNavProps {
   activeTab?: PatientTab
+  locale?: Locale
 }
 
-const TABS: Array<{ key: PatientTab; label: string; href: string; icon: typeof Home; center?: boolean }> = [
-  { key: 'inicio', label: 'Inicio', href: '/?portal=patient', icon: Home },
-  { key: 'agenda', label: 'Mi agenda', href: '/patients/appointments', icon: Calendar },
-  { key: 'consultar', label: 'Médico online', href: '/patients/appointments?type=telemedicine', icon: Video, center: true },
-  { key: 'historial', label: 'Mis medicamentos', href: '/patients/medical-history', icon: Pill },
-  { key: 'comunidad', label: 'Foro de pacientes', href: '/patients/community', icon: MessageCircle },
+const TABS: Array<{
+  key: PatientTab
+  label: { es: string; pt: string }
+  href: string
+  icon: typeof Home
+  center?: boolean
+}> = [
+  { key: 'inicio', label: { es: 'Inicio', pt: 'Início' }, href: '/?portal=patient', icon: Home },
+  { key: 'agenda', label: { es: 'Mi agenda', pt: 'Minha agenda' }, href: '/patients/appointments', icon: Calendar },
+  { key: 'consultar', label: { es: 'Médico online', pt: 'Médico online' }, href: '/patients/appointments?type=telemedicine', icon: Video, center: true },
+  { key: 'historial', label: { es: 'Mis medicamentos', pt: 'Meus medicamentos' }, href: '/patients/medical-history', icon: Pill },
+  { key: 'comunidad', label: { es: 'Foro de pacientes', pt: 'Comunidade' }, href: '/patients/community', icon: MessageCircle },
 ]
 
-export default function BottomNav({ activeTab = 'inicio' }: BottomNavProps) {
+export default function BottomNav({ activeTab = 'inicio', locale: propLocale }: BottomNavProps) {
+  const [locale, setLocale] = useState<Locale>(propLocale ?? 'es')
+  useEffect(() => {
+    setLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-100 bg-white/90 backdrop-blur-xl md:hidden">
       <div className="mx-auto flex max-w-lg items-end justify-around px-2 pb-[env(safe-area-inset-bottom)]">
         {TABS.map(({ key, label, href, icon: Icon, center }) => {
           const isActive = activeTab === key
+          const text = label[locale]
 
           if (center) {
             return (
@@ -41,7 +56,7 @@ export default function BottomNav({ activeTab = 'inicio' }: BottomNavProps) {
                   <Icon className="h-6 w-6 text-white" />
                 </div>
                 <span className={`text-[10px] font-medium ${isActive ? 'text-gray-900' : 'text-gray-400'}`}>
-                  {label}
+                  {text}
                 </span>
               </a>
             )
@@ -55,7 +70,7 @@ export default function BottomNav({ activeTab = 'inicio' }: BottomNavProps) {
             >
               <Icon className={`h-5 w-5 transition-colors ${isActive ? 'text-gray-900' : 'text-gray-400'}`} />
               <span className={`text-[10px] font-medium transition-colors ${isActive ? 'text-gray-900' : 'text-gray-400'}`}>
-                {label}
+                {text}
               </span>
             </a>
           )

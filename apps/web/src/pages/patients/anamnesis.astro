@@ -2,10 +2,11 @@
 import Layout from '@/layouts/Layout.astro';
 import AnamnesisPage from '@/components/patients/AnamnesisPage';
 
-const title = 'Historia General | AutaMedica';
-const description = 'Completa tu historia clínica general';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Histórico Geral | AutaMedica' : 'Historia General | AutaMedica';
+const description = locale === 'pt' ? 'Preencha seu histórico clínico geral' : 'Completa tu historia clínica general';
 ---
 
 <Layout title={title} description={description} robots="noindex, nofollow, noarchive">
-  <AnamnesisPage client:load locale={Astro.locals.locale === 'pt' ? 'pt' : 'es'} />
+  <AnamnesisPage client:load locale={locale} />
 </Layout>

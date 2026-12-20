@@ -2,8 +2,12 @@
 import PatientAppLayout from '@/layouts/PatientAppLayout.astro';
 import { ReproductiveHealthHub } from '@/components/patients/medical/ReproductiveHealthHub';
 
-const title = 'Salud Reproductiva | AutaMedica';
-const description = 'Información y acompañamiento en salud reproductiva';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Saúde Reprodutiva | AutaMedica' : 'Salud Reproductiva | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Informações e acompanhamento em saúde reprodutiva'
+    : 'Información y acompañamiento en salud reproductiva';
 ---
 
 <PatientAppLayout title={title} description={description} activeTab="historial">

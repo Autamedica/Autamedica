@@ -18,6 +18,7 @@ import {
 } from '@/lib/patients/lib/telemedicine-entry'
 import type { CreateAppointmentInput, AppointmentWithDoctor } from '@/lib/patients/types/appointment'
 import type { AppointmentType } from '@/lib/patients/types/appointment'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
 type AppointmentsPageMode = 'all' | 'telemedicine'
 
@@ -25,9 +26,10 @@ function formatAppointmentMoney(
   amountCents: number | null | undefined,
   currency: string | null | undefined,
   allowZero = false,
+  isPt = false,
 ): string {
   if (!currency || (currency !== 'BRL' && currency !== 'ARS')) return '—'
-  if (amountCents == null || (!allowZero && amountCents <= 0)) return 'Valor a confirmar'
+  if (amountCents == null || (!allowZero && amountCents <= 0)) return isPt ? 'Valor a confirmar' : 'Valor a confirmar'
   const locale = currency === 'BRL' ? 'pt-BR' : 'es-AR'
   return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 2 }).format(amountCents / 100)
 }
@@ -70,10 +72,18 @@ function StatCard({
 export default function AppointmentsPage({
   mode = 'all',
   focusAppointmentId = null,
+  locale: propLocale,
 }: {
   mode?: AppointmentsPageMode
   focusAppointmentId?: string | null
+  locale?: Locale
 }) {
+  const [locale, setLocale] = useState<Locale>(propLocale ?? 'es')
+  useEffect(() => {
+    setLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+  const isPt = locale === 'pt'
+  const uiDateLocale = isPt ? 'pt-BR' : 'es-AR'
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [reviewTarget, setReviewTarget] = useState<AppointmentWithDoctor | null>(null)
   const [_patientProfileId, setPatientProfileId] = useState<string | null>(null)
@@ -81,7 +91,6 @@ export default function AppointmentsPage({
   const rawWalletCurrency = walletSummary?.balance.currency?.trim().toUpperCase()
   const currency: 'BRL' | 'ARS' | null =
     rawWalletCurrency === 'BRL' || rawWalletCurrency === 'ARS' ? rawWalletCurrency : null
-  const dateLocale = currency === 'BRL' ? 'pt-BR' : 'es-AR'
   const [paymentMessage, setPaymentMessage] = useState<string | null>(null)
   const [payingAppointmentId, setPayingAppointmentId] = useState<string | null>(null)
   const [isTopupModalOpen, setIsTopupModalOpen] = useState(false)
@@ -169,13 +178,25 @@ export default function AppointmentsPage({
     if (!paymentStatus) return
 
     if (paymentStatus === 'success') {
-      setPaymentMessage('Estamos confirmando tu pago. El turno se actualiza en unos segundos.')
+      setPaymentMessage(
+        isPt
+          ? 'Estamos confirmando seu pagamento. A consulta será atualizada em alguns segundos.'
+          : 'Estamos confirmando tu pago. El turno se actualiza en unos segundos.',
+      )
       void refreshAppointments()
     } else if (paymentStatus === 'pending') {
-      setPaymentMessage('Tu pago quedó pendiente. Apenas se acredite, la consulta se confirma.')
+      setPaymentMessage(
+        isPt
+          ? 'Seu pagamento ficou pendente. Assim que for aprovado, a consulta será confirmada.'
+          : 'Tu pago quedó pendiente. Apenas se acredite, la consulta se confirma.',
+      )
       void refreshAppointments()
     } else if (paymentStatus === 'failure') {
-      setPaymentMessage('No se pudo completar el pago. Podés reintentarlo desde tu turno.')
+      setPaymentMessage(
+        isPt
+          ? 'Não foi possível concluir o pagamento. Você pode tentar novamente na sua consulta.'
+          : 'No se pudo completar el pago. Podés reintentarlo desde tu turno.',
+      )
     }
 
     params.delete('payment')
@@ -183,7 +204,7 @@ export default function AppointmentsPage({
       ? `${window.location.pathname}?${params.toString()}`
       : window.location.pathname
     window.history.replaceState({}, '', nextUrl)
-  }, [refreshAppointments])
+  }, [refreshAppointments, isPt])
 
   const isTelemedicineView = mode === 'telemedicine'
 
@@ -297,7 +318,11 @@ export default function AppointmentsPage({
       const payment = await createAppointmentPayment(newAppointment.id)
       if (payment?.status === 'covered_by_credit') {
         await refreshAppointments()
-        setPaymentMessage('Tu saldo AutaMedica cubrió la consulta. El turno ya quedó confirmado.')
+        setPaymentMessage(
+          isPt
+            ? 'Seu saldo AutaMedica cobriu a consulta. O horário já está confirmado.'
+            : 'Tu saldo AutaMedica cubrió la consulta. El turno ya quedó confirmado.',
+        )
         void fetchApi<PatientWalletSummary>('/api/patients/wallet')
           .then(setWalletSummary)
           .catch(() => {})
@@ -307,7 +332,11 @@ export default function AppointmentsPage({
         window.location.href = payment.checkoutUrl
         return
       }
-      setPaymentMessage('El turno fue creado, pero no se pudo abrir el checkout. Reintentá desde "Pagar ahora".')
+      setPaymentMessage(
+        isPt
+          ? 'A consulta foi criada, mas não foi possível abrir o checkout. Tente novamente em "Pagar consulta".'
+          : 'El turno fue creado, pero no se pudo abrir el checkout. Reintentá desde "Pagar ahora".',
+      )
     }
   }
 
@@ -318,7 +347,11 @@ export default function AppointmentsPage({
       const payment = await createAppointmentPayment(appointment.id)
       if (payment?.status === 'covered_by_credit') {
         await refreshAppointments()
-        setPaymentMessage('Tu saldo AutaMedica cubrió la consulta. El turno ya quedó confirmado.')
+        setPaymentMessage(
+          isPt
+            ? 'Seu saldo AutaMedica cobriu a consulta. O horário já está confirmado.'
+            : 'Tu saldo AutaMedica cubrió la consulta. El turno ya quedó confirmado.',
+        )
         void fetchApi<PatientWalletSummary>('/api/patients/wallet')
           .then(setWalletSummary)
           .catch(() => {})
@@ -328,7 +361,9 @@ export default function AppointmentsPage({
         window.location.href = payment.checkoutUrl
         return
       }
-      setPaymentMessage('No se pudo iniciar el pago de la consulta.')
+      setPaymentMessage(
+        isPt ? 'Não foi possível iniciar o pagamento da consulta.' : 'No se pudo iniciar el pago de la consulta.',
+      )
     } finally {
       setPayingAppointmentId(null)
     }
@@ -337,12 +372,18 @@ export default function AppointmentsPage({
   const handleTopup = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!currency) {
-      setTopupError('Completá tu país o documento (CPF/DNI) en Perfil antes de cargar saldo.')
+      setTopupError(
+        isPt
+          ? 'Complete seu país ou documento (CPF/DNI) no Perfil antes de adicionar saldo.'
+          : 'Completá tu país o documento (CPF/DNI) en Perfil antes de cargar saldo.',
+      )
       return
     }
     const amount = parseFloat(topupAmount)
     if (isNaN(amount) || amount <= 0) {
-      setTopupError('Ingresá un monto válido mayor a 0.')
+      setTopupError(
+        isPt ? 'Informe um valor válido maior que 0.' : 'Ingresá un monto válido mayor a 0.',
+      )
       return
     }
     setTopupLoading(true)
@@ -354,10 +395,14 @@ export default function AppointmentsPage({
       if (response?.checkoutUrl) {
         window.location.href = response.checkoutUrl
       } else {
-        throw new Error('No pudimos iniciar el pago.')
+        throw new Error(isPt ? 'Não foi possível iniciar o pagamento.' : 'No pudimos iniciar el pago.')
       }
     } catch (err) {
-      setTopupError(err instanceof Error ? err.message : 'No pudimos iniciar la carga.')
+      setTopupError(
+        err instanceof Error
+          ? err.message
+          : (isPt ? 'Não foi possível iniciar a recarga.' : 'No pudimos iniciar la carga.'),
+      )
     } finally {
       setTopupLoading(false)
     }
@@ -372,15 +417,15 @@ export default function AppointmentsPage({
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 text-white/80 rounded-full text-xs font-medium mb-6">
               <Calendar className="size-3.5" />
-              {stats.upcoming + stats.completed} citas
+              {stats.upcoming + stats.completed} {isPt ? 'consultas' : 'citas'}
             </div>
             <h1 className="text-4xl lg:text-5xl text-white mb-4 leading-tight">
-              {isTelemedicineView ? 'Telemedicina' : 'Mis citas'}
+              {isTelemedicineView ? 'Telemedicina' : (isPt ? 'Minhas consultas' : 'Mis citas')}
             </h1>
             <p className="text-lg text-white/60 max-w-lg">
               {isTelemedicineView
-                ? 'Videoconsultas con acceso directo a la sala'
-                : 'Agenda, gestiona y da seguimiento a tus consultas'}
+                ? (isPt ? 'Videoconsultas com acesso direto à sala' : 'Videoconsultas con acceso directo a la sala')
+                : (isPt ? 'Agende, gerencie e acompanhe suas consultas' : 'Agenda, gestiona y da seguimiento a tus consultas')}
             </p>
           </div>
           <button
@@ -388,7 +433,9 @@ export default function AppointmentsPage({
             className="inline-flex items-center gap-2 px-7 py-4 bg-white text-neutral-900 rounded-full font-medium hover:bg-neutral-50 transition-all shrink-0"
           >
             <Plus className="size-4" />
-            {isTelemedicineView ? 'Nueva videoconsulta' : 'Nueva cita'}
+            {isTelemedicineView
+              ? (isPt ? 'Nova videoconsulta' : 'Nueva videoconsulta')
+              : (isPt ? 'Nova consulta' : 'Nueva cita')}
           </button>
         </div>
       </section>
@@ -401,7 +448,7 @@ export default function AppointmentsPage({
                 <ShieldCheck className="h-4 w-4" />
               </div>
               <div>
-                <p className="font-semibold text-stone-950">Estado del pago</p>
+                <p className="font-semibold text-stone-950">{isPt ? 'Status do pagamento' : 'Estado del pago'}</p>
                 <p className="mt-1 leading-relaxed">{paymentMessage}</p>
               </div>
             </div>
@@ -424,23 +471,25 @@ export default function AppointmentsPage({
                           Saldo AutaMedica
                         </p>
                         <h3 className="mt-1 text-xl font-bold tracking-tight text-neutral-900">
-                          {formatAppointmentMoney(walletSummary.balance.available_credit_cents, currency)} disponibles
+                          {formatAppointmentMoney(walletSummary.balance.available_credit_cents, currency, false, isPt)} {isPt ? 'disponíveis' : 'disponibles'}
                         </h3>
                         <p className="mt-1 max-w-xl text-sm leading-relaxed text-neutral-500">
-                          Disponés de saldo a favor para cubrir de forma inmediata tu próxima consulta médica elegible.
+                          {isPt
+                            ? 'Você tem saldo disponível para cobrir imediatamente sua próxima consulta médica elegível.'
+                            : 'Disponés de saldo a favor para cubrir de forma inmediata tu próxima consulta médica elegible.'}
                         </p>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100/60">
-                        Se aplica automáticamente
+                        {isPt ? 'Aplicado automaticamente' : 'Se aplica automáticamente'}
                       </span>
                       <button
                         onClick={() => setIsTopupModalOpen(true)}
                         className="inline-flex items-center gap-1.5 rounded-full bg-stone-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-stone-800"
                       >
                         <Plus className="size-3.5" />
-                        Cargar más
+                        {isPt ? 'Adicionar mais' : 'Cargar más'}
                       </button>
                     </div>
                   </div>
@@ -461,11 +510,11 @@ export default function AppointmentsPage({
                       </p>
                       <h3 className="mt-1 text-xl font-bold tracking-tight text-neutral-900">
                         {currency
-                          ? `${formatAppointmentMoney(0, currency, true)} disponibles`
-                          : 'Moneda de billetera pendiente'}
+                          ? `${formatAppointmentMoney(0, currency, true, isPt)} ${isPt ? 'disponíveis' : 'disponibles'}`
+                          : (isPt ? 'Moeda da carteira pendente' : 'Moneda de billetera pendiente')}
                       </h3>
                       <p className="mt-1 max-w-xl text-sm leading-relaxed text-neutral-500">
-                        Cargá saldo para agendar turnos al instante.
+                        {isPt ? 'Adicione saldo para agendar consultas na hora.' : 'Cargá saldo para agendar turnos al instante.'}
                       </p>
                     </div>
                   </div>
@@ -475,7 +524,7 @@ export default function AppointmentsPage({
                       className="inline-flex items-center gap-1.5 rounded-full bg-stone-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-stone-800 shadow-sm"
                     >
                       <Plus className="size-3.5" />
-                      Cargar Saldo
+                      {isPt ? 'Adicionar saldo' : 'Cargar Saldo'}
                     </button>
                   </div>
                 </div>
@@ -489,13 +538,15 @@ export default function AppointmentsPage({
             <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
               <div className="max-w-2xl">
                 <p className="text-xs font-semibold uppercase tracking-[0.24em] text-sky-600">
-                  Acceso directo
+                  {isPt ? 'Acesso direto' : 'Acceso directo'}
                 </p>
                 <h2 className="font-heading mt-2 text-2xl font-bold tracking-tight">
-                  Entrá a tu videoconsulta desde acá
+                  {isPt ? 'Entre na sua videoconsulta por aqui' : 'Entrá a tu videoconsulta desde acá'}
                 </h2>
                 <p className="mt-3 text-sm text-slate-500">
-                  Cuando llegue el horario, abrimos la sala correcta para tu turno.
+                  {isPt
+                    ? 'Quando chegar o horário, abriremos a sala correta para sua consulta.'
+                    : 'Cuando llegue el horario, abrimos la sala correcta para tu turno.'}
                 </p>
               </div>
 
@@ -512,8 +563,8 @@ export default function AppointmentsPage({
                     <Video className="h-4 w-4" />
                   )}
                   {joiningAppointmentId === featuredTelemedicineAppointment.id
-                    ? 'Abriendo sala...'
-                    : 'Entrar a la videollamada'}
+                    ? (isPt ? 'Abrindo sala...' : 'Abriendo sala...')
+                    : (isPt ? 'Entrar na videochamada' : 'Entrar a la videollamada')}
                 </button>
               ) : pendingPaymentTelemedicineAppointment ? (
                 <button
@@ -528,8 +579,8 @@ export default function AppointmentsPage({
                     <Calendar className="h-4 w-4" />
                   )}
                   {payingAppointmentId === pendingPaymentTelemedicineAppointment.id
-                    ? 'Abriendo pago...'
-                    : 'Pagar consulta segura'}
+                    ? (isPt ? 'Abrindo pagamento...' : 'Abriendo pago...')
+                    : (isPt ? 'Pagar consulta segura' : 'Pagar consulta segura')}
                 </button>
               ) : (
                 <button
@@ -538,7 +589,7 @@ export default function AppointmentsPage({
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-5 py-3 text-sm font-semibold text-sky-700 transition hover:bg-sky-100"
                 >
                   <Plus className="h-4 w-4" />
-                  Agendar videoconsulta
+                  {isPt ? 'Agendar videoconsulta' : 'Agendar videoconsulta'}
                 </button>
               )}
             </div>
@@ -546,17 +597,17 @@ export default function AppointmentsPage({
             {featuredTelemedicineAppointment ? (
               <div className="mt-6 grid gap-4 rounded-2xl border border-sky-100 bg-sky-50/60 p-5 sm:grid-cols-3">
                 <div>
-                  <p className="text-xs uppercase tracking-wide text-slate-500">Profesional</p>
+                  <p className="text-xs uppercase tracking-wide text-slate-500">{isPt ? 'Profissional' : 'Profesional'}</p>
                   <p className="mt-1 text-sm font-semibold text-stone-950">
                     {featuredTelemedicineAppointment.doctor
                       ? `Dr. ${featuredTelemedicineAppointment.doctor.first_name ?? ''} ${featuredTelemedicineAppointment.doctor.last_name ?? ''}`.trim()
-                      : 'Profesional asignado'}
+                      : (isPt ? 'Profissional atribuído' : 'Profesional asignado')}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-wide text-slate-500">Fecha</p>
+                  <p className="text-xs uppercase tracking-wide text-slate-500">{isPt ? 'Data' : 'Fecha'}</p>
                   <p className="mt-1 text-sm font-semibold text-stone-950">
-                    {new Intl.DateTimeFormat(dateLocale, {
+                    {new Intl.DateTimeFormat(uiDateLocale, {
                       weekday: 'short',
                       day: 'numeric',
                       month: 'short',
@@ -564,9 +615,9 @@ export default function AppointmentsPage({
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-wide text-slate-500">Hora</p>
+                  <p className="text-xs uppercase tracking-wide text-slate-500">{isPt ? 'Horário' : 'Hora'}</p>
                   <p className="mt-1 text-sm font-semibold text-stone-950">
-                    {new Intl.DateTimeFormat(dateLocale, {
+                    {new Intl.DateTimeFormat(uiDateLocale, {
                       hour: '2-digit',
                       minute: '2-digit',
                     }).format(new Date(getAppointmentStartIso(featuredTelemedicineAppointment)))}
@@ -575,7 +626,7 @@ export default function AppointmentsPage({
                 <div>
                   <p className="text-xs uppercase tracking-wide text-slate-500">Valor</p>
                   <p className="mt-1 text-sm font-semibold text-stone-950">
-                    {formatAppointmentMoney(featuredTelemedicineAppointment.doctor?.consultation_fee, currency)}
+                    {formatAppointmentMoney(featuredTelemedicineAppointment.doctor?.consultation_fee, currency, false, isPt)}
                   </p>
                 </div>
               </div>
@@ -588,25 +639,27 @@ export default function AppointmentsPage({
                     </div>
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.22em] text-amber-700">
-                        Pago pendiente
+                        {isPt ? 'Pagamento pendente' : 'Pago pendiente'}
                       </p>
                       <h3 className="mt-1 text-lg font-bold text-stone-950">
-                        Confirmá tu consulta AutaMedica
+                        {isPt ? 'Confirme sua consulta AutaMedica' : 'Confirmá tu consulta AutaMedica'}
                       </h3>
                       <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600">
-                        Completá el pago para confirmar el turno. La revisión de cierre ya está incluida.
+                        {isPt
+                          ? 'Conclua o pagamento para confirmar a consulta. A revisão de encerramento já está incluída.'
+                          : 'Completá el pago para confirmar el turno. La revisión de cierre ya está incluida.'}
                       </p>
                     </div>
                   </div>
                   <div className="rounded-2xl bg-white p-4 ring-1 ring-amber-100">
                     <p className="text-xs uppercase tracking-wide text-slate-500">Total</p>
                     <p className="mt-1 text-2xl font-bold text-stone-950">
-                      {formatAppointmentMoney(pendingPaymentTelemedicineAppointment.doctor?.consultation_fee, currency)}
+                      {formatAppointmentMoney(pendingPaymentTelemedicineAppointment.doctor?.consultation_fee, currency, false, isPt)}
                     </p>
                     <p className="mt-2 text-xs text-slate-500">
-                      Profesional: {pendingPaymentTelemedicineAppointment.doctor
+                      {isPt ? 'Profissional:' : 'Profesional:'} {pendingPaymentTelemedicineAppointment.doctor
                         ? `Dr. ${pendingPaymentTelemedicineAppointment.doctor.first_name ?? ''} ${pendingPaymentTelemedicineAppointment.doctor.last_name ?? ''}`.trim()
-                        : 'Profesional asignado'}
+                        : (isPt ? 'Profissional atribuído' : 'Profesional asignado')}
                     </p>
                   </div>
                 </div>
@@ -614,7 +667,9 @@ export default function AppointmentsPage({
             ) : (
               <div className="mt-6 rounded-2xl border border-dashed border-sky-200 bg-sky-50/60 p-5">
                 <p className="text-sm text-slate-500">
-                  Todavía no tenés una videoconsulta activa o próxima para abrir directo desde acá.
+                  {isPt
+                    ? 'Você ainda não tem uma videoconsulta ativa ou próxima para abrir diretamente por aqui.'
+                    : 'Todavía no tenés una videoconsulta activa o próxima para abrir directo desde acá.'}
                 </p>
               </div>
             )}
@@ -622,22 +677,22 @@ export default function AppointmentsPage({
         )}
 
         {/* Stats */}
-        <div className="mb-8 grid grid-cols-3 gap-3 sm:gap-4" role="region" aria-label="Estadísticas de citas">
+        <div className="mb-8 grid grid-cols-3 gap-3 sm:gap-4" role="region" aria-label={isPt ? 'Estatísticas de consultas' : 'Estadísticas de citas'}>
           <StatCard
             icon={Calendar}
-            label="Próximas"
+            label={isPt ? 'Próximas' : 'Próximas'}
             value={stats.upcoming}
             accent="bg-sky-50 text-sky-700"
           />
           <StatCard
             icon={CheckCircle}
-            label={isTelemedicineView ? 'En vivo' : 'Completadas'}
+            label={isTelemedicineView ? (isPt ? 'Ao vivo' : 'En vivo') : (isPt ? 'Concluídas' : 'Completadas')}
             value={isTelemedicineView ? stats.live : stats.completed}
             accent="bg-sky-50 text-sky-700"
           />
           <StatCard
             icon={XCircle}
-            label={isTelemedicineView ? 'Completadas' : 'Canceladas'}
+            label={isTelemedicineView ? (isPt ? 'Concluídas' : 'Completadas') : (isPt ? 'Canceladas' : 'Canceladas')}
             value={isTelemedicineView ? stats.completed : stats.cancelled}
             accent="bg-sky-50 text-sky-700"
           />
@@ -655,7 +710,9 @@ export default function AppointmentsPage({
           <div className="flex flex-col items-center justify-center rounded-2xl border border-sky-100 bg-white py-20">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-sky-100 border-t-sky-500" />
             <p className="mt-4 text-sm text-slate-500">
-              {isTelemedicineView ? 'Cargando videoconsultas...' : 'Cargando citas...'}
+              {isTelemedicineView
+                ? (isPt ? 'Carregando videoconsultas...' : 'Cargando videoconsultas...')
+                : (isPt ? 'Carregando consultas...' : 'Cargando citas...')}
             </p>
           </div>
         ) : visibleAppointments.length === 0 ? (
@@ -664,24 +721,27 @@ export default function AppointmentsPage({
               <CalendarPlus className="h-7 w-7 text-sky-600" />
             </div>
             <h3 className="font-heading text-lg font-semibold text-stone-950">
-              {isTelemedicineView ? 'Sin videoconsultas programadas' : 'Sin citas programadas'}
+              {isTelemedicineView
+                ? (isPt ? 'Sem videoconsultas agendadas' : 'Sin videoconsultas programadas')
+                : (isPt ? 'Sem consultas agendadas' : 'Sin citas programadas')}
             </h3>
             <p className="mt-1 max-w-sm text-sm text-slate-500">
               {isTelemedicineView
-                ? 'Agendá tu primera consulta online con un profesional de salud verificado'
-                : 'Agendá tu primera consulta con un profesional de salud verificado'}
+                ? (isPt ? 'Agende sua primeira consulta online com um profissional de saúde verificado' : 'Agendá tu primera consulta online con un profesional de salud verificado')
+                : (isPt ? 'Agende sua primeira consulta com um profissional de saúde verificado' : 'Agendá tu primera consulta con un profesional de salud verificado')}
             </p>
             <button
               onClick={() => setIsModalOpen(true)}
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-sky-500/20 transition-all hover:bg-sky-600 active:scale-[0.98]"
             >
               <Plus className="h-4 w-4" />
-              {isTelemedicineView ? 'Agendar videoconsulta' : 'Agendar cita'}
+              {isTelemedicineView ? 'Agendar videoconsulta' : (isPt ? 'Agendar consulta' : 'Agendar cita')}
             </button>
           </div>
         ) : (
           <AppointmentsTable
             appointments={visibleAppointments}
+            locale={locale}
             reviewedAppointmentIds={reviewedAppointmentIds}
             onReviewClick={(apt) => setReviewTarget(apt)}
             onJoinTelemedicine={(appointment) => void handleJoinTelemedicine(appointment)}
@@ -701,6 +761,7 @@ export default function AppointmentsPage({
         }}
         onSubmit={handleCreateAppointment}
         initialDoctorId={initialDoctorId}
+        locale={locale}
       />
 
       {reviewTarget && (
@@ -711,6 +772,7 @@ export default function AppointmentsPage({
           onSubmit={submitReview}
           submitting={reviewSubmitting}
           error={reviewError}
+          locale={locale}
         />
       )}
 
@@ -725,10 +787,10 @@ export default function AppointmentsPage({
           {/* Modal Content */}
           <div className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-neutral-100 bg-white p-6 shadow-2xl transition-all">
             <h3 className="text-xl font-bold tracking-tight text-neutral-900 mb-2">
-              {currency === 'BRL' ? 'Adicionar Saldo AutaMedica' : 'Cargar Saldo AutaMedica'}
+              {isPt ? 'Adicionar Saldo AutaMedica' : 'Cargar Saldo AutaMedica'}
             </h3>
             <p className="text-sm text-neutral-500 mb-6">
-              {currency === 'BRL'
+              {isPt
                 ? 'Informe o valor e escolha o meio de pagamento na próxima etapa.'
                 : 'Ingresá el monto y elegí el medio de pago en el siguiente paso.'}
             </p>
@@ -736,12 +798,14 @@ export default function AppointmentsPage({
             <form onSubmit={handleTopup} className="space-y-4">
               {!currency ? (
                 <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                  No se pudo verificar la moneda de la billetera. Completá tu documento (CPF/DNI) o país en Perfil antes de cargar saldo.
+                  {isPt
+                    ? 'Não foi possível verificar a moeda da carteira. Complete seu documento (CPF/DNI) ou país no Perfil antes de adicionar saldo.'
+                    : 'No se pudo verificar la moneda de la billetera. Completá tu documento (CPF/DNI) o país en Perfil antes de cargar saldo.'}
                 </div>
               ) : (
                 <div>
                   <label htmlFor="topupAmount" className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-2">
-                    {currency === 'BRL' ? 'Valor para adicionar (BRL)' : `Monto a cargar (${currency})`}
+                    {isPt ? `Valor para adicionar (${currency})` : `Monto a cargar (${currency})`}
                   </label>
                   <div className="relative rounded-2xl border border-neutral-200 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 overflow-hidden bg-stone-50/50">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400 font-semibold">{currency === 'BRL' ? 'R$' : '$'}</span>
@@ -750,7 +814,7 @@ export default function AppointmentsPage({
                       id="topupAmount"
                       value={topupAmount}
                       onChange={(e) => setTopupAmount(e.target.value)}
-                      placeholder={currency === 'BRL' ? 'Valor' : 'Monto'}
+                      placeholder={isPt ? 'Valor' : 'Monto'}
                       min="1"
                       required
                       disabled={topupLoading}
@@ -783,10 +847,10 @@ export default function AppointmentsPage({
                   {topupLoading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Iniciando...
+                      {isPt ? 'Iniciando...' : 'Iniciando...'}
                     </>
                   ) : (
-                    currency === 'BRL' ? 'Adicionar' : 'Cargar'
+                    isPt ? 'Adicionar' : 'Cargar'
                   )}
                 </button>
               </div>

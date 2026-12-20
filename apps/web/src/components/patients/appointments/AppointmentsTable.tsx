@@ -19,6 +19,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { formatArsFromCents } from '@/lib/payments/money';
+import { resolveClientLocale, type Locale } from '@/i18n/index';
+import { useEffect, useState } from 'react';
 
 interface AppointmentsTableProps {
   appointments: AppointmentWithDoctor[];
@@ -39,15 +41,15 @@ interface AppointmentsTableProps {
   } | null;
 }
 
-const statusConfig: Record<string, { label: string; dot: string; bg: string }> = {
-  payment_pending: { label: 'Pago pendiente', dot: 'bg-amber-500', bg: 'bg-amber-50 text-amber-700' },
-  scheduled: { label: 'Programada', dot: 'bg-sky-500', bg: 'bg-sky-50 text-sky-700' },
-  confirmed: { label: 'Confirmada', dot: 'bg-emerald-500', bg: 'bg-emerald-50 text-emerald-700' },
-  in_progress: { label: 'En curso', dot: 'bg-amber-500', bg: 'bg-amber-50 text-amber-700' },
-  completed: { label: 'Completada', dot: 'bg-stone-400', bg: 'bg-stone-100 text-stone-600' },
-  cancelled: { label: 'Cancelada', dot: 'bg-red-400', bg: 'bg-red-50 text-red-600' },
-  no_show: { label: 'No asistió', dot: 'bg-stone-300', bg: 'bg-stone-100 text-stone-500' },
-  expired: { label: 'No realizada', dot: 'bg-stone-300', bg: 'bg-stone-100 text-stone-500' },
+const statusConfig: Record<string, { label: { es: string; pt: string }; dot: string; bg: string }> = {
+  payment_pending: { label: { es: 'Pago pendiente', pt: 'Pagamento pendente' }, dot: 'bg-amber-500', bg: 'bg-amber-50 text-amber-700' },
+  scheduled: { label: { es: 'Programada', pt: 'Agendada' }, dot: 'bg-sky-500', bg: 'bg-sky-50 text-sky-700' },
+  confirmed: { label: { es: 'Confirmada', pt: 'Confirmada' }, dot: 'bg-emerald-500', bg: 'bg-emerald-50 text-emerald-700' },
+  in_progress: { label: { es: 'En curso', pt: 'Em andamento' }, dot: 'bg-amber-500', bg: 'bg-amber-50 text-amber-700' },
+  completed: { label: { es: 'Completada', pt: 'Concluída' }, dot: 'bg-stone-400', bg: 'bg-stone-100 text-stone-600' },
+  cancelled: { label: { es: 'Cancelada', pt: 'Cancelada' }, dot: 'bg-red-400', bg: 'bg-red-50 text-red-600' },
+  no_show: { label: { es: 'No asistió', pt: 'Não compareceu' }, dot: 'bg-stone-300', bg: 'bg-stone-100 text-stone-500' },
+  expired: { label: { es: 'No realizada', pt: 'Não realizada' }, dot: 'bg-stone-300', bg: 'bg-stone-100 text-stone-500' },
 };
 
 const PAST_DUE_GRACE_MS = 2 * 60 * 60 * 1000;
@@ -64,17 +66,17 @@ function isAppointmentPastDue(appointment: AppointmentWithDoctor): boolean {
   return Date.now() > endMs + PAST_DUE_GRACE_MS;
 }
 
-const typeConfig: Record<string, { label: string; icon: typeof Stethoscope; color: string }> = {
-  consultation: { label: 'Consulta', icon: Stethoscope, color: 'text-sky-700 bg-sky-50' },
-  follow_up: { label: 'Seguimiento', icon: ArrowRight, color: 'text-violet-600 bg-violet-50' },
-  emergency: { label: 'Emergencia', icon: Clock, color: 'text-red-600 bg-red-50' },
-  telemedicine: { label: 'Telemedicina', icon: Video, color: 'text-cyan-700 bg-cyan-50' },
-  lab_test: { label: 'Laboratorio', icon: Stethoscope, color: 'text-amber-700 bg-amber-50' },
+const typeConfig: Record<string, { label: { es: string; pt: string }; icon: typeof Stethoscope; color: string }> = {
+  consultation: { label: { es: 'Consulta', pt: 'Consulta' }, icon: Stethoscope, color: 'text-sky-700 bg-sky-50' },
+  follow_up: { label: { es: 'Seguimiento', pt: 'Acompanhamento' }, icon: ArrowRight, color: 'text-violet-600 bg-violet-50' },
+  emergency: { label: { es: 'Emergencia', pt: 'Emergência' }, icon: Clock, color: 'text-red-600 bg-red-50' },
+  telemedicine: { label: { es: 'Telemedicina', pt: 'Telemedicina' }, icon: Video, color: 'text-cyan-700 bg-cyan-50' },
+  lab_test: { label: { es: 'Laboratorio', pt: 'Laboratório' }, icon: Stethoscope, color: 'text-amber-700 bg-amber-50' },
 };
 
 export function AppointmentsTable({
   appointments,
-  locale,
+  locale: propLocale,
   reviewedAppointmentIds,
   onReviewClick,
   onJoinTelemedicine,
@@ -83,7 +85,13 @@ export function AppointmentsTable({
   joiningAppointmentId,
   walletSummary,
 }: AppointmentsTableProps) {
-  const intlLocale = locale === 'pt' ? 'pt-BR' : 'es-AR';
+  const initialLocale: Locale = propLocale === 'pt' ? 'pt' : 'es';
+  const [resolvedLocale, setResolvedLocale] = useState<Locale>(initialLocale);
+  useEffect(() => {
+    setResolvedLocale(resolveClientLocale(propLocale === 'pt' || propLocale === 'es' ? propLocale : undefined));
+  }, [propLocale]);
+  const isPt = resolvedLocale === 'pt';
+  const intlLocale = isPt ? 'pt-BR' : 'es-AR';
 
   const fmtTime = (dateString: string) =>
     formatTime(dateString, { locale: intlLocale });
@@ -138,7 +146,7 @@ export function AppointmentsTable({
                   </div>
                   <div>
                     <h3 className="text-[15px] font-semibold text-stone-900">
-                      {type.label}
+                      {type.label[resolvedLocale]}
                     </h3>
                     {doctorName && (
                       <p className="text-sm text-stone-500">{doctorName}</p>
@@ -147,7 +155,7 @@ export function AppointmentsTable({
                 </div>
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${status.bg}`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
-                  {status.label}
+                  {status.label[resolvedLocale]}
                 </span>
               </div>
 
@@ -206,13 +214,15 @@ export function AppointmentsTable({
                             </div>
                             <div>
                               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">
-                                Pago con Saldo AutaMedica
+                                {isPt ? 'Pagamento com Saldo AutaMedica' : 'Pago con Saldo AutaMedica'}
                               </p>
                               <p className="mt-1 text-base font-bold text-stone-950">
                                 {formatArsFromCents(fee)}
                               </p>
                               <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-600">
-                                Disponés de saldo AutaMedica suficiente para confirmar esta consulta de forma inmediata.
+                                {isPt
+                                  ? 'Você tem saldo AutaMedica suficiente para confirmar esta consulta imediatamente.'
+                                  : 'Disponés de saldo AutaMedica suficiente para confirmar esta consulta de forma inmediata.'}
                               </p>
                             </div>
                           </div>
@@ -223,7 +233,7 @@ export function AppointmentsTable({
                             className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-70 active:scale-[0.98] shadow-sm shadow-emerald-600/10 shrink-0"
                           >
                             {isPaying ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                            {isPaying ? 'Confirmando...' : 'Confirmar con Saldo'}
+                            {isPaying ? (isPt ? 'Confirmando...' : 'Confirmando...') : (isPt ? 'Confirmar com Saldo' : 'Confirmar con Saldo')}
                           </button>
                         </div>
                       </div>
@@ -239,15 +249,17 @@ export function AppointmentsTable({
                           </div>
                           <div>
                             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">
-                              Falta confirmar el pago
+                              {isPt ? 'Pagamento pendente' : 'Falta confirmar el pago'}
                             </p>
                             <p className="mt-1 text-base font-bold text-stone-950">
                               {appointment.doctor?.consultation_fee != null
                                 ? formatArsFromCents(appointment.doctor.consultation_fee)
-                                : 'Valor a confirmar'}
+                                : (isPt ? 'Valor a confirmar' : 'Valor a confirmar')}
                             </p>
                             <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-600">
-                              Completá el pago para confirmar el turno. La revisión de cierre ya está incluida.
+                              {isPt
+                                ? 'Conclua o pagamento para confirmar a consulta. A revisão de encerramento já está incluída.'
+                                : 'Completá el pago para confirmar el turno. La revisión de cierre ya está incluida.'}
                             </p>
                           </div>
                         </div>
@@ -258,7 +270,7 @@ export function AppointmentsTable({
                           className="inline-flex items-center justify-center gap-2 rounded-full bg-stone-950 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-stone-800 disabled:cursor-wait disabled:opacity-70 active:scale-[0.98] shrink-0"
                         >
                           {isPaying ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                          {isPaying ? 'Abriendo pago...' : 'Pagar consulta'}
+                          {isPaying ? (isPt ? 'Abrindo pagamento...' : 'Abriendo pago...') : (isPt ? 'Pagar consulta' : 'Pagar consulta')}
                         </button>
                       </div>
                     </div>
@@ -276,7 +288,7 @@ export function AppointmentsTable({
                     className="inline-flex items-center gap-2 rounded-full bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-stone-800 disabled:cursor-wait disabled:opacity-70 active:scale-[0.98]"
                   >
                     {isJoining ? <Loader2 className="h-4 w-4 animate-spin" /> : <Video className="h-4 w-4" />}
-                    {isJoining ? 'Abriendo sala...' : 'Entrar a la videollamada'}
+                    {isJoining ? (isPt ? 'Abrindo sala...' : 'Abriendo sala...') : (isPt ? 'Entrar na videochamada' : 'Entrar a la videollamada')}
                   </button>
                 )}
                 {isTelemedicine && isActive && !onJoinTelemedicine && (
@@ -285,12 +297,12 @@ export function AppointmentsTable({
                     className="inline-flex items-center gap-2 rounded-full bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-stone-800 active:scale-[0.98]"
                   >
                     <Video className="h-4 w-4" />
-                    Entrar a la videollamada
+                    {isPt ? 'Entrar na videochamada' : 'Entrar a la videollamada'}
                   </a>
                 )}
                 {appointment.status === 'scheduled' && !isPastDue && (
                   <button className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-all hover:bg-stone-50 active:scale-[0.98]">
-                    Reprogramar
+                    {isPt ? 'Reagendar' : 'Reprogramar'}
                   </button>
                 )}
                 {appointment.status === 'completed' &&
@@ -307,14 +319,14 @@ export function AppointmentsTable({
                     className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-700 transition-all hover:bg-amber-100 active:scale-[0.98]"
                   >
                     <Star className="h-4 w-4" />
-                    Evaluar
+                    {isPt ? 'Avaliar' : 'Evaluar'}
                   </button>
                 )}
                 {appointment.status === 'completed' &&
                   reviewedAppointmentIds?.has(appointment.id) && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">
                     <Star className="h-3.5 w-3.5 fill-emerald-500" />
-                    Evaluado
+                    {isPt ? 'Avaliado' : 'Evaluado'}
                   </span>
                 )}
               </div>

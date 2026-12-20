@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { X, Star, Send } from 'lucide-react'
 import { useModalAccessibility } from '@/hooks/patients/useModalAccessibility'
 import type { AppointmentWithDoctor } from '@/lib/patients/types/appointment'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
 interface ReviewModalProps {
   isOpen: boolean
@@ -21,20 +22,21 @@ interface ReviewModalProps {
   }) => Promise<boolean>
   submitting: boolean
   error: string | null
+  locale?: Locale
 }
 
 interface RatingCategory {
   key: string
-  label: string
+  label: { es: string; pt: string }
   required: boolean
 }
 
 const CATEGORIES: RatingCategory[] = [
-  { key: 'overall_rating', label: 'Experiencia general', required: true },
-  { key: 'punctuality_rating', label: 'Puntualidad', required: false },
-  { key: 'communication_rating', label: 'Comunicacion', required: false },
-  { key: 'professionalism_rating', label: 'Profesionalismo', required: false },
-  { key: 'clinical_quality_rating', label: 'Calidad clinica', required: false },
+  { key: 'overall_rating', label: { es: 'Experiencia general', pt: 'Experiência geral' }, required: true },
+  { key: 'punctuality_rating', label: { es: 'Puntualidad', pt: 'Pontualidade' }, required: false },
+  { key: 'communication_rating', label: { es: 'Comunicación', pt: 'Comunicação' }, required: false },
+  { key: 'professionalism_rating', label: { es: 'Profesionalismo', pt: 'Profissionalismo' }, required: false },
+  { key: 'clinical_quality_rating', label: { es: 'Calidad clínica', pt: 'Qualidade clínica' }, required: false },
 ]
 
 function StarSelector({
@@ -42,11 +44,13 @@ function StarSelector({
   onChange,
   label,
   required,
+  isPt,
 }: {
   value: number
   onChange: (v: number) => void
   label: string
   required: boolean
+  isPt: boolean
 }) {
   const [hover, setHover] = useState(0)
 
@@ -64,7 +68,7 @@ function StarSelector({
             onClick={() => onChange(star)}
             onMouseEnter={() => setHover(star)}
             className="p-0.5 transition-transform hover:scale-110"
-            aria-label={`${star} estrella${star > 1 ? 's' : ''}`}
+            aria-label={isPt ? `${star} estrela${star > 1 ? 's' : ''}` : `${star} estrella${star > 1 ? 's' : ''}`}
           >
             <Star
               className={`h-6 w-6 transition-colors ${
@@ -87,7 +91,14 @@ export function ReviewModal({
   onSubmit,
   submitting,
   error,
+  locale: propLocale,
 }: ReviewModalProps) {
+  const [locale, setLocale] = useState<Locale>(propLocale ?? 'es')
+  useEffect(() => {
+    setLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+  const isPt = locale === 'pt'
+
   const [ratings, setRatings] = useState<Record<string, number>>({})
   const [comment, setComment] = useState('')
   const [isAnonymous, setIsAnonymous] = useState(false)
@@ -95,9 +106,10 @@ export function ReviewModal({
 
   const { modalRef } = useModalAccessibility({ isOpen, onClose })
 
+  const fallbackDoctor = isPt ? 'o médico' : 'el médico'
   const doctorName = appointment.doctor
-    ? `${appointment.doctor.first_name ?? ''} ${appointment.doctor.last_name ?? ''}`.trim() || 'el medico'
-    : 'el medico'
+    ? `${appointment.doctor.first_name ?? ''} ${appointment.doctor.last_name ?? ''}`.trim() || fallbackDoctor
+    : fallbackDoctor
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -145,11 +157,11 @@ export function ReviewModal({
       >
         <div className="flex items-center justify-between p-6 border-b border-stone-200">
           <h2 id="review-modal-title" className="text-xl font-bold text-stone-900">
-            Evaluar consulta
+            {isPt ? 'Avaliar consulta' : 'Evaluar consulta'}
           </h2>
           <button
             onClick={onClose}
-            aria-label="Cerrar modal"
+            aria-label={isPt ? 'Fechar janela' : 'Cerrar modal'}
             className="p-2 hover:bg-stone-100 rounded-lg transition-colors"
             disabled={submitting}
           >
@@ -162,13 +174,13 @@ export function ReviewModal({
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
               <Star className="h-6 w-6 fill-green-600 text-green-700" />
             </div>
-            <p className="text-lg font-medium text-stone-900">Evaluacion enviada</p>
-            <p className="mt-1 text-sm text-stone-500">Gracias por tu feedback</p>
+            <p className="text-lg font-medium text-stone-900">{isPt ? 'Avaliação enviada' : 'Evaluación enviada'}</p>
+            <p className="mt-1 text-sm text-stone-500">{isPt ? 'Obrigado pelo seu feedback' : 'Gracias por tu feedback'}</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
             <p className="text-sm text-stone-600">
-              Evalua tu consulta con {doctorName}
+              {isPt ? `Avalie sua consulta com ${doctorName}` : `Evaluá tu consulta con ${doctorName}`}
             </p>
 
             <div className="divide-y divide-stone-100">
@@ -177,15 +189,16 @@ export function ReviewModal({
                   key={cat.key}
                   value={ratings[cat.key] ?? 0}
                   onChange={(v) => setRatings((prev) => ({ ...prev, [cat.key]: v }))}
-                  label={cat.label}
+                  label={cat.label[locale]}
                   required={cat.required}
+                  isPt={isPt}
                 />
               ))}
             </div>
 
             <div>
               <label htmlFor="review-comment" className="block text-sm font-medium text-stone-700 mb-1">
-                Comentario (opcional)
+                {isPt ? 'Comentário (opcional)' : 'Comentario (opcional)'}
               </label>
               <textarea
                 id="review-comment"
@@ -193,7 +206,7 @@ export function ReviewModal({
                 onChange={(e) => setComment(e.target.value)}
                 rows={3}
                 maxLength={1000}
-                placeholder="Comparte tu experiencia..."
+                placeholder={isPt ? 'Compartilhe sua experiência...' : 'Comparte tu experiencia...'}
                 className="w-full px-4 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-stone-800 focus:border-transparent resize-none text-sm"
               />
               <p className="text-xs text-stone-500 text-right">{comment.length}/1000</p>
@@ -207,7 +220,7 @@ export function ReviewModal({
                 onChange={(e) => setIsAnonymous(e.target.checked)}
                 className="rounded border-stone-300 text-stone-800 focus:ring-stone-800"
               />
-              Enviar de forma anonima
+              {isPt ? 'Enviar anonimamente' : 'Enviar de forma anónima'}
             </label>
 
             {error && (
@@ -233,12 +246,12 @@ export function ReviewModal({
                 {submitting ? (
                   <>
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-                    Enviando...
+                    {isPt ? 'Enviando...' : 'Enviando...'}
                   </>
                 ) : (
                   <>
                     <Send className="h-4 w-4" aria-hidden="true" />
-                    Enviar evaluacion
+                    {isPt ? 'Enviar avaliação' : 'Enviar evaluación'}
                   </>
                 )}
               </button>

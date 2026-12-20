@@ -2,8 +2,12 @@
 import Layout from '@/layouts/Layout.astro';
 import PatientProfilePage from '@/components/patients/PatientProfilePage';
 
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
 const title = 'Perfil | AutaMedica';
-const description = 'Perfil clínico y administrativo del paciente';
+const description =
+  locale === 'pt'
+    ? 'Perfil clínico e administrativo do paciente'
+    : 'Perfil clínico y administrativo del paciente';
 ---
 
 <Layout title={title} description={description} robots="noindex, nofollow, noarchive">

@@ -17,6 +17,7 @@ import {
 import type { AppointmentType } from '@/lib/patients/types/appointment';
 import { useModalAccessibility } from '@/hooks/patients/useModalAccessibility';
 import { formatArsFromCents } from '@/lib/payments/money';
+import { resolveClientLocale, type Locale } from '@/i18n/index';
 import type { CreateAppointmentModalProps, DoctorOption, SlotData } from './appointment-modal.types';
 import {
   APPOINTMENT_TYPES,
@@ -34,7 +35,14 @@ export function CreateAppointmentModal({
   onClose,
   onSubmit,
   initialDoctorId,
+  locale: propLocale,
 }: CreateAppointmentModalProps) {
+  const [locale, setLocale] = useState<Locale>(propLocale ?? 'es');
+  useEffect(() => {
+    setLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+  const isPt = locale === 'pt';
+  const intlLocale = isPt ? 'pt-BR' : 'es-AR';
   const [loading, setLoading] = useState(false);
   const [doctors, setDoctors] = useState<DoctorOption[]>([]);
   const [doctorsLoading, setDoctorsLoading] = useState(false);
@@ -239,7 +247,7 @@ export function CreateAppointmentModal({
     }
   }, [firstAvailableDay, selectedDay, selectedDoctorId, slotsByDay]);
 
-  const weekLabel = `${new Date(from + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })} — ${new Date(to + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}`;
+  const weekLabel = `${new Date(from + 'T12:00:00').toLocaleDateString(intlLocale, { day: 'numeric', month: 'short' })} — ${new Date(to + 'T12:00:00').toLocaleDateString(intlLocale, { day: 'numeric', month: 'short' })}`;
 
   if (!isOpen) return null;
 
@@ -260,17 +268,17 @@ export function CreateAppointmentModal({
         <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4">
           <div>
             <h2 id="modal-title" className="text-lg font-bold text-stone-900">
-              Nueva cita
+              {isPt ? 'Nova consulta' : 'Nueva cita'}
             </h2>
             {selectedDoctor && (
               <p className="mt-0.5 text-xs text-stone-500">
-                con {selectedDoctor.label}
+                {isPt ? `com ${selectedDoctor.label}` : `con ${selectedDoctor.label}`}
               </p>
             )}
           </div>
           <button
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={isPt ? 'Fechar' : 'Cerrar'}
             disabled={loading}
             className="flex h-8 w-8 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-600"
           >
@@ -286,23 +294,23 @@ export function CreateAppointmentModal({
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <label className="text-sm font-semibold text-stone-700" htmlFor="doctor-select">
-                  Profesional
+                  {isPt ? 'Profissional' : 'Profesional'}
                 </label>
                 {!doctorsLoading && doctors.length > 0 && (
                   <span className="text-[10px] font-medium uppercase tracking-wider text-stone-400">
-                    {doctors.length} {doctors.length === 1 ? 'disponible' : 'disponibles'}
+                    {doctors.length} {doctors.length === 1 ? (isPt ? 'disponível' : 'disponible') : (isPt ? 'disponíveis' : 'disponibles')}
                   </span>
                 )}
               </div>
               {doctorsLoading ? (
                 <div className="flex items-center gap-2 py-3 text-sm text-stone-500">
                   <div className="h-4 w-4 animate-spin rounded-full border-2 border-stone-200 border-t-stone-500" />
-                  Cargando profesionales...
+                  {isPt ? 'Carregando profissionais...' : 'Cargando profesionales...'}
                 </div>
               ) : doctors.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-stone-200 p-8 text-center">
                   <UserRound className="mx-auto mb-2 h-8 w-8 text-stone-300" />
-                  <p className="text-sm text-stone-500">No se encontraron profesionales disponibles.</p>
+                  <p className="text-sm text-stone-500">{isPt ? 'Nenhum profissional disponível encontrado.' : 'No se encontraron profesionales disponibles.'}</p>
                 </div>
               ) : (
                 <div className="max-h-[42dvh] space-y-2 overflow-y-auto pr-1">
@@ -344,13 +352,13 @@ export function CreateAppointmentModal({
                             {doc.label}
                             {!isPending && !isDemo && (
                               <svg className="h-4 w-4 text-emerald-600 shrink-0 inline-block align-middle" viewBox="0 0 24 24" fill="currentColor">
-                                <title>Profesional verificado</title>
+                                <title>{isPt ? 'Profissional verificado' : 'Profesional verificado'}</title>
                                 <path d="M23 12l-2.44-2.78.34-3.68-3.61-.82-1.89-3.18L12 3 8.6 1.54 6.71 4.72l-3.61.81.34 3.68L1 12l2.44 2.78-.34 3.69 3.61.82 1.89 3.18L12 21l3.4 1.46 1.89-3.18 3.61-.82-.34-3.68L23 12zm-13 5l-4-4 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
                               </svg>
                             )}
                             {!isPending && !isDemo && doc.has_prescription_digital && (
                               <svg className="h-4 w-4 text-sky-600 shrink-0 inline-block align-middle" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                <title>Habilitado para emitir recetas digitales con firma y sello digital</title>
+                                <title>{isPt ? 'Habilitado para emitir receitas digitais com assinatura e carimbo digital' : 'Habilitado para emitir recetas digitales con firma y sello digital'}</title>
                                 <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
                                 <polyline points="14 2 14 8 20 8" />
                                 <line x1="16" y1="13" x2="8" y2="13" />
@@ -360,19 +368,19 @@ export function CreateAppointmentModal({
                             )}
                             {!isPending && !isDemo && doc.active_plan === 'basico' && (
                               <svg className="h-4 w-4 text-orange-600 shrink-0 inline-block align-middle" viewBox="0 0 24 24" fill="currentColor">
-                                <title>Suscripción Básica activa</title>
+                                <title>{isPt ? 'Assinatura Básica ativa' : 'Suscripción Básica activa'}</title>
                                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                               </svg>
                             )}
                             {!isPending && !isDemo && doc.active_plan === 'pro' && (
                               <svg className="h-4 w-4 text-purple-600 shrink-0 inline-block align-middle" viewBox="0 0 24 24" fill="currentColor">
-                                <title>Suscripción Pro activa</title>
+                                <title>{isPt ? 'Assinatura Pro ativa' : 'Suscripción Pro activa'}</title>
                                 <path d="M12 2L2 12l10 10 10-10L12 2z" />
                               </svg>
                             )}
                             {!isPending && !isDemo && doc.active_plan === 'premium' && (
                               <svg className="h-4 w-4 text-amber-500 shrink-0 inline-block align-middle" viewBox="0 0 24 24" fill="currentColor">
-                                <title>Suscripción Premium activa</title>
+                                <title>{isPt ? 'Assinatura Premium ativa' : 'Suscripción Premium activa'}</title>
                                 <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
                               </svg>
                             )}
@@ -389,25 +397,25 @@ export function CreateAppointmentModal({
                             </p>
                             {isPending && (
                               <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700 ring-1 ring-red-600/10">
-                                Inhabilitado (Matrícula pendiente)
+                                {isPt ? 'Indisponível (Registro pendente)' : 'Inhabilitado (Matrícula pendiente)'}
                               </span>
                             )}
                             {isDemo && (
                               <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600 ring-1 ring-stone-500/10">
-                                Inhabilitado (Cuenta de prueba)
+                                {isPt ? 'Indisponível (Conta de teste)' : 'Inhabilitado (Cuenta de prueba)'}
                               </span>
                             )}
                             {!isPending && !isDemo && doc.has_availability === false && (
                               <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-600/10 flex items-center gap-0.5 w-fit">
-                                Sin horarios disponibles
+                                {isPt ? 'Sem horários disponíveis' : 'Sin horarios disponibles'}
                               </span>
                             )}
                             {!isPending && !isDemo && doc.is_vademecum_validator && (
                               <span
                                 className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-sky-600/15 w-fit"
-                                title="Médico activo en validación por pares del vademécum clínico"
+                                title={isPt ? 'Médico ativo na validação por pares do vademécum clínico' : 'Médico activo en validación por pares del vademécum clínico'}
                               >
-                                Validador del Vademécum
+                                {isPt ? 'Validador do Vademécum' : 'Validador del Vademécum'}
                               </span>
                             )}
                           </div>
@@ -423,8 +431,8 @@ export function CreateAppointmentModal({
                                         ? 'bg-sky-50 text-sky-800 border-sky-200'
                                         : 'bg-indigo-50 text-indigo-800 border-indigo-200'
                                   }`}
-                                  title={`Habilitado para emitir recetas en ${
-                                    pill.country === 'BR' ? 'Brasil (CRM)' : pill.country === 'UY' ? 'Uruguay (MSP)' : 'Argentina (MN/MP)'
+                                  title={`${isPt ? 'Habilitado para emitir receitas em' : 'Habilitado para emitir recetas en'} ${
+                                    pill.country === 'BR' ? 'Brasil (CRM)' : pill.country === 'UY' ? (isPt ? 'Uruguai (MSP)' : 'Uruguay (MSP)') : 'Argentina (MN/MP)'
                                   }`}
                                 >
                                   {pill.label}
@@ -449,14 +457,14 @@ export function CreateAppointmentModal({
             {selectedDoctorId && (
               <div>
                 <div className="mb-3 flex items-center justify-between">
-                  <p className="text-sm font-semibold text-stone-700">Fecha</p>
+                  <p className="text-sm font-semibold text-stone-700">{isPt ? 'Data' : 'Fecha'}</p>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={goToPreviousWeek}
                       disabled={isPastDate(from)}
                       className="flex h-7 w-7 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-600 disabled:opacity-30"
-                      aria-label="Semana anterior"
+                      aria-label={isPt ? 'Semana anterior' : 'Semana anterior'}
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -467,7 +475,7 @@ export function CreateAppointmentModal({
                       type="button"
                       onClick={goToNextWeek}
                       className="flex h-7 w-7 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-600"
-                      aria-label="Semana siguiente"
+                      aria-label={isPt ? 'Próxima semana' : 'Semana siguiente'}
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -477,14 +485,14 @@ export function CreateAppointmentModal({
                 {slotsLoading ? (
                   <div className="flex items-center justify-center py-10 text-sm text-stone-500">
                     <div className="h-5 w-5 animate-spin rounded-full border-2 border-stone-200 border-t-stone-500 mr-2" />
-                    Cargando horarios...
+                    {isPt ? 'Carregando horários...' : 'Cargando horarios...'}
                   </div>
                 ) : (
                   <>
                     {/* Day pills */}
                     <div className="flex gap-1.5 overflow-x-auto pb-2 scrollbar-hide">
                       {days.map((day) => {
-                        const { weekday, day: dayNum } = formatDayShort(day);
+                        const { weekday, day: dayNum } = formatDayShort(day, intlLocale);
                         const daySlots = (slotsByDay.get(day) ?? []).filter((s) => s.is_available);
                         const past = isPastDate(day);
                         const hasSlots = daySlots.length > 0;
@@ -523,7 +531,7 @@ export function CreateAppointmentModal({
                     {selectedDay && activeDaySlots.length > 0 && (
                       <div className="mt-3">
                         <p className="mb-2 text-xs font-medium text-stone-500">
-                          {activeDaySlots.length} horarios disponibles
+                          {activeDaySlots.length} {isPt ? 'horários disponíveis' : 'horarios disponibles'}
                         </p>
                         <div className="flex flex-wrap gap-1.5">
                           {activeDaySlots.map((slot) => {
@@ -539,7 +547,7 @@ export function CreateAppointmentModal({
                                     : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                                 }`}
                               >
-                                {formatTime(slot.start_time)}
+                                {formatTime(slot.start_time, intlLocale)}
                               </button>
                             );
                           })}
@@ -549,13 +557,13 @@ export function CreateAppointmentModal({
 
                     {selectedDay && activeDaySlots.length === 0 && (
                       <p className="mt-4 text-center text-sm text-stone-500">
-                        Sin horarios este día
+                        {isPt ? 'Sem horários neste dia' : 'Sin horarios este día'}
                       </p>
                     )}
 
                     {!selectedDay && (
                       <p className="mt-4 text-center text-sm text-stone-500">
-                        Seleccioná un día para ver horarios
+                        {isPt ? 'Selecione um dia para ver os horários' : 'Seleccioná un día para ver horarios'}
                       </p>
                     )}
                   </>
@@ -569,14 +577,14 @@ export function CreateAppointmentModal({
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-emerald-900 capitalize">
-                        {new Date(selectedSlot.start_time).toLocaleDateString('es-AR', {
+                        {new Date(selectedSlot.start_time).toLocaleDateString(intlLocale, {
                           weekday: 'long',
                           day: 'numeric',
                           month: 'long',
                         })}
                       </p>
                       <p className="text-xs text-emerald-700">
-                        {formatTime(selectedSlot.start_time)} — {selectedSlot.duration_minutes} min
+                        {formatTime(selectedSlot.start_time, intlLocale)} — {selectedSlot.duration_minutes} min
                         {selectedSlot.location ? ` · ${selectedSlot.location}` : ''}
                       </p>
                     </div>
@@ -593,7 +601,7 @@ export function CreateAppointmentModal({
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-sky-700">
-                              Pago seguro
+                              {isPt ? 'Pagamento seguro' : 'Pago seguro'}
                             </p>
                             <p className="mt-1 text-sm font-semibold text-stone-950">
                               Consulta AutaMedica
@@ -604,15 +612,17 @@ export function CreateAppointmentModal({
                         </p>
                       </div>
                       <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                        Confirmás el turno al completar el pago. La revisión de cierre ya está incluida.
+                        {isPt
+                          ? 'Você confirma a consulta ao concluir o pagamento. A revisão de encerramento já está incluída.'
+                          : 'Confirmás el turno al completar el pago. La revisión de cierre ya está incluida.'}
                       </p>
                       <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-medium text-slate-600">
                           <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 ring-1 ring-sky-100">
                             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                            Revisión de cierre incluida
+                            {isPt ? 'Revisão de encerramento incluída' : 'Revisión de cierre incluida'}
                           </span>
                           <span className="rounded-full bg-white px-2.5 py-1 ring-1 ring-sky-100">
-                            Tarjeta, dinero en cuenta o medios disponibles
+                            {isPt ? 'Cartão, saldo em conta ou meios disponíveis' : 'Tarjeta, dinero en cuenta o medios disponibles'}
                           </span>
                         </div>
                       </div>
@@ -626,7 +636,7 @@ export function CreateAppointmentModal({
             {selectedSlot && (
               <>
                 <div>
-                  <p className="mb-2 text-sm font-semibold text-stone-700">Tipo de consulta</p>
+                  <p className="mb-2 text-sm font-semibold text-stone-700">{isPt ? 'Tipo de consulta' : 'Tipo de consulta'}</p>
                   <div className="grid grid-cols-2 gap-2">
                     {APPOINTMENT_TYPES.map((t) => {
                       const isSelected = appointmentType === t.value;
@@ -644,8 +654,8 @@ export function CreateAppointmentModal({
                         >
                           <TIcon className={`h-4 w-4 shrink-0 ${isSelected ? 'text-stone-900' : 'text-stone-500'}`} />
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-stone-900 truncate">{t.label}</p>
-                            <p className="text-[11px] text-stone-500 truncate">{t.desc}</p>
+                            <p className="text-sm font-medium text-stone-900 truncate">{isPt ? t.labelPt : t.label}</p>
+                            <p className="text-[11px] text-stone-500 truncate">{isPt ? t.descPt : t.desc}</p>
                           </div>
                         </button>
                       );
@@ -655,14 +665,14 @@ export function CreateAppointmentModal({
 
                 <div>
                   <label htmlFor="appointment-reason" className="mb-2 block text-sm font-semibold text-stone-700">
-                    Motivo
+                    {isPt ? 'Motivo' : 'Motivo'}
                   </label>
                   <input
                     id="appointment-reason"
                     type="text"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
-                    placeholder="Ej: Consulta general, dolor de cabeza..."
+                    placeholder={isPt ? 'Ex: Consulta geral, dor de cabeça...' : 'Ej: Consulta general, dolor de cabeza...'}
                     className="w-full rounded-xl border-2 border-stone-200 px-4 py-2.5 text-sm text-stone-900 placeholder:text-stone-500 transition-colors focus:border-stone-900 focus-visible:outline-2 focus-visible:outline-stone-900 focus-visible:ring-2 focus-visible:ring-stone-900/20 focus-visible:ring-offset-2"
                   />
                 </div>
@@ -670,14 +680,14 @@ export function CreateAppointmentModal({
                 <div>
                   <label htmlFor="appointment-notes" className="mb-2 block text-sm font-semibold text-stone-700">
                     <MessageSquare className="mr-1 inline h-3.5 w-3.5 text-stone-500" />
-                    Notas <span className="font-normal text-stone-500">(opcional)</span>
+                    {isPt ? 'Observações' : 'Notas'} <span className="font-normal text-stone-500">({isPt ? 'opcional' : 'opcional'})</span>
                   </label>
                   <textarea
                     id="appointment-notes"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     rows={2}
-                    placeholder="Información adicional para el médico..."
+                    placeholder={isPt ? 'Informações adicionais para o médico...' : 'Información adicional para el médico...'}
                     className="w-full rounded-xl border-2 border-stone-200 px-4 py-2.5 text-sm text-stone-900 placeholder:text-stone-500 transition-colors focus:border-stone-900 focus-visible:outline-2 focus-visible:outline-stone-900 focus-visible:ring-2 focus-visible:ring-stone-900/20 focus-visible:ring-offset-2 resize-none"
                   />
                 </div>
@@ -700,7 +710,7 @@ export function CreateAppointmentModal({
               disabled={loading || !selectedSlot || !selectedDoctorId}
               className="flex-1 rounded-full bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-stone-800 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              {loading ? 'Abriendo checkout...' : 'Continuar al pago'}
+              {loading ? (isPt ? 'Abrindo pagamento...' : 'Abriendo checkout...') : (isPt ? 'Continuar para pagamento' : 'Continuar al pago')}
             </button>
           </div>
         </form>
