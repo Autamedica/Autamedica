@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuthenticatedUser } from "@/hooks/doctors/useAuthenticatedUser";
+import { resolveClientLocale, type Locale } from "@/i18n/index";
 import { useCurrentDoctor } from "@/hooks/doctors/useRealDoctors";
 import {
   getDoctorPortalLocale,
@@ -29,11 +30,11 @@ const PLAN_ICONS: Record<PlanSlug, typeof Shield> = {
   premium: Crown,
 };
 
-const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  active: { label: "Activa", color: "bg-green-100 text-green-700" },
-  trialing: { label: "Periodo de prueba", color: "bg-blue-100 text-blue-700" },
-  past_due: { label: "Pago pendiente", color: "bg-amber-100 text-amber-700" },
-  cancelled: { label: "Cancelada", color: "bg-neutral-100 text-neutral-500" },
+const STATUS_LABELS: Record<string, { label: { es: string; pt: string }; color: string }> = {
+  active: { label: { es: "Activa", pt: "Ativa" }, color: "bg-green-100 text-green-700" },
+  trialing: { label: { es: "Periodo de prueba", pt: "Período de teste" }, color: "bg-blue-100 text-blue-700" },
+  past_due: { label: { es: "Pago pendiente", pt: "Pagamento pendente" }, color: "bg-amber-100 text-amber-700" },
+  cancelled: { label: { es: "Cancelada", pt: "Cancelada" }, color: "bg-neutral-100 text-neutral-500" },
 };
 
 function formatDate(iso: string | null, locale: string): string {
@@ -56,7 +57,15 @@ function formatCurrency(cents: number, currencyCode: string): string {
   }).format(cents / 100);
 }
 
-export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }) {
+export function DoctorsSubscriptionPage({ locale: propLocale }: { locale?: string }) {
+  const initialLocale: Locale | undefined =
+    propLocale?.toLowerCase().startsWith("pt") ? "pt" : propLocale ? "es" : undefined;
+  const [locale, setLocale] = useState<Locale>(initialLocale ?? "es");
+  useEffect(() => {
+    setLocale(resolveClientLocale(initialLocale));
+  }, [initialLocale]);
+  const isPt = locale === "pt";
+
   const { user } = useAuthenticatedUser();
   const { doctor } = useCurrentDoctor(user?.id);
   const dateLocale = getDoctorPortalLocale(doctor as DoctorJurisdictionLike | null);
@@ -74,7 +83,7 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
       await cancel();
       setShowCancelConfirm(false);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Error al cancelar";
+      const msg = err instanceof Error ? err.message : (isPt ? "Erro ao cancelar" : "Error al cancelar");
       setActionError(msg);
     } finally {
       setCancelling(false);
@@ -88,7 +97,7 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
       const result = await subscribe(planSlug);
       window.location.href = result.initPoint;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Error al cambiar plan";
+      const msg = err instanceof Error ? err.message : (isPt ? "Erro ao trocar de plano" : "Error al cambiar plan");
       setActionError(msg);
       setUpgrading(null);
     }
@@ -96,7 +105,10 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
 
   const currentPlan = subscription?.plan;
   const statusInfo = subscription
-    ? STATUS_LABELS[subscription.status] ?? { label: subscription.status, color: "bg-neutral-100 text-neutral-500" }
+    ? STATUS_LABELS[subscription.status] ?? {
+        label: { es: subscription.status, pt: subscription.status },
+        color: "bg-neutral-100 text-neutral-500",
+      }
     : null;
   const PlanIcon = currentPlan ? PLAN_ICONS[currentPlan.slug as PlanSlug] ?? CreditCard : CreditCard;
   const isActive = subscription?.status === "active" || subscription?.status === "trialing";
@@ -109,8 +121,8 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
   return (
     <DoctorsPortalFrame
       activeSection="subscription"
-      title="Suscripcion"
-      description="Gestion de tu plan y facturacion"
+      title={isPt ? "Assinatura" : "Suscripción"}
+      description={isPt ? "Gestão do seu plano e cobrança" : "Gestión de tu plan y facturación"}
     >
       <div className="space-y-6">
         {(error || actionError) && (
@@ -129,16 +141,18 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
               <CreditCard className="h-7 w-7 text-neutral-400" strokeWidth={1.5} />
             </div>
             <h2 className="text-xl font-light tracking-tight text-neutral-900">
-              No tenes una suscripcion activa
+              {isPt ? "Você não tem uma assinatura ativa" : "No tenés una suscripción activa"}
             </h2>
             <p className="mt-2 text-[13px] text-neutral-400">
-              Elegi un plan para acceder a todas las funcionalidades del portal.
+              {isPt
+                ? "Escolha um plano para acessar todas as funcionalidades do portal."
+                : "Elegí un plan para acceder a todas las funcionalidades del portal."}
             </p>
             <a
               href="/doctors/pricing"
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-neutral-900 px-6 py-3 text-[13px] font-medium text-white transition-colors hover:bg-neutral-800"
             >
-              Ver planes
+              {isPt ? "Ver planos" : "Ver planes"}
               <ArrowUpRight className="h-3.5 w-3.5" />
             </a>
           </div>
@@ -153,21 +167,23 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
                   <div>
                     <div className="flex items-center gap-3">
                       <h2 className="text-xl font-semibold text-neutral-900">
-                        Plan {currentPlan?.name}
+                        {isPt ? `Plano ${currentPlan?.name ?? ""}` : `Plan ${currentPlan?.name ?? ""}`}
                       </h2>
                       {statusInfo && (
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusInfo.color}`}
                         >
-                          {statusInfo.label}
+                          {statusInfo.label[locale]}
                         </span>
                       )}
                     </div>
                     <p className="mt-1 text-[13px] text-neutral-400">
                       {currentPlan
-                        ? `${formatCurrency(currentPlan.priceCents, currentPlan.currency)}/${currentPlan.interval === "monthly" ? "mes" : "ano"}`
+                        ? `${formatCurrency(currentPlan.priceCents, currentPlan.currency)}/${currentPlan.interval === "monthly" ? (isPt ? "mês" : "mes") : (isPt ? "ano" : "año")}`
                         : ""}
-                      {isCheckoutPro ? " — Pago unico" : " — Renovacion automatica"}
+                      {isCheckoutPro
+                        ? (isPt ? " — Pagamento único" : " — Pago único")
+                        : (isPt ? " — Renovação automática" : " — Renovación automática")}
                     </p>
                   </div>
                 </div>
@@ -180,7 +196,7 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
                       disabled={!!upgrading}
                       className="rounded-lg bg-neutral-900 px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-50"
                     >
-                      {upgrading ? "Procesando..." : "Renovar ahora"}
+                      {upgrading ? (isPt ? "Processando..." : "Procesando...") : (isPt ? "Renovar agora" : "Renovar ahora")}
                     </button>
                   )}
                   {isActive && (
@@ -189,7 +205,7 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
                       onClick={() => setShowCancelConfirm(true)}
                       className="rounded-lg border border-neutral-200 px-4 py-2 text-[13px] font-medium text-neutral-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                     >
-                      Cancelar plan
+                      {isPt ? "Cancelar plano" : "Cancelar plan"}
                     </button>
                   )}
                 </div>
@@ -198,7 +214,7 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
               <div className="mt-6 grid grid-cols-1 gap-4 border-t border-neutral-100 pt-6 sm:grid-cols-3">
                 <div>
                   <p className="text-[11px] font-medium uppercase tracking-widest text-neutral-300">
-                    Inicio del periodo
+                    {isPt ? "Início do período" : "Inicio del período"}
                   </p>
                   <p className="mt-1 flex items-center gap-2 text-[13px] font-medium text-neutral-900">
                     <CalendarClock className="h-3.5 w-3.5 text-neutral-400" strokeWidth={1.5} />
@@ -207,7 +223,7 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
                 </div>
                 <div>
                   <p className="text-[11px] font-medium uppercase tracking-widest text-neutral-300">
-                    Renovacion
+                    {isPt ? "Renovação" : "Renovación"}
                   </p>
                   <p className="mt-1 flex items-center gap-2 text-[13px] font-medium text-neutral-900">
                     <CalendarClock className="h-3.5 w-3.5 text-neutral-400" strokeWidth={1.5} />
@@ -217,7 +233,7 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
                 {subscription.cancelledAt && (
                   <div>
                     <p className="text-[11px] font-medium uppercase tracking-widest text-neutral-300">
-                      Cancelada el
+                      {isPt ? "Cancelada em" : "Cancelada el"}
                     </p>
                     <p className="mt-1 text-[13px] font-medium text-red-600">
                       {formatDate(subscription.cancelledAt, dateLocale)}
@@ -229,7 +245,7 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
               {currentPlan?.features && currentPlan.features.length > 0 && (
                 <div className="mt-6 border-t border-neutral-100 pt-6">
                   <p className="mb-3 text-[11px] font-medium uppercase tracking-widest text-neutral-300">
-                    Incluido en tu plan
+                    {isPt ? "Incluído no seu plano" : "Incluido en tu plan"}
                   </p>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {currentPlan.features.map((feature) => (
@@ -249,7 +265,7 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
             {isActive && currentPlanIndex < 2 && plans.length > 0 && (
               <div>
                 <h3 className="mb-4 text-[13px] font-semibold text-neutral-900">
-                  Mejorar plan
+                  {isPt ? "Fazer upgrade" : "Mejorar plan"}
                 </h3>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {plans
@@ -276,7 +292,7 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
                               </p>
                               <p className="text-[11px] text-neutral-400">
                                 {formatCurrency(plan.priceCents, plan.currency)}/
-                                {plan.interval === "monthly" ? "mes" : "ano"}
+                                {plan.interval === "monthly" ? (isPt ? "mês" : "mes") : (isPt ? "ano" : "año")}
                               </p>
                             </div>
                           </div>
@@ -291,7 +307,7 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
                             ) : (
                               <ArrowUpRight className="h-3.5 w-3.5" />
                             )}
-                            {isUpgrading ? "Procesando..." : "Upgrade"}
+                            {isUpgrading ? (isPt ? "Processando..." : "Procesando...") : "Upgrade"}
                           </button>
                         </div>
                       );
@@ -308,11 +324,13 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-100 text-red-600">
                 <AlertTriangle className="h-6 w-6" strokeWidth={1.5} />
               </div>
-              <h3 className="text-lg font-semibold text-neutral-900">Cancelar suscripcion</h3>
+              <h3 className="text-lg font-semibold text-neutral-900">
+                {isPt ? "Cancelar assinatura" : "Cancelar suscripción"}
+              </h3>
               <p className="mt-2 text-[13px] leading-relaxed text-neutral-500">
-                Tu suscripcion seguira activa hasta el final del periodo actual
-                ({formatDate(subscription?.currentPeriodEnd ?? null, dateLocale)}). Despues de eso perderas
-                acceso a las funcionalidades del plan.
+                {isPt
+                  ? `Sua assinatura continuará ativa até o final do período atual (${formatDate(subscription?.currentPeriodEnd ?? null, dateLocale)}). Depois disso, você perderá acesso às funcionalidades do plano.`
+                  : `Tu suscripción seguirá activa hasta el final del período actual (${formatDate(subscription?.currentPeriodEnd ?? null, dateLocale)}). Después de eso perderás acceso a las funcionalidades del plan.`}
               </p>
               {actionError && (
                 <p className="mt-3 text-[13px] text-red-600">{actionError}</p>
@@ -326,7 +344,7 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
                   }}
                   className="flex-1 rounded-full border border-neutral-200 py-2.5 text-[13px] font-medium text-neutral-700 transition-colors hover:bg-neutral-50"
                 >
-                  Volver
+                  {isPt ? "Voltar" : "Volver"}
                 </button>
                 <button
                   type="button"
@@ -339,7 +357,9 @@ export function DoctorsSubscriptionPage({ locale: _locale }: { locale?: string }
                   ) : (
                     <X className="h-4 w-4" strokeWidth={1.5} />
                   )}
-                  {cancelling ? "Cancelando..." : "Confirmar cancelacion"}
+                  {cancelling
+                    ? (isPt ? "Cancelando..." : "Cancelando...")
+                    : (isPt ? "Confirmar cancelamento" : "Confirmar cancelación")}
                 </button>
               </div>
             </div>

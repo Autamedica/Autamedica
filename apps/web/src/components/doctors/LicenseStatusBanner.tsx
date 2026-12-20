@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useCurrentDoctor } from "@/hooks/doctors/useRealDoctors";
 import { useAuthenticatedUser } from "@/hooks/doctors/useAuthenticatedUser";
 import { ShieldAlert } from "lucide-react";
 import { motion } from "framer-motion";
 import type { DoctorWithProfile } from "@autamedica/types";
+import { resolveClientLocale, type Locale } from "@/i18n/index";
 
 type LicenseValidationStatus = "pending" | "valid" | "pending_review" | "rejected" | "exempt";
 
@@ -13,7 +15,19 @@ type DoctorProfileWithLicense = {
   matriculaNacional?: string | null;
 };
 
-export function LicenseStatusBanner({ doctor: providedDoctor }: { doctor?: DoctorWithProfile | null }) {
+export function LicenseStatusBanner({
+  doctor: providedDoctor,
+  locale: propLocale,
+}: {
+  doctor?: DoctorWithProfile | null;
+  locale?: Locale;
+}) {
+  const [locale, setLocale] = useState<Locale>(propLocale ?? "es");
+  useEffect(() => {
+    setLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+  const isPt = locale === "pt";
+
   const { user } = useAuthenticatedUser();
   const { doctor: fetchedDoctor, loading } = useCurrentDoctor(providedDoctor ? undefined : user?.id);
   const doctor = providedDoctor ?? fetchedDoctor;
@@ -47,21 +61,23 @@ export function LicenseStatusBanner({ doctor: providedDoctor }: { doctor?: Docto
         <div className="flex-1">
           <h3 className="mb-1 text-base font-semibold tracking-tight text-amber-900">
             {isRejected
-              ? "Matricula no aprobada"
+              ? (isPt ? "Registro profissional não aprovado" : "Matrícula no aprobada")
               : needsReview
-                ? "Matricula en revision"
-                : "Validacion de matricula pendiente"}
+                ? (isPt ? "Registro profissional em revisão" : "Matrícula en revisión")
+                : (isPt ? "Validação de registro pendente" : "Validación de matrícula pendiente")}
           </h3>
             <p className="mb-4 text-sm leading-relaxed text-amber-800/80">
               {isRejected
-                ? "No pudimos aprobar la matricula cargada. Revisala desde tu perfil profesional."
+                ? (isPt ? "Não foi possível aprovar o registro informado. Revise seus dados no perfil profissional." : "No pudimos aprobar la matrícula cargada. Revisala desde tu perfil profesional.")
                 : needsReview
-                  ? "No pudimos validarla automaticamente. El equipo la va a revisar con tu documentacion profesional."
-                  : "Validá tu matrícula para habilitar credenciales clínicas y recetas electrónicas."}
+                  ? (isPt ? "Não foi possível validar automaticamente. A equipe fará a revisão com sua documentação profissional." : "No pudimos validarla automáticamente. El equipo la va a revisar con tu documentación profesional.")
+                  : (isPt ? "Valide seu registro profissional para habilitar credenciais clínicas e receitas eletrônicas." : "Validá tu matrícula para habilitar credenciales clínicas y recetas electrónicas.")}
             </p>
           <div className="flex gap-3">
             <a href="/doctors/perfil#license-verification" className="inline-flex items-center justify-center rounded-full bg-amber-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-700">
-              {isRejected || needsReview ? "Revisar datos" : "Validar matricula ahora"}
+              {isRejected || needsReview
+                ? (isPt ? "Revisar dados" : "Revisar datos")
+                : (isPt ? "Validar registro agora" : "Validar matrícula ahora")}
             </a>
           </div>
         </div>

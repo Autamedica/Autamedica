@@ -1,11 +1,18 @@
 ---
 import { DoctorsClarificationsPage } from '../../components/doctors/DoctorsClarificationsPage';
 import Layout from '../../layouts/Layout.astro';
+
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Esclarecimentos de farmácia' : 'Aclaraciones de farmacia';
+const description =
+  locale === 'pt'
+    ? 'Esclarecimentos de dispensação para médicos da AutaMedica.'
+    : 'Aclaraciones de dispensación para médicos de AutaMedica.';
 ---
 
 <Layout
-  title="Aclaraciones de farmacia"
-  description="Aclaraciones de dispensación para médicos de AutaMedica."
+  title={title}
+  description={description}
   canonical="https://www.autamedica.com/doctors/clarifications"
   robots="noindex, nofollow, noarchive"
 >

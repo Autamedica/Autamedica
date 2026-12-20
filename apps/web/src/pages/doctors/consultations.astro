@@ -1,11 +1,18 @@
 ---
 import { DoctorsConsultationsPage } from '../../components/doctors/DoctorsConsultationsPage';
 import Layout from '../../layouts/Layout.astro';
+
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Consultas em andamento' : 'Consultas en curso';
+const description =
+  locale === 'pt'
+    ? 'Painel de consultas ativas para médicos com prioridade clínica.'
+    : 'Panel de consultas activas para médicos con prioridad clínica.';
 ---
 
 <Layout
-  title="Consultas en curso"
-  description="Panel de consultas activas para médicos con prioridad clínica."
+  title={title}
+  description={description}
   canonical="https://www.autamedica.com/doctors/consultations"
   robots="noindex, nofollow, noarchive"
 >

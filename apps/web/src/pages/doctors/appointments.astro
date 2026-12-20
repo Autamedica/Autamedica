@@ -2,8 +2,12 @@
 import { DoctorsAppointmentsPage } from '@/components/doctors/DoctorsAppointmentsPage';
 import Layout from '@/layouts/Layout.astro';
 
-const title = 'Citas Médicas | AutaMedica';
-const description = 'Gestión de citas y agenda médica';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Consultas Médicas | AutaMedica' : 'Citas Médicas | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Gestão de consultas e agenda médica'
+    : 'Gestión de citas y agenda médica';
 ---
 
 <Layout title={title} description={description}>

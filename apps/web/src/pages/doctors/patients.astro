@@ -1,11 +1,18 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { DoctorsPatientsPage } from '../../components/doctors/DoctorsPatientsPage';
+
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Painel de pacientes' : 'Panel de pacientes';
+const description =
+  locale === 'pt'
+    ? 'Acompanhamento e gestão de pacientes atribuídos ao médico.'
+    : 'Seguimiento y gestión de pacientes asignados al médico.';
 ---
 
 <Layout
-  title="Panel de pacientes"
-  description="Seguimiento y gestión de pacientes asignados al médico."
+  title={title}
+  description={description}
   canonical="https://www.autamedica.com/doctors/patients"
   robots="noindex, nofollow, noarchive"
 >

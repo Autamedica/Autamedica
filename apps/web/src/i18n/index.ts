@@ -97,6 +97,20 @@ export function getI18n(locale: Locale) {
 /** Alias para claridad en islands React */
 export const getClientI18n = getI18n;
 
+/**
+ * Resuelve el locale del lado cliente respetando el prop del servidor
+ * (`Astro.locals.locale`) y usando la cookie `au-locale` como respaldo.
+ * No altera la precedencia ni la persistencia del servidor.
+ */
+export function resolveClientLocale(initial?: Locale): Locale {
+  if (initial === 'pt' || initial === 'es') return initial;
+  if (typeof document !== 'undefined') {
+    const match = document.cookie.match(/(?:^|;\s*)au-locale=(es|pt)(?:;|$)/i);
+    if (match?.[1]?.toLowerCase() === 'pt') return 'pt';
+  }
+  return 'es';
+}
+
 // ── Detección de locale ───────────────────────────────────────────────────────
 
 /**

@@ -16,6 +16,7 @@ import {
 import { signOutLocal } from "@/lib/auth/service";
 import { getOnboardingStatus } from "@/lib/onboarding-grace";
 import DoctorNotificationsBell from "@/components/doctors/DoctorNotificationsBell";
+import { resolveClientLocale, type Locale } from "@/i18n/index";
 import {
   Activity,
   ArrowRight,
@@ -69,7 +70,30 @@ interface DoctorsPortalFrameProps {
   activeSection: ActiveSection;
   hideDefaultHeader?: boolean;
   hideRightSidebar?: boolean;
+  locale?: Locale;
   children: ReactNode;
+}
+
+function getFaqHrefForSection(section: ActiveSection): string {
+  switch (section) {
+    case "patients":
+      return "/doctors/faq?category=patients";
+    case "prescriptions":
+    case "vademecum":
+      return "/doctors/faq?category=prescriptions";
+    case "consultations":
+      return "/doctors/faq?category=calls";
+    case "appointments":
+    case "medical-orders":
+      return "/doctors/faq?category=agenda";
+    case "accounting":
+    case "subscription":
+      return "/doctors/faq?category=billing";
+    case "profile":
+      return "/doctors/faq?item=recomendar-medico";
+    default:
+      return "/doctors/faq";
+  }
 }
 
 function getDoctorDisplayName(
@@ -171,14 +195,21 @@ export function DoctorsPortalFrame({
   description,
   activeSection,
   hideDefaultHeader = false,
+  locale: propLocale,
   children,
 }: DoctorsPortalFrameProps): JSX.Element {
+  const [uiLocale, setUiLocale] = useState<Locale>(propLocale ?? "es");
+  const isPt = uiLocale === "pt";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [uploadedAvatarUrl, setUploadedAvatarUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setUiLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
 
   const [cachedProfile, setCachedProfile] = useState<{
     doctorName?: string;
@@ -292,7 +323,7 @@ export function DoctorsPortalFrame({
   const doctorLicenseNumber = getDoctorLicenseNumber(doctorCredential);
   const isBrazilianPortal = doctorCountry === "BR";
   const doctorSpecialty =
-    doctor?.specialty || (isBrazilianPortal ? "Especialidade pendente" : "Especialidad pendiente");
+    doctor?.specialty || (isPt ? "Especialidade pendente" : "Especialidad pendiente");
   const [cfmCredentialVerified, setCfmCredentialVerified] = useState(false);
   const arLicenseNumber =
     doctorCredential?.profile?.matriculaNacional ||
@@ -443,7 +474,7 @@ export function DoctorsPortalFrame({
     () => [
       {
         href: "/doctors/dashboard",
-        label: isBrazilianPortal ? "Início" : "Inicio",
+        label: isPt ? "Início" : "Inicio",
         icon: Home,
         key: "dashboard",
       },
@@ -462,19 +493,19 @@ export function DoctorsPortalFrame({
       },
       {
         href: "/doctors/consultations",
-        label: isBrazilianPortal ? "Prontuários" : "Historiales",
+        label: isPt ? "Prontuários" : "Historiales",
         icon: FileText,
         key: "consultations",
       },
       {
         href: "/doctors/prescriptions",
-        label: isBrazilianPortal ? "Receitas / Atestados" : "Recetas / Certificados",
+        label: isPt ? "Receitas / Atestados" : "Recetas / Certificados",
         icon: Pill,
         key: "prescriptions",
       },
       {
         href: "/doctors/medical-orders",
-        label: isBrazilianPortal ? "Exames" : "Exámenes",
+        label: isPt ? "Exames" : "Exámenes",
         icon: ClipboardList,
         key: "medical-orders",
       },
@@ -485,27 +516,27 @@ export function DoctorsPortalFrame({
         key: "vademecum",
       },
     ],
-    [stats?.todayCount, isBrazilianPortal],
+    [stats?.todayCount, isPt],
   );
 
   const platformLinks = useMemo<NavigationItem[]>(
     () => [
       {
         href: "/doctors/community",
-        label: isBrazilianPortal ? "Comunidade" : "Comunidad",
+        label: isPt ? "Comunidade" : "Comunidad",
         icon: Trophy,
         key: "community",
         badge: stats?.unreadCommunityCount ? String(stats.unreadCommunityCount) : undefined,
       },
       {
         href: "/doctors/accounting",
-        label: isBrazilianPortal ? "Financeiro" : "Contabilidad",
+        label: isPt ? "Financeiro" : "Contabilidad",
         icon: Calculator,
         key: "accounting",
       },
       {
         href: "/doctors/subscription",
-        label: isBrazilianPortal ? "Assinatura" : "Suscripción",
+        label: isPt ? "Assinatura" : "Suscripción",
         icon: CreditCard,
         key: "subscription",
       },
@@ -516,13 +547,13 @@ export function DoctorsPortalFrame({
         key: "profile",
       },
       {
-        href: "/doctors/faq",
-        label: isBrazilianPortal ? "Ajuda" : "Ayuda",
+        href: getFaqHrefForSection(activeSection),
+        label: isPt ? "Ajuda" : "Ayuda",
         icon: HelpCircle,
         key: "faq",
       },
     ],
-    [stats?.unreadCommunityCount, isBrazilianPortal],
+    [stats?.unreadCommunityCount, isPt, activeSection],
   );
 
   useEffect(() => {
@@ -565,12 +596,12 @@ export function DoctorsPortalFrame({
     setPhotoError(null);
 
     if (!["image/png", "image/webp", "image/jpeg"].includes(file.type)) {
-      setPhotoError("Formato no soportado. Usá PNG, WebP o JPEG.");
+      setPhotoError(isPt ? "Formato não suportado. Use PNG, WebP ou JPEG." : "Formato no soportado. Usá PNG, WebP o JPEG.");
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      setPhotoError("La foto no puede superar 2MB.");
+      setPhotoError(isPt ? "A foto não pode ultrapassar 2MB." : "La foto no puede superar 2MB.");
       return;
     }
 
@@ -583,7 +614,7 @@ export function DoctorsPortalFrame({
       setUploadedAvatarUrl(`${result.avatarUrl}?t=${Date.now()}`);
       await refetchDoctor().catch(() => null);
     } catch {
-      setPhotoError("No pudimos actualizar la foto profesional.");
+      setPhotoError(isPt ? "Não foi possível atualizar a foto profissional." : "No pudimos actualizar la foto profesional.");
     } finally {
       setUploadingPhoto(false);
     }
@@ -646,11 +677,11 @@ export function DoctorsPortalFrame({
               <div className="flex items-center gap-2">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-900" />
                 <span className="text-sm font-medium text-neutral-900">
-                  {isBrazilianPortal ? "Verificando credenciais" : "Verificando credenciales"}
+                  {isPt ? "Verificando credenciais" : "Verificando credenciales"}
                 </span>
               </div>
               <p className="text-[11px] text-neutral-400">
-                Iniciando sesión segura en AutaMedica...
+                {isPt ? "Iniciando sessão segura na AutaMedica..." : "Iniciando sesión segura en AutaMedica..."}
               </p>
             </div>
           </div>
@@ -666,9 +697,11 @@ export function DoctorsPortalFrame({
             <span className="absolute -bottom-1 -right-1 h-4 w-4 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-900" />
           </div>
           <div className="text-center">
-            <p className="text-sm font-medium text-neutral-900">Cargando portal médico</p>
+            <p className="text-sm font-medium text-neutral-900">
+              {isPt ? "Carregando portal médico" : "Cargando portal médico"}
+            </p>
             <p className="mt-1 text-[13px] text-neutral-400">
-              Verificando sesión y perfil profesional.
+              {isPt ? "Verificando sessão e perfil profissional." : "Verificando sesión y perfil profesional."}
             </p>
           </div>
         </div>
@@ -681,16 +714,18 @@ export function DoctorsPortalFrame({
       <div className="flex min-h-screen items-center justify-center bg-neutral-50 p-6">
         <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-8 text-center">
           <h1 className="text-2xl font-light tracking-tight text-neutral-900">
-            Inicia sesión para continuar
+            {isPt ? "Faça login para continuar" : "Inicia sesión para continuar"}
           </h1>
           <p className="mt-3 text-[13px] leading-relaxed text-neutral-500">
-            Esta sección usa el portal real de doctores y requiere autenticación.
+            {isPt
+              ? "Esta seção usa o portal médico e exige autenticação."
+              : "Esta sección usa el portal real de doctores y requiere autenticación."}
           </p>
           <a
             href="/auth/login?portal=doctors"
             className="mt-6 inline-flex items-center justify-center rounded-full bg-neutral-900 px-5 py-3 text-[13px] font-medium text-white transition-colors hover:bg-neutral-800"
           >
-            Ir a login
+            {isPt ? "Ir para login" : "Ir a login"}
           </a>
         </div>
       </div>
@@ -702,7 +737,7 @@ export function DoctorsPortalFrame({
       {mobileMenuOpen ? (
         <button
           type="button"
-          aria-label="Cerrar navegación"
+          aria-label={isPt ? "Fechar navegação" : "Cerrar navegación"}
           onClick={() => setMobileMenuOpen(false)}
           className="fixed inset-0 z-[45] bg-black/40 backdrop-blur-sm md:hidden"
         />
@@ -728,21 +763,21 @@ export function DoctorsPortalFrame({
           </a>
 
           <div className="flex items-center gap-2 md:gap-3">
-            <DoctorNotificationsBell />
+            <DoctorNotificationsBell locale={uiLocale} />
 
             <button
               type="button"
               onClick={handleSignOut}
               disabled={signingOut}
-              aria-label={isBrazilianPortal ? "Sair da conta" : "Cerrar sesión"}
-              title={isBrazilianPortal ? "Sair da conta" : "Cerrar sesión"}
+              aria-label={isPt ? "Sair da conta" : "Cerrar sesión"}
+              title={isPt ? "Sair da conta" : "Cerrar sesión"}
               className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-[12px] font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
             >
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">
                 {signingOut
-                  ? isBrazilianPortal ? "Saindo..." : "Cerrando sesión..."
-                  : isBrazilianPortal ? "Sair" : "Cerrar sesión"}
+                  ? isPt ? "Saindo..." : "Cerrando sesión..."
+                  : isPt ? "Sair" : "Cerrar sesión"}
               </span>
             </button>
 
@@ -780,7 +815,7 @@ export function DoctorsPortalFrame({
                 {currentTime || "--:--"}
               </time>
               <time className="text-[11px] capitalize text-neutral-400">
-                {formatDateLabel(currentDate, isBrazilianPortal ? "pt-BR" : "es-AR")}
+                {formatDateLabel(currentDate, isPt ? "pt-BR" : "es-AR")}
               </time>
             </div>
           </div>
@@ -803,7 +838,11 @@ export function DoctorsPortalFrame({
                 <div className="relative flex-shrink-0">
                   <label
                     className="group/avatar relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-[#0284C7] text-[13px] font-semibold text-white ring-2 ring-[#0284C7]/70 transition hover:ring-neutral-400"
-                    title={avatarUrl ? "Editar foto profesional" : "Subir foto profesional"}
+                    title={
+                      avatarUrl
+                        ? (isPt ? "Editar foto profissional" : "Editar foto profesional")
+                        : (isPt ? "Enviar foto profissional" : "Subir foto profesional")
+                    }
                   >
                     {avatarUrl ? (
                       <img
@@ -823,7 +862,7 @@ export function DoctorsPortalFrame({
                     )}
                     <span
                       className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500"
-                      aria-label="Presencia online"
+                      aria-label={isPt ? "Presença online" : "Presencia online"}
                     />
                     <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 transition-opacity duration-300 group-hover/avatar:opacity-100">
                       {uploadingPhoto ? (
@@ -843,7 +882,11 @@ export function DoctorsPortalFrame({
                   {isValidOrExempt && (
                     <div
                       className="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-gradient-to-tr from-amber-600 via-amber-500 to-yellow-400 text-white ring-2 ring-white shadow-sm animate-fade-in"
-                      title="Matrícula validada en SSS / REFEPS"
+                      title={
+                        isBrazilianPortal
+                          ? "CRM validado pelo CFM"
+                          : "Matrícula validada en SSS / REFEPS"
+                      }
                     >
                       <Check className="h-2.5 w-2.5 text-white" strokeWidth={3.5} />
                     </div>
@@ -856,7 +899,11 @@ export function DoctorsPortalFrame({
                       {isValidOrExempt && (
                         <span
                           className="inline-flex items-center justify-center text-[#0284C7]"
-                          title="Matrícula validada en SSS / REFEPS"
+                          title={
+                            isBrazilianPortal
+                              ? "CRM validado pelo CFM"
+                              : "Matrícula validada en SSS / REFEPS"
+                          }
                         >
                           <CheckCircle2 className="h-3.5 w-3.5 fill-am-primary-50 text-[#0284C7]" />
                         </span>
@@ -877,7 +924,7 @@ export function DoctorsPortalFrame({
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   className="rounded-lg p-2 text-neutral-400 hover:bg-neutral-100 md:hidden"
-                  aria-label="Cerrar menú"
+                  aria-label={isPt ? "Fechar menu" : "Cerrar menú"}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -958,7 +1005,7 @@ export function DoctorsPortalFrame({
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-neutral-500 transition-colors hover:bg-neutral-50 hover:text-neutral-900"
                 >
                   <Menu className="h-4 w-4 text-neutral-400" />
-                  {!isSidebarCollapsed && <span>Ocultar menú</span>}
+                  {!isSidebarCollapsed && <span>{isPt ? "Ocultar menu" : "Ocultar menú"}</span>}
                 </button>
                 <button
                   type="button"
@@ -968,7 +1015,7 @@ export function DoctorsPortalFrame({
                 >
                   <LogOut className="h-4 w-4" />
                   {!isSidebarCollapsed && (
-                    <span>{signingOut ? (isBrazilianPortal ? "Saindo..." : "Cerrando sesión...") : (isBrazilianPortal ? "Sair" : "Cerrar sesión")}</span>
+                    <span>{signingOut ? (isPt ? "Saindo..." : "Cerrando sesión...") : (isPt ? "Sair" : "Cerrar sesión")}</span>
                   )}
                 </button>
               </div>
@@ -991,7 +1038,7 @@ export function DoctorsPortalFrame({
                   {onboardingStatus.state !== "completed" && (
                     <div className="flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-800">
                       <Sparkles className="h-3.5 w-3.5" />
-                      <span>Completar perfil profesional</span>
+                      <span>{isPt ? "Completar perfil profissional" : "Completar perfil profesional"}</span>
                       <ArrowRight className="h-3 w-3" />
                     </div>
                   )}
@@ -1012,7 +1059,7 @@ export function DoctorsPortalFrame({
         type="button"
         onClick={() => setMobileMenuOpen(true)}
         className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#0284C7] text-white shadow-xl shadow-am-primary-900/20 transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-am-primary-300 md:hidden"
-        aria-label="Abrir menú"
+        aria-label={isPt ? "Abrir menu" : "Abrir menú"}
       >
         <Menu className="h-6 w-6" />
       </button>

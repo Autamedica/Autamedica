@@ -1,11 +1,18 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { DoctorsAppointmentsPage } from '../../components/doctors/DoctorsAppointmentsPage';
+
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Agenda médica' : 'Agenda médica';
+const description =
+  locale === 'pt'
+    ? 'Agenda diária para médicos com foco em continuidade do cuidado e resposta rápida.'
+    : 'Agenda diaria para médicos con foco en continuidad asistencial y respuesta rápida.';
 ---
 
 <Layout
-  title="Agenda médica"
-  description="Agenda diaria para médicos con foco en continuidad asistencial y respuesta rápida."
+  title={title}
+  description={description}
   canonical="https://www.autamedica.com/doctors/agenda"
   robots="noindex, nofollow, noarchive"
 >

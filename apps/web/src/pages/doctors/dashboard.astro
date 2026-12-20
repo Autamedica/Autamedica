@@ -2,9 +2,12 @@
 import Layout from '@/layouts/Layout.astro';
 import { DoctorsDashboardPage } from '@/components/doctors/DoctorsDashboardPage';
 
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
 const title = 'Portal Médico | AutaMedica';
-const description = 'Portal de videoconsultas para profesionales médicos';
-const locale = Astro.locals.locale ?? 'es';
+const description =
+  locale === 'pt'
+    ? 'Portal de videoconsultas para profissionais médicos'
+    : 'Portal de videoconsultas para profesionales médicos';
 ---
 
 <Layout title={title} description={description}>

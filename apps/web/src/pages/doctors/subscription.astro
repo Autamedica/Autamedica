@@ -2,9 +2,12 @@
 import Layout from '@/layouts/Layout.astro';
 import { DoctorsSubscriptionPage } from '@/components/doctors/DoctorsSubscriptionPage';
 
-const title = 'Suscripción | AutaMedica';
-const description = 'Gestión de tu suscripción y plan actual';
-const locale = Astro.locals.locale ?? 'es';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Assinatura | AutaMedica' : 'Suscripción | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Gestão da sua assinatura e plano atual'
+    : 'Gestión de tu suscripción y plan actual';
 ---
 
 <Layout title={title} description={description}>

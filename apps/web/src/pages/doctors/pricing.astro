@@ -2,10 +2,14 @@
 import Layout from '@/layouts/Layout.astro';
 import { PricingPage } from '@/components/doctors/PricingPage';
 
-const title = 'Planes y Precios | AutaMedica';
-const description = 'Elegí el plan ideal para tu práctica médica';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Planos e Preços | AutaMedica' : 'Planes y Precios | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Escolha o plano ideal para sua prática médica'
+    : 'Elegí el plan ideal para tu práctica médica';
 ---
 
 <Layout title={title} description={description}>
-  <PricingPage client:load />
+  <PricingPage client:load locale={locale} />
 </Layout>
