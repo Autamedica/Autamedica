@@ -96,20 +96,20 @@ const pageSchema = {
   <script type="application/ld+json" is:inline set:html={JSON.stringify(pageSchema).replace(/</g, '\\u003c')} />
   <Navbar localeOverride="es" showLanguageSwitcher={false} />
 
-  <main class="min-h-screen bg-slate-50 pb-20 pt-24 text-slate-900">
+  <main class="min-h-screen bg-[var(--au-bg)] pb-20 pt-24 text-[var(--au-text-primary)]">
     <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-      <header class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
-        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#0284C7]">
+      <header class="vdm-reveal rounded-3xl border border-[var(--au-border)] bg-[var(--au-bg)] p-6 shadow-[var(--shadow-glow)] sm:p-10">
+        <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-[var(--au-info-border)] bg-[var(--au-info-surface)] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--au-accent-text)]">
           <span>Vademécum clínico público</span>
           <span aria-hidden="true">·</span>
           <span>Goodman &amp; Gilman 14ª ed.</span>
         </div>
 
-        <h1 class="mt-3 max-w-3xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+        <h1 class="mt-4 max-w-3xl text-3xl font-bold tracking-tight text-[var(--au-text-primary)] sm:text-4xl">
           Interacciones medicamentosas con revisión abierta entre médicos verificados
         </h1>
 
-        <p class="mt-4 max-w-3xl text-base leading-7 text-slate-600">
+        <p class="mt-4 max-w-3xl text-base leading-7 text-[var(--au-text-secondary)]">
           Información clínica de consulta pública sobre combinaciones entre fármacos, familias terapéuticas y
           disparadores cotidianos como alcohol o jugo de toronja. Cada ficha muestra el consenso entre pares,
           los matices clínicos y también cualquier desacuerdo registrado.
@@ -118,35 +118,35 @@ const pageSchema = {
         {coverage && (
           <section
             aria-label="Sello de cobertura en vivo"
-            class="mt-6 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 sm:p-5"
+            class="mt-6 rounded-2xl border border-[var(--au-info-border)] bg-[var(--au-info-surface)] p-4 sm:p-5"
           >
             <div class="flex flex-wrap items-start justify-between gap-4">
-              <div class="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Cobertura validada</p>
-                  <p class="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+              <div class="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="rounded-xl border border-[var(--au-border)] bg-[var(--au-bg)] p-3.5">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">Cobertura validada</p>
+                  <p class="mt-1 text-2xl font-bold tabular-nums text-[var(--au-text-primary)]">
                     {coverage.validated_interactions_count}
-                    <span class="text-base font-medium text-slate-500"> / {coverage.total_published_interactions}</span>
+                    <span class="text-base font-medium text-[var(--au-text-muted)]"> / {coverage.total_published_interactions}</span>
                   </p>
-                  <p class="mt-0.5 text-xs text-slate-600">{coveragePct}% de interacciones publicadas con al menos una revisión</p>
+                  <p class="mt-0.5 text-xs text-[var(--au-text-secondary)]">{coveragePct}% de interacciones publicadas con al menos una revisión</p>
                 </div>
 
-                <div>
-                  <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Médicos validadores activos</p>
-                  <p class="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+                <div class="rounded-xl border border-[var(--au-border)] bg-[var(--au-bg)] p-3.5">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">Médicos validadores activos</p>
+                  <p class="mt-1 text-2xl font-bold tabular-nums text-[var(--au-text-primary)]">
                     {coverage.active_validators_count}
                   </p>
-                  <p class="mt-0.5 text-xs text-slate-600">
+                  <p class="mt-0.5 text-xs text-[var(--au-text-secondary)]">
                     {coverage.total_active_validations} validaciones activas (hasta {topFeaturedLimit} visibles destacadas por ficha)
                   </p>
                 </div>
 
-                <div>
-                  <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Última actividad</p>
-                  <p class="mt-1 text-lg font-semibold text-slate-900">
+                <div class="rounded-xl border border-[var(--au-border)] bg-[var(--au-bg)] p-3.5">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">Última actividad</p>
+                  <p class="mt-1 text-lg font-semibold text-[var(--au-text-primary)]">
                     {formatIsoDateEs(coverage.last_activity_at)}
                   </p>
-                  <p class="mt-0.5 text-xs text-slate-600">
+                  <p class="mt-0.5 text-xs text-[var(--au-text-secondary)]">
                     {coverage.interactions_with_disagreement_count} fichas con matices o desacuerdos visibles
                   </p>
                 </div>
@@ -154,7 +154,7 @@ const pageSchema = {
 
               <a
                 href="/vademecum/metodologia"
-                class="inline-flex shrink-0 items-center rounded-xl border border-sky-300 bg-white px-4 py-2 text-sm font-semibold text-[#0284C7] transition hover:bg-sky-50"
+                class="au-interactive au-press au-focus-ring inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-[var(--au-info-border)] bg-[var(--au-bg)] px-4 py-2 text-sm font-semibold text-[var(--au-accent-text)] hover:border-[var(--au-accent)] hover:bg-[var(--au-surface-hover)]"
               >
                 Ver metodología →
               </a>
@@ -165,21 +165,21 @@ const pageSchema = {
         <div class="mt-6 flex flex-wrap gap-3">
           <a
             href="/consulta-medica-online"
-            class="inline-flex items-center rounded-xl bg-[#0EA5E9] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0284C7]"
+            class="au-interactive-strong au-press au-focus-ring inline-flex min-h-[44px] items-center rounded-xl bg-[var(--au-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0284C7]"
           >
             Consultar con un médico online
           </a>
           <a
             href="/doctors/vademecum"
-            class="inline-flex items-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
+            class="au-interactive au-press au-focus-ring inline-flex min-h-[44px] items-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-accent)] hover:bg-[var(--au-surface-hover)]"
           >
             Soy médico verificado: validar interacciones
           </a>
         </div>
       </header>
 
-      <section class="mt-8" aria-label="Buscar y filtrar interacciones">
-        <form method="get" action="/vademecum" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <section class="vdm-reveal vdm-reveal-delay-1 mt-8" aria-label="Buscar y filtrar interacciones">
+        <form method="get" action="/vademecum" class="rounded-2xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] p-4 shadow-sm sm:p-5">
           <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
             <label class="md:col-span-6">
               <span class="sr-only">Buscar medicamento, familia o interacción</span>
@@ -188,7 +188,7 @@ const pageSchema = {
                 name="q"
                 value={searchQuery}
                 placeholder="Buscar por fármaco, familia o disparador (ej. ibuprofeno, etanol, AINEs)..."
-                class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-sky-100"
+                class="min-h-[44px] w-full rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-4 py-2.5 text-sm text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)] transition-colors motion-reduce:transition-none focus-visible:border-[var(--au-focus-ring)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]/20"
               />
             </label>
 
@@ -196,7 +196,7 @@ const pageSchema = {
               <span class="sr-only">Filtrar por severidad</span>
               <select
                 name="severidad"
-                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-sky-100"
+                class="min-h-[44px] w-full rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3 py-2.5 text-sm text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none focus-visible:border-[var(--au-focus-ring)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]/20"
               >
                 <option value="" selected={!severityFilter}>Todas las severidades</option>
                 <option value="contraindicated" selected={severityFilter === 'contraindicated'}>Contraindicada</option>
@@ -210,7 +210,7 @@ const pageSchema = {
               <span class="sr-only">Filtrar por tipo</span>
               <select
                 name="tipo"
-                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-sky-100"
+                class="min-h-[44px] w-full rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3 py-2.5 text-sm text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none focus-visible:border-[var(--au-focus-ring)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]/20"
               >
                 <option value="" selected={!targetTypeFilter}>Todos los tipos</option>
                 <option value="drug" selected={targetTypeFilter === 'drug'}>Fármaco / disparador</option>
@@ -220,34 +220,42 @@ const pageSchema = {
 
             <button
               type="submit"
-              class="rounded-xl bg-[#0EA5E9] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0284C7] md:col-span-1"
+              class="au-press au-focus-ring min-h-[44px] rounded-xl bg-[var(--au-accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors motion-reduce:transition-none hover:bg-[#0284C7] md:col-span-1"
             >
               Filtrar
             </button>
           </div>
         </form>
 
-        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--au-text-secondary)]">
           <p>
             {result
               ? `Mostrando ${items.length} de ${total} interacciones publicadas.`
               : 'No pudimos cargar el índice en este momento.'}
           </p>
           {(searchQuery || severityFilter || targetTypeFilter) && (
-            <a href="/vademecum" class="font-semibold text-[#0284C7] hover:underline">Limpiar filtros</a>
+            <a href="/vademecum" class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]">Limpiar filtros</a>
           )}
         </div>
 
         {!result ? (
-          <div class="mt-6 rounded-2xl border border-sky-200 bg-sky-50 p-6 text-sm text-slate-900">
+          <div
+            role="status"
+            aria-live="polite"
+            class="mt-6 rounded-2xl border border-[var(--au-info-border)] bg-[var(--au-info-surface)] p-6 text-sm text-[var(--au-text-primary)]"
+          >
             Catálogo público temporalmente no disponible. Reintentá en unos minutos.
           </div>
         ) : items.length === 0 ? (
-          <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+          <div
+            role="status"
+            aria-live="polite"
+            class="mt-6 rounded-2xl border border-dashed border-[var(--au-border-strong)] bg-[var(--au-surface)] p-8 text-center text-sm text-[var(--au-text-secondary)]"
+          >
             No encontramos interacciones publicadas que coincidan con los filtros aplicados.
           </div>
         ) : (
-          <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="vdm-reveal vdm-reveal-delay-2 mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
             {items.map((item) => {
               const sev = formatSeverityMeta(item.severity_tier);
               const question = buildInteractionQuestionTitle(item);
@@ -257,42 +265,42 @@ const pageSchema = {
                 : (item.target_drug_name_es ?? item.target_drug_id ?? 'Fármaco');
 
               return (
-                <article class="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-sky-300 hover:shadow-md">
+                <article class="au-interactive group flex flex-col justify-between rounded-2xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] p-5 shadow-sm hover:border-[var(--au-accent)] hover:bg-[var(--au-surface)]/40">
                   <div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <span class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${sev.badgeClass}`}>
                         {sev.shortLabel}
                       </span>
-                      <span class="text-xs font-medium text-slate-500">{kindLabel}</span>
+                      <span class="text-xs font-medium text-[var(--au-text-muted)]">{kindLabel}</span>
                     </div>
 
-                    <h2 class="mt-3 text-lg font-semibold leading-snug text-slate-900 group-hover:text-[#0284C7]">
-                      <a href={buildInteractionHref(item.slug)} class="focus:outline-none">
+                    <h2 class="mt-3 text-lg font-semibold leading-snug text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none group-hover:text-[var(--au-accent-text)]">
+                      <a href={buildInteractionHref(item.slug)} class="au-focus-ring rounded">
                         {question}
                       </a>
                     </h2>
 
-                    <p class="mt-1 text-xs font-medium text-slate-500">
+                    <p class="mt-1 text-xs font-medium text-[var(--au-text-muted)]">
                       {item.drug_a_name_es} ↔ {targetLabel}
                     </p>
 
-                    <p class="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">
+                    <p class="mt-3 line-clamp-3 text-sm leading-6 text-[var(--au-text-secondary)]">
                       {item.clinical_consequence}
                     </p>
                   </div>
 
-                  <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                  <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--au-border)] pt-3 text-xs text-[var(--au-text-secondary)]">
                     <span>
                       {item.total_validations > 0
                         ? `Validada por ${item.total_validations} ${item.total_validations === 1 ? 'médico' : 'médicos'}`
                         : 'Abierta a revisión entre pares'}
                       {item.incorrect_count > 0 && (
-                        <strong class="ml-1.5 text-red-700">· {item.incorrect_count} con desacuerdo</strong>
+                        <strong class="ml-1.5 text-[var(--au-danger-text)]">· {item.incorrect_count} con desacuerdo</strong>
                       )}
                     </span>
                     <a
                       href={buildInteractionHref(item.slug)}
-                      class="font-semibold text-[#0284C7] hover:underline"
+                      class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]"
                     >
                       Ver ficha →
                     </a>
@@ -304,30 +312,63 @@ const pageSchema = {
         )}
 
         {totalPages > 1 && (
-          <nav aria-label="Paginación" class="mt-8 flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm">
+          <nav aria-label="Paginación" class="mt-8 flex items-center justify-between rounded-2xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-4 py-2 text-sm shadow-sm">
             {page > 1 ? (
-              <a href={pageHref(page - 1)} class="font-semibold text-[#0284C7] hover:underline">← Anterior</a>
+              <a href={pageHref(page - 1)} class="au-link au-focus-ring inline-flex min-h-[44px] items-center rounded-lg px-2 font-semibold text-[var(--au-accent-text)]">← Anterior</a>
             ) : (
-              <span class="text-slate-400">← Anterior</span>
+              <span class="inline-flex min-h-[44px] items-center px-2 text-[var(--au-disabled-text)]">← Anterior</span>
             )}
-            <span class="text-slate-600">Página {page} de {totalPages}</span>
+            <span class="tabular-nums text-[var(--au-text-secondary)]">Página {page} de {totalPages}</span>
             {page < totalPages ? (
-              <a href={pageHref(page + 1)} class="font-semibold text-[#0284C7] hover:underline">Siguiente →</a>
+              <a href={pageHref(page + 1)} class="au-link au-focus-ring inline-flex min-h-[44px] items-center rounded-lg px-2 font-semibold text-[var(--au-accent-text)]">Siguiente →</a>
             ) : (
-              <span class="text-slate-400">Siguiente →</span>
+              <span class="inline-flex min-h-[44px] items-center px-2 text-[var(--au-disabled-text)]">Siguiente →</span>
             )}
           </nav>
         )}
       </section>
 
-      <aside class="mt-10 rounded-2xl border border-slate-200 bg-white p-5 text-xs leading-6 text-slate-600">
-        <strong class="text-slate-800">Aviso informativo:</strong> esta guía es material educativo basado en
+      <aside class="mt-10 rounded-2xl border border-[var(--au-border)] bg-[var(--au-surface)] p-5 text-xs leading-6 text-[var(--au-text-secondary)]">
+        <strong class="text-[var(--au-text-primary)]">Aviso informativo:</strong> esta guía es material educativo basado en
         bibliografía farmacológica de referencia y revisión abierta entre médicos verificados. No reemplaza una
         evaluación clínica presencial o por videoconsulta. No suspendas ni modifiques un tratamiento indicado sin
         consultar a un profesional.
       </aside>
     </div>
   </main>
+
+  <style>
+    @keyframes vdm-clinical-enter {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .vdm-reveal {
+      animation: vdm-clinical-enter var(--au-duration-moderate) var(--au-ease-standard) both;
+    }
+
+    .vdm-reveal-delay-1 {
+      animation-delay: 60ms;
+    }
+
+    .vdm-reveal-delay-2 {
+      animation-delay: 120ms;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .vdm-reveal,
+      .vdm-reveal-delay-1,
+      .vdm-reveal-delay-2 {
+        animation: none;
+      }
+    }
+  </style>
 
   <Footer localeOverride="es" />
 </Layout>
