@@ -1,11 +1,13 @@
 ---
 import Layout from '@/layouts/Layout.astro';
-import AdminLogoutButton from '@/components/admin/AdminLogoutButton.astro';
+import AdminHeader from '@/components/admin/AdminHeader.astro';
 import TelemedicineDashboard from '@/components/admin/TelemedicineDashboard';
 import { resolveAdminRole } from '@/lib/admin/auth';
+import { getI18n } from '@/i18n/index';
 
-const title = 'Telemedicina — Admin | AutaMedica';
-const description = 'Dashboard de observabilidad de telemedicina';
+const locale = Astro.locals.locale ?? 'es';
+const { dict } = getI18n(locale);
+const copy = dict.admin.telemedicine;
 
 const session = Astro.locals.session;
 if (!session) {
@@ -18,24 +20,15 @@ if (!role) {
 }
 ---
 
-<Layout title={title} description={description}>
-  <div class="min-h-screen bg-gray-50">
-    <header class="bg-white shadow">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
-          <div class="flex items-center gap-4">
-            <a href="/admin" class="text-sm text-gray-500 hover:text-gray-700">&larr; Admin</a>
-            <h1 class="text-xl font-semibold text-gray-900">
-              Telemedicina
-            </h1>
-          </div>
-          <div class="flex items-center">
-            <AdminLogoutButton />
-          </div>
-        </div>
-      </div>
-    </header>
-    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+<Layout title={copy.metaTitle} description={copy.metaDescription}>
+  <div class="min-h-screen bg-slate-50">
+    <AdminHeader
+      locale={locale}
+      role={role}
+      currentPath="/admin/telemedicine"
+    />
+    <main class="max-w-7xl mx-auto space-y-6 py-8 px-4 sm:px-6 lg:px-8">
+      <h1 class="text-2xl font-semibold text-slate-950">{copy.heading}</h1>
       <TelemedicineDashboard client:load />
     </main>
   </div>

@@ -1,21 +1,29 @@
 ---
 import Layout from '@/layouts/Layout.astro';
-import AdminLogoutButton from '@/components/admin/AdminLogoutButton.astro';
+import AdminHeader from '@/components/admin/AdminHeader.astro';
 import { B2CWhatsAppDashboardUI } from '@/components/admin/B2CWhatsAppDashboardUI';
 import { resolveAdminRole } from '@/lib/admin/auth';
+import { getI18n } from '@/i18n/index';
+
+const locale = Astro.locals.locale ?? 'es';
+const { dict } = getI18n(locale);
+const copy = dict.admin.b2cWhatsapp;
+
 const session = Astro.locals.session;
 if (!session) return Astro.redirect('/auth/login?returnTo=/admin/b2c-whatsapp&portal=admin');
 const role = await resolveAdminRole(session, Astro.locals.supabase);
 if (!role) return Astro.redirect('/admin/unauthorized');
 ---
-<Layout title="B2C WhatsApp | AutaMedica Admin" description="CRM B2C Argentina">
-  <div class="min-h-screen bg-slate-50 px-4 py-6">
-    <main class="mx-auto max-w-6xl">
-      <div class="mb-4 flex items-center justify-between">
-        <a href="/admin" class="text-sm underline">Admin</a>
-        <AdminLogoutButton />
-      </div>
-      <B2CWhatsAppDashboardUI client:load />
+<Layout title={copy.metaTitle} description={copy.metaDescription}>
+  <div class="min-h-screen bg-slate-50">
+    <AdminHeader
+      locale={locale}
+      role={role}
+      currentPath="/admin/b2c-whatsapp"
+    />
+    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8">
+      <h1 class="text-2xl font-semibold text-slate-950">{copy.heading}</h1>
+      <B2CWhatsAppDashboardUI initialLocale={locale} client:load />
     </main>
   </div>
 </Layout>
