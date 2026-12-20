@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <!-- Chat List Screen -->
     <string name="chat_list_title">Mensajes</string>
     <string name="chat_list_empty_title">No tenés conversaciones</string>
@@ -105,4 +105,23 @@
     <string name="clinical_docs_toast_processing">Archivo en procesamiento</string>
     <string name="clinical_docs_toast_read_error">No se pudo leer el archivo seleccionado</string>
     <string name="clinical_docs_upload_success">Estudio subido correctamente al historial médico.</string>
+
+    <!-- Clinical Documents: UX by Moment & Accessibility -->
+    <string name="clinical_docs_loading">Cargando documentos…</string>
+    <string name="clinical_docs_section_available">Disponibles (%1$d)</string>
+    <string name="clinical_docs_section_processing">En procesamiento (%1$d)</string>
+    <string name="clinical_docs_status_ready">Disponible</string>
+    <string name="clinical_docs_status_processing">Procesando</string>
+    <string name="clinical_docs_date_recorded">Fecha: %1$s</string>
+    <string name="clinical_docs_action_open">Abrir documento</string>
+    <string name="clinical_docs_processing_hint">Todavía se está procesando. Actualizá en unos segundos.</string>
+    <string name="clinical_docs_file_label">Archivo: %1$s</string>
+    <string name="clinical_docs_toggle_show_detail">Ver detalle</string>
+    <string name="clinical_docs_toggle_hide_detail">Ocultar detalle</string>
+    <string name="clinical_docs_state_ready">Disponible para abrir</string>
+    <string name="clinical_docs_state_processing">En procesamiento, aún no disponible</string>
+    <string name="clinical_docs_state_expanded">Detalle expandido</string>
+    <string name="clinical_docs_state_collapsed">Detalle contraído</string>
+    <string name="clinical_docs_state_selected">Seleccionado</string>
+    <string name="clinical_docs_state_unselected">No seleccionado</string>
 </resources>

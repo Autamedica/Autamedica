@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <!-- Prescriptions & Certificates: Header & Tabs -->
     <string name="prescriptions_title">Mis Recetas</string>
     <string name="prescriptions_certificates_title">Mis Certificados</string>
@@ -103,5 +103,45 @@
     <string name="prescriptions_toast_pdf_error">No se pudo abrir el PDF.</string>
     <string name="prescriptions_toast_cert_pdf_error">No se pudo abrir el certificado.</string>
     <string name="prescriptions_toast_cuir_copied">Código copiado</string>
+
+    <!-- UX by Moment: Sections, Dates, Actions & Accessibility -->
+    <string name="prescriptions_section_active">Vigentes (%1$d)</string>
+    <string name="prescriptions_section_history">No vigentes (%1$d)</string>
+    <string name="prescriptions_loading">Cargando documentos…</string>
+    <string name="prescriptions_date_issued">Emitida: %1$s</string>
+    <string name="prescriptions_date_valid_until">Válida hasta: %1$s</string>
+    <string name="prescriptions_date_expired_on">Venció el: %1$s</string>
+    <string name="prescriptions_date_treatment_end">Fin tratamiento: %1$s</string>
+    <string name="prescriptions_action_use_pharmacy">Mostrar en farmacia</string>
+    <string name="prescriptions_action_open_pdf">Ver PDF</string>
+    <string name="prescriptions_action_request_new">Pedir nueva consulta</string>
+    <string name="prescriptions_toggle_show_detail">Ver detalle</string>
+    <string name="prescriptions_toggle_hide_detail">Ocultar detalle</string>
+    <string name="prescriptions_moment_not_usable_expired">Vencida · Sin validez en farmacia</string>
+    <string name="prescriptions_moment_not_usable_cancelled">Anulada · Sin validez</string>
+    <string name="prescriptions_moment_not_usable_dispensed">Ya dispensada en farmacia</string>
+    <string name="prescriptions_moment_not_usable_completed">Tratamiento finalizado</string>
+    <string name="prescriptions_moment_not_usable_pending">En emisión · Todavía no disponible</string>
+    <string name="prescriptions_moment_not_usable_paused">Pausada · No utilizable</string>
+    <string name="prescriptions_state_usable">Vigente y lista para usar</string>
+    <string name="prescriptions_state_not_usable">No vigente, solo consulta</string>
+    <string name="prescriptions_state_expanded">Detalle expandido</string>
+    <string name="prescriptions_state_collapsed">Detalle contraído</string>
+    <string name="prescriptions_state_selected">Seleccionado</string>
+    <string name="prescriptions_state_unselected">No seleccionado</string>
+    <string name="prescriptions_cert_status_cancelled">Anulado</string>
+    <string name="prescriptions_cert_status_pending">No verificable</string>
+    <string name="prescriptions_cert_status_ended">Finalizado</string>
+    <string name="prescriptions_cert_date_end">Válido hasta: %1$s</string>
+    <string name="prescriptions_cert_date_ended_on">Finalizó el: %1$s</string>
+    <string name="prescriptions_cert_action_use">Mostrar QR y PDF</string>
+    <string name="prescriptions_cert_not_usable_ended">Período finalizado · No vigente</string>
+    <string name="prescriptions_cert_not_usable_cancelled">Anulado · Sin validez</string>
+    <string name="prescriptions_cert_not_usable_unverified">Sin firma verificable</string>
+    <string name="prescriptions_order_action_use">Ver orden y PDF</string>
+    <string name="prescriptions_order_date_issued">Emitida: %1$s</string>
+    <string name="prescriptions_order_not_usable_cancelled">Anulada · Sin validez</string>
+    <string name="prescriptions_order_not_usable_pending">En proceso · Todavía no disponible</string>
+    <string name="prescriptions_order_status_expired">Vencida</string>
 
 </resources>

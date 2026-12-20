@@ -11,9 +11,9 @@ DECLARE
 BEGIN
   IF position('last_heartbeat_at' IN v_presence) = 0
      OR position('fcm_token' IN v_presence) > 0
-     OR position('interval ''120 seconds''' IN v_presence) = 0
+     OR position('app_private.dispatch_heartbeat_window()' IN v_presence) = 0
      OR position('is_on_duty' IN v_presence) = 0 THEN
-    RAISE EXCEPTION 'Presence helper must require active duty AND heartbeat within 120 seconds, without FCM-only eligibility';
+    RAISE EXCEPTION 'Presence helper must require active duty AND a heartbeat in the configured window, without FCM-only eligibility';
   END IF;
 
   IF position('has_doctor_dispatch_presence(d.id)' IN v_matcher) = 0
@@ -75,5 +75,26 @@ BEGIN
   END IF;
 END;
 $presence_behavior$;
+
+-- Exercise the helper even on an empty database, where the doctor fixture skips.
+DO $heartbeat_window$
+DECLARE
+  v_case record;
+BEGIN
+  FOR v_case IN
+    SELECT * FROM (VALUES
+      ('', 120), ('  ', 120), ('invalid', 120), ('999999999999', 120),
+      ('1', 30), (' 90 ', 90), ('301', 300)
+    ) AS cases(raw_value, expected_seconds)
+  LOOP
+    PERFORM set_config('app.dispatch_heartbeat_seconds', v_case.raw_value, true);
+    IF app_private.dispatch_heartbeat_window() IS DISTINCT FROM
+       make_interval(secs => v_case.expected_seconds) THEN
+      RAISE EXCEPTION 'Unexpected heartbeat window for input "%", expected % seconds',
+        v_case.raw_value, v_case.expected_seconds;
+    END IF;
+  END LOOP;
+END;
+$heartbeat_window$;
 
 ROLLBACK;
