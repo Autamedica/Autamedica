@@ -120,7 +120,6 @@ export default function CameraTestPage({ locale: propLocale }: { locale?: Locale
   useEffect(() => {
     void refreshDevices();
     return () => stopPreview();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isActive = state === 'active';
