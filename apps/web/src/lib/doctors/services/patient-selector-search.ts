@@ -1,5 +1,4 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { createAstroAdminClient } from '@/lib/supabase'
 
 export interface SelectorPatientItemDto {
   patientId: string
@@ -24,12 +23,10 @@ export interface DecodedPatientCursor {
 
 export interface SearchDoctorSelectorParams {
   userSupabase: SupabaseClient
-  doctorUserId: string
   query?: string | null
   cursor?: string | null
   limit?: number
   patientId?: string | null
-  runtimeEnv?: Record<string, unknown> | null
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -94,17 +91,6 @@ interface RpcPatientRow {
   contact?: string | null
   coverage_name?: string | null
   sort_key?: string | null
-}
-
-function isMissingRpcError(error: { code?: string; message?: string } | null): boolean {
-  if (!error) return false
-  const code = String(error.code ?? '')
-  const msg = String(error.message ?? '').toLowerCase()
-  return (
-    code === 'PGRST202' ||
-    code === '42883' ||
-    msg.includes('search_doctor_eligible_patients')
-  )
 }
 
 export function matchesNormalizedPatientQuery(
@@ -177,26 +163,10 @@ export function paginateNormalizedCandidates<T extends SelectorPatientItemDto>(
   }
 }
 
-function resolveDoctorCountry(row: {
-  care_country?: string | null
-  license_type?: string | null
-  uf_brazil?: string | null
-}): 'AR' | 'BR' | null {
-  const cc = row.care_country?.trim().toUpperCase()
-  if (cc === 'AR' || cc === 'BR') return cc
-  if (row.license_type?.trim().toUpperCase() === 'CRM' || Boolean(row.uf_brazil?.trim())) {
-    return 'BR'
-  }
-  if (row.license_type?.trim()) return 'AR'
-  return null
-}
+export class PatientSelectorForbidden extends Error {}
 
-/**
- * Executes paginated, authorized patient selector search for the authenticated doctor.
- * Primary path: single PostgreSQL RPC `search_doctor_eligible_patients` (no COUNT(*), keyset cursor).
- * Fallback path (only before DB migration deployment): bounded link-scoped lookup preserving
- * doctor ownership, care_country isolation, and clinical read authorization.
- */
+// Only the caller's session may read selector data, even if PostgREST has
+// a stale schema cache or denies EXECUTE.
 export async function searchDoctorSelectorPatients(
   params: SearchDoctorSelectorParams,
 ): Promise<SelectorPatientPageDto> {
@@ -253,245 +223,6 @@ export async function searchDoctorSelectorPatients(
     }
   }
 
-  if (rpcError && !isMissingRpcError(rpcError)) {
-    throw new Error('patient_selector_rpc_failed')
-  }
-
-  // Compatibility fallback prior to migration push: strictly scoped by doctor_id + RLS read check.
-  const admin = createAstroAdminClient(params.runtimeEnv) as unknown as SupabaseClient
-  const { data: doctor } = await admin
-    .from('doctors')
-    .select('id, active, care_country, license_type, uf_brazil')
-    .eq('user_id', params.doctorUserId)
-    .maybeSingle()
-
-  const doctorRow = doctor as {
-    id?: string
-    active?: boolean
-    care_country?: string | null
-    license_type?: string | null
-    uf_brazil?: string | null
-  } | null
-
-  if (!doctorRow?.id || doctorRow.active !== true) {
-    return { items: [], nextCursor: null, hasMore: false }
-  }
-
-  const doctorCountry = resolveDoctorCountry(doctorRow)
-  const boundedLinkLimit = 250
-
-  const [careTeamRes, doctorPatientRes, apptRes, dispatchRes, privateRes] = await Promise.all([
-    targetPatientId
-      ? admin
-          .from('patient_care_team')
-          .select('patient_id')
-          .eq('doctor_id', doctorRow.id)
-          .eq('active', true)
-          .eq('patient_id', targetPatientId)
-          .limit(1)
-      : admin
-          .from('patient_care_team')
-          .select('patient_id')
-          .eq('doctor_id', doctorRow.id)
-          .eq('active', true)
-          .limit(boundedLinkLimit),
-    targetPatientId
-      ? admin
-          .from('doctor_patient')
-          .select('patient_id')
-          .eq('doctor_id', doctorRow.id)
-          .eq('patient_id', targetPatientId)
-          .limit(1)
-      : admin
-          .from('doctor_patient')
-          .select('patient_id')
-          .eq('doctor_id', doctorRow.id)
-          .limit(boundedLinkLimit),
-    targetPatientId
-      ? admin
-          .from('appointments')
-          .select('patient_id')
-          .eq('doctor_id', doctorRow.id)
-          .eq('patient_id', targetPatientId)
-          .is('deleted_at', null)
-          .neq('status', 'cancelled')
-          .limit(1)
-      : admin
-          .from('appointments')
-          .select('patient_id')
-          .eq('doctor_id', doctorRow.id)
-          .is('deleted_at', null)
-          .neq('status', 'cancelled')
-          .order('start_time', { ascending: false })
-          .limit(boundedLinkLimit),
-    targetPatientId
-      ? admin
-          .from('pharmacy_dispatch_requests')
-          .select('patient_id')
-          .or(`assigned_doctor_id.eq.${doctorRow.id},previous_doctor_id.eq.${doctorRow.id}`)
-          .eq('patient_id', targetPatientId)
-          .in('status', ['matched', 'in_call', 'transferring', 'transferred', 'completed'])
-          .limit(1)
-      : admin
-          .from('pharmacy_dispatch_requests')
-          .select('patient_id')
-          .or(`assigned_doctor_id.eq.${doctorRow.id},previous_doctor_id.eq.${doctorRow.id}`)
-          .in('status', ['matched', 'in_call', 'transferring', 'transferred', 'completed'])
-          .order('created_at', { ascending: false })
-          .limit(boundedLinkLimit),
-    targetPatientId
-      ? admin
-          .from('patient_private_identities')
-          .select('patient_id, full_name, document_number, birth_date, phone, email')
-          .eq('doctor_id', doctorRow.id)
-          .eq('patient_id', targetPatientId)
-          .limit(1)
-      : admin
-          .from('patient_private_identities')
-          .select('patient_id, full_name, document_number, birth_date, phone, email')
-          .eq('doctor_id', doctorRow.id)
-          .order('updated_at', { ascending: false })
-          .limit(boundedLinkLimit),
-  ])
-
-  const privateRows = (privateRes.data ?? []) as Array<{
-    patient_id?: string | null
-    full_name?: string | null
-    document_number?: string | null
-    birth_date?: string | null
-    phone?: string | null
-    email?: string | null
-  }>
-  const privateByPatientId = new Map<string, (typeof privateRows)[number]>()
-  for (const row of privateRows) {
-    if (row.patient_id && !privateByPatientId.has(row.patient_id)) {
-      privateByPatientId.set(row.patient_id, row)
-    }
-  }
-
-  const candidateIds = Array.from(
-    new Set(
-      [
-        ...(careTeamRes.data ?? []).map((r: { patient_id?: string | null }) => r.patient_id),
-        ...(doctorPatientRes.data ?? []).map((r: { patient_id?: string | null }) => r.patient_id),
-        ...(apptRes.data ?? []).map((r: { patient_id?: string | null }) => r.patient_id),
-        ...(dispatchRes.data ?? []).map((r: { patient_id?: string | null }) => r.patient_id),
-        ...privateRows.map((r) => r.patient_id),
-      ].filter((id): id is string => typeof id === 'string' && id.length > 0),
-    ),
-  )
-
-  if (candidateIds.length === 0) {
-    return { items: [], nextCursor: null, hasMore: false }
-  }
-
-  const { data: patientRows } = await admin
-    .from('patients')
-    .select('id, user_id, dni, cpf, birth_date, care_country, official_full_name, official_cuil, puco_coverage_name')
-    .in('id', candidateIds)
-    .eq('active', true)
-
-  const countryMatchedPatients = ((patientRows ?? []) as Array<{
-    id: string
-    user_id?: string | null
-    dni?: string | null
-    cpf?: string | null
-    birth_date?: string | null
-    care_country?: string | null
-    official_full_name?: string | null
-    official_cuil?: string | null
-    puco_coverage_name?: string | null
-  }>).filter(
-    (pat) =>
-      !doctorCountry ||
-      !pat.care_country ||
-      pat.care_country.trim().toUpperCase() === doctorCountry,
-  )
-
-  if (countryMatchedPatients.length === 0) {
-    return { items: [], nextCursor: null, hasMore: false }
-  }
-
-  const userIds = Array.from(
-    new Set(
-      countryMatchedPatients
-        .map((p) => p.user_id)
-        .filter((uid): uid is string => typeof uid === 'string' && uid.length > 0),
-    ),
-  )
-
-  const profileByUserId = new Map<
-    string,
-    {
-      first_name?: string | null
-      last_name?: string | null
-      avatar_url?: string | null
-      phone?: string | null
-      email?: string | null
-    }
-  >()
-
-  if (userIds.length > 0) {
-    // Query profiles via the doctor's user-scoped RLS client so clinical read gates remain enforced.
-    const { data: profileRows } = await params.userSupabase
-      .from('profiles')
-      .select('user_id, first_name, last_name, avatar_url, phone, email')
-      .in('user_id', userIds)
-    for (const prof of (profileRows ?? []) as Array<{
-      user_id: string
-      first_name?: string | null
-      last_name?: string | null
-      avatar_url?: string | null
-      phone?: string | null
-      email?: string | null
-    }>) {
-      profileByUserId.set(prof.user_id, prof)
-    }
-  }
-
-  const hydratedCandidates: Array<SelectorPatientItemDto & { cuil?: string | null }> = []
-  for (const pat of countryMatchedPatients) {
-    const prof = pat.user_id ? profileByUserId.get(pat.user_id) : undefined
-    const ev = privateByPatientId.get(pat.id)
-    // If patient has a user_id, require that RLS allowed reading their profile or doctor owns eventual record.
-    if (pat.user_id && !prof && !ev) {
-      continue
-    }
-    const profName = [prof?.first_name?.trim(), prof?.last_name?.trim()]
-      .filter(Boolean)
-      .join(' ')
-      .trim()
-    const fullName =
-      profName ||
-      pat.official_full_name?.trim() ||
-      ev?.full_name?.trim() ||
-      `Paciente #${pat.id.slice(0, 6)}`
-    const docNumber =
-      doctorCountry === 'BR'
-        ? pat.cpf?.trim() || ev?.document_number?.trim() || pat.dni?.trim() || null
-        : pat.dni?.trim() || ev?.document_number?.trim() || pat.cpf?.trim() || null
-    const contact =
-      prof?.phone?.trim() ||
-      prof?.email?.trim() ||
-      ev?.phone?.trim() ||
-      ev?.email?.trim() ||
-      null
-
-    hydratedCandidates.push({
-      patientId: pat.id,
-      fullName,
-      dni: docNumber,
-      birthDate: pat.birth_date?.trim() || ev?.birth_date?.trim() || null,
-      avatarUrl: prof?.avatar_url?.trim() || null,
-      contact,
-      coverageName: pat.puco_coverage_name?.trim() || null,
-      cuil: pat.official_cuil?.trim() || null,
-    })
-  }
-
-  return paginateNormalizedCandidates(hydratedCandidates, {
-    query: params.query,
-    cursor: params.cursor,
-    limit: pageSize,
-  })
+  if (rpcError?.code === '42501') throw new PatientSelectorForbidden()
+  throw new Error('patient_selector_rpc_failed')
 }

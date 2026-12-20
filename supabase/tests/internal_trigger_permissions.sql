@@ -127,7 +127,7 @@ END;
 $growth_os_acl$;
 
 -- Explicit allow-list: do not revoke the existing anonymous guest-pharmacy
--- capability RPCs or the two intentionally public, non-personal aggregate/config helpers.
+-- capability RPCs or the country aggregate.
 DO $guest_rpc_allowlist$
 DECLARE
   signature text;
@@ -137,15 +137,9 @@ BEGIN
     'public.create_pharmacy_consultation_request(uuid,text,text,text,text,text,text)',
     'public.get_pharmacy_consultation_request_status(uuid)',
     'public.cancel_pharmacy_consultation_request(uuid,text)',
-    'public.get_content_mode()',
     'public.get_country_on_duty_capacity(text)'
   ] LOOP
     target := to_regprocedure(signature);
-    -- The content-mode helper is optional on installations that do not enable
-    -- the public content-mode feature; if installed, it must remain public.
-    IF target IS NULL AND signature = 'public.get_content_mode()' THEN
-      CONTINUE;
-    END IF;
     IF target IS NULL
        OR NOT has_function_privilege('anon', target, 'EXECUTE')
        OR NOT has_function_privilege('authenticated', target, 'EXECUTE')

@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@autamedica/shared'
 import type {
-  AssignedDoctorInfo,
   ClaimConsultationResult,
   CreatePharmacyRequestInput,
   DoctorOnDutyStatus,
@@ -62,148 +61,63 @@ export class PharmacyOnDemandService {
   async createRequest(
     admin: SupabaseClient,
     input: CreatePharmacyRequestInput,
-  ): Promise<{ request: PharmacyConsultationRequest; queuePosition: number }> {
-    let resolvedPharmacyName = input.pharmacyName
-
-    if (input.pharmacyId && (!resolvedPharmacyName || resolvedPharmacyName === 'Farmacia')) {
-      const { data: ph } = await admin
-        .from('pharmacies')
-        .select('name')
-        .eq('id', input.pharmacyId)
-        .maybeSingle()
-
-      if (ph?.name) {
-        resolvedPharmacyName = ph.name
-      }
-    }
-
-    const { data: inserted, error: insertErr } = await admin.rpc('create_pharmacy_consultation_request', {
+  ): Promise<{ request: Pick<PharmacyConsultationRequest, 'id' | 'status' | 'created_at'>; queuePosition: number }> {
+    const { data, error } = await admin.rpc('create_pharmacy_consultation_request', {
       p_pharmacy_id: input.pharmacyId || null,
-      p_pharmacy_name: resolvedPharmacyName,
+      p_pharmacy_name: input.pharmacyName,
       p_patient_dni: input.patientDni.trim(),
       p_patient_name: input.patientName.trim(),
       p_patient_phone: input.patientPhone.trim(),
       p_reason: input.reason.trim(),
     })
 
-    if (insertErr || !inserted) {
-      logger.error('[PharmacyOnDemandService.createRequest] Insert failed', insertErr)
+    if (error || !data?.id || data.status !== 'pending' || !data.created_at) {
       throw new Error('failed_to_create_request')
     }
-
-    const request = inserted as PharmacyConsultationRequest
-
-    // Calculate queue position (count of pending items created <= this item)
-    const { count } = await admin
-      .from('pharmacy_consultation_requests')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'pending')
-      .lte('created_at', request.created_at)
-
-    const queuePosition = Math.max(1, count || 1)
-
-    logger.info('[PharmacyOnDemandService.createRequest] Request created', {
-      requestId: request.id,
-      pharmacyName: resolvedPharmacyName,
-      queuePosition,
-    })
-
-    return { request, queuePosition }
+    // Project explicitly even during a rolling deployment against the old RPC.
+    return {
+      request: { id: data.id, status: data.status, created_at: data.created_at },
+      queuePosition: data.queue_position ?? 1,
+    }
   }
 
-  /**
-   * Retrieves status and real-time waiting room state for a request
-   */
   async getRequestStatus(
     admin: SupabaseClient,
     requestId: string,
     siteOrigin?: string,
-  ): Promise<RequestStatusResponse | null> {
-    const { data: req, error } = await admin
-      .from('pharmacy_consultation_requests')
-      .select('*')
-      .eq('id', requestId)
-      .maybeSingle()
+  ): Promise<Pick<RequestStatusResponse,
+    'id' | 'status' | 'queuePosition' | 'roomId' | 'guestInviteId' | 'patientJoinUrl' | 'createdAt' | 'assignedAt'
+  > | null> {
+    const { data, error } = await admin.rpc('get_pharmacy_consultation_request_status', {
+      p_request_id: requestId,
+    })
+    if (error) throw new Error('failed_to_read_guest_status')
+    if (!data?.found || data.id !== requestId) return null
 
-    if (error || !req) {
-      return null
-    }
-
-    const request = req as PharmacyConsultationRequest
-
-    let queuePosition = 0
-    if (request.status === 'pending') {
-      const { count } = await admin
-        .from('pharmacy_consultation_requests')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'pending')
-        .lte('created_at', request.created_at)
-
-      queuePosition = Math.max(1, count || 1)
-    }
-
-    let doctorInfo: AssignedDoctorInfo | null = null
-    if (request.doctor_id) {
-      const { data: docData } = await admin
-        .from('doctors')
-        .select('id, user_id, license_number, specialty, profiles:user_id (first_name, last_name)')
-        .eq('id', request.doctor_id)
-        .maybeSingle()
-
-      if (docData) {
-        const raw = docData as Record<string, unknown>
-        const profile = raw.profiles as { first_name: string | null; last_name: string | null } | null
-        const docName = profile
-          ? `Dr. ${[profile.first_name, profile.last_name].filter(Boolean).join(' ')}`.trim()
-          : 'Médico de Guardia'
-
-        doctorInfo = {
-          id: String(raw.id),
-          name: docName,
-          specialty: String(raw.specialty || 'Medicina General'),
-          licenseNumber: String(raw.license_number || ''),
-        }
-      }
-    }
-
-    let patientJoinUrl: string | null = null
-    if (request.room_id && request.guest_invite_id) {
-      const prefix = siteOrigin ? siteOrigin.replace(/\/$/, '') : ''
-      patientJoinUrl = `${prefix}/call/join/${encodeURIComponent(request.room_id)}?invite=${encodeURIComponent(request.guest_invite_id)}`
-    }
-
+    const active = data.status === 'assigned' || data.status === 'in_call'
+    const roomId = active ? data.room_id : null
+    const guestInviteId = active ? data.guest_invite_id : null
+    const prefix = siteOrigin?.replace(/\/$/, '') ?? ''
+    const patientJoinUrl = roomId && guestInviteId
+      ? `${prefix}/call/join/${encodeURIComponent(roomId)}?invite=${encodeURIComponent(guestInviteId)}`
+      : null
     return {
-      id: request.id,
-      status: request.status,
-      queuePosition,
-      pharmacyName: request.pharmacy_name,
-      patientName: request.patient_name,
-      reason: request.reason,
-      roomId: request.room_id,
-      guestInviteId: request.guest_invite_id,
+      id: data.id,
+      status: data.status,
+      queuePosition: data.queue_position,
+      roomId,
+      guestInviteId,
       patientJoinUrl,
-      doctor: doctorInfo,
-      createdAt: request.created_at,
-      assignedAt: request.assigned_at,
+      createdAt: data.created_at,
+      assignedAt: data.assigned_at,
     }
   }
 
-  /**
-   * Cancels a pending consultation request
-   */
   async cancelRequest(admin: SupabaseClient, requestId: string): Promise<boolean> {
-    const { error } = await admin
-      .from('pharmacy_consultation_requests')
-      .update({ status: 'cancelled' })
-      .eq('id', requestId)
-      .eq('status', 'pending')
-
-    if (error) {
-      logger.error('[PharmacyOnDemandService.cancelRequest] Error', error)
-      return false
-    }
-
-    return true
+    const { data, error } = await admin.rpc('cancel_pharmacy_consultation_request', {
+      p_request_id: requestId,
+    })
+    return !error && data?.success === true
   }
 
   /**

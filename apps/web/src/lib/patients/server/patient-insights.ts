@@ -7,7 +7,6 @@ import type {
   PatientInsightsPayload,
   PatientSnapshot,
 } from '@/lib/patients/types/patient-snapshot'
-import { createAstroAdminClient } from '@/lib/supabase'
 import { logger } from '@autamedica/shared'
 import type { Database, Json } from '@autamedica/types'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -217,8 +216,7 @@ export async function buildPatientInsights(
   }
 
   try {
-    const admin = createAstroAdminClient()
-    const recommendedScreeningsClient = admin as unknown as RecommendedScreeningsRpcClient
+    const recommendedScreeningsClient = supabase as unknown as RecommendedScreeningsRpcClient
     recommendedScreeningsResult = await recommendedScreeningsClient.rpc(
       'get_recommended_screenings',
       {
@@ -226,11 +224,8 @@ export async function buildPatientInsights(
         include_overdue: true,
       },
     )
-  } catch (error) {
-    logger.warn(
-      '[buildPatientInsights] Admin client unavailable for screening recommendations',
-      error,
-    )
+  } catch {
+    logger.warn('[buildPatientInsights] Screening recommendations unavailable')
   }
 
   if (patientResult.error) {
