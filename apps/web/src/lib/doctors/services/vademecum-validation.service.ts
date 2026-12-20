@@ -152,6 +152,7 @@ export interface VademecumConsensusMetrics {
 export interface FeaturedValidatorEntry {
   doctor_id: string
   full_name: string
+  avatar_url?: string | null
   specialty: string | null
   care_country: string | null
   uf_brazil: string | null

@@ -175,5 +175,17 @@ describe('vademecum-validation-ui (#1104)', () => {
     expect(esSerialized).not.toContain('classe terapêutica')
     expect(esSerialized).not.toContain('ressalva')
     expect(esSerialized).not.toContain('Tentar novamente')
+
+    const esDrawer = getVademecumValidationCopy('es').drawer
+    expect(esDrawer.publicAttributionNotice).toContain('nombre')
+    expect(esDrawer.publicAttributionNotice).toContain('matrícula')
+    expect(esDrawer.publicAttributionNotice).toContain('foto')
+    expect(esDrawer.publicAttributionProfileLink).toContain('perfil')
+
+    const ptDrawer = getVademecumValidationCopy('pt').drawer
+    expect(ptDrawer.publicAttributionNotice).toContain('nome')
+    expect(ptDrawer.publicAttributionNotice).toContain('CRM')
+    expect(ptDrawer.publicAttributionNotice).toContain('foto')
+    expect(ptDrawer.publicAttributionProfileLink).toContain('perfil')
   })
 })

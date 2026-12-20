@@ -34,7 +34,9 @@ BEGIN
     'public.get_public_doctor_profile(uuid)'::regprocedure,
     'public.list_public_vademecum_interactions(text,text,text,integer,integer)'::regprocedure,
     'public.get_public_vademecum_interaction(text)'::regprocedure,
-    'public.list_public_vademecum_sitemap_entries()'::regprocedure
+    'public.list_public_vademecum_sitemap_entries()'::regprocedure,
+    'public.list_public_vademecum_validators(integer)'::regprocedure,
+    'app_private.has_verified_doctor_license(uuid)'::regprocedure
   ] LOOP
     IF has_function_privilege('anon', v_fn, 'EXECUTE')
        OR has_function_privilege('authenticated', v_fn, 'EXECUTE') THEN
@@ -71,12 +73,16 @@ DECLARE
   v_br_uid uuid := gen_random_uuid();
   v_priv_uid uuid := gen_random_uuid();
   v_unver_uid uuid := gen_random_uuid();
+  v_nodisp_uid uuid := gen_random_uuid();
   v_admin_uid uuid := gen_random_uuid();
 
   v_ar_doc_id uuid := gen_random_uuid();
   v_br_doc_id uuid := gen_random_uuid();
   v_priv_doc_id uuid := gen_random_uuid();
   v_unver_doc_id uuid := gen_random_uuid();
+  v_nodisp_doc_id uuid := gen_random_uuid();
+  v_nodisp_prof jsonb;
+  v_validators jsonb;
 
   v_published_total int;
   v_list jsonb;
@@ -327,6 +333,122 @@ BEGIN
     SELECT 1 FROM jsonb_array_elements(v_sitemap -> 'doctors') d WHERE (d ->> 'id')::uuid = v_unver_doc_id
   ) THEN
     RAISE EXCEPTION 'FAIL: sitemap doctors opt-in/verified filter mismatch: %', v_sitemap -> 'doctors';
+  END IF;
+
+  -- 8. Verified license without dispatch approval appears publicly in ficha, index, profile (no booking CTA), sitemap, and metodologia
+  INSERT INTO auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+  ) VALUES (
+    v_nodisp_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    'vad-seo-nodisp-' || v_suffix || '@synthetic.invalid', '', now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"doctor"}'::jsonb, now(), now()
+  );
+
+  UPDATE public.profiles
+  SET role = 'doctor',
+      active = true,
+      sss_validation_status = 'pending_review',
+      first_name = 'Sint',
+      last_name = 'SinDispatch',
+      avatar_url = 'https://qxjjrpksmwwrmubhvjew.supabase.co/storage/v1/object/public/avatars/sint-nodisp.png'
+  WHERE user_id = v_nodisp_uid;
+
+  INSERT INTO public.doctors (
+    id, user_id, license_type, license_number, uf_brazil, enrollment_jurisdiction, specialty,
+    active, public_profile_enabled, public_profile_updated_by, public_profile_accepts_consultations
+  )
+  VALUES (
+    v_nodisp_doc_id, v_nodisp_uid, 'MN', 'V1093-ND-' || left(v_suffix, 6), NULL, 'Córdoba', 'Medicina Interna',
+    true, true, v_nodisp_uid, true
+  )
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    enrollment_jurisdiction = EXCLUDED.enrollment_jurisdiction,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = EXCLUDED.public_profile_enabled,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by,
+    public_profile_accepts_consultations = EXCLUDED.public_profile_accepts_consultations
+  RETURNING id INTO v_nodisp_doc_id;
+
+  INSERT INTO public.doctor_licenses (doctor_id, license_type, license_number, status)
+  VALUES (v_nodisp_doc_id, 'MN', 'V1093-ND-' || left(v_suffix, 6), 'active');
+
+  IF app_private.is_doctor_dispatch_approved(v_nodisp_doc_id)
+     OR NOT app_private.has_verified_doctor_license(v_nodisp_doc_id) THEN
+    RAISE EXCEPTION 'FAIL: non-dispatch verified license fixture mismatch';
+  END IF;
+
+  INSERT INTO public.vademecum_interaction_validations (
+    interaction_id, doctor_id, verdict, nuance_comment, review_duration_ms, status, abuse_flag_active
+  ) VALUES (
+    'INT-CH27-ETANOL-METOPROLOL', v_nodisp_doc_id, 'correct_with_nuance',
+    'Evaluar hipotensión ortostática y función hepática.', 11000, 'active', false
+  );
+
+  v_detail := public.get_public_vademecum_interaction('etanol-y-metoprolol');
+  IF (v_detail -> 'consensus' ->> 'total_validations')::int <> 4
+     OR NOT EXISTS (
+       SELECT 1 FROM jsonb_array_elements(v_detail -> 'featured_validators') fv
+       WHERE (fv ->> 'doctor_id')::uuid = v_nodisp_doc_id
+         AND (fv ->> 'avatar_url') = 'https://qxjjrpksmwwrmubhvjew.supabase.co/storage/v1/object/public/avatars/sint-nodisp.png'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM jsonb_array_elements(v_detail -> 'disagreement_notes') dn
+       WHERE (dn ->> 'doctor_id')::uuid = v_nodisp_doc_id
+         AND (dn ->> 'is_public_validator')::boolean IS TRUE
+     ) THEN
+    RAISE EXCEPTION 'FAIL: non-dispatch verified validator missing from detail/avatar/notes: %', v_detail;
+  END IF;
+
+  v_list := public.list_public_vademecum_interactions(NULL, NULL, 'etanol', 10, 0);
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_list -> 'items') item
+    WHERE (item ->> 'id') = 'INT-CH27-ETANOL-METOPROLOL'
+      AND NULLIF(btrim(COALESCE(item -> 'featured_validator' ->> 'full_name', '')), '') IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: index list missing featured_validator summary: %', v_list -> 'items';
+  END IF;
+
+  v_nodisp_prof := public.get_public_doctor_profile(v_nodisp_doc_id);
+  IF v_nodisp_prof IS NULL
+     OR (v_nodisp_prof ->> 'enrollment_jurisdiction') <> 'Córdoba'
+     OR (v_nodisp_prof ->> 'public_profile_accepts_consultations')::boolean IS NOT FALSE
+     OR (v_nodisp_prof -> 'vademecum_validations' ->> 'total_active')::int <> 1 THEN
+    RAISE EXCEPTION 'FAIL: non-dispatch verified doctor profile mismatch: %', v_nodisp_prof;
+  END IF;
+
+  v_sitemap := public.list_public_vademecum_sitemap_entries();
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_sitemap -> 'doctors') d WHERE (d ->> 'id')::uuid = v_nodisp_doc_id
+  ) OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_sitemap -> 'doctors') d WHERE (d ->> 'id')::uuid = v_priv_doc_id
+  ) OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_sitemap -> 'doctors') d WHERE (d ->> 'id')::uuid = v_unver_doc_id
+  ) THEN
+    RAISE EXCEPTION 'FAIL: sitemap must include non-dispatch verified doctor and exclude opt-out/unverified: %', v_sitemap -> 'doctors';
+  END IF;
+
+  v_validators := public.list_public_vademecum_validators(100);
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_validators) v
+    WHERE (v ->> 'doctor_id')::uuid = v_nodisp_doc_id
+      AND (v ->> 'active_validations_count')::int = 1
+      AND (v ->> 'avatar_url') = 'https://qxjjrpksmwwrmubhvjew.supabase.co/storage/v1/object/public/avatars/sint-nodisp.png'
+      AND NOT (v ? 'email')
+      AND NOT (v ? 'phone')
+      AND NOT (v ? 'cpf')
+      AND NOT (v ? 'dni')
+  ) OR NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_validators) v WHERE (v ->> 'doctor_id')::uuid = v_ar_doc_id
+  ) OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_validators) v WHERE (v ->> 'doctor_id')::uuid = v_priv_doc_id
+  ) OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_validators) v WHERE (v ->> 'doctor_id')::uuid = v_unver_doc_id
+  ) THEN
+    RAISE EXCEPTION 'FAIL: list_public_vademecum_validators filter or payload mismatch: %', v_validators;
   END IF;
 END $behavior$;
 

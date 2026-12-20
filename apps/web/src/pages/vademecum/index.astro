@@ -7,6 +7,7 @@ import {
   NO_STORE_CACHE_CONTROL,
   PUBLIC_SEO_CACHE_CONTROL,
   SITE_ORIGIN,
+  buildDoctorProfileHref,
   buildInteractionHref,
   buildInteractionQuestionTitle,
   fetchPublicVademecumList,
@@ -263,6 +264,7 @@ const pageSchema = {
               const targetLabel = item.target_type === 'family'
                 ? (item.target_family_name_es ?? item.target_family_id ?? 'Familia')
                 : (item.target_drug_name_es ?? item.target_drug_id ?? 'Fármaco');
+              const featuredValidator = item.featured_validator?.full_name ? item.featured_validator : null;
 
               return (
                 <article class="au-interactive group flex flex-col justify-between rounded-2xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] p-5 shadow-sm hover:border-[var(--au-accent)] hover:bg-[var(--au-surface)]/40">
@@ -294,6 +296,23 @@ const pageSchema = {
                       {item.total_validations > 0
                         ? `Validada por ${item.total_validations} ${item.total_validations === 1 ? 'médico' : 'médicos'}`
                         : 'Abierta a revisión entre pares'}
+                      {featuredValidator && (
+                        <>
+                          {' · '}
+                          <a
+                            href={buildDoctorProfileHref({
+                              id: featuredValidator.doctor_id,
+                              care_country: featuredValidator.care_country,
+                              first_name: featuredValidator.first_name,
+                              last_name: featuredValidator.last_name,
+                              full_name: featuredValidator.full_name,
+                            })}
+                            class="au-link au-focus-ring rounded font-medium text-[var(--au-accent-text)]"
+                          >
+                            {featuredValidator.full_name}
+                          </a>
+                        </>
+                      )}
                       {item.incorrect_count > 0 && (
                         <strong class="ml-1.5 text-[var(--au-danger-text)]">· {item.incorrect_count} con desacuerdo</strong>
                       )}
