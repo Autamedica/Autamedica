@@ -306,6 +306,37 @@
     <string name="notifications_time_minutes_ago">Hace %1$dm</string>
     <string name="notifications_time_hours_ago">Hace %1$dh</string>
     <string name="notifications_time_days_ago">Hace %1$dd</string>
+    <!-- Onboarding Design System (Issue #1145) -->
+    <string name="onboarding_ds_step_progress">Paso %1$d de %2$d</string>
+    <string name="onboarding_ds_role_heading">¿Cómo vas a usar AutaMedica?</string>
+    <string name="onboarding_ds_role_subtitle">Elegí tu perfil para empezar.</string>
+    <string name="onboarding_ds_role_patient_summary">Consultas, recetas y seguimiento</string>
+    <string name="onboarding_ds_role_doctor_summary">Agenda, guardia y emisión clínica</string>
+    <string name="onboarding_ds_role_pharmacist_summary">Validación de recetas y guardia</string>
+    <string name="onboarding_ds_role_company_summary">Gestión de salud para equipos</string>
+    <string name="onboarding_ds_details_show">Ver qué incluye</string>
+    <string name="onboarding_ds_details_hide">Ocultar detalle</string>
+    <string name="onboarding_ds_details_patient">Turnos online, guardia 24/7 y tus recetas en un solo lugar.</string>
+    <string name="onboarding_ds_details_doctor">Videoconsultas, ficha clínica y firma de recetas desde el celular.</string>
+    <string name="onboarding_ds_details_pharmacist">Dispensación de recetas digitales y derivación a guardia exprés.</string>
+    <string name="onboarding_ds_details_company">Cobertura médica y seguimiento preventivo para tus colaboradores.</string>
+    <string name="onboarding_ds_continue">Continuar</string>
+    <string name="onboarding_ds_change_role">Cambiar</string>
+    <string name="onboarding_ds_account_heading">Creá tu cuenta</string>
+    <string name="onboarding_ds_account_subtitle_quick">Empezá en un toque con Google o usá tu correo.</string>
+    <string name="onboarding_ds_account_subtitle_email">Completá tus datos para crear el acceso.</string>
+    <string name="onboarding_ds_use_email">Usar correo y contraseña</string>
+    <string name="onboarding_ds_use_google">Usar Google</string>
+    <string name="onboarding_ds_loading_creating">Creando cuenta...</string>
+    <string name="onboarding_ds_loading_google">Conectando con Google...</string>
+    <string name="onboarding_ds_empty_hint">Completá correo, contraseña y aceptá los términos.</string>
+    <string name="onboarding_ds_confirmed_title">Revisá tu correo</string>
+    <string name="onboarding_ds_go_to_login">Ir a iniciar sesión</string>
+    <string name="onboarding_ds_state_selected">Seleccionado</string>
+    <string name="onboarding_ds_state_not_selected">Sin seleccionar</string>
+    <string name="onboarding_ds_state_expanded">Expandido</string>
+    <string name="onboarding_ds_state_collapsed">Contraído</string>
+
     <!-- Doctor Home: UX por momento (#1110) -->
     <string name="doctor_moment_loading">Cargando tu día...</string>
     <string name="doctor_moment_retry">Reintentar</string>
