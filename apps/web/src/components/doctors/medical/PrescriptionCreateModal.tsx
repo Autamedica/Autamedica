@@ -19,6 +19,8 @@ import {
 import { validCpf } from "@/lib/prescriptions/brazil/cpf";
 import { useRealPatients } from "@/hooks/doctors/useRealPatients";
 import type { Prescription, UUID } from "@/types/medical";
+import { DrugSelectorBuilder } from "./DrugSelectorBuilder";
+import type { DrugChipItem } from "./drug-selector-fuzzy";
 
 interface PrescriptionRenewalPrefill {
   medicationName?: string;
@@ -828,6 +830,16 @@ export function PrescriptionCreateModal({
 
   const [patientCountryConfirmed, setPatientCountryConfirmed] = useState(false);
   const [patientConsentDeclared, setPatientConsentDeclared] = useState(false);
+  const [drugItems, setDrugItems] = useState<DrugChipItem[]>([
+    {
+      id: "primary-drug",
+      name: initialMedName,
+      dosage: initialDosage,
+      frequency: initialFrequency,
+      duration: initialDuration,
+      instructions: initialInstructions,
+    },
+  ]);
   const [deliveryUrl, setDeliveryUrl] = useState<string | null>(null);
   const [deliveryContact, setDeliveryContact] = useState("");
   const [saving, setSaving] = useState(false);
@@ -885,6 +897,35 @@ export function PrescriptionCreateModal({
       setForm((prev) => ({ ...prev, [key]: e.target.value }));
     };
 
+  const handleDrugItemsChange = (nextItems: DrugChipItem[]) => {
+    refreshIdempotencyKeyIfUnsaved();
+    setDrugItems(nextItems);
+    const named = nextItems.filter((item) => item.name.trim().length > 0);
+    const primary = named[0] ?? nextItems[0];
+    const combinedMedicationName =
+      named.length > 1
+        ? named.map((item) => item.name.trim()).join(" + ")
+        : (primary?.name ?? "");
+    const combinedInstructions =
+      named.length > 1
+        ? named
+            .map((item) =>
+              [item.name.trim(), item.dosage.trim(), item.frequency.trim(), item.duration.trim(), item.instructions.trim()]
+                .filter(Boolean)
+                .join(" · "),
+            )
+            .join("\n")
+        : (primary?.instructions ?? "");
+    setForm((prev) => ({
+      ...prev,
+      medication_name: combinedMedicationName,
+      dosage: primary?.dosage ?? "",
+      frequency: primary?.frequency ?? "",
+      duration: primary?.duration ?? "",
+      instructions: combinedInstructions,
+    }));
+  };
+
   const handlePatientDocumentChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const digits = event.target.value.replace(/\D/g, '').slice(0, doctorCareCountry === 'BR' ? 11 : 8);
     const formatted = doctorCareCountry === 'BR'
@@ -921,6 +962,16 @@ export function PrescriptionCreateModal({
     const template = templates.find((item) => item.id === templateId);
     if (!template) return;
 
+    setDrugItems([
+      {
+        id: `template-${template.id}`,
+        name: template.medication_name,
+        dosage: template.dosage ?? "",
+        frequency: template.frequency ?? "",
+        duration: template.duration ?? "",
+        instructions: template.instructions ?? "",
+      },
+    ]);
     setForm((prev) => ({
       ...prev,
       medication_name: template.medication_name,
@@ -1658,19 +1709,13 @@ export function PrescriptionCreateModal({
                 </div>
               )}
 
-              {/* Medicamento (requerido) */}
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  {copy.medicationLabel} <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={form.medication_name}
-                  onChange={set("medication_name")}
-                  placeholder={copy.medicationPlaceholder}
-                  className={inputClass}
-                />
-              </div>
+              {/* Selector de fármacos + constructor posológico */}
+              <DrugSelectorBuilder
+                items={drugItems}
+                onChange={handleDrugItemsChange}
+                locale={isPt ? "pt" : "es"}
+                allowMultiple
+              />
 
               {requiresStrictValidation && (
                 <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-slate-900">
@@ -1678,48 +1723,8 @@ export function PrescriptionCreateModal({
                 </div>
               )}
 
-              {/* Dosis + Frecuencia */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                    {copy.dosageLabel}
-                  </label>
-                  <input
-                    type="text"
-                    value={form.dosage}
-                    onChange={set("dosage")}
-                    placeholder={copy.dosagePlaceholder}
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                    {copy.frequencyLabel}
-                  </label>
-                  <input
-                    type="text"
-                    value={form.frequency}
-                    onChange={set("frequency")}
-                    placeholder={copy.frequencyPlaceholder}
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              {/* Duración + Estado */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                    {copy.durationLabel}
-                  </label>
-                  <input
-                    type="text"
-                    value={form.duration}
-                    onChange={set("duration")}
-                    placeholder={copy.durationPlaceholder}
-                    className={inputClass}
-                  />
-                </div>
+              {/* Estado + Fechas */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                     {copy.statusLabel}
@@ -1735,10 +1740,6 @@ export function PrescriptionCreateModal({
                     <option value="cancelada">{copy.statusOptions.cancelada}</option>
                   </select>
                 </div>
-              </div>
-
-              {/* Fechas */}
-              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                     {copy.startDateLabel}
@@ -1762,20 +1763,6 @@ export function PrescriptionCreateModal({
                     className={inputClass}
                   />
                 </div>
-              </div>
-
-              {/* Instrucciones */}
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  {copy.instructionsLabel}
-                </label>
-                <textarea
-                  value={form.instructions}
-                  onChange={set("instructions")}
-                  placeholder={copy.instructionsPlaceholder}
-                  rows={2}
-                  className={`${inputClass} resize-none`}
-                />
               </div>
 
               <div>

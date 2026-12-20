@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Clock3, FileCheck2, RefreshCcw, Receipt, ScanLine, TrendingUp } from 'lucide-react';
+import { AdminPreferencesBar } from './AdminPreferencesBar';
+import { formatDateTime } from '../../lib/date-utils';
 
 type Country = 'BR' | 'AR' | 'UNKNOWN';
 type Group = { count: number; amount: number };
@@ -107,6 +109,7 @@ export function ExecutiveKpiDashboard() {
 
   return (
     <div className="space-y-8">
+      <AdminPreferencesBar />
       <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-2xl font-semibold text-slate-950">Indicadores verificables</h2>
@@ -137,7 +140,7 @@ export function ExecutiveKpiDashboard() {
           </select>
         </div>
         <p className="pb-2 text-xs text-slate-500">
-          {data && !loading ? `Actualizado: ${new Date(data.generated_at).toLocaleString('es-AR')}` : ' '}
+          {data && !loading ? `Actualizado: ${formatDateTime(data.generated_at, { locale: 'es-AR' })}` : ' '}
         </p>
       </div>
 

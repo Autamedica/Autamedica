@@ -3,38 +3,38 @@ interface AuthLogoProps {
 }
 
 const sizes = {
-  sm: { dimension: 64, containerClass: 'w-16 h-16', borderClass: 'border-2' },
-  md: { dimension: 96, containerClass: 'w-24 h-24', borderClass: 'border-[3px]' },
-  lg: { dimension: 128, containerClass: 'w-32 h-32', borderClass: 'border-4' },
+  sm: { dimension: 48, containerClass: 'w-12 h-12' },
+  md: { dimension: 64, containerClass: 'w-16 h-16' },
+  lg: { dimension: 80, containerClass: 'w-20 h-20' },
 };
 
 export function AuthLogo({ size = 'md' }: AuthLogoProps) {
   const { dimension, containerClass } = sizes[size];
 
   return (
-    <div className={`
-      relative
-      ${containerClass}
-      mx-auto
-      mb-8
-      rounded-[2rem]
-      bg-zinc-950
-      p-0.5
-      ring-1 ring-white/10
-      shadow-am-glass-logo
-      flex
-      items-center
-      justify-center
-      overflow-hidden
-      group
-    `}>
-      <div className="absolute inset-0 bg-gradient-to-tr from-[var(--au-accent-glow)]/10 to-transparent opacity-0 transition-opacity group-hover:opacity-100"></div>
+    <div
+      className={`
+        relative
+        ${containerClass}
+        mx-auto
+        rounded-2xl
+        border
+        border-[#0ea5e9]
+        bg-white
+        p-1
+        shadow-[0_6px_18px_rgba(14,165,233,0.14)]
+        flex
+        items-center
+        justify-center
+        overflow-hidden
+      `}
+    >
       <img
         src="/logo_bioceramic.jpg"
         alt="AutaMedica"
         width={dimension}
         height={dimension}
-        className="relative z-10 object-contain rounded-2xl transition-transform duration-700 group-hover:scale-105"
+        className="h-full w-full rounded-xl object-contain"
       />
     </div>
   );

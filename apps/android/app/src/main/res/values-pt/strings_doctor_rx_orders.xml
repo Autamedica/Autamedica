@@ -4,7 +4,7 @@
     <!-- 1. RECETAS MÉDICAS EMITIDAS (DoctorPrescriptionsScreen)            -->
     <!-- =================================================================== -->
     <string name="doctor_rx_title">Receitas</string>
-    <string name="doctor_rx_subtitle">Consulta e gestão de receitas médicas</string>
+    <string name="doctor_rx_subtitle">Receitas emitidas</string>
     <string name="doctor_rx_action_back">Voltar</string>
     <string name="doctor_rx_action_refresh">Atualizar</string>
     <string name="doctor_rx_action_new">Nova receita</string>
@@ -25,9 +25,9 @@
     <string name="doctor_rx_filter_cancelled">Canceladas (%1$d)</string>
 
     <!-- Empty States -->
-    <string name="doctor_rx_empty_title">Nenhuma receita emitida ainda</string>
+    <string name="doctor_rx_empty_title">0 receitas</string>
     <string name="doctor_rx_empty_filtered_title">Nenhuma receita encontrada com esse critério</string>
-    <string name="doctor_rx_empty_desc">As receitas digitais emitidas sob o Decreto 63 aparecerão aqui com o seu CUIR oficial.</string>
+    <string name="doctor_rx_empty_desc">Aparecem aqui com o CUIR.</string>
     <string name="doctor_rx_empty_filtered_desc">Tente pesquisar por outro nome, documento ou limpe os filtros</string>
     <string name="doctor_rx_empty_clear_filters">Limpar filtros</string>
 
@@ -64,7 +64,7 @@
     <!-- 2. EMISIÓN DE RECETA DIGITAL (CreatePrescriptionScreen)              -->
     <!-- =================================================================== -->
     <string name="doctor_create_rx_title">Receita</string>
-    <string name="doctor_create_rx_subtitle">Decreto 63/2024 · Lei 27.553</string>
+    <string name="doctor_create_rx_subtitle">Receita digital</string>
     <string name="doctor_create_rx_action_back">Voltar</string>
     <string name="doctor_create_rx_submitting">A emitir receita...</string>
     <string name="doctor_create_rx_submit_button">Emitir receita</string>
@@ -109,8 +109,8 @@
     <string name="doctor_create_rx_notes_placeholder">Ex: Permite substituição por genérico, uso prolongado...</string>
 
     <!-- Success Modal Dialog -->
-    <string name="doctor_create_rx_success_title">Receita Emitida com Sucesso!</string>
-    <string name="doctor_create_rx_success_body">A receita digital foi assinada e registada de acordo com a legislação em vigor.</string>
+    <string name="doctor_create_rx_success_title">Receita emitida</string>
+    <string name="doctor_create_rx_success_body">Assinada e registrada.</string>
     <string name="doctor_create_rx_cuir_label">CÓDIGO ÚNICO (CUIR):</string>
     <string name="doctor_create_rx_copy_cuir">Copiar</string>
     <string name="doctor_create_rx_cuir_copied_toast">CUIR copiado</string>
@@ -137,7 +137,7 @@
 
     <!-- Order Empty States -->
     <string name="doctor_orders_empty_filtered">Nenhum pedido encontrado com o critério de pesquisa</string>
-    <string name="doctor_orders_empty_category">Não existem pedidos médicos emitidos nesta categoria</string>
+    <string name="doctor_orders_empty_category">0 pedidos nesta categoria</string>
 
     <!-- Badges -->
     <string name="doctor_orders_badge_signed">Assinado</string>
@@ -172,7 +172,7 @@
     <string name="doctor_create_order_action_back">Voltar</string>
     <string name="doctor_create_order_submitting">A emitir pedido...</string>
     <string name="doctor_create_order_submit_button">Emitir pedido</string>
-    <string name="doctor_create_order_success_toast">Pedido médico emitido com sucesso</string>
+    <string name="doctor_create_order_success_toast">Pedido emitido</string>
 
     <!-- Patient Selector -->
     <string name="doctor_create_order_patient_title">Paciente destinatário</string>
@@ -219,7 +219,7 @@
     <!-- =================================================================== -->
     <!-- Prescriptions ViewModel Messages -->
     <string name="doctor_rx_val_cancel_motive_required">Deve indicar o motivo clínico de anulação</string>
-    <string name="doctor_rx_val_cancelled_success">Receita %1$s cancelada com sucesso</string>
+    <string name="doctor_rx_val_cancelled_success">Receita %1$s cancelada</string>
     <string name="doctor_rx_val_cancel_error">Erro ao cancelar: %1$s</string>
     <string name="doctor_rx_val_patient_required">Deve selecionar um paciente</string>
     <string name="doctor_rx_val_medication_required">Deve indicar pelo menos um medicamento</string>
@@ -228,7 +228,7 @@
     <string name="doctor_rx_val_frequency_required">Indique a frequência de toma para %1$s</string>
     <string name="doctor_rx_val_diagnosis_required">Indique o diagnóstico clínico (CID-10)</string>
     <string name="doctor_rx_val_license_required">Deve configurar a sua cédula profissional antes de emitir receitas</string>
-    <string name="doctor_rx_val_issued_success">Receita emitida com sucesso: CUIR %1$s</string>
+    <string name="doctor_rx_val_issued_success">Receita emitida · CUIR %1$s</string>
     <string name="doctor_rx_val_issue_error">Erro ao emitir: %1$s</string>
     <string name="doctor_rx_val_load_error">Erro ao carregar receitas: %1$s</string>
     <string name="doctor_rx_val_unknown_error">Erro desconhecido</string>
@@ -240,7 +240,7 @@
     <string name="doctor_orders_val_patient_required">Selecione um paciente elegível</string>
     <string name="doctor_orders_val_practice_required">Insira pelo menos um exame ou procedimento médico</string>
     <string name="doctor_orders_val_diagnosis_required">Insira o diagnóstico presuntivo / código CID-10</string>
-    <string name="doctor_orders_val_issued_success">Pedido médico emitido com sucesso (CUIR: %1$s)</string>
+    <string name="doctor_orders_val_issued_success">Pedido emitido · CUIR %1$s</string>
     <string name="doctor_orders_val_issued_fallback">Emitido</string>
     <string name="doctor_orders_val_issue_error">Erro ao emitir pedido médico: %1$s</string>
     <string name="doctor_orders_val_cancel_reason_required">Deve especificar um motivo de cancelamento</string>

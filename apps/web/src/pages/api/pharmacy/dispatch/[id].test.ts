@@ -728,4 +728,47 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
     })
   })
 
+  it('adjunta queueStatus agregado desde el RPC cuando la solicitud está esperando en la fila', async () => {
+    const queueSnapshot = {
+      found: true,
+      request_id: 'req-1',
+      status: 'searching',
+      care_country: 'AR',
+      tier_requested: 'general',
+      queue_position: 2,
+      requests_ahead: 1,
+      position_basis: 'searching_fifo',
+      present_doctors_count: 1,
+      attending_doctors_count: 1,
+      free_doctors_count: 0,
+      assumed_avg_minutes: 8,
+      estimated_minutes: 16,
+      estimate_basis: 'present_doctors_formula',
+      computed_at: '2026-12-19T23:00:00.000Z',
+    }
+    supabaseMock.rpc.mockResolvedValue({ data: queueSnapshot, error: null })
+    supabaseMock.from.mockImplementation((table: string) => {
+      if (table === 'pharmacy_dispatch_requests') return buildTableChain(REQUEST_RECORD)
+      return buildTableChain(null)
+    })
+
+    const validToken = await signGuestToken(
+      { callId: 'req-1', roomId: 'cf-room-1', guestName: 'Guest Test' },
+      TEST_SECRET,
+    )
+    const response = await GET(
+      makeContext({
+        headers: { authorization: `Bearer ${validToken}` },
+      }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(supabaseMock.rpc).toHaveBeenCalledWith(
+      'get_my_pharmacy_dispatch_queue_status',
+      { p_request_id: 'req-1' },
+    )
+    const body = await response.json()
+    expect(body.data.queueStatus).toEqual(queueSnapshot)
+  })
+
 })

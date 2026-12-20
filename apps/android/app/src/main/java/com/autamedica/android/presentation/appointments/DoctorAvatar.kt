@@ -35,6 +35,7 @@ fun DoctorAvatar(
     size: Dp = 42.dp,
     accentColor: Color = PortalPatients,
     border: BorderStroke? = null,
+    contentDescription: String? = name,
 ) {
     val fallbackRes = getDoctorFallbackAvatar(doctorId.orEmpty(), name)
 
@@ -52,7 +53,7 @@ fun DoctorAvatar(
         if (!avatarUrl.isNullOrBlank()) {
             AsyncImage(
                 model = avatarUrl,
-                contentDescription = name,
+                contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 placeholder = painterResource(id = fallbackRes),
                 error = painterResource(id = fallbackRes),
@@ -61,7 +62,7 @@ fun DoctorAvatar(
         } else {
             Image(
                 painter = painterResource(id = fallbackRes),
-                contentDescription = name,
+                contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )

@@ -28,8 +28,8 @@
     <string name="reg_cert_license_required_br">Requer CRM ativo e validado no CFM para emissão oficial.</string>
     <string name="reg_cert_license_required_generic">Requer registro profissional ativo para emissão oficial.</string>
 
-    <string name="reg_rx_create_subtitle_ar">Receita eletrônica conforme Decreto 63/2024 e Lei 27.553 (Argentina)</string>
-    <string name="reg_rx_create_subtitle_br">CFM Resolução nº 2.299/2021 e nº 2.381/2024 · ANVISA RDC nº 1.000/2025</string>
+    <string name="reg_rx_create_subtitle_ar">Receita eletrônica</string>
+    <string name="reg_rx_create_subtitle_br">Receita digital</string>
     <string name="reg_rx_create_subtitle_generic">Emissão de receita digital verificada</string>
 
     <string name="reg_rx_eligible_title_ar">Prescritor habilitado · SISA/REFEPS</string>
@@ -96,8 +96,8 @@
     <string name="reg_patient_empty_no_query_body_br">Vincule rapidamente um paciente pelo CPF para iniciar a emissão.</string>
     <string name="reg_patient_empty_query_body_ar">Sem resultados autorizados para «%1$s». Verifique os dados ou vincule pelo DNI.</string>
     <string name="reg_patient_empty_query_body_br">Sem resultados autorizados para «%1$s». Verifique os dados ou vincule pelo CPF.</string>
-    <string name="reg_patient_sheet_scale_hint_ar">Exibindo primeiros resultados · Digite nome ou DNI para filtrar na hora</string>
-    <string name="reg_patient_sheet_scale_hint_br">Exibindo primeiros resultados · Digite nome ou CPF para filtrar na hora</string>
+    <string name="reg_patient_sheet_scale_hint_ar">Filtre por nome ou DNI</string>
+    <string name="reg_patient_sheet_scale_hint_br">Filtre por nome ou CPF</string>
     <string name="reg_eligibility_cfm_pending">Validação CRM/UF no CFM pendente</string>
     <string name="reg_eligibility_unsupported_jurisdiction">Jurisdição profissional não habilitada para emissão</string>
     <string name="reg_eligibility_license_missing">Registro profissional não cadastrado no perfil</string>
