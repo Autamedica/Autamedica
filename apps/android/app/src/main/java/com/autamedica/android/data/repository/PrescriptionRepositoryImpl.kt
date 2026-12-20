@@ -1464,7 +1464,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
         val payload = supabaseClient.postgrest
             .rpc("evaluate_treatment_guardia", params)
             .decodeAs<JsonObject>()
-        parseRegimenEvaluationPayload(payload)
+        parseRegimenEvaluationPayload(payload, request)
     }.onFailure {
         SecureLog.warn("[Vademecum] evaluate_treatment_guardia RPC failed: ${it.message}")
     }
@@ -1534,20 +1534,29 @@ class PrescriptionRepositoryImpl @Inject constructor(
         patientId: String,
         obj: JsonObject,
     ): PatientActiveTreatmentContext {
-        val activeRx = (obj["active_prescriptions"] as? JsonArray).orEmpty().mapNotNull { elem ->
+        val prescriptions = obj["active_prescriptions"] as? JsonArray
+        // At the RPC limit we cannot establish that the entire baseline was returned.
+        var historyComplete = obj.str("patient_id") == patientId && prescriptions != null && prescriptions.size < 25 &&
+            listOf("allergies", "chronic_conditions").all { key ->
+                (obj[key] as? JsonArray)?.all { it is JsonPrimitive && it.isString && it.content.isNotBlank() } == true
+            }
+        val activeRx = prescriptions.orEmpty().mapNotNull { elem ->
             val rxObj = elem as? JsonObject ?: return@mapNotNull null
             val rxId = rxObj.str("prescription_id") ?: return@mapNotNull null
-            val parsedItems = (rxObj["items"] as? JsonArray).orEmpty().mapNotNull { itemEl ->
-                val iObj = itemEl as? JsonObject ?: return@mapNotNull null
+            val items = rxObj["items"] as? JsonArray
+            val parsedItems = items.orEmpty().mapNotNull parseItem@{ itemEl ->
+                val iObj = itemEl as? JsonObject ?: return@parseItem null
                 val medName = iObj.str("name") ?: iObj.str("medication_name") ?: iObj.str("generic_name") ?: ""
-                if (medName.isBlank()) return@mapNotNull null
+                if (medName.isBlank()) return@parseItem null
                 ActiveBaselinePrescriptionItem(
                     medicationName = medName,
                     genericName = iObj.str("generic_name").orEmpty(),
                     dosage = iObj.str("dosage").orEmpty(),
                     vademecumDrugId = iObj.str("vademecum_drug_id"),
                 )
-            }.ifEmpty {
+            }
+            if (items == null || items.size != parsedItems.size) historyComplete = false
+            val baselineItems = parsedItems.ifEmpty {
                 val primary = rxObj.str("primary_medication_name").orEmpty()
                 if (primary.isNotBlank()) {
                     listOf(
@@ -1565,11 +1574,13 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 status = rxObj.str("status").orEmpty(),
                 createdAt = rxObj.str("created_at").orEmpty(),
                 diagnosis = rxObj.str("diagnosis"),
-                items = parsedItems,
+                items = baselineItems,
             )
         }
         return PatientActiveTreatmentContext(
             patientId = obj.str("patient_id") ?: patientId,
+            historyComplete = historyComplete && prescriptions?.size == activeRx.size &&
+                activeRx.all { it.items.isNotEmpty() },
             ageYears = obj.intVal("age_years"),
             gender = obj.str("gender"),
             allergies = obj.strList("allergies"),
@@ -1579,7 +1590,10 @@ class PrescriptionRepositoryImpl @Inject constructor(
         )
     }
 
-    private fun parseRegimenEvaluationPayload(obj: JsonObject): RegimenEvaluationResult {
+    private fun parseRegimenEvaluationPayload(
+        obj: JsonObject,
+        request: RegimenEvaluationRequest,
+    ): RegimenEvaluationResult {
         val summary = obj["summary"] as? JsonObject
         val unresolved = (obj["unresolved_items"] as? JsonArray).orEmpty().mapNotNull { el ->
             val u = el as? JsonObject ?: return@mapNotNull null
@@ -1659,7 +1673,13 @@ class PrescriptionRepositoryImpl @Inject constructor(
         }
         val alternatives = (obj["justified_alternatives"] as? JsonArray).orEmpty().mapNotNull { el ->
             val alt = el as? JsonObject ?: return@mapNotNull null
+            val key = if ("trigger_code" in alt) "trigger_code" else "blocking_scenario_key"
+            val trigger = (alt[key] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return@mapNotNull null
+            if (trigger.isBlank() || ("blocking_scenario_key" in alt && alt["blocking_scenario_key"] != alt[key])) {
+                return@mapNotNull null
+            }
             GuardiaJustifiedAlternative(
+                triggerCode = trigger,
                 alternativeId = alt.str("alternative_id") ?: return@mapNotNull null,
                 problematicDrugId = alt.str("problematic_drug_id").orEmpty(),
                 problematicInnEs = alt.str("problematic_inn_es").orEmpty(),
@@ -1684,7 +1704,47 @@ class PrescriptionRepositoryImpl @Inject constructor(
             patientContextAlerts = contextAlerts,
             guardiaRedFlagAdrs = adrs,
             justifiedAlternatives = alternatives,
+            coverageVerified = obj.confirmsRegimen(request) &&
+                interactions.size == (obj["interactions"] as? JsonArray)?.size &&
+                duplications.size == (obj["duplication_alerts"] as? JsonArray)?.size &&
+                contextAlerts.size == (obj["patient_context_alerts"] as? JsonArray)?.size &&
+                adrs.size == (obj["guardia_red_flag_adrs"] as? JsonArray)?.size,
         )
+    }
+
+    // The display parser tolerates older payloads. Authorizing a replacement requires
+    // explicit coverage of every input slot, including the proposed drug and co-medications.
+    private fun JsonObject.confirmsRegimen(request: RegimenEvaluationRequest): Boolean {
+        val resolved = this["resolved_regimen"] as? JsonArray ?: return false
+        val summary = this["summary"] as? JsonObject ?: return false
+        if (this["published_only"] != JsonPrimitive(true) || this["pending_approval_count"] != JsonPrimitive(0) ||
+            this["unresolved_items"] != JsonArray(emptyList()) || summary.intVal("unresolved_count") != 0 ||
+            summary.intVal("resolved_count") != resolved.size ||
+            resolved.size != request.candidateDrugs.size + request.comedicationDrugs.size ||
+            (this["requires_override_reason"] != JsonPrimitive(true) && this["requires_override_reason"] != JsonPrimitive(false))
+        ) return false
+        for ((key, count) in listOf(
+            "interactions" to "interactions_count",
+            "duplication_alerts" to "duplications_count",
+            "patient_context_alerts" to "context_alerts_count",
+            "guardia_red_flag_adrs" to "red_flag_adrs_count",
+        )) {
+            val rows = this[key] as? JsonArray ?: return false
+            val tier = if (key == "guardia_red_flag_adrs") "guardia_alert_tier" else "severity_tier"
+            if (summary.intVal(count) != rows.size || rows.any { (it as? JsonObject)?.str(tier) == null }) return false
+        }
+        fun covered(items: List<RegimenDrugInput>, role: String) = items.withIndex().all { (index, item) ->
+            resolved.any { element ->
+                val row = element as? JsonObject ?: return@any false
+                row.str("regimen_role") == role && row.intVal("slot_index") == index + 1 &&
+                    row.str("publication_status") == "approved_published" &&
+                    row.str("resolution_state") == "resolved_validated" &&
+                    row.str("monograph_status") == "validated_monograph" &&
+                    (if (item.drugId != null) row.str("drug_id") == item.drugId
+                    else row.str("raw_name") == item.rawName.trim() && row.str("drug_id") != null)
+            }
+        }
+        return covered(request.candidateDrugs, "candidate") && covered(request.comedicationDrugs, "comedication")
     }
 
     private fun JsonObject.str(key: String): String? =

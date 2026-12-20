@@ -4,9 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.autamedica.android.domain.model.ClinicalComedicationPayload
 import com.autamedica.android.domain.model.ClinicalDrugSheet
-import com.autamedica.android.domain.model.ClinicalInteractionStatus
 import com.autamedica.android.domain.model.ClinicalPatientContextPayload
-import com.autamedica.android.domain.model.ClinicalSeverity
 import com.autamedica.android.domain.model.ClinicalSheetStatus
 import com.autamedica.android.domain.model.ClinicalVademecumSearchResponse
 import com.autamedica.android.domain.model.EvaluateClinicalCandidateRequest
@@ -18,6 +16,7 @@ import com.autamedica.android.domain.model.canAddClinicalMedication
 import com.autamedica.android.domain.repository.ClinicalVademecumRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +26,8 @@ import javax.inject.Inject
 
 data class ClinicalVademecumUiState(
     val query: String = "",
+    val correctedQuery: String? = null,
+    val lastSearchedQuery: String = "",
     val isSearching: Boolean = false,
     val searchResults: List<VademecumCatalogItem> = emptyList(),
     val hasMoreResults: Boolean = false,
@@ -54,66 +55,179 @@ class ClinicalVademecumViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ClinicalVademecumUiState())
     val uiState: StateFlow<ClinicalVademecumUiState> = _uiState.asStateFlow()
 
+    private var debounceJob: Job? = null
     private var searchJob: Job? = null
     private var sheetJob: Job? = null
     private var evaluationJob: Job? = null
+    private var searchRequestId: Long = 0L
 
     fun onQueryChanged(query: String) {
-        _uiState.update { it.copy(query = query, searchMessage = null) }
+        debounceJob?.cancel()
+        val trimmed = query.trim()
+        if (trimmed.length < MIN_AUTOCOMPLETE_CHARS) {
+            searchJob?.cancel()
+            searchRequestId++
+            _uiState.update {
+                it.copy(
+                    query = query,
+                    correctedQuery = null,
+                    lastSearchedQuery = if (trimmed.isEmpty()) "" else it.lastSearchedQuery,
+                    isSearching = false,
+                    searchResults = if (trimmed.isEmpty()) emptyList() else it.searchResults,
+                    hasMoreResults = if (trimmed.isEmpty()) false else it.hasMoreResults,
+                    nextCursor = if (trimmed.isEmpty()) null else it.nextCursor,
+                    searchMessage = null,
+                )
+            }
+            return
+        }
+
+        _uiState.update { it.copy(query = query, searchMessage = null, correctedQuery = null) }
+        debounceJob = viewModelScope.launch {
+            delay(AUTOCOMPLETE_DEBOUNCE_MS)
+            executeSearch(cleanQuery = trimmed, clearCurrentSelection = false)
+        }
+    }
+
+    fun clearQuery() {
+        debounceJob?.cancel()
+        searchJob?.cancel()
+        searchRequestId++
+        _uiState.update {
+            it.copy(
+                query = "",
+                correctedQuery = null,
+                lastSearchedQuery = "",
+                isSearching = false,
+                searchResults = emptyList(),
+                hasMoreResults = false,
+                nextCursor = null,
+                searchMessage = null,
+            )
+        }
     }
 
     fun search() {
         val query = _uiState.value.query.trim()
-        if (query.isBlank() || _uiState.value.isSearching) return
+        if (query.isBlank()) return
+        debounceJob?.cancel()
+        executeSearch(cleanQuery = query, clearCurrentSelection = true)
+    }
 
+    private fun executeSearch(cleanQuery: String, clearCurrentSelection: Boolean) {
         searchJob?.cancel()
-        sheetJob?.cancel()
-        evaluationJob?.cancel()
+        if (clearCurrentSelection) {
+            sheetJob?.cancel()
+            evaluationJob?.cancel()
+        }
 
+        val requestId = ++searchRequestId
         searchJob = viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isSearching = true,
-                    searchResults = emptyList(),
-                    hasMoreResults = false,
-                    nextCursor = null,
-                    searchMessage = null,
-                    selectedItem = null,
-                    clinicalSheet = null,
-                    sheetStatus = ClinicalSheetStatus.NOT_EVALUATED,
-                    isLoadingSheet = false,
-                    isEvaluating = false,
-                    evaluation = null,
-                    evaluationMessage = null,
-                    evaluationGeneration = it.evaluationGeneration + 1,
-                )
+            _uiState.update { current ->
+                if (clearCurrentSelection) {
+                    current.copy(
+                        isSearching = true,
+                        correctedQuery = null,
+                        lastSearchedQuery = cleanQuery,
+                        searchResults = emptyList(),
+                        hasMoreResults = false,
+                        nextCursor = null,
+                        searchMessage = null,
+                        selectedItem = null,
+                        clinicalSheet = null,
+                        sheetStatus = ClinicalSheetStatus.NOT_EVALUATED,
+                        isLoadingSheet = false,
+                        isEvaluating = false,
+                        evaluation = null,
+                        evaluationMessage = null,
+                        evaluationGeneration = current.evaluationGeneration + 1,
+                    )
+                } else {
+                    current.copy(
+                        isSearching = true,
+                        correctedQuery = null,
+                        lastSearchedQuery = cleanQuery,
+                        searchMessage = null,
+                    )
+                }
             }
             val generationAtSearch = _uiState.value.evaluationGeneration
-            repository.search(query)
+            repository.search(cleanQuery)
                 .onSuccess { response: ClinicalVademecumSearchResponse ->
+                    if (response.items.isNotEmpty()) {
+                        val ranked = rankCatalogItemsFuzzy(cleanQuery, response.items)
+                        _uiState.update { current ->
+                            if (searchRequestId != requestId || (clearCurrentSelection && current.evaluationGeneration != generationAtSearch)) {
+                                current
+                            } else {
+                                current.copy(
+                                    isSearching = false,
+                                    correctedQuery = null,
+                                    lastSearchedQuery = cleanQuery,
+                                    searchResults = ranked,
+                                    hasMoreResults = response.hasMore,
+                                    nextCursor = response.nextCursor,
+                                    searchMessage = null,
+                                )
+                            }
+                        }
+                        return@onSuccess
+                    }
+
+                    // Typo-tolerant fallback: orthographic correction queried against the official vademecum
+                    val corrected = suggestTypoCorrectedQuery(cleanQuery)
+                    if (corrected != null) {
+                        val fallbackResult = repository.search(corrected)
+                        val fallbackResponse = fallbackResult.getOrNull()
+                        if (fallbackResponse != null && fallbackResponse.items.isNotEmpty()) {
+                            val ranked = rankCatalogItemsFuzzy(corrected, fallbackResponse.items)
+                            _uiState.update { current ->
+                                if (searchRequestId != requestId || (clearCurrentSelection && current.evaluationGeneration != generationAtSearch)) {
+                                    current
+                                } else {
+                                    current.copy(
+                                        isSearching = false,
+                                        correctedQuery = corrected,
+                                        lastSearchedQuery = corrected,
+                                        searchResults = ranked,
+                                        hasMoreResults = fallbackResponse.hasMore,
+                                        nextCursor = fallbackResponse.nextCursor,
+                                        searchMessage = null,
+                                    )
+                                }
+                            }
+                            return@onSuccess
+                        }
+                    }
+
                     _uiState.update { current ->
-                        if (current.evaluationGeneration != generationAtSearch) current
-                        else current.copy(
-                            isSearching = false,
-                            searchResults = response.items,
-                            hasMoreResults = response.hasMore,
-                            nextCursor = response.nextCursor,
-                            searchMessage = if (response.items.isEmpty()) {
-                                "No se encontraron medicamentos aprobados para esa búsqueda."
-                            } else null,
-                        )
+                        if (searchRequestId != requestId || (clearCurrentSelection && current.evaluationGeneration != generationAtSearch)) {
+                            current
+                        } else {
+                            current.copy(
+                                isSearching = false,
+                                correctedQuery = null,
+                                searchResults = emptyList(),
+                                hasMoreResults = false,
+                                nextCursor = null,
+                                searchMessage = "Sin resultados para \"$cleanQuery\".",
+                            )
+                        }
                     }
                 }
                 .onFailure { error ->
                     _uiState.update { current ->
-                        if (current.evaluationGeneration != generationAtSearch) current
-                        else current.copy(
-                            isSearching = false,
-                            searchResults = emptyList(),
-                            searchMessage = error.message
-                                ?: "No se pudo consultar el servicio farmacológico. No se evaluó la seguridad.",
-                            sheetStatus = ClinicalSheetStatus.QUERY_ERROR,
-                        )
+                        if (searchRequestId != requestId || (clearCurrentSelection && current.evaluationGeneration != generationAtSearch)) {
+                            current
+                        } else {
+                            current.copy(
+                                isSearching = false,
+                                searchResults = emptyList(),
+                                searchMessage = error.message
+                                    ?: "No se pudo consultar el vademécum.",
+                                sheetStatus = if (clearCurrentSelection) ClinicalSheetStatus.QUERY_ERROR else current.sheetStatus,
+                            )
+                        }
                     }
                 }
         }
@@ -121,23 +235,25 @@ class ClinicalVademecumViewModel @Inject constructor(
 
     fun searchAndFocus(query: String) {
         val clean = query.trim()
-        if (clean.length < 2) return
-        _uiState.update { it.copy(query = clean, searchMessage = null, isSearching = false) }
-        search()
+        if (clean.length < MIN_AUTOCOMPLETE_CHARS) return
+        debounceJob?.cancel()
+        _uiState.update { it.copy(query = clean, searchMessage = null, correctedQuery = null, isSearching = false) }
+        executeSearch(cleanQuery = clean, clearCurrentSelection = true)
     }
 
     fun loadMore() {
         val state = _uiState.value
         val cursor = state.nextCursor ?: return
-        if (state.isSearching || state.query.isBlank()) return
-        val generationAtRequest = state.evaluationGeneration
+        val effectiveQuery = (state.correctedQuery ?: state.lastSearchedQuery).ifBlank { state.query.trim() }
+        if (state.isSearching || effectiveQuery.isBlank()) return
+        val requestId = searchRequestId
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSearching = true, searchMessage = null) }
-            repository.search(state.query, cursor)
+            repository.search(effectiveQuery, cursor)
                 .onSuccess { response ->
                     _uiState.update { current ->
-                        if (current.evaluationGeneration != generationAtRequest) current
+                        if (searchRequestId != requestId) current
                         else current.copy(
                             isSearching = false,
                             searchResults = current.searchResults + response.items,
@@ -148,11 +264,11 @@ class ClinicalVademecumViewModel @Inject constructor(
                 }
                 .onFailure { error ->
                     _uiState.update { current ->
-                        if (current.evaluationGeneration != generationAtRequest) current
+                        if (searchRequestId != requestId) current
                         else current.copy(
                             isSearching = false,
                             searchMessage = error.message
-                                ?: "No se pudo cargar la siguiente página.",
+                                ?: "No se pudo cargar más resultados.",
                         )
                     }
                 }
@@ -271,9 +387,9 @@ class ClinicalVademecumViewModel @Inject constructor(
             egfrMlMin = patientContext.egfrMlMin,
             crclMlMin = patientContext.crclMlMin,
             hepaticChildPugh = patientContext.hepaticChildPugh,
-            isPregnant = patientContext.isPregnant,
+            isPregnant = patientContext.isPregnant.takeIf { it || patientContext.pregnancyStatusKnown },
             gestationalWeeks = patientContext.gestationalWeeks,
-            isLactating = patientContext.isLactating,
+            isLactating = patientContext.isLactating.takeIf { it || patientContext.lactationStatusKnown },
             allergyClasses = patientContext.allergyClasses,
             cie10Codes = patientContext.cie10Codes,
             clinicalFlags = patientContext.clinicalFlags,
@@ -354,7 +470,7 @@ class ClinicalVademecumViewModel @Inject constructor(
                 else current.copy(
                     isEvaluating = false,
                     evaluation = null,
-                    evaluationMessage = "Seleccioná un paciente para evaluar alergias y medicación habitual.",
+                    evaluationMessage = "Seleccioná un paciente para evaluar interacciones.",
                 )
             }
             return
@@ -418,7 +534,7 @@ class ClinicalVademecumViewModel @Inject constructor(
                             isEvaluating = false,
                             evaluation = null,
                             evaluationMessage = error.message
-                                ?: "No se pudo evaluar la combinación. No asumir que es segura.",
+                                ?: "No se pudo evaluar la combinación.",
                         )
                     }
                 }
@@ -440,5 +556,10 @@ class ClinicalVademecumViewModel @Inject constructor(
                 evaluationGeneration = it.evaluationGeneration + 1,
             )
         }
+    }
+
+    companion object {
+        const val MIN_AUTOCOMPLETE_CHARS = 2
+        const val AUTOCOMPLETE_DEBOUNCE_MS = 250L
     }
 }

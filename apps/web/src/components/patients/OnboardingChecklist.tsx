@@ -18,14 +18,22 @@ interface OnboardingChecklistProps {
 
 const DISMISS_KEY = 'au-onboarding-dismissed'
 
+function resolveClientLocale(): 'es' | 'pt' {
+  if (typeof document === 'undefined') return 'es'
+  const match = document.cookie.match(/(?:^|;\s*)au-locale=(es|pt)(?:;|$)/i)
+  return match?.[1]?.toLowerCase() === 'pt' ? 'pt' : 'es'
+}
+
 export default function OnboardingChecklist({ items, completedCount, totalCount }: OnboardingChecklistProps) {
   const [dismissed, setDismissed] = useState(false)
   const [expanded, setExpanded] = useState(completedCount / totalCount < 0.5)
+  const [locale, setLocale] = useState<'es' | 'pt'>('es')
   const contentId = useId()
   const contentRef = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState(0)
 
   useEffect(() => {
+    setLocale(resolveClientLocale())
     try {
       if (sessionStorage.getItem(DISMISS_KEY) === '1') setDismissed(true)
     } catch {
@@ -53,10 +61,21 @@ export default function OnboardingChecklist({ items, completedCount, totalCount 
   const pending = items.filter(i => !i.completed)
   const completed = items.filter(i => i.completed)
   const sorted = [...completed, ...pending]
+  const copy = locale === 'pt'
+    ? {
+        heading: `Complete seu perfil — ${completedCount} de ${totalCount}`,
+        complete: 'Completar',
+        dismiss: 'Farei depois',
+      }
+    : {
+        heading: `Completa tu perfil — ${completedCount} de ${totalCount}`,
+        complete: 'Completar',
+        dismiss: 'Lo haré después',
+      }
 
   return (
     <section className="mb-6">
-      <div className="au-onboarding-card">
+      <div className="au-onboarding-card border border-sky-100 bg-white">
         {/* Header */}
         <button
           type="button"
@@ -65,13 +84,13 @@ export default function OnboardingChecklist({ items, completedCount, totalCount 
           onClick={() => setExpanded(prev => !prev)}
           className="au-onboarding-header"
         >
-          <span className="au-onboarding-title">
-            Completa tu perfil — {completedCount} de {totalCount}
+          <span className="au-onboarding-title text-sky-900">
+            {copy.heading}
           </span>
           {expanded ? (
-            <ChevronUp aria-hidden="true" className="au-onboarding-chevron h-4 w-4" />
+            <ChevronUp aria-hidden="true" className="au-onboarding-chevron h-4 w-4 text-[#0ea5e9]" />
           ) : (
-            <ChevronDown aria-hidden="true" className="au-onboarding-chevron h-4 w-4" />
+            <ChevronDown aria-hidden="true" className="au-onboarding-chevron h-4 w-4 text-[#0ea5e9]" />
           )}
         </button>
 
@@ -92,19 +111,19 @@ export default function OnboardingChecklist({ items, completedCount, totalCount 
                     >
                       <span className="au-onboarding-item-main">
                         {item.completed ? (
-                          <span className="au-onboarding-check au-onboarding-check--done">
+                          <span className="au-onboarding-check au-onboarding-check--done bg-[#0ea5e9] text-white">
                             <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />
                           </span>
                         ) : (
-                          <span className="au-onboarding-check au-onboarding-check--pending" />
+                          <span className="au-onboarding-check au-onboarding-check--pending border-sky-300" />
                         )}
                         <span className={`au-onboarding-item-label ${item.completed ? 'au-onboarding-item-label--done' : ''}`}>
                           {item.label}
                         </span>
                       </span>
                       {!item.completed && (
-                        <span className="au-onboarding-item-cta">
-                          Completar &rarr;
+                        <span className="au-onboarding-item-cta text-[#0ea5e9]">
+                          {copy.complete} &rarr;
                         </span>
                       )}
                     </a>
@@ -115,9 +134,9 @@ export default function OnboardingChecklist({ items, completedCount, totalCount 
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="au-onboarding-dismiss"
+                className="au-onboarding-dismiss text-sky-700 hover:text-[#0ea5e9]"
               >
-                Ya lo hare despues
+                {copy.dismiss}
               </button>
             </div>
           </div>

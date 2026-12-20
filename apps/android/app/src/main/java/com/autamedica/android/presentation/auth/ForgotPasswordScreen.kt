@@ -68,8 +68,6 @@ import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
 import com.autamedica.android.presentation.theme.ErrorContainer
-import com.autamedica.android.presentation.theme.LogoObsidianBg
-import com.autamedica.android.presentation.theme.LogoRingBorder
 import com.autamedica.android.presentation.theme.PrimaryLight
 import com.autamedica.android.presentation.theme.SuccessContainer
 
@@ -94,9 +92,9 @@ fun ForgotPasswordScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // ── AutaMedica Branding ──
             AutamedicaHeader()
@@ -124,15 +122,15 @@ fun ForgotPasswordScreen(
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = AuSurface,
                 border = BorderStroke(1.dp, AuBorder),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
 
                     val textFieldColors = OutlinedTextFieldDefaults.colors(
@@ -170,7 +168,7 @@ fun ForgotPasswordScreen(
                         ),
                         singleLine = true,
                         enabled = !uiState.isLoading,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = textFieldColors,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -244,12 +242,12 @@ fun ForgotPasswordScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
+                            .height(48.dp),
                         enabled = uiState.email.isNotBlank() && !uiState.isLoading,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = AuAccent,
-                            contentColor = AuBackground,
+                            contentColor = AuTextPrimary,
                             disabledContainerColor = AuSurfaceHover,
                             disabledContentColor = AuTextTertiary,
                         ),
@@ -273,8 +271,8 @@ fun ForgotPasswordScreen(
                         onClick = onNavigateBack,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
-                        shape = RoundedCornerShape(16.dp),
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, AuBorder),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = AuBackground,
@@ -324,10 +322,10 @@ fun ForgotPasswordScreen(
 private fun AutamedicaHeader() {
     Surface(
         modifier = Modifier.size(96.dp),
-        shape = RoundedCornerShape(30.dp),
-        color = LogoObsidianBg,
-        border = BorderStroke(1.dp, LogoRingBorder),
-        shadowElevation = 16.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = AuAccent,
+        border = BorderStroke(1.dp, AuBorder),
+        shadowElevation = 8.dp,
     ) {
         Box(
             contentAlignment = Alignment.Center,

@@ -841,4 +841,108 @@ class PharmacyDispatchRepositoryImplTest {
         assertThat(matched.getOrNull()?.id).isEqualTo("req-123")
     }
 
+    @Test
+    fun `getPatientQueueStatus skips PostgREST RPC without session or guest token`() = runTest {
+        val result = repository.getPatientQueueStatus("11111111-1111-4111-8111-111111111111")
+        assertThat(result.isSuccess).isTrue()
+        assertThat(result.getOrNull()).isNull()
+        assertThat(mockWebServer.requestCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `getPatientQueueStatus parses authenticated RPC queue status payload`() = runTest {
+        val patientUserId = "55555555-5555-4555-8555-555555555555"
+        authenticateDoctor(patientUserId)
+        val requestId = "11111111-1111-4111-8111-111111111111"
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody(
+                    """
+                    {
+                      "found": true,
+                      "request_id": "$requestId",
+                      "status": "searching",
+                      "queue_position": 2,
+                      "requests_ahead": 1,
+                      "position_basis": "searching_fifo",
+                      "present_doctors_count": 2,
+                      "attending_doctors_count": 1,
+                      "free_doctors_count": 1,
+                      "assumed_avg_minutes": 8,
+                      "estimated_minutes": 4,
+                      "estimate_basis": "present_doctors_formula",
+                      "computed_at": "2026-12-19T23:00:00Z"
+                    }
+                    """.trimIndent(),
+                ),
+        )
+
+        val status = repository.getPatientQueueStatus(requestId).getOrThrow()
+        assertThat(status).isNotNull()
+        assertThat(status?.queuePosition).isEqualTo(2)
+        assertThat(status?.requestsAhead).isEqualTo(1)
+        assertThat(status?.presentDoctorsCount).isEqualTo(2)
+        assertThat(status?.attendingDoctorsCount).isEqualTo(1)
+        assertThat(status?.freeDoctorsCount).isEqualTo(1)
+        assertThat(status?.assumedAvgMinutes).isEqualTo(8)
+        assertThat(status?.estimatedMinutes).isEqualTo(4)
+        assertThat(status?.estimateBasis).isEqualTo("present_doctors_formula")
+
+        val recorded = mockWebServer.takeRequest(2, TimeUnit.SECONDS)
+        assertThat(recorded?.path).isEqualTo("/rest/v1/rpc/get_my_pharmacy_dispatch_queue_status")
+        assertThat(recorded?.body?.readUtf8()).contains("\"p_request_id\":\"$requestId\"")
+    }
+
+    @Test
+    fun `getPatientQueueStatus parses guest API queueStatus payload without Supabase session`() = runTest {
+        val requestId = createSyntheticGuestRequest()
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody(
+                    """
+                    {
+                      "success": true,
+                      "data": {
+                        "request": {
+                          "id": "$requestId",
+                          "patient_dni": "00000000",
+                          "patient_phone": "000000000",
+                          "patient_name": "Synthetic Example",
+                          "tier_requested": "general",
+                          "status": "searching",
+                          "cloudflare_room_id": "synthetic-room-cancel",
+                          "created_at": "2026-12-19T23:00:00Z"
+                        },
+                        "queueStatus": {
+                          "found": true,
+                          "request_id": "$requestId",
+                          "status": "searching",
+                          "queue_position": 1,
+                          "requests_ahead": 0,
+                          "position_basis": "searching_fifo",
+                          "present_doctors_count": 0,
+                          "attending_doctors_count": 0,
+                          "free_doctors_count": 0,
+                          "assumed_avg_minutes": 8,
+                          "estimated_minutes": 8,
+                          "estimate_basis": "no_present_doctors_baseline",
+                          "computed_at": "2026-12-19T23:00:00Z"
+                        }
+                      }
+                    }
+                    """.trimIndent(),
+                ),
+        )
+
+        val status = repository.getPatientQueueStatus(requestId).getOrThrow()
+        assertThat(status).isNotNull()
+        assertThat(status?.queuePosition).isEqualTo(1)
+        assertThat(status?.estimatedMinutes).isEqualTo(8)
+        assertThat(status?.estimateBasis).isEqualTo("no_present_doctors_baseline")
+        val recorded = mockWebServer.takeRequest(2, TimeUnit.SECONDS)
+        assertThat(recorded?.path).isEqualTo("/api/pharmacy/dispatch/$requestId")
+    }
+
 }

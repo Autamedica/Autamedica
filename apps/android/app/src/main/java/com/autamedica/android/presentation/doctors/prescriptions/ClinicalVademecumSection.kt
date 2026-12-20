@@ -1,19 +1,27 @@
 package com.autamedica.android.presentation.doctors.prescriptions
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Medication
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -21,18 +29,24 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.ClinicalDrugSheet
@@ -45,6 +59,16 @@ import com.autamedica.android.domain.model.hasCompleteClinicalRegimenAssessment
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
+data class ActiveDrugChipUi(
+    val id: String,
+    val label: String,
+    val isPrescriptionItem: Boolean,
+    val removable: Boolean,
+    val manualComedIndex: Int? = null,
+    val rxItemIndex: Int? = null,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ClinicalVademecumSection(
     state: ClinicalVademecumUiState,
@@ -54,11 +78,17 @@ fun ClinicalVademecumSection(
     onLoadMore: () -> Unit,
     onAddSelected: (VademecumCatalogItem) -> Unit,
     modifier: Modifier = Modifier,
+    onClearQuery: () -> Unit = { onQueryChanged("") },
+    activeDrugChips: List<ActiveDrugChipUi> = emptyList(),
+    onRemoveDrugChip: ((ActiveDrugChipUi) -> Unit)? = null,
+    onAddAsComedication: ((VademecumCatalogItem) -> Unit)? = null,
 ) {
+    val focusBringIntoView = rememberBringIntoViewOnFocusModifier()
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = AutamedicaTokens.Shapes.Card,
-        colors = CardDefaults.cardColors(containerColor = AutamedicaTokens.Colors.Surface),
+        colors = CardDefaults.cardColors(containerColor = DrugSelectorPalette.White),
         border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
     ) {
         Column(
@@ -71,7 +101,7 @@ fun ClinicalVademecumSection(
             ) {
                 VividFunctionIconBadge(
                     icon = Icons.Outlined.Medication,
-                    containerColor = AutamedicaTokens.Colors.RxVivid,
+                    containerColor = DrugSelectorPalette.SkyBlue,
                     size = 34.dp,
                     iconSize = 18.dp,
                     cornerRadius = AutamedicaTokens.Radius.Sm,
@@ -91,108 +121,254 @@ fun ClinicalVademecumSection(
                 }
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = state.query,
-                    onValueChange = onQueryChanged,
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.rx_vademecum_search_label)) },
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = AutamedicaTokens.Colors.RxVivid,
-                        unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
-                        focusedLabelColor = AutamedicaTokens.Colors.RxText,
-                        unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
-                    ),
-                )
-                Button(
-                    onClick = onSearch,
-                    enabled = state.query.isNotBlank() && !state.isSearching,
-                    contentPadding = ButtonDefaults.ContentPadding,
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AutamedicaTokens.Colors.BrandCeleste,
-                        contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
-                    ),
-                ) {
-                    if (state.isSearching) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            color = AutamedicaTokens.Colors.OnBrandCeleste,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.rx_vademecum_search_cd),
-                        )
-                    }
-                }
-            }
-
-            state.searchMessage?.let { message ->
-                ClinicalStatusBanner(
-                    message = message,
-                    severity = ClinicalSeverity.MODERATE,
-                    isError = state.sheetStatus == ClinicalSheetStatus.QUERY_ERROR,
-                )
-            }
-
-            state.searchResults.forEach { item ->
-                OutlinedButton(
-                    onClick = { onSelectItem(item) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(
-                        width = if (state.selectedItem?.medicationId == item.medicationId) {
-                            AutamedicaTokens.Sizing.BorderInteractive
-                        } else {
-                            AutamedicaTokens.Sizing.BorderHairline
-                        },
-                        color = if (state.selectedItem?.medicationId == item.medicationId) {
-                            AutamedicaTokens.Colors.RxVivid
-                        } else {
-                            AutamedicaTokens.Colors.Border
-                        },
-                    ),
-                ) {
-                    Column(
+            if (activeDrugChips.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.rx_vademecum_selected_drugs_title, activeDrugChips.size),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DrugSelectorPalette.SkyText,
+                    )
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.Start,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(
-                            text = item.displayName,
-                            color = AutamedicaTokens.Colors.TextPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        val subtitle = listOfNotNull(
-                            item.activeIngredients.takeIf { it.isNotEmpty() }?.joinToString(" + "),
-                            item.strengthText,
-                            item.dosageForm,
-                        ).joinToString(" · ")
-                        if (subtitle.isNotBlank()) {
-                            Text(
-                                text = subtitle,
-                                color = AutamedicaTokens.Colors.TextSecondary,
-                                style = MaterialTheme.typography.bodySmall,
+                        activeDrugChips.forEach { chip ->
+                            val tag = stringResource(
+                                if (chip.isPrescriptionItem) R.string.rx_vademecum_rx_chip_tag
+                                else R.string.rx_vademecum_comed_chip_tag,
+                            )
+                            InputChip(
+                                selected = chip.isPrescriptionItem,
+                                onClick = {
+                                    if (chip.removable) onRemoveDrugChip?.invoke(chip)
+                                },
+                                label = {
+                                    Text(
+                                        text = "${chip.label} · $tag",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (chip.isPrescriptionItem) FontWeight.SemiBold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                trailingIcon = if (chip.removable && onRemoveDrugChip != null) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = stringResource(R.string.rx_vademecum_remove_cd),
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                                shape = AutamedicaTokens.Shapes.Pill,
+                                colors = InputChipDefaults.inputChipColors(
+                                    containerColor = DrugSelectorPalette.White,
+                                    labelColor = AutamedicaTokens.Colors.TextPrimary,
+                                    selectedContainerColor = DrugSelectorPalette.SkySurfaceActive,
+                                    selectedLabelColor = DrugSelectorPalette.SkyText,
+                                    selectedTrailingIconColor = DrugSelectorPalette.SkyBlueDark,
+                                ),
+                                border = InputChipDefaults.inputChipBorder(
+                                    enabled = true,
+                                    selected = chip.isPrescriptionItem,
+                                    borderColor = AutamedicaTokens.Colors.BorderStrong,
+                                    selectedBorderColor = DrugSelectorPalette.SkyBlue,
+                                ),
                             )
                         }
                     }
                 }
             }
 
-            if (state.hasMoreResults) {
-                OutlinedButton(
-                    onClick = onLoadMore,
-                    enabled = !state.isSearching,
-                    modifier = Modifier.fillMaxWidth(),
+            Column(
+                modifier = focusBringIntoView,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(stringResource(R.string.rx_vademecum_load_more))
+                    OutlinedTextField(
+                        value = state.query,
+                        onValueChange = onQueryChanged,
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.rx_vademecum_search_label)) },
+                        placeholder = { Text(stringResource(R.string.rx_vademecum_search_placeholder)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null,
+                                tint = DrugSelectorPalette.SkyBlue,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        trailingIcon = {
+                            when {
+                                state.isSearching -> CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = DrugSelectorPalette.SkyBlue,
+                                    strokeWidth = 2.dp,
+                                )
+                                state.query.isNotEmpty() -> IconButton(onClick = onClearQuery) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.rx_vademecum_clear_cd),
+                                        tint = AutamedicaTokens.Colors.TextSecondary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = DrugSelectorPalette.White,
+                            unfocusedContainerColor = DrugSelectorPalette.White,
+                            focusedBorderColor = DrugSelectorPalette.SkyBlue,
+                            unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+                            focusedLabelColor = DrugSelectorPalette.SkyText,
+                            unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
+                            cursorColor = DrugSelectorPalette.SkyBlue,
+                        ),
+                    )
+                    Button(
+                        onClick = onSearch,
+                        enabled = state.query.isNotBlank() && !state.isSearching,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = 52.dp),
+                        contentPadding = ButtonDefaults.ContentPadding,
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = DrugSelectorPalette.SkyBlue,
+                            contentColor = Color.White,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = stringResource(R.string.rx_vademecum_search_cd),
+                        )
+                    }
+                }
+
+                state.correctedQuery?.let { corrected ->
+                    Surface(
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        color = DrugSelectorPalette.SkySurface,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, DrugSelectorPalette.SkyBorder),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.rx_vademecum_typo_hint, corrected),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DrugSelectorPalette.SkyText,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+
+                state.searchMessage?.let { message ->
+                    ClinicalStatusBanner(
+                        message = message,
+                        severity = ClinicalSeverity.MODERATE,
+                        isError = state.sheetStatus == ClinicalSheetStatus.QUERY_ERROR,
+                    )
+                }
+
+                if (state.searchResults.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.rx_vademecum_live_suggestions),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                        color = DrugSelectorPalette.White,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, DrugSelectorPalette.SkyBorder),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column {
+                            state.searchResults.forEachIndexed { idx, item ->
+                                val isSelected = state.selectedItem?.medicationId == item.medicationId
+                                val subtitle = listOfNotNull(
+                                    item.activeIngredients.takeIf { it.isNotEmpty() }?.joinToString(" + "),
+                                    item.strengthText,
+                                    item.dosageForm,
+                                ).joinToString(" · ")
+
+                                if (idx > 0) {
+                                    HorizontalDivider(color = AutamedicaTokens.Colors.Border)
+                                }
+                                Surface(
+                                    color = if (isSelected) DrugSelectorPalette.SkySurface else DrugSelectorPalette.White,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onSelectItem(item) },
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = item.displayName,
+                                                color = if (isSelected) DrugSelectorPalette.SkyText else AutamedicaTokens.Colors.TextPrimary,
+                                                fontWeight = FontWeight.SemiBold,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            if (subtitle.isNotBlank()) {
+                                                Text(
+                                                    text = subtitle,
+                                                    color = AutamedicaTokens.Colors.TextSecondary,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                        if (onAddAsComedication != null) {
+                                            IconButton(
+                                                onClick = { onAddAsComedication(item) },
+                                                modifier = Modifier.minimumInteractiveComponentSize(),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Add,
+                                                    contentDescription = stringResource(R.string.rx_vademecum_add_comed_hint),
+                                                    tint = DrugSelectorPalette.SkyBlue,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (state.hasMoreResults) {
+                    OutlinedButton(
+                        onClick = onLoadMore,
+                        enabled = !state.isSearching,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, DrugSelectorPalette.SkyBlue),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = DrugSelectorPalette.SkyText),
+                    ) {
+                        Text(stringResource(R.string.rx_vademecum_load_more))
+                    }
                 }
             }
 
@@ -244,7 +420,11 @@ private fun SelectedClinicalDrug(
 
         if (isLoadingSheet) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = DrugSelectorPalette.SkyBlue,
+                )
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.rx_vademecum_loading_sheet), style = MaterialTheme.typography.bodySmall)
             }
@@ -288,15 +468,20 @@ private fun SelectedClinicalDrug(
             }
             Button(
                 onClick = onAdd,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                 enabled = canAddToPrescription,
                 shape = AutamedicaTokens.Shapes.Pill,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
-                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                    containerColor = DrugSelectorPalette.SkyBlue,
+                    contentColor = Color.White,
                 ),
             ) {
-                Text(stringResource(R.string.rx_vademecum_use_medication))
+                Text(
+                    text = stringResource(R.string.rx_vademecum_use_medication),
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }
@@ -340,7 +525,11 @@ private fun SafetyAssessmentContent(
     ClinicalSectionTitle(stringResource(R.string.rx_vademecum_safety_title))
     if (isEvaluating) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = DrugSelectorPalette.SkyBlue,
+            )
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.rx_vademecum_evaluating), style = MaterialTheme.typography.bodySmall)
         }
@@ -483,7 +672,7 @@ private fun ClinicalStatusBanner(
     val tint = when {
         isError -> AutamedicaTokens.Colors.DangerVivid
         severity == ClinicalSeverity.LOW -> AutamedicaTokens.Colors.CertificateVivid
-        severity == ClinicalSeverity.MODERATE -> AutamedicaTokens.Colors.RxVivid
+        severity == ClinicalSeverity.MODERATE -> DrugSelectorPalette.SkyBlue
         else -> AutamedicaTokens.Colors.DangerVivid
     }
     Surface(

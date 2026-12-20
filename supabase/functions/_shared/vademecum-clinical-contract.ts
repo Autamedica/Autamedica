@@ -650,12 +650,149 @@ function buildFailClosedCandidateResponse(
   };
 }
 
+type VerifiedAlternative = {
+  source: GuardiaRpcPayload;
+  alternative: Record<string, unknown> & { trigger_code: string };
+};
+
+export type GuardiaInputs = {
+  p_candidate_drugs: RegimenDrugInputPayload[];
+  p_comedication_drugs: RegimenDrugInputPayload[];
+  p_patient_context: Record<string, unknown>;
+  p_include_unapproved: false;
+};
+
+// The primary evaluation accepts partial history. Substitution cannot silently
+// drop a prescription item, infer a negative from an unchecked field or rely
+// on a partial translation of free-text allergies into clinical classes.
+export function hasReplacementHistory(history: PatientTreatmentContextRpcPayload, context: unknown): boolean {
+  if (!context || typeof context !== 'object' || Array.isArray(context)) return false;
+  const flags = context as Record<string, unknown>;
+  const age = flags.ageYears ?? flags.age_years;
+  // get_patient_active_treatment_context caps active prescriptions at 25.
+  if (typeof (flags.isPregnant ?? flags.is_pregnant) !== 'boolean' ||
+    typeof (flags.isLactating ?? flags.is_lactating) !== 'boolean' ||
+    (flags.isPregnant != null && flags.is_pregnant != null && flags.isPregnant !== flags.is_pregnant) ||
+    (flags.isLactating != null && flags.is_lactating != null && flags.isLactating !== flags.is_lactating) ||
+    (age != null && history.age_years != null && age !== history.age_years) ||
+    !Array.isArray(history.allergies) || history.allergies.length !== 0 ||
+    !Array.isArray(history.chronic_conditions) || !history.chronic_conditions.every(cleanNullableString) ||
+    !Array.isArray(history.active_prescriptions) || history.active_prescriptions.length >= 25) return false;
+
+  return history.active_prescriptions.every((rx) =>
+    Array.isArray(rx?.items) && (rx.items.length === 0
+      ? !!cleanNullableString(rx.primary_medication_name)
+      : rx.items.every((item: Record<string, unknown> | null) =>
+        [item?.generic_name, item?.medication_name, item?.name, item?.vademecum_drug_id, item?.drug_id]
+          .some(cleanNullableString)))
+  );
+}
+
+function hasFullCoverage(payload: GuardiaRpcPayload, inputs: GuardiaInputs): boolean {
+  const resolved = payload.resolved_regimen;
+  const count = inputs.p_candidate_drugs.length + inputs.p_comedication_drugs.length;
+  if (payload.published_only !== true || inputs.p_include_unapproved !== false || payload.pending_approval_count !== 0 ||
+    !Array.isArray(payload.unresolved_items) || payload.unresolved_items.length !== 0 ||
+    !Array.isArray(resolved) || resolved.length !== count || payload.summary?.resolved_count !== count ||
+    payload.summary.unresolved_count !== 0 || typeof payload.requires_override_reason !== 'boolean' ||
+    !['clear', 'moderate_monitor', 'major_action_required', 'contraindicated'].includes(String(payload.overall_decision)) ||
+    !Array.isArray(payload.interactions) || payload.interactions.length !== payload.summary.interactions_count ||
+    !Array.isArray(payload.duplication_alerts) || payload.duplication_alerts.length !== payload.summary.duplications_count ||
+    !Array.isArray(payload.patient_context_alerts) || payload.patient_context_alerts.length !== payload.summary.context_alerts_count ||
+    !Array.isArray(payload.guardia_red_flag_adrs) || payload.guardia_red_flag_adrs.length !== payload.summary.red_flag_adrs_count
+  ) return false;
+
+  const covered = (items: RegimenDrugInputPayload[], role: string) => items.every((item, index) =>
+    resolved.some((row) => row?.regimen_role === role && row.slot_index === index + 1 &&
+      row.resolution_state === 'resolved_validated' && row.publication_status === APPROVED_PUBLICATION_STATUS &&
+      (row.monograph_status === VALIDATED_MONOGRAPH_STATUS ||
+        (role === 'comedication' && row.monograph_status === INTERACTION_TRIGGER_STATUS)) &&
+      (item.drug_id ? row.drug_id === item.drug_id : row.raw_name === item.raw_name && !!row.drug_id))
+  );
+  return covered(inputs.p_candidate_drugs, 'candidate') && covered(inputs.p_comedication_drugs, 'comedication');
+}
+
+function matchesAlert(payload: GuardiaRpcPayload, drugId: string, trigger: string): boolean {
+  return (Array.isArray(payload.patient_context_alerts) && payload.patient_context_alerts.some((alert) =>
+    alert?.target_drug_id === drugId && alert.condition_key === trigger)) ||
+    (Array.isArray(payload.interactions) && payload.interactions.some((alert) =>
+      alert?.interaction_id === trigger && (alert.left_drug_id === drugId || alert.right_drug_id === drugId))) ||
+    (Array.isArray(payload.guardia_red_flag_adrs) && payload.guardia_red_flag_adrs.some((alert) =>
+      alert?.target_drug_id === drugId && alert.adr_id === trigger));
+}
+
+// The RPC returns a catalog by drug, not a recommendation. Probe the substituted
+// regimen once, without recursing into its own catalog or changing the original decision.
+export async function evaluateGuardiaAlternatives(
+  payload: GuardiaRpcPayload,
+  inputs: GuardiaInputs,
+  evaluate: (proposal: GuardiaInputs) => Promise<GuardiaRpcPayload | null>,
+): Promise<VerifiedAlternative[]> {
+  const ctx = inputs.p_patient_context;
+  if (!Array.isArray(payload.justified_alternatives) || !payload.justified_alternatives.length ||
+    !hasFullCoverage(payload, inputs) || typeof ctx.is_pregnant !== 'boolean' ||
+    typeof ctx.is_lactating !== 'boolean' || !Number.isInteger(ctx.age_years) ||
+    !Number.isFinite(ctx.egfr_ml_min ?? ctx.crcl_ml_min) || !Array.isArray(ctx.allergy_classes) ||
+    (ctx.is_pregnant ? !Number.isFinite(ctx.gestational_weeks) : ctx.gestational_weeks != null)) return [];
+
+  const verified: VerifiedAlternative[] = [];
+  for (const alt of payload.justified_alternatives) {
+    if (!alt || typeof alt !== 'object' || Array.isArray(alt)) continue;
+    const trigger = 'trigger_code' in alt ? alt.trigger_code : alt.blocking_scenario_key;
+    const drugId = alt.problematic_drug_id;
+    const replacement = alt.alternative_drug_id;
+    if (![trigger, drugId, replacement, alt.problematic_inn_es, alt.alternative_inn_es, alt.alternative_id]
+      .every((value) => typeof value === 'string' && value.trim() && value.trim() === value) ||
+      ('blocking_scenario_key' in alt && alt.blocking_scenario_key !== trigger) ||
+      drugId === replacement || !matchesAlert(payload, drugId, trigger)) continue;
+
+    // Only the planned medication is editable here. Never remove a baseline drug to clear a finding.
+    if (inputs.p_candidate_drugs.filter((drug) => drug.drug_id === drugId).length !== 1) continue;
+    const proposal = {
+      ...inputs,
+      p_candidate_drugs: inputs.p_candidate_drugs.map((drug) => drug.drug_id === drugId
+        ? { ...drug, drug_id: replacement, raw_name: alt.alternative_inn_es }
+        : drug),
+    };
+    try {
+      const check = await evaluate(proposal);
+      if (!check || !hasFullCoverage(check, proposal) || check.requires_override_reason !== false ||
+        (check.overall_decision !== 'clear' && check.overall_decision !== 'moderate_monitor')) continue;
+      const safe = [check.interactions, check.duplication_alerts, check.patient_context_alerts].every((group) =>
+        Array.isArray(group) && group.every((alert) => severityRank(mapSeverityTier(alert?.severity_tier)) < severityRank('HIGH'))
+      );
+      if (safe) verified.push({ source: payload, alternative: { ...alt, trigger_code: trigger } });
+    } catch {
+      // A failed optional probe cannot suppress the original alerts or authorize a replacement.
+    }
+  }
+  return verified;
+}
+
+function buildGuardiaSummary(payload: GuardiaRpcPayload, checks: VerifiedAlternative[] = []) {
+  // A check belongs to one evaluation, even if another patient has the same drug and trigger.
+  const verified = checks.filter((check) => check.source === payload).map((check) => check.alternative);
+  return {
+    overallDecision: String(payload.overall_decision ?? '').trim().toLowerCase(),
+    publishedOnly: payload.published_only,
+    pendingApprovalCount: typeof payload.pending_approval_count === 'number' ? payload.pending_approval_count : 0,
+    requiresOverrideReason: Boolean(payload.requires_override_reason),
+    summary: payload.summary ? { ...payload.summary, alternatives_count: verified.length } : null,
+    unresolvedItems: Array.isArray(payload.unresolved_items) ? payload.unresolved_items : [],
+    duplicationAlerts: Array.isArray(payload.duplication_alerts) ? payload.duplication_alerts : [],
+    patientContextAlerts: Array.isArray(payload.patient_context_alerts) ? payload.patient_context_alerts : [],
+    guardiaRedFlagAdrs: Array.isArray(payload.guardia_red_flag_adrs) ? payload.guardia_red_flag_adrs : [],
+    justifiedAlternatives: verified,
+  };
+}
+
 export function mapTreatmentGuardiaToCandidateResponse(params: {
   patientId: string;
   candidateMedicationId: string;
   includePatientActiveMedicationHistory: boolean;
   treatmentContextLoaded: boolean;
   guardiaPayload: GuardiaRpcPayload | null | undefined;
+  verifiedAlternatives?: VerifiedAlternative[];
 }): EvaluateClinicalCandidateResponse {
   const {
     patientId,
@@ -825,22 +962,7 @@ export function mapTreatmentGuardiaToCandidateResponse(params: {
     pendingCount === 0 &&
     allResolvedApproved;
 
-  const guardiaSummary: Record<string, unknown> = {
-    overallDecision,
-    publishedOnly: guardiaPayload.published_only,
-    pendingApprovalCount: pendingCount,
-    requiresOverrideReason: Boolean(guardiaPayload.requires_override_reason),
-    summary: guardiaPayload.summary ?? null,
-    unresolvedItems: rawUnresolved,
-    duplicationAlerts: rawDuplications,
-    patientContextAlerts: rawContextAlerts,
-    guardiaRedFlagAdrs: Array.isArray(guardiaPayload.guardia_red_flag_adrs)
-      ? guardiaPayload.guardia_red_flag_adrs
-      : [],
-    justifiedAlternatives: Array.isArray(guardiaPayload.justified_alternatives)
-      ? guardiaPayload.justified_alternatives
-      : [],
-  };
+  const guardiaSummary = buildGuardiaSummary(guardiaPayload, params.verifiedAlternatives);
 
   if (hasDetectedAlerts) {
     return {
@@ -949,6 +1071,7 @@ export function mapTreatmentGuardiaToCandidateResponse(params: {
 
 export function mapTreatmentGuardiaToPrescriptionSafety(params: {
   guardiaPayload: GuardiaRpcPayload | null | undefined;
+  verifiedAlternatives?: VerifiedAlternative[];
   plannedMedicationIds: string[];
 }): PrescriptionSafetyEvaluation {
   const { guardiaPayload, plannedMedicationIds } = params;
@@ -1081,22 +1204,7 @@ export function mapTreatmentGuardiaToPrescriptionSafety(params: {
     missingFactors.push('pending_clinical_approval');
   }
 
-  const guardiaSummary: Record<string, unknown> = {
-    overallDecision,
-    publishedOnly: guardiaPayload.published_only,
-    pendingApprovalCount: pendingCount,
-    requiresOverrideReason: Boolean(guardiaPayload.requires_override_reason),
-    summary: guardiaPayload.summary ?? null,
-    unresolvedItems: rawUnresolved,
-    duplicationAlerts: rawDuplications,
-    patientContextAlerts: rawContextAlerts,
-    guardiaRedFlagAdrs: Array.isArray(guardiaPayload.guardia_red_flag_adrs)
-      ? guardiaPayload.guardia_red_flag_adrs
-      : [],
-    justifiedAlternatives: Array.isArray(guardiaPayload.justified_alternatives)
-      ? guardiaPayload.justified_alternatives
-      : [],
-  };
+  const guardiaSummary = buildGuardiaSummary(guardiaPayload, params.verifiedAlternatives);
 
   if (findings.length > 0) {
     return {

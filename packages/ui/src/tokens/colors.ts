@@ -78,4 +78,73 @@ export const colors = {
   },
 } as const
 
+/**
+ * Semantic state and surface tokens verified against WCAG 2.1 AA contrast.
+ * Light clinical pure-white theme is the default; dark scope is reserved
+ * for low-glare clinical surfaces such as live telemedicine calls.
+ */
+export const semanticTokens = {
+  light: {
+    bg: '#FFFFFF',
+    surface: '#F8FBFF',
+    surfaceHover: '#EEF6FF',
+    border: '#CBD5E1',
+    borderInteractive: '#64748B',
+    textPrimary: '#050505',
+    textSecondary: '#334155',
+    textMuted: '#475569',
+    accent: '#0EA5E9',
+    accentAction: '#0369A1',
+    accentActionHover: '#075985',
+    accentOnAction: '#FFFFFF',
+    focusRing: '#0369A1',
+    successSurface: '#F0FDF4',
+    successBorder: '#BBF7D0',
+    successText: '#15803D',
+    warningSurface: '#FFFBEB',
+    warningBorder: '#FDE68A',
+    warningText: '#92400E',
+    dangerSurface: '#FEF2F2',
+    dangerBorder: '#FECACA',
+    dangerText: '#B91C1C',
+    infoSurface: '#F0F9FF',
+    infoBorder: '#BAE6FD',
+    infoText: '#0369A1',
+    disabledSurface: '#F1F5F9',
+    disabledBorder: '#CBD5E1',
+    disabledText: '#475569',
+  },
+  dark: {
+    bg: '#0F172A',
+    surface: '#1E293B',
+    surfaceHover: '#334155',
+    border: '#475569',
+    borderInteractive: '#94A3B8',
+    textPrimary: '#F8FAFC',
+    textSecondary: '#CBD5E1',
+    textMuted: '#94A3B8',
+    accent: '#38BDF8',
+    accentAction: '#0284C7',
+    accentActionHover: '#0369A1',
+    accentOnAction: '#FFFFFF',
+    focusRing: '#38BDF8',
+    successSurface: '#052E16',
+    successBorder: '#166534',
+    successText: '#86EFAC',
+    warningSurface: '#451A03',
+    warningBorder: '#92400E',
+    warningText: '#FDE68A',
+    dangerSurface: '#450A0A',
+    dangerBorder: '#991B1B',
+    dangerText: '#FCA5A5',
+    infoSurface: '#082F49',
+    infoBorder: '#075985',
+    infoText: '#7DD3FC',
+    disabledSurface: '#1E293B',
+    disabledBorder: '#334155',
+    disabledText: '#94A3B8',
+  },
+} as const
+
 export type ColorToken = typeof colors
+export type SemanticColorTokens = typeof semanticTokens

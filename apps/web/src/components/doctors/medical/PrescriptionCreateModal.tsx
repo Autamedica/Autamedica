@@ -19,6 +19,8 @@ import {
 import { validCpf } from "@/lib/prescriptions/brazil/cpf";
 import { useRealPatients } from "@/hooks/doctors/useRealPatients";
 import type { Prescription, UUID } from "@/types/medical";
+import { DrugSelectorBuilder } from "./DrugSelectorBuilder";
+import type { DrugChipItem } from "./drug-selector-fuzzy";
 
 interface PrescriptionRenewalPrefill {
   medicationName?: string;
@@ -332,6 +334,16 @@ export function PrescriptionCreateModal({
 
   const [patientCountryConfirmed, setPatientCountryConfirmed] = useState(false);
   const [patientConsentDeclared, setPatientConsentDeclared] = useState(false);
+  const [drugItems, setDrugItems] = useState<DrugChipItem[]>([
+    {
+      id: "primary-drug",
+      name: initialMedName,
+      dosage: initialDosage,
+      frequency: initialFrequency,
+      duration: initialDuration,
+      instructions: initialInstructions,
+    },
+  ]);
   const [deliveryUrl, setDeliveryUrl] = useState<string | null>(null);
   const [deliveryContact, setDeliveryContact] = useState("");
   const [saving, setSaving] = useState(false);
@@ -389,6 +401,35 @@ export function PrescriptionCreateModal({
       setForm((prev) => ({ ...prev, [key]: e.target.value }));
     };
 
+  const handleDrugItemsChange = (nextItems: DrugChipItem[]) => {
+    refreshIdempotencyKeyIfUnsaved();
+    setDrugItems(nextItems);
+    const named = nextItems.filter((item) => item.name.trim().length > 0);
+    const primary = named[0] ?? nextItems[0];
+    const combinedMedicationName =
+      named.length > 1
+        ? named.map((item) => item.name.trim()).join(" + ")
+        : (primary?.name ?? "");
+    const combinedInstructions =
+      named.length > 1
+        ? named
+            .map((item) =>
+              [item.name.trim(), item.dosage.trim(), item.frequency.trim(), item.duration.trim(), item.instructions.trim()]
+                .filter(Boolean)
+                .join(" · "),
+            )
+            .join("\n")
+        : (primary?.instructions ?? "");
+    setForm((prev) => ({
+      ...prev,
+      medication_name: combinedMedicationName,
+      dosage: primary?.dosage ?? "",
+      frequency: primary?.frequency ?? "",
+      duration: primary?.duration ?? "",
+      instructions: combinedInstructions,
+    }));
+  };
+
   const handlePatientDocumentChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const digits = event.target.value.replace(/\D/g, '').slice(0, doctorCareCountry === 'BR' ? 11 : 8);
     const formatted = doctorCareCountry === 'BR'
@@ -425,6 +466,16 @@ export function PrescriptionCreateModal({
     const template = templates.find((item) => item.id === templateId);
     if (!template) return;
 
+    setDrugItems([
+      {
+        id: `template-${template.id}`,
+        name: template.medication_name,
+        dosage: template.dosage ?? "",
+        frequency: template.frequency ?? "",
+        duration: template.duration ?? "",
+        instructions: template.instructions ?? "",
+      },
+    ]);
     setForm((prev) => ({
       ...prev,
       medication_name: template.medication_name,
@@ -1070,19 +1121,13 @@ export function PrescriptionCreateModal({
             </div>
           )}
 
-          {/* Medicamento (requerido) */}
-          <div>
-            <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
-              Medicamento <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={form.medication_name}
-              onChange={set("medication_name")}
-              placeholder="Ej: Amoxicilina 500mg"
-              className="w-full rounded-lg border border-am-surface-200 px-3 py-2 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500"
-            />
-          </div>
+          {/* Selector de fármacos + constructor posológico */}
+          <DrugSelectorBuilder
+            items={drugItems}
+            onChange={handleDrugItemsChange}
+            locale={doctorCareCountry === "BR" ? "pt" : "es"}
+            allowMultiple
+          />
 
           {requiresStrictValidation && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
@@ -1091,48 +1136,8 @@ export function PrescriptionCreateModal({
             </div>
           )}
 
-          {/* Dosis + Frecuencia */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
-                Dosis
-              </label>
-              <input
-                type="text"
-                value={form.dosage}
-                onChange={set("dosage")}
-                placeholder="Ej: 500mg"
-                className="w-full rounded-lg border border-am-surface-200 px-3 py-2 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
-                Frecuencia
-              </label>
-              <input
-                type="text"
-                value={form.frequency}
-                onChange={set("frequency")}
-                placeholder="Ej: cada 8 horas"
-                className="w-full rounded-lg border border-am-surface-200 px-3 py-2 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500"
-              />
-            </div>
-          </div>
-
-          {/* Duración + Estado */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
-                Duración
-              </label>
-              <input
-                type="text"
-                value={form.duration}
-                onChange={set("duration")}
-                placeholder="Ej: 7 días"
-                className="w-full rounded-lg border border-am-surface-200 px-3 py-2 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500"
-              />
-            </div>
+          {/* Estado + Fechas */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
                 Estado
@@ -1140,7 +1145,7 @@ export function PrescriptionCreateModal({
               <select
                 value={form.status}
                 onChange={set("status")}
-                className="w-full rounded-lg border border-am-surface-200 px-3 py-2 text-sm text-am-surface-900 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500"
+                className="w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2 text-sm text-am-surface-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
               >
                 <option value="activa">Activa</option>
                 <option value="pausada">Pausada</option>
@@ -1148,10 +1153,6 @@ export function PrescriptionCreateModal({
                 <option value="cancelada">Cancelada</option>
               </select>
             </div>
-          </div>
-
-          {/* Fechas */}
-          <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
                 Fecha inicio
@@ -1160,7 +1161,7 @@ export function PrescriptionCreateModal({
                 type="date"
                 value={form.start_date}
                 onChange={set("start_date")}
-                className="w-full rounded-lg border border-am-surface-200 px-3 py-2 text-sm text-am-surface-900 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500"
+                className="w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2 text-sm text-am-surface-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
               />
             </div>
             <div>
@@ -1172,23 +1173,9 @@ export function PrescriptionCreateModal({
                 value={form.end_date}
                 onChange={set("end_date")}
                 min={form.start_date}
-                className="w-full rounded-lg border border-am-surface-200 px-3 py-2 text-sm text-am-surface-900 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500"
+                className="w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2 text-sm text-am-surface-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
               />
             </div>
-          </div>
-
-          {/* Instrucciones */}
-          <div>
-            <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
-              Instrucciones
-            </label>
-            <textarea
-              value={form.instructions}
-              onChange={set("instructions")}
-              placeholder="Ej: Tomar con alimentos, no suspender antes de terminar el tratamiento"
-              rows={2}
-              className="w-full rounded-lg border border-am-surface-200 px-3 py-2 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500 resize-none"
-            />
           </div>
 
           <div>
