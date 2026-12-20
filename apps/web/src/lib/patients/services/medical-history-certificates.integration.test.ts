@@ -84,10 +84,17 @@ describe('medicalHistoryService ↔ certificate PDF verification contract', () =
       signature_verified_at: null,
     };
 
+    const revokedCert = {
+      ...verifiableCert,
+      id: '33333333-3333-4333-8333-333333333333',
+      cuir: 'CUIR-REVOKED-3',
+      revoked_at: '2026-12-20T09:00:00.000Z',
+    };
+
     const supabase = {
       from: vi.fn((table: string) => {
         if (table === 'medical_certificates') {
-          return createQueryChain({ data: [verifiableCert, legacyUnverifiedCert], error: null });
+          return createQueryChain({ data: [verifiableCert, legacyUnverifiedCert, revokedCert], error: null });
         }
         return createQueryChain({ data: [], error: null });
       }),

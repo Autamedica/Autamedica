@@ -1,4 +1,5 @@
 import { supportsSignedPrescriptionDownload } from '@/lib/prescriptions/prescription-integrity'
+import { isMedicalCertificatePubliclyVerifiable } from '@/lib/doctors/services/medical-certificate-verification'
 import type { APIRoute } from 'astro'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { conflict, internalError, jsonOk, notFound, unauthorized } from '@/lib/api-helpers'
@@ -256,7 +257,7 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
           .gte('created_at', startedAt)
           .order('created_at', { ascending: false }),
         dispatchAdmin.from('medical_certificates')
-          .select('id,status,country_code,cuir,certificate_type,signed_pdf_url,created_at')
+          .select('id,status,country_code,cuir,certificate_type,signed_pdf_url,signature_verified_at,signature_hash,signature_method,revoked_at,created_at')
           .eq('patient_id', requestRecord.patient_id)
           .eq('doctor_id', requestRecord.assigned_doctor_id)
           .gte('created_at', startedAt)
@@ -310,6 +311,11 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
       }
       for (const row of certificates ?? []) {
         if (row.status !== 'signed' || row.country_code !== requestRecord.care_country) continue
+        if (row.revoked_at) continue
+        if (
+          row.signature_verified_at !== undefined &&
+          !isMedicalCertificatePubliclyVerifiable(row as unknown as Parameters<typeof isMedicalCertificatePubliclyVerifiable>[0])
+        ) continue
         const isBrRequest = requestRecord.care_country === 'BR'
         documents.push({
           id: `certificate-${row.id}`, kind: 'certificate',

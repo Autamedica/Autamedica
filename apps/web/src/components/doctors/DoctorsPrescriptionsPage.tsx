@@ -40,6 +40,11 @@ import {
   CertificateCreateModal,
   type CreatedCertificate,
 } from "@/components/doctors/medical/CertificateCreateModal";
+import {
+  formatCertificateErrorMessage,
+  getCertificateStatusLabel,
+  getCertificateTypeLabel,
+} from "@/lib/doctors/services/certificate-catalog";
 import { MemedPrescriptionWidget } from "@/components/doctors/medical/MemedPrescriptionWidget";
 import { BrazilEnablementPanel } from "@/components/doctors/medical/BrazilEnablementPanel";
 import { useRealPatients } from "@/hooks/doctors/useRealPatients";
@@ -209,15 +214,6 @@ type CertificateItem = CreatedCertificate & {
   patientDni?: string;
   signed_pdf_url?: string | null;
   rest_hours?: number;
-};
-
-const CERT_TYPE_LABELS: Record<string, string> = {
-  reposo_laboral: "Reposo Laboral",
-  reposo_escolar: "Reposo Escolar",
-  aptitud_fisica: "Aptitud Física",
-  constancia_atencion: "Constancia de Atención",
-  tratamiento: "Tratamiento Prolongado",
-  otro: "Certificado Médico",
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -444,6 +440,71 @@ export function DoctorsPrescriptionsPage() {
   const [firmarAvailable, setFirmarAvailable] = useState(false);
   const [firmarBusyId, setFirmarBusyId] = useState<string | null>(null);
   const [firmarError, setFirmarError] = useState<string | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<CertificateItem | null>(null);
+  const [revokeReason, setRevokeReason] = useState("");
+  const [revokeBusy, setRevokeBusy] = useState(false);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
+  const [pendingSupersede, setPendingSupersede] = useState<{
+    certificateId: string;
+    reason: string;
+  } | null>(null);
+
+  const handleRevokeCertificate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!revokeTarget || revokeBusy) return;
+    const isBr = certificateCountry === "BR" || doctorCountry === "BR";
+    const trimmed = revokeReason.trim();
+    if (trimmed.length < 5) {
+      setRevokeError(
+        isBr
+          ? "Informe um motivo com pelo menos 5 caracteres."
+          : "Ingresá un motivo de al menos 5 caracteres.",
+      );
+      return;
+    }
+    setRevokeBusy(true);
+    setRevokeError(null);
+    try {
+      const response = await fetch(
+        `/api/doctors/certificates/${encodeURIComponent(revokeTarget.id)}/revoke`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reason: trimmed,
+            targetStatus: "cancelled",
+          }),
+        },
+      );
+      const json = (await response.json().catch(() => null)) as {
+        success?: boolean;
+        error?: { message?: string; details?: { correlationId?: string } };
+      } | null;
+      if (!response.ok || json?.success !== true) {
+        throw new Error(
+          formatCertificateErrorMessage(
+            String(json?.error?.message || "certificate_revoke_failed"),
+            isBr ? "BR" : "AR",
+            json?.error?.details?.correlationId ?? null,
+          ),
+        );
+      }
+      setRevokeTarget(null);
+      setRevokeReason("");
+      await fetchCertificates();
+    } catch (err) {
+      setRevokeError(
+        err instanceof Error
+          ? err.message
+          : isBr
+            ? "Não foi possível anular o atestado."
+            : "No se pudo anular el certificado.",
+      );
+    } finally {
+      setRevokeBusy(false);
+    }
+  };
 
   const fetchCertificates = useCallback(async () => {
     if (!selectedPatientId) {
@@ -1314,23 +1375,25 @@ export function DoctorsPrescriptionsPage() {
                       const isBrCert = certificateCountry === "BR" || doctorCountry === "BR";
                       const typeLabel = isMemedAtestado
                         ? "Atestado digital · ICP-Brasil"
-                        : cert.certificate_type === "otro" && isBrCert
-                          ? "Atestado Médico"
-                          : CERT_TYPE_LABELS[cert.certificate_type] ||
-                            (isBrCert ? "Atestado Médico" : "Certificado Médico");
+                        : getCertificateTypeLabel(
+                            cert.certificate_type,
+                            cert.country_code ?? (isBrCert ? "BR" : "AR"),
+                          );
                       const statusLabel = isMemedAtestado
                         ? cert.status === 'patient_delivery_enabled'
                           ? "Assinado e disponível para entrega"
                           : cert.status === 'provider_signed'
                             ? "Assinatura confirmada; entrega pendente"
                             : "Registrado; assinatura e entrega pendentes"
-                        : cert.status === "signed"
-                          ? "Registrado (firma sin comprobar)"
-                          : cert.status === "draft"
-                            ? isBrCert
-                              ? "Rascunho sem assinatura"
-                              : "Borrador sin firma"
-                            : cert.status;
+                        : getCertificateStatusLabel(
+                            cert.status,
+                            cert.country_code ?? (isBrCert ? "BR" : "AR"),
+                            cert.signature_method ?? null,
+                          );
+                      const isRevokedOrSuperseded =
+                        cert.status === "cancelled" ||
+                        cert.status === "superseded" ||
+                        Boolean(cert.revoked_at);
                       return (
                         <div
                           key={cert.id}
@@ -1343,8 +1406,20 @@ export function DoctorsPrescriptionsPage() {
                                   <FileCheck className="h-3 w-3" />
                                   {typeLabel}
                                 </span>
-                                <span className="inline-flex items-center gap-1 rounded-full bg-am-primary-50 px-2.5 py-0.5 text-xs font-semibold text-am-primary-700 border border-am-primary-200">
-                                  <CheckCircle2 className="h-3 w-3" />
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
+                                    isRevokedOrSuperseded
+                                      ? "bg-red-50 text-red-700 border-red-200"
+                                      : cert.status === "draft"
+                                        ? "bg-amber-50 text-amber-800 border-amber-200"
+                                        : "bg-sky-50 text-sky-700 border-sky-200"
+                                  }`}
+                                >
+                                  {isRevokedOrSuperseded ? (
+                                    <AlertCircle className="h-3 w-3" />
+                                  ) : (
+                                    <CheckCircle2 className="h-3 w-3" />
+                                  )}
                                   {statusLabel}
                                 </span>
                               </div>
@@ -1460,8 +1535,50 @@ export function DoctorsPrescriptionsPage() {
                                   Verificador QR
                                 </a>
                               )}
+                              {!isMemedAtestado &&
+                                !isRevokedOrSuperseded &&
+                                (cert.status === "signed" || cert.status === "draft") && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setRevokeTarget(cert);
+                                        setRevokeReason("");
+                                        setRevokeError(null);
+                                      }}
+                                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-medium text-red-700 transition hover:bg-red-50"
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                      {isBrCert ? "Anular" : "Anular"}
+                                    </button>
+                                    {cert.status === "signed" && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setPendingSupersede({
+                                            certificateId: cert.id,
+                                            reason: isBrCert
+                                              ? "Substituído por novo atestado emitido após revisão clínica."
+                                              : "Sustituido por nuevo certificado emitido tras revisión clínica.",
+                                          });
+                                          setShowCertificateModal(true);
+                                        }}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-medium text-sky-800 transition hover:bg-sky-100"
+                                      >
+                                        <FileText className="h-3.5 w-3.5" />
+                                        {isBrCert ? "Substituir" : "Sustituir"}
+                                      </button>
+                                    )}
+                                  </>
+                                )}
                             </div>
                           </div>
+                          {isRevokedOrSuperseded && cert.revocation_reason && (
+                            <p className="mt-2 rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-700 border border-red-100">
+                              <strong>{isBrCert ? "Motivo:" : "Motivo:"}</strong>{" "}
+                              {cert.revocation_reason}
+                            </p>
+                          )}
                         </div>
                       );
                     })}
@@ -1527,9 +1644,30 @@ export function DoctorsPrescriptionsPage() {
           countryCode={certificateCountry}
           patientName={selectedPatient ? getPatientDisplayName(selectedPatient) : undefined}
           patientDni={selectedPatient?.dni ?? undefined}
-          onClose={() => setShowCertificateModal(false)}
+          onClose={() => {
+            setShowCertificateModal(false);
+            setPendingSupersede(null);
+          }}
           onCreated={(created) => {
-            if (created.patient_id === selectedPatientId) {
+            if (pendingSupersede && created.id !== pendingSupersede.certificateId) {
+              const target = pendingSupersede;
+              setPendingSupersede(null);
+              void fetch(
+                `/api/doctors/certificates/${encodeURIComponent(target.certificateId)}/revoke`,
+                {
+                  method: "POST",
+                  credentials: "include",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    reason: target.reason,
+                    targetStatus: "superseded",
+                    supersededById: created.id,
+                  }),
+                },
+              ).finally(() => {
+                void fetchCertificates();
+              });
+            } else if (created.patient_id === selectedPatientId) {
               void fetchCertificates();
             } else {
               setSelectedPatientId(created.patient_id);
@@ -1540,6 +1678,94 @@ export function DoctorsPrescriptionsPage() {
             void fetchCertificates();
           }}
         />
+      )}
+
+      {revokeTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={handleRevokeCertificate}
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-neutral-200 space-y-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold text-neutral-900">
+                  {certificateCountry === "BR" || doctorCountry === "BR"
+                    ? "Anular atestado médico"
+                    : "Anular certificado médico"}
+                </h3>
+                <p className="mt-1 text-xs text-neutral-500">
+                  {certificateCountry === "BR" || doctorCountry === "BR"
+                    ? "O documento deixará de valer na verificação pública e ficará marcado como anulado."
+                    : "El documento dejará de ser válido en la verificación pública y quedará marcado como anulado."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRevokeTarget(null)}
+                className="rounded-lg p-1 text-neutral-400 hover:bg-neutral-100"
+                aria-label="Cerrar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div>
+              <label
+                htmlFor="revoke-reason"
+                className="block text-xs font-semibold text-neutral-700 mb-1"
+              >
+                {certificateCountry === "BR" || doctorCountry === "BR"
+                  ? "Motivo obrigatório da anulação"
+                  : "Motivo obligatorio de anulación"}
+              </label>
+              <textarea
+                id="revoke-reason"
+                rows={3}
+                required
+                minLength={5}
+                maxLength={500}
+                value={revokeReason}
+                onChange={(e) => setRevokeReason(e.target.value)}
+                placeholder={
+                  certificateCountry === "BR" || doctorCountry === "BR"
+                    ? "Ex.: Erro nas datas de afastamento; novo atestado será emitido."
+                    : "Ej.: Error en las fechas de reposo; se emitirá un nuevo certificado."
+                }
+                className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-sky-500 focus:outline-none"
+              />
+            </div>
+            {revokeError && (
+              <p role="alert" className="text-xs text-red-700 bg-red-50 rounded-lg p-2.5 border border-red-200">
+                {revokeError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setRevokeTarget(null)}
+                className="rounded-xl border border-neutral-300 px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={revokeBusy}
+                className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {revokeBusy
+                  ? certificateCountry === "BR" || doctorCountry === "BR"
+                    ? "Anulando..."
+                    : "Anulando..."
+                  : certificateCountry === "BR" || doctorCountry === "BR"
+                    ? "Confirmar anulação"
+                    : "Confirmar anulación"}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {showCertificateModal && !certificateCountry && (

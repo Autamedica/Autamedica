@@ -84,7 +84,7 @@ export default function MedicalReportsPage() {
             onClick={() => setActiveTab('certificates')}
             className={`min-h-11 rounded-xl px-3 text-xs font-semibold transition ${activeTab === 'certificates' ? 'bg-sky-500 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
           >
-            {isPortuguese ? 'Atestados e certificados' : 'Certificados / Atestados'}
+            {isPortuguese ? 'Atestados e certificados' : 'Certificados / Atestados'} ({certificates.length})
           </button>
           <button type="button" onClick={() => setActiveTab('archives')} className={'col-span-2 min-h-11 rounded-xl px-3 text-xs font-semibold transition ' + (activeTab === 'archives' ? 'bg-sky-500 text-white' : 'text-slate-600 hover:bg-slate-50')}>
             {isPortuguese ? 'Documentos arquivados' : 'Documentos archivados'} ({archivedDocuments.length})
@@ -165,15 +165,27 @@ export default function MedicalReportsPage() {
               const status = String(certificate.status ?? 'draft')
               const code = String(certificate.cuir ?? '')
               const type = String(certificate.certificate_type ?? 'otro').replace(/_/g, ' ')
+              const pdfUrl = certificate.source === 'memed_br' && typeof certificate.signed_pdf_url === 'string'
+                ? certificate.signed_pdf_url
+                : '/api/doctors/certificates/' + encodeURIComponent(id) + '/pdf'
+              const statusLabel = status === 'signed'
+                ? (certificate.source === 'memed_br'
+                    ? (isPortuguese ? 'Assinatura informada' : 'Firma informada')
+                    : (isPortuguese ? 'Assinado' : 'Emitido / Firmado'))
+                : status === 'cancelled'
+                  ? (isPortuguese ? 'Anulado' : 'Anulado')
+                  : status === 'superseded'
+                    ? (isPortuguese ? 'Substituído' : 'Sustituido')
+                    : status
               return (
                 <article key={id} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <h3 className="font-semibold capitalize text-slate-900">{type}</h3>
-                    <p className="mt-1 text-sm text-slate-500">{formatDate(String(certificate.created_at ?? ''), locale)} · {status === 'signed' ? (isPortuguese ? 'Assinado' : 'Firmado') : status}</p>
+                    <p className="mt-1 text-sm text-slate-500">{formatDate(String(certificate.created_at ?? ''), locale)} · {statusLabel}</p>
                     {code && <p className="mt-1 text-xs text-slate-500">{isPortuguese ? 'Código de verificação' : 'Código de verificación'}: <span className="font-mono font-semibold text-slate-800">{code}</span></p>}
                   </div>
                   <div className="flex gap-2">
-                    {status === 'signed' && <a href={'/api/doctors/certificates/' + encodeURIComponent(id) + '/pdf'} target="_blank" rel="noreferrer" className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-sky-500 px-4 text-xs font-semibold text-white hover:bg-sky-600">{isPortuguese ? 'Abrir PDF' : 'Abrir PDF'}</a>}
+                    {status === 'signed' && <a href={pdfUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-sky-500 px-4 text-xs font-semibold text-white hover:bg-sky-600">{isPortuguese ? 'Abrir PDF' : 'Abrir PDF'}</a>}
                     {code && <a href={'/verify/' + encodeURIComponent(code)} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700">{isPortuguese ? 'Verificar' : 'Verificar'}</a>}
                   </div>
                 </article>

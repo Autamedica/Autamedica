@@ -36,7 +36,7 @@ const initialReference = Astro.url.searchParams.get('reference') ?? '';
     const result = document.querySelector<HTMLElement>('#result');
     const referenceInput = document.querySelector<HTMLInputElement>('#reference');
     const fileInput = document.querySelector<HTMLInputElement>('#pdf');
-    const normalizeReference = (value: string) => value.toUpperCase().match(/DOC-[A-F0-9]{32}|(?:AR|BR)-CERT-[A-F0-9]+-[A-F0-9]{6}/)?.[0] ?? '';
+    const normalizeReference = (value: string) => value.toUpperCase().match(/DOC-[A-F0-9]{32}|(?:AR|BR)-CERT-[A-F0-9]+-[A-F0-9]{6,32}/)?.[0] ?? '';
     form?.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!result || !referenceInput || !fileInput) return;

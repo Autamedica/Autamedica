@@ -188,4 +188,141 @@ describe('GET /api/verify/[cuir]', () => {
     const body = await response.json();
     expect(body.data.valid).toBe(false);
   });
+
+  it('verifies a signed electronic certificate without exposing diagnosis or patient PII and records a zero-PII audit event', async () => {
+    const auditInsert = vi.fn(async () => ({ error: null }));
+    const hash = 'b'.repeat(64);
+    const cuir = 'AR-CERT-19A8B2-0123456789ABCDEF';
+    adminMock.from.mockImplementation((table: string) => {
+      if (table === 'prescriptions') return chainOf(null);
+      if (table === 'medical_certificates') {
+        return chainOf({
+          id: 'cert-1',
+          doctor_id: 'doc-1',
+          cuir,
+          status: 'signed',
+          country_code: 'AR',
+          certificate_type: 'reposo_laboral',
+          days_of_rest: 2,
+          rest_hours: 0,
+          start_date: '2026-12-20',
+          end_date: '2026-12-21',
+          timezone: 'America/Argentina/Buenos_Aires',
+          diagnosis: 'SENSITIVE_DIAGNOSIS_MUST_NOT_LEAK',
+          observations: 'SENSITIVE_OBS_MUST_NOT_LEAK',
+          signed_pdf_url: `certificates/electronic/cert-1/${hash}.pdf`,
+          signature_verified_at: '2026-12-20T10:00:00Z',
+          signature_hash: hash,
+          signature_method: 'electronic_verified',
+          revoked_at: null,
+          qr_code_content: `https://www.autamedica.com/verify/${cuir}`,
+        });
+      }
+      if (table === 'medical_certificate_electronic_issuances') {
+        return chainOf({
+          pdf_hash: hash,
+          doctor_identity: { name: 'Dra. Demo', license: '12345', license_type: 'MN' },
+        });
+      }
+      if (table === 'doctors') {
+        return chainOf({ user_id: 'doc-u-1', license_number: '12345', license_type: 'MN' });
+      }
+      if (table === 'profiles') {
+        return chainOf({ first_name: 'Demo', last_name: 'Medica' });
+      }
+      if (table === 'medical_certificate_verification_events') {
+        return { insert: auditInsert };
+      }
+      return chainOf(null);
+    });
+
+    const response = await GET(makeCtx(cuir));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toContain('no-store');
+    const text = await response.text();
+    expect(text).not.toContain('SENSITIVE_DIAGNOSIS_MUST_NOT_LEAK');
+    expect(text).not.toContain('SENSITIVE_OBS_MUST_NOT_LEAK');
+    const body = JSON.parse(text);
+    expect(body.data.valid).toBe(true);
+    expect(body.data.certificate).toMatchObject({
+      cuir,
+      status: 'signed',
+      certificateType: 'reposo_laboral',
+      daysOfRest: 2,
+      startDate: '2026-12-20',
+      endDate: '2026-12-21',
+      timezone: 'America/Argentina/Buenos_Aires',
+      prescriberName: 'Dra. Demo',
+      prescriberLicense: 'MN: 12345',
+      patientName: 'Datos reservados',
+    });
+    expect(auditInsert).toHaveBeenCalledWith(expect.objectContaining({
+      certificate_id: 'cert-1',
+      outcome: 'valid',
+      status_returned: 'signed',
+      reference_sha256: expect.stringMatching(/^[a-f0-9]{64}$/),
+    }));
+  });
+
+  it('reports cancelled/superseded issued certificates as invalid without leaking clinical reason', async () => {
+    const hash = 'c'.repeat(64);
+    const cuir = 'AR-CERT-19A8B2-FEDCBA9876543210';
+    adminMock.from.mockImplementation((table: string) => {
+      if (table === 'prescriptions') return chainOf(null);
+      if (table === 'medical_certificates') {
+        return chainOf({
+          id: 'cert-rev',
+          doctor_id: 'doc-1',
+          cuir,
+          status: 'cancelled',
+          country_code: 'AR',
+          certificate_type: 'reposo_laboral',
+          revoked_at: '2026-12-20T11:00:00Z',
+          revocation_reason: 'PRIVATE_REVOCATION_REASON_DO_NOT_LEAK',
+          signed_pdf_url: `certificates/electronic/cert-rev/${hash}.pdf`,
+          signature_verified_at: '2026-12-20T10:00:00Z',
+          signature_hash: hash,
+          signature_method: 'electronic_verified',
+        });
+      }
+      return chainOf(null);
+    });
+
+    const response = await GET(makeCtx(cuir));
+    const text = await response.text();
+    expect(text).not.toContain('PRIVATE_REVOCATION_REASON_DO_NOT_LEAK');
+    const body = JSON.parse(text);
+    expect(body.data.valid).toBe(false);
+    expect(body.data.reason).toBe('certificate_revoked');
+    expect(body.data.certificate).toMatchObject({
+      cuir,
+      status: 'cancelled',
+      verificationStatus: 'cancelled',
+      revokedAt: '2026-12-20T11:00:00Z',
+    });
+  });
+
+  it('returns the exact same anti-enumeration negative response for draft certificates and missing codes', async () => {
+    adminMock.from.mockImplementation(() => chainOf(null));
+    const missingBody = await (await GET(makeCtx('AR-CERT-000000-0000000000000000'))).json();
+
+    adminMock.from.mockImplementation((table: string) => {
+      if (table === 'prescriptions') return chainOf(null);
+      if (table === 'medical_certificates') {
+        return chainOf({
+          id: 'cert-draft',
+          cuir: 'AR-CERT-19A8B2-DRAFT00000000000',
+          status: 'draft',
+          signed_pdf_url: null,
+          signature_verified_at: null,
+          signature_hash: null,
+          signature_method: null,
+        });
+      }
+      return chainOf(null);
+    });
+    const draftBody = await (await GET(makeCtx('AR-CERT-19A8B2-DRAFT00000000000'))).json();
+
+    expect(draftBody.data).toEqual(missingBody.data);
+  });
 });

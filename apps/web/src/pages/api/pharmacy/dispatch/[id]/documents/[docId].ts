@@ -230,7 +230,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
       .select('*').eq('id', recordId).eq('patient_id', dispatch.patient_id)
       .eq('doctor_id', dispatch.assigned_doctor_id).maybeSingle()
     if (error) return internalError()
-    if (certificate?.status !== 'signed' || certificate.country_code !== dispatch.care_country
+    if (certificate?.status !== 'signed' || certificate.revoked_at || certificate.country_code !== dispatch.care_country
       || new Date(certificate.created_at).getTime() < new Date(createdAfter).getTime()) {
       return notFound('document_not_found')
     }

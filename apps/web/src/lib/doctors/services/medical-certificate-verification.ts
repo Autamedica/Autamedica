@@ -11,6 +11,18 @@ export interface MedicalCertificateVerificationEvidence {
   signature_verified_at: string | null;
   signature_hash: string | null;
   signature_method: string | null;
+  revoked_at?: string | null;
+}
+
+export function hasTrustedCertificateSignatureEvidence(
+  cert: MedicalCertificateVerificationEvidence,
+): boolean {
+  return (
+    Boolean(cert.signed_pdf_url?.trim()) &&
+    Boolean(cert.signature_verified_at) &&
+    Boolean(cert.signature_hash?.trim()) &&
+    (cert.signature_method === "ac_external" || cert.signature_method === "electronic_verified")
+  );
 }
 
 export function isMedicalCertificatePubliclyVerifiable(
@@ -18,9 +30,7 @@ export function isMedicalCertificatePubliclyVerifiable(
 ): boolean {
   return (
     cert.status === "signed" &&
-    Boolean(cert.signed_pdf_url?.trim()) &&
-    Boolean(cert.signature_verified_at) &&
-    Boolean(cert.signature_hash?.trim()) &&
-    (cert.signature_method === "ac_external" || cert.signature_method === "electronic_verified")
+    !cert.revoked_at &&
+    hasTrustedCertificateSignatureEvidence(cert)
   );
 }

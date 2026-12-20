@@ -1,6 +1,6 @@
 "use client";
 
-import { issueFetch } from '@/lib/mfa/issue-client'
+import { issueFetch } from '@/lib/mfa/issue-client';
 import { useState, useEffect, useMemo, useRef } from "react";
 import {
   X,
@@ -14,6 +14,8 @@ import {
   Loader2,
   Search,
   User,
+  ExternalLink,
+  Download,
 } from "lucide-react";
 import { useRealPatients } from "@/hooks/doctors/useRealPatients";
 import { MemedPrescriptionWidget } from "@/components/doctors/medical/MemedPrescriptionWidget";
@@ -23,6 +25,14 @@ import {
   syncWebBrCertificateMemedEvent,
   type WebBrCertificateMemedConfirmation,
 } from "@/lib/doctors/services/certificate-memed-handoff";
+import {
+  CERTIFICATE_TIMEZONE_OPTIONS,
+  CERTIFICATE_TYPES_BY_COUNTRY,
+  DEFAULT_CERTIFICATE_TIMEZONE,
+  formatCertificateErrorMessage,
+  getCertificateLegalGuidance,
+  getCertificateTypeLabel,
+} from "@/lib/doctors/services/certificate-catalog";
 
 interface CertificateCreateModalProps {
   patientId?: string;
@@ -43,8 +53,10 @@ export interface CreatedCertificate {
   status: string;
   certificate_type: string;
   days_of_rest: number;
+  rest_hours?: number | null;
   start_date: string;
   end_date?: string | null;
+  timezone?: string | null;
   diagnosis?: string | null;
   country_code?: string;
   cid10_code?: string | null;
@@ -53,27 +65,33 @@ export interface CreatedCertificate {
   observations?: string | null;
   treatment?: string | null;
   qr_code_content?: string;
+  signature_method?: string | null;
+  revoked_at?: string | null;
+  revocation_reason?: string | null;
+  superseded_by_id?: string | null;
   created_at: string;
 }
 
-const CERTIFICATE_TYPES = [
-  { id: "reposo_laboral", label: "Reposo Laboral", desc: "Licencia médica para empleador" },
-  { id: "reposo_escolar", label: "Reposo Escolar", desc: "Justificación de inasistencia educativa" },
-  { id: "aptitud_fisica", label: "Aptitud Física", desc: "Apto para actividad deportiva / escolar" },
-  { id: "constancia_atencion", label: "Constancia de Atención", desc: "Certifica día y horario de consulta" },
-  { id: "tratamiento", label: "Tratamiento Médico", desc: "Certificación de esquema terapéutico" },
-  { id: "otro", label: "Otro Certificado", desc: "Certificado de propósito general" },
-];
-
-const QUICK_REST_CHIPS = [
-  { label: "24 hs", days: 1 },
-  { label: "48 hs", days: 2 },
-  { label: "72 hs", days: 3 },
+const QUICK_REST_CHIPS_ES = [
+  { label: "24 hs (1 día)", days: 1 },
+  { label: "48 hs (2 días)", days: 2 },
+  { label: "72 hs (3 días)", days: 3 },
   { label: "5 días", days: 5 },
   { label: "7 días", days: 7 },
   { label: "14 días", days: 14 },
   { label: "30 días", days: 30 },
   { label: "Sin reposo", days: 0 },
+];
+
+const QUICK_REST_CHIPS_PT = [
+  { label: "1 dia", days: 1 },
+  { label: "2 dias", days: 2 },
+  { label: "3 dias", days: 3 },
+  { label: "5 dias", days: 5 },
+  { label: "7 dias", days: 7 },
+  { label: "14 dias", days: 14 },
+  { label: "30 dias", days: 30 },
+  { label: "Sem afastamento", days: 0 },
 ];
 
 const FREQUENT_DIAGNOSES = [
@@ -86,51 +104,39 @@ const FREQUENT_DIAGNOSES = [
   "Traumatismo articular leve con indicación de reposo",
 ];
 
-function getTodayString(): string {
-  const d = new Date();
-  return d.toISOString().split("T")[0];
+function getTodayString(timeZone: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const y = parts.find((p) => p.type === "year")?.value;
+    const m = parts.find((p) => p.type === "month")?.value;
+    const d = parts.find((p) => p.type === "day")?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch {
+    // Fallback below.
+  }
+  return new Date().toISOString().split("T")[0];
 }
 
 function calculateEndDate(startDateStr: string, days: number): string | null {
   if (days <= 0) return null;
-  const start = new Date(startDateStr + "T12:00:00");
-  if (isNaN(start.getTime())) return null;
-  start.setDate(start.getDate() + (days - 1));
+  const start = new Date(`${startDateStr}T12:00:00Z`);
+  if (Number.isNaN(start.getTime())) return null;
+  start.setUTCDate(start.getUTCDate() + (days - 1));
   return start.toISOString().split("T")[0];
 }
 
-function certificateErrorMessage(raw: string, countryCode?: string): string {
-  const map: Record<string, string> = {
-    certificate_signature_and_stamp_required:
-      "Debés cargar tu firma hológrafa y sello profesional en Perfil Médico antes de emitir certificados.",
-    certificate_doctor_not_validated:
-      "Tu perfil profesional aún no tiene habilitación clínica (SSS/matrícula validada) para emitir certificados.",
-    certificate_identity_incomplete:
-      "Falta completar datos obligatorios de matrícula profesional o identidad del paciente (DNI).",
-    certificate_asset_unavailable:
-      "No pudimos validar las imágenes de firma o sello guardadas en tu Perfil Médico. Subilas nuevamente.",
-    certificate_demo_refeps_not_allowed:
-      "Tu perfil médico registra un REFEPS DEMO. Actualizá tu matrícula/REFEPS real para emitir certificados.",
-    certificate_argentina_only:
-      "Este flujo de emisión electrónica corresponde únicamente a profesionales habilitados en Argentina (MN/MP).",
-    certificate_period_invalid:
-      "El período de reposo (fecha de inicio, días u horas) no es válido.",
-    certificate_period_or_diagnosis_invalid:
-      "Indicá un diagnóstico clínico y revisá que las fechas de reposo coincidan correctamente.",
-    certificate_pdf_storage_failed:
-      "No pudimos guardar el PDF del certificado en almacenamiento seguro. Reintentá en unos instantes.",
-    certificate_changed_or_issuance_failed:
-      "El borrador o perfil cambió durante la emisión. Revisá el certificado nuevamente antes de confirmar.",
-    certificate_changed_review_again:
-      "Los datos cambiaron desde la vista previa. Actualizando revisión para confirmar nuevamente.",
-    certificate_patient_access_denied:
-      "No tenés un vínculo clínico autorizado para emitir certificados a este paciente.",
-  };
-  return (
-    map[raw] ??
-    raw ??
-    (countryCode === "BR" ? "Error al emitir el atestado" : "Error al emitir el certificado")
-  );
+function formatRestPeriod(days: number, hours?: number | null, isBr = false): string {
+  const h = Number(hours ?? 0);
+  if (h > 0) return isBr ? `${h} hora(s)` : `${h} hora(s)`;
+  if (days <= 0) return isBr ? "Sem afastamento" : "Sin reposo";
+  return isBr
+    ? `${days} ${days === 1 ? "dia" : "dias"}`
+    : `${days} ${days === 1 ? "día" : "días"}`;
 }
 
 export function CertificateCreateModal({
@@ -144,16 +150,25 @@ export function CertificateCreateModal({
   onCreated,
   onMemedIssued,
 }: CertificateCreateModalProps) {
+  const isBr = countryCode === "BR";
+  const legalGuidance = getCertificateLegalGuidance(countryCode);
+  const certificateTypes = CERTIFICATE_TYPES_BY_COUNTRY[countryCode];
+  const timezoneOptions = CERTIFICATE_TIMEZONE_OPTIONS[countryCode];
+  const quickChips = isBr ? QUICK_REST_CHIPS_PT : QUICK_REST_CHIPS_ES;
+
   const { patients, loading: loadingPatients } = useRealPatients();
 
   const [selectedPatientId, setSelectedPatientId] = useState<string>(initialPatientId ?? "");
   const [patientSearch, setPatientSearch] = useState("");
   const [certType, setCertType] = useState("reposo_laboral");
   const [daysOfRest, setDaysOfRest] = useState(2);
-  const [startDate, setStartDate] = useState(getTodayString());
+  const [timezone, setTimezone] = useState<string>(DEFAULT_CERTIFICATE_TIMEZONE[countryCode]);
+  const [startDate, setStartDate] = useState(() =>
+    getTodayString(DEFAULT_CERTIFICATE_TIMEZONE[countryCode]),
+  );
   const [diagnosis, setDiagnosis] = useState("");
   const [treatment, setTreatment] = useState("");
-  const [hideDiagnosis, setHideDiagnosis] = useState(countryCode === "BR");
+  const [hideDiagnosis, setHideDiagnosis] = useState(isBr);
   const [cid10Code, setCid10Code] = useState("");
   const [cidPatientRequested, setCidPatientRequested] = useState(false);
   const [observations, setObservations] = useState("");
@@ -163,7 +178,12 @@ export function CertificateCreateModal({
   const [successCert, setSuccessCert] = useState<CreatedCertificate | null>(null);
   const [copiedCuir, setCopiedCuir] = useState(false);
   const [review, setReview] = useState<{
-    snapshotHash: string; confirmation: string; certificate: CreatedCertificate; patientName: string;
+    snapshotHash: string;
+    confirmation: string;
+    certificate: CreatedCertificate;
+    patientName: string;
+    jurisdiction?: string;
+    doctorLicense?: string;
   } | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [reviewRevision, setReviewRevision] = useState(0);
@@ -171,6 +191,13 @@ export function CertificateCreateModal({
   const [memedConfirmation, setMemedConfirmation] =
     useState<WebBrCertificateMemedConfirmation | null>(null);
 
+  const idempotencyKeyRef = useRef<string>(
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+  );
+  const submitInFlightRef = useRef(false);
+  const issueInFlightRef = useRef(false);
   const onCreatedRef = useRef(onCreated);
   onCreatedRef.current = onCreated;
 
@@ -181,13 +208,15 @@ export function CertificateCreateModal({
     if (!successCertId || successCertStatus !== 'draft' || countryCode === 'BR') return;
     let active = true;
     void fetch(`/api/doctors/certificates/${successCertId}/issue`, { cache: 'no-store' })
-      .then(async response => {
+      .then(async (response) => {
         const result = await response.json();
         if (!response.ok || !result.success) {
+          const ref = result.error?.details?.correlationId ?? null;
           throw new Error(
-            certificateErrorMessage(
-              String(result.error?.message || "No se pudo revisar el certificado"),
+            formatCertificateErrorMessage(
+              String(result.error?.message || "certificate_review_failed"),
               countryCode,
+              ref,
             ),
           );
         }
@@ -199,44 +228,57 @@ export function CertificateCreateModal({
           setReview(result.data);
           setConfirmed(false);
         }
-      }).catch(error => { if (active) setErrorMsg(error.message); });
-    return () => { active = false; };
+      })
+      .catch((error) => {
+        if (active) setErrorMsg(error instanceof Error ? error.message : String(error));
+      });
+    return () => {
+      active = false;
+    };
   }, [successCertId, successCertStatus, reviewRevision, countryCode]);
 
   const handleIssue = async () => {
-    if (!successCert || !review || !confirmed || submitting) return;
+    if (!successCert || !review || !confirmed || submitting || issueInFlightRef.current) return;
+    issueInFlightRef.current = true;
     setSubmitting(true);
     setErrorMsg(null);
     try {
       const response = await issueFetch(`/api/doctors/certificates/${successCert.id}/issue`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ confirmed: true, snapshotHash: review.snapshotHash }),
       });
       const result = await response.json();
       if (result?.code === 'MFA_REQUIRED') window.dispatchEvent(new Event('autamedica:mfa'));
       if (!response.ok || !result.success) {
+        const ref = result.error?.details?.correlationId ?? null;
         throw new Error(
-          certificateErrorMessage(
+          formatCertificateErrorMessage(
             String(result.error?.message || "No se pudo emitir el certificado"),
             countryCode,
+            ref,
           ),
         );
       }
       setSuccessCert(result.data);
-      onCreated?.(result.data);
+      onCreatedRef.current?.(result.data);
     } catch (error) {
       setErrorMsg(
         error instanceof Error
-          ? certificateErrorMessage(error.message, countryCode)
-          : "No se pudo emitir el certificado",
+          ? formatCertificateErrorMessage(error.message, countryCode)
+          : isBr
+            ? "Não foi possível emitir o atestado."
+            : "No se pudo emitir el certificado.",
       );
       setConfirmed(false);
       setReview(null);
-      setReviewRevision(value => value + 1);
-    } finally { setSubmitting(false); }
+      setReviewRevision((value) => value + 1);
+    } finally {
+      issueInFlightRef.current = false;
+      setSubmitting(false);
+    }
   };
 
-  // Focus trap and esc listener
   useEffect(() => {
     document.body.style.overflow = "hidden";
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -259,131 +301,151 @@ export function CertificateCreateModal({
     });
   }, [patients, patientSearch]);
 
-  const selectedPatient = useMemo(() => {
-    return patients.find((p) => p.id === selectedPatientId);
-  }, [patients, selectedPatientId]);
+  const selectedPatient = useMemo(
+    () => patients.find((p) => p.id === selectedPatientId),
+    [patients, selectedPatientId],
+  );
 
-  const resolvedPatientName = initialPatientName ?? (selectedPatient ? `${selectedPatient.profile?.first_name ?? ""} ${selectedPatient.profile?.last_name ?? ""}`.trim() : "");
+  const resolvedPatientName =
+    initialPatientName ??
+    (selectedPatient
+      ? `${selectedPatient.profile?.first_name ?? ""} ${selectedPatient.profile?.last_name ?? ""}`.trim()
+      : "");
   const resolvedPatientDni = initialPatientDni ?? selectedPatient?.dni ?? "";
 
-  const calculatedEndDate = useMemo(() => {
-    return calculateEndDate(startDate, daysOfRest);
-  }, [startDate, daysOfRest]);
-
-  const handleSelectQuickDays = (days: number) => {
-    setDaysOfRest(days);
-  };
-
-  const handleSelectDiagnosisChip = (diag: string) => {
-    setDiagnosis(diag);
-  };
+  const calculatedEndDate = useMemo(
+    () => calculateEndDate(startDate, daysOfRest),
+    [startDate, daysOfRest],
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting || submitInFlightRef.current) return;
+
     if (!selectedPatientId) {
-      setErrorMsg("Debe seleccionar un paciente para guardar el borrador.");
+      setErrorMsg(
+        isBr
+          ? "Selecione um paciente para salvar o rascunho."
+          : "Seleccioná un paciente para guardar el borrador.",
+      );
       return;
     }
 
     if (daysOfRest > 0 && !diagnosis.trim()) {
-      setErrorMsg("Debe ingresar el diagnóstico clínico para un certificado de reposo.");
+      setErrorMsg(
+        isBr
+          ? "Informe o diagnóstico clínico para um atestado de afastamento."
+          : "Ingresá el diagnóstico clínico para un certificado de reposo.",
+      );
       return;
     }
 
-    if (countryCode === "BR" && cid10Code.trim() && !cidPatientRequested) {
-      setErrorMsg("O CID-10 só pode constar do atestado mediante solicitação e concordância expressa do paciente.");
+    if (isBr && cid10Code.trim() && !cidPatientRequested) {
+      setErrorMsg(
+        "O CID-10 só pode constar do atestado mediante solicitação e concordância expressa do paciente.",
+      );
       return;
     }
 
+    submitInFlightRef.current = true;
     setSubmitting(true);
     setErrorMsg(null);
 
     try {
-      const payload = buildCertificateCreatePayload({
-        patientId: selectedPatientId,
-        appointmentId,
-        dispatchRequestId,
-        certificateType: certType,
-        daysOfRest,
-        startDate,
-        endDate: calculatedEndDate,
-        diagnosis,
-        treatment,
-        hideDiagnosis,
-        cid10Code,
-        cidPatientRequested,
-        observations,
-        countryCode,
-      });
+      const payload = {
+        ...buildCertificateCreatePayload({
+          patientId: selectedPatientId,
+          appointmentId,
+          dispatchRequestId,
+          certificateType: certType,
+          daysOfRest,
+          startDate,
+          endDate: calculatedEndDate,
+          diagnosis,
+          treatment,
+          hideDiagnosis,
+          cid10Code,
+          cidPatientRequested,
+          observations,
+          countryCode,
+        }),
+        timezone,
+        idempotency_key: idempotencyKeyRef.current,
+      };
 
       const res = await fetch("/api/doctors/certificates", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyRef.current,
+        },
         body: JSON.stringify(payload),
       });
 
       const json = await res.json();
       if (!res.ok || json.success === false) {
+        const ref = json.error?.details?.correlationId ?? null;
         throw new Error(
-          certificateErrorMessage(
+          formatCertificateErrorMessage(
             String(
               json.error?.message ||
                 json.error ||
-                (countryCode === "BR" ? "Error al emitir el atestado" : "Error al emitir el certificado"),
+                (isBr ? "medical_certificates_post_failed" : "medical_certificates_post_failed"),
             ),
             countryCode,
+            ref,
           ),
         );
       }
 
       const cert = json.data ?? json;
       setSuccessCert(cert);
-      if (onCreated) onCreated(cert);
+      onCreatedRef.current?.(cert);
     } catch (err) {
       setErrorMsg(
         err instanceof Error
-          ? certificateErrorMessage(err.message, countryCode)
-          : countryCode === "BR"
-            ? "Error inesperado al emitir el atestado"
-            : "Error inesperado al emitir el certificado",
+          ? formatCertificateErrorMessage(err.message, countryCode)
+          : isBr
+            ? "Erro inesperado ao salvar o rascunho do atestado."
+            : "Error inesperado al guardar el borrador del certificado.",
       );
     } finally {
+      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   };
 
-  const copyToClipboard = async (text: string) => {
+  const copyToClipboard = async (text: string | null | undefined) => {
+    if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
       setCopiedCuir(true);
       setTimeout(() => setCopiedCuir(false), 2500);
     } catch {
-      // ignore
+      // Ignore clipboard failures in restricted webviews.
     }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl overflow-hidden">
-        
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-am-primary-500/10 text-am-primary-400 border border-am-primary-500/20">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 border border-sky-500/30">
               <FileText className="h-5 w-5" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-white tracking-tight">
-                {countryCode === "BR" ? "Atestado médico do Brasil" : "Certificado médico de Argentina"}
+                {isBr ? "Atestado médico (Brasil)" : "Certificado médico (Argentina)"}
               </h2>
-              <p className="text-xs text-slate-400">
-                {countryCode === 'BR' ? 'Rascunho para revisão e assinatura qualificada do médico' : 'Firma electrónica con firma y sello del profesional'}
-              </p>
+              <p className="text-xs text-slate-400">{legalGuidance.signatureLabel}</p>
             </div>
           </div>
           <button
             onClick={onClose}
             type="button"
+            aria-label={isBr ? "Fechar" : "Cerrar"}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
           >
             <X className="h-5 w-5" />
@@ -391,58 +453,82 @@ export function CertificateCreateModal({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {successCert ? (
-            /* Success View */
-            <div className="py-6 flex flex-col items-center text-center space-y-5">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-am-primary-500/20 text-am-primary-400 border border-am-primary-500/30">
+            <div className="py-4 flex flex-col items-center text-center space-y-5">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-sky-500/20 text-sky-400 border border-sky-500/30">
                 <CheckCircle2 className="h-8 w-8" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-white">{successCert.status === "signed" ? "Certificado emitido" : countryCode === "BR" ? "Rascunho do atestado salvo" : "Revisar certificado"}</h3>
-                <p className="text-sm text-slate-400 mt-1 max-w-md">
-                  {successCert.status === "signed" ? "Emitido con su firma electrónica y sello. El paciente puede consultar el documento en la aplicación." : countryCode === "BR" ? "O CID-10 solicitado foi registrado no rascunho. Este documento ainda NÃO está assinado e não é válido para apresentar ao empregador." : "Revise los datos y confirme personalmente la aplicación de su firma y sello."}
+                <h3 className="text-xl font-bold text-white">
+                  {successCert.status === "signed"
+                    ? isBr
+                      ? "Atestado emitido"
+                      : "Certificado emitido"
+                    : isBr
+                      ? "Rascunho do atestado salvo"
+                      : "Revisar y confirmar certificado"}
+                </h3>
+                <p className="text-sm text-slate-300 mt-1 max-w-md">
+                  {successCert.status === "signed"
+                    ? isBr
+                      ? "Emitido com sucesso. O paciente já pode consultar e baixar este atestado no portal."
+                      : "Emitido con tu firma electrónica y sello. El paciente ya puede consultar y descargar este certificado en su portal."
+                    : isBr
+                      ? "Este rascunho ainda NÃO está assinado e não fica visível ao paciente até a confirmação oficial."
+                      : "Revisá paciente, tipo, período y jurisdicción antes de confirmar personalmente la aplicación de tu firma y sello."}
                 </p>
               </div>
 
-              {/* CUIR Box */}
-              <div className="w-full rounded-xl border border-am-primary-500/30 bg-am-primary-950/30 p-4 text-left">
-                <div className="text-xs font-semibold uppercase tracking-wider text-am-primary-400">
-                  Referencia de AutaMedica
+              {/* Verification Code Box */}
+              {successCert.cuir && (
+                <div className="w-full rounded-xl border border-sky-500/30 bg-sky-950/30 p-4 text-left">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                    {isBr ? "Código de verificação AutaMedica" : "Código de verificación AutaMedica"}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <span className="font-mono text-sm sm:text-base font-bold text-white tracking-wide break-all">
+                      {successCert.cuir}
+                    </span>
+                    <button
+                      onClick={() => void copyToClipboard(successCert.cuir)}
+                      type="button"
+                      className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-sky-600/30 px-3 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-600/50 transition-colors"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      {copiedCuir ? (isBr ? "Copiado" : "Copiado") : isBr ? "Copiar" : "Copiar"}
+                    </button>
+                  </div>
                 </div>
-                <div className="mt-1 flex items-center justify-between">
-                  <span className="font-mono text-base font-bold text-white tracking-wide">
-                    {successCert.cuir}
-                  </span>
-                  <button
-                    onClick={() => copyToClipboard(successCert.cuir)}
-                    type="button"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-am-primary-600/30 px-3 py-1.5 text-xs font-medium text-am-primary-300 hover:bg-am-primary-600/50 transition-colors"
-                  >
-                    <Copy className="h-3.5 w-3.5" />
-                    {copiedCuir ? "Copiado" : "Copiar"}
-                  </button>
-                </div>
-              </div>
+              )}
 
-              {errorMsg && <p role="alert" className="text-sm text-rose-300">{errorMsg}</p>}
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="w-full flex items-center gap-2 rounded-xl bg-rose-950/50 border border-rose-800/50 p-3.5 text-left text-xs text-rose-200"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
               {shouldShowWebBrMemedAction(successCert, countryCode) && (
-                <div className="w-full space-y-3 rounded-xl border border-am-primary-500/30 bg-slate-950/60 p-4 text-left">
+                <div className="w-full space-y-3 rounded-xl border border-sky-500/30 bg-slate-950/60 p-4 text-left">
                   <div className="flex flex-col gap-2">
                     <a
                       href={`/api/doctors/certificates/${successCert.id}/pdf`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm font-medium text-am-primary-300 underline hover:text-am-primary-200"
+                      className="text-sm font-medium text-sky-300 underline hover:text-sky-200"
                     >
                       Visualizar rascunho com marca d&apos;água
                     </a>
                     {memedConfirmation && (
                       <div
                         role="status"
-                        className="rounded-lg border border-am-primary-500/40 bg-am-primary-950/40 p-3 space-y-2 text-xs text-slate-200"
+                        className="rounded-lg border border-sky-500/40 bg-sky-950/40 p-3 space-y-2 text-xs text-slate-200"
                       >
-                        <p className="font-semibold text-am-primary-200">
+                        <p className="font-semibold text-sky-200">
                           {memedConfirmation.confirmed
                             ? 'Atestado assinado e disponível para entrega ao paciente.'
                             : !memedConfirmation.atestadoDetected
@@ -461,7 +547,7 @@ export function CertificateCreateModal({
                             href={memedConfirmation.deliveryUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-block font-semibold text-am-primary-300 underline"
+                            className="inline-block font-semibold text-sky-300 underline"
                           >
                             Abrir documento emitido
                           </a>
@@ -481,7 +567,7 @@ export function CertificateCreateModal({
                             setErrorMsg(null);
                             setShowMemedWidget(true);
                           }}
-                          className="w-full rounded-xl bg-am-primary-600 px-4 py-3 text-sm font-semibold text-white hover:bg-am-primary-500 transition-colors"
+                          className="w-full rounded-xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-500 transition-colors"
                         >
                           {memedConfirmation ? 'Continuar emissão digital' : 'Assinar e emitir digitalmente'}
                         </button>
@@ -490,51 +576,179 @@ export function CertificateCreateModal({
                   </div>
                 </div>
               )}
+
               {successCert.status === 'draft' && countryCode !== 'BR' && (
-                <button type="button" disabled={submitting} className="underline text-sm"
-                  onClick={() => { setConfirmed(false); setReview(null); setReviewRevision(value => value + 1); }}>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  className="text-xs text-sky-300 underline hover:text-sky-200"
+                  onClick={() => {
+                    setConfirmed(false);
+                    setReview(null);
+                    setReviewRevision((value) => value + 1);
+                  }}
+                >
                   Actualizar revisión
                 </button>
               )}
+
               {review && successCert.status === 'draft' && countryCode !== 'BR' && (
-                <div className="w-full space-y-4 text-left text-sm">
-                  <p><strong>Paciente:</strong> {review.patientName}</p>
-                  <p><strong>Período:</strong> {review.certificate.start_date} — {review.certificate.end_date || 'Sin reposo'} ({review.certificate.days_of_rest} días)</p>
-                  <p><strong>Diagnóstico:</strong> {review.certificate.diagnosis || 'Sin diagnóstico'}</p>
-                  <p><strong>Incluir diagnóstico en PDF:</strong> {review.certificate.hide_diagnosis ? 'No' : 'Sí'}</p>
-                  <p><strong>Tratamiento:</strong> {review.certificate.treatment || 'Sin tratamiento registrado'}</p>
-                  <p><strong>Observaciones:</strong> {review.certificate.observations || 'Sin observaciones'}</p>
-                  <a href={`/api/doctors/certificates/${successCert.id}/pdf`} target="_blank" rel="noopener noreferrer" className="underline">Revisar PDF del borrador</a>
-                  <label className="flex items-start gap-3">
-                    <input type="checkbox" checked={confirmed} disabled={submitting} onChange={event => setConfirmed(event.target.checked)} className="mt-1" />
-                    <span>{review.confirmation}</span>
+                <div className="w-full space-y-4 rounded-xl border border-slate-700 bg-slate-950/60 p-4 text-left text-sm">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-sky-500/30 bg-sky-950/30 p-3">
+                    <div>
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+                        Paciente
+                      </span>
+                      <span className="font-semibold text-white">{review.patientName}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+                        Tipo de certificado
+                      </span>
+                      <span className="font-semibold text-white">
+                        {getCertificateTypeLabel(review.certificate.certificate_type, countryCode)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+                        Período / Huso
+                      </span>
+                      <span className="font-semibold text-white">
+                        {review.certificate.start_date}
+                        {review.certificate.end_date ? ` → ${review.certificate.end_date}` : ""} (
+                        {formatRestPeriod(
+                          review.certificate.days_of_rest,
+                          review.certificate.rest_hours,
+                          false,
+                        )}
+                        )
+                      </span>
+                      <span className="block text-[11px] text-slate-300">
+                        {review.certificate.timezone || DEFAULT_CERTIFICATE_TIMEZONE[countryCode]}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+                        Jurisdicción / Matrícula
+                      </span>
+                      <span className="font-semibold text-white">
+                        {review.jurisdiction || countryCode}
+                        {review.doctorLicense ? ` · ${review.doctorLicense}` : ""}
+                      </span>
+                    </div>
+                  </div>
+                  <p>
+                    <strong className="text-slate-300">Diagnóstico:</strong>{" "}
+                    {review.certificate.diagnosis || "Sin diagnóstico"}
+                  </p>
+                  <p>
+                    <strong className="text-slate-300">Incluir diagnóstico en PDF:</strong>{" "}
+                    {review.certificate.hide_diagnosis ? "No (reservado)" : "Sí"}
+                  </p>
+                  {review.certificate.treatment && (
+                    <p>
+                      <strong className="text-slate-300">Tratamiento:</strong>{" "}
+                      {review.certificate.treatment}
+                    </p>
+                  )}
+                  {review.certificate.observations && (
+                    <p>
+                      <strong className="text-slate-300">Observaciones:</strong>{" "}
+                      {review.certificate.observations}
+                    </p>
+                  )}
+                  <a
+                    href={`/api/doctors/certificates/${successCert.id}/pdf`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sky-300 underline hover:text-sky-200"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Revisar PDF del borrador
+                  </a>
+                  <label className="flex items-start gap-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
+                    <input
+                      type="checkbox"
+                      checked={confirmed}
+                      disabled={submitting}
+                      onChange={(event) => setConfirmed(event.target.checked)}
+                      className="mt-1 h-4 w-4 accent-sky-500"
+                    />
+                    <span className="text-xs leading-relaxed text-slate-200">
+                      {review.confirmation}
+                    </span>
                   </label>
-                  <button type="button" onClick={() => void handleIssue()} disabled={!confirmed || submitting}
-                    className="w-full rounded-xl bg-am-primary-600 p-3 font-semibold disabled:opacity-50">
+                  <button
+                    type="button"
+                    onClick={() => void handleIssue()}
+                    disabled={!confirmed || submitting}
+                    className="w-full rounded-xl bg-sky-600 p-3 text-sm font-semibold text-white hover:bg-sky-500 disabled:opacity-50 transition-colors"
+                  >
                     {submitting ? 'Emitiendo…' : 'Confirmar firma electrónica y emitir'}
                   </button>
                 </div>
               )}
-              {successCert.status === 'signed' && (
-                <a href={`/api/doctors/certificates/${successCert.id}/pdf`} target="_blank" rel="noopener noreferrer" className="underline">Descargar certificado PDF</a>
-              )}
-              <p className="text-xs text-slate-400">Firma electrónica. La referencia es interna de AutaMedica.</p>
 
-              <div className="flex gap-3 w-full pt-4">
+              {successCert.status === 'signed' && (
+                <div className="w-full space-y-3 rounded-xl border border-sky-500/30 bg-sky-950/25 p-4">
+                  <p className="text-xs font-medium text-sky-200">
+                    {isBr
+                      ? "O documento emitido inclui assinatura, carimbo, identificação profissional e QR de verificação pública sem diagnóstico."
+                      : "El PDF emitido incluye tu firma gráfica, sello, matrícula y QR de verificación pública sin exponer el diagnóstico."}
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <a
+                      href={`/api/doctors/certificates/${successCert.id}/pdf`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-500 transition-colors"
+                    >
+                      <Download className="h-4 w-4" />
+                      {isBr ? "Baixar PDF emitido" : "Descargar certificado PDF"}
+                    </a>
+                    {successCert.cuir && (
+                      <a
+                        href={`/verify/${encodeURIComponent(successCert.cuir)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-600 px-4 py-2.5 text-sm font-semibold text-slate-100 hover:bg-slate-800 transition-colors"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                        {isBr ? "Verificar QR" : "Verificar QR"}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-3 w-full pt-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-full rounded-xl bg-am-primary-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-am-primary-500 transition-colors"
+                  className="w-full rounded-xl bg-slate-800 border border-slate-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 transition-colors"
                 >
-                  Listo
+                  {isBr ? "Concluir" : "Listo"}
                 </button>
               </div>
             </div>
           ) : (
-            /* Form View */
             <form id="certificate-form" onSubmit={handleSubmit} className="space-y-5">
+              {/* Pre-fill legal guidance banner */}
+              <div className="rounded-xl border border-sky-500/30 bg-sky-950/30 p-3.5 text-xs text-sky-100 leading-relaxed">
+                <div className="flex items-start gap-2.5">
+                  <Shield className="h-4 w-4 shrink-0 text-sky-400 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-sky-200">{legalGuidance.title}</p>
+                    <p className="mt-0.5 text-slate-300">{legalGuidance.body}</p>
+                  </div>
+                </div>
+              </div>
+
               {errorMsg && (
-                <div className="flex items-center gap-2 rounded-xl bg-rose-950/50 border border-rose-800/50 p-3.5 text-xs text-rose-300">
+                <div
+                  role="alert"
+                  className="flex items-center gap-2 rounded-xl bg-rose-950/50 border border-rose-800/50 p-3.5 text-xs text-rose-200"
+                >
                   <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
                   <span>{errorMsg}</span>
                 </div>
@@ -543,21 +757,28 @@ export function CertificateCreateModal({
               {/* Patient Selector */}
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">
-                  Paciente Destinatario
+                  {isBr ? "Paciente destinatário" : "Paciente destinatario"}
                 </label>
                 {initialPatientId ? (
-                  <div className="flex items-center justify-between rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm">
+                  <div className="flex items-center justify-between rounded-xl border border-sky-500/40 bg-sky-950/20 px-4 py-3 text-sm">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-700 text-am-primary-400">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sky-500/20 text-sky-300">
                         <User className="h-4 w-4" />
                       </div>
                       <div>
-                        <div className="font-semibold text-white">{resolvedPatientName || (countryCode === "BR" ? "Paciente selecionado" : "Paciente asignado")}</div>
+                        <div className="font-semibold text-white">
+                          {resolvedPatientName || (isBr ? "Paciente selecionado" : "Paciente asignado")}
+                        </div>
                         {resolvedPatientDni && (
-                          <div className="text-xs text-slate-400">{countryCode === "BR" ? "CPF" : "DNI"}: {resolvedPatientDni}</div>
+                          <div className="text-xs text-slate-300">
+                            {isBr ? "CPF" : "DNI"}: {resolvedPatientDni}
+                          </div>
                         )}
                       </div>
                     </div>
+                    <span className="rounded-full bg-sky-500/20 px-2.5 py-0.5 text-[10px] font-semibold text-sky-200">
+                      {isBr ? "Vinculado à consulta" : "Paciente de la consulta"}
+                    </span>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -566,25 +787,39 @@ export function CertificateCreateModal({
                       <input
                         type="text"
                         placeholder={
-                          countryCode === "BR"
+                          isBr
                             ? "Buscar paciente por nome ou CPF..."
                             : "Buscar paciente por nombre o DNI..."
                         }
                         value={patientSearch}
                         onChange={(e) => setPatientSearch(e.target.value)}
-                        className="w-full rounded-xl border border-slate-700 bg-slate-800/80 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-am-primary-500 focus:outline-none"
+                        className="w-full rounded-xl border border-slate-700 bg-slate-800/80 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                       />
                     </div>
+                    {selectedPatientId && (
+                      <div className="flex items-center justify-between rounded-lg border border-sky-500/40 bg-sky-950/25 px-3 py-2 text-xs text-sky-100">
+                        <span>
+                          <strong>{isBr ? "Selecionado:" : "Seleccionado:"}</strong>{" "}
+                          {resolvedPatientName || selectedPatientId}
+                          {resolvedPatientDni
+                            ? ` · ${isBr ? "CPF" : "DNI"} ${resolvedPatientDni}`
+                            : ""}
+                        </span>
+                        <span className="text-sky-300 font-semibold">✓</span>
+                      </div>
+                    )}
                     {loadingPatients ? (
                       <div className="flex items-center justify-center p-3 text-xs text-slate-400">
                         <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        {countryCode === "BR" ? "Carregando pacientes..." : "Cargando pacientes..."}
+                        {isBr ? "Carregando pacientes..." : "Cargando pacientes..."}
                       </div>
                     ) : (
                       <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/40 p-1 space-y-1">
                         {filteredPatients.map((p) => {
                           const isSelected = selectedPatientId === p.id;
-                          const name = `${p.profile?.first_name ?? ""} ${p.profile?.last_name ?? ""}`.trim() || (countryCode === "BR" ? "Sem nome" : "Sin nombre");
+                          const name =
+                            `${p.profile?.first_name ?? ""} ${p.profile?.last_name ?? ""}`.trim() ||
+                            (isBr ? "Sem nome" : "Sin nombre");
                           return (
                             <button
                               key={p.id}
@@ -592,12 +827,14 @@ export function CertificateCreateModal({
                               onClick={() => setSelectedPatientId(p.id)}
                               className={`w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors ${
                                 isSelected
-                                  ? "bg-am-primary-600/20 border border-am-primary-500/40 text-am-primary-300"
+                                  ? "bg-sky-600/20 border border-sky-500/40 text-sky-200"
                                   : "hover:bg-slate-800/80 text-slate-300"
                               }`}
                             >
                               <span className="font-medium text-white">{name}</span>
-                              <span className="text-slate-400">{p.dni ? `${countryCode === "BR" ? "CPF" : "DNI"}: ${p.dni}` : ""}</span>
+                              <span className="text-slate-400">
+                                {p.dni ? `${isBr ? "CPF" : "DNI"}: ${p.dni}` : ""}
+                              </span>
                             </button>
                           );
                         })}
@@ -610,15 +847,11 @@ export function CertificateCreateModal({
               {/* Certificate Type */}
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">
-                  {countryCode === "BR" ? "Tipo de Atestado" : "Tipo de Certificado"}
+                  {isBr ? "Tipo de atestado" : "Tipo de certificado"}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {CERTIFICATE_TYPES.map((t) => {
+                  {certificateTypes.map((t) => {
                     const isSelected = certType === t.id;
-                    const desc =
-                      t.id === "otro" && countryCode === "BR"
-                        ? "Atestado de propósito general"
-                        : t.desc;
                     return (
                       <button
                         key={t.id}
@@ -626,44 +859,47 @@ export function CertificateCreateModal({
                         onClick={() => setCertType(t.id)}
                         className={`flex flex-col items-start p-2.5 rounded-xl border text-left transition-all ${
                           isSelected
-                            ? "border-am-primary-500 bg-am-primary-500/10 text-white shadow-sm"
+                            ? "border-sky-500 bg-sky-500/15 text-white shadow-sm"
                             : "border-slate-800 bg-slate-800/40 hover:bg-slate-800 text-slate-300"
                         }`}
                       >
-                        <span className={`text-xs font-bold ${isSelected ? "text-am-primary-400" : "text-white"}`}>
+                        <span
+                          className={`text-xs font-bold ${isSelected ? "text-sky-300" : "text-white"}`}
+                        >
                           {t.label}
                         </span>
-                        <span className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">{desc}</span>
+                        <span className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">
+                          {t.desc}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Days of Rest & Dates */}
+              {/* Days of Rest, Dates & Timezone */}
               <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-                    <Clock className="h-4 w-4 text-am-primary-400" />
-                    Período de Reposo Indicado
+                    <Clock className="h-4 w-4 text-sky-400" />
+                    {isBr ? "Período de afastamento indicado" : "Período de reposo indicado"}
                   </div>
-                  <span className="text-xs font-bold text-am-primary-400 bg-am-primary-500/10 px-2 py-0.5 rounded-full border border-am-primary-500/20">
-                    {daysOfRest === 0 ? "Sin reposo" : `${daysOfRest} día(s)`}
+                  <span className="text-xs font-bold text-sky-300 bg-sky-500/15 px-2.5 py-0.5 rounded-full border border-sky-500/30">
+                    {formatRestPeriod(daysOfRest, 0, isBr)}
                   </span>
                 </div>
 
-                {/* Quick Chips */}
                 <div className="flex flex-wrap gap-1.5">
-                  {QUICK_REST_CHIPS.map((chip) => {
+                  {quickChips.map((chip) => {
                     const isSelected = daysOfRest === chip.days;
                     return (
                       <button
                         key={chip.label}
                         type="button"
-                        onClick={() => handleSelectQuickDays(chip.days)}
+                        onClick={() => setDaysOfRest(chip.days)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
                           isSelected
-                            ? "bg-am-primary-600 text-white font-bold"
+                            ? "bg-sky-600 text-white font-bold"
                             : "bg-slate-800 hover:bg-slate-700 text-slate-300"
                         }`}
                       >
@@ -673,31 +909,47 @@ export function CertificateCreateModal({
                   })}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                   <div>
                     <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                      Fecha de Inicio del Reposo
+                      {isBr ? "Data de início" : "Fecha de inicio"}
                     </label>
                     <input
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs text-white focus:border-am-primary-500 focus:outline-none"
+                      className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs text-white focus:border-sky-500 focus:outline-none"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                      Fecha de Reincorporación Estimada
+                      {isBr ? "Término estimado" : "Fecha final (inclusive)"}
                     </label>
                     <div className="flex items-center h-[38px] rounded-xl border border-slate-800 bg-slate-900/60 px-3 text-xs text-slate-300">
                       {calculatedEndDate ? (
-                        <span className="font-semibold text-am-primary-300">
-                          {calculatedEndDate} (inclusive)
-                        </span>
+                        <span className="font-semibold text-sky-300">{calculatedEndDate}</span>
                       ) : (
-                        <span className="text-slate-500">Inmediata (Sin reposo)</span>
+                        <span className="text-slate-500">
+                          {isBr ? "Imediato" : "Sin reposo"}
+                        </span>
                       )}
                     </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                      {isBr ? "Fuso horário" : "Huso horario"}
+                    </label>
+                    <select
+                      value={timezone}
+                      onChange={(e) => setTimezone(e.target.value)}
+                      className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-2 text-xs text-white focus:border-sky-500 focus:outline-none"
+                    >
+                      {timezoneOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               </div>
@@ -705,25 +957,26 @@ export function CertificateCreateModal({
               {/* Diagnosis */}
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">
-                  Diagnóstico Clínico / Cuadro
+                  {isBr ? "Diagnóstico clínico / quadro" : "Diagnóstico clínico / cuadro"}
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="Ej: Cuadro infeccioso respiratorio agudo con indicación de reposo..."
+                  placeholder={
+                    isBr
+                      ? "Ex.: Quadro infeccioso respiratório agudo com indicação de afastamento..."
+                      : "Ej.: Cuadro infeccioso respiratorio agudo con indicación de reposo..."
+                  }
                   value={diagnosis}
                   onChange={(e) => setDiagnosis(e.target.value)}
-                  
-                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-am-primary-500 focus:outline-none disabled:opacity-50"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                 />
-
-                {/* Frequent Diagnosis Chips */}
-                {!hideDiagnosis && countryCode !== "BR" && (
+                {!hideDiagnosis && !isBr && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {FREQUENT_DIAGNOSES.map((diag) => (
                       <button
                         key={diag}
                         type="button"
-                        onClick={() => handleSelectDiagnosisChip(diag)}
+                        onClick={() => setDiagnosis(diag)}
                         className="rounded-lg bg-slate-800/80 hover:bg-slate-700 px-2 py-0.5 text-[11px] text-slate-300 transition-colors line-clamp-1 max-w-[280px] text-left"
                       >
                         {diag}
@@ -733,68 +986,95 @@ export function CertificateCreateModal({
                 )}
               </div>
 
-              {/* Medical Secret Switch */}
-              {countryCode !== "BR" && <div className="flex items-start justify-between rounded-xl border border-slate-800 bg-slate-950/40 p-3.5">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400 mt-0.5">
-                    <EyeOff className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-white">Preservar Secreto Médico</div>
-                    <div className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
-                      El diagnóstico no se publica en el QR. El PDF clínico privado podrá contener datos sensibles; su entrega requiere autorización.
+              {!isBr && (
+                <div className="flex items-start justify-between rounded-xl border border-slate-800 bg-slate-950/40 p-3.5">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400 mt-0.5">
+                      <EyeOff className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-white">Preservar secreto médico</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                        El diagnóstico nunca se publica en el QR. Activá esta opción para omitirlo también del PDF clínico entregado a terceros.
+                      </div>
                     </div>
                   </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={hideDiagnosis}
-                  onChange={(e) => setHideDiagnosis(e.target.checked)}
-                  className="mt-1 h-5 w-5 rounded border-slate-700 bg-slate-800 text-am-primary-600 focus:ring-am-primary-500"
-                />
-              </div>}
-
-              {countryCode === "BR" && (
-                <div className="rounded-xl border border-am-primary-700/50 bg-am-primary-950/30 p-4 space-y-3">
-                  <label className="block text-xs font-semibold text-am-primary-200">CID-10 (opcional, a pedido do paciente)</label>
-                  <input type="text" value={cid10Code}
-                    onChange={(e) => { setCid10Code(e.target.value.toUpperCase()); setCidPatientRequested(false); }}
-                    placeholder="Ex.: J06.9" maxLength={8}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white" />
-                  <label className="flex items-start gap-2 text-xs text-slate-200">
-                    <input type="checkbox" checked={cidPatientRequested} disabled={!cid10Code.trim()}
-                      onChange={(e) => setCidPatientRequested(e.target.checked)} className="mt-1" />
-                    <span>Confirmo que o(a) paciente ou representante legal solicitou e concordou expressamente com a inclusão deste CID-10, após esclarecimento sobre privacidade, e que registrei essa manifestação na ficha clínica.</span>
-                  </label>
-                  <p className="text-[11px] text-slate-400">CFM 2.381/2024, art. 5º, §§ 3º e 4º. A exigência do empregador, isoladamente, não autoriza a divulgação. O médico determina o CID.</p>
+                  <input
+                    type="checkbox"
+                    checked={hideDiagnosis}
+                    onChange={(e) => setHideDiagnosis(e.target.checked)}
+                    className="mt-1 h-5 w-5 rounded border-slate-700 bg-slate-800 accent-sky-500"
+                  />
                 </div>
               )}
 
-              {/* Treatment indicated for rest certificates */}
+              {isBr && (
+                <div className="rounded-xl border border-sky-700/50 bg-sky-950/30 p-4 space-y-3">
+                  <label className="block text-xs font-semibold text-sky-200">
+                    CID-10 (opcional, a pedido do paciente)
+                  </label>
+                  <input
+                    type="text"
+                    value={cid10Code}
+                    onChange={(e) => {
+                      setCid10Code(e.target.value.toUpperCase());
+                      setCidPatientRequested(false);
+                    }}
+                    placeholder="Ex.: J06.9"
+                    maxLength={8}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white"
+                  />
+                  <label className="flex items-start gap-2 text-xs text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={cidPatientRequested}
+                      disabled={!cid10Code.trim()}
+                      onChange={(e) => setCidPatientRequested(e.target.checked)}
+                      className="mt-1 accent-sky-500"
+                    />
+                    <span>
+                      Confirmo que o(a) paciente ou representante legal solicitou e concordou expressamente com a inclusão deste CID-10, após esclarecimento sobre privacidade, e que registrei essa manifestação na ficha clínica.
+                    </span>
+                  </label>
+                  <p className="text-[11px] text-slate-400">
+                    CFM 2.381/2024, art. 5º, §§ 3º e 4º. A exigência do empregador, isoladamente, não autoriza a divulgação.
+                  </p>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">
-                  Tratamiento Indicado
+                  {isBr ? "Conduta / tratamento indicado (opcional)" : "Tratamiento indicado (opcional)"}
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="Conducta terapéutica indicada por el profesional..."
+                  placeholder={
+                    isBr
+                      ? "Conduta terapêutica indicada pelo profissional..."
+                      : "Conducta terapéutica indicada por el profesional..."
+                  }
                   value={treatment}
                   onChange={(e) => setTreatment(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-am-primary-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                 />
               </div>
 
-              {/* Observations */}
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">
-                  Observaciones e Indicaciones Generales (Opcional)
+                  {isBr
+                    ? "Observações e recomendações gerais (opcional)"
+                    : "Observaciones e indicaciones generales (opcional)"}
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="Ej: Mantener hidratación abundante, control de temperatura..."
+                  placeholder={
+                    isBr
+                      ? "Ex.: Manter hidratação abundante, controle de temperatura..."
+                      : "Ej.: Mantener hidratación abundante, control de temperatura..."
+                  }
                   value={observations}
                   onChange={(e) => setObservations(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-am-primary-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                 />
               </div>
             </form>
@@ -803,31 +1083,37 @@ export function CertificateCreateModal({
 
         {/* Footer */}
         {!successCert && (
-          <div className="flex items-center justify-between border-t border-slate-800 bg-slate-900/90 px-6 py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-800 bg-slate-900/90 px-6 py-4">
             <div className="flex items-center gap-1.5 text-xs text-slate-400">
-              <Shield className="h-4 w-4 text-am-primary-400" />
-              <span>{countryCode === 'BR' ? 'Salvar rascunho; assinatura médica obrigatória' : 'Primero revisar; luego confirmar la firma'}</span>
+              <Shield className="h-4 w-4 text-sky-400 shrink-0" />
+              <span>
+                {isBr
+                  ? 'Salvar rascunho; assinatura qualificada obrigatória'
+                  : 'Primero revisar; luego confirmar firma electrónica y sello'}
+              </span>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
                 className="rounded-xl border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-800 transition-colors"
               >
-                Cancelar
+                {isBr ? "Cancelar" : "Cancelar"}
               </button>
               <button
                 type="submit"
                 form="certificate-form"
                 disabled={submitting || !selectedPatientId}
-                className="inline-flex items-center gap-2 rounded-xl bg-am-primary-600 px-5 py-2 text-sm font-semibold text-white hover:bg-am-primary-500 disabled:opacity-50 transition-colors shadow-lg shadow-am-primary-600/20"
+                className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-5 py-2 text-sm font-semibold text-white hover:bg-sky-500 disabled:opacity-50 transition-colors"
               >
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Emitiendo...
+                    {isBr ? "Salvando..." : "Guardando..."}
                   </>
+                ) : isBr ? (
+                  "Salvar e revisar"
                 ) : (
                   "Guardar y revisar"
                 )}
@@ -871,4 +1157,3 @@ export function CertificateCreateModal({
     </div>
   );
 }
-

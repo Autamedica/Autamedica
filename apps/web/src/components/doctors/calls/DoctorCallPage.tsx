@@ -723,8 +723,7 @@ function DoctorCallContent({ roomId }: { roomId: string }) {
                     <CallAuxiliaryButton icon={<FileText className="h-5 w-5 md:h-5.5 md:w-5.5" />}
                       label={isBrazilianDoctor ? 'Exame' : 'Estudio'} onClick={() => setShowStudyOrderModal(true)} />
                   )}
-                  {context?.dispatchTriage?.dispatchRequestId
-                    && context?.patient?.id
+                  {context?.patient?.id
                     && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(context.patient.id) && (
                       <CallAuxiliaryButton icon={<FileText className="h-5 w-5 md:h-5.5 md:w-5.5" />}
                         label={isBrazilianDoctor ? 'Atestado' : 'Certificado'} onClick={() => setShowCertificateModal(true)} />
@@ -901,14 +900,13 @@ function DoctorCallContent({ roomId }: { roomId: string }) {
       )}
       {showCertificateModal
         && context?.patient?.id
-        && context.dispatchTriage?.dispatchRequestId
         && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(context.patient.id) && (
           <CertificateCreateModal
             patientId={context.patient.id}
             patientName={context.patient.name}
-            patientDni={context.dispatchTriage.patientCpf ?? context.dispatchTriage.patientDni ?? undefined}
-            countryCode={context.dispatchTriage.careCountry === 'BR' ? 'BR' : 'AR'}
-            dispatchRequestId={context.dispatchTriage.dispatchRequestId}
+            patientDni={context.dispatchTriage?.patientCpf ?? context.dispatchTriage?.patientDni ?? undefined}
+            countryCode={isBrazilianDoctor ? 'BR' : 'AR'}
+            dispatchRequestId={context.dispatchTriage?.dispatchRequestId ?? undefined}
             onClose={() => setShowCertificateModal(false)}
           />
         )}

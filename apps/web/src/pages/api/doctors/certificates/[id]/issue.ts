@@ -12,6 +12,7 @@ import { doctorHasPatientAccess } from '@/lib/doctors/lib/resolve-room';
 import { isMedicalCertificatePubliclyVerifiable } from '@/lib/doctors/services/medical-certificate-verification';
 import { captureSentryException } from '@/lib/observability/sentry';
 import { recordClinicalFailureAudit } from '@/lib/observability/clinical-failure-audit';
+import { createCorrelationId } from '@/lib/doctors/services/certificate-catalog';
 
 const validId = (id?: string): id is string => Boolean(id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id));
 
@@ -40,11 +41,15 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
       confirmation: ELECTRONIC_CONFIRMATION, signatureMethod: 'electronic_verified',
       certificate: source.certificate,
       patientName: [source.patientProfile.first_name, source.patientProfile.last_name].filter(Boolean).join(' '),
+      jurisdiction: String(source.doctor.enrollment_jurisdiction || source.certificate.country_code || 'AR'),
+      doctorLicense: `${String(source.doctor.license_type ?? 'MN')}: ${String(source.doctor.license_number ?? '')}`,
     });
     response.headers.set('Cache-Control', 'private, no-store');
     return response;
   } catch {
-    return internalError('certificate_review_failed');
+    const correlationId = createCorrelationId();
+    logger.error('[certificate/electronic] review failed', { correlationId, certificateId: params.id });
+    return internalError('certificate_review_failed', { correlationId });
   }
 };
 
@@ -123,7 +128,8 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
         });
       }
     }
-    logger.error('[certificate/electronic] issuance failed', { errorCode, errorName: error instanceof Error ? error.name : 'unknown' });
-    return conflict('No se pudo emitir. El borrador se conserva; revise firma, sello y datos antes de reintentar.');
+    const correlationId = createCorrelationId();
+    logger.error('[certificate/electronic] issuance failed', { correlationId, errorCode, errorName: error instanceof Error ? error.name : 'unknown' });
+    return conflict(`No se pudo emitir. El borrador se conserva; revise firma, sello y datos antes de reintentar. (Ref: ${correlationId})`);
   }
 };

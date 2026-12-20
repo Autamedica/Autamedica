@@ -359,6 +359,7 @@ export function isPatientCertificateDownloadable(row: Record<string, unknown>): 
     signature_verified_at: string | null;
     signature_hash: string | null;
     signature_method: string | null;
+    revoked_at?: string | null;
   });
 }
 
@@ -369,9 +370,10 @@ async function listPatientCertificatesAndOrders(
   const loose = supabase as unknown as SupabaseClient;
   const [certificatesResult, ordersResult] = await Promise.all([
     loose.from("medical_certificates")
-      .select("id,doctor_id,patient_id,cuir,status,certificate_type,days_of_rest,start_date,end_date,diagnosis,observations,qr_code_content,signed_pdf_url,country_code,created_at,updated_at,signature_hash,signature_method,signature_verified_at")
+      .select("id,doctor_id,patient_id,cuir,status,certificate_type,days_of_rest,rest_hours,start_date,end_date,diagnosis,observations,qr_code_content,signed_pdf_url,country_code,created_at,updated_at,signature_hash,signature_method,signature_verified_at,revoked_at")
       .eq("patient_id", patientId)
       .eq("status", "signed")
+      .is("revoked_at", null)
       .not("signed_pdf_url", "is", null)
       .not("signature_verified_at", "is", null)
       .not("signature_hash", "is", null)

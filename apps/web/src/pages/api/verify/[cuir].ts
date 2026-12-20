@@ -9,7 +9,40 @@ import { createAstroAdminClient } from '@/lib/supabase';
 import { jsonOk, internalError } from '@/lib/api-helpers';
 import { PDF_COLUMNS, verifyPrescriptionPdf } from '@/lib/prescriptions/prescription-integrity';
 import { certificateSha256 } from '@/lib/doctors/services/certificate-electronic-assets';
-import { isMedicalCertificatePubliclyVerifiable } from '@/lib/doctors/services/medical-certificate-verification';
+import {
+  hasTrustedCertificateSignatureEvidence,
+  isMedicalCertificatePubliclyVerifiable,
+} from '@/lib/doctors/services/medical-certificate-verification';
+
+async function recordCertificateVerificationEvent(
+  admin: ReturnType<typeof createAstroAdminClient>,
+  input: {
+    certificateId?: string | null;
+    reference: string;
+    outcome: 'valid' | 'revoked' | 'superseded' | 'invalid';
+    statusReturned: string | null;
+  },
+): Promise<void> {
+  try {
+    const referenceSha256 = await certificateSha256(new TextEncoder().encode(input.reference.toUpperCase()));
+    const db = admin as unknown as {
+      from: (table: string) => {
+        insert?: (payload: Record<string, unknown>) => Promise<{ error?: unknown }>;
+      };
+    };
+    const tbl = db.from('medical_certificate_verification_events');
+    if (typeof tbl?.insert !== 'function') return;
+    await tbl.insert({
+      certificate_id: input.certificateId ?? null,
+      reference_sha256: referenceSha256,
+      outcome: input.outcome,
+      status_returned: input.statusReturned,
+      source: 'public_api',
+    });
+  } catch {
+    // Best-effort audit: never break public verification before migration is applied.
+  }
+}
 
 function resolveDoctorDisplayLicense(doctor: {
   license_number?: string | null;
@@ -179,16 +212,60 @@ export const GET: APIRoute = async ({ params, locals }) => {
         });
       }
 
-      // Fail closed: a database row, locally generated code or unsigned PDF
-      // must never be presented as a publicly verified medical certificate.
-      if (!isMedicalCertificatePubliclyVerifiable(cert as unknown as Parameters<typeof isMedicalCertificatePubliclyVerifiable>[0])) {
-        return jsonOk({
+      // Anti-enumeration: unsigned drafts and missing records return the exact same response.
+      const certRecord = cert as typeof cert & {
+        revoked_at?: string | null;
+        rest_hours?: number | null;
+        timezone?: string | null;
+        signature_method?: string | null;
+        signature_hash?: string | null;
+        signature_verified_at?: string | null;
+      };
+
+      const isRevokedIssuedCert =
+        (certRecord.status === 'cancelled' || certRecord.status === 'superseded' || Boolean(certRecord.revoked_at)) &&
+        hasTrustedCertificateSignatureEvidence(certRecord as unknown as Parameters<typeof hasTrustedCertificateSignatureEvidence>[0]);
+
+      if (isRevokedIssuedCert) {
+        const publicRevokedStatus = certRecord.status === 'superseded' ? 'superseded' : 'cancelled';
+        await recordCertificateVerificationEvent(admin, {
+          certificateId: cert.id,
+          reference: cuir,
+          outcome: publicRevokedStatus === 'superseded' ? 'superseded' : 'revoked',
+          statusReturned: publicRevokedStatus,
+        });
+        const response = jsonOk({
           valid: false,
-          reason: 'certificate_not_verified',
+          reason: publicRevokedStatus === 'superseded' ? 'certificate_superseded' : 'certificate_revoked',
           documentType: 'certificate',
           prescription: null,
-          certificate: null,
+          medicalOrder: null,
+          certificate: {
+            cuir: cert.cuir,
+            status: publicRevokedStatus,
+            countryCode: (cert as { country_code?: string })?.country_code ?? 'AR',
+            certificateType: cert.certificate_type,
+            verificationStatus: publicRevokedStatus,
+            revokedAt: certRecord.revoked_at ?? null,
+            issuedAt: certRecord.signature_verified_at ?? cert.created_at,
+            patientName: 'Datos reservados',
+            pdfUrl: null,
+          },
         });
+        response.headers.set('Cache-Control', 'no-store, max-age=0');
+        return response;
+      }
+
+      // Fail closed: a database row, draft, locally generated code or unsigned PDF
+      // must never be presented as a publicly verified medical certificate.
+      if (!isMedicalCertificatePubliclyVerifiable(certRecord as unknown as Parameters<typeof isMedicalCertificatePubliclyVerifiable>[0])) {
+        await recordCertificateVerificationEvent(admin, {
+          certificateId: cert.id,
+          reference: cuir,
+          outcome: 'invalid',
+          statusReturned: null,
+        });
+        return unverified();
       }
 
       let prescriberName = 'Médico';
@@ -221,19 +298,32 @@ export const GET: APIRoute = async ({ params, locals }) => {
         if (dProfile) prescriberName = `Dr. ${dProfile.first_name ?? ''} ${dProfile.last_name ?? ''}`.trim();
       }
 
-      if ((cert as { signature_method?: string }).signature_method === 'electronic_verified') {
+      if (certRecord.signature_method === 'electronic_verified') {
         const { data: issuance, error: issuanceError } = await (admin as unknown as import('@supabase/supabase-js').SupabaseClient)
           .from('medical_certificate_electronic_issuances').select('doctor_identity,pdf_hash')
           .eq('certificate_id', cert.id).maybeSingle();
-        if (issuanceError || issuance?.pdf_hash !== (cert as { signature_hash?: string }).signature_hash) {
-          return jsonOk({ valid: false, reason: 'certificate_not_verified', certificate: null, prescription: null });
+        if (issuanceError || issuance?.pdf_hash !== certRecord.signature_hash) {
+          await recordCertificateVerificationEvent(admin, {
+            certificateId: cert.id,
+            reference: cuir,
+            outcome: 'invalid',
+            statusReturned: null,
+          });
+          return unverified();
         }
         const identity = issuance.doctor_identity as { name: string; license: string; license_type: string };
         prescriberName = identity.name;
         prescriberLicense = `${identity.license_type}: ${identity.license}`;
       }
 
-      return jsonOk({
+      await recordCertificateVerificationEvent(admin, {
+        certificateId: cert.id,
+        reference: cuir,
+        outcome: 'valid',
+        statusReturned: 'signed',
+      });
+
+      const response = jsonOk({
         valid: true,
         documentType: 'certificate',
         certificate: {
@@ -242,21 +332,25 @@ export const GET: APIRoute = async ({ params, locals }) => {
           countryCode: (cert as { country_code?: string })?.country_code ?? 'AR',
           certificateType: cert.certificate_type,
           daysOfRest: Number(cert.days_of_rest ?? 0),
+          restHours: Number(certRecord.rest_hours ?? 0),
           startDate: typeof cert.start_date === 'string' ? cert.start_date : null,
           endDate: typeof cert.end_date === 'string' ? cert.end_date : null,
-          verificationStatus: cert.status === 'signed' ? 'valid' : 'revoked',
+          timezone: typeof certRecord.timezone === 'string' ? certRecord.timezone : null,
+          verificationStatus: 'valid',
           prescriberName,
           prescriberLicense,
           patientName: 'Datos reservados',
-          issuedAt: (cert as { signature_verified_at?: string }).signature_verified_at ?? cert.created_at,
-          signatureMethod: (cert as { signature_method?: string }).signature_method,
-          signatureLabel: (cert as { signature_method?: string }).signature_method === 'electronic_verified'
+          issuedAt: certRecord.signature_verified_at ?? cert.created_at,
+          signatureMethod: certRecord.signature_method,
+          signatureLabel: certRecord.signature_method === 'electronic_verified'
             ? 'Firma electrónica confirmada por el profesional' : 'Firma digital certificada',
           pdfUrl: null,
           qrContent: cert.qr_code_content,
         },
         prescription: null,
       });
+      response.headers.set('Cache-Control', 'no-store, max-age=0');
+      return response;
     }
 
     if (rx.cuir !== cuir || (rx.country_code === 'AR'
