@@ -1,6 +1,7 @@
 -- Exercises row-level policies under the authenticated database role.
 -- Run only against the disposable local Supabase database; all fixtures roll back.
 BEGIN;
+\ir issuer_mfa_fixture.sql
 
 DO $setup$
 DECLARE
@@ -325,6 +326,19 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.rls.doctor_a_user'), 'role', 'authenticated')::text, true);
+DO $unverified_admin$
+BEGIN
+  IF public.is_platform_or_org_admin() OR public.mfa_admin_access() THEN
+    RAISE EXCEPTION 'SECURITY FAIL: admin access without a verified session';
+  END IF;
+END;
+$unverified_admin$;
+RESET ROLE;
+SELECT pg_temp.verify_test_session(current_setting('test.rls.doctor_a_user')::uuid);
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',true);
+SELECT set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('test.rls.doctor_a_user'),
+  'role','authenticated','session_id',current_setting('test.mfa_session'))::text,true);
 DO $admin_participant$
 BEGIN
   IF NOT public.is_platform_or_org_admin() THEN
@@ -387,7 +401,8 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', jsonb_build_object(
-  'sub',current_setting('test.rls.doctor_a_user'),'role','authenticated')::text,true);
+  'sub',current_setting('test.rls.doctor_a_user'),'role','authenticated',
+  'session_id',current_setting('test.mfa_session'))::text,true);
 DO $call_participant$
 DECLARE v_call_id uuid := current_setting('test.call_integrity.id')::uuid;
   first_end timestamptz; event_count integer; denied boolean;

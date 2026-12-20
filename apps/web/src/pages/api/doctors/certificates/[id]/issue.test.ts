@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  reserve: vi.fn(),
   auth: vi.fn(), load: vi.fn(), issue: vi.fn(), access: vi.fn(),
   auditInsert: vi.fn(), capture: vi.fn(),
 }));
@@ -11,7 +12,7 @@ vi.mock('@/lib/api-helpers', () => {
     notFound: () => reply('missing', 404), conflict: (s: string) => reply(s, 409),
     internalError: (s: string) => reply(s, 500), jsonOk: (data: unknown) => new Response(JSON.stringify({ success: true, data })) };
 });
-vi.mock('@/lib/supabase', () => ({ createAstroAdminClient: () => ({ from: () => ({ insert: mocks.auditInsert }) }) }));
+vi.mock('@/lib/supabase', () => ({ createAstroAdminClient: () => ({ rpc: mocks.reserve, from: () => ({ insert: mocks.auditInsert }) }) }));
 vi.mock('@/lib/doctors/lib/resolve-room', () => ({ doctorHasPatientAccess: mocks.access }));
 vi.mock('@/lib/observability/sentry', () => ({ captureSentryException: mocks.capture }));
 vi.mock('@autamedica/shared', () => ({ logger: { error: vi.fn() } }));
@@ -25,7 +26,7 @@ import { POST } from './issue';
 const id = '00000000-0000-4000-8000-000000000001';
 const request = (body: unknown, origin: string | null = 'https://www.autamedica.com') => new Request(
   `https://www.autamedica.com/api/doctors/certificates/${id}/issue`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) },
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-issuance-proof': '10000000-0000-4000-8000-000000000012', ...(origin ? { Origin: origin } : {}) },
     body: JSON.stringify(body),
   });
 const run = (req: Request) => POST({ request: req, params: { id }, locals: {} } as never);
@@ -33,9 +34,13 @@ const run = (req: Request) => POST({ request: req, params: { id }, locals: {} } 
 describe('electronic certificate issuance consent and authorization', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.reserve.mockResolvedValue({ data: { reservation: '10000000-0000-4000-8000-000000000013' }, error: null });
     mocks.auth.mockResolvedValue({
       user: { id: 'doctor-user' },
-      supabase: { rpc: async () => ({ data: true, error: null }) },
+      supabase: { rpc: async (fn: string) => ({
+        data: fn === 'mfa_verified_session' ? '10000000-0000-4000-8000-000000000011' : fn === 'can_issue_doctor_document',
+        error: null,
+      }) },
     });
     mocks.load.mockResolvedValue({ snapshotHash: 'a'.repeat(64), doctor: { id: 'doctor' },
       certificate: { status: 'draft', patient_id: 'patient' } });
@@ -43,6 +48,28 @@ describe('electronic certificate issuance consent and authorization', () => {
     mocks.issue.mockResolvedValue({ id, status: 'signed' });
     mocks.auditInsert.mockResolvedValue({ error: null });
   });
+  it('requires a fresh passkey for the reviewed certificate snapshot even in a verified session', async () => {
+    mocks.reserve.mockResolvedValueOnce({ data: { error: 'denied' } });
+    const response = await run(request({ confirmed: true, snapshotHash: 'a'.repeat(64) }));
+    expect(response.status).toBe(403);
+    expect(mocks.reserve).toHaveBeenCalledWith('mfa_action', expect.objectContaining({
+      p_data: expect.objectContaining({ document: id, scope: 'certificate:' + id + ':' + 'a'.repeat(64) }),
+    }));
+    expect(mocks.issue).not.toHaveBeenCalled();
+  });
+
+  it('blocks a credentialed doctor without a verified session before signing', async () => {
+    const rpc = vi.fn(async (fn: string) => ({ data: fn === 'can_issue_doctor_document' ? true : null, error: null }));
+    mocks.auth.mockResolvedValue({ user: { id: 'doctor-user', user_metadata: { aal: 'aal2' } }, supabase: { rpc } });
+    const response = await run(request({ confirmed: true, snapshotHash: 'a'.repeat(64) }));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: 'MFA_REQUIRED', error: {
+      message: expect.stringContaining('Confirmá tu'),
+    } });
+    expect(rpc).toHaveBeenCalledWith('mfa_verified_session');
+    expect(mocks.issue).not.toHaveBeenCalled();
+  });
+
   it('refuses a ReFePS block before signing and explains how to regularize', async () => {
     const rpc = vi.fn().mockResolvedValueOnce({ data: false, error: null })
       .mockResolvedValueOnce({ data: true, error: null });

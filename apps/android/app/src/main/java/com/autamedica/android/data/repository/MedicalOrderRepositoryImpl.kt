@@ -41,6 +41,7 @@ import javax.inject.Singleton
 @Singleton
 class MedicalOrderRepositoryImpl @Inject constructor(
     private val supabaseClient: SupabaseClient,
+    private val issuancePasskey: IssuancePasskey,
     private val securePreferences: SecurePreferences,
 ) : MedicalOrderRepository {
 
@@ -52,6 +53,9 @@ class MedicalOrderRepositoryImpl @Inject constructor(
         .build()
 
     private val functionHttpClient = OkHttpClient.Builder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .retryOnConnectionFailure(false)
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
@@ -266,12 +270,15 @@ class MedicalOrderRepositoryImpl @Inject constructor(
         val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
             ?: throw IllegalStateException("Sesión autenticada requerida para emitir el pedido médico")
         val endpoint = BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/issue-medical-order"
+        val raw = payload.toString()
+        val proof = issuancePasskey.proof(accessToken, edgeIssuanceScope("edge_order", raw))
         val (httpCode, responseText) = withContext(Dispatchers.IO) {
-            val body = payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+            val body = raw.toRequestBody("application/json; charset=utf-8".toMediaType())
             val httpRequest = Request.Builder()
                 .url(endpoint)
                 .header("Authorization", "Bearer $accessToken")
                 .header("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                .header("x-issuance-proof", proof)
                 .header("Accept", "application/json")
                 .post(body)
                 .build()

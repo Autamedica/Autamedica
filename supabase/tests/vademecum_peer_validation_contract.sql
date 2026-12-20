@@ -14,6 +14,7 @@
 --  11. Queue prioritization (contraindicated before minor) and live coverage scoped to approved_published only.
 
 BEGIN;
+\ir issuer_mfa_fixture.sql
 
 DO $guard$
 BEGIN
@@ -433,7 +434,12 @@ BEGIN
   END;
   IF NOT v_raised THEN RAISE EXCEPTION 'FAIL: non-admin doctor invoked editor_revert'; END IF;
 
-  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin_uid, 'role', 'authenticated')::text, true);
+  RESET ROLE;
+  PERFORM pg_temp.verify_test_session(v_admin_uid);
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claim.role','authenticated',true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin_uid, 'role', 'authenticated',
+    'session_id',current_setting('test.mfa_session'))::text, true);
   v_res := public.record_vademecum_validation_peer_event(v_val1_id, 'editor_revert', 'Intervención editorial de prueba por abuso.');
   IF (v_res ->> 'status') <> 'hidden_abuse' THEN
     RAISE EXCEPTION 'FAIL: editor_revert did not set hidden_abuse: %', v_res;

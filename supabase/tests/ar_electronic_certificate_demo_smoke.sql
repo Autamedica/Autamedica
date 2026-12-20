@@ -3,6 +3,7 @@
 -- Requires a disposable local Supabase and `autamedica.isolated_test=on`.
 -- Every fixture and related trigger effect is rolled back.
 BEGIN;
+\ir issuer_mfa_fixture.sql
 DO $guard$
 BEGIN
   IF current_setting('autamedica.isolated_test', true) IS DISTINCT FROM 'on' THEN
@@ -130,6 +131,7 @@ BEGIN
   -- All signed rows, including retained historic records, must be immutable:
   -- their status must never be reverted to draft (the regression fixed by
   -- 20261104024500_ar_certificate_signed_status_immutable.sql).
+  PERFORM pg_temp.reserve_test_issuance(d.user_id,'certificate','00000000-0000-4000-8000-00000000a402');
   INSERT INTO public.medical_certificates
     (id, doctor_id, patient_id, certificate_type, days_of_rest,
      start_date, end_date, diagnosis, hide_diagnosis, cuir, qr_code_content,

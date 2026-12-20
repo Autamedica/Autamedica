@@ -7,5 +7,5 @@ const description = 'Completa tu perfil profesional médico';
 ---
 
 <Layout title={title} description={description}>
-  <DoctorsProfilePage client:load />
+  <DoctorsProfilePage pt={Astro.locals.locale === "pt"} client:load />
 </Layout>

@@ -6,6 +6,7 @@
 -- 5) client writes to certificates/% are blocked; anon gets 0 rows; reconciliation helper detects orphans accurately
 
 BEGIN;
+\ir issuer_mfa_fixture.sql
 
 DO $guard$
 BEGIN
@@ -109,6 +110,7 @@ BEGIN
     VALUES ('medical-documents', v_obj_path);
   END IF;
 
+  PERFORM pg_temp.reserve_test_issuance(v_doc1_uid,'certificate',v_cert_signed);
   INSERT INTO public.medical_certificates (
     id, doctor_id, patient_id, certificate_type, days_of_rest,
     start_date, end_date, diagnosis, hide_diagnosis, cuir, qr_code_content,

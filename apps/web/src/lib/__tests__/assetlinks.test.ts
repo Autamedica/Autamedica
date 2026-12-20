@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { androidOrigins } from '../mfa/android-issuance';
 import { describe, expect, it } from 'vitest';
 
 const PLAY_APP_SIGNING_SHA256 =
@@ -36,10 +37,15 @@ describe('Android Digital Asset Links (assetlinks.json)', () => {
     expect(androidStatement).toBeDefined();
     expect(androidStatement?.relation).toContain('delegate_permission/common.handle_all_urls');
 
+    expect(androidStatement?.relation).toContain('delegate_permission/common.get_login_creds');
     const fingerprints = androidStatement?.target.sha256_cert_fingerprints ?? [];
     expect(fingerprints).toContain(PLAY_APP_SIGNING_SHA256);
     expect(fingerprints).toContain(UPLOAD_KEY_SHA256);
     expect(new Set(fingerprints).size).toBe(fingerprints.length);
+
+    expect(androidOrigins).toEqual(fingerprints.map(fp =>
+      'android:apk-key-hash:' + Buffer.from(fp.replaceAll(':', ''), 'hex').toString('base64url'),
+    ));
 
     for (const fp of fingerprints) {
       expect(fp).toMatch(SHA256_FINGERPRINT_RE);

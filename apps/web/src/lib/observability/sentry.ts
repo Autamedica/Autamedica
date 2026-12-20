@@ -218,7 +218,7 @@ function sanitizeEvent<T>(event: T): T {
       delete mutableEvent.request.headers['Set-Cookie']
       delete mutableEvent.request.headers['set-cookie']
       for (const key of Object.keys(mutableEvent.request.headers)) {
-        if (/^(?:x-api-key|api-key|apikey|x-auth-token)$/i.test(key)) delete mutableEvent.request.headers[key]
+        if (/^(?:x-api-key|api-key|apikey|x-auth-token|x-issuance-proof|x-issuer-grant)$/i.test(key)) delete mutableEvent.request.headers[key]
       }
     }
   }

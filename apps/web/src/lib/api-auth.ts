@@ -1,3 +1,4 @@
+import { guardExternalIssuance, mfaRequired, sessionId } from '@/lib/mfa/session'
 import type { SupabaseClient, User, Session } from '@supabase/supabase-js'
 import type { Database } from '@autamedica/types'
 import { unauthorized, forbidden, jsonFail } from '@/lib/api-helpers'
@@ -119,6 +120,12 @@ export async function withAuthRole(
   const result = await withAuth(request, locals)
   if (result instanceof Response) return result
 
+  const path = decodeURIComponent(new URL(request.url).pathname).replace(/\/{2,}/g, '/').replace(/\/+$/, '')
+  if (result.user.app_metadata?.role === 'farmalink_auditor') return forbidden()
+  if (allowedRoles.every(role => ADMIN_ROLES.includes(role)) && !await sessionId(result.supabase)) {
+    return mfaRequired(request)
+  }
+
   // Clinical role revocations apply immediately, even while an old JWT remains valid.
   const { data: profile, error } = await result.supabase
     .from('profiles')
@@ -130,6 +137,12 @@ export async function withAuthRole(
     return forbidden()
   }
 
+  if (ADMIN_ROLES.includes(profile.role as UserRole) && !allowedRoles.every(role => ADMIN_ROLES.includes(role))
+      && !await sessionId(result.supabase)) return mfaRequired(request)
+  if (/\/prescriptions\/memed-(token|event)$/.test(path)) {
+    const denial = await guardExternalIssuance(result, request, locals?.runtime?.env, path.endsWith('-event'))
+    if (denial) return denial
+  }
   return result
 }
 

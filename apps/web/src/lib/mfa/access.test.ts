@@ -1,0 +1,58 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { guardAccess } from './access'
+
+const auth = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/api-auth', () => ({ withAuth: auth }))
+const proof = '10000000-0000-4000-8000-000000000011'
+const request = (path: string) => new Request('https://www.autamedica.com' + path, {
+  headers: { Authorization: 'Bearer synthetic', 'x-issuer-session': proof },
+})
+const locals = {} as App.Locals
+
+describe('sensitive access', () => {
+  beforeEach(() => {
+    auth.mockReset().mockResolvedValue({ user: { id: 'actor' }, supabase: {
+      rpc: vi.fn(async () => ({ data: null, error: null })),
+    } })
+  })
+
+  it.each(['/api/admin/approvals','/api/admin/finance/refunds','/api/admin/doctors/abc.def','/api/auditor'])(
+    'denies %s without a verified session even with a forged header', async path => {
+      expect((await guardAccess(request(path), locals))?.status).toBe(403)
+    })
+  it('takes a browser to verification and preserves the destination', async () => {
+    const response = await guardAccess(request('/admin/finance'), locals)
+    expect(response?.status).toBe(303)
+    expect(response?.headers.get('location')).toBe('/auth/2fa?returnTo=%2Fadmin%2Ffinance')
+  })
+  it('checks the live admin role in addition to the verified session', async () => {
+    const rpc = vi.fn().mockResolvedValueOnce({ data: proof }).mockResolvedValueOnce({ data: false })
+    auth.mockResolvedValue({ user: { id: 'actor' }, supabase: { rpc } })
+    expect((await guardAccess(request('/api/admin/approvals'), locals))?.status).toBe(403)
+    rpc.mockResolvedValueOnce({ data: proof }).mockResolvedValueOnce({ data: true })
+    expect(await guardAccess(request('/api/admin/approvals'), locals)).toBeNull()
+  })
+  it('never transfers Bearer verification to a different cookie session', async () => {
+    auth.mockResolvedValue({ user: { id: 'actor' }, supabase: { rpc: async () => ({ data: proof }) } })
+    const mixed = { session: { user: { id: 'actor' } }, supabase: { rpc: async () => ({ data: null }) } }
+    expect((await guardAccess(request('/api/admin/approvals'), mixed as unknown as App.Locals))?.status).toBe(403)
+  })
+  it('does not challenge patient care or guests', async () => {
+    for (const path of ['/patients/appointments','/api/patients/prescriptions','/j/sample','/api/calls']) {
+      expect(await guardAccess(request(path), locals)).toBeNull()
+    }
+    expect(auth).not.toHaveBeenCalled()
+  })
+  it('requires the auditor to use a passkey before entering the audit surface', async () => {
+    const rpc = vi.fn().mockResolvedValueOnce({ data: null }).mockResolvedValueOnce({ data: proof })
+    auth.mockResolvedValue({ user: { app_metadata: { role: 'farmalink_auditor' } }, supabase: { rpc } })
+    expect((await guardAccess(request('/farmalink-auditor'), locals))?.status).toBe(303)
+    expect(await guardAccess(request('/farmalink-auditor'), locals)).toBeNull()
+    expect(rpc).toHaveBeenCalledWith('mfa_verified_session')
+  })
+  it('does not give a verified auditor admin privileges', async () => {
+    auth.mockResolvedValue({ user: { app_metadata: { role: 'farmalink_auditor' } },
+      supabase: { rpc: async () => ({ data: proof }) } })
+    expect((await guardAccess(request('/api/admin/finance'), locals))?.status).toBe(403)
+  })
+})

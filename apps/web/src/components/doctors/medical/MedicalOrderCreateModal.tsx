@@ -4,6 +4,7 @@
  */
 "use client";
 
+import { issueFetch } from '@/lib/mfa/issue-client'
 import { useEffect, useState } from "react";
 import { X, FileText, Save, Loader2, Plus, Trash2, ShieldAlert } from "lucide-react";
 import { MemedPrescriptionWidget } from "@/components/doctors/medical/MemedPrescriptionWidget";
@@ -348,7 +349,7 @@ export function MedicalOrderCreateModal({
       <MemedPrescriptionWidget
         patientId={patientId}
         onPrescriptionSaved={async (prescriptionId) => {
-          const confirmation = await syncWebBrCertificateMemedEvent(fetch, {
+          const confirmation = await syncWebBrCertificateMemedEvent(issueFetch, {
             action: "issued", patientId, prescriptionId, medicalOrderId: memedOrderId,
           });
           if (confirmation.providerReportedSigned) { onSaved(); onClose(); }

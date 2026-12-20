@@ -86,6 +86,15 @@ Deno.serve(async (req: Request) => {
   const roleValid = metadataAdmin || profileAdmin || databaseRoleAdmin;
   if (!roleValid) return json(403, { error: "Admin role required" });
 
+  const caller = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
+    global: { headers: { Authorization: authHeader } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const proof = await caller.rpc("mfa_verified_session");
+  if (proof.error || !proof.data || metadataRole === "farmalink_auditor") {
+    return json(403, { code: "MFA_REQUIRED", verificationUrl: "/auth/2fa" });
+  }
+
   let body: Record<string, unknown>;
   try {
     body = await req.json();

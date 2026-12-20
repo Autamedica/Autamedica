@@ -1,3 +1,4 @@
+import { requireSecondFactor } from '../_shared/mfa.ts';
 import { getCorsHeaders, jsonResponse, requireAuth } from '../_shared/auth-helpers.ts';
 import { withEdgeSentry } from '../_shared/sentry.ts';
 
@@ -37,12 +38,14 @@ async function exists(query: PromiseLike<{ data: unknown; error: unknown }>): Pr
  */
 async function issuePrescriptionHandler(req: Request): Promise<Response> {
   const cors = getCorsHeaders(req.headers.get('Origin'));
+  cors['Access-Control-Allow-Headers'] += ', x-issuance-proof';
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return errorResponse('METHOD_NOT_ALLOWED', 405, cors);
 
   try {
-    const { user, serviceClient } = await requireAuth(req, cors);
-    const body = await req.json().catch(() => null) as JsonObject | null;
+    const { user, userClient, serviceClient } = await requireAuth(req, cors);
+    const raw = await req.text();
+    const body = await Promise.resolve().then(() => JSON.parse(raw)).catch(() => null) as JsonObject | null;
     if (!body || Array.isArray(body) || typeof body !== 'object') {
       return errorResponse('INVALID_JSON', 400, cors);
     }
@@ -173,9 +176,14 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
       country_code: countryCode,
       notes: body.notes ?? clinicalData.notes ?? null,
     };
+    const documentId = crypto.randomUUID();
+    const proof = await requireSecondFactor(req, userClient, serviceClient, user.id,
+      cors, 'edge_prescription', raw, documentId, countryCode);
+    if (proof instanceof Response) return proof;
     const { data: draft, error: insertError } = await serviceClient
       .from('prescriptions')
       .insert({
+        id: documentId,
         doctor_id: doctor.id,
         patient_id: patientId,
         status: 'draft',
@@ -194,7 +202,8 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
       `${webBase}/api/doctors/prescriptions/${draft.id}/issue`,
       {
         method: 'POST',
-        headers: { Authorization: authorization, 'Content-Type': 'application/json' },
+        headers: { Authorization: authorization, 'Content-Type': 'application/json', 'x-issuance-proof': proof },
+        redirect: 'error',
         body: JSON.stringify({ source: 'android_in_call' }),
       },
     );
@@ -221,6 +230,7 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
           // Best-effort cleanup so rejected attempts do not pollute drafts.
         }
       }
+      if (issueBody?.code === 'MFA_REQUIRED') return jsonResponse(issueBody, 403, cors);
       return jsonResponse({
         success: false,
         code: resolvedCode,

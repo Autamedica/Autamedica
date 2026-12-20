@@ -1,5 +1,6 @@
 "use client";
 
+import { issueFetch } from '@/lib/mfa/issue-client'
 import { useState, useEffect, useMemo, useRef } from "react";
 import {
   X,
@@ -207,11 +208,12 @@ export function CertificateCreateModal({
     setSubmitting(true);
     setErrorMsg(null);
     try {
-      const response = await fetch(`/api/doctors/certificates/${successCert.id}/issue`, {
+      const response = await issueFetch(`/api/doctors/certificates/${successCert.id}/issue`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ confirmed: true, snapshotHash: review.snapshotHash }),
       });
       const result = await response.json();
+      if (result?.code === 'MFA_REQUIRED') window.dispatchEvent(new Event('autamedica:mfa'));
       if (!response.ok || !result.success) {
         throw new Error(
           certificateErrorMessage(
@@ -841,7 +843,7 @@ export function CertificateCreateModal({
           certificateId={successCert.id}
           requestId={dispatchRequestId}
           onPrescriptionSaved={async (prescriptionId) => {
-            const confirmation = await syncWebBrCertificateMemedEvent(fetch, {
+            const confirmation = await syncWebBrCertificateMemedEvent(issueFetch, {
               action: "issued",
               patientId: successCert.patient_id,
               prescriptionId,

@@ -1,3 +1,4 @@
+import { requireSecondFactor, issuerClient } from '../_shared/mfa.ts';
 import { withEdgeSentry } from '../_shared/sentry.ts';
 import { getCorsHeaders, jsonResponse, requireAuth } from '../_shared/auth-helpers.ts';
 import {
@@ -22,6 +23,7 @@ function generateOrderCuir(): string {
 export async function handler(req: Request): Promise<Response> {
   const origin = req.headers.get('Origin');
   const corsHeaders = getCorsHeaders(origin);
+  corsHeaders['Access-Control-Allow-Headers'] += ', x-issuance-proof';
 
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -38,7 +40,7 @@ export async function handler(req: Request): Promise<Response> {
   let rollbackDraft: (() => Promise<void>) | null = null;
 
   try {
-    const { user, serviceClient } = await requireAuth(req, corsHeaders);
+    const { user, userClient, serviceClient } = await requireAuth(req, corsHeaders);
 
     // 1. Verify doctor profile and role
     const { data: profile, error: profileError } = await serviceClient
@@ -98,7 +100,8 @@ export async function handler(req: Request): Promise<Response> {
       );
     }
 
-    const body = await req.json().catch(() => null);
+    const raw = await req.text();
+    const body = await Promise.resolve().then(() => JSON.parse(raw)).catch(() => null);
     if (!body || typeof body !== 'object') {
       return jsonResponse(
         { error: 'Invalid JSON payload', code: 'INVALID_JSON' },
@@ -284,11 +287,17 @@ export async function handler(req: Request): Promise<Response> {
       );
     }
 
+    const documentId = orderId ?? crypto.randomUUID();
+    const grant = await requireSecondFactor(req, userClient, serviceClient, user.id,
+      corsHeaders, 'edge_order', raw, documentId, countryCode);
+    if (grant instanceof Response) return grant;
+
     // 5. Insert draft order if orderId wasn't provided
     if (!orderId) {
       const { data: insertedOrder, error: insertError } = await serviceClient
         .from('medical_orders')
         .insert({
+          id: documentId,
           doctor_id: doctor.id,
           patient_id: patientId,
           status: 'draft',
@@ -420,7 +429,7 @@ export async function handler(req: Request): Promise<Response> {
     const nowIso = new Date().toISOString();
 
     // 10. Update medical_orders status to 'signed' with PDF hash and attributable signature metadata
-    const { data: updatedOrder, error: updateError } = await serviceClient
+    const { data: updatedOrder, error: updateError } = await issuerClient(grant)
       .from('medical_orders')
       .update({
         status: 'signed',
@@ -438,6 +447,7 @@ export async function handler(req: Request): Promise<Response> {
         updated_at: nowIso,
       })
       .eq('id', orderId)
+      .eq('status', 'draft')
       .select('id, cuir, qr_code_content, signed_pdf_url, status, created_at')
       .single();
 

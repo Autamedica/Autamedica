@@ -989,6 +989,7 @@ export const pt: DeepPartial<Widen<TranslationDict>> = {
       topupError: 'Erro ao processar a recarga',
     },
     settings: {
+      optionalTwoFactor: 'Verificação em duas etapas · Opcional',
       passwordSection: 'Alterar senha',
       newPassword: 'Nova senha',
       confirmPassword: 'Confirmar senha',

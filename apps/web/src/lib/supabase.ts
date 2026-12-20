@@ -88,6 +88,7 @@ export function createSupabaseServerClient(
  */
 export function createAstroAdminClient(
   runtimeEnv?: Record<string, unknown> | null,
+  issueGrant?: string,
 ): SupabaseClient<Database> {
   const { publicSupabaseUrl } = resolvePublicSupabaseEnv(runtimeEnv);
   const serviceRoleKey = resolveServiceRoleKey(runtimeEnv);
@@ -99,6 +100,13 @@ export function createAstroAdminClient(
     );
   }
 
+  // Only the internal reservation returned by mfa_action may reach PostgREST.
+  if (issueGrant) {
+    return createClient<Database>(publicSupabaseUrl, serviceRoleKey, {
+      global: { headers: { 'x-issuer-grant': issueGrant } },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+  }
   const emptyCookies: CookieMethodsServer = { getAll: () => [], setAll: () => {} };
   return createSupabaseCookieClient(publicSupabaseUrl, serviceRoleKey, emptyCookies);
 }
