@@ -1,0 +1,27 @@
+---
+import '../../styles/globals.css'
+import { SecondFactor } from '@/components/auth/SecondFactor'
+
+export const prerender = false
+if (!Astro.locals.session) return Astro.redirect('/auth/login?returnTo=%2Fauth%2F2fa')
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+const pt = Astro.locals.locale === 'pt'
+const destination = Astro.url.searchParams.get('returnTo') ?? ''
+const returnTo = /^\/(admin|doctors|patients|auditor|farmalink-auditor)(\/|\?|$)/.test(destination)
+  && !destination.includes('\\') ? destination : '/'
+---
+<!doctype html>
+<html lang={pt ? 'pt-BR' : 'es'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <title>{pt ? 'Verificação em duas etapas' : 'Verificación en dos pasos'} | AutaMedica</title>
+  </head>
+  <body class="bg-sky-50">
+    <main class="grid min-h-dvh place-items-center px-4 py-10">
+      <SecondFactor pt={pt} returnTo={returnTo} client:load />
+    </main>
+  </body>
+</html>

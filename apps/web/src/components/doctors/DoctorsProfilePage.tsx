@@ -25,13 +25,16 @@ function ProfileSectionError() {
   );
 }
 
-export function DoctorsProfilePage() {
+export function DoctorsProfilePage({ pt = false }: { pt?: boolean }) {
   return (
     <DoctorsPortalFrame
       title="Configuración profesional"
       description="Completa y actualiza tu perfil médico para habilitar agenda, verificación profesional y acceso clínico completo."
       activeSection="profile"
     >
+      <a href="/auth/2fa?returnTo=/doctors/perfil" className="inline-flex rounded-full border border-sky-200 bg-white px-5 py-3 font-semibold text-sky-700 hover:bg-sky-50">
+        {pt ? "Verificação em duas etapas" : "Verificación en dos pasos"}
+      </a>
       <ErrorBoundary fallback={<ProfileSectionError />}>
         <ProfileForm />
       </ErrorBoundary>

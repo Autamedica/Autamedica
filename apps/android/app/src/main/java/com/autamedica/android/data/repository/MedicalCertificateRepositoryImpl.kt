@@ -47,6 +47,7 @@ import javax.inject.Singleton
 @Singleton
 class MedicalCertificateRepositoryImpl @Inject constructor(
     private val supabaseClient: SupabaseClient,
+    private val issuancePasskey: IssuancePasskey,
     private val securePreferences: SecurePreferences,
     private val prescriptionRepository: PrescriptionRepository,
 ) : MedicalCertificateRepository {
@@ -56,6 +57,7 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         .build()
 
     private val authenticatedApiClient = OkHttpClient.Builder()
+        .retryOnConnectionFailure(false)
         .callTimeout(15, TimeUnit.SECONDS)
         .followRedirects(false)
         .followSslRedirects(false)
@@ -472,10 +474,11 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
                 ?: throw IllegalStateException("Sesión autenticada requerida para firmar y emitir el certificado")
             withContext(Dispatchers.IO) {
                 executeElectronicCertificateIssuance(
-                    httpClient = downloadClient,
+                    httpClient = authenticatedApiClient,
                     baseUrl = BuildConfig.WEB_API_URL,
                     certId = certId,
                     accessToken = accessToken,
+                    proofForScope = { scope -> issuancePasskey.proof(accessToken, scope) },
                 )
             }
         } catch (e: Exception) {
@@ -737,11 +740,12 @@ internal data class IssuedElectronicCertificate(
     val qrCodeContent: String?,
 )
 
-internal fun executeElectronicCertificateIssuance(
+internal suspend fun executeElectronicCertificateIssuance(
     httpClient: OkHttpClient,
     baseUrl: String,
     certId: String,
     accessToken: String,
+    proofForScope: suspend (String) -> String,
 ): IssuedElectronicCertificate {
     require(accessToken.isNotBlank()) { "Sesión autenticada requerida para emitir el certificado" }
     val endpoint = "${baseUrl.trimEnd('/')}/api/doctors/certificates/$certId/issue"
@@ -785,8 +789,10 @@ internal fun executeElectronicCertificateIssuance(
         put("snapshotHash", snapshotHash)
     }.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
 
+    val proof = proofForScope("certificate:$certId:$snapshotHash")
     val postRequest = Request.Builder()
         .url(endpoint)
+        .header("x-issuance-proof", proof)
         .header("Authorization", "Bearer $accessToken")
         .header("Accept", "application/json")
         .header("Cache-Control", "no-store")

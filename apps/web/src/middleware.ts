@@ -13,6 +13,7 @@ import { detectLocale, LOCALE_COOKIE } from "./i18n/index";
 import { isProduction, validateRedirectUrl } from "./lib/auth-utils";
 import { initServerSentry } from "./lib/observability/sentry";
 import { getPasswordRecoveryRedirectUrl } from "./lib/auth/password-recovery";
+import { guardAccess } from "./lib/mfa/access";
 import { checkRateLimit } from "./lib/rate-limit";
 import { primeRuntimeEnv, resolvePublicSupabaseEnv } from "./lib/runtime-env";
 import {
@@ -433,7 +434,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   // Wrap next() so every response gets security headers applied
   const secureNext = async (): Promise<Response> => {
-    const response = await next();
+    const blocked = await guardAccess(context.request, context.locals, context.routePattern);
+    const response = blocked ?? await next();
     applySecurityHeaders(response);
     return response;
   };
@@ -867,7 +869,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const {
       data: { session },
     } = await supabase.auth.getSession();
-    context.locals.session = user ? session : null;
+    context.locals.session = user && session ? { ...session, user } : null;
     context.locals.supabase = supabase;
 
     const isAuthenticated = !!user;
@@ -1020,6 +1022,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
         (await supabase.from("profiles").select("role").eq("user_id", user.id).maybeSingle()).data?.role ??
         undefined;
 
+      // Restrictive MFA policies can hide the profile until verification.
+      // guardAccess verifies the live admin role before running the handler.
+      if (!userRole && isAdminSurfacePath(pathname)) return secureNext();
       if (!userRole) {
         return context.redirect("/auth/select-role");
       }

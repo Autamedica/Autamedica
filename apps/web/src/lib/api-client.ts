@@ -1,3 +1,4 @@
+import { issueFetch } from '@/lib/mfa/issue-client'
 import { logger } from '@autamedica/shared'
 
 export class ApiError extends Error {
@@ -40,7 +41,7 @@ export async function fetchApi<T>(
     headers['Content-Type'] = 'application/json'
   }
 
-  const res = await fetch(url, {
+  const res = await issueFetch(url, {
     method,
     headers,
     credentials: 'include',
@@ -55,6 +56,9 @@ export async function fetchApi<T>(
     const rawError = json?.error?.message ?? json?.error ?? `HTTP ${res.status}`
     const errorMsg = typeof rawError === 'string' ? rawError : JSON.stringify(rawError)
     const errorCode = json?.error?.code ?? undefined
+    if (errorCode === 'MFA_REQUIRED' && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('autamedica:mfa'))
+    }
     // 401/403/404 are expected client-side conditions (invalid/expired token, missing
     // resource, role mismatch). Log as warn to avoid flooding Sentry with noise —
     // callers still receive the thrown ApiError and can decide how to surface it.

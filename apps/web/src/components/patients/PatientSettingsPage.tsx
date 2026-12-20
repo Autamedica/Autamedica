@@ -384,6 +384,9 @@ export default function PatientSettingsPage() {
       </section>
 
       <div className="max-w-3xl mx-auto px-6 lg:px-12 -mt-8 pb-32 space-y-6">
+        <a className="block rounded-2xl border border-sky-200 bg-white p-5 font-semibold text-sky-700 hover:bg-sky-50" href="/auth/2fa?returnTo=/patients/settings">
+          {copy.optionalTwoFactor}
+        </a>
         <ChangePasswordSection copy={copy} />
         <NotificationsSection copy={copy} />
         <PrivacySection copy={copy} />

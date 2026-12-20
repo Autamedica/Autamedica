@@ -822,6 +822,7 @@ export const es = {
       topupError: 'Error al procesar la recarga',
     },
     settings: {
+      optionalTwoFactor: 'Verificación en dos pasos · Opcional',
       passwordSection: 'Cambiar contraseña',
       newPassword: 'Nueva contraseña',
       confirmPassword: 'Confirmar contraseña',

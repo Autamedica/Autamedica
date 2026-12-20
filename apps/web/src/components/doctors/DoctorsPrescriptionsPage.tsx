@@ -1,5 +1,6 @@
 "use client";
 
+import { issueFetch } from '@/lib/mfa/issue-client'
 import { useState, useMemo, useEffect, useCallback } from "react";
 import {
   Plus,
@@ -871,7 +872,7 @@ export function DoctorsPrescriptionsPage() {
     setFirmarBusyId(certificateId);
     setFirmarError(null);
     try {
-      const response = await fetch(
+      const response = await issueFetch(
         `/api/doctors/certificates/${encodeURIComponent(certificateId)}/firmar`,
         {
           method: "POST",
@@ -1956,7 +1957,7 @@ export function DoctorsPrescriptionsPage() {
           <MemedPrescriptionWidget
             patientId={selectedPatientId}
             onPrescriptionSaved={async (prescriptionId) => {
-              const response = await fetch("/api/doctors/prescriptions/memed-event", {
+              const response = await issueFetch("/api/doctors/prescriptions/memed-event", {
                 method: "POST",
                 credentials: "include",
                 headers: { "Content-Type": "application/json" },

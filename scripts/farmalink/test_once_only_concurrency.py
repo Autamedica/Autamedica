@@ -170,6 +170,19 @@ artifact_barrier = Barrier(2)
 rx = approved['prescription_id']
 candidates = {f'AR/{rx}/{uuid4()}.pdf': digit * 64 for digit in 'bc'}
 
+# Reserve separately before the race. mfa_action locks the issuer account
+# until COMMIT, which would otherwise serialize the two finalizations.
+mfa_fixture = Path('supabase/tests/issuer_mfa_fixture.sql').read_text()
+grants = {path: sql(f"""
+    BEGIN;
+    SET LOCAL autamedica.isolated_test = 'on';
+    {mfa_fixture}
+    SELECT pg_temp.reserve_test_issuance('{approved['uid']}', 'recovery', '{rx}');
+    SELECT (current_setting('request.headers')::jsonb->>'x-issuer-grant')::uuid;
+    COMMIT;
+""") for path in candidates}
+check('each recovery reserves a distinct MFA grant', len(set(grants.values())) == 2)
+
 
 def finalize_artifact(path):
     sql(f"""INSERT INTO storage.objects(bucket_id,name,metadata)
@@ -179,6 +192,7 @@ def finalize_artifact(path):
         BEGIN;
         SET LOCAL request.jwt.claims = '{{"role":"service_role"}}';
         SET LOCAL request.jwt.claim.role = 'service_role';
+        SET LOCAL request.headers = '{{"x-issuer-grant":"{grants[path]}"}}';
         SET LOCAL ROLE service_role;
         SELECT public.finalize_prescription_pdf(
           prescription_id, '{approved['uid']}', issue_snapshot->'clinicalData',
@@ -204,6 +218,11 @@ check('one recovery commits its PDF and the competing draft is rejected',
       finalized.count(None) == 1 and all(result is None or result == path
                                          for path, result in zip(candidates, finalized)))
 winner = next(result for result in finalized if result is not None)
+check('only the winning recovery records MFA issuance for this prescription',
+      sql(f"""SELECT count(*)=2 AND count(issued_at)=1
+                AND bool_and(user_id='{approved['uid']}' AND scope='recovery:{rx}')
+                AND bool_or(reservation_id='{grants[winner]}' AND issued_at IS NOT NULL)
+              FROM app_private.mfa_issuances WHERE document_id='{rx}';""") == 't')
 check('prescription and confirmed attempt retain the same original',
       sql(f"""SELECT p.status='active' AND p.pdf_storage_path=t.artifact_path
                 AND p.pdf_sha256=t.artifact_sha256 AND t.artifact_path='{winner}'

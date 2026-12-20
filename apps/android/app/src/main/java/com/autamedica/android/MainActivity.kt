@@ -6,6 +6,18 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetPublicKeyCredentialOption
+import androidx.credentials.PublicKeyCredential
+import kotlinx.coroutines.CancellationException
+import com.autamedica.android.data.repository.IssuancePasskey
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -57,6 +69,9 @@ class MainActivity : ComponentActivity() {
         const val DOCTOR_PRESENCE_INTERVAL_MS = 30_000L
     }
 
+
+    @Inject
+    lateinit var issuancePasskey: IssuancePasskey
 
     @Inject
     lateinit var videoCallStateHolder: VideoCallStateHolder
@@ -174,6 +189,33 @@ class MainActivity : ComponentActivity() {
                                     onSessionChanged = marketSession::reload,
                                 )
                             }
+                        }
+                    }
+                }
+                val pending by issuancePasskey.prompt.collectAsStateWithLifecycle()
+                pending?.let { prompt ->
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Surface(color = Color.White, contentColor = Color(0xFF0EA5E9)) {
+                            Text(stringResource(R.string.issuer_passkey_confirm), Modifier.padding(20.dp))
+                        }
+                    }
+                    LaunchedEffect(prompt) {
+                        var assertion: String? = null
+                        try {
+                            val request = GetCredentialRequest.Builder()
+                                .addCredentialOption(GetPublicKeyCredentialOption(prompt.options))
+                                .build()
+                            val result = CredentialManager.create(this@MainActivity)
+                                .getCredential(context = this@MainActivity, request = request)
+                            val key = result.credential as? PublicKeyCredential
+                            assertion = key?.authenticationResponseJson
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // The repository reports a localized failure without provider details.
+                            assertion = null
+                        } finally {
+                            prompt.response.complete(assertion)
                         }
                     }
                 }

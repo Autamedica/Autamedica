@@ -102,6 +102,7 @@ internal fun isPureMemedAtestado(provider: JsonObject?): Boolean {
 @Singleton
 class PrescriptionRepositoryImpl @Inject constructor(
     private val supabaseClient: SupabaseClient,
+    private val issuancePasskey: IssuancePasskey,
     private val securePreferences: SecurePreferences,
     private val pdfDownloader: PrescriptionPdfDownloader,
 ) : PrescriptionRepository {
@@ -416,16 +417,19 @@ class PrescriptionRepositoryImpl @Inject constructor(
         val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
             ?: throw IllegalStateException("Sesión autenticada requerida para emitir la receta")
         val endpoint = BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/issue-prescription"
+        val raw = issuePayload.toString()
+        val proof = issuancePasskey.proof(accessToken, edgeIssuanceScope("edge_prescription", raw))
         val (httpCode, responseText) = withContext(Dispatchers.IO) {
-            val body = issuePayload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+            val body = raw.toRequestBody("application/json; charset=utf-8".toMediaType())
             val req = Request.Builder()
                 .url(endpoint)
                 .header("Authorization", "Bearer $accessToken")
                 .header("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                .header("x-issuance-proof", proof)
                 .header("Accept", "application/json")
                 .post(body)
                 .build()
-            eventualHttpClient.newCall(req).execute().use { resp ->
+            issuanceHttpClient.newCall(req).execute().use { resp ->
                 resp.code to resp.body?.string().orEmpty()
             }
         }
@@ -879,6 +883,14 @@ class PrescriptionRepositoryImpl @Inject constructor(
         OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private val issuanceHttpClient by lazy {
+        eventualHttpClient.newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .retryOnConnectionFailure(false)
             .build()
     }
 

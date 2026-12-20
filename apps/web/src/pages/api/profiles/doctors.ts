@@ -1,3 +1,4 @@
+import { mfaRequired, sessionId } from '@/lib/mfa/session'
 import type { APIRoute } from 'astro'
 import type { Json } from '@autamedica/types'
 import { createAstroAdminClient } from '@/lib/supabase'
@@ -67,6 +68,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const isAdminCaller = ['admin', 'platform_admin', 'organization_admin'].includes(
       callerProfile?.role ?? '',
     )
+
+    if (isAdminCaller && !await sessionId(auth.supabase)) return mfaRequired(request)
 
     if (!isAdminCaller && /^PENDING(-|$)/i.test(license_number.trim())) {
       return badRequest('valid license_number is required')
