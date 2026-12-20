@@ -25,6 +25,8 @@ interface VerifyResult {
   prescription: {
     countryCode: 'AR' | 'BR';
     integrity: 'verified';
+    signatureMethod: 'electronic_verified' | 'ac_external';
+    prescriberLicense: string;
   } | null;
   certificate?: {
     cuir: string;
@@ -119,7 +121,11 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
     );
   }
 
-  if (!result?.valid || (!result.prescription && !result.certificate && !result.medicalOrder)) {
+  const rx = result?.prescription;
+  const verifiedPrescription = result?.documentType === 'prescription'
+    && rx?.integrity === 'verified' && rx.prescriberLicense
+    && (rx.signatureMethod === 'electronic_verified' || rx.signatureMethod === 'ac_external');
+  if (!result?.valid || (!verifiedPrescription && !result.certificate && !result.medicalOrder)) {
     const isRevokedCert =
       result?.reason === 'certificate_revoked' ||
       result?.reason === 'certificate_superseded' ||
@@ -396,8 +402,9 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
     );
   }
 
-  if (result.prescription?.integrity !== 'verified') return null;
-  const isBr = result.prescription.countryCode === 'BR';
+  if (!rx) return null;
+  const isBr = rx.countryCode === 'BR';
+  const digital = rx.signatureMethod === 'ac_external';
   return (
     <main lang={isBr ? 'pt-BR' : 'es-AR'} className="min-h-screen flex items-center justify-center bg-sky-50 p-6">
       <section className="w-full max-w-md rounded-3xl border border-sky-100 bg-white p-8 shadow-sm">
@@ -406,13 +413,20 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
             <path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6L12 2Z" />
             <path d="m8 12 3 3 5-6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <h1 className="text-xl font-bold">PDF original verificado</h1>
+          <h1 className="text-xl font-bold">{isBr ? 'Emissão verificada' : 'Emisión verificada'}</h1>
         </div>
         <p className="mt-5 leading-relaxed text-slate-700">
-          {isBr ? 'O PDF guardado pela AutaMedica corresponde ao emitido.'
-            : 'El PDF guardado por AutaMedica coincide con el emitido.'}
+          {isBr
+            ? digital ? 'Assinatura digital do PDF verificada.' : 'Assinatura eletrônica confirmada pelo profissional.'
+            : digital ? 'Firma digital del PDF verificada.' : 'Firma electrónica confirmada por el profesional.'}
         </p>
-        <p className="mt-6 break-all rounded-xl bg-sky-50 p-4 font-mono text-sm text-sky-800">{cuir}</p>
+        <p className="mt-4 break-all rounded-xl bg-sky-50 p-4 text-sm text-sky-800">
+          {isBr ? 'Registro profissional' : 'Matrícula profesional'} · {rx.prescriberLicense}
+        </p>
+        <p className="mt-4 text-xs text-slate-600">
+          {isBr ? 'A verificação da AutaMedica não comprova registro nacional.'
+            : 'La verificación de AutaMedica no acredita registro nacional.'}
+        </p>
       </section>
     </main>
   );

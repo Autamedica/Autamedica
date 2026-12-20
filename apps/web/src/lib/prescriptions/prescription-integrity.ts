@@ -101,9 +101,11 @@ export async function finalizePrescriptionPdf(
   }
 }
 
-export const PDF_COLUMNS = 'id,doctor_id,patient_id,status,country_code,cuir,signature_method,is_controlled_substance,created_at,pdf_dispatch_id,pdf_sha256,pdf_byte_length,pdf_storage_path,pdf_format_version,pdf_integrity_captured_at,pdf_integrity_effective_at,pdf_author_user_id,pdf_author_license,pdf_issued_at';
+const EVIDENCE_COLUMNS = 'id,doctor_id,status,country_code,cuir,signature_method,is_controlled_substance,pdf_sha256,pdf_byte_length,pdf_storage_path,pdf_format_version,pdf_integrity_captured_at,pdf_integrity_effective_at,pdf_author_user_id,pdf_author_license,pdf_issued_at';
+export const PDF_COLUMNS = `${EVIDENCE_COLUMNS},patient_id,created_at,pdf_dispatch_id` as const;
+export const PUBLIC_VERIFICATION_COLUMNS = `${EVIDENCE_COLUMNS},vendor_name,vendor_id` as const;
 
-interface PrescriptionEvidence {
+export interface PrescriptionEvidence {
   id: string;
   status: string;
   country_code: string;
@@ -122,10 +124,12 @@ interface PrescriptionEvidence {
 }
 
 type IntegrityResult =
-  | { state: 'verified' | 'historical'; bytes: Uint8Array; hash: string }
+  | { state: 'verified'; bytes: Uint8Array; hash: string;
+      issuance: Record<string, unknown>; signature: Record<string, unknown> }
+  | { state: 'historical'; bytes: Uint8Array; hash: string }
   | { state: 'missing' | 'unavailable' | 'mismatch' };
 
-/** Call after ownership checks for downloads. Public callers may only expose a boolean. */
+/** Integrity alone does not establish public validity. Never serialize this result. */
 export async function verifyPrescriptionPdf(
   db: SupabaseClient, rx: PrescriptionEvidence, allowHistoricalDownload = false,
 ): Promise<IntegrityResult> {
@@ -187,7 +191,8 @@ export async function verifyPrescriptionPdf(
   const bytes = new Uint8Array(await file.data.arrayBuffer());
   if (!isPdf(bytes) || (rx.pdf_byte_length != null && Number(rx.pdf_byte_length) !== bytes.byteLength)
     || await sha256BytesHex(bytes) !== hash) return { state: 'mismatch' };
-  return { state: historical ? 'historical' : 'verified', bytes, hash };
+  if (historical) return { state: 'historical', bytes, hash };
+  return { state: 'verified', bytes, hash, issuance: issued.metadata, signature: signed.metadata };
 }
 
 export async function prescriptionPdfResponse(

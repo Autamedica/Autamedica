@@ -76,6 +76,16 @@ BEGIN
         AND user_id = v_doc_uid AND signature_hash = v_hash AND event_type IN ('issued','ACT_ELECTRONIC_SIGNATURE')) <> 2
   THEN RAISE EXCEPTION 'Incomplete issuance evidence'; END IF;
 
+  IF has_function_privilege('anon','public.has_prescription_issuance_proof(uuid,text)','EXECUTE')
+    OR has_function_privilege('authenticated','public.has_prescription_issuance_proof(uuid,text)','EXECUTE')
+  THEN RAISE EXCEPTION 'Private issuance proof exposed'; END IF;
+  SET LOCAL ROLE service_role;
+  IF public.has_prescription_issuance_proof(v_rx_active,v_hash) IS NOT TRUE
+    OR public.has_prescription_issuance_proof(v_rx_draft,v_hash) IS NOT FALSE
+    OR public.has_prescription_issuance_proof(v_rx_active,repeat('f',64)) IS NOT FALSE
+  THEN RAISE EXCEPTION 'Issuance proof must match the published document'; END IF;
+  RESET ROLE;
+
   PERFORM pg_temp.reserve_test_issuance(v_doc_uid,'order',v_ord_signed);
   INSERT INTO public.medical_orders (
     id, doctor_id, patient_id, status, study_type, practices, cuir, qr_code_content,
@@ -174,6 +184,8 @@ BEGIN
     RAISE EXCEPTION 'Other actor cancelled';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   SELECT * INTO v_cancelled FROM public.cancel_prescription_original(v_rx_active,v_doc_uid,'Fixture');
+  IF public.has_prescription_issuance_proof(v_rx_active,v_hash) IS NOT FALSE
+  THEN RAISE EXCEPTION 'Cancelled issuance still accepted'; END IF;
   IF v_cancelled.status <> 'cancelled'
     OR (to_jsonb(v_cancelled) - ARRAY['status','updated_at'])
        IS DISTINCT FROM (to_jsonb(v_original) - ARRAY['status','updated_at'])
@@ -200,6 +212,13 @@ BEGIN
       AND successor.pdf_sha256<>prior.pdf_sha256 AND successor.pdf_storage_path<>v_path
       AND e.event_type='superseded' AND e.user_id=v_doc_uid AND e.metadata->>'successor'=v_successor::text
   ) THEN RAISE EXCEPTION 'Correction lost predecessor or rewrote original'; END IF;
+
+  -- Simulate a reservation that never reached the issuance trigger.
+  IF public.has_prescription_issuance_proof(v_successor,repeat('d',64)) IS NOT TRUE
+  THEN RAISE EXCEPTION 'Successor has no proof of its own'; END IF;
+  UPDATE app_private.mfa_issuances SET issued_at = NULL WHERE document_id = v_successor;
+  IF public.has_prescription_issuance_proof(v_successor,repeat('d',64)) IS NOT FALSE
+  THEN RAISE EXCEPTION 'Reservation alone accepted as proof'; END IF;
 END $tests$;
 
 ROLLBACK;
