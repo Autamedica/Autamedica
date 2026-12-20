@@ -295,7 +295,7 @@ describe("Web BR certificate Memed handoff", () => {
     expect(prescriptionsPageSource).not.toContain('if (certificateCountry !== "BR") setShowCertificateModal(false)');
     expect(prescriptionsPageSource).not.toContain("onFallbackToNativePrescription");
     expect(prescriptionsPageSource).toContain('if (certificateCountry !== "AR")');
-    expect(prescriptionsPageSource).toContain("Receita digital registrada. Compartilhe o documento com o paciente.");
+    expect(prescriptionsPageSource).toContain("Receita digital registrada. Compartilhe com o paciente.");
     expect(doctorCallPageSource).not.toContain("onFallbackToNativePrescription");
     expect(doctorCallPageSource).toContain("showPrescriptionModal && !isBrazilianDoctor");
     expect(memedWidgetSource).not.toContain("Continuar con receta nativa Autamedica");

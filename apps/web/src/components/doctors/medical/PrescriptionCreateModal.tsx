@@ -103,16 +103,465 @@ interface ApiEnvelope<T> {
   error?: { message?: string };
 }
 
+interface CareGuideResponse {
+  consejosToma?: string;
+  queHacerAnteOlvidos?: string;
+  efectosEsperados?: string;
+  recomendacionesClinicas?: string;
+}
+
+interface ModalCopy {
+  headerEdit: string;
+  headerNew: string;
+  subtitleEditFallback: string;
+  subtitleNew: string;
+  identityVerifiedTitle: string;
+  identityDeclaredTitle: string;
+  nameMissing: string;
+  coverageMissing: string;
+  birthLabel: string;
+  genderLabel: string;
+  coverageLabel: string;
+  whoIsRxTitle: string;
+  whoIsRxSubtitle: string;
+  tabRegistered: string;
+  tabNew: string;
+  tabExternal: string;
+  selectedPatientBadge: string;
+  patientFromRoster: string;
+  changeLabel: string;
+  patientSearchPlaceholder: string;
+  patientSearchAria: string;
+  loadingPatients: string;
+  selectAction: string;
+  noRosterMatches: string;
+  fullNameLabel: string;
+  fullNamePlaceholder: string;
+  cpfInvalidError: string;
+  dniInvalidError: string;
+  contactOptionalLabel: string;
+  contactLabel: string;
+  contactPlaceholder: string;
+  birthDateLabel: string;
+  genderSelectLabel: string;
+  genderOptionEmpty: string;
+  genderMale: string;
+  genderFemale: string;
+  countryConfirmEventual: (countryName: string) => string;
+  consentDeclaration: string;
+  addressLabel: string;
+  addressPlaceholder: string;
+  countryConfirmExternal: (countryName: string) => string;
+  brHandoffNote: string;
+  templateLabel: string;
+  templateLoading: string;
+  templateSelect: string;
+  templateEmpty: string;
+  templateSaveTitle: string;
+  templateDeleteTitle: string;
+  templateCount: (count: number) => string;
+  medicationLabel: string;
+  medicationPlaceholder: string;
+  strictValidationBanner: string;
+  dosageLabel: string;
+  dosagePlaceholder: string;
+  frequencyLabel: string;
+  frequencyPlaceholder: string;
+  durationLabel: string;
+  durationPlaceholder: string;
+  statusLabel: string;
+  statusOptions: { activa: string; pausada: string; completada: string; cancelada: string };
+  startDateLabel: string;
+  endDateLabel: string;
+  instructionsLabel: string;
+  instructionsPlaceholder: string;
+  diagnosisLabel: string;
+  diagnosisPlaceholder: string;
+  careGuideTitle: string;
+  generatingLabel: string;
+  generateLabel: string;
+  careTipsLabel: string;
+  careTipsPlaceholder: string;
+  careForgottenLabel: string;
+  careForgottenPlaceholder: string;
+  careWarningsLabel: string;
+  careWarningsPlaceholder: string;
+  careLifestyleLabel: string;
+  careLifestylePlaceholder: string;
+  notesLabel: string;
+  notesPlaceholder: string;
+  alertsLabel: string;
+  alertsPlaceholder: string;
+  deliveryTitle: string;
+  deliveryOpen: string;
+  deliveryWhatsapp: string;
+  deliveryEmail: string;
+  deliveryCopy: string;
+  deliveryShareText: (url: string) => string;
+  deliveryEmailSubject: string;
+  deliveryHint: string;
+  recipientPrefix: string;
+  noPatientSelectedYet: string;
+  cancelLabel: string;
+  savingLabel: string;
+  submitBrHandoff: string;
+  submitEdit: string;
+  submitNew: string;
+  saveTemplatePrompt: string;
+  deleteTemplateConfirm: (name: string) => string;
+  copyLinkError: string;
+  errors: {
+    medicationRequired: string;
+    strictValidationRequired: string;
+    patientRequired: (externalLabel: string) => string;
+    confirmCountryEventual: string;
+    confirmCountryExternal: string;
+    nameRequired: string;
+    docRequired: string;
+    addressRequired: string;
+    eventualCreateFailed: string;
+    templateMedicationRequired: string;
+    templateLimit: string;
+    templateSaveFailed: string;
+    templateDeleteFailed: string;
+    guideMedicationRequired: string;
+    issueCreatedFailed: string;
+    draftSavedRetryPrefix: string;
+    saveFallback: string;
+    eventualValidation: Record<string, string>;
+    eventualSubmit: Record<string, string>;
+  };
+}
+
+const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
+  es: {
+    headerEdit: "Editar prescripción",
+    headerNew: "Nueva prescripción",
+    subtitleEditFallback: "Borrador de prescripción",
+    subtitleNew: "Completá los datos del medicamento",
+    identityVerifiedTitle: "Filiación contrastada con RENAPER / PUCO",
+    identityDeclaredTitle: "Datos declarados",
+    nameMissing: "Nombre no informado",
+    coverageMissing: "No informada",
+    birthLabel: "Nacimiento",
+    genderLabel: "Sexo",
+    coverageLabel: "Cobertura",
+    whoIsRxTitle: "¿Para quién es la receta?",
+    whoIsRxSubtitle: "Elegí un paciente o cargá uno sin cuenta",
+    tabRegistered: "Paciente del padrón",
+    tabNew: "Nuevo paciente",
+    tabExternal: "Paciente sin cuenta",
+    selectedPatientBadge: "Paciente seleccionado",
+    patientFromRoster: "Paciente de tu padrón asistencial",
+    changeLabel: "Cambiar",
+    patientSearchPlaceholder: "Buscar paciente por nombre o DNI",
+    patientSearchAria: "Buscar paciente del padrón",
+    loadingPatients: "Cargando padrón…",
+    selectAction: "Seleccionar",
+    noRosterMatches: "Sin coincidencias en tu padrón. Podés registrarlo sin cuenta.",
+    fullNameLabel: "Nombre completo",
+    fullNamePlaceholder: "Nombre y apellido",
+    cpfInvalidError: "El CPF debe tener 11 dígitos válidos.",
+    dniInvalidError: "El DNI debe tener 7 u 8 dígitos.",
+    contactOptionalLabel: "Contacto (opcional)",
+    contactLabel: "Contacto",
+    contactPlaceholder: "Email o WhatsApp",
+    birthDateLabel: "Fecha de nacimiento",
+    genderSelectLabel: "Sexo",
+    genderOptionEmpty: "Seleccionar",
+    genderMale: "Masculino",
+    genderFemale: "Femenino",
+    countryConfirmEventual: (c) => `Confirmo que el paciente declaró atención en ${c}.`,
+    consentDeclaration:
+      "Declaro que el paciente fue informado y dio su consentimiento para registrar su identidad clínica y emitir y entregar recetas digitales.",
+    addressLabel: "Domicilio",
+    addressPlaceholder: "Calle, número, localidad",
+    countryConfirmExternal: (c) =>
+      `Confirmo que el paciente declaró atención médica en ${c}. Define el proveedor de recetas.`,
+    brHandoffNote:
+      "Al confirmar registro y consentimiento LGPD, se abrirá el receituário digital oficial.",
+    templateLabel: "Plantilla",
+    templateLoading: "Cargando plantillas...",
+    templateSelect: "Seleccionar plantilla",
+    templateEmpty: "Sin plantillas guardadas",
+    templateSaveTitle: "Guardar como plantilla",
+    templateDeleteTitle: "Eliminar plantilla",
+    templateCount: (count) => `${count}/12 plantillas guardadas.`,
+    medicationLabel: "Medicamento",
+    medicationPlaceholder: "Ej: Amoxicilina 500mg",
+    strictValidationBanner: "Validación reforzada: diagnóstico y dosis son obligatorios.",
+    dosageLabel: "Dosis",
+    dosagePlaceholder: "Ej: 500mg",
+    frequencyLabel: "Frecuencia",
+    frequencyPlaceholder: "Ej: cada 8 horas",
+    durationLabel: "Duración",
+    durationPlaceholder: "Ej: 7 días",
+    statusLabel: "Estado",
+    statusOptions: {
+      activa: "Activa",
+      pausada: "Pausada",
+      completada: "Completada",
+      cancelada: "Cancelada",
+    },
+    startDateLabel: "Fecha inicio",
+    endDateLabel: "Fecha fin (opcional)",
+    instructionsLabel: "Instrucciones",
+    instructionsPlaceholder: "Ej: Tomar con alimentos",
+    diagnosisLabel: "Diagnóstico",
+    diagnosisPlaceholder: "Ej: TDAH, infección respiratoria alta",
+    careGuideTitle: "Indicaciones para el paciente",
+    generatingLabel: "Generando...",
+    generateLabel: "Generar",
+    careTipsLabel: "Administración",
+    careTipsPlaceholder: "Toma, horarios e interacciones relevantes.",
+    careForgottenLabel: "Omisión de dosis",
+    careForgottenPlaceholder: "Qué hacer si omite una toma.",
+    careWarningsLabel: "Alertas clínicas",
+    careWarningsPlaceholder: "Efectos esperados y signos de alarma.",
+    careLifestyleLabel: "Cuidados asociados",
+    careLifestylePlaceholder: "Medidas de autocuidado.",
+    notesLabel: "Notas adicionales",
+    notesPlaceholder: "Observaciones para el paciente...",
+    alertsLabel: "Alertas clínicas",
+    alertsPlaceholder: "Efectos esperados o signos de alarma.",
+    deliveryTitle: "Receta emitida. Compartila con el paciente.",
+    deliveryOpen: "Abrir / descargar receta",
+    deliveryWhatsapp: "Enviar por WhatsApp",
+    deliveryEmail: "Enviar por email",
+    deliveryCopy: "Copiar enlace",
+    deliveryShareText: (url) => `Tu receta digital de AutaMedica: ${url}`,
+    deliveryEmailSubject: "Tu receta digital de AutaMedica",
+    deliveryHint: "Enlace accesible sin cuenta.",
+    recipientPrefix: "Paciente destinatario: ",
+    noPatientSelectedYet: "Sin paciente seleccionado todavía",
+    cancelLabel: "Cancelar",
+    savingLabel: "Guardando...",
+    submitBrHandoff: "Registrar paciente y abrir receituário",
+    submitEdit: "Actualizar",
+    submitNew: "Guardar receta",
+    saveTemplatePrompt: "Nombre de la plantilla",
+    deleteTemplateConfirm: (name) => `¿Eliminar plantilla "${name}"?`,
+    copyLinkError: "No se pudo copiar el enlace. Abrí la receta y copiá la dirección.",
+    errors: {
+      medicationRequired: "El nombre del medicamento es requerido",
+      strictValidationRequired: "Validación reforzada: diagnóstico y dosis son obligatorios.",
+      patientRequired: (ext) => `Seleccioná un paciente o elegí ${ext}.`,
+      confirmCountryEventual: "Confirmá el país de atención declarado por el paciente.",
+      confirmCountryExternal: "Confirmá el país de atención antes de guardar.",
+      nameRequired: "El nombre del paciente es requerido",
+      docRequired: "Informá DNI o CUIL del paciente",
+      addressRequired: "El domicilio del paciente es requerido",
+      eventualCreateFailed: "No se pudo registrar el paciente eventual.",
+      templateMedicationRequired: "Completá el medicamento antes de guardar la plantilla.",
+      templateLimit: "Máximo 12 plantillas guardadas.",
+      templateSaveFailed: "No se pudo guardar la plantilla.",
+      templateDeleteFailed: "No se pudo eliminar la plantilla.",
+      guideMedicationRequired: "Completá el medicamento antes de generar indicaciones.",
+      issueCreatedFailed: "No se pudo emitir la receta recién creada.",
+      draftSavedRetryPrefix: "Borrador guardado (sin emitir). Podés corregir y reintentar: ",
+      saveFallback: "Error al guardar la prescripción",
+      eventualValidation: {
+        eventual_patient_name_invalid: "Ingresá nombre y apellido completos.",
+        eventual_patient_cpf_invalid: "El CPF no es válido. Revisá los 11 dígitos.",
+        eventual_patient_dni_invalid: "Ingresá un DNI argentino válido (7 u 8 dígitos).",
+        eventual_patient_birth_date_invalid: "Ingresá una fecha de nacimiento válida.",
+        eventual_patient_gender_required: "Seleccioná el sexo del paciente.",
+        eventual_patient_contact_invalid: "Ingresá un email o teléfono válido.",
+        eventual_patient_consent_required: "Registrá el consentimiento informado.",
+      },
+      eventualSubmit: {
+        eventual_patient_cpf_invalid: "El CPF no es válido.",
+        eventual_patient_dni_invalid: "El DNI no es válido.",
+        eventual_patient_birth_date_invalid: "Fecha de nacimiento inválida.",
+        eventual_patient_gender_required: "Seleccioná el sexo del paciente.",
+        eventual_patient_consent_required: "Registrá el consentimiento informado.",
+        external_patient_care_country_confirmation_required:
+          "Confirmá el país de atención declarado por el paciente.",
+      },
+    },
+  },
+  pt: {
+    headerEdit: "Editar prescrição",
+    headerNew: "Nova prescrição",
+    subtitleEditFallback: "Rascunho de prescrição",
+    subtitleNew: "Preencha os dados do medicamento",
+    identityVerifiedTitle: "Identificação verificada em RENAPER / PUCO",
+    identityDeclaredTitle: "Dados declarados",
+    nameMissing: "Nome não informado",
+    coverageMissing: "Não informada",
+    birthLabel: "Nascimento",
+    genderLabel: "Sexo",
+    coverageLabel: "Cobertura",
+    whoIsRxTitle: "Para quem é a receita?",
+    whoIsRxSubtitle: "Escolha um paciente ou cadastre sem conta",
+    tabRegistered: "Paciente cadastrado",
+    tabNew: "Novo paciente",
+    tabExternal: "Paciente sem conta",
+    selectedPatientBadge: "Paciente selecionado",
+    patientFromRoster: "Paciente do seu cadastro",
+    changeLabel: "Trocar",
+    patientSearchPlaceholder: "Buscar paciente por nome ou CPF",
+    patientSearchAria: "Buscar paciente",
+    loadingPatients: "Carregando pacientes…",
+    selectAction: "Selecionar",
+    noRosterMatches: "Sem correspondências. Você pode cadastrar sem conta.",
+    fullNameLabel: "Nome completo",
+    fullNamePlaceholder: "Nome e sobrenome",
+    cpfInvalidError: "O CPF deve ter 11 dígitos válidos.",
+    dniInvalidError: "O DNI deve ter 7 ou 8 dígitos.",
+    contactOptionalLabel: "Contato (opcional)",
+    contactLabel: "Contato",
+    contactPlaceholder: "E-mail ou WhatsApp",
+    birthDateLabel: "Data de nascimento",
+    genderSelectLabel: "Sexo",
+    genderOptionEmpty: "Selecionar",
+    genderMale: "Masculino",
+    genderFemale: "Feminino",
+    countryConfirmEventual: (c) => `Confirmo que o paciente declarou atendimento em ${c}.`,
+    consentDeclaration:
+      "Declaro que o paciente foi informado e consentiu com o registro clínico e a emissão e entrega de receitas digitais.",
+    addressLabel: "Endereço",
+    addressPlaceholder: "Rua, número, cidade",
+    countryConfirmExternal: (c) =>
+      `Confirmo que o paciente declarou atendimento em ${c}. Define o provedor de receitas.`,
+    brHandoffNote:
+      "Ao confirmar cadastro e consentimento LGPD, o receituário digital oficial será aberto.",
+    templateLabel: "Modelo",
+    templateLoading: "Carregando modelos...",
+    templateSelect: "Selecionar modelo",
+    templateEmpty: "Sem modelos salvos",
+    templateSaveTitle: "Salvar como modelo",
+    templateDeleteTitle: "Excluir modelo",
+    templateCount: (count) => `${count}/12 modelos salvos.`,
+    medicationLabel: "Medicamento",
+    medicationPlaceholder: "Ex.: Amoxicilina 500mg",
+    strictValidationBanner: "Validação reforçada: diagnóstico e dose são obrigatórios.",
+    dosageLabel: "Dose",
+    dosagePlaceholder: "Ex.: 500mg",
+    frequencyLabel: "Frequência",
+    frequencyPlaceholder: "Ex.: a cada 8 horas",
+    durationLabel: "Duração",
+    durationPlaceholder: "Ex.: 7 dias",
+    statusLabel: "Status",
+    statusOptions: {
+      activa: "Ativa",
+      pausada: "Pausada",
+      completada: "Concluída",
+      cancelada: "Cancelada",
+    },
+    startDateLabel: "Data início",
+    endDateLabel: "Data fim (opcional)",
+    instructionsLabel: "Instruções",
+    instructionsPlaceholder: "Ex.: Tomar com alimentos",
+    diagnosisLabel: "Diagnóstico",
+    diagnosisPlaceholder: "Ex.: TDAH, infecção respiratória",
+    careGuideTitle: "Orientações ao paciente",
+    generatingLabel: "Gerando...",
+    generateLabel: "Gerar",
+    careTipsLabel: "Administração",
+    careTipsPlaceholder: "Horários e interações relevantes.",
+    careForgottenLabel: "Esquecimento de dose",
+    careForgottenPlaceholder: "Conduta se esquecer uma dose.",
+    careWarningsLabel: "Alertas clínicos",
+    careWarningsPlaceholder: "Efeitos esperados e sinais de alarme.",
+    careLifestyleLabel: "Cuidados associados",
+    careLifestylePlaceholder: "Medidas de autocuidado.",
+    notesLabel: "Notas adicionais",
+    notesPlaceholder: "Observações para o paciente...",
+    alertsLabel: "Alertas clínicos",
+    alertsPlaceholder: "Efeitos esperados ou sinais de alarme.",
+    deliveryTitle: "Receita emitida. Compartilhe com o paciente.",
+    deliveryOpen: "Abrir / baixar receita",
+    deliveryWhatsapp: "Enviar por WhatsApp",
+    deliveryEmail: "Enviar por e-mail",
+    deliveryCopy: "Copiar link",
+    deliveryShareText: (url) => `Sua receita digital da AutaMedica: ${url}`,
+    deliveryEmailSubject: "Sua receita digital da AutaMedica",
+    deliveryHint: "Link acessível sem conta.",
+    recipientPrefix: "Paciente selecionado: ",
+    noPatientSelectedYet: "Nenhum paciente selecionado ainda",
+    cancelLabel: "Cancelar",
+    savingLabel: "Salvando...",
+    submitBrHandoff: "Cadastrar paciente e abrir receituário",
+    submitEdit: "Atualizar",
+    submitNew: "Salvar receita",
+    saveTemplatePrompt: "Nome do modelo",
+    deleteTemplateConfirm: (name) => `Excluir modelo "${name}"?`,
+    copyLinkError: "Não foi possível copiar o link. Abra a receita e copie o endereço.",
+    errors: {
+      medicationRequired: "O nome do medicamento é obrigatório",
+      strictValidationRequired: "Validação reforçada: diagnóstico e dose são obrigatórios.",
+      patientRequired: (ext) => `Selecione um paciente ou escolha ${ext}.`,
+      confirmCountryEventual: "Confirme o país de atendimento declarado pelo paciente.",
+      confirmCountryExternal: "Confirme o país de atendimento antes de salvar.",
+      nameRequired: "O nome do paciente é obrigatório",
+      docRequired: "Informe o CPF ou documento do paciente",
+      addressRequired: "O endereço do paciente é obrigatório",
+      eventualCreateFailed: "Não foi possível cadastrar o paciente eventual.",
+      templateMedicationRequired: "Preencha o medicamento antes de salvar o modelo.",
+      templateLimit: "Máximo de 12 modelos salvos.",
+      templateSaveFailed: "Não foi possível salvar o modelo.",
+      templateDeleteFailed: "Não foi possível excluir o modelo.",
+      guideMedicationRequired: "Preencha o medicamento antes de gerar orientações.",
+      issueCreatedFailed: "Não foi possível emitir a receita recém-criada.",
+      draftSavedRetryPrefix: "Rascunho salvo (não emitido). Corrija e tente novamente: ",
+      saveFallback: "Erro ao salvar a prescrição",
+      eventualValidation: {
+        eventual_patient_name_invalid: "Informe nome e sobrenome completos.",
+        eventual_patient_cpf_invalid: "CPF inválido. Revise os 11 dígitos.",
+        eventual_patient_dni_invalid: "Informe um DNI válido (7 ou 8 dígitos).",
+        eventual_patient_birth_date_invalid: "Informe uma data de nascimento válida.",
+        eventual_patient_gender_required: "Selecione o sexo do paciente.",
+        eventual_patient_contact_invalid: "Informe um e-mail ou telefone válido.",
+        eventual_patient_consent_required: "Registre o consentimento informado.",
+      },
+      eventualSubmit: {
+        eventual_patient_cpf_invalid: "CPF inválido.",
+        eventual_patient_dni_invalid: "DNI inválido.",
+        eventual_patient_birth_date_invalid: "Data de nascimento inválida.",
+        eventual_patient_gender_required: "Selecione o sexo do paciente.",
+        eventual_patient_consent_required: "Registre o consentimento informado.",
+        external_patient_care_country_confirmation_required:
+          "Confirme o país de atendimento declarado pelo paciente.",
+      },
+    },
+  },
+};
+
 const TODAY = new Date().toISOString().split("T")[0];
 
-function buildDefaultPatientInstructions(form: {
-  medication_name: string;
-  dosage: string;
-  frequency: string;
-  duration: string;
-  instructions: string;
-  diagnosis: string;
-}) {
+function buildDefaultPatientInstructions(
+  form: {
+    medication_name: string;
+    dosage: string;
+    frequency: string;
+    duration: string;
+    instructions: string;
+    diagnosis: string;
+  },
+  isPt: boolean,
+) {
+  if (isPt) {
+    const medication = form.medication_name.trim() || "o medicamento indicado";
+    const frequency = /^\d+$/.test(form.frequency.trim())
+      ? `a cada ${form.frequency.trim()} horas`
+      : form.frequency.trim();
+    const duration = form.duration.trim() ? `por ${form.duration.trim()}` : "";
+    const dose = [form.dosage.trim(), frequency, duration].filter(Boolean).join(", ");
+    const diagnosis = form.diagnosis.trim();
+
+    return {
+      care_guide_tips: `Tomar ${medication}${dose ? ` (${dose})` : ""} conforme orientação médica. ${form.instructions.trim()}`.trim(),
+      care_guide_forgotten:
+        "Se esquecer uma dose, não duplique. Siga o esquema indicado ou consulte o médico.",
+      care_guide_warnings:
+        "Procure atendimento em caso de reação alérgica, falta de ar ou sintomas intensos.",
+      care_guide_lifestyle: diagnosis
+        ? `Manter os cuidados indicados para ${diagnosis}.`
+        : "Manter os cuidados indicados pelo profissional.",
+    };
+  }
+
   const medication = form.medication_name.trim() || "el medicamento indicado";
   const frequency = /^\d+$/.test(form.frequency.trim())
     ? `cada ${form.frequency.trim()} horas`
@@ -133,65 +582,109 @@ function buildDefaultPatientInstructions(form: {
   };
 }
 
-function prescriptionErrorMessage(error: unknown, phase: "save" | "issue"): string {
+function prescriptionErrorMessage(
+  error: unknown,
+  phase: "save" | "issue",
+  isPt: boolean,
+): string {
   if (!(error instanceof ApiError)) {
-    return error instanceof Error ? error.message : "Error al guardar la prescripción";
+    return error instanceof Error ? error.message : MODAL_COPY[isPt ? "pt" : "es"].errors.saveFallback;
   }
 
-  const messages: Record<string, string> = {
+  const messagesEs: Record<string, string> = {
     doctor_profile_required: "Tu perfil médico no está completo para emitir recetas.",
     forbidden_patient_access: "No tenés acceso al paciente seleccionado.",
     missing_license_number: "Falta tu matrícula profesional en el perfil.",
     missing_refeps_id: "Falta tu identificador REFEPS en el perfil.",
-    invalid_demo_refeps: "Tu perfil médico registra un REFEPS DEMO. Actualizá tu matrícula y REFEPS real para emitir recetas.",
+    invalid_demo_refeps: "Tu perfil registra un REFEPS DEMO. Actualizalo para emitir recetas.",
     missing_professional_address: "Falta tu domicilio profesional en el perfil.",
-    missing_doctor_signature: "Debés cargar tu firma hológrafa en Perfil Médico antes de emitir recetas.",
-    missing_doctor_stamp: "Debés cargar tu sello profesional en Perfil Médico antes de emitir recetas.",
-    doctor_signature_asset_unavailable: "No pudimos validar tu firma guardada en el sistema. Subila nuevamente desde Perfil Médico.",
-    doctor_stamp_asset_unavailable: "No pudimos validar tu sello guardado en el sistema. Subilo nuevamente desde Perfil Médico.",
+    missing_doctor_signature: "Cargá tu firma en Perfil Médico antes de emitir.",
+    missing_doctor_stamp: "Cargá tu sello en Perfil Médico antes de emitir.",
+    doctor_signature_asset_unavailable: "No pudimos validar tu firma. Subila de nuevo en Perfil Médico.",
+    doctor_stamp_asset_unavailable: "No pudimos validar tu sello. Subilo de nuevo en Perfil Médico.",
     prescriber_validation_required: "Tu validación profesional aún no permite emitir recetas.",
-    prescription_country_mismatch: "La matrícula médica, el paciente y la receta deben corresponder al mismo país. Pedí al paciente que confirme su país en el portal.",
-    prescription_doctor_country_required: "El perfil médico no tiene un país de matrícula válido. Verificá la matrícula antes de recetar.",
-    external_patient_care_country_confirmation_required: "El paciente sin cuenta debe confirmar expresamente el país de atención del médico.",
-    external_patient_country_mismatch_or_unset: "El documento ya corresponde a un paciente de otro país o a una cuenta cuyo país debe confirmar el titular.",
-    external_patient_registered_account_required: "Este documento pertenece a una cuenta existente. Seleccioná al paciente desde su ficha autorizada, no desde Paciente sin cuenta.",
-    external_patient_cpf_required: "Para pacientes de Brasil es obligatorio registrar un CPF válido.",
+    prescription_country_mismatch: "Médico, paciente y receta deben corresponder al mismo país.",
+    prescription_doctor_country_required: "El perfil médico no tiene país de matrícula válido.",
+    external_patient_care_country_confirmation_required: "Confirmá el país de atención del paciente sin cuenta.",
+    external_patient_country_mismatch_or_unset: "El documento corresponde a otro país o requiere confirmación del titular.",
+    external_patient_registered_account_required: "El documento pertenece a una cuenta existente. Seleccionalo del padrón.",
+    external_patient_cpf_required: "Para Brasil es obligatorio un CPF válido.",
     missing_patient_identification: "Falta DNI o CUIL del paciente.",
     missing_patient_address: "Falta el domicilio del paciente.",
     no_medication: "Agregá al menos un medicamento antes de emitir.",
     already_issued: "Esta receta ya fue emitida.",
-    prescription_country_required: "Definí el país de atención de la receta antes de emitir.",
-    doctor_country_mismatch: "La matrícula o el país del médico no coinciden con la jurisdicción de esta receta.",
+    prescription_country_required: "Definí el país de atención antes de emitir.",
+    doctor_country_mismatch: "Matrícula o país no coinciden con la jurisdicción de la receta.",
     patient_country_required_or_mismatched: "Confirmá el país clínico del paciente antes de emitir.",
-    br_requires_memed_provider: "En Brasil, la emisión oficial debe realizarse desde el módulo digital con firma ICP-Brasil. Este PDF interno no es válido como emisión.",
-    ar_production_homologation_required: "Emisión oficial argentina deshabilitada hasta completar homologación y firma verificable. El borrador permanece guardado.",
-    digital_signature_required: "No hay un certificado digital profesional disponible y verificable para firmar esta receta.",
-    digital_signature_failed: "No se pudo firmar digitalmente la receta. No se considera emitida.",
-    farmalink_registration_required: "Farmalink no confirmó un registro de producción. El borrador permanece sin emitir.",
-    farmalink_missing_config: "Falta configuración de Farmalink para emitir esta receta.",
+    br_requires_memed_provider: "En Brasil, emití desde el receituário digital con firma ICP-Brasil.",
+    ar_production_homologation_required: "Emisión AR oficial deshabilitada hasta homologación. El borrador queda guardado.",
+    digital_signature_required: "No hay certificado digital disponible para firmar esta receta.",
+    digital_signature_failed: "Falló la firma digital. La receta no se considera emitida.",
+    farmalink_registration_required: "Farmalink no confirmó registro de producción. Queda en borrador.",
+    farmalink_missing_config: "Falta configuración de Farmalink.",
     farmalink_mapping_failed: "No pudimos preparar los datos para Farmalink.",
     farmalink_registration_failed: "Farmalink no registró la receta.",
     farmalink_rejected: "Farmalink rechazó la receta.",
-    farmalink_pending_reconciliation: "Farmalink puede haber recibido la receta. No vuelvas a emitirla: está bloqueada hasta verificar el resultado con soporte.",
-    farmalink_idempotency_unavailable: "No es posible verificar el control de duplicados. No se enviará esta receta a Farmalink.",
-    pdf_generation_failed: "La receta se guardó, pero falló la generación del PDF.",
-    update_failed: "La receta se generó, pero no pudimos marcarla como emitida.",
-    idempotency_key_payload_mismatch: "Detectamos cambios desde el intento anterior sin confirmación. Reintentá guardar para generar un nuevo intento limpio.",
-    audit_log_failed: "No se pudo registrar la auditoría legal de emisión. La receta quedó en borrador; reintentá.",
+    farmalink_pending_reconciliation: "Farmalink puede haber recibido la receta. No reemitas hasta verificar con soporte.",
+    farmalink_idempotency_unavailable: "Control de duplicados no disponible. No se enviará a Farmalink.",
+    pdf_generation_failed: "Receta guardada, pero falló la generación del PDF.",
+    update_failed: "Receta generada, pero no se marcó como emitida.",
+    idempotency_key_payload_mismatch: "Hubo cambios desde el intento anterior. Reintentá guardar.",
+    audit_log_failed: "No se registró la auditoría legal. La receta quedó en borrador; reintentá.",
     internal_error:
       phase === "issue"
-        ? "La receta se guardó, pero falló la emisión. Reintentá desde recetas."
+        ? "Receta guardada, pero falló la emisión. Reintentá desde recetas."
         : "No pudimos guardar la receta.",
   };
 
-  return messages[error.code ?? ""] ?? messages[error.message] ?? error.message;
-}
+  const messagesPt: Record<string, string> = {
+    doctor_profile_required: "Seu perfil médico não está completo para emitir receitas.",
+    forbidden_patient_access: "Você não tem acesso ao paciente selecionado.",
+    missing_license_number: "Falta seu registro profissional no perfil.",
+    missing_refeps_id: "Falta seu identificador REFEPS no perfil.",
+    invalid_demo_refeps: "Seu perfil registra um REFEPS DEMO. Atualize para emitir.",
+    missing_professional_address: "Falta seu endereço profissional no perfil.",
+    missing_doctor_signature: "Envie sua assinatura no Perfil Médico antes de emitir.",
+    missing_doctor_stamp: "Envie seu carimbo no Perfil Médico antes de emitir.",
+    doctor_signature_asset_unavailable: "Assinatura indisponível. Envie novamente no Perfil Médico.",
+    doctor_stamp_asset_unavailable: "Carimbo indisponível. Envie novamente no Perfil Médico.",
+    prescriber_validation_required: "Sua validação profissional ainda não permite emitir receitas.",
+    prescription_country_mismatch: "Médico, paciente e receita devem ser do mesmo país.",
+    prescription_doctor_country_required: "O perfil médico não tem país de registro válido.",
+    external_patient_care_country_confirmation_required: "Confirme o país de atendimento do paciente.",
+    external_patient_country_mismatch_or_unset: "Documento de outro país ou pendente de confirmação pelo titular.",
+    external_patient_registered_account_required: "Documento pertence a uma conta existente. Selecione no cadastro.",
+    external_patient_cpf_required: "Para o Brasil é obrigatório informar CPF válido.",
+    missing_patient_identification: "Falta documento do paciente.",
+    missing_patient_address: "Falta o endereço do paciente.",
+    no_medication: "Adicione ao menos um medicamento antes de emitir.",
+    already_issued: "Esta receita já foi emitida.",
+    prescription_country_required: "Defina o país de atendimento antes de emitir.",
+    doctor_country_mismatch: "Registro ou país divergem da jurisdição da receita.",
+    patient_country_required_or_mismatched: "Confirme o país clínico do paciente antes de emitir.",
+    br_requires_memed_provider: "No Brasil, emita pelo receituário digital com assinatura ICP-Brasil.",
+    ar_production_homologation_required: "Emissão oficial AR desativada até homologação. Rascunho salvo.",
+    digital_signature_required: "Sem certificado digital disponível para assinar.",
+    digital_signature_failed: "Falha na assinatura digital. Receita não emitida.",
+    farmalink_registration_required: "Farmalink não confirmou registro em produção. Ficou em rascunho.",
+    farmalink_missing_config: "Falta configuração da Farmalink.",
+    farmalink_mapping_failed: "Falha ao preparar dados para Farmalink.",
+    farmalink_registration_failed: "Farmalink não registrou a receita.",
+    farmalink_rejected: "Farmalink rejeitou a receita.",
+    farmalink_pending_reconciliation: "Farmalink pode ter recebido a receita. Não reemita sem verificar.",
+    farmalink_idempotency_unavailable: "Controle de duplicidade indisponível. Envio bloqueado.",
+    pdf_generation_failed: "Receita salva, mas falhou ao gerar PDF.",
+    update_failed: "Receita gerada, mas não marcada como emitida.",
+    idempotency_key_payload_mismatch: "Houve alterações desde a tentativa anterior. Salve novamente.",
+    audit_log_failed: "Falha na auditoria legal. Ficou em rascunho; tente novamente.",
+    internal_error:
+      phase === "issue"
+        ? "Receita salva, mas falhou a emissão. Tente novamente."
+        : "Não foi possível salvar a receita.",
+  };
 
-interface CareGuideResponse {
-  consejosToma?: string;
-  queHacerAnteOlvidos?: string;
-  efectosEsperados?: string;
-  recomendacionesClinicas?: string;
+  const messages = isPt ? messagesPt : messagesEs;
+  return messages[error.code ?? ""] ?? messages[error.message] ?? error.message;
 }
 
 function unwrapCareGuideResponse(payload: unknown): CareGuideResponse | null {
@@ -223,6 +716,9 @@ export function PrescriptionCreateModal({
   issuePrescription,
   submitLabel,
 }: PrescriptionCreateModalProps) {
+  const isPt = doctorCareCountry === "BR";
+  const copy = MODAL_COPY[isPt ? "pt" : "es"];
+  const countryLabel = doctorCareCountry === "BR" ? "Brasil" : "Argentina";
   const isEditing = !!editingPrescription;
   const { patients: platformPatients, loading: availablePatientsLoading } = useRealPatients();
   const availablePatients = mergePrescriptionPatients(platformPatients, eventualPatients);
@@ -503,15 +999,15 @@ export function PrescriptionCreateModal({
 
   const handleSaveTemplate = async () => {
     if (!form.medication_name.trim()) {
-      setError("Completá el medicamento antes de guardar la plantilla.");
+      setError(copy.errors.templateMedicationRequired);
       return;
     }
     if (templates.length >= 12) {
-      setError("Podés guardar hasta 12 plantillas de recetas.");
+      setError(copy.errors.templateLimit);
       return;
     }
 
-    const name = window.prompt("Nombre de la plantilla", form.medication_name.trim());
+    const name = window.prompt(copy.saveTemplatePrompt, form.medication_name.trim());
     if (!name?.trim()) return;
 
     setSavingTemplate(true);
@@ -540,14 +1036,14 @@ export function PrescriptionCreateModal({
 
       const json = (await response.json().catch(() => null)) as ApiEnvelope<PrescriptionTemplate> | null;
       if (!response.ok || !json?.success || !json.data) {
-        const message = json?.error?.message ?? "No se pudo guardar la plantilla.";
+        const message = json?.error?.message ?? copy.errors.templateSaveFailed;
         throw new Error(message);
       }
 
       setTemplates((prev) => [json.data as PrescriptionTemplate, ...prev]);
       setSelectedTemplateId(json.data.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar la plantilla.");
+      setError(err instanceof Error ? err.message : copy.errors.templateSaveFailed);
     } finally {
       setSavingTemplate(false);
     }
@@ -557,14 +1053,14 @@ export function PrescriptionCreateModal({
     if (!selectedTemplateId) return;
     const template = templates.find((item) => item.id === selectedTemplateId);
     if (!template) return;
-    if (!window.confirm(`Eliminar plantilla "${template.name}"?`)) return;
+    if (!window.confirm(copy.deleteTemplateConfirm(template.name))) return;
 
     const response = await fetch(`/api/doctors/prescription-templates/${selectedTemplateId}`, {
       method: "DELETE",
       credentials: "include",
     });
     if (!response.ok) {
-      setError("No se pudo eliminar la plantilla.");
+      setError(copy.errors.templateDeleteFailed);
       return;
     }
 
@@ -574,7 +1070,7 @@ export function PrescriptionCreateModal({
 
   const handleSuggestCareGuide = async () => {
     if (!form.medication_name.trim()) {
-      setError("Completá el medicamento antes de generar indicaciones.");
+      setError(copy.errors.guideMedicationRequired);
       return;
     }
 
@@ -612,7 +1108,7 @@ export function PrescriptionCreateModal({
     } catch {
       setForm((prev) => ({
         ...prev,
-        ...buildDefaultPatientInstructions(form),
+        ...buildDefaultPatientInstructions(form, isPt),
       }));
       setShowGuideSection(true);
     } finally {
@@ -623,21 +1119,21 @@ export function PrescriptionCreateModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isBrEventualMemedHandoff && !form.medication_name.trim()) {
-      setError("El nombre del medicamento es requerido");
+      setError(copy.errors.medicationRequired);
       return;
     }
     if (!isBrEventualMemedHandoff && requiresStrictValidation && (!form.diagnosis.trim() || !form.dosage.trim())) {
-      setError("Medicación con validación reforzada: diagnóstico y dosis son obligatorios.");
+      setError(copy.errors.strictValidationRequired);
       return;
     }
     if (!activePatientId && quickPatientMode !== "external") {
-      setError(`Seleccioná un paciente de tu padrón o elegí ${allowEventualPatientCreation ? "Nuevo paciente" : "Paciente sin cuenta"}.`);
+      setError(copy.errors.patientRequired(allowEventualPatientCreation ? copy.tabNew : copy.tabExternal));
       return;
     }
     if (!activePatientId && quickPatientMode === "external") {
       if (allowEventualPatientCreation) {
         if (!doctorCareCountry || !patientCountryConfirmed) {
-          setError("Confirmá el país de atención declarado por el paciente.");
+          setError(copy.errors.confirmCountryEventual);
           return;
         }
         const eventualPatientError = validateEventualPatientDetails({
@@ -649,33 +1145,24 @@ export function PrescriptionCreateModal({
           consentAccepted: patientConsentDeclared,
         }, doctorCareCountry);
         if (eventualPatientError) {
-          const messages: Record<string, string> = {
-            eventual_patient_name_invalid: "Ingresá el nombre y apellido completos.",
-            eventual_patient_cpf_invalid: "El CPF no es válido. Revisá sus 11 dígitos.",
-            eventual_patient_dni_invalid: "Ingresá un DNI argentino válido de 7 u 8 dígitos.",
-            eventual_patient_birth_date_invalid: "Ingresá una fecha de nacimiento válida.",
-            eventual_patient_gender_required: "Seleccioná el sexo del paciente.",
-            eventual_patient_contact_invalid: "Ingresá un email o teléfono válido.",
-            eventual_patient_consent_required: "Registrá la declaración de consentimiento informado.",
-          };
-          setError(messages[eventualPatientError] ?? "Revisá los datos del paciente.");
+          setError(copy.errors.eventualValidation[eventualPatientError] ?? copy.errors.saveFallback);
           return;
         }
       } else {
         if (!doctorCareCountry || !patientCountryConfirmed) {
-          setError("Confirmá con el paciente el país donde recibirá atención antes de guardar.");
+          setError(copy.errors.confirmCountryExternal);
           return;
         }
         if (!form.patient_name.trim()) {
-          setError("El nombre del paciente es requerido");
+          setError(copy.errors.nameRequired);
           return;
         }
         if (!form.patient_document.trim()) {
-          setError("Informá DNI o CUIL del paciente");
+          setError(copy.errors.docRequired);
           return;
         }
         if (!form.patient_address.trim()) {
-          setError("El domicilio del paciente es requerido");
+          setError(copy.errors.addressRequired);
           return;
         }
       }
@@ -703,14 +1190,12 @@ export function PrescriptionCreateModal({
         });
         const json = (await response.json().catch(() => null)) as ApiEnvelope<{ patientId: UUID; reused: boolean }> | null;
         if (!response.ok || !json?.success || !json.data?.patientId) {
-          throw new Error(json?.error?.message ?? "No se pudo registrar el paciente eventual.");
+          throw new Error(json?.error?.message ?? copy.errors.eventualCreateFailed);
         }
         patientIdForPrescription = json.data.patientId;
         setSelectedPatientId(json.data.patientId);
         setQuickPatientMode("registered");
         onPatientSelected?.(json.data.patientId);
-        // Brazilian official prescriptions must continue through the existing Memed
-        // widget; never send this patient through the native prescription issuer.
         if (doctorCareCountry === "BR" && onEventualPatientCreated) {
           onEventualPatientCreated(json.data.patientId, form.patient_contact.trim());
           onSaved();
@@ -719,15 +1204,7 @@ export function PrescriptionCreateModal({
         }
       } catch (eventualPatientError) {
         const code = eventualPatientError instanceof Error ? eventualPatientError.message : "";
-        const messages: Record<string, string> = {
-          eventual_patient_cpf_invalid: "El CPF no es válido.",
-          eventual_patient_dni_invalid: "El DNI no es válido.",
-          eventual_patient_birth_date_invalid: "La fecha de nacimiento no es válida.",
-          eventual_patient_gender_required: "Seleccioná el sexo del paciente.",
-          eventual_patient_consent_required: "Registrá el consentimiento informado.",
-          external_patient_care_country_confirmation_required: "Confirmá el país de atención declarado por el paciente.",
-        };
-        setError(messages[code] ?? code ?? "No se pudo registrar el paciente eventual.");
+        setError(copy.errors.eventualSubmit[code] ?? (code || copy.errors.eventualCreateFailed));
         setSaving(false);
         return;
       }
@@ -818,11 +1295,7 @@ export function PrescriptionCreateModal({
         }
         if (issuePrescription) {
           if (!createdId) {
-            throw new Error(
-              doctorCareCountry === "BR"
-                ? "Não foi possível emitir a receita recém-criada."
-                : "No se pudo emitir la receta recién creada.",
-            );
+            throw new Error(copy.errors.issueCreatedFailed);
           }
           phase = "issue";
           const issuance = await issuePrescription(createdId);
@@ -832,14 +1305,10 @@ export function PrescriptionCreateModal({
       onSaved();
       if (!keepDeliveryPanelOpen) onClose();
     } catch (err) {
-      const baseMsg = prescriptionErrorMessage(err, phase);
+      const baseMsg = prescriptionErrorMessage(err, phase, isPt);
       if (phase === "issue") {
         onSaved();
-        setError(
-          doctorCareCountry === "BR"
-            ? `Rascunho salvo (receita ainda não emitida). Você pode corrigir e tentar novamente sem duplicar: ${baseMsg}`
-            : `Borrador guardado (receta aún no emitida). Podés corregir los datos y reintentar sin duplicar: ${baseMsg}`,
-        );
+        setError(`${copy.errors.draftSavedRetryPrefix}${baseMsg}`);
       } else {
         setError(baseMsg);
       }
@@ -848,67 +1317,79 @@ export function PrescriptionCreateModal({
     }
   };
 
+  const inputClass =
+    "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100";
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl">
+      <div className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
         {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-am-surface-200 px-6 py-4 flex items-center justify-between rounded-t-3xl">
+        <div className="sticky top-0 flex items-center justify-between rounded-t-3xl border-b border-slate-200 bg-white px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-am-doctor-50">
-              <Pill className="h-5 w-5 text-am-doctor-600" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50">
+              <Pill className="h-5 w-5 text-[#0284C7]" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-am-surface-900">
-                {isEditing ? "Editar prescripción" : "Nueva prescripción"}
+              <h2 className="text-base font-bold text-slate-900">
+                {isEditing ? copy.headerEdit : copy.headerNew}
               </h2>
-              <p className="text-xs text-am-surface-500">
-                {isEditing
-                  ? (initialMedName || "Borrador de prescripción")
-                  : "Complete los datos del medicamento"}
+              <p className="text-xs text-slate-500">
+                {isEditing ? (initialMedName || copy.subtitleEditFallback) : copy.subtitleNew}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-am-surface-400 hover:bg-am-surface-100 transition"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-5">
           {patientId && patientIdentity && (
-            <div className={`rounded-xl border p-3 text-xs ${patientIdentity.identityStatus === 'verified_renaper' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
-              <p className="font-semibold">{patientIdentity.identityStatus === 'verified_renaper' ? 'Filiación contrastada con RENAPER / PUCO' : 'Datos declarados'}</p>
-              <p className="mt-1">{patientIdentity.fullName || 'Nombre no informado'} · DNI {patientIdentity.dni || '—'} · CUIL {patientIdentity.cuil || '—'}</p>
-              <p>Nacimiento: {patientIdentity.birthDate || '—'} · Sexo: {patientIdentity.gender || '—'} · Cobertura: {patientIdentity.pucoCoverageName || 'No informada'}</p>
+            <div className={`rounded-xl border p-3 text-xs ${patientIdentity.identityStatus === 'verified_renaper' ? 'border-sky-200 bg-sky-50 text-slate-900' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>
+              <p className="font-semibold text-[#0284C7]">
+                {patientIdentity.identityStatus === 'verified_renaper'
+                  ? copy.identityVerifiedTitle
+                  : copy.identityDeclaredTitle}
+              </p>
+              <p className="mt-1">
+                {patientIdentity.fullName || copy.nameMissing} · DNI {patientIdentity.dni || '—'} · CUIL {patientIdentity.cuil || '—'}
+              </p>
+              <p>
+                {copy.birthLabel}: {patientIdentity.birthDate || '—'} · {copy.genderLabel}: {patientIdentity.gender || '—'} · {copy.coverageLabel}: {patientIdentity.pucoCoverageName || copy.coverageMissing}
+              </p>
             </div>
           )}
+
           {(!patientId || allowEventualPatientCreation) && !isEditing && (
-            <section className="rounded-xl border border-am-surface-200 bg-am-surface-50 p-4" aria-labelledby="prescription-patient-title">
+            <section className="rounded-xl border border-slate-200 bg-slate-50 p-4" aria-labelledby="prescription-patient-title">
               <div className="mb-3">
-                <h3 id="prescription-patient-title" className="text-sm font-bold text-am-surface-900">¿Para quién es la receta?</h3>
-                <p className="mt-1 text-xs text-am-surface-500">Elegí un paciente de tu padrón o cargá uno que llega sin cuenta</p>
+                <h3 id="prescription-patient-title" className="text-sm font-bold text-slate-900">
+                  {copy.whoIsRxTitle}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">{copy.whoIsRxSubtitle}</p>
               </div>
               <div className="mb-3 grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => { refreshIdempotencyKeyIfUnsaved(); setQuickPatientMode("registered"); setError(null); }}
                   aria-pressed={quickPatientMode === "registered"}
-                  className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition ${quickPatientMode === "registered" ? "border-sky-600 bg-sky-600 text-white" : "border-am-surface-200 bg-white text-am-surface-700 hover:border-sky-300"}`}
+                  className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition ${quickPatientMode === "registered" ? "border-[#0EA5E9] bg-[#0EA5E9] text-white" : "border-slate-200 bg-white text-slate-700 hover:border-sky-200"}`}
                 >
-                  Paciente del padrón
+                  {copy.tabRegistered}
                 </button>
                 <button
                   type="button"
                   onClick={() => { refreshIdempotencyKeyIfUnsaved(); setQuickPatientMode("external"); setSelectedPatientId(null); onPatientSelected?.(null); setError(null); }}
                   aria-pressed={quickPatientMode === "external"}
-                  className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition ${quickPatientMode === "external" ? "border-sky-600 bg-sky-600 text-white" : "border-am-surface-200 bg-white text-am-surface-700 hover:border-sky-300"}`}
+                  className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition ${quickPatientMode === "external" ? "border-[#0EA5E9] bg-[#0EA5E9] text-white" : "border-slate-200 bg-white text-slate-700 hover:border-sky-200"}`}
                 >
-                  {allowEventualPatientCreation ? "Nuevo paciente" : "Paciente sin cuenta"}
+                  {allowEventualPatientCreation ? copy.tabNew : copy.tabExternal}
                 </button>
               </div>
 
@@ -917,11 +1398,23 @@ export function PrescriptionCreateModal({
                   {activePatientId && chosenPatient ? (
                     <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 p-3">
                       <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-sky-700">Paciente seleccionado</p>
-                        <p className="truncate text-sm font-semibold text-am-surface-900">{getSelectablePatientDisplayName(chosenPatient)}</p>
-                        <p className="text-xs text-am-surface-600">{chosenPatient.dni ? getSelectablePatientSecondaryLabel(chosenPatient) : "Paciente de tu padrón asistencial"}</p>
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-[#0284C7]">
+                          {copy.selectedPatientBadge}
+                        </p>
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {getSelectablePatientDisplayName(chosenPatient)}
+                        </p>
+                        <p className="text-xs text-slate-600">
+                          {chosenPatient.dni ? getSelectablePatientSecondaryLabel(chosenPatient) : copy.patientFromRoster}
+                        </p>
                       </div>
-                      <button type="button" onClick={() => { setSelectedPatientId(null); onPatientSelected?.(null); }} className="min-h-10 shrink-0 rounded-lg border border-sky-200 bg-white px-3 text-xs font-semibold text-sky-700 hover:bg-sky-100">Cambiar</button>
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedPatientId(null); onPatientSelected?.(null); }}
+                        className="min-h-10 shrink-0 rounded-lg border border-sky-200 bg-white px-3 text-xs font-semibold text-[#0284C7] hover:bg-sky-100"
+                      >
+                        {copy.changeLabel}
+                      </button>
                     </div>
                   ) : (
                     <>
@@ -930,21 +1423,16 @@ export function PrescriptionCreateModal({
                           type="search"
                           value={patientSearch}
                           onChange={(event) => setPatientSearch(event.target.value)}
-                          placeholder={
-                            doctorCareCountry === "BR"
-                              ? "Buscar paciente por nome ou CPF"
-                              : "Buscar paciente por nombre o DNI"
-                          }
-                          aria-label={
-                            doctorCareCountry === "BR"
-                              ? "Buscar paciente"
-                              : "Buscar paciente del padrón"
-                          }
-                          className="min-h-11 w-full rounded-xl border border-am-surface-200 bg-white px-3 py-2.5 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                          placeholder={copy.patientSearchPlaceholder}
+                          aria-label={copy.patientSearchAria}
+                          className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
                         />
                       </div>
                       {availablePatientsLoading && availablePatients.length === 0 ? (
-                        <div className="flex items-center gap-2 py-3 text-xs text-am-surface-500"><Loader2 className="h-4 w-4 animate-spin" />Cargando tu padrón de pacientes…</div>
+                        <div className="flex items-center gap-2 py-3 text-xs text-slate-500">
+                          <Loader2 className="h-4 w-4 animate-spin text-[#0EA5E9]" />
+                          {copy.loadingPatients}
+                        </div>
                       ) : filteredQuickPatients.length > 0 ? (
                         <div className="max-h-44 space-y-1 overflow-y-auto overscroll-contain pr-1">
                           {filteredQuickPatients.map((patient) => {
@@ -954,16 +1442,20 @@ export function PrescriptionCreateModal({
                                 key={patient.id}
                                 type="button"
                                 onClick={() => { setSelectedPatientId(patient.id as UUID); onPatientSelected?.(patient.id as UUID); setError(null); }}
-                                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-transparent bg-white px-3 py-2 text-left transition hover:border-sky-200 hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-transparent bg-white px-3 py-2 text-left transition hover:border-sky-200 hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200"
                               >
-                                <span className="min-w-0 truncate text-sm font-medium text-am-surface-900">{name}</span>
-                                <span className="shrink-0 text-[11px] text-am-surface-500">{patient.dni ? getSelectablePatientSecondaryLabel(patient) : "Seleccionar"}</span>
+                                <span className="min-w-0 truncate text-sm font-medium text-slate-900">{name}</span>
+                                <span className="shrink-0 text-[11px] text-slate-500">
+                                  {patient.dni ? getSelectablePatientSecondaryLabel(patient) : copy.selectAction}
+                                </span>
                               </button>
                             );
                           })}
                         </div>
                       ) : (
-                        <p className="rounded-lg bg-white px-3 py-3 text-xs text-am-surface-500">No hay coincidencias en tu padrón asistencial. Podés registrar al paciente sin cuenta.</p>
+                        <p className="rounded-lg bg-white px-3 py-3 text-xs text-slate-500">
+                          {copy.noRosterMatches}
+                        </p>
                       )}
                     </>
                   )}
@@ -973,81 +1465,182 @@ export function PrescriptionCreateModal({
               {quickPatientMode === "external" && (
                 allowEventualPatientCreation ? (
                   <>
-
-                  <div className="space-y-3">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-am-surface-700">Nombre completo <span className="text-red-500">*</span></label>
-                      <input type="text" value={form.patient_name} onChange={set("patient_name")} placeholder="Nombre y apellido" autoComplete="name" required maxLength={200} className="min-h-11 w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2.5 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500" />
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-3">
                       <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-am-surface-700">{doctorCareCountry === "BR" ? "CPF" : "DNI"} <span className="text-red-500">*</span></label>
-                        <input type="text" inputMode="numeric" value={form.patient_document} onChange={handlePatientDocumentChange} placeholder={doctorCareCountry === "BR" ? "000.000.000-00" : "Documento"} autoComplete="off" required aria-invalid={normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid} className="min-h-11 w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2.5 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500" />
-                        {doctorCareCountry === "BR" && normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid && (
-                          <p className="mt-1 text-[11px] text-rose-600">El CPF debe tener 11 dígitos y dígitos verificadores válidos.</p>
-                        )}
-                        {doctorCareCountry === "AR" && normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid && (
-                          <p className="mt-1 text-[11px] text-rose-600">El DNI debe tener 7 u 8 dígitos.</p>
-                        )}
+                        <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                          {copy.fullNameLabel} <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={form.patient_name}
+                          onChange={set("patient_name")}
+                          placeholder={copy.fullNamePlaceholder}
+                          autoComplete="name"
+                          required
+                          maxLength={200}
+                          className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                        />
                       </div>
-                      <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-am-surface-700">Contacto (opcional)</label>
-                        <input type="text" value={form.patient_contact} onChange={set("patient_contact")} placeholder="Email o WhatsApp" autoComplete="off" className="min-h-11 w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2.5 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500" />
-                      </div>
-                    </div>
-                    <div className={doctorCareCountry === "BR" ? "grid grid-cols-1 gap-3 sm:grid-cols-2" : "grid grid-cols-1 gap-3"}>
-                      <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-am-surface-700">Fecha de nacimiento <span className="text-red-500">*</span></label>
-                        <input type="date" value={form.patient_birth_date} onChange={set("patient_birth_date")} max={TODAY} min="1900-01-01" required className="min-h-11 w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2.5 text-sm text-am-surface-900 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500" />
-                      </div>
-                      {doctorCareCountry === "BR" && (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
-                          <label className="mb-1.5 block text-xs font-semibold text-am-surface-700">Sexo <span className="text-red-500">*</span></label>
-                          <select value={form.patient_gender} onChange={set("patient_gender")} required className="min-h-11 w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2.5 text-sm text-am-surface-900 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                            <option value="">Seleccionar</option>
-                            <option value="male">Masculino</option>
-                            <option value="female">Femenino</option>
-                          </select>
+                          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                            {doctorCareCountry === "BR" ? "CPF" : "DNI"} <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={form.patient_document}
+                            onChange={handlePatientDocumentChange}
+                            placeholder={doctorCareCountry === "BR" ? "000.000.000-00" : "Documento"}
+                            autoComplete="off"
+                            required
+                            aria-invalid={normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid}
+                            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                          />
+                          {doctorCareCountry === "BR" && normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid && (
+                            <p className="mt-1 text-[11px] text-red-600">{copy.cpfInvalidError}</p>
+                          )}
+                          {doctorCareCountry === "AR" && normalizedPatientDocument.length > 0 && !eventualPatientDocumentValid && (
+                            <p className="mt-1 text-[11px] text-red-600">{copy.dniInvalidError}</p>
+                          )}
                         </div>
-                      )}
+                        <div>
+                          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                            {copy.contactOptionalLabel}
+                          </label>
+                          <input
+                            type="text"
+                            value={form.patient_contact}
+                            onChange={set("patient_contact")}
+                            placeholder={copy.contactPlaceholder}
+                            autoComplete="off"
+                            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                          />
+                        </div>
+                      </div>
+                      <div className={doctorCareCountry === "BR" ? "grid grid-cols-1 gap-3 sm:grid-cols-2" : "grid grid-cols-1 gap-3"}>
+                        <div>
+                          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                            {copy.birthDateLabel} <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="date"
+                            value={form.patient_birth_date}
+                            onChange={set("patient_birth_date")}
+                            max={TODAY}
+                            min="1900-01-01"
+                            required
+                            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                          />
+                        </div>
+                        {doctorCareCountry === "BR" && (
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                              {copy.genderSelectLabel} <span className="text-red-500">*</span>
+                            </label>
+                            <select
+                              value={form.patient_gender}
+                              onChange={set("patient_gender")}
+                              required
+                              className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            >
+                              <option value="">{copy.genderOptionEmpty}</option>
+                              <option value="male">{copy.genderMale}</option>
+                              <option value="female">{copy.genderFemale}</option>
+                            </select>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <label className="mt-3 flex min-h-11 items-start gap-2 rounded-lg bg-white p-3 text-xs leading-relaxed text-am-surface-700">
-                    <input type="checkbox" checked={patientCountryConfirmed} onChange={(event) => setPatientCountryConfirmed(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-sky-500" required />
-                    <span>Confirmo que el paciente declaró que recibirá atención médica en{doctorCareCountry === "BR" ? " Brasil" : " Argentina"}.</span>
-                  </label>
-                  <label className="mt-2 flex min-h-11 items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-am-surface-800">
-                    <input type="checkbox" checked={patientConsentDeclared} onChange={(event) => setPatientConsentDeclared(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-sky-500" required />
-                    <span>Declaro que el paciente recibió información y prestó su consentimiento para registrar su identidad clínica y emitir y entregar recetas digitales.</span>
-                  </label>
+                    <label className="mt-3 flex min-h-11 items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={patientCountryConfirmed}
+                        onChange={(event) => setPatientCountryConfirmed(event.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[#0EA5E9]"
+                        required
+                      />
+                      <span>{copy.countryConfirmEventual(countryLabel)}</span>
+                    </label>
+                    <label className="mt-2 flex min-h-11 items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-slate-900">
+                      <input
+                        type="checkbox"
+                        checked={patientConsentDeclared}
+                        onChange={(event) => setPatientConsentDeclared(event.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[#0EA5E9]"
+                        required
+                      />
+                      <span>{copy.consentDeclaration}</span>
+                    </label>
                   </>
                 ) : (
                   <>
-
-                  <div className="space-y-3">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-am-surface-700">Nombre completo <span className="text-red-500">*</span></label>
-                      <input type="text" value={form.patient_name} onChange={set("patient_name")} placeholder="Nombre y apellido" autoComplete="name" className="min-h-11 w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2.5 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500" />
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-3">
                       <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-am-surface-700">{doctorCareCountry === "BR" ? "CPF" : "DNI o CUIL"} <span className="text-red-500">*</span></label>
-                        <input type="text" inputMode="numeric" value={form.patient_document} onChange={set("patient_document")} placeholder={doctorCareCountry === "BR" ? "CPF (11 dígitos)" : "Documento"} className="min-h-11 w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2.5 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500" />
+                        <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                          {copy.fullNameLabel} <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={form.patient_name}
+                          onChange={set("patient_name")}
+                          placeholder={copy.fullNamePlaceholder}
+                          autoComplete="name"
+                          className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                            {doctorCareCountry === "BR" ? "CPF" : "DNI o CUIL"} <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={form.patient_document}
+                            onChange={set("patient_document")}
+                            placeholder={doctorCareCountry === "BR" ? "CPF (11 dígitos)" : "Documento"}
+                            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                            {copy.contactLabel}
+                          </label>
+                          <input
+                            type="text"
+                            value={form.patient_contact}
+                            onChange={set("patient_contact")}
+                            placeholder={copy.contactPlaceholder}
+                            autoComplete="email"
+                            className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                          />
+                        </div>
                       </div>
                       <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-am-surface-700">Contacto</label>
-                        <input type="text" value={form.patient_contact} onChange={set("patient_contact")} placeholder="Email o WhatsApp" autoComplete="email" className="min-h-11 w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2.5 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500" />
+                        <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                          {copy.addressLabel} <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={form.patient_address}
+                          onChange={set("patient_address")}
+                          placeholder={copy.addressPlaceholder}
+                          autoComplete="street-address"
+                          className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                        />
                       </div>
                     </div>
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-am-surface-700">Domicilio <span className="text-red-500">*</span></label>
-                      <input type="text" value={form.patient_address} onChange={set("patient_address")} placeholder="Calle, número, localidad" autoComplete="street-address" className="min-h-11 w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2.5 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500" />
-                    </div>
-                  </div>
-                  <label className="mt-3 flex min-h-11 items-start gap-2 rounded-lg bg-white p-3 text-xs leading-relaxed text-am-surface-700">
-                    <input type="checkbox" checked={patientCountryConfirmed} onChange={(event) => setPatientCountryConfirmed(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" required />
-                    <span>Confirmo que el paciente declaró que recibirá atención médica en{doctorCareCountry === "BR" ? " Brasil" : " Argentina"}. Esta elección define el proveedor de recetas y no su nacionalidad.</span>
-                  </label>
+                    <label className="mt-3 flex min-h-11 items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={patientCountryConfirmed}
+                        onChange={(event) => setPatientCountryConfirmed(event.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[#0EA5E9]"
+                        required
+                      />
+                      <span>{copy.countryConfirmExternal(countryLabel)}</span>
+                    </label>
                   </>
                 )
               )}
@@ -1055,318 +1648,321 @@ export function PrescriptionCreateModal({
           )}
 
           {isBrEventualMemedHandoff ? (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs leading-relaxed text-emerald-900">
-              Al confirmar el cadastro y consentimiento LGPD, se abrirá directamente el receituário digital oficial para emitir la receta en Brasil.
+            <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs leading-relaxed text-slate-900">
+              {copy.brHandoffNote}
             </div>
           ) : (
-          <>
-          {!isEditing && (
-            <div className="rounded-xl border border-am-surface-200 bg-white p-3">
-              <div className="flex items-end gap-2">
-                <div className="flex-1">
-                  <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
-                    Plantilla
+            <>
+              {!isEditing && (
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="flex items-end gap-2">
+                    <div className="flex-1">
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                        {copy.templateLabel}
+                      </label>
+                      <select
+                        value={selectedTemplateId}
+                        onChange={(event) => applyTemplate(event.target.value)}
+                        disabled={templatesLoading || templates.length === 0}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100 disabled:bg-slate-50 disabled:text-slate-400"
+                      >
+                        <option value="">
+                          {templatesLoading
+                            ? copy.templateLoading
+                            : templates.length > 0
+                              ? copy.templateSelect
+                              : copy.templateEmpty}
+                        </option>
+                        {templates.map((template) => (
+                          <option key={template.id} value={template.id}>
+                            {template.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSaveTemplate}
+                      disabled={savingTemplate || templates.length >= 12 || !form.medication_name.trim()}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-sky-50 hover:text-[#0284C7] disabled:cursor-not-allowed disabled:opacity-40"
+                      title={copy.templateSaveTitle}
+                    >
+                      {savingTemplate ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-[#0EA5E9]" />
+                      ) : (
+                        <BookmarkPlus className="h-4 w-4" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDeleteTemplate}
+                      disabled={!selectedTemplateId}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                      title={copy.templateDeleteTitle}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <p className="mt-2 text-[11px] text-slate-500">
+                    {copy.templateCount(templates.length)}
+                  </p>
+                </div>
+              )}
+
+              {/* Selector de fármacos + constructor posológico */}
+              <DrugSelectorBuilder
+                items={drugItems}
+                onChange={handleDrugItemsChange}
+                locale={isPt ? "pt" : "es"}
+                allowMultiple
+              />
+
+              {requiresStrictValidation && (
+                <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-slate-900">
+                  {copy.strictValidationBanner}
+                </div>
+              )}
+
+              {/* Estado + Fechas */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    {copy.statusLabel}
                   </label>
                   <select
-                    value={selectedTemplateId}
-                    onChange={(event) => applyTemplate(event.target.value)}
-                    disabled={templatesLoading || templates.length === 0}
-                    className="w-full rounded-lg border border-am-surface-200 px-3 py-2 text-sm text-am-surface-900 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500 disabled:bg-am-surface-50 disabled:text-am-surface-400"
+                    value={form.status}
+                    onChange={set("status")}
+                    className={inputClass}
                   >
-                    <option value="">
-                      {templatesLoading
-                        ? "Cargando plantillas..."
-                        : templates.length > 0
-                          ? "Seleccionar plantilla"
-                          : "Sin plantillas guardadas"}
-                    </option>
-                    {templates.map((template) => (
-                      <option key={template.id} value={template.id}>
-                        {template.name}
-                      </option>
-                    ))}
+                    <option value="activa">{copy.statusOptions.activa}</option>
+                    <option value="pausada">{copy.statusOptions.pausada}</option>
+                    <option value="completada">{copy.statusOptions.completada}</option>
+                    <option value="cancelada">{copy.statusOptions.cancelada}</option>
                   </select>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleSaveTemplate}
-                  disabled={savingTemplate || templates.length >= 12 || !form.medication_name.trim()}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-am-surface-200 text-am-surface-600 transition hover:bg-am-surface-50 disabled:cursor-not-allowed disabled:opacity-40"
-                  title="Guardar como plantilla"
-                >
-                  {savingTemplate ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <BookmarkPlus className="h-4 w-4" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDeleteTemplate}
-                  disabled={!selectedTemplateId}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-am-surface-200 text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
-                  title="Eliminar plantilla"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    {copy.startDateLabel}
+                  </label>
+                  <input
+                    type="date"
+                    value={form.start_date}
+                    onChange={set("start_date")}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    {copy.endDateLabel}
+                  </label>
+                  <input
+                    type="date"
+                    value={form.end_date}
+                    onChange={set("end_date")}
+                    min={form.start_date}
+                    className={inputClass}
+                  />
+                </div>
               </div>
-              <p className="mt-2 text-[11px] text-am-surface-500 leading-relaxed">
-                {templates.length}/12 plantillas guardadas.
-                {templates.length === 0 && (
-                  <span className="block mt-1 text-neutral-400 font-normal">
-                    💡 <strong>Cómo guardar:</strong> Rellená el medicamento y dosis abajo, y hacé clic en el marcador de la derecha (icono <span className="inline-block px-1 bg-neutral-100 rounded text-neutral-600">Bookmark</span>) para guardarlo como plantilla.
-                  </span>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  {copy.diagnosisLabel}
+                </label>
+                <input
+                  type="text"
+                  value={form.diagnosis}
+                  onChange={set("diagnosis")}
+                  placeholder={copy.diagnosisPlaceholder}
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <ClipboardCheck className="h-4 w-4 text-[#0284C7]" />
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                      {copy.careGuideTitle}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSuggestCareGuide}
+                    disabled={generatingGuide || !form.medication_name.trim()}
+                    className="flex items-center gap-1.5 rounded-lg bg-[#0EA5E9] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0284C7] disabled:opacity-50"
+                  >
+                    {generatingGuide && <Loader2 className="h-3 w-3 animate-spin" />}
+                    {generatingGuide ? copy.generatingLabel : copy.generateLabel}
+                  </button>
+                </div>
+
+                {showGuideSection && (
+                  <div className="space-y-3 border-t border-slate-200 pt-3">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                        {copy.careTipsLabel}
+                      </label>
+                      <textarea
+                        value={form.care_guide_tips}
+                        onChange={set("care_guide_tips")}
+                        placeholder={copy.careTipsPlaceholder}
+                        rows={3}
+                        className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                        {copy.careForgottenLabel}
+                      </label>
+                      <textarea
+                        value={form.care_guide_forgotten}
+                        onChange={set("care_guide_forgotten")}
+                        placeholder={copy.careForgottenPlaceholder}
+                        rows={2}
+                        className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                        {copy.careWarningsLabel}
+                      </label>
+                      <textarea
+                        value={form.care_guide_warnings}
+                        onChange={set("care_guide_warnings")}
+                        placeholder={copy.careWarningsPlaceholder}
+                        rows={3}
+                        className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                        {copy.careLifestyleLabel}
+                      </label>
+                      <textarea
+                        value={form.care_guide_lifestyle}
+                        onChange={set("care_guide_lifestyle")}
+                        placeholder={copy.careLifestylePlaceholder}
+                        rows={3}
+                        className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                      />
+                    </div>
+                  </div>
                 )}
-              </p>
-            </div>
-          )}
-
-          {/* Selector de fármacos + constructor posológico */}
-          <DrugSelectorBuilder
-            items={drugItems}
-            onChange={handleDrugItemsChange}
-            locale={doctorCareCountry === "BR" ? "pt" : "es"}
-            allowMultiple
-          />
-
-          {requiresStrictValidation && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Medicación con validación reforzada. Diagnóstico y dosis son obligatorios para
-              continuar.
-            </div>
-          )}
-
-          {/* Estado + Fechas */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div>
-              <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
-                Estado
-              </label>
-              <select
-                value={form.status}
-                onChange={set("status")}
-                className="w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2 text-sm text-am-surface-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
-              >
-                <option value="activa">Activa</option>
-                <option value="pausada">Pausada</option>
-                <option value="completada">Completada</option>
-                <option value="cancelada">Cancelada</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
-                Fecha inicio
-              </label>
-              <input
-                type="date"
-                value={form.start_date}
-                onChange={set("start_date")}
-                className="w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2 text-sm text-am-surface-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
-                Fecha fin (opcional)
-              </label>
-              <input
-                type="date"
-                value={form.end_date}
-                onChange={set("end_date")}
-                min={form.start_date}
-                className="w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2 text-sm text-am-surface-900 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
-              Diagnóstico
-            </label>
-            <input
-              type="text"
-              value={form.diagnosis}
-              onChange={set("diagnosis")}
-              placeholder="Ej: TDAH, infección respiratoria alta"
-              className="w-full rounded-lg border border-am-surface-200 px-3 py-2 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500"
-            />
-          </div>
-
-          <div className="rounded-xl border border-am-surface-200 bg-am-surface-50 p-4 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <ClipboardCheck className="h-4 w-4 text-am-doctor-600" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-am-surface-700">
-                  Indicaciones para el paciente
-                </span>
               </div>
-              <button
-                type="button"
-                onClick={handleSuggestCareGuide}
-                disabled={generatingGuide || !form.medication_name.trim()}
-                className="flex items-center gap-1.5 rounded-lg bg-am-doctor-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-am-doctor-700 disabled:opacity-50"
-              >
-                {generatingGuide && <Loader2 className="h-3 w-3 animate-spin" />}
-                {generatingGuide ? "Generando..." : "Generar"}
-              </button>
-            </div>
 
-            {showGuideSection && (
-              <div className="space-y-3 border-t border-am-surface-200 pt-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-am-surface-700 mb-1">
-                    Administración
-                  </label>
-                  <textarea
-                    value={form.care_guide_tips}
-                    onChange={set("care_guide_tips")}
-                    placeholder="Indicaciones de toma, horarios e interacciones relevantes."
-                    rows={3}
-                    className="w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2 text-xs text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500 resize-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-am-surface-700 mb-1">
-                    Omisión de dosis
-                  </label>
-                  <textarea
-                    value={form.care_guide_forgotten}
-                    onChange={set("care_guide_forgotten")}
-                    placeholder="Qué debe hacer el paciente si omite una toma."
-                    rows={2}
-                    className="w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2 text-xs text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500 resize-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-am-surface-700 mb-1">
-                    Alertas clínicas
-                  </label>
-                  <textarea
-                    value={form.care_guide_warnings}
-                    onChange={set("care_guide_warnings")}
-                    placeholder="Efectos esperados y signos de alarma."
-                    rows={3}
-                    className="w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2 text-xs text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500 resize-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-am-surface-700 mb-1">
-                    Cuidados asociados
-                  </label>
-                  <textarea
-                    value={form.care_guide_lifestyle}
-                    onChange={set("care_guide_lifestyle")}
-                    placeholder="Medidas de autocuidado asociadas al diagnóstico."
-                    rows={3}
-                    className="w-full rounded-lg border border-am-surface-200 bg-white px-3 py-2 text-xs text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500 resize-none"
-                  />
-                </div>
+              {/* Notas */}
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  {copy.notesLabel}
+                </label>
+                <textarea
+                  value={form.notes}
+                  onChange={set("notes")}
+                  placeholder={copy.notesPlaceholder}
+                  rows={2}
+                  className={`${inputClass} resize-none`}
+                />
               </div>
-            )}
-          </div>
 
-          {/* Notas */}
-          <div>
-            <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
-              Notas adicionales
-            </label>
-            <textarea
-              value={form.notes}
-              onChange={set("notes")}
-              placeholder="Observaciones para el paciente..."
-              rows={2}
-              className="w-full rounded-lg border border-am-surface-200 px-3 py-2 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500 resize-none"
-            />
-          </div>
-
-          {/* Alertas clínicas */}
-          <div>
-            <label className="block text-xs font-semibold text-am-surface-700 mb-1.5">
-              Alertas clínicas
-            </label>
-            <textarea
-              value={form.side_effects_warning}
-              onChange={set("side_effects_warning")}
-              placeholder="Efectos esperados, signos de alarma o pautas de consulta."
-              rows={2}
-              className="w-full rounded-lg border border-am-surface-200 px-3 py-2 text-sm text-am-surface-900 placeholder:text-am-surface-400 focus:border-am-doctor-500 focus:outline-none focus:ring-1 focus:ring-am-doctor-500 resize-none"
-            />
-          </div>
-          </>
+              {/* Alertas clínicas */}
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  {copy.alertsLabel}
+                </label>
+                <textarea
+                  value={form.side_effects_warning}
+                  onChange={set("side_effects_warning")}
+                  placeholder={copy.alertsPlaceholder}
+                  rows={2}
+                  className={`${inputClass} resize-none`}
+                />
+              </div>
+            </>
           )}
 
           {deliveryUrl && (
             <section className="space-y-3 rounded-xl border border-sky-200 bg-sky-50 p-4" aria-live="polite">
-              <p className="text-sm font-semibold text-sky-900">Receta emitida. Entregala ahora al paciente.</p>
+              <p className="text-sm font-semibold text-slate-900">{copy.deliveryTitle}</p>
               <div className="flex flex-wrap gap-2">
-                <a href={deliveryUrl} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center justify-center rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-700">
-                  Abrir / descargar receta
+                <a
+                  href={deliveryUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0EA5E9] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0284C7]"
+                >
+                  {copy.deliveryOpen}
                 </a>
                 {deliveryContact && !deliveryContact.includes("@") && deliveryContact.replace(/\D/g, "").length >= 6 && (
-                  <a href={`https://wa.me/${deliveryContact.replace(/\D/g, "")}?text=${encodeURIComponent(`Tu receta digital de AutaMedica: ${deliveryUrl}`)}`}
-                    target="_blank" rel="noopener noreferrer"
-                    className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100">
-                    Enviar por WhatsApp
+                  <a
+                    href={`https://wa.me/${deliveryContact.replace(/\D/g, "")}?text=${encodeURIComponent(copy.deliveryShareText(deliveryUrl))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-[#0284C7] hover:bg-sky-100"
+                  >
+                    {copy.deliveryWhatsapp}
                   </a>
                 )}
                 {deliveryContact.includes("@") && (
-                  <a href={`mailto:${encodeURIComponent(deliveryContact)}?subject=${encodeURIComponent("Tu receta digital de AutaMedica")}&body=${encodeURIComponent(`Tu receta digital: ${deliveryUrl}`)}`}
-                    className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100">
-                    Enviar por email
+                  <a
+                    href={`mailto:${encodeURIComponent(deliveryContact)}?subject=${encodeURIComponent(copy.deliveryEmailSubject)}&body=${encodeURIComponent(copy.deliveryShareText(deliveryUrl))}`}
+                    className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-[#0284C7] hover:bg-sky-100"
+                  >
+                    {copy.deliveryEmail}
                   </a>
                 )}
-                <button type="button" onClick={() => {
-                  void navigator.clipboard.writeText(deliveryUrl).catch(() => {
-                    setError("No se pudo copiar el enlace. Abrí la receta y copiá su dirección.");
-                  });
-                }} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100">
-                  Copiar enlace
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(deliveryUrl).catch(() => {
+                      setError(copy.copyLinkError);
+                    });
+                  }}
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-[#0284C7] hover:bg-sky-100"
+                >
+                  {copy.deliveryCopy}
                 </button>
               </div>
-              <p className="text-[11px] text-sky-800">Compartí el enlace sin que el paciente cree una cuenta.</p>
+              <p className="text-[11px] text-slate-700">{copy.deliveryHint}</p>
             </section>
           )}
 
           {/* Patient Confirmation & Error */}
           {!isEditing && (
-            <div className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-700">
-              <span className="font-semibold">
-                {doctorCareCountry === "BR" ? "Paciente selecionado: " : "Paciente destinatario: "}
-              </span>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+              <span className="font-semibold">{copy.recipientPrefix}</span>
               {chosenPatient
                 ? `${getSelectablePatientDisplayName(chosenPatient)}${getSelectablePatientSecondaryLabel(chosenPatient) ? ` · ${getSelectablePatientSecondaryLabel(chosenPatient)}` : ""}`
                 : quickPatientMode === "external" && form.patient_name.trim()
                   ? `${form.patient_name.trim()}${form.patient_document.trim() ? ` · ${form.patient_document.trim()}` : ""}`
-                  : doctorCareCountry === "BR"
-                    ? "Nenhum paciente selecionado ainda"
-                    : "Sin paciente seleccionado todavía"}
+                  : copy.noPatientSelectedYet}
             </div>
           )}
-          {error && <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
+          {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
 
           {/* Actions */}
           <div className="flex gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-am-surface-200 px-4 py-2.5 text-sm font-medium text-am-surface-700 hover:bg-am-surface-100 transition"
+              className="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
             >
-              Cancelar
+              {copy.cancelLabel}
             </button>
             <button
               type="submit"
               disabled={saving || Boolean(deliveryUrl)}
-              className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-am-doctor-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-am-doctor-700 disabled:opacity-60 transition"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0EA5E9] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#0284C7] disabled:opacity-60"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               {saving
-                ? "Guardando..."
+                ? copy.savingLabel
                 : isBrEventualMemedHandoff
-                  ? "Registrar paciente y abrir receituário"
-                  : submitLabel ?? (isEditing ? "Actualizar" : "Guardar receta")}
+                  ? copy.submitBrHandoff
+                  : submitLabel ?? (isEditing ? copy.submitEdit : copy.submitNew)}
             </button>
           </div>
         </form>

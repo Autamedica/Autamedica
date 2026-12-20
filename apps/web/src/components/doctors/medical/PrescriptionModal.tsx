@@ -54,7 +54,7 @@ export function PrescriptionModal({
     const normalizedMedications = medications.filter((med) => med.name.trim());
 
     if (normalizedMedications.length === 0) {
-      setSaveError("Agregá al menos un medicamento antes de guardar.");
+      setSaveError("Agregá al menos un medicamento.");
       return;
     }
 
@@ -62,7 +62,7 @@ export function PrescriptionModal({
       const missingDiagnosis = !diagnosis.trim();
       const missingDosage = normalizedMedications.some((med) => !med.dosage.trim());
       if (missingDiagnosis || missingDosage) {
-        setSaveError("Medicación con validación reforzada: diagnóstico y dosis son obligatorios.");
+        setSaveError("Validación reforzada: diagnóstico y dosis son obligatorios.");
         return;
       }
     }
@@ -137,13 +137,14 @@ export function PrescriptionModal({
               <Pill className="h-5 w-5 text-[#0EA5E9]" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">Prescripción Médica</h2>
-              <p className="text-xs text-slate-500">Paciente: {patientName}</p>
+              <h2 className="text-lg font-semibold text-slate-900">Prescripción</h2>
+              <p className="text-xs text-slate-500">{patientName}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Cerrar"
             className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
           >
             <X className="h-5 w-5" />
@@ -151,7 +152,7 @@ export function PrescriptionModal({
         </header>
 
         {/* Content */}
-        <div className="p-4 space-y-4">
+        <div className="space-y-4 p-4">
           {saveError && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               {saveError}
@@ -165,7 +166,7 @@ export function PrescriptionModal({
               <input
                 value={diagnosis}
                 onChange={(e) => setDiagnosis(e.target.value)}
-                placeholder="Ingrese el diagnóstico del paciente"
+                placeholder="Diagnóstico"
                 className="flex-1 rounded-xl border border-slate-200 bg-white p-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
               />
               <button
@@ -173,7 +174,7 @@ export function PrescriptionModal({
                 onClick={handleGetSuggestions}
                 className="rounded-xl bg-sky-50 px-3 py-2 text-xs font-semibold text-[#0369A1] transition hover:bg-sky-100"
               >
-                Sugerir opciones
+                Sugerir
               </button>
             </div>
           </div>
@@ -182,7 +183,7 @@ export function PrescriptionModal({
           {showSuggestions && aiSuggestions.length > 0 && (
             <div className="rounded-xl border border-sky-200 bg-sky-50 p-3">
               <p className="text-xs font-semibold text-[#0369A1] mb-2">
-                Sugerencias clínicas:
+                Sugerencias:
               </p>
               <div className="space-y-1">
                 {aiSuggestions.map((suggestion, idx) => (
@@ -203,16 +204,15 @@ export function PrescriptionModal({
           />
 
           {requiresStrictValidation && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-              Medicación con validación reforzada. Diagnóstico y dosis son obligatorios para
-              continuar.
+            <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-slate-900">
+              Validación reforzada: diagnóstico y dosis son obligatorios.
             </div>
           )}
 
           {/* Instrucciones generales */}
           <div className="space-y-2">
             <label className="text-xs font-medium text-slate-600">
-              Instrucciones generales
+              Indicaciones generales
             </label>
             <textarea
               value={generalInstructions}
@@ -245,7 +245,7 @@ export function PrescriptionModal({
             className="flex items-center gap-2 rounded-xl bg-[#0EA5E9] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0284C7] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Save className="h-4 w-4" />
-            {saving ? "Guardando..." : "Guardar prescripción"}
+            {saving ? "Guardando..." : "Guardar"}
           </button>
         </footer>
       </div>

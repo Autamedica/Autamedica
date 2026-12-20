@@ -1,7 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { motionDistance } from "@autamedica/ui";
 import { Check, Plus, Search, X } from "lucide-react";
+import {
+  MotionStatePanel,
+  getMotionTransition,
+  useEffectiveReducedMotion,
+} from "@/components/ui/motion/MotionPrimitives";
 import {
   DOSAGE_PRESETS,
   DURATION_PRESETS,
@@ -9,7 +16,7 @@ import {
   RECOMMENDATION_PRESETS,
   formatPosologySummary,
   hasRecommendation,
-  searchDrugSuggestions,
+  searchDrugMatches,
   toggleRecommendation,
   type DrugCatalogOption,
   type DrugChipItem,
@@ -25,7 +32,10 @@ interface DrugSelectorBuilderProps {
 const COPY = {
   es: {
     searchLabel: "Fármaco",
-    searchPlaceholder: "Buscar fármaco (ej: amoxicilina, ibuprofeno…)",
+    searchPlaceholder: "Buscar por principio activo o marca (ej: amoxicilina, tafirol…)",
+    clearSearchAria: "Limpiar búsqueda",
+    genericBadge: "Principio activo",
+    brandPrefix: "Marca",
     addCustom: "Agregar",
     selectedTitle: "Fármacos",
     dosage: "Dosis",
@@ -40,7 +50,10 @@ const COPY = {
   },
   pt: {
     searchLabel: "Fármaco",
-    searchPlaceholder: "Buscar fármaco (ex: amoxicilina, ibuprofeno…)",
+    searchPlaceholder: "Buscar por princípio ativo ou marca (ex: amoxicilina, tylenol…)",
+    clearSearchAria: "Limpar busca",
+    genericBadge: "Princípio ativo",
+    brandPrefix: "Marca",
     addCustom: "Adicionar",
     selectedTitle: "Fármacos",
     dosage: "Dose",
@@ -73,11 +86,12 @@ export function DrugSelectorBuilder({
   allowMultiple = true,
 }: DrugSelectorBuilderProps) {
   const copy = COPY[locale];
+  const reducedMotion = useEffectiveReducedMotion();
   const [query, setQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(items[0]?.id ?? null);
 
-  const suggestions = useMemo(() => searchDrugSuggestions(query, undefined, 6), [query]);
+  const suggestions = useMemo(() => searchDrugMatches(query, undefined, 6), [query]);
 
   const effectiveActiveItem =
     items.find((item) => item.id === activeId) ?? items[0] ?? null;
@@ -171,11 +185,11 @@ export function DrugSelectorBuilder({
   const posologyPreview = effectiveActiveItem ? formatPosologySummary(effectiveActiveItem) : "";
 
   return (
-    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="space-y-3 rounded-2xl border border-[var(--au-border)] bg-[var(--au-bg)] p-4 shadow-sm">
       {/* Multi-drug chips */}
       {namedChips.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0369A1]">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--au-accent-text)]">
             {copy.selectedTitle} ({namedChips.length})
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -184,16 +198,17 @@ export function DrugSelectorBuilder({
               return (
                 <div
                   key={chip.id}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                  className={`au-press inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors motion-reduce:transition-none ${
                     isSelected
-                      ? "border-[#0EA5E9] bg-[#0EA5E9] text-white"
-                      : "border-sky-200 bg-sky-50 text-[#0369A1] hover:border-[#0EA5E9]"
+                      ? "border-[var(--au-accent)] bg-[var(--au-accent)] text-white shadow-sm"
+                      : "border-[var(--au-info-border)] bg-[var(--au-info-surface)] text-[var(--au-accent-text)] hover:border-[var(--au-accent)] hover:bg-[var(--au-surface-hover)]"
                   }`}
                 >
                   <button
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setActiveId(chip.id)}
-                    className="max-w-[180px] truncate text-left"
+                    className="max-w-[180px] truncate rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
                   >
                     {chip.name}
                     {chip.dosage ? ` · ${chip.dosage}` : ""}
@@ -202,8 +217,8 @@ export function DrugSelectorBuilder({
                     type="button"
                     onClick={() => handleRemoveChip(chip.id)}
                     aria-label={`Remover ${chip.name}`}
-                    className={`rounded-full p-0.5 transition ${
-                      isSelected ? "hover:bg-white/20" : "hover:bg-sky-100"
+                    className={`rounded-full p-0.5 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] ${
+                      isSelected ? "hover:bg-white/20" : "hover:bg-[var(--au-surface-hover)]"
                     }`}
                   >
                     <X className="h-3 w-3" />
@@ -217,12 +232,12 @@ export function DrugSelectorBuilder({
 
       {/* Live fuzzy autocomplete input */}
       <div className="relative">
-        <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-          {copy.searchLabel} <span className="text-red-500">*</span>
+        <label className="mb-1.5 block text-xs font-semibold text-[var(--au-text-secondary)]">
+          {copy.searchLabel} <span className="text-[var(--au-danger-text)]">*</span>
         </label>
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0EA5E9]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--au-accent)]" />
             <input
               type="text"
               value={query}
@@ -239,14 +254,14 @@ export function DrugSelectorBuilder({
                   e.preventDefault();
                   const topSuggestion = suggestions[0];
                   if (topSuggestion) {
-                    handleSelectOption(topSuggestion);
+                    handleSelectOption(topSuggestion.option);
                   } else {
                     upsertDrugChip(query);
                   }
                 }
               }}
               placeholder={copy.searchPlaceholder}
-              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] pl-9 pr-8 text-sm text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)] transition-colors motion-reduce:transition-none focus-visible:border-[var(--au-focus-ring)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]/20"
             />
             {query && (
               <button
@@ -255,8 +270,8 @@ export function DrugSelectorBuilder({
                   setQuery("");
                   setDropdownOpen(false);
                 }}
-                aria-label="Limpiar búsqueda"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-label={copy.clearSearchAria}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--au-text-muted)] transition-colors motion-reduce:transition-none hover:bg-[var(--au-surface-hover)] hover:text-[var(--au-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -266,7 +281,7 @@ export function DrugSelectorBuilder({
             <button
               type="button"
               onClick={() => upsertDrugChip(query)}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-[#0EA5E9] px-3.5 text-xs font-semibold text-white transition hover:bg-[#0284C7]"
+              className="au-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[var(--au-accent)] px-3.5 text-xs font-semibold text-white shadow-sm transition-colors motion-reduce:transition-none hover:bg-[#0284C7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
             >
               <Plus className="h-4 w-4" />
               {copy.addCustom}
@@ -275,30 +290,54 @@ export function DrugSelectorBuilder({
         </div>
 
         {dropdownOpen && suggestions.length > 0 && (
-          <div className="mt-1.5 overflow-hidden rounded-xl border border-sky-200 bg-white shadow-sm">
-            {suggestions.map((option) => (
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0, y: -motionDistance.subtle }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={getMotionTransition("micro", reducedMotion)}
+            data-motion-reduced={reducedMotion ? "true" : "false"}
+            className="mt-1.5 overflow-hidden rounded-xl border border-[var(--au-info-border)] bg-[var(--au-bg)] shadow-[var(--shadow-glow)]"
+          >
+            {suggestions.map((match) => (
               <button
-                key={option.name}
+                key={match.option.name}
                 type="button"
-                onClick={() => handleSelectOption(option)}
-                className="flex w-full items-center justify-between gap-2 border-b border-slate-100 px-3 py-2.5 text-left text-sm transition last:border-b-0 hover:bg-sky-50"
+                onClick={() => handleSelectOption(match.option)}
+                className="flex min-h-[44px] w-full items-center justify-between gap-2 border-b border-[var(--au-border)] px-3 py-2.5 text-left text-sm transition-colors motion-reduce:transition-none last:border-b-0 hover:bg-[var(--au-surface-hover)] focus-visible:bg-[var(--au-surface-hover)] focus-visible:outline-none"
               >
-                <span className="font-semibold text-slate-900">{option.name}</span>
-                <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-[#0369A1]">
-                  {option.defaultDosage}
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-[var(--au-text-primary)]">
+                    {match.option.name}
+                  </span>
+                  <span
+                    className={`block truncate text-[11px] font-medium ${
+                      match.matchKind === "brand"
+                        ? "text-[var(--au-text-muted)]"
+                        : "text-[var(--au-accent-text)]"
+                    }`}
+                  >
+                    {match.matchKind === "brand" && match.matchedBrand
+                      ? `${copy.brandPrefix}: ${match.matchedBrand}`
+                      : copy.genericBadge}
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-full border border-[var(--au-info-border)] bg-[var(--au-info-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--au-accent-text)]">
+                  {match.option.defaultDosage}
                 </span>
               </button>
             ))}
-          </div>
+          </motion.div>
         )}
       </div>
 
       {/* Posology builder for active drug */}
       {effectiveActiveItem && (
-        <div className="space-y-3 border-t border-slate-100 pt-3">
+        <MotionStatePanel
+          stateKey={effectiveActiveItem.id}
+          className="space-y-3 border-t border-[var(--au-border)] pt-3"
+        >
           {posologyPreview && (
-            <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2 text-xs text-slate-800">
-              <span className="font-semibold text-[#0369A1]">{copy.summary}: </span>
+            <div className="rounded-xl border border-[var(--au-info-border)] bg-[var(--au-info-surface)] px-3 py-2 text-xs text-[var(--au-text-primary)]">
+              <span className="font-semibold text-[var(--au-accent-text)]">{copy.summary}: </span>
               {effectiveActiveItem.name ? `${effectiveActiveItem.name} — ` : ""}
               {posologyPreview}
             </div>
@@ -306,14 +345,14 @@ export function DrugSelectorBuilder({
 
           {/* Dose */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700">{copy.dosage}</label>
+            <label className="block text-xs font-semibold text-[var(--au-text-secondary)]">{copy.dosage}</label>
             <input
               type="text"
               value={effectiveActiveItem.dosage}
               onFocus={(e) => scrollFieldIntoView(e.currentTarget)}
               onChange={(e) => updateActiveField("dosage", e.target.value)}
               placeholder={copy.dosagePlaceholder}
-              className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3 py-2 text-sm text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)] transition-colors motion-reduce:transition-none focus-visible:border-[var(--au-focus-ring)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]/20"
             />
             <div className="flex flex-wrap gap-1.5">
               {DOSAGE_PRESETS.map((preset) => {
@@ -322,14 +361,15 @@ export function DrugSelectorBuilder({
                   <button
                     key={preset}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => updateActiveField("dosage", preset)}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                    className={`au-press inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] ${
                       selected
-                        ? "border-[#0EA5E9] bg-sky-50 text-[#0369A1]"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-[#0EA5E9]"
+                        ? "border-[var(--au-accent)] bg-[var(--au-info-surface)] text-[var(--au-accent-text)]"
+                        : "border-[var(--au-border-strong)] bg-[var(--au-bg)] text-[var(--au-text-secondary)] hover:border-[var(--au-accent)] hover:bg-[var(--au-surface)]"
                     }`}
                   >
-                    {selected && <Check className="h-3 w-3 text-[#0EA5E9]" />}
+                    {selected && <Check className="h-3 w-3 text-[var(--au-accent)]" />}
                     {preset}
                   </button>
                 );
@@ -339,14 +379,14 @@ export function DrugSelectorBuilder({
 
           {/* Frequency */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700">{copy.frequency}</label>
+            <label className="block text-xs font-semibold text-[var(--au-text-secondary)]">{copy.frequency}</label>
             <input
               type="text"
               value={effectiveActiveItem.frequency}
               onFocus={(e) => scrollFieldIntoView(e.currentTarget)}
               onChange={(e) => updateActiveField("frequency", e.target.value)}
               placeholder={copy.frequencyPlaceholder}
-              className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3 py-2 text-sm text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)] transition-colors motion-reduce:transition-none focus-visible:border-[var(--au-focus-ring)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]/20"
             />
             <div className="flex flex-wrap gap-1.5">
               {FREQUENCY_PRESETS[locale].map((preset) => {
@@ -355,14 +395,15 @@ export function DrugSelectorBuilder({
                   <button
                     key={preset}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => updateActiveField("frequency", preset)}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                    className={`au-press inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] ${
                       selected
-                        ? "border-[#0EA5E9] bg-sky-50 text-[#0369A1]"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-[#0EA5E9]"
+                        ? "border-[var(--au-accent)] bg-[var(--au-info-surface)] text-[var(--au-accent-text)]"
+                        : "border-[var(--au-border-strong)] bg-[var(--au-bg)] text-[var(--au-text-secondary)] hover:border-[var(--au-accent)] hover:bg-[var(--au-surface)]"
                     }`}
                   >
-                    {selected && <Check className="h-3 w-3 text-[#0EA5E9]" />}
+                    {selected && <Check className="h-3 w-3 text-[var(--au-accent)]" />}
                     {preset}
                   </button>
                 );
@@ -372,14 +413,14 @@ export function DrugSelectorBuilder({
 
           {/* Duration */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700">{copy.duration}</label>
+            <label className="block text-xs font-semibold text-[var(--au-text-secondary)]">{copy.duration}</label>
             <input
               type="text"
               value={effectiveActiveItem.duration}
               onFocus={(e) => scrollFieldIntoView(e.currentTarget)}
               onChange={(e) => updateActiveField("duration", e.target.value)}
               placeholder={copy.durationPlaceholder}
-              className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3 py-2 text-sm text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)] transition-colors motion-reduce:transition-none focus-visible:border-[var(--au-focus-ring)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]/20"
             />
             <div className="flex flex-wrap gap-1.5">
               {DURATION_PRESETS[locale].map((preset) => {
@@ -388,14 +429,15 @@ export function DrugSelectorBuilder({
                   <button
                     key={preset}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => updateActiveField("duration", preset)}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                    className={`au-press inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] ${
                       selected
-                        ? "border-[#0EA5E9] bg-sky-50 text-[#0369A1]"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-[#0EA5E9]"
+                        ? "border-[var(--au-accent)] bg-[var(--au-info-surface)] text-[var(--au-accent-text)]"
+                        : "border-[var(--au-border-strong)] bg-[var(--au-bg)] text-[var(--au-text-secondary)] hover:border-[var(--au-accent)] hover:bg-[var(--au-surface)]"
                     }`}
                   >
-                    {selected && <Check className="h-3 w-3 text-[#0EA5E9]" />}
+                    {selected && <Check className="h-3 w-3 text-[var(--au-accent)]" />}
                     {preset}
                   </button>
                 );
@@ -405,14 +447,14 @@ export function DrugSelectorBuilder({
 
           {/* Recommendations */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700">{copy.recommendations}</label>
+            <label className="block text-xs font-semibold text-[var(--au-text-secondary)]">{copy.recommendations}</label>
             <textarea
               value={effectiveActiveItem.instructions}
               onFocus={(e) => scrollFieldIntoView(e.currentTarget)}
               onChange={(e) => updateActiveField("instructions", e.target.value)}
               placeholder={copy.recommendationsPlaceholder}
               rows={2}
-              className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+              className="w-full resize-none rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3 py-2 text-sm text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)] transition-colors motion-reduce:transition-none focus-visible:border-[var(--au-focus-ring)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]/20"
             />
             <div className="flex flex-wrap gap-1.5">
               {RECOMMENDATION_PRESETS[locale].map((chip) => {
@@ -421,26 +463,27 @@ export function DrugSelectorBuilder({
                   <button
                     key={chip}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() =>
                       updateActiveField(
                         "instructions",
                         toggleRecommendation(effectiveActiveItem.instructions, chip),
                       )
                     }
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                    className={`au-press inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] ${
                       selected
-                        ? "border-[#0EA5E9] bg-sky-50 text-[#0369A1]"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-[#0EA5E9]"
+                        ? "border-[var(--au-accent)] bg-[var(--au-info-surface)] text-[var(--au-accent-text)]"
+                        : "border-[var(--au-border-strong)] bg-[var(--au-bg)] text-[var(--au-text-secondary)] hover:border-[var(--au-accent)] hover:bg-[var(--au-surface)]"
                     }`}
                   >
-                    {selected && <Check className="h-3 w-3 text-[#0EA5E9]" />}
+                    {selected && <Check className="h-3 w-3 text-[var(--au-accent)]" />}
                     {chip}
                   </button>
                 );
               })}
             </div>
           </div>
-        </div>
+        </MotionStatePanel>
       )}
     </div>
   );
