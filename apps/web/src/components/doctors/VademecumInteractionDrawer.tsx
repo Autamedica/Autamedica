@@ -430,6 +430,22 @@ export function VademecumInteractionDrawer({
                   />
                 </div>
 
+                <div
+                  data-testid="vademecum-public-attribution-notice"
+                  className="rounded-xl border border-[var(--au-info-border)] bg-[var(--au-info-surface)] px-3.5 py-2.5 text-sm leading-snug text-[var(--au-text-primary)]"
+                >
+                  <p>
+                    {copy.drawer.publicAttributionNotice}{" "}
+                    <a
+                      href="/doctors/perfil"
+                      className="font-semibold text-[var(--au-accent-text)] underline underline-offset-2 hover:text-[#0284C7]"
+                    >
+                      {copy.drawer.publicAttributionProfileLink}
+                    </a>
+                    .
+                  </p>
+                </div>
+
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-xs text-[var(--au-text-muted)]">{copy.drawer.immediateRuleNote}</p>
                   <button

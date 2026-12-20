@@ -5,11 +5,13 @@ import {
   buildInteractionShortAnswer,
   buildInteractionStructuredData,
   buildVademecumHreflangAlternates,
+  computeValidatorInitials,
   escapeXml,
   formatSeverityMeta,
   formatTargetKindLabel,
   formatValidatorLicenses,
   formatValidatorLocation,
+  sanitizePublicAvatarUrl,
   slugifyPublicSegment,
   type PublicVademecumDetail,
 } from '../vademecum-public';
@@ -157,6 +159,7 @@ describe('vademecum-public (#1093)', () => {
           first_name: 'Sint',
           last_name: 'Uno',
           full_name: 'Sint Uno',
+          avatar_url: 'https://qxjjrpksmwwrmubhvjew.supabase.co/storage/v1/object/public/avatars/sint-uno.png',
           specialty: 'Cardiología',
           care_country: 'BR',
           uf_brazil: 'SP',
@@ -180,6 +183,7 @@ describe('vademecum-public (#1093)', () => {
     expect(serialized).toContain('MedicalWebPage');
     expect(serialized).toContain('FAQPage');
     expect(serialized).toContain('CRM/SP 12345');
+    expect(serialized).toContain('https://qxjjrpksmwwrmubhvjew.supabase.co/storage/v1/object/public/avatars/sint-uno.png');
     expect(serialized).not.toContain('aggregateRating');
     expect(serialized).not.toContain('MedicalOrganization');
     expect(serialized).not.toContain('MedicalBusiness');
@@ -189,5 +193,25 @@ describe('vademecum-public (#1093)', () => {
 
   it('escapes XML special characters safely for dynamic sitemap output', () => {
     expect(escapeXml('a&b<c>"d"\'e')).toBe('a&amp;b&lt;c&gt;&quot;d&quot;&apos;e');
+  });
+
+  it('sanitizes public avatar URLs strictly to HTTPS Supabase public avatars and Google avatars', () => {
+    expect(
+      sanitizePublicAvatarUrl('https://qxjjrpksmwwrmubhvjew.supabase.co/storage/v1/object/public/avatars/doc.png'),
+    ).toBe('https://qxjjrpksmwwrmubhvjew.supabase.co/storage/v1/object/public/avatars/doc.png');
+    expect(
+      sanitizePublicAvatarUrl('https://lh3.googleusercontent.com/a/avatar-123'),
+    ).toBe('https://lh3.googleusercontent.com/a/avatar-123');
+    expect(sanitizePublicAvatarUrl('http://qxjjrpksmwwrmubhvjew.supabase.co/storage/v1/object/public/avatars/doc.png')).toBe('');
+    expect(sanitizePublicAvatarUrl('https://qxjjrpksmwwrmubhvjew.supabase.co/storage/v1/object/sign/avatars/doc.png')).toBe('');
+    expect(sanitizePublicAvatarUrl('https://evil.example/avatar.png')).toBe('');
+    expect(sanitizePublicAvatarUrl(null)).toBe('');
+  });
+
+  it('computes deterministic fallback initials for validators without photo', () => {
+    expect(computeValidatorInitials('Ana Silva')).toBe('AS');
+    expect(computeValidatorInitials('Dr. Martín Pérez')).toBe('DP');
+    expect(computeValidatorInitials('Single')).toBe('SI');
+    expect(computeValidatorInitials('   ')).toBe('AM');
   });
 });

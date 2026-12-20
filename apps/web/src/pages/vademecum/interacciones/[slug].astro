@@ -12,6 +12,7 @@ import {
   buildInteractionShortAnswer,
   buildInteractionStructuredData,
   buildVademecumHreflangAlternates,
+  computeValidatorInitials,
   fetchPublicVademecumDetail,
   formatIsoDateEs,
   formatSeverityMeta,
@@ -19,6 +20,7 @@ import {
   formatValidatorLicenses,
   formatValidatorLocation,
   formatVerdictLabel,
+  sanitizePublicAvatarUrl,
 } from '@/lib/vademecum-public';
 
 export const prerender = false;
@@ -259,6 +261,8 @@ const hreflangAlternates = detail && canonicalUrl
                       {featuredValidators.map((validator) => {
                         const valLicenses = formatValidatorLicenses(validator);
                         const valLocation = formatValidatorLocation(validator);
+                        const valAvatarUrl = sanitizePublicAvatarUrl(validator.avatar_url);
+                        const valInitials = computeValidatorInitials(validator.full_name);
                         const valHref = buildDoctorProfileHref({
                           id: validator.doctor_id,
                           care_country: validator.care_country,
@@ -268,21 +272,45 @@ const hreflangAlternates = detail && canonicalUrl
                         });
                         return (
                           <li class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                            <a href={valHref} class="text-sm font-semibold text-slate-900 hover:text-[#0284C7] hover:underline">
-                              {validator.full_name}
-                            </a>
-                            {validator.specialty && (
-                              <p class="mt-0.5 text-xs text-slate-600">{validator.specialty}</p>
-                            )}
-                            <p class="mt-1.5 text-xs font-medium text-slate-700">
-                              {valLicenses.join(' · ') || 'Matrícula verificada'} · {valLocation}
-                            </p>
-                            <p class="mt-1 text-xs text-[#0284C7] font-semibold">
-                              {formatVerdictLabel(validator.verdict)}
-                            </p>
-                            {validator.nuance_comment && (
-                              <p class="mt-1.5 text-xs leading-5 text-slate-600">“{validator.nuance_comment}”</p>
-                            )}
+                            <div class="flex items-start gap-3">
+                              <a href={valHref} class="shrink-0" aria-label={validator.full_name}>
+                                {valAvatarUrl ? (
+                                  <img
+                                    src={valAvatarUrl}
+                                    alt={`Foto profesional de ${validator.full_name}`}
+                                    width="44"
+                                    height="44"
+                                    loading="lazy"
+                                    decoding="async"
+                                    class="h-11 w-11 rounded-full border border-slate-200 bg-white object-cover"
+                                  />
+                                ) : (
+                                  <span
+                                    aria-hidden="true"
+                                    class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-xs font-bold text-[#0284C7]"
+                                  >
+                                    {valInitials}
+                                  </span>
+                                )}
+                              </a>
+                              <div class="min-w-0 flex-1">
+                                <a href={valHref} class="text-sm font-semibold text-slate-900 hover:text-[#0284C7] hover:underline">
+                                  {validator.full_name}
+                                </a>
+                                {validator.specialty && (
+                                  <p class="mt-0.5 text-xs text-slate-600">{validator.specialty}</p>
+                                )}
+                                <p class="mt-1.5 text-xs font-medium text-slate-700">
+                                  {valLicenses.join(' · ') || 'Matrícula verificada'} · {valLocation}
+                                </p>
+                                <p class="mt-1 text-xs font-semibold text-[#0284C7]">
+                                  {formatVerdictLabel(validator.verdict)}
+                                </p>
+                                {validator.nuance_comment && (
+                                  <p class="mt-1.5 text-xs leading-5 text-slate-600">“{validator.nuance_comment}”</p>
+                                )}
+                              </div>
+                            </div>
                           </li>
                         );
                       })}

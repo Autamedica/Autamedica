@@ -115,6 +115,8 @@ export interface VademecumValidationCopy {
     }>
     nuanceLabel: string
     nuancePlaceholder: string
+    publicAttributionNotice: string
+    publicAttributionProfileLink: string
     immediateRuleNote: string
     saveButton: string
     abuseFlagSavedNotice: string
@@ -282,6 +284,9 @@ const ES_COPY: VademecumValidationCopy = {
     ],
     nuanceLabel: 'Matiz o nota clínica (opcional, máx. 2000 caracteres)',
     nuancePlaceholder: 'Ej.: ajustar monitoreo según función renal o alimentos.',
+    publicAttributionNotice:
+      'Al validar, tu nombre, matrícula y foto quedan públicos en la ficha y en tu perfil. Podés desactivarlo cuando quieras en',
+    publicAttributionProfileLink: 'tu perfil profesional',
     immediateRuleNote: 'Se aplica al guardar y queda en el historial.',
     saveButton: 'Guardar validación',
     abuseFlagSavedNotice: 'Guardada en historial; excluida del consenso hasta revisión.',
@@ -456,6 +461,9 @@ const PT_COPY: VademecumValidationCopy = {
     ],
     nuanceLabel: 'Ressalva ou nota clínica (opcional, máx. 2000 caracteres)',
     nuancePlaceholder: 'Ex.: ajustar monitoramento conforme função renal ou alimentos.',
+    publicAttributionNotice:
+      'Ao validar, seu nome, CRM e foto ficam públicos na ficha e no seu perfil. Você pode desativar quando quiser no',
+    publicAttributionProfileLink: 'seu perfil profissional',
     immediateRuleNote: 'Aplica ao salvar e fica no histórico.',
     saveButton: 'Salvar validação',
     abuseFlagSavedNotice: 'Salva no histórico; excluída do consenso até revisão.',
