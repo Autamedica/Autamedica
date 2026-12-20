@@ -88,7 +88,7 @@ def validate_container_name(container):
     return container
 
 
-def run_readonly_sql(sql, *, dsn=None, container=None, timeout=120):
+def run_readonly_sql(sql, *, dsn=None, container=None, timeout=120, stage=None):
     if bool(dsn) == bool(container):
         raise ValueError("Specify exactly one of dsn or container")
     env = {k: v for k, v in os.environ.items() if not k.startswith("PG")}
@@ -97,14 +97,19 @@ def run_readonly_sql(sql, *, dsn=None, container=None, timeout=120):
     env["PGCONNECT_TIMEOUT"] = "10"
 
     if dsn:
-        cmd = ["psql", "-X", "--no-password", "-At", "-v", "ON_ERROR_STOP=1", "--dbname", dsn]
+        cmd = [
+            "psql", "-X", "--no-password", "-At",
+            "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose",
+            "--dbname", dsn,
+        ]
     else:
         cmd = [
             "docker", "exec", "-i",
             "-e", "PGPASSWORD=postgres",
             "-e", "PGOPTIONS=-c default_transaction_read_only=on -c statement_timeout=30000",
             container,
-            "psql", "-X", "-At", "-v", "ON_ERROR_STOP=1",
+            "psql", "-X", "-At",
+            "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose",
             "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres",
         ]
 
@@ -120,12 +125,14 @@ def run_readonly_sql(sql, *, dsn=None, container=None, timeout=120):
             check=False,
         )
     except subprocess.TimeoutExpired:
-        raise RuntimeError("Post-restore SQL verification timed out") from None
+        stage_suffix = f" during {stage}" if stage else ""
+        raise RuntimeError(f"Post-restore SQL verification timed out{stage_suffix}") from None
 
     if result.returncode != 0:
         codes = re.findall(r"ERROR:\s+([0-9A-Z]{5})\b", result.stderr)
         suffix = " SQLSTATE=" + ",".join(sorted(set(codes))) if codes else ""
-        raise RuntimeError(f"Post-restore SQL query failed (exit {result.returncode}){suffix}")
+        stage_suffix = f" during {stage}" if stage else ""
+        raise RuntimeError(f"Post-restore SQL query failed{stage_suffix} (exit {result.returncode}){suffix}")
     return result.stdout.strip()
 
 
@@ -169,26 +176,35 @@ SELECT jsonb_build_object(
   'buckets', coalesce((
     SELECT jsonb_agg(
       jsonb_build_object(
-        'bucket_id', b.id,
-        'public', b.public,
-        'object_count', count(o.id)::bigint,
-        'total_bytes', coalesce(sum(
+        'bucket_id', bs.bucket_id,
+        'public', bs.public,
+        'object_count', bs.object_count,
+        'total_bytes', bs.total_bytes,
+        'missing_size_metadata_count', bs.missing_size_metadata_count,
+        'missing_etag_metadata_count', bs.missing_etag_metadata_count
+      ) ORDER BY bs.bucket_id
+    )
+    FROM (
+      SELECT
+        b.id AS bucket_id,
+        b.public AS public,
+        count(o.id)::bigint AS object_count,
+        coalesce(sum(
           CASE
             WHEN (o.metadata->>'size') ~ '^[0-9]+$' THEN (o.metadata->>'size')::bigint
             ELSE 0
           END
-        ), 0)::bigint,
-        'missing_size_metadata_count', count(*) FILTER (
+        ), 0)::bigint AS total_bytes,
+        count(*) FILTER (
           WHERE o.id IS NOT NULL AND NOT coalesce((o.metadata->>'size') ~ '^[0-9]+$', false)
-        )::bigint,
-        'missing_etag_metadata_count', count(*) FILTER (
+        )::bigint AS missing_size_metadata_count,
+        count(*) FILTER (
           WHERE o.id IS NOT NULL AND nullif(trim(coalesce(o.metadata->>'eTag', '')), '') IS NULL
-        )::bigint
-      ) ORDER BY b.id
-    )
-    FROM storage.buckets b
-    LEFT JOIN storage.objects o ON o.bucket_id = b.id
-    GROUP BY b.id, b.public
+        )::bigint AS missing_etag_metadata_count
+      FROM storage.buckets b
+      LEFT JOIN storage.objects o ON o.bucket_id = b.id
+      GROUP BY b.id, b.public
+    ) bs
   ), '[]'::jsonb),
   'orphan_objects_without_bucket', (
     SELECT count(*)::bigint
@@ -306,31 +322,44 @@ def foreign_key_catalog_sql():
     return f"""
 SELECT jsonb_build_object(
   'validated_fks', coalesce((
-    SELECT jsonb_agg(jsonb_build_object(
-      'schema', cn.nspname,
-      'table', cr.relname,
-      'parent_schema', pn.nspname,
-      'parent_table', pr.relname,
-      'match', c.confmatchtype::text,
-      'columns', (
-        SELECT array_agg(a.attname ORDER BY k.ord)
-        FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord)
-        JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum
-      ),
-      'referenced', (
-        SELECT array_agg(a.attname ORDER BY k.ord)
-        FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord)
-        JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum
-      )
-    ) ORDER BY cn.nspname, cr.relname, c.conname)
-    FROM pg_constraint c
-    JOIN pg_class cr ON cr.oid = c.conrelid
-    JOIN pg_namespace cn ON cn.oid = cr.relnamespace
-    JOIN pg_class pr ON pr.oid = c.confrelid
-    JOIN pg_namespace pn ON pn.oid = pr.relnamespace
-    WHERE c.contype = 'f'
-      AND c.convalidated IS TRUE
-      AND cn.nspname IN ({scopes})
+    SELECT jsonb_agg(
+      jsonb_build_object(
+        'schema', fk.schema,
+        'table', fk.table_name,
+        'parent_schema', fk.parent_schema,
+        'parent_table', fk.parent_table,
+        'match', fk.match,
+        'columns', fk.columns,
+        'referenced', fk.referenced
+      ) ORDER BY fk.schema, fk.table_name, fk.constraint_name
+    )
+    FROM (
+      SELECT
+        cn.nspname AS schema,
+        cr.relname AS table_name,
+        c.conname AS constraint_name,
+        pn.nspname AS parent_schema,
+        pr.relname AS parent_table,
+        c.confmatchtype::text AS match,
+        (
+          SELECT json_agg(a.attname ORDER BY k.ord)
+          FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord)
+          JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum
+        ) AS columns,
+        (
+          SELECT json_agg(a.attname ORDER BY k.ord)
+          FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord)
+          JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum
+        ) AS referenced
+      FROM pg_constraint c
+      JOIN pg_class cr ON cr.oid = c.conrelid
+      JOIN pg_namespace cn ON cn.oid = cr.relnamespace
+      JOIN pg_class pr ON pr.oid = c.confrelid
+      JOIN pg_namespace pn ON pn.oid = pr.relnamespace
+      WHERE c.contype = 'f'
+        AND c.convalidated IS TRUE
+        AND cn.nspname IN ({scopes})
+    ) fk
   ), '[]'::jsonb),
   'not_valid_fk_count', (
     SELECT count(*)::bigint
@@ -361,7 +390,7 @@ def foreign_key_violations_sql(keys):
             f"p.{ident(ref)} = c.{ident(col)}" for col, ref in zip(cols, refs)
         )
         missing = f"NOT EXISTS (SELECT 1 FROM {parent} p WHERE {join_expr})"
-        if key["match"] == "s":
+        if key["match"] in ("s", "u"):
             where = f"({non_null}) AND {missing}"
         elif key["match"] == "f":
             where = f"(({non_null}) AND {missing}) OR (({any_non_null}) AND NOT ({non_null}))"
@@ -631,23 +660,28 @@ def main(argv=None):
         validate_container_name(args.container)
         target_mode = "container"
 
-    def query_json(sql):
-        return json.loads(run_readonly_sql(sql, dsn=args.dsn, container=args.container))
+    def query_json(sql, stage):
+        return json.loads(run_readonly_sql(sql, dsn=args.dsn, container=args.container, stage=stage))
 
-    tables = query_json(list_tables_sql())
-    table_counts = query_json(table_counts_sql(tables))
-    storage_info = query_json(storage_reconciliation_sql())
-    security_info = query_json(security_audit_sql())
-    fk_info = query_json(foreign_key_catalog_sql())
+    tables = query_json(list_tables_sql(), "list_tables")
+    table_counts = query_json(table_counts_sql(tables), "table_counts")
+    storage_info = query_json(storage_reconciliation_sql(), "storage_reconciliation")
+    security_info = query_json(security_audit_sql(), "security_audit")
+    fk_info = query_json(foreign_key_catalog_sql(), "foreign_key_catalog")
     fk_violations = int(
         run_readonly_sql(
             foreign_key_violations_sql(fk_info.get("validated_fks", [])),
             dsn=args.dsn,
             container=args.container,
+            stage="foreign_key_violations",
         )
         or "0"
     )
-    migrations_info = query_json(db_migrations_sql())
+    migrations_info = (
+        {"table_present": False, "versions": []}
+        if args.skip_migrations_check
+        else query_json(db_migrations_sql(), "db_migrations")
+    )
 
     repo_versions = None if args.skip_migrations_check else read_repo_migration_versions(args.migrations_dir)
     expected_manifest = (

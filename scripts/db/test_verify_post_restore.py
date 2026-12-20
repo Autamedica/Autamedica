@@ -1,7 +1,9 @@
 """Unit tests for isolated post-restore verification guards (Ref #1054)."""
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import verify_post_restore as vpr
 
@@ -128,6 +130,46 @@ class VerifyPostRestoreTests(unittest.TestCase):
         self.assertIn('"public"."weird""table"', sql)
         with self.assertRaises(ValueError):
             vpr.table_counts_sql([{"schema": "vault", "name": "secrets"}])
+
+    def test_storage_reconciliation_sql_avoids_nested_aggregates(self):
+        sql = vpr.storage_reconciliation_sql()
+        agg_idx = sql.index("jsonb_agg(")
+        derived_idx = sql.index("FROM (", agg_idx)
+        agg_expr = sql[agg_idx:derived_idx]
+        self.assertNotIn("count(", agg_expr)
+        self.assertNotIn("sum(", agg_expr)
+        self.assertIn("GROUP BY b.id, b.public", sql[derived_idx:])
+        self.assertIn(") bs", sql[derived_idx:])
+
+    def test_foreign_key_catalog_sql_aggregates_over_derived_table(self):
+        sql = vpr.foreign_key_catalog_sql()
+        agg_idx = sql.index("jsonb_agg(")
+        derived_idx = sql.index("FROM (", agg_idx)
+        agg_expr = sql[agg_idx:derived_idx]
+        self.assertNotIn("array_agg(", agg_expr)
+        self.assertNotIn("json_agg(", agg_expr)
+        self.assertIn(") fk", sql[derived_idx:])
+
+    def test_run_readonly_sql_reports_stage_and_sqlstate_without_leaking_stderr(self):
+        fake = subprocess.CompletedProcess(
+            args=["psql"],
+            returncode=3,
+            stdout="",
+            stderr="ERROR:  42803: aggregate function calls cannot be nested\nDETAIL:  sensitive_patient_name\n",
+        )
+        with mock.patch.object(vpr.subprocess, "run", return_value=fake) as run_mock:
+            with self.assertRaises(RuntimeError) as ctx:
+                vpr.run_readonly_sql(
+                    "SELECT 1;",
+                    dsn="postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+                    stage="storage_reconciliation",
+                )
+        called_cmd = run_mock.call_args.args[0]
+        self.assertIn("VERBOSITY=verbose", called_cmd)
+        msg = str(ctx.exception)
+        self.assertIn("storage_reconciliation", msg)
+        self.assertIn("SQLSTATE=42803", msg)
+        self.assertNotIn("sensitive_patient_name", msg)
 
 
 if __name__ == "__main__":
