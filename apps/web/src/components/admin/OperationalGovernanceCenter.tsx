@@ -1,5 +1,4 @@
 import { useCallback,useEffect,useState } from 'react';
-import { AdminPreferencesBar } from './AdminPreferencesBar';
 import { formatTime } from '../../lib/date-utils';
 type Scope={scope_key:string;operational_status:string;clinical_status:string;financial_status:string;commercial_status:string;updated_at:string;reason:string|null};
 type License={id:string;license_number:string;license_type:string;province?:string|null;uf_brazil?:string|null;status:string;cfm_validation_status?:string|null;cfm_evidence_path?:string|null};
@@ -39,7 +38,6 @@ export function OperationalGovernanceCenter(){
 
  const scopes=overview?.scopes??[];
  return <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
-  <AdminPreferencesBar />
   <header className="rounded-xl border bg-white p-5"><p className="text-xs font-bold uppercase tracking-wide text-sky-700">Autamedica · Control central</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Centro de Gobernanza Operativa</h1><p className="mt-2 text-sm text-slate-600">Cuatro estados independientes por país y canal. Una incidencia clínica no apaga el canal comercial ni el ledger.</p>
    <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-8">{[['Médicos online',overview?.online_doctors_count??0],['Online BR',overview?.online_doctors_by_country.find(x=>x.care_country==='BR')?.online_count??0],['Online AR',overview?.online_doctors_by_country.find(x=>x.care_country==='AR')?.online_count??0],['Médicos guardia',overview?.doctors.filter(d=>d.on_duty).length??0],['FCM registrado',overview?.doctors.filter(d=>d.fcm_token_active).length??0],['Despachos searching',overview?.dispatches.filter(d=>d.status==='searching').length??0],['Documentos verificados',count(c=>c.signature_verified&&c.pdf_available)],['Pendientes clínicos',count(c=>!c.signature_verified||!c.pdf_available||c.status!=='signed')]].map(([n,v])=><div key={String(n)} className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">{n}</p><p className="text-xl font-semibold tabular-nums">{v}</p></div>)}</div><p className="mt-3 text-xs text-slate-500">Actualización cada 15 segundos · {overview?.generated_at?formatTime(overview.generated_at,{locale:'es-AR'}):'Cargando'}</p></header>
   <nav className="flex gap-2 overflow-x-auto border-b pb-2" aria-label="Seis módulos de gobernanza">{TABS.map((name,i)=><button key={name} type="button" onClick={()=>setTab(i)} aria-current={tab===i?'page':undefined} className={'shrink-0 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9] '+(tab===i?'bg-[#0ea5e9] text-white':'bg-white text-slate-700 hover:bg-sky-50')}>{i+1}. {name}</button>)}</nav>

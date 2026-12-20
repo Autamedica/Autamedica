@@ -1,15 +1,16 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import { getI18n } from '../../i18n/index';
-const locale = Astro.locals.locale ?? 'es';
-const { t } = getI18n(locale);
 
-const title = 'Acceso No Autorizado | AutaMedica Admin';
-const description = 'No tienes permisos para acceder al panel de administración';
+const locale = Astro.locals.locale ?? 'es';
+const { t, dict } = getI18n(locale);
+
+const title = dict.admin.unauthorized.metaTitle;
+const description = dict.admin.unauthorized.metaDescription;
 ---
 
 <Layout title={title} description={description}>
-  <div class="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+  <div class="min-h-screen bg-slate-50 flex items-center justify-center px-4">
     <div class="max-w-md w-full text-center">
       <div class="mb-8">
         <div class="mx-auto h-24 w-24 rounded-full bg-red-100 flex items-center justify-center">
@@ -40,21 +41,21 @@ const description = 'No tienes permisos para acceder al panel de administración
       <div class="space-y-4">
         <a
           href="/"
-          class="block w-full bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+          class="block w-full rounded-lg bg-[#0ea5e9] px-6 py-3 font-medium text-white transition-colors hover:bg-sky-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9]"
         >
           {t('pages.unauthorized.backHome')}
         </a>
 
         <a
           href="/auth/logout"
-          class="block w-full bg-gray-200 text-gray-700 px-6 py-3 rounded-lg font-medium hover:bg-gray-300 transition-colors"
+          class="block w-full rounded-lg border border-sky-200 bg-white px-6 py-3 font-medium text-slate-700 transition-colors hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9]"
         >
-          Cerrar Sesión
+          {dict.admin.common.logout}
         </a>
       </div>
 
       <p class="mt-8 text-sm text-gray-500">
-        Si crees que deberías tener acceso, contacta al administrador del sistema.
+        {dict.admin.unauthorized.supportHint}
       </p>
     </div>
   </div>

@@ -2,48 +2,37 @@
 
 import { useEffect, useState } from 'react';
 import { LanguageSwitcher } from '../LanguageSwitcher';
-import type { Locale } from '../../i18n/index';
-import { LOCALE_COOKIE } from '../../i18n/index';
+import {
+  getClientI18n,
+  resolveClientLocale,
+  type Locale,
+} from '../../i18n/index';
+import {
+  getAdminBreadcrumbs,
+  getVisibleAdminNavItems,
+  resolveActiveAdminNavItem,
+} from '../../lib/admin/navigation';
 import { formatTime } from '../../lib/date-utils';
 
-type NavItem = {
-  href: string;
-  es: string;
-  pt: string;
-};
-
-const NAV_ITEMS: NavItem[] = [
-  { href: '/admin', es: 'Inicio', pt: 'Início' },
-  { href: '/admin/executive', es: 'Dirección', pt: 'Direção' },
-  { href: '/admin/governance', es: 'Gobernanza', pt: 'Governança' },
-  { href: '/admin/doctors', es: 'Médicos', pt: 'Médicos' },
-  { href: '/admin/growth', es: 'Growth', pt: 'Growth' },
-  { href: '/admin/crm', es: 'CRM', pt: 'CRM' },
-  { href: '/admin/telemedicine', es: 'Telemedicina', pt: 'Telemedicina' },
-  { href: '/admin/patients', es: 'Pacientes', pt: 'Pacientes' },
-  { href: '/admin/clinical', es: 'Clínica', pt: 'Clínica' },
-  { href: '/admin/finance', es: 'Finanzas', pt: 'Finanças' },
-  { href: '/admin/investors', es: 'Inversores', pt: 'Investidores' },
-];
-
-function readLocaleCookie(): Locale {
-  if (typeof document === 'undefined') return 'es';
-  const match = document.cookie
-    .split('; ')
-    .find((row) => row.startsWith(`${LOCALE_COOKIE}=`));
-  const value = match?.split('=')[1];
-  return value === 'pt' ? 'pt' : 'es';
+export interface AdminPreferencesBarProps {
+  initialLocale?: Locale;
+  currentPath?: string;
+  canViewExecutive?: boolean;
 }
 
-export function AdminPreferencesBar() {
-  const [locale, setLocale] = useState<Locale>('es');
-  const [pathname, setPathname] = useState<string>('');
+export function AdminPreferencesBar({
+  initialLocale,
+  currentPath = '',
+  canViewExecutive = false,
+}: AdminPreferencesBarProps) {
+  const [locale, setLocale] = useState<Locale>(initialLocale ?? 'es');
+  const [pathname, setPathname] = useState<string>(currentPath);
   const [timeZone, setTimeZone] = useState<string>('UTC');
   const [now, setNow] = useState<Date>(() => new Date());
 
   useEffect(() => {
-    setLocale(readLocaleCookie());
-    setPathname(window.location.pathname || '');
+    setLocale(resolveClientLocale(initialLocale));
+    setPathname(window.location.pathname || currentPath || '');
     try {
       const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
       if (resolved) setTimeZone(resolved);
@@ -57,16 +46,22 @@ export function AdminPreferencesBar() {
     }, 60000);
 
     return () => window.clearInterval(timer);
-  }, []);
+  }, [initialLocale, currentPath]);
 
+  const { dict } = getClientI18n(locale);
   const isPt = locale === 'pt';
   const intlLocale = isPt ? 'pt-BR' : 'es-AR';
-  const primaryItems = NAV_ITEMS.slice(0, 4);
-  const secondaryItems = NAV_ITEMS.slice(4);
   const formattedTime = formatTime(now, { locale: intlLocale, timeZone });
 
+  const visibleItems = getVisibleAdminNavItems(canViewExecutive);
+  const primaryItems = visibleItems.filter((item) => item.primary);
+  const secondaryItems = visibleItems.filter((item) => !item.primary);
+  const activeItem = resolveActiveAdminNavItem(pathname);
+  const activeSecondaryItem = secondaryItems.find((item) => item.href === activeItem?.href);
+  const breadcrumbs = getAdminBreadcrumbs(pathname);
+
   const linkClass = (href: string) => {
-    const active = pathname === href;
+    const active = activeItem?.href === href;
     return `shrink-0 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9] ${
       active
         ? 'bg-[#0ea5e9] text-white'
@@ -74,46 +69,56 @@ export function AdminPreferencesBar() {
     }`;
   };
 
+  const summaryClass = `cursor-pointer list-none rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9] ${
+    activeSecondaryItem
+      ? 'border-[#0ea5e9] bg-[#0ea5e9] text-white'
+      : 'border-sky-100 bg-white text-slate-700 hover:bg-sky-50'
+  }`;
+
   return (
     <div className="rounded-xl border border-sky-100 bg-white px-4 py-3 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav
-          aria-label={isPt ? 'Navegação administrativa' : 'Navegación administrativa'}
-          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5"
+          aria-label={dict.admin.common.navLabel}
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 pb-0.5"
         >
           {primaryItems.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              aria-current={pathname === item.href ? 'page' : undefined}
+              aria-current={activeItem?.href === item.href ? 'page' : undefined}
               className={linkClass(item.href)}
             >
-              {isPt ? item.pt : item.es}
+              {dict.admin.nav[item.key]}
             </a>
           ))}
-          <details className="relative shrink-0">
-            <summary className="cursor-pointer list-none rounded-md border border-sky-100 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9]">
-              {isPt ? 'Mais' : 'Más'}
-            </summary>
-            <div className="mt-1.5 flex flex-wrap gap-1.5 rounded-lg border border-sky-100 bg-white p-2 shadow-sm">
-              {secondaryItems.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  aria-current={pathname === item.href ? 'page' : undefined}
-                  className={linkClass(item.href)}
-                >
-                  {isPt ? item.pt : item.es}
-                </a>
-              ))}
-            </div>
-          </details>
+          {secondaryItems.length > 0 && (
+            <details className="relative shrink-0">
+              <summary className={summaryClass}>
+                {activeSecondaryItem
+                  ? `${dict.admin.common.more}: ${dict.admin.nav[activeSecondaryItem.key]}`
+                  : dict.admin.common.more}
+              </summary>
+              <div className="mt-1.5 flex flex-wrap gap-1.5 rounded-lg border border-sky-100 bg-white p-2 shadow-sm sm:absolute sm:left-0 sm:z-20 sm:min-w-72">
+                {secondaryItems.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    aria-current={activeItem?.href === item.href ? 'page' : undefined}
+                    className={linkClass(item.href)}
+                  >
+                    {dict.admin.nav[item.key]}
+                  </a>
+                ))}
+              </div>
+            </details>
+          )}
         </nav>
 
         <div className="flex shrink-0 flex-wrap items-center gap-3 text-xs text-slate-600">
           <div className="flex items-center gap-1.5 rounded-md border border-sky-100 bg-white px-2.5 py-1.5">
             <span className="font-semibold text-slate-700">
-              {isPt ? 'Horário local' : 'Hora local'}:
+              {dict.admin.preferencesBar.localTime}:
             </span>
             <span className="tabular-nums text-slate-900">{formattedTime}</span>
             <span className="text-slate-500">({timeZone})</span>
@@ -121,6 +126,33 @@ export function AdminPreferencesBar() {
           <LanguageSwitcher currentLocale={locale} />
         </div>
       </div>
+
+      {breadcrumbs.length > 1 && (
+        <nav
+          aria-label={dict.admin.common.breadcrumbLabel}
+          className="mt-2 border-t border-sky-100 pt-2 text-xs text-slate-500"
+        >
+          <ol className="flex flex-wrap items-center gap-1.5">
+            {breadcrumbs.map((crumb, index) => (
+              <li key={crumb.href} className="inline-flex items-center gap-1.5">
+                {index > 0 && <span aria-hidden="true" className="text-slate-300">/</span>}
+                {crumb.current ? (
+                  <span aria-current="page" className="font-semibold text-[#0ea5e9]">
+                    {dict.admin.nav[crumb.key]}
+                  </span>
+                ) : (
+                  <a
+                    href={crumb.href}
+                    className="font-medium text-slate-600 transition-colors hover:text-[#0ea5e9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9]"
+                  >
+                    {dict.admin.nav[crumb.key]}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
     </div>
   );
 }
