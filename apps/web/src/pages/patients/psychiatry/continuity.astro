@@ -2,10 +2,14 @@
 import Layout from '@/layouts/Layout.astro'
 import ContinuityStatusPage from '@/components/patients/ContinuityStatusPage'
 
-const title = 'Continuidad Psiquiatrica | AutaMedica'
-const description = 'Estado de tu solicitud de continuidad de tratamiento psiquiatrico'
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es'
+const title = locale === 'pt' ? 'Continuidade Psiquiátrica | AutaMedica' : 'Continuidad Psiquiatrica | AutaMedica'
+const description =
+  locale === 'pt'
+    ? 'Status da sua solicitação de continuidade de tratamento psiquiátrico'
+    : 'Estado de tu solicitud de continuidad de tratamiento psiquiatrico'
 ---
 
 <Layout title={title} description={description} robots="noindex, nofollow, noarchive">
-  <ContinuityStatusPage client:load />
+  <ContinuityStatusPage client:load locale={locale} />
 </Layout>

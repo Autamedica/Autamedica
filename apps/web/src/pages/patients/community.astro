@@ -1,12 +1,19 @@
 ---
 import PatientAppLayout from '@/layouts/PatientAppLayout.astro';
 import CommunityPage from '@/components/patients/CommunityPage';
+
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Comunidade | AutaMedica' : 'Comunidad | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Conecte-se com outros pacientes, compartilhe experiências e encontre apoio'
+    : 'Conectá con otros pacientes, compartí experiencias y encontrá apoyo';
 ---
 
 <PatientAppLayout
-  title="Comunidad | AutaMedica"
-  description="Conectá con otros pacientes, compartí experiencias y encontrá apoyo"
+  title={title}
+  description={description}
   activeTab="comunidad"
 >
-  <CommunityPage client:visible locale={Astro.locals.locale === 'pt' ? 'pt' : 'es'} />
+  <CommunityPage client:visible locale={locale} />
 </PatientAppLayout>

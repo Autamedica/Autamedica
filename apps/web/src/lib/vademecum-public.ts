@@ -28,6 +28,14 @@ export interface PublicVademecumCoverage {
   };
 }
 
+export interface PublicListFeaturedValidator {
+  doctor_id: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  full_name: string;
+  care_country: 'AR' | 'BR';
+}
+
 export interface PublicVademecumListItem {
   id: string;
   slug: string;
@@ -51,6 +59,7 @@ export interface PublicVademecumListItem {
   incorrect_count: number;
   last_validated_at: string | null;
   updated_at: string;
+  featured_validator?: PublicListFeaturedValidator | null;
 }
 
 export interface PublicVademecumListResponse {
@@ -72,6 +81,7 @@ export interface PublicFeaturedValidator {
   first_name?: string | null;
   last_name?: string | null;
   full_name: string;
+  avatar_url?: string | null;
   specialty: string | null;
   care_country: 'AR' | 'BR';
   uf_brazil?: string | null;
@@ -83,6 +93,21 @@ export interface PublicFeaturedValidator {
   created_at: string;
   updated_at: string;
   active_validations_total: number;
+}
+
+export interface PublicVademecumValidatorDirectoryEntry {
+  doctor_id: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  full_name: string;
+  avatar_url?: string | null;
+  specialty: string | null;
+  care_country: 'AR' | 'BR';
+  uf_brazil?: string | null;
+  enrollment_jurisdiction?: string | null;
+  licenses: PublicValidatorLicense[];
+  active_validations_count: number;
+  last_validated_at: string | null;
 }
 
 export interface PublicDisagreementNote {
@@ -230,6 +255,27 @@ export function buildDoctorProfileHref(doctor: {
       .trim();
   const slug = slugifyPublicSegment(rawName) || 'medico';
   return `/${doctor.care_country.toLowerCase()}/medicos/${slug}-${doctor.id}`;
+}
+
+export function sanitizePublicAvatarUrl(value: unknown): string {
+  const candidate = typeof value === 'string' ? value.trim() : '';
+  if (!candidate) return '';
+  try {
+    const url = new URL(candidate);
+    const supabaseAvatar = url.hostname.endsWith('.supabase.co')
+      && url.pathname.startsWith('/storage/v1/object/public/avatars/');
+    const googleAvatar = url.hostname === 'lh3.googleusercontent.com';
+    return url.protocol === 'https:' && (supabaseAvatar || googleAvatar) ? url.toString() : '';
+  } catch {
+    return '';
+  }
+}
+
+export function computeValidatorInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'AM';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export function buildInteractionHref(slug: string): string {
@@ -406,6 +452,7 @@ export function buildInteractionStructuredData(
     .slice(0, detail.consensus.featured_validators_limit)
     .map((validator) => {
       const formattedLicenses = formatValidatorLicenses(validator);
+      const safeAvatar = sanitizePublicAvatarUrl(validator.avatar_url);
       return {
         '@type': 'Person',
         name: validator.full_name,
@@ -416,6 +463,7 @@ export function buildInteractionStructuredData(
           last_name: validator.last_name,
           full_name: validator.full_name,
         })}`,
+        ...(safeAvatar ? { image: safeAvatar } : {}),
         ...(validator.specialty ? { jobTitle: validator.specialty } : {}),
         ...(formattedLicenses.length > 0
           ? {
@@ -583,5 +631,27 @@ export async function fetchPublicVademecumSitemapEntries(
   } catch (err) {
     logger.error('[vademecum-public] list_public_vademecum_sitemap_entries threw', { error: err });
     return { interactions: [], doctors: [] };
+  }
+}
+
+export async function fetchPublicVademecumValidators(
+  runtimeEnv: Record<string, unknown> | null | undefined,
+  limit = 100,
+): Promise<PublicVademecumValidatorDirectoryEntry[]> {
+  const safeLimit = Number.isInteger(limit) ? Math.min(200, Math.max(1, limit)) : 100;
+  try {
+    const client = getServerRpcClient(runtimeEnv);
+    const { data, error } = await client.rpc('list_public_vademecum_validators', {
+      p_limit: safeLimit,
+    });
+    if (error) {
+      logger.error('[vademecum-public] list_public_vademecum_validators failed', { error });
+      return [];
+    }
+    if (!Array.isArray(data)) return [];
+    return data as PublicVademecumValidatorDirectoryEntry[];
+  } catch (err) {
+    logger.error('[vademecum-public] list_public_vademecum_validators threw', { error: err });
+    return [];
   }
 }

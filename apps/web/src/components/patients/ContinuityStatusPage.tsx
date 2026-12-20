@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { fetchApi } from '@/lib/api-client'
 import { logger } from '@autamedica/shared'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
 interface ContinuityRequest {
   id: string
@@ -30,15 +31,22 @@ interface ContinuityRequest {
   updatedAt: string
 }
 
-const STATUS_DISPLAY: Record<string, { label: string; color: string; icon: typeof Clock }> = {
-  pending: { label: 'Solicitud recibida', color: 'text-sky-600 bg-sky-50 border-sky-200', icon: Clock },
-  acknowledged: { label: 'En revisión médica', color: 'text-amber-600 bg-amber-50 border-amber-200', icon: UserCheck },
-  in_progress: { label: 'En proceso', color: 'text-blue-600 bg-blue-50 border-blue-200', icon: Loader2 },
-  resolved: { label: 'Resuelto', color: 'text-emerald-600 bg-emerald-50 border-emerald-200', icon: CheckCircle2 },
-  escalated: { label: 'Derivado a consulta', color: 'text-red-600 bg-red-50 border-red-200', icon: ShieldCheck },
+const STATUS_DISPLAY: Record<string, { label: { es: string; pt: string }; color: string; icon: typeof Clock }> = {
+  pending: { label: { es: 'Solicitud recibida', pt: 'Solicitação recebida' }, color: 'text-sky-600 bg-sky-50 border-sky-200', icon: Clock },
+  acknowledged: { label: { es: 'En revisión médica', pt: 'Em revisão médica' }, color: 'text-amber-600 bg-amber-50 border-amber-200', icon: UserCheck },
+  in_progress: { label: { es: 'En proceso', pt: 'Em andamento' }, color: 'text-blue-600 bg-blue-50 border-blue-200', icon: Loader2 },
+  resolved: { label: { es: 'Resuelto', pt: 'Resolvido' }, color: 'text-emerald-600 bg-emerald-50 border-emerald-200', icon: CheckCircle2 },
+  escalated: { label: { es: 'Derivado a consulta', pt: 'Encaminhado para consulta' }, color: 'text-red-600 bg-red-50 border-red-200', icon: ShieldCheck },
 }
 
-export default function ContinuityStatusPage() {
+export default function ContinuityStatusPage({ locale: propLocale }: { locale?: Locale } = {}) {
+  const [locale, setLocale] = useState<Locale>(propLocale ?? 'es')
+  useEffect(() => {
+    setLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+  const isPt = locale === 'pt'
+  const dateLocale = isPt ? 'pt-BR' : 'es-AR'
+
   const [loading, setLoading] = useState(true)
   const [request, setRequest] = useState<ContinuityRequest | null>(null)
   const [status, setStatus] = useState<string>('none')
@@ -64,7 +72,7 @@ export default function ContinuityStatusPage() {
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#f8fbff] via-white to-[#f0f9ff]">
         <div className="text-center">
           <Loader2 className="mx-auto h-8 w-8 animate-spin text-sky-500" />
-          <p className="mt-4 text-sm text-slate-500">Cargando estado...</p>
+          <p className="mt-4 text-sm text-slate-500">{isPt ? 'Carregando status...' : 'Cargando estado...'}</p>
         </div>
       </div>
     )
@@ -75,23 +83,25 @@ export default function ContinuityStatusPage() {
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#f8fbff] via-white to-[#f0f9ff] p-6">
         <div className="max-w-md rounded-3xl border border-slate-100 bg-white p-8 text-center shadow-xl">
           <Clock className="mx-auto h-10 w-10 text-slate-300" />
-          <h2 className="mt-4 text-xl font-semibold text-slate-800">Sin solicitudes activas</h2>
+          <h2 className="mt-4 text-xl font-semibold text-slate-800">{isPt ? 'Sem solicitações ativas' : 'Sin solicitudes activas'}</h2>
           <p className="mt-2 text-sm text-slate-500">
-            No tenés solicitudes de continuidad en curso. Si completaste tu evaluación psiquiátrica, podés solicitar continuidad desde tu historial.
+            {isPt
+              ? 'Você não tem solicitações de continuidade em andamento. Se concluiu sua avaliação psiquiátrica, pode solicitar continuidade pelo seu histórico.'
+              : 'No tenés solicitudes de continuidad en curso. Si completaste tu evaluación psiquiátrica, podés solicitar continuidad desde tu historial.'}
           </p>
           <div className="mt-6 flex flex-col items-center gap-3">
             <a
               href="/patients/psychiatry"
               className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-sky-600"
             >
-              Ir a evaluación psiquiátrica
+              {isPt ? 'Ir para avaliação psiquiátrica' : 'Ir a evaluación psiquiátrica'}
             </a>
             <a
               href="/patients/dashboard"
               className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-700"
             >
               <ArrowLeft className="h-4 w-4" />
-              Volver al inicio
+              {isPt ? 'Voltar ao início' : 'Volver al inicio'}
             </a>
           </div>
         </div>
@@ -101,6 +111,7 @@ export default function ContinuityStatusPage() {
 
   const display = STATUS_DISPLAY[request.triageStatus] ?? STATUS_DISPLAY.pending
   const StatusIcon = display.icon
+  const statusLabel = display.label[locale]
 
   return (
     <div className="min-h-screen bg-white">
@@ -113,7 +124,7 @@ export default function ContinuityStatusPage() {
             animate={{ opacity: 1, scale: 1 }}
           >
             <StatusIcon className="size-3.5" />
-            {display.label}
+            {statusLabel}
           </motion.div>
           <motion.h1
             className="text-4xl lg:text-5xl text-white mb-4 leading-tight"
@@ -121,7 +132,7 @@ export default function ContinuityStatusPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
           >
-            Estado de tu solicitud
+            {isPt ? 'Status da sua solicitação' : 'Estado de tu solicitud'}
           </motion.h1>
           <motion.p
             className="text-lg text-white/60"
@@ -129,7 +140,7 @@ export default function ContinuityStatusPage() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
           >
-            Continuidad de tratamiento psiquiátrico
+            {isPt ? 'Continuidade do tratamento psiquiátrico' : 'Continuidad de tratamiento psiquiátrico'}
           </motion.p>
         </div>
       </section>
@@ -146,7 +157,7 @@ export default function ContinuityStatusPage() {
           <div className="px-8 pt-6">
             <div className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold ${display.color}`}>
               <StatusIcon className="h-4 w-4" />
-              {display.label}
+              {statusLabel}
             </div>
           </div>
 
@@ -168,8 +179,8 @@ export default function ContinuityStatusPage() {
                   request.medication.daysRemaining <= 3 ? 'text-amber-600' : 'text-slate-500'
                 }`}>
                   {request.medication.daysRemaining === 0
-                    ? 'Sin medicación disponible'
-                    : `${request.medication.daysRemaining} días restantes`}
+                    ? (isPt ? 'Sem medicação disponível' : 'Sin medicación disponible')
+                    : (isPt ? `${request.medication.daysRemaining} dias restantes` : `${request.medication.daysRemaining} días restantes`)}
                 </p>
               )}
             </div>
@@ -179,25 +190,28 @@ export default function ContinuityStatusPage() {
           <div className="px-8 py-6">
             <div className="space-y-4">
               <TimelineStep
-                label="Solicitud recibida"
+                label={isPt ? 'Solicitação recebida' : 'Solicitud recibida'}
                 date={request.createdAt}
+                dateLocale={dateLocale}
                 done
               />
               <TimelineStep
-                label="En revisión médica"
+                label={isPt ? 'Em revisão médica' : 'En revisión médica'}
                 date={request.acknowledgedAt}
+                dateLocale={dateLocale}
                 done={!!request.acknowledgedAt}
               />
               <TimelineStep
-                label="Resolución"
+                label={isPt ? 'Resolução' : 'Resolución'}
                 date={request.resolvedAt}
+                dateLocale={dateLocale}
                 done={!!request.resolvedAt}
               />
             </div>
 
             {request.resolutionDeadline && request.triageStatus !== 'resolved' && (
               <p className="mt-4 text-xs text-slate-400">
-                Plazo estimado de resolución: {new Date(request.resolutionDeadline).toLocaleDateString('es-AR', {
+                {isPt ? 'Prazo estimado de resolução:' : 'Plazo estimado de resolución:'} {new Date(request.resolutionDeadline).toLocaleDateString(dateLocale, {
                   day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'
                 })}
               </p>
@@ -211,7 +225,7 @@ export default function ContinuityStatusPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition-all hover:shadow-md"
             >
               <ArrowLeft className="h-4 w-4" />
-              Volver al inicio
+              {isPt ? 'Voltar ao início' : 'Volver al inicio'}
             </a>
           </div>
         </motion.div>
@@ -220,7 +234,7 @@ export default function ContinuityStatusPage() {
   )
 }
 
-function TimelineStep({ label, date, done }: { label: string; date: string | null; done: boolean }) {
+function TimelineStep({ label, date, dateLocale, done }: { label: string; date: string | null; dateLocale: string; done: boolean }) {
   return (
     <div className="flex items-center gap-3">
       <div className={`flex h-6 w-6 items-center justify-center rounded-full ${
@@ -232,7 +246,7 @@ function TimelineStep({ label, date, done }: { label: string; date: string | nul
         <p className={`text-sm font-medium ${done ? 'text-slate-800' : 'text-slate-400'}`}>{label}</p>
         {date && (
           <p className="text-xs text-slate-400">
-            {new Date(date).toLocaleDateString('es-AR', {
+            {new Date(date).toLocaleDateString(dateLocale, {
               day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
             })}
           </p>

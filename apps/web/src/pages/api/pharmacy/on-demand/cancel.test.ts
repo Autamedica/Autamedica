@@ -52,6 +52,7 @@ function context(body: unknown, ownerId?: string): Parameters<typeof POST>[0] {
       body: JSON.stringify(body),
     }),
     locals: { session: ownerId ? { user: { id: ownerId } } : null, runtime: { env: {} } },
+    cookies: { get: vi.fn() },
   } as unknown as Parameters<typeof POST>[0]
 }
 

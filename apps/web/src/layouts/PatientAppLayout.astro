@@ -10,13 +10,14 @@ interface Props {
 }
 
 const { title, description, activeTab = 'inicio' } = Astro.props;
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
 ---
 
 <Layout title={title} description={description}>
   <div class="min-h-screen pb-[env(safe-area-inset-bottom)]">
     <!-- Floating notification bell -->
     <div class="fixed right-4 top-4 z-50 md:right-6 md:top-5">
-      <PatientNotificationsBell client:load />
+      <PatientNotificationsBell client:load locale={locale} />
     </div>
     <slot />
   </div>

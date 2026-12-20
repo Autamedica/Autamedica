@@ -18,10 +18,12 @@ import {
 import type { MouseEvent } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
 type NavigationItem = {
   icon: typeof Home
-  label: string
+  key: string
+  label: { es: string; pt: string }
   href: string
   /** Optional custom PNG icon path (overrides Lucide icon) */
   customIcon?: string
@@ -33,21 +35,23 @@ type BottomItem = NavigationItem & {
 }
 
 const navigationItems: NavigationItem[] = [
-  { icon: Home, label: 'Inicio', href: '/patients/dashboard', customIcon: '/images/premium/sidebar/home.webp' },
-  { icon: ClipboardList, label: 'Mi historial de salud', href: '/patients/anamnesis' },
-  { icon: Brain, label: 'Salud mental', href: '/patients/psychiatry' },
-  { icon: FileText, label: 'Mi carpeta de salud', href: '/patients/medical-history', customIcon: '/images/premium/sidebar/medical_history.webp' },
-  { icon: Calendar, label: 'Mi agenda', href: '/patients/appointments', customIcon: '/images/premium/sidebar/appointments.webp' },
-  { icon: Video, label: 'Médico online', href: '/patients/appointments' },
-  { icon: MessageSquare, label: 'Foro de pacientes', href: '/patients/community' },
+  { key: 'home', icon: Home, label: { es: 'Inicio', pt: 'Início' }, href: '/patients/dashboard', customIcon: '/images/premium/sidebar/home.webp' },
+  { key: 'anamnesis', icon: ClipboardList, label: { es: 'Mi historial de salud', pt: 'Meu histórico de saúde' }, href: '/patients/anamnesis' },
+  { key: 'psychiatry', icon: Brain, label: { es: 'Salud mental', pt: 'Saúde mental' }, href: '/patients/psychiatry' },
+  { key: 'history', icon: FileText, label: { es: 'Mi carpeta de salud', pt: 'Minha pasta de saúde' }, href: '/patients/medical-history', customIcon: '/images/premium/sidebar/medical_history.webp' },
+  { key: 'agenda', icon: Calendar, label: { es: 'Mi agenda', pt: 'Minha agenda' }, href: '/patients/appointments', customIcon: '/images/premium/sidebar/appointments.webp' },
+  { key: 'online', icon: Video, label: { es: 'Médico online', pt: 'Médico online' }, href: '/patients/appointments' },
+  { key: 'community', icon: MessageSquare, label: { es: 'Foro de pacientes', pt: 'Comunidade' }, href: '/patients/community' },
 ]
 
 const bottomItems: BottomItem[] = [
-  { icon: Bot, label: 'Asistente Auta', href: '#', assistant: true, openChat: true },
-  { icon: Settings, label: 'Configuración', href: '/patients/settings' },
+  { key: 'assistant', icon: Bot, label: { es: 'Asistente Auta', pt: 'Assistente Auta' }, href: '#', assistant: true, openChat: true },
+  { key: 'settings', icon: Settings, label: { es: 'Configuración', pt: 'Configurações' }, href: '/patients/settings' },
 ]
 
-export function CollapsibleSidebar() {
+export function CollapsibleSidebar({ locale: propLocale }: { locale?: Locale } = {}) {
+  const [locale, setLocale] = useState<Locale>(propLocale ?? 'es')
+  const isPt = locale === 'pt'
   const [hoveredItem, setHoveredItem] = useState<string | null>(null)
   const [pathname, setPathname] = useState('')
   const { profile, signOut } = usePatientSession()
@@ -55,7 +59,8 @@ export function CollapsibleSidebar() {
 
   useEffect(() => {
     setPathname(window.location.pathname)
-  }, [])
+    setLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
 
   const userName = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || 'Paciente'
   const userInitials = (() => {
@@ -105,7 +110,7 @@ export function CollapsibleSidebar() {
       <button
         onClick={toggleSidebar}
         className="absolute -right-3 top-6 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-stone-200 bg-white shadow-md transition hover:bg-stone-50"
-        aria-label={isCollapsed ? 'Expandir sidebar' : 'Colapsar sidebar'}
+        aria-label={isCollapsed ? (isPt ? 'Expandir barra lateral' : 'Expandir sidebar') : (isPt ? 'Recolher barra lateral' : 'Colapsar sidebar')}
       >
         {isCollapsed ? (
           <ChevronRight className="h-4 w-4 text-stone-600" />
@@ -117,7 +122,7 @@ export function CollapsibleSidebar() {
       <div className={`mb-8 px-4 ${isCollapsed ? 'px-2' : ''}`}>
         <div
           className={`relative mx-auto cursor-pointer group ${isCollapsed ? 'h-10 w-10' : 'h-12 w-12'}`}
-          title={userName || 'Usuario'}
+          title={userName || (isPt ? 'Usuário' : 'Usuario')}
         >
           <div
             className={`flex items-center justify-center rounded-xl bg-stone-700 font-bold text-white shadow-md transition-colors group-hover:bg-stone-800 ${
@@ -137,11 +142,12 @@ export function CollapsibleSidebar() {
       <nav className="flex-1 space-y-1 px-2">
         {navigationItems.map((item) => {
           const Icon = item.icon
-          const isHovered = hoveredItem === item.label
+          const label = item.label[locale]
+          const isHovered = hoveredItem === item.key
           const isCurrent = isActive(item.href)
 
           return (
-            <div key={item.label} className="relative">
+            <div key={item.key} className="relative">
               <a
                 href={item.href}
                 className={`group relative flex items-center gap-3 rounded-xl px-3 py-3 transition-all ${
@@ -149,13 +155,13 @@ export function CollapsibleSidebar() {
                     ? 'bg-stone-800 text-white shadow-md'
                     : 'text-stone-700 hover:bg-stone-100 hover:text-stone-900'
                 } ${isCollapsed ? 'justify-center' : ''}`}
-                onMouseEnter={() => setHoveredItem(item.label)}
+                onMouseEnter={() => setHoveredItem(item.key)}
                 onMouseLeave={() => setHoveredItem(null)}
               >
                 {item.customIcon ? (
                   <img
                     src={item.customIcon}
-                    alt={item.label}
+                    alt={label}
                     className={`h-5 w-5 flex-shrink-0 object-contain ${
                       isCurrent ? 'brightness-200' : 'opacity-80 group-hover:opacity-100'
                     }`}
@@ -163,12 +169,12 @@ export function CollapsibleSidebar() {
                 ) : (
                   <Icon className="h-5 w-5 flex-shrink-0" />
                 )}
-                {!isCollapsed && <span className="truncate text-sm font-medium">{item.label}</span>}
+                {!isCollapsed && <span className="truncate text-sm font-medium">{label}</span>}
               </a>
 
               {isCollapsed && isHovered && (
                 <div className="absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-stone-800 px-3 py-2 text-xs font-medium text-white shadow-xl">
-                  {item.label}
+                  {label}
                   <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-stone-800" />
                 </div>
               )}
@@ -182,11 +188,12 @@ export function CollapsibleSidebar() {
       <div className="space-y-1 px-2">
         {bottomItems.map((item) => {
           const Icon = item.icon
-          const isHovered = hoveredItem === item.label
+          const label = item.label[locale]
+          const isHovered = hoveredItem === item.key
           const isAssistant = item.assistant
 
           return (
-            <div key={item.label} className="relative">
+            <div key={item.key} className="relative">
               <a
                 href={item.href}
                 className={`group relative flex items-center gap-3 rounded-xl px-3 py-3 transition-all ${
@@ -194,12 +201,12 @@ export function CollapsibleSidebar() {
                     ? 'bg-gradient-to-br from-stone-700 to-stone-800 text-white shadow-md'
                     : 'text-stone-700 hover:bg-stone-100 hover:text-stone-900'
                 } ${isCollapsed ? 'justify-center' : ''}`}
-                onMouseEnter={() => setHoveredItem(item.label)}
+                onMouseEnter={() => setHoveredItem(item.key)}
                 onMouseLeave={() => setHoveredItem(null)}
                 onClick={(event) => handleBottomItemClick(item, event)}
               >
                 <Icon className={`h-5 w-5 flex-shrink-0 ${isAssistant ? 'animate-pulse' : ''}`} />
-                {!isCollapsed && <span className="truncate text-sm font-medium">{item.label}</span>}
+                {!isCollapsed && <span className="truncate text-sm font-medium">{label}</span>}
 
                 {isAssistant && (
                   <span className="absolute -top-1 -right-1 flex h-5 w-5">
@@ -213,7 +220,7 @@ export function CollapsibleSidebar() {
 
               {isCollapsed && isHovered && (
                 <div className="absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-stone-800 px-3 py-2 text-xs font-medium text-white shadow-xl">
-                  {item.label}
+                  {label}
                   <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-stone-800" />
                 </div>
               )}
@@ -235,14 +242,14 @@ export function CollapsibleSidebar() {
             <LogOut className="h-5 w-5 flex-shrink-0" />
             {!isCollapsed && (
               <span className="truncate text-sm font-medium">
-                {signingOut ? 'Cerrando...' : 'Cerrar sesión'}
+                {signingOut ? (isPt ? 'Saindo...' : 'Cerrando...') : (isPt ? 'Sair' : 'Cerrar sesión')}
               </span>
             )}
           </button>
 
           {isCollapsed && hoveredItem === 'logout' && (
             <div className="absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-stone-800 px-3 py-2 text-xs font-medium text-white shadow-xl">
-              Cerrar sesión
+              {isPt ? 'Sair' : 'Cerrar sesión'}
               <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-stone-800" />
             </div>
           )}

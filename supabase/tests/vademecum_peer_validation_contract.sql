@@ -97,6 +97,7 @@ DECLARE
   v_doc1_uid uuid := gen_random_uuid();
   v_doc2_uid uuid := gen_random_uuid();
   v_doc3_uid uuid := gen_random_uuid();
+  v_doc_auto_uid uuid := gen_random_uuid();
   v_doc_burst_uid uuid := gen_random_uuid();
   v_doc_unver_uid uuid := gen_random_uuid();
   v_pat_uid uuid := gen_random_uuid();
@@ -105,8 +106,10 @@ DECLARE
   v_doc1_id uuid := gen_random_uuid();
   v_doc2_id uuid := gen_random_uuid();
   v_doc3_id uuid := gen_random_uuid();
+  v_doc_auto_id uuid := gen_random_uuid();
   v_doc_burst_id uuid := gen_random_uuid();
   v_doc_unver_id uuid := gen_random_uuid();
+  v_auto_enabled boolean;
 
   v_pub_drug_int text;
   v_pub_family_int text;
@@ -478,6 +481,90 @@ BEGIN
   END IF;
   IF (v_cov ->> 'validated_interactions_count')::int < 2 THEN
     RAISE EXCEPTION 'FAIL: expected >= 2 validated interactions in coverage: %', v_cov;
+  END IF;
+
+  -- 12. Validating auto-enables public_profile_enabled unless explicit opt-out was recorded
+  RESET ROLE;
+  INSERT INTO auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+  ) VALUES (
+    v_doc_auto_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    'vad-auto-' || v_suffix || '@synthetic.invalid', '', now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"doctor"}'::jsonb, now(), now()
+  );
+
+  UPDATE public.profiles
+  SET role = 'doctor', active = true, first_name = 'Sint', last_name = 'Auto'
+  WHERE user_id = v_doc_auto_uid;
+
+  INSERT INTO public.doctors (
+    id, user_id, license_type, license_number, uf_brazil, specialty, active,
+    public_profile_enabled, public_profile_updated_at, public_profile_updated_by, public_profile_published_at
+  )
+  VALUES (
+    v_doc_auto_id, v_doc_auto_uid, 'CRM', 'V1092-A-' || left(v_suffix, 6), 'PR', 'Clínica Médica', true,
+    false, NULL, NULL, NULL
+  )
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = EXCLUDED.uf_brazil,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = false,
+    public_profile_updated_at = NULL,
+    public_profile_updated_by = NULL,
+    public_profile_published_at = NULL
+  RETURNING id INTO v_doc_auto_id;
+
+  INSERT INTO public.doctor_licenses (
+    doctor_id, license_type, license_number, uf_brazil, status,
+    cfm_validation_status, cfm_evidence_path, cfm_review_notes,
+    cfm_reviewed_by, cfm_reviewed_at, cfm_last_checked_at
+  ) VALUES (
+    v_doc_auto_id, 'CRM', 'V1092-A-' || left(v_suffix, 6), 'PR', 'active',
+    'valid', 'ci/1092/auto.pdf', 'Synthetic auto-enable test', v_admin_uid, now(), now()
+  );
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_doc_auto_uid, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  v_res := public.upsert_vademecum_interaction_validation(v_pub_family_int, 'correct', NULL, 9000);
+  RESET ROLE;
+
+  SELECT d.public_profile_enabled INTO v_auto_enabled
+  FROM public.doctors d
+  WHERE d.id = v_doc_auto_id;
+
+  IF v_auto_enabled IS NOT TRUE
+     OR NOT EXISTS (
+       SELECT 1 FROM jsonb_array_elements(v_res -> 'featured_validators') fv
+       WHERE (fv ->> 'doctor_id')::uuid = v_doc_auto_id
+     ) THEN
+    RAISE EXCEPTION 'FAIL: first validation must auto-enable public_profile_enabled: enabled=% res=%', v_auto_enabled, v_res;
+  END IF;
+
+  -- Explicit opt-out: once physician turns public_profile_enabled OFF, later validations must NOT reactivate it
+  UPDATE public.doctors
+  SET public_profile_enabled = false,
+      public_profile_updated_by = v_doc_auto_uid
+  WHERE id = v_doc_auto_id;
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_doc_auto_uid, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  v_res := public.upsert_vademecum_interaction_validation(v_pub_drug_int, 'correct', NULL, 9000);
+  RESET ROLE;
+
+  SELECT d.public_profile_enabled INTO v_auto_enabled
+  FROM public.doctors d
+  WHERE d.id = v_doc_auto_id;
+
+  IF v_auto_enabled IS TRUE
+     OR EXISTS (
+       SELECT 1 FROM jsonb_array_elements(v_res -> 'featured_validators') fv
+       WHERE (fv ->> 'doctor_id')::uuid = v_doc_auto_id
+     ) THEN
+    RAISE EXCEPTION 'FAIL: explicit opt-out must not be reactivated by validation: enabled=% res=%', v_auto_enabled, v_res;
   END IF;
 
   RESET ROLE;

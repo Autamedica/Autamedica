@@ -2,8 +2,12 @@
 import PatientAppLayout from '@/layouts/PatientAppLayout.astro';
 import ReservaSaudePage from '@/components/patients/reserva/ReservaSaudePage';
 
-const title = 'Reserva de Saúde | AutaMedica';
-const description = 'Gerencie seus AUTA Créditos, acumule benefícios e canjee vouchers em rede credenciada.';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Reserva de Saúde | AutaMedica' : 'Reserva de Salud | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Gerencie seus AUTA Créditos, acumule benefícios e resgate vouchers na rede credenciada.'
+    : 'Gestioná tus AUTA Créditos, acumulá beneficios y canjeá vouchers en la red adherida.';
 ---
 
 <PatientAppLayout title={title} description={description} activeTab="inicio">

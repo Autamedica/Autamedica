@@ -1,8 +1,11 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import MedicalReportsPage from '@/components/patients/MedicalReportsPage';
+
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const title = locale === 'pt' ? 'Meus Laudos | AutaMedica' : 'Mis Informes | AutaMedica';
 ---
 
-<Layout title="Mis Informes | AutaMedica">
+<Layout title={title}>
   <MedicalReportsPage client:visible />
 </Layout>

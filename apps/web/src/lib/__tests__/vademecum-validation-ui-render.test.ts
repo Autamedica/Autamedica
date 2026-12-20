@@ -237,4 +237,88 @@ describe('Vademecum validation UI rendering (#1104)', () => {
       expect(text).not.toContain('vademecum_validation_unavailable')
     },
   )
+
+  it.each([
+    {
+      locale: 'es' as const,
+      expectedWords: ['nombre', 'matrícula', 'foto', 'perfil'],
+      expectedLinkLabel: 'tu perfil profesional',
+    },
+    {
+      locale: 'pt' as const,
+      expectedWords: ['nome', 'CRM', 'foto', 'perfil'],
+      expectedLinkLabel: 'seu perfil profissional',
+    },
+  ])(
+    'shows direct pre-confirmation public-attribution notice with profile link in $locale',
+    async ({ locale, expectedWords, expectedLinkLabel }) => {
+      mockFetchApi.mockResolvedValue({
+        interaction: {
+          id: 'INT-CH27-ETANOL-METOPROLOL',
+          source_chapter_id: 'CH-27',
+          source_pages: 'pp. 961-983',
+          source_section: 'Interacciones',
+          drug_a_id: 'DRG-ETANOL',
+          drug_a_name_es: 'Etanol',
+          drug_a_monograph_status: 'interaction_trigger',
+          drug_a_priority: 'high',
+          target_type: 'drug',
+          target_drug_id: 'DRG-METOPROLOL',
+          target_drug_name_es: 'Metoprolol',
+          target_drug_monograph_status: 'validated_monograph',
+          target_family_id: null,
+          target_family_name_es: null,
+          interaction_type: 'pharmacodynamic',
+          severity_tier: 'moderate_monitor',
+          clinical_consequence: 'Mayor riesgo de hipotensión ortostática.',
+          onset_window: 'hours',
+          action_now: 'Evitar alcohol en exceso.',
+          monitoring_required: 'Presión arterial.',
+          patient_risk_modifiers: [],
+          mechanism: 'Efecto aditivo.',
+          aucr_or_magnitude: null,
+          evidence_level: 'clinical',
+          bibliographic_ref: 'Goodman & Gilman 14e',
+        },
+        consensus: {
+          total_validations: 0,
+          correct_count: 0,
+          correct_with_nuance_count: 0,
+          incorrect_count: 0,
+          last_validated_at: null,
+          featured_validators_limit: 20,
+          featured_count: 0,
+          featured_slots_remaining: 20,
+        },
+        featured_validators: [],
+        my_validation: null,
+        all_peer_validations: [],
+        peer_events: [],
+        history: [],
+        is_admin: false,
+      })
+
+      await act(async () => {
+        root.render(
+          React.createElement(VademecumInteractionDrawer, {
+            interactionId: 'INT-CH27-ETANOL-METOPROLOL',
+            locale,
+            onClose: vi.fn(),
+            onUpdated: vi.fn(),
+          }),
+        )
+      })
+      await flush()
+
+      const notice = container.querySelector('[data-testid="vademecum-public-attribution-notice"]')
+      expect(notice).not.toBeNull()
+      const noticeText = notice?.textContent ?? ''
+      for (const word of expectedWords) {
+        expect(noticeText).toContain(word)
+      }
+      const profileLink = notice?.querySelector<HTMLAnchorElement>('a[href="/doctors/perfil"]')
+      expect(profileLink).not.toBeNull()
+      expect(profileLink?.textContent).toContain(expectedLinkLabel)
+    },
+  )
 })

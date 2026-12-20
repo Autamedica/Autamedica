@@ -251,6 +251,10 @@ BEGIN
  SELECT id INTO v_patient_id FROM public.patients WHERE user_id=v_patient_user_id;
  IF public.is_clinically_approved_doctor() THEN RAISE EXCEPTION 'PENDING doctor passed approval'; END IF;
  IF NOT public.is_clinically_authorized_doctor_read() THEN RAISE EXCEPTION 'Legacy read bridge missing'; END IF;
+ IF NOT EXISTS (
+   SELECT FROM public.search_doctor_eligible_patients(p_patient_id => v_patient_id) selector
+   WHERE selector.patient_id = v_patient_id
+ ) THEN RAISE EXCEPTION 'Patient selector lost authorized clinical link'; END IF;
  IF public.doctor_has_patient_access(v_patient_user_id) THEN RAISE EXCEPTION 'Legacy write access retained'; END IF;
  IF NOT public.doctor_has_patient_read_access(v_patient_user_id) THEN RAISE EXCEPTION 'Patient-specific read bridge missing'; END IF;
  IF public.doctor_has_patient_read_access('a1100000-0000-4000-8000-000000000003') THEN RAISE EXCEPTION 'Unassigned patient read access leaked'; END IF;

@@ -2,35 +2,60 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Camera, CameraOff, Mic, RefreshCw, ShieldCheck, Wifi } from 'lucide-react';
 import { withErrorBoundary } from '@/components/ErrorBoundary';
+import { resolveClientLocale, type Locale } from '@/i18n/index';
 
 type PermissionState = 'idle' | 'starting' | 'active' | 'blocked' | 'unsupported';
 
-function describeError(error: unknown): string {
+function describeError(error: unknown, isPt: boolean): string {
   if (!(error instanceof DOMException)) {
-    return 'No se pudo iniciar la camara. Revisar permisos del navegador.';
+    return isPt
+      ? 'Não foi possível iniciar a câmera. Verifique as permissões do navegador.'
+      : 'No se pudo iniciar la camara. Revisar permisos del navegador.';
   }
 
   if (error.name === 'NotAllowedError') {
-    return 'Chrome bloqueo el permiso. Tocar el candado de la barra de direcciones y permitir camara y microfono.';
+    return isPt
+      ? 'O navegador bloqueou a permissão. Toque no cadeado da barra de endereços e permita câmera e microfone.'
+      : 'Chrome bloqueo el permiso. Tocar el candado de la barra de direcciones y permitir camara y microfono.';
   }
 
   if (error.name === 'NotFoundError') {
-    return 'No se encontro una camara disponible en este dispositivo.';
+    return isPt
+      ? 'Nenhuma câmera disponível foi encontrada neste dispositivo.'
+      : 'No se encontro una camara disponible en este dispositivo.';
   }
 
   if (error.name === 'NotReadableError') {
-    return 'La camara esta ocupada por otra aplicacion. Cerrar otras apps de camara y reintentar.';
+    return isPt
+      ? 'A câmera está em uso por outro aplicativo. Feche outros apps de câmera e tente novamente.'
+      : 'La camara esta ocupada por otra aplicacion. Cerrar otras apps de camara y reintentar.';
   }
 
   return `${error.name}: ${error.message}`;
 }
 
-function CameraTestPageContent(): ReactElement {
+function CameraTestPageContent({ locale: propLocale }: { locale?: Locale } = {}): ReactElement {
+  const [locale, setLocale] = useState<Locale>(propLocale ?? 'es');
+  const isPt = locale === 'pt';
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [state, setState] = useState<PermissionState>('idle');
-  const [message, setMessage] = useState('Listo para probar la camara del celular.');
+  const [message, setMessage] = useState(
+    propLocale === 'pt'
+      ? 'Pronto para testar a câmera do celular.'
+      : 'Listo para probar la camara del celular.',
+  );
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+
+  useEffect(() => {
+    const resolved = resolveClientLocale(propLocale);
+    setLocale(resolved);
+    setMessage(
+      resolved === 'pt'
+        ? 'Pronto para testar a câmera do celular.'
+        : 'Listo para probar la camara del celular.',
+    );
+  }, [propLocale]);
 
   const stopPreview = (): void => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -39,7 +64,7 @@ function CameraTestPageContent(): ReactElement {
       videoRef.current.srcObject = null;
     }
     setState('idle');
-    setMessage('Vista previa detenida.');
+    setMessage(isPt ? 'Pré-visualização interrompida.' : 'Vista previa detenida.');
   };
 
   const refreshDevices = async (): Promise<void> => {
@@ -51,12 +76,20 @@ function CameraTestPageContent(): ReactElement {
   const startPreview = async (): Promise<void> => {
     if (!navigator.mediaDevices?.getUserMedia) {
       setState('unsupported');
-      setMessage('Este navegador no soporta acceso a camara.');
+      setMessage(
+        isPt
+          ? 'Este navegador não oferece suporte ao acesso à câmera.'
+          : 'Este navegador no soporta acceso a camara.',
+      );
       return;
     }
 
     setState('starting');
-    setMessage('Solicitando permiso de camara y microfono...');
+    setMessage(
+      isPt
+        ? 'Solicitando permissão de câmera e microfone...'
+        : 'Solicitando permiso de camara y microfono...',
+    );
 
     try {
       stopPreview();
@@ -78,10 +111,10 @@ function CameraTestPageContent(): ReactElement {
 
       await refreshDevices();
       setState('active');
-      setMessage('Camara activa en este navegador.');
+      setMessage(isPt ? 'Câmera ativa neste navegador.' : 'Camara activa en este navegador.');
     } catch (error) {
       setState('blocked');
-      setMessage(describeError(error));
+      setMessage(describeError(error, isPt));
     }
   };
 
@@ -102,16 +135,17 @@ function CameraTestPageContent(): ReactElement {
               AutaMedica
             </p>
             <h1 className="mt-2 text-3xl font-semibold text-white sm:text-4xl">
-              Prueba de camara
+              {isPt ? 'Teste de câmera' : 'Prueba de camara'}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
-              Verifica permisos de camara y microfono antes de grabar contenido o entrar a una
-              videoconsulta.
+              {isPt
+                ? 'Verifique as permissões de câmera e microfone antes de gravar conteúdo ou entrar em uma videoconsulta.'
+                : 'Verifica permisos de camara y microfono antes de grabar contenido o entrar a una videoconsulta.'}
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-md border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-sm text-emerald-100">
             <ShieldCheck className="h-4 w-4" />
-            Preview local
+            {isPt ? 'Prévia local' : 'Preview local'}
           </div>
         </header>
 
@@ -134,7 +168,7 @@ function CameraTestPageContent(): ReactElement {
 
           <aside className="flex flex-col gap-4">
             <div className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
-              <p className="text-sm font-semibold text-white">Estado</p>
+              <p className="text-sm font-semibold text-white">{isPt ? 'Status' : 'Estado'}</p>
               <p className="mt-2 text-sm leading-6 text-slate-300">{message}</p>
             </div>
 
@@ -146,7 +180,7 @@ function CameraTestPageContent(): ReactElement {
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-cyan-300 px-4 text-sm font-semibold text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isStarting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-                Iniciar
+                {isPt ? 'Iniciar' : 'Iniciar'}
               </button>
               <button
                 type="button"
@@ -154,27 +188,30 @@ function CameraTestPageContent(): ReactElement {
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-white/15 px-4 text-sm font-semibold text-white transition hover:bg-white/10"
               >
                 <CameraOff className="h-4 w-4" />
-                Detener
+                {isPt ? 'Parar' : 'Detener'}
               </button>
             </div>
 
             <div className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
               <p className="flex items-center gap-2 text-sm font-semibold text-white">
                 <Wifi className="h-4 w-4 text-cyan-300" />
-                Conexion
+                {isPt ? 'Conexão' : 'Conexion'}
               </p>
               <p className="mt-2 text-sm leading-6 text-slate-300">
-                Abrir desde el celular como <span className="font-mono text-cyan-200">http://localhost:3000/patients/test-camera</span>.
+                {isPt ? 'Abrir pelo celular como' : 'Abrir desde el celular como'}{' '}
+                <span className="font-mono text-cyan-200">http://localhost:3000/patients/test-camera</span>.
               </p>
             </div>
 
             <div className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
               <p className="flex items-center gap-2 text-sm font-semibold text-white">
                 <Mic className="h-4 w-4 text-cyan-300" />
-                Camaras detectadas
+                {isPt ? 'Câmeras detectadas' : 'Camaras detectadas'}
               </p>
               <p className="mt-2 text-sm text-slate-300">
-                {devices.length > 0 ? `${devices.length} disponible(s)` : 'Aun sin permiso o sin camaras listadas.'}
+                {devices.length > 0
+                  ? (isPt ? `${devices.length} disponível(is)` : `${devices.length} disponible(s)`)
+                  : (isPt ? 'Ainda sem permissão ou sem câmeras listadas.' : 'Aun sin permiso o sin camaras listadas.')}
               </p>
             </div>
           </aside>

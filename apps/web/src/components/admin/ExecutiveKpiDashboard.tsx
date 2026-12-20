@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Clock3, FileCheck2, RefreshCcw, Receipt, ScanLine, TrendingUp } from 'lucide-react';
-import { AdminPreferencesBar } from './AdminPreferencesBar';
+import {
+  getClientI18n,
+  resolveClientLocale,
+  type Locale,
+} from '../../i18n/index';
 import { formatDateTime } from '../../lib/date-utils';
 
 type Country = 'BR' | 'AR' | 'UNKNOWN';
@@ -38,11 +42,13 @@ type Data = {
   unavailable: { metric: string; reason: string }[];
 };
 
+type ErrorCode = 'forbidden' | 'validate' | 'generic';
+
 function value(n: number): string {
   return new Intl.NumberFormat('es-AR').format(n);
 }
-function ratio(n: number, d: number): string {
-  return d > 0 ? new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 }).format(n * 100 / d) + '%' : 'Sin denominador';
+function ratio(n: number, d: number, noDenominatorLabel: string): string {
+  return d > 0 ? new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 }).format(n * 100 / d) + '%' : noDenominatorLabel;
 }
 function amount(n: number, currency: string): string {
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency }).format(n);
@@ -59,29 +65,48 @@ function Stat({ label, primary, detail, tone = 'normal' }: {
   );
 }
 
-export function ExecutiveKpiDashboard() {
+export interface ExecutiveKpiDashboardProps {
+  initialLocale?: Locale;
+}
+
+export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardProps = {}) {
+  const [locale, setLocale] = useState<Locale>(initialLocale ?? 'es');
   const [country, setCountry] = useState<Country>('BR');
   const [days, setDays] = useState(30);
   const [refresh, setRefresh] = useState(0);
   const [data, setData] = useState<Data | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<ErrorCode | null>(null);
+
+  useEffect(() => {
+    setLocale(resolveClientLocale(initialLocale));
+  }, [initialLocale]);
+
+  const { dict } = getClientI18n(locale);
+  const copy = dict.admin.executive;
+
   const load = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
-    setError(null);
+    setErrorCode(null);
     try {
       const result = await fetch(`/api/admin/executive-kpis?country=${country}&days=${days}`, {
         signal,
         headers: { Accept: 'application/json' },
         cache: 'no-store',
       });
-      if (!result.ok) throw new Error(result.status === 403 ? 'Acceso administrativo requerido' : 'Los datos no pudieron validarse');
+      if (!result.ok) {
+        if (!signal.aborted) {
+          setData(null);
+          setErrorCode(result.status === 403 ? 'forbidden' : 'validate');
+        }
+        return;
+      }
       const payload = await result.json() as Data;
       if (!signal.aborted) setData(payload);
-    } catch (cause) {
+    } catch {
       if (!signal.aborted) {
         setData(null);
-        setError(cause instanceof Error ? cause.message : 'Error al consultar indicadores');
+        setErrorCode('generic');
       }
     } finally {
       if (!signal.aborted) setLoading(false);
@@ -94,9 +119,19 @@ export function ExecutiveKpiDashboard() {
     return () => controller.abort();
   }, [load, refresh]);
 
+  const errorMessage =
+    errorCode === 'forbidden'
+      ? copy.errorForbidden
+      : errorCode === 'validate'
+        ? copy.errorValidate
+        : errorCode === 'generic'
+          ? copy.errorGeneric
+          : null;
+
   const countryOptions: { id: Country; label: string }[] = [
-    { id: 'BR', label: 'Brasil' }, { id: 'AR', label: 'Argentina' },
-    { id: 'UNKNOWN', label: 'Sin país (legado)' },
+    { id: 'BR', label: dict.admin.countries.BR },
+    { id: 'AR', label: dict.admin.countries.AR },
+    { id: 'UNKNOWN', label: dict.admin.countries.UNKNOWN },
   ];
   const requested = data?.operational.requests ?? 0;
   const completed = data?.operational.completed_requests ?? 0;
@@ -109,114 +144,114 @@ export function ExecutiveKpiDashboard() {
 
   return (
     <div className="space-y-8">
-      <AdminPreferencesBar />
       <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-semibold text-slate-950">Indicadores verificables</h2>
+          <h2 className="text-2xl font-semibold text-slate-950">{copy.panelHeading}</h2>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            Datos reales de producción, con denominadores visibles y separación explícita entre Brasil y Argentina.
-            La falta de instrumentación se muestra como pendiente, no como cero.
+            {copy.panelDescription}
           </p>
         </div>
         <button type="button" onClick={() => setRefresh(v => v + 1)}
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
-          <RefreshCcw size={16} /> Actualizar
+          <RefreshCcw size={16} /> {copy.refresh}
         </button>
       </div>
 
       <div className="flex flex-wrap items-end gap-4">
         <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-600" htmlFor="kpi-country">Jurisdicción clínica</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-600" htmlFor="kpi-country">{copy.countryLabel}</label>
           <select id="kpi-country" value={country} onChange={e => setCountry(e.target.value as Country)}
             className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900">
             {countryOptions.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-600" htmlFor="kpi-period">Ventana temporal</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-600" htmlFor="kpi-period">{copy.periodLabel}</label>
           <select id="kpi-period" value={days} onChange={e => setDays(Number(e.target.value))}
             className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900">
-            <option value={7}>7 días</option><option value={30}>30 días</option><option value={90}>90 días</option>
+            <option value={7}>{copy.days7}</option>
+            <option value={30}>{copy.days30}</option>
+            <option value={90}>{copy.days90}</option>
           </select>
         </div>
         <p className="pb-2 text-xs text-slate-500">
-          {data && !loading ? `Actualizado: ${formatDateTime(data.generated_at, { locale: 'es-AR' })}` : ' '}
+          {data && !loading ? `${copy.updatedAt}: ${formatDateTime(data.generated_at, { locale: 'es-AR' })}` : ' '}
         </p>
       </div>
 
-      {loading && <p role="status" className="text-sm text-slate-600">Consultando registros…</p>}
-      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
+      {loading && <p role="status" className="text-sm text-slate-600">{copy.loading}</p>}
+      {errorMessage && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{errorMessage}</p>}
 
-      {data && !loading && !error && (
+      {data && !loading && !errorMessage && (
         <>
-          <section aria-label="Operación clínica" className="space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><Clock3 size={20} /> Atención y disponibilidad</h3>
+          <section aria-label={copy.opsAria} className="space-y-4">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><Clock3 size={20} /> {copy.opsHeading}</h3>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Stat label="Solicitudes de farmacia" primary={value(requested)} detail="Solicitudes creadas en el período, por jurisdicción explícita" />
-              <Stat label="Cierres operativos" primary={ratio(completed, requested)}
-                detail={`${value(completed)} de ${value(requested)} solicitudes con estado completed; no prueba atención clínica`} />
-              <Stat label="Inicio de llamada ≤5 min" primary={ratio(startedFive, tracked)}
-                detail={`${value(startedFive)} de ${value(tracked)} llamadas con timestamp de inicio medible`} />
-              <Stat label="Espera p90" primary={data.operational.wait_p90_minutes === null ? 'Sin datos' : `${data.operational.wait_p90_minutes} min`}
-                detail={`Mediana: ${data.operational.wait_p50_minutes ?? 'sin datos'} min; muestra: ${value(tracked)}`} />
+              <Stat label={copy.opsPharmacyRequests} primary={value(requested)} detail={copy.opsPharmacyRequestsDetail} />
+              <Stat label={copy.opsCompleted} primary={ratio(completed, requested, copy.noDenominator)}
+                detail={`${value(completed)} ${copy.ofSeparator} ${value(requested)} ${copy.opsCompletedNote}`} />
+              <Stat label={copy.opsCallStart} primary={ratio(startedFive, tracked, copy.noDenominator)}
+                detail={`${value(startedFive)} ${copy.ofSeparator} ${value(tracked)} ${copy.opsCallStartNote}`} />
+              <Stat label={copy.opsWaitP90} primary={data.operational.wait_p90_minutes === null ? copy.noData : `${data.operational.wait_p90_minutes} min`}
+                detail={`${copy.opsMedianLabel}: ${data.operational.wait_p50_minutes ?? copy.noDataLower} min; ${copy.opsSampleLabel}: ${value(tracked)}`} />
             </div>
             <p className="text-xs text-slate-500">
-              {value(data.operational.expired_requests)} expiradas y {value(data.operational.cancelled_requests)} canceladas.
-              Los tiempos solo incluyen solicitudes con timestamps coherentes; no constituyen una garantía de atención.
+              {value(data.operational.expired_requests)} {copy.opsExpiredLabel} {value(data.operational.cancelled_requests)} {copy.opsCancelledLabel}{' '}
+              {copy.opsTimingDisclaimer}
             </p>
           </section>
 
-          <section aria-label="Documentos" className="space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><FileCheck2 size={20} /> Atención y documentos</h3>
+          <section aria-label={copy.docsAria} className="space-y-4">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><FileCheck2 size={20} /> {copy.docsHeading}</h3>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Stat label="Citas completadas" primary={value(completedAppts)}
-                detail={`${value(data.appointments.total)} citas creadas; ${value(data.appointments.no_show)} no_show`} />
-              <Stat label="Recetas emitidas" primary={value(issuedPrescriptions)}
-                detail={`${value(prescriptions)} registradas en total; ${value(data.documents.prescriptions_draft)} borradores excluidos`} />
-              <Stat label="Citas completadas con receta" primary={ratio(attributedIssued, completedAppts)}
-                detail={`${value(attributedIssued)} de ${value(completedAppts)} citas completadas vinculadas a una receta emitida; no incluye consultas sin cita`} />
-              <Stat label="Certificados firmados" primary={value(data.documents.certificates_signed)}
-                detail="Documentos con estado signed; no presupone homologación externa" />
+              <Stat label={copy.docsCompletedAppts} primary={value(completedAppts)}
+                detail={`${value(data.appointments.total)} ${copy.docsCreatedLabel} ${value(data.appointments.no_show)} ${copy.docsNoShowLabel}`} />
+              <Stat label={copy.docsIssuedRx} primary={value(issuedPrescriptions)}
+                detail={`${value(prescriptions)} ${copy.docsRegisteredTotal} ${value(data.documents.prescriptions_draft)} ${copy.docsDraftsExcluded}`} />
+              <Stat label={copy.docsApptsWithRx} primary={ratio(attributedIssued, completedAppts, copy.noDenominator)}
+                detail={`${value(attributedIssued)} ${copy.ofSeparator} ${value(completedAppts)} ${copy.docsApptsWithRxNote}`} />
+              <Stat label={copy.docsSignedCerts} primary={value(data.documents.certificates_signed)}
+                detail={copy.docsSignedCertsDetail} />
             </div>
             <p className="text-xs text-slate-500">
-              La prescripción es una decisión médica independiente. Esta tasa es descriptiva, no un objetivo de productividad clínica.
+              {copy.docsMedicalNote}
             </p>
           </section>
 
-          <section aria-label="Ingresos" className="space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><Receipt size={20} /> Cobros</h3>
+          <section aria-label={copy.paymentsAria} className="space-y-4">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><Receipt size={20} /> {copy.paymentsHeading}</h3>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Stat label="Pagos aprobados fechados" primary={value(data.payments.approved)}
-                detail="Solo estado approved con paid_at dentro del período" />
-              <Stat label="Pendientes" primary={value(data.payments.pending)}
-                detail="No constituyen ingresos realizados" />
-              <Stat label="Reembolsados" primary={value(data.payments.refunded)}
-                detail="Eventos que requieren conciliación; no sumados al cobro aprobado" />
-              <Stat label="Pagos aprobados sin paid_at" primary={value(data.payments.approved_without_paid_at)}
-                detail="Fuera de la facturación mostrada: requiere saneamiento" tone="warning" />
+              <Stat label={copy.payApproved} primary={value(data.payments.approved)}
+                detail={copy.payApprovedDetail} />
+              <Stat label={copy.payPending} primary={value(data.payments.pending)}
+                detail={copy.payPendingDetail} />
+              <Stat label={copy.payRefunded} primary={value(data.payments.refunded)}
+                detail={copy.payRefundedDetail} />
+              <Stat label={copy.payNoPaidAt} primary={value(data.payments.approved_without_paid_at)}
+                detail={copy.payNoPaidAtDetail} tone="warning" />
             </div>
             {Object.keys(data.payments.approved_amount_by_currency).length > 0 ? (
               <div className="flex flex-wrap gap-3">
                 {Object.entries(data.payments.approved_amount_by_currency).map(([currency, group]) => (
                   <div className="rounded-lg border border-slate-200 bg-white px-5 py-4" key={currency}>
-                    <p className="text-xs font-semibold text-slate-500">Cobrado en {currency}</p>
+                    <p className="text-xs font-semibold text-slate-500">{copy.payCollectedIn} {currency}</p>
                     <p className="mt-1 text-xl font-semibold text-slate-900">{amount(group.amount, currency)}</p>
-                    <p className="text-xs text-slate-500">{value(group.count)} pagos; bruto, no margen</p>
+                    <p className="text-xs text-slate-500">{value(group.count)} {copy.payGrossDetail}</p>
                   </div>
                 ))}
               </div>
-            ) : <p className="text-sm text-slate-500">No hay cobros aprobados verificables en esta jurisdicción y período.</p>}
+            ) : <p className="text-sm text-slate-500">{copy.payEmpty}</p>}
           </section>
 
-          <section aria-label="Canales" className="space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><ScanLine size={20} /> Canal físico y referidos</h3>
-            {data.referrals.length === 0 ? <p className="text-sm text-slate-600">Sin solicitudes atribuibles a un socio en esta selección.</p> : (
+          <section aria-label={copy.channelsAria} className="space-y-4">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><ScanLine size={20} /> {copy.channelsHeading}</h3>
+            {data.referrals.length === 0 ? <p className="text-sm text-slate-600">{copy.channelsEmpty}</p> : (
               <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
                 <table className="min-w-full text-left text-sm">
                   <thead className="bg-slate-50 text-xs text-slate-600"><tr>
-                    <th className="p-3">Socio</th><th className="p-3">Solicitudes</th>
-                    <th className="p-3">Cierres operativos</th><th className="p-3">Pagos aprobados</th>
-                    <th className="p-3">Comisiones elegibles</th>
+                    <th className="p-3">{copy.channelsColPartner}</th><th className="p-3">{copy.channelsColRequests}</th>
+                    <th className="p-3">{copy.channelsColCompleted}</th><th className="p-3">{copy.channelsColApproved}</th>
+                    <th className="p-3">{copy.channelsColCommissions}</th>
                   </tr></thead>
                   <tbody>{data.referrals.map(p => (
                     <tr key={p.code} className="border-t border-slate-100">
@@ -230,23 +265,22 @@ export function ExecutiveKpiDashboard() {
                 </table>
               </div>
             )}
-            <p className="text-xs text-slate-500">La atribución utiliza referral_partner_id resuelto por el servidor; no implica registro de impresiones o escaneos del QR.</p>
+            <p className="text-xs text-slate-500">{copy.channelsNote}</p>
           </section>
 
-          <section aria-label="Calidad de datos" className="space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><AlertTriangle size={20} /> Calidad y límites</h3>
+          <section aria-label={copy.qualityAria} className="space-y-4">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><AlertTriangle size={20} /> {copy.qualityHeading}</h3>
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-              En la ventana seleccionada: {value(data.quality.unattributed_country_requests)} solicitudes de farmacia,
-              {' '}{value(data.quality.unattributed_country_appointments)} citas y
-              {' '}{value(data.quality.unattributed_country_appointment_payments)} pagos de citas sin país comprobable.
-              Se muestran en «Sin país (legado)» y nunca se reasignan por moneda, teléfono o documento.
+              {copy.qualityPrefix} {value(data.quality.unattributed_country_requests)} {copy.qualityRequests}
+              {' '}{value(data.quality.unattributed_country_appointments)} {copy.qualityAppts}
+              {' '}{value(data.quality.unattributed_country_appointment_payments)} {copy.qualityPayments}
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               {data.unavailable.map(item => (
                 <article key={item.metric} className="rounded-lg border border-dashed border-slate-300 bg-white p-4">
                   <p className="flex items-center gap-2 text-sm font-semibold text-slate-900"><TrendingUp size={16} /> {item.metric}</p>
                   <p className="mt-1 text-sm text-slate-600">{item.reason}</p>
-                  <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-amber-700">No calculable todavía</p>
+                  <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-amber-700">{copy.qualityPending}</p>
                 </article>
               ))}
             </div>

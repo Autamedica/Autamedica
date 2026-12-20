@@ -59,6 +59,9 @@ jobs:
           set -euo pipefail
           # Ephemeral local database only; no Supabase remote project credentials.
           export PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/anonymous_rpc_contract.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/guest_pharmacy_and_wifi_access.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/scalable_doctor_patient_selector_search_contract.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/role_authority_guard_smoke.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/secure_dispatch_push_smoke.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/clinical_view_acl_smoke.sql

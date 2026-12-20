@@ -7,14 +7,26 @@ import {
   NO_STORE_CACHE_CONTROL,
   PUBLIC_SEO_CACHE_CONTROL,
   SITE_ORIGIN,
+  buildDoctorProfileHref,
+  computeValidatorInitials,
   fetchPublicVademecumList,
+  fetchPublicVademecumValidators,
   formatIsoDateEs,
+  formatValidatorLicenses,
+  formatValidatorLocation,
+  sanitizePublicAvatarUrl,
 } from '@/lib/vademecum-public';
+import { formatSpecialtyLabel } from '@/lib/doctors/public-profile-view';
 
 export const prerender = false;
 
 const canonicalUrl = `${SITE_ORIGIN}/vademecum/metodologia`;
-const result = await fetchPublicVademecumList(Astro.locals.runtime?.env, { limit: 1, offset: 0 });
+const locale = Astro.locals.locale ?? 'es';
+const isPortuguese = locale === 'pt';
+const [result, publicValidators] = await Promise.all([
+  fetchPublicVademecumList(Astro.locals.runtime?.env, { limit: 1, offset: 0 }),
+  fetchPublicVademecumValidators(Astro.locals.runtime?.env, 100),
+]);
 Astro.response.headers.set(
   'Cache-Control',
   result ? PUBLIC_SEO_CACHE_CONTROL : NO_STORE_CACHE_CONTROL,
@@ -22,6 +34,20 @@ Astro.response.headers.set(
 
 const coverage = result?.coverage ?? null;
 const topFeaturedLimit = result?.featured_validators_limit ?? DEFAULT_TOP_FEATURED_VALIDATORS;
+const validatorsCopy = {
+  heading: isPortuguese
+    ? 'Médicos validadores com perfil público'
+    : 'Médicos validadores con perfil público',
+  countLabel: (count: number) => isPortuguese
+    ? `${count} ${count === 1 ? 'médico visível' : 'médicos visíveis'}`
+    : `${count} ${count === 1 ? 'médico visible' : 'médicos visibles'}`,
+  validationsCount: (count: number) => isPortuguese
+    ? `${count} ${count === 1 ? 'validação' : 'validações'}`
+    : `${count} ${count === 1 ? 'validación' : 'validaciones'}`,
+  verifiedFallback: isPortuguese ? 'Registro verificado' : 'Matrícula verificada',
+  profileLink: 'Ver perfil →',
+  photoAlt: (name: string) => isPortuguese ? `Foto profissional de ${name}` : `Foto profesional de ${name}`,
+};
 
 const pageSchema = {
   '@context': 'https://schema.org',
@@ -90,6 +116,82 @@ const pageSchema = {
               <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Última actividad</p>
               <p class="mt-1 text-base font-semibold text-slate-900">{formatIsoDateEs(coverage.last_activity_at)}</p>
             </div>
+          </section>
+        )}
+
+        {publicValidators.length > 0 && (
+          <section aria-labelledby="public-validators-heading" class="space-y-4 border-t border-slate-100 pt-6">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="public-validators-heading" class="text-xl font-bold text-slate-900">
+                {validatorsCopy.heading}
+              </h2>
+              <span class="text-xs font-semibold text-[#0284C7]">
+                {validatorsCopy.countLabel(publicValidators.length)}
+              </span>
+            </div>
+
+            <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {publicValidators.map((validator) => {
+                const licenses = formatValidatorLicenses(validator);
+                const location = formatValidatorLocation(validator);
+                const specialty = formatSpecialtyLabel(validator.specialty, isPortuguese);
+                const avatarUrl = sanitizePublicAvatarUrl(validator.avatar_url);
+                const initials = computeValidatorInitials(validator.full_name);
+                const profileHref = buildDoctorProfileHref({
+                  id: validator.doctor_id,
+                  care_country: validator.care_country,
+                  first_name: validator.first_name,
+                  last_name: validator.last_name,
+                  full_name: validator.full_name,
+                });
+
+                return (
+                  <li class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <div class="flex items-start gap-3">
+                      <a href={profileHref} class="shrink-0" aria-label={validator.full_name}>
+                        {avatarUrl ? (
+                          <img
+                            src={avatarUrl}
+                            alt={validatorsCopy.photoAlt(validator.full_name)}
+                            width="44"
+                            height="44"
+                            loading="lazy"
+                            decoding="async"
+                            class="h-11 w-11 rounded-full border border-slate-200 bg-white object-cover"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-xs font-bold text-[#0284C7]"
+                          >
+                            {initials}
+                          </span>
+                        )}
+                      </a>
+                      <div class="min-w-0 flex-1">
+                        <a href={profileHref} class="text-sm font-semibold text-slate-900 hover:text-[#0284C7] hover:underline">
+                          {validator.full_name}
+                        </a>
+                        {specialty && (
+                          <p class="mt-0.5 text-xs text-slate-600">{specialty}</p>
+                        )}
+                        <p class="mt-1 text-xs font-medium text-slate-700">
+                          {licenses.join(' · ') || validatorsCopy.verifiedFallback} · {location}
+                        </p>
+                        <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span class="font-semibold tabular-nums text-[#0284C7]">
+                            {validatorsCopy.validationsCount(validator.active_validations_count)}
+                          </span>
+                          <a href={profileHref} class="font-semibold text-[#0284C7] hover:underline">
+                            {validatorsCopy.profileLink}
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         )}
 
