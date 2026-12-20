@@ -1,5 +1,6 @@
 -- Contract: offer eligibility and public capacity share one presence predicate:
--- explicit duty AND fresh heartbeat (<=120s); an FCM token alone never qualifies.
+-- explicit duty AND heartbeat younger than the configured window (default 120s).
+-- An FCM token alone never qualifies.
 -- Acceptance is different: a valid, doctor-specific, unexpired offer is required;
 -- presence is not re-evaluated after an offer has already been assigned.
 BEGIN;
@@ -20,7 +21,7 @@ BEGIN
      OR position('app_private.dispatch_heartbeat_window()' IN v_presence) = 0
      OR position('fcm_token' IN v_presence) > 0
      OR position('is_on_duty' IN v_presence) = 0 THEN
-    RAISE EXCEPTION 'Shared presence predicate must be on-duty AND heartbeat within 120 seconds; FCM alone never qualifies';
+    RAISE EXCEPTION 'Shared presence predicate must require active duty AND a fresh heartbeat in the configured window, without FCM fallback';
   END IF;
 
   IF position('has_doctor_dispatch_presence(d.id)' IN v_matcher) = 0

@@ -15,7 +15,7 @@ STABLE
 SET search_path TO ''
 AS $window$
 DECLARE
-  v_raw text := pg_catalog.nullif(
+  v_raw text := NULLIF(
     pg_catalog.btrim(pg_catalog.current_setting('app.dispatch_heartbeat_seconds', true)),
     ''
   );
