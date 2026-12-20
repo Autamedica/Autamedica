@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <!-- Prescriptions & Certificates: Header & Tabs -->
     <string name="prescriptions_title">Mis Recetas</string>
     <string name="prescriptions_certificates_title">Mis Certificados</string>
