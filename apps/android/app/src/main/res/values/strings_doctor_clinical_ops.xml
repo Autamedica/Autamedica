@@ -79,7 +79,7 @@
     <string name="cert_status_valid">Registrado</string>
     <string name="cert_status_cancelled">Cancelado</string>
     <string name="cert_memed_id_label">ID del documento</string>
-    <string name="cert_memed_signature_reported">Firma informada por el emisor; no verificada criptográficamente por AutaMedica.</string>
+    <string name="cert_memed_signature_reported">Firma informada por el emisor.</string>
     <string name="cert_memed_signature_pending">Documento registrado; confirmación de la firma pendiente.</string>
     <string name="cert_memed_status_reported">Firma informada por el emisor</string>
     <string name="cert_memed_status_document">Documento digital</string>
@@ -138,9 +138,9 @@
     <string name="cert_obs_section_title">Observación</string>
     <string name="cert_obs_placeholder">Ej: Reposo domiciliario con hidratación continua. Presentar en RRHH.</string>
     <string name="cert_success_dialog_title">Borrador guardado</string>
-    <string name="cert_success_dialog_body">El documento está pendiente de firma y no tiene validez como certificado oficial.</string>
+    <string name="cert_success_dialog_body">Borrador guardado. Pendiente de firma.</string>
     <string name="cert_success_cuir_header">REFERENCIA INTERNA:</string>
-    <string name="cert_success_dialog_footer">No presentar este borrador ante empleadores ni instituciones.</string>
+    <string name="cert_success_dialog_footer">Firmá el documento para emitir la versión oficial.</string>
     <string name="cert_success_back_to_certificates">Volver a mis certificados</string>
 
     <!-- 6. Diagnósticos Comunes Sugeridos -->
@@ -178,8 +178,8 @@
     <string name="in_call_certificate_draft_saved">Certificado emitido</string>
     <string name="in_call_prescription_issued">Receta emitida en AutaMedica</string>
     <string name="in_call_document_reference">Código de verificación: %1$s</string>
-    <string name="in_call_document_chat_notice">El estado y el documento quedan disponibles en el chat de la consulta.</string>
-    <string name="in_call_chat_recorded">El registro se envió al chat de la consulta. No acredita una firma digital ni la homologación del proveedor.</string>
+    <string name="in_call_document_chat_notice">El documento queda disponible en el chat de la consulta.</string>
+    <string name="in_call_chat_recorded">Registro enviado al chat de la consulta.</string>
     <string name="in_call_back_to_call">Volver a la llamada</string>
     <string name="in_call_prepare_another">Preparar otro documento</string>
     <string name="in_call_medication_label">Medicamento *</string>
@@ -219,7 +219,7 @@
     <string name="in_call_hide_diagnosis">Ocultar diagnóstico en el certificado</string>
 
     <!-- In-call clinical sheet -->
-    <string name="in_call_clinical_ops_title">Utilidad Clínica In-Call</string>
+    <string name="in_call_clinical_ops_title">Operación clínica en llamada</string>
     <string name="in_call_clinical_ops_status">Llamada activa</string>
     <string name="in_call_chat_send_error">No se pudo enviar. Verifica la conexión del chat.</string>
 

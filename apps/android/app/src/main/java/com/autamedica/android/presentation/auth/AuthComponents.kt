@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.presentation.theme.AuAccent
+import com.autamedica.android.presentation.theme.AuAccentSoft
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuShadowAccentAmbient
 import com.autamedica.android.presentation.theme.AuShadowAccentSpot
@@ -58,16 +60,8 @@ import com.autamedica.android.presentation.theme.AuSurfaceElevated
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.LogoObsidianBg
-import com.autamedica.android.presentation.theme.LogoRingBorder
-import com.autamedica.android.presentation.theme.PortalCompanies
-import com.autamedica.android.presentation.theme.PortalCompaniesSoft
 import com.autamedica.android.presentation.theme.PortalDoctors
-import com.autamedica.android.presentation.theme.PortalDoctorsSoft
 import com.autamedica.android.presentation.theme.PortalPatients
-import com.autamedica.android.presentation.theme.PortalPatientsSoft
-import com.autamedica.android.presentation.theme.PortalPharmacists
-import com.autamedica.android.presentation.theme.PortalPharmacistsSoft
 
 /**
  * Emblema & Header Biocerámico:
@@ -89,8 +83,8 @@ fun AuthLogoHeader(
                 spotColor = AuShadowSpot,
             ),
         shape = RoundedCornerShape(30.dp),
-        color = LogoObsidianBg,
-        border = BorderStroke(1.dp, LogoRingBorder),
+        color = AuAccent,
+        border = BorderStroke(1.dp, AuBorder),
         shadowElevation = 16.dp,
     ) {
         Box(
@@ -117,7 +111,7 @@ fun AuthLogoHeader(
 fun PortalAccessBadge(
     activeColor: Color,
     modifier: Modifier = Modifier,
-    label: String = "MODO DE ACCESO",
+    label: String = stringResource(R.string.auth_access_mode),
 ) {
     Surface(
         modifier = modifier,
@@ -164,15 +158,15 @@ fun RoleSegmentedPicker(
     modifier: Modifier = Modifier,
 ) {
     val roles = listOf(
-        Triple(UserRole.PATIENT, "Paciente", PortalPatients to PortalPatientsSoft),
-        Triple(UserRole.DOCTOR, "Médico", PortalDoctors to PortalDoctorsSoft),
-        Triple(UserRole.PHARMACIST, "Farmacia", PortalPharmacists to PortalPharmacistsSoft),
-        Triple(UserRole.COMPANY, "Empresa", PortalCompanies to PortalCompaniesSoft),
+        Triple(UserRole.PATIENT, stringResource(R.string.register_role_patient), PortalPatients to AuAccentSoft),
+        Triple(UserRole.DOCTOR, stringResource(R.string.register_role_doctor), PortalDoctors to AuAccentSoft),
+        Triple(UserRole.PHARMACIST, stringResource(R.string.register_role_pharmacist), AuAccent to AuAccentSoft),
+        Triple(UserRole.COMPANY, stringResource(R.string.register_role_company), AuAccent to AuAccentSoft),
     )
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = AuSurface,
         border = BorderStroke(1.dp, AuBorder),
     ) {
@@ -190,7 +184,7 @@ fun RoleSegmentedPicker(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(if (isSelected) roleSoft else Color.Transparent)
                         .border(
                             width = 1.dp,
@@ -261,12 +255,12 @@ fun AuthCard(
             .fillMaxWidth()
             .shadow(
                 elevation = 8.dp,
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(16.dp),
                 clip = false,
                 ambientColor = AuShadowAccentAmbient,
                 spotColor = AuShadowAccentSpot,
             ),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(16.dp),
         color = AuSurfaceElevated,
         border = BorderStroke(1.dp, AuBorder),
         shadowElevation = 8.dp,
@@ -296,9 +290,9 @@ fun GoogleSignInButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp),
+            .height(48.dp),
         enabled = enabled && !isLoading,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, AuBorder),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = AuSurfaceElevated,
@@ -322,7 +316,7 @@ fun GoogleSignInButton(
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                text = "Continuar con Google",
+                text = stringResource(R.string.auth_continue_google),
                 fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.bodyMedium,
                 color = AuTextSecondary,
@@ -395,7 +389,7 @@ fun AuthLabeledTextField(
             keyboardActions = keyboardActions,
             singleLine = singleLine,
             enabled = enabled,
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = textFieldColors,
             modifier = Modifier.fillMaxWidth(),
         )

@@ -28,6 +28,8 @@ import { getClientI18n } from "../../i18n/index";
 import type { Locale } from "../../i18n/index";
 import { logger } from "@autamedica/shared";
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function buildAuxHref(
   path: string,
   role?: EntryRole,
@@ -50,6 +52,8 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
   const [role, setRole] = useState<EntryRole | undefined>(undefined);
   const [returnTo, setReturnTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [pendingRetry, setPendingRetry] = useState(false);
@@ -69,7 +73,6 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
 
     if (params.get("expired") === "true") {
       setSessionExpired(true);
-      // Clean the param from URL
       const clean = new URL(window.location.href);
       clean.searchParams.delete("expired");
       window.history.replaceState({}, "", clean.toString());
@@ -82,7 +85,6 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
         const errorParam = params.get("error");
         const retryParam = params.get("retry");
 
-        // Si llegamos con un error param, mostrar mensaje amigable.
         if (errorParam) {
           await signOutLocal();
           if (active) {
@@ -96,7 +98,6 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
           return;
         }
 
-        // Verificar sesión existente (local + server-side).
         const session = await checkExistingSession();
 
         if (!active) {
@@ -107,7 +108,6 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
           return;
         }
 
-        // Usuario autenticado — redirigir a callback para routing por rol.
         if (session.accessToken && session.refreshToken) {
           const callbackUrl = new URL(
             getCanonicalAuthCallbackUrl(window.location.origin),
@@ -141,8 +141,24 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    setIsSubmitting(true);
     setError(null);
+
+    const trimmedEmail = email.trim();
+    const nextEmailError = !trimmedEmail
+      ? t("auth.emailRequired")
+      : !EMAIL_PATTERN.test(trimmedEmail)
+        ? t("auth.emailInvalid")
+        : null;
+    const nextPasswordError = !password ? t("auth.passwordRequired") : null;
+
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
+
+    if (nextEmailError || nextPasswordError) {
+      return;
+    }
+
+    setIsSubmitting(true);
 
     try {
       const result = await signInWithPassword(email, password);
@@ -179,19 +195,17 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
   const handleGoogleSignIn = useCallback(async () => {
     setIsSubmitting(true);
     setError(null);
+    setEmailError(null);
+    setPasswordError(null);
     sessionStorage.removeItem("autamedica_pkce_retry");
 
     try {
-      // OAuth callback MUST go through www.autamedica.com (the Supabase site_url)
-      // so the PKCE code_verifier cookie is readable by the server doing the exchange.
-      // After auth, the callback redirects to the correct subdomain based on role.
       const callbackUrl = new URL(
         getCanonicalAuthCallbackUrl(window.location.origin),
       );
       if (role) callbackUrl.searchParams.set("role", role);
       if (returnTo) callbackUrl.searchParams.set("returnTo", returnTo);
 
-      // signInWithOAuth limpia el estado previo internamente (ver AuthService).
       const result = await signInWithOAuth("google", callbackUrl.toString());
 
       if (!result.ok) {
@@ -199,7 +213,8 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
         setIsSubmitting(false);
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+      const errorMessage =
+        err instanceof Error ? `${err.name}: ${err.message}` : String(err);
       const errorStack = err instanceof Error ? err.stack : undefined;
       logger.error("[LoginForm] signInWithOAuth threw unexpectedly", {
         err: errorMessage,
@@ -207,13 +222,15 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
         provider: "google",
         role,
       });
-      setError(err instanceof Error && err.message ? err.message : t("auth.googleErrorUnexpected"));
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : t("auth.googleErrorUnexpected"),
+      );
       setIsSubmitting(false);
     }
   }, [role, returnTo, t]);
 
-  // Clean URL params after PKCE failure — no auto-retry to avoid redirect loops.
-  // The user sees the error and can click "Continuar con Google" manually.
   useEffect(() => {
     if (!pendingRetry) return;
 
@@ -225,27 +242,30 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
   }, [pendingRetry]);
 
   const roleInfo: Record<
-    string,
+    EntryRole,
     {
+      shortLabel: string;
       title: string;
       subtitle: string;
       icon: ReactNode;
-      accent: string;
       buttonLabel: string;
     }
   > = {
     patient: {
+      shortLabel: t("roles.patient.shortLabel"),
       title: t("roles.patient.title"),
       subtitle: t("roles.patient.subtitle"),
-      accent: "text-sky-700",
       buttonLabel: t("roles.patient.buttonLabel"),
       icon: (
         <svg
-          className="h-5 w-5"
+          className="h-4 w-4"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2.5"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
           <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
           <circle cx="12" cy="7" r="4" />
@@ -253,90 +273,109 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
       ),
     },
     doctor: {
+      shortLabel: t("roles.doctor.shortLabel"),
       title: t("roles.doctor.title"),
       subtitle: t("roles.doctor.subtitle"),
-      accent: "text-sky-700",
       buttonLabel: t("roles.doctor.buttonLabel"),
       icon: (
         <svg
-          className="h-5 w-5"
+          className="h-4 w-4"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2.5"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
-          <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1a.3.3 0 1 0 .2-.7L4 10V4l.8-1.7zm14.4 0A.3.3 0 1 1 19 2h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1a.3.3 0 1 1-.2-.7l1.2-.3V4l-.8-1.7zM7 2h10l1 2v5l-1 2H7l-1-2V4l1-2z" />
-          <path d="M12 11v8M9 22h6" />
+          <path d="M4.5 3v5a4.5 4.5 0 0 0 9 0V3" />
+          <path d="M9 12.5v2.5a4 4 0 0 0 4 4h1a4 4 0 0 0 4-4v-2" />
+          <circle cx="18" cy="11" r="2" />
         </svg>
       ),
     },
     pharmacist: {
+      shortLabel: t("roles.pharmacist.shortLabel"),
       title: t("roles.pharmacist.title"),
       subtitle: t("roles.pharmacist.subtitle"),
-      accent: "text-sky-700",
       buttonLabel: t("roles.pharmacist.buttonLabel"),
       icon: (
         <svg
-          className="h-5 w-5"
+          className="h-4 w-4"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2.5"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
-          <path d="M9 2h6l1 7H8L9 2z" />
-          <rect x="5" y="9" width="14" height="13" rx="2" />
-          <path d="M12 13v5M9.5 15.5h5" />
+          <path d="M9 3h6l1 5H8l1-5z" />
+          <rect x="5" y="8" width="14" height="13" rx="2" />
+          <path d="M12 11.5v6M9 14.5h6" />
         </svg>
       ),
     },
     company_admin: {
+      shortLabel: t("roles.company_admin.shortLabel"),
       title: t("roles.company_admin.title"),
       subtitle: t("roles.company_admin.subtitle"),
-      accent: "text-sky-700",
       buttonLabel: t("roles.company_admin.buttonLabel"),
       icon: (
         <svg
-          className="h-5 w-5"
+          className="h-4 w-4"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2.5"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
-          <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-          <path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="M9 7h1M14 7h1M9 11h1M14 11h1M10 21v-4h4v4" />
         </svg>
       ),
     },
   };
 
-  const currentRoleInfo = roleInfo[role] || roleInfo.patient;
+  const activeRole: EntryRole = role ?? "patient";
+  const currentRoleInfo = roleInfo[activeRole];
 
   return (
     <div
-      className={`space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 ${role === "patient" ? "theme-patient" : role === "doctor" ? "theme-doctor" : "theme-company"}`}
+      className={`space-y-4 ${activeRole === "patient" ? "theme-patient" : activeRole === "doctor" ? "theme-doctor" : "theme-company"}`}
     >
-      <div className="text-center">
-        {/* Portal Identifier Badge */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--au-accent-soft)] border border-[var(--au-border)] mb-8 animate-in slide-in-from-top-2 duration-1000">
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${currentRoleInfo.accent.replace("text-", "bg-")} shadow-[0_0_8px_currentColor]`}
-          ></span>
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--au-text-secondary)]">
-            {t("auth.accessMode")}
-          </span>
+      {/* Moment 1: Compact portal header & selection */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-3">
+          <div className="shrink-0">
+            <AuthLogo size="sm" />
+          </div>
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#bae6fd] bg-[#f0f9ff] px-2.5 py-0.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0ea5e9]" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#475569]">
+                {t("auth.accessMode")}
+              </span>
+            </div>
+            <h1 className="mt-1 text-xl font-bold leading-tight tracking-tight text-[#050505] sm:text-2xl">
+              {currentRoleInfo.title}
+            </h1>
+            <p className="text-xs text-[#475569]">
+              {currentRoleInfo.subtitle}
+            </p>
+          </div>
         </div>
 
-        <AuthLogo size="md" />
-
-        {/* Role Segmented Picker - High Contrast */}
         <div
           role="tablist"
-          aria-label="Portal de acceso"
-          className="mt-10 grid grid-cols-4 gap-1 p-1 bg-[var(--au-surface)] border border-[var(--au-border)] rounded-2xl"
+          aria-label={t("auth.portalPickerLabel")}
+          className="grid grid-cols-4 gap-1 rounded-xl border border-[#bae6fd] bg-[#f8fbff] p-1"
         >
           {ROLE_ENTRIES.map((entry) => {
-            const isCurrent = role === entry.role;
-            const info = roleInfo[entry.role as string];
+            const isCurrent = activeRole === entry.role;
+            const info = roleInfo[entry.role];
             return (
               <a
                 key={`role-tab-${entry.role}`}
@@ -344,42 +383,191 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
                 role="tab"
                 aria-selected={isCurrent}
                 tabIndex={isCurrent ? 0 : -1}
-                className={`flex flex-col items-center gap-2 py-3.5 rounded-xl transition-all ${
+                className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 transition-colors ${
                   isCurrent
-                    ? "bg-[var(--au-accent-soft)] text-[var(--au-text-primary)] shadow-[0_0_20px_rgba(0,0,0,0.5)] border border-[var(--au-border-hover)]"
-                    : "text-[var(--au-text-tertiary)] hover:text-[var(--au-text-secondary)]"
+                    ? "border-[#0ea5e9] bg-[#0ea5e9] text-[#050505] shadow-[0_2px_10px_rgba(14,165,233,0.22)]"
+                    : "border-transparent bg-transparent text-[#475569] hover:bg-white hover:text-[#050505]"
                 }`}
               >
-                <span className={isCurrent ? currentRoleInfo.accent : ""}>
-                  {info?.icon}
+                <span className={isCurrent ? "text-[#050505]" : "text-[#0ea5e9]"}>
+                  {info.icon}
                 </span>
-                <span className="text-[10px] font-extrabold uppercase tracking-widest">
-                  {entry.shortLabel}
+                <span className="truncate text-[10px] font-bold uppercase tracking-wide">
+                  {info.shortLabel}
                 </span>
               </a>
             );
           })}
         </div>
-
-        <div className="mt-10 space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--au-text-primary)]">
-            {currentRoleInfo.title}
-          </h1>
-          <p className="text-sm text-[var(--au-text-secondary)]">
-            {currentRoleInfo.subtitle}
-          </p>
-        </div>
       </div>
 
-      <div className="space-y-6">
+      {/* Moment 2: Primary credentials & CTA above the fold */}
+      <div className="space-y-3">
+        {sessionExpired && (
+          <AuthAlert tone="info">{t("auth.sessionExpired")}</AuthAlert>
+        )}
+        {error && <AuthAlert tone="error">{error}</AuthAlert>}
+
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-3"
+          aria-busy={isSubmitting}
+        >
+          <div className="space-y-1">
+            <label
+              htmlFor="email"
+              className="block text-xs font-semibold text-[#334155]"
+            >
+              {t("auth.email")}
+            </label>
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (emailError) setEmailError(null);
+              }}
+              aria-invalid={emailError ? true : undefined}
+              aria-describedby={emailError ? "email-error" : undefined}
+              autoComplete="email"
+              inputMode="email"
+              disabled={isSubmitting}
+              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#050505] placeholder:text-[#64748b] transition-colors focus:border-[#0ea5e9] focus:ring-2 focus:ring-[#0ea5e9]/25 disabled:opacity-50 ${
+                emailError ? "border-[#ef4444]" : "border-[#7dd3fc]"
+              }`}
+              placeholder={t("auth.emailPlaceholder")}
+            />
+            {emailError && (
+              <p
+                id="email-error"
+                role="alert"
+                className="text-xs font-medium text-[#b91c1c]"
+              >
+                {emailError}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="password"
+                className="text-xs font-semibold text-[#334155]"
+              >
+                {t("auth.password")}
+              </label>
+              <a
+                href={forgotPasswordHref}
+                className="text-xs font-semibold text-[#050505] underline decoration-[#0ea5e9] decoration-2 underline-offset-2 hover:bg-[#f0f9ff]"
+              >
+                {t("auth.recover")}
+              </a>
+            </div>
+            <div className="relative">
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (passwordError) setPasswordError(null);
+                }}
+                aria-invalid={passwordError ? true : undefined}
+                aria-describedby={passwordError ? "password-error" : undefined}
+                autoComplete="current-password"
+                disabled={isSubmitting}
+                className={`w-full rounded-xl border bg-white px-3.5 py-2.5 pr-11 text-sm text-[#050505] placeholder:text-[#64748b] transition-colors focus:border-[#0ea5e9] focus:ring-2 focus:ring-[#0ea5e9]/25 disabled:opacity-50 ${
+                  passwordError ? "border-[#ef4444]" : "border-[#7dd3fc]"
+                }`}
+                placeholder={t("auth.passwordPlaceholder")}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                disabled={isSubmitting}
+                aria-label={
+                  showPassword ? t("auth.hidePassword") : t("auth.showPassword")
+                }
+                className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#475569] transition-colors hover:bg-[#f0f9ff] hover:text-[#050505] disabled:opacity-50"
+              >
+                {showPassword ? (
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                  </svg>
+                ) : (
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
+              </button>
+            </div>
+            {passwordError && (
+              <p
+                id="password-error"
+                role="alert"
+                className="text-xs font-medium text-[#b91c1c]"
+              >
+                {passwordError}
+              </p>
+            )}
+          </div>
+
+          <AuthButton
+            disabled={isSubmitting}
+            variant="primary"
+            fullWidth
+            type="submit"
+            className="h-11 text-sm font-bold"
+          >
+            <span>
+              {isSubmitting
+                ? t("auth.enterSession")
+                : currentRoleInfo.buttonLabel}
+            </span>
+          </AuthButton>
+        </form>
+
+        {/* Moment 3: Alternative sign-in & account creation */}
+        <div className="relative py-1">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-[#bae6fd]" />
+          </div>
+          <div className="relative flex justify-center">
+            <span className="bg-white px-2.5 text-[11px] font-medium uppercase tracking-wider text-[#64748b]">
+              {t("auth.orDivider")}
+            </span>
+          </div>
+        </div>
+
         <button
           type="button"
           onClick={handleGoogleSignIn}
           disabled={isSubmitting}
-          className="group relative flex w-full items-center justify-center gap-3 overflow-hidden rounded-2xl border border-[var(--au-border)] bg-[var(--au-surface)] px-6 py-4 font-semibold text-[var(--au-text-primary)] transition-all hover:border-[var(--au-border-hover)] hover:bg-[var(--au-surface-hover)] active:scale-[0.98] disabled:opacity-50"
+          className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-[#bae6fd] bg-white px-4 text-sm font-semibold text-[#050505] transition-colors hover:border-[#0ea5e9] hover:bg-[#f0f9ff] active:bg-[#e0f2fe] disabled:opacity-50"
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-[var(--au-accent-soft)] to-transparent opacity-0 transition-opacity group-hover:opacity-100"></div>
-          <svg className="relative h-5 w-5" viewBox="0 0 24 24">
+          <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
             <path
               fill="#4285F4"
               d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -397,142 +585,23 @@ export function LoginForm({ locale = "es" }: { locale?: Locale }) {
               d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
             />
           </svg>
-          <span className="relative text-[var(--au-text-primary)]">
-            {t("auth.continueWithGoogle")}
-          </span>
+          <span>{t("auth.continueWithGoogle")}</span>
         </button>
-
-        <div className="relative py-2">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-[var(--au-border)]" />
-          </div>
-        </div>
-
-        {sessionExpired && (
-          <AuthAlert tone="info">
-            Tu sesión expiró. Por favor iniciá sesión de nuevo.
-          </AuthAlert>
-        )}
-        {error && <AuthAlert tone="error">{error}</AuthAlert>}
-
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-5"
-          aria-busy={isSubmitting}
-        >
-          <div className="space-y-2">
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-[var(--au-text-secondary)] mb-1"
-            >
-              {t("auth.email")}
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              autoComplete="email"
-              inputMode="email"
-              disabled={isSubmitting}
-              className="w-full rounded-2xl border border-[var(--au-border)] bg-[var(--au-surface)] px-5 py-4 text-[var(--au-text-primary)] placeholder:text-[var(--au-text-tertiary)] transition-all focus:border-[var(--au-accent)] focus:ring-4 focus:ring-[var(--au-accent-soft)] focus-visible:outline-2 focus-visible:outline-[var(--au-accent)] disabled:opacity-50"
-              placeholder={t("auth.emailPlaceholder")}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
-              <label
-                htmlFor="password"
-                className="text-sm font-medium text-[var(--au-text-secondary)]"
-              >
-                {t("auth.password")}
-              </label>
-              <a
-                href={forgotPasswordHref}
-                className="text-[11px] font-bold text-[var(--au-accent)] hover:underline"
-              >
-                {t("auth.recover")}
-              </a>
-            </div>
-            <div className="relative">
-              <input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                autoComplete="current-password"
-                disabled={isSubmitting}
-                className="w-full rounded-2xl border border-[var(--au-border)] bg-[var(--au-surface)] px-5 py-4 pr-14 text-[var(--au-text-primary)] placeholder:text-[var(--au-text-tertiary)] transition-all focus:border-[var(--au-accent)] focus:ring-4 focus:ring-[var(--au-accent-soft)] focus-visible:outline-2 focus-visible:outline-[var(--au-accent)] disabled:opacity-50"
-                placeholder="••••••••"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                disabled={isSubmitting}
-                aria-label={
-                  showPassword ? t("auth.hidePassword") : t("auth.showPassword")
-                }
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--au-text-tertiary)] hover:text-[var(--au-text-secondary)] transition-colors disabled:opacity-50"
-              >
-                {showPassword ? (
-                  <svg
-                    className="h-5 w-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
-                ) : (
-                  <svg
-                    className="h-5 w-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                )}
-              </button>
-            </div>
-          </div>
-
-          <AuthButton
-            disabled={isSubmitting}
-            variant="primary"
-            fullWidth
-            type="submit"
-            className="h-[60px] text-lg lg:text-base"
-          >
-            <span>
-              {isSubmitting
-                ? t("auth.enterSession")
-                : currentRoleInfo.buttonLabel}
-            </span>
-          </AuthButton>
-        </form>
       </div>
 
-      <div className="space-y-6 pt-6 text-center">
-        <p className="text-xs text-[var(--au-text-tertiary)]">
+      <div className="space-y-2 pt-2 text-center">
+        <p className="text-xs text-[#475569]">
           {t("auth.noAccount")}{" "}
           <a
             href={registerHref}
-            className="font-bold text-[var(--au-text-primary)] hover:text-[var(--au-accent)]"
+            className="font-bold text-[#050505] underline decoration-[#0ea5e9] decoration-2 underline-offset-2 hover:bg-[#f0f9ff]"
           >
             {t("auth.startToday")}
           </a>
         </p>
 
-        <div className="flex items-center justify-center gap-2 text-[10px] font-medium uppercase tracking-[0.1em] text-[var(--au-text-tertiary)]">
-          <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--au-success)] shadow-[0_0_8px_var(--au-accent-glow)]"></div>
+        <div className="flex items-center justify-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-[#64748b]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#0ea5e9]" />
           {t("common.secureConnection")}
         </div>
       </div>

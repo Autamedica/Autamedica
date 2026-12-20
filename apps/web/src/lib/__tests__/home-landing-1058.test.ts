@@ -90,7 +90,7 @@ describe('Issue #1058: Home CTA routing, i18n, WCAG AA contrast, carousels, and 
       expect(navbar).toContain('background: #ffffff;');
       expect(navbar).not.toContain('background: rgba(255, 255, 255, 0.85);');
       expect(navbar).toContain('isPt ? "Navegação principal" : "Navegación principal"');
-      expect(switcher).toContain('bg-[#0ea5e9] text-[#050505]');
+      expect(switcher).toContain('border-[#0ea5e9] bg-[#0ea5e9] text-[#050505]');
     });
   });
 

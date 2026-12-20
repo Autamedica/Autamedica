@@ -103,20 +103,22 @@ export function RoleSelectionForm({ locale = 'es' }: { locale?: Locale }) {
   const getRoleLabel = (role: EntryRole): string => {
     if (role === 'patient') return t('roles.patient.label');
     if (role === 'doctor') return t('roles.doctor.label');
+    if (role === 'pharmacist') return t('roles.pharmacist.label');
     return t('roles.company_admin.label');
   };
 
   const getRoleDescription = (role: EntryRole): string => {
     if (role === 'patient') return t('roles.patient.description');
     if (role === 'doctor') return t('roles.doctor.description');
+    if (role === 'pharmacist') return t('roles.pharmacist.description');
     return t('roles.company_admin.description');
   };
 
   return (
-    <div className="space-y-6">
-      <div className="mb-2 text-center">
+    <div className="space-y-4">
+      <div className="mb-1 text-center">
         <AuthLogo size="md" />
-        <h1 className="mb-2 text-2xl font-bold text-[var(--au-text-primary)]">
+        <h1 className="mb-1 text-2xl font-bold text-[var(--au-text-primary)]">
           {t('auth.chooseProfile')}
         </h1>
         <p className="text-sm text-[var(--au-text-secondary)]">
@@ -124,7 +126,7 @@ export function RoleSelectionForm({ locale = 'es' }: { locale?: Locale }) {
         </p>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {ROLE_ENTRIES.map((entry) => (
           <AuthCard
             key={entry.role}
@@ -172,11 +174,11 @@ export function RoleSelectionForm({ locale = 'es' }: { locale?: Locale }) {
         <span>{isLoading ? t('auth.preparingAccess') : t('auth.continueToLogin')}</span>
       </AuthButton>
 
-      <div className="rounded-xl border-2 border-[var(--au-border)] bg-[var(--au-hover)]/40 p-3">
-        <p className="mb-2 text-xs uppercase tracking-[0.06em] text-[var(--au-text-tertiary)]">
+      <details className="rounded-xl border border-[var(--au-border)] bg-[var(--au-hover)]/40 p-3">
+        <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-[0.06em] text-[var(--au-text-tertiary)] select-none">
           {t('auth.directAccess')}
-        </p>
-        <div className="flex flex-wrap gap-2">
+        </summary>
+        <div className="mt-2 flex flex-wrap gap-2">
           {ROLE_ENTRIES.map((entry) => (
             <a
               key={`direct-${entry.role}`}
@@ -187,9 +189,9 @@ export function RoleSelectionForm({ locale = 'es' }: { locale?: Locale }) {
             </a>
           ))}
         </div>
-      </div>
+      </details>
 
-      <div className="pt-2 text-center">
+      <div className="pt-1 text-center">
         <p className="text-sm text-[var(--au-text-tertiary)]">
           {t('auth.alreadyHaveAccountQ')}{' '}
           <a href={loginHref} className="font-medium text-[var(--au-accent)] transition-colors hover:text-[var(--au-text-primary)]">
@@ -198,8 +200,8 @@ export function RoleSelectionForm({ locale = 'es' }: { locale?: Locale }) {
         </p>
       </div>
 
-      <div className="flex items-center justify-center gap-2 border-t border-[var(--au-border)] pt-4">
-        <svg className="h-4 w-4 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div className="flex items-center justify-center gap-2 border-t border-[var(--au-border)] pt-3">
+        <svg className="h-4 w-4 text-[#0284c7]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
         </svg>
         <span className="text-xs text-[var(--au-text-tertiary)]">{t('common.secureConnection')}</span>
