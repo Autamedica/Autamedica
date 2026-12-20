@@ -4,6 +4,7 @@ import com.autamedica.android.domain.model.DispatchClaimResult
 import com.autamedica.android.domain.model.DoctorDutyStatus
 import com.autamedica.android.domain.model.DoctorGuardApproval
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
+import com.autamedica.android.domain.model.PharmacyQueueStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -115,6 +116,10 @@ interface PharmacyDispatchRepository {
 
     /** Patient side: Observe a specific on-demand request by id until matched/in_call. */
     fun observePatientRequest(requestId: String): kotlinx.coroutines.flow.Flow<PharmacyDispatchRequest>
+
+    /** Server-computed FIFO position and transparent wait estimate for the caller's own request. */
+    suspend fun getPatientQueueStatus(requestId: String): Result<PharmacyQueueStatus?> =
+        Result.success(null)
 
     /** Starts the private BR partner checkout through the scoped patient token.
      * Unsupported backends fail closed; no client-side payment confirmation. */

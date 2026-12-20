@@ -1068,7 +1068,64 @@ private fun PharmacyWaitingRoomView(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 3. Queue stats row
+            // 3. Queue stats row (server-backed position & transparent wait estimate)
+            val positionMode = resolveQueueDisplayMode(
+                confirmedValue = uiState.queuePosition,
+                isUnavailable = uiState.isQueueStatusUnavailable,
+            )
+            val positionBasisText = when (positionMode) {
+                QueuePositionDisplayMode.CONFIRMED -> when (uiState.queuePositionBasis) {
+                    "pending_payment_projected" -> stringResource(
+                        R.string.pharmacy_flow_queue_basis_after_payment,
+                        marketName,
+                    )
+                    "matched_assigned" -> stringResource(R.string.pharmacy_flow_queue_basis_assigned)
+                    else -> stringResource(
+                        R.string.pharmacy_flow_queue_basis_fifo,
+                        marketName,
+                    )
+                }
+                QueuePositionDisplayMode.UNAVAILABLE -> stringResource(
+                    R.string.pharmacy_flow_queue_basis_retrying,
+                )
+                QueuePositionDisplayMode.CALCULATING -> stringResource(
+                    R.string.pharmacy_flow_queue_basis_loading,
+                )
+            }
+            val estimateMode = resolveQueueDisplayMode(
+                confirmedValue = uiState.estimatedMinutes,
+                isUnavailable = uiState.isQueueStatusUnavailable,
+            )
+            val estimateBasisText = when (estimateMode) {
+                QueuePositionDisplayMode.CONFIRMED -> when (uiState.queueEstimateBasis) {
+                    "matched_connecting" -> stringResource(
+                        R.string.pharmacy_flow_estimate_basis_matched,
+                    )
+                    "free_doctor_available" -> stringResource(
+                        R.string.pharmacy_flow_estimate_basis_free,
+                        uiState.queueFreeDoctorsCount ?: 0,
+                        uiState.queueAssumedAvgMinutes,
+                    )
+                    "no_present_doctors_baseline" -> stringResource(
+                        R.string.pharmacy_flow_estimate_basis_no_doctors,
+                        uiState.queuePosition.coerceAtLeast(1),
+                        uiState.queueAssumedAvgMinutes,
+                    )
+                    else -> stringResource(
+                        R.string.pharmacy_flow_estimate_basis_present,
+                        uiState.queuePosition.coerceAtLeast(1),
+                        uiState.queuePresentDoctorsCount ?: 0,
+                        uiState.queueAttendingDoctorsCount ?: 0,
+                        uiState.queueAssumedAvgMinutes,
+                    )
+                }
+                QueuePositionDisplayMode.UNAVAILABLE -> stringResource(
+                    R.string.pharmacy_flow_queue_basis_retrying,
+                )
+                QueuePositionDisplayMode.CALCULATING -> stringResource(
+                    R.string.pharmacy_flow_queue_basis_loading,
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1090,11 +1147,22 @@ private fun PharmacyWaitingRoomView(
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
-                            text = if (uiState.queuePosition > 0) queuePositionLabel(uiState.queuePosition)
-                                else stringResource(R.string.pharmacy_flow_pending_confirmation),
+                            text = when (positionMode) {
+                                QueuePositionDisplayMode.CONFIRMED -> queuePositionLabel(uiState.queuePosition)
+                                QueuePositionDisplayMode.UNAVAILABLE -> stringResource(R.string.pharmacy_flow_queue_unavailable)
+                                QueuePositionDisplayMode.CALCULATING -> stringResource(R.string.pharmacy_flow_queue_calculating)
+                            },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = Primary,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = positionBasisText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AuTextTertiary,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
@@ -1125,11 +1193,22 @@ private fun PharmacyWaitingRoomView(
                         }
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
-                            text = if (uiState.estimatedMinutes > 0) waitingTimeLabel(uiState.estimatedMinutes)
-                                else stringResource(R.string.pharmacy_flow_no_estimate),
+                            text = when (estimateMode) {
+                                QueuePositionDisplayMode.CONFIRMED -> waitingTimeLabel(uiState.estimatedMinutes)
+                                QueuePositionDisplayMode.UNAVAILABLE -> stringResource(R.string.pharmacy_flow_estimate_unavailable)
+                                QueuePositionDisplayMode.CALCULATING -> stringResource(R.string.pharmacy_flow_estimate_calculating)
+                            },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = AuTextPrimary,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = estimateBasisText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AuTextTertiary,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }

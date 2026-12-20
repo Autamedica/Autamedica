@@ -7,6 +7,7 @@ import com.autamedica.android.domain.model.DoctorDutyStatus
 import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.PharmacyConsultationStatus
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
+import com.autamedica.android.domain.model.PharmacyQueueStatus
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.AuthRepository
@@ -1507,6 +1508,107 @@ class PharmacyIntakeViewModelTest {
 
         vm.startNewConsultation()
         assertThat(vm.uiState.value.activeRequestId).isEqualTo(expiredApproved.id)
+        vm.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `queue position and estimate update across polls and survive transient missing payloads`() = runTest(testDispatcher) {
+        val initialQueue = PharmacyQueueStatus(
+            requestId = "req-queue-live-1",
+            status = "searching",
+            queuePosition = 3,
+            requestsAhead = 2,
+            positionBasis = "searching_fifo",
+            presentDoctorsCount = 0,
+            attendingDoctorsCount = 0,
+            freeDoctorsCount = 0,
+            assumedAvgMinutes = 8,
+            estimatedMinutes = 24,
+            estimateBasis = "no_present_doctors_baseline",
+        )
+        val created = PharmacyDispatchRequest(
+            id = "req-queue-live-1",
+            patientDni = "28999888",
+            patientPhone = "+5491122334455",
+            patientName = "Paciente Cola",
+            tierRequested = "general",
+            status = "searching",
+            cloudflareRoomId = "cf-room-queue-live-1",
+            createdAt = "2026-12-19T23:00:00Z",
+            careCountry = "AR",
+            queueStatus = initialQueue,
+        )
+        pharmacyRepo.createResult = Result.success(created)
+
+        val vm = PharmacyIntakeViewModel(
+            savedStateHandle = SavedStateHandle(),
+            authRepository = authRepo,
+            profileRepository = profileRepo,
+            pharmacyDispatchRepository = pharmacyRepo,
+        )
+        activeViewModels += vm
+        advanceUntilIdle()
+        vm.onPatientNameChanged("Paciente Cola")
+        vm.onPatientDniChanged("28999888")
+        vm.onPatientPhoneChanged("+5491122334455")
+        vm.onCountrySelected("AR")
+        vm.onReasonTextChanged("Consulta general")
+        vm.submitRequest()
+        testScheduler.runCurrent()
+
+        assertThat(vm.uiState.value.queuePosition).isEqualTo(3)
+        assertThat(vm.uiState.value.estimatedMinutes).isEqualTo(24)
+        assertThat(vm.uiState.value.queueEstimateBasis).isEqualTo("no_present_doctors_baseline")
+        assertThat(vm.uiState.value.queuePresentDoctorsCount).isEqualTo(0)
+        assertThat(vm.uiState.value.queueAttendingDoctorsCount).isEqualTo(0)
+        assertThat(vm.uiState.value.isQueueStatusUnavailable).isFalse()
+
+        // Next poll advances to position 2 with 2 present doctors (1 attending, 1 free).
+        val advancedQueue = initialQueue.copy(
+            queuePosition = 2,
+            requestsAhead = 1,
+            presentDoctorsCount = 2,
+            attendingDoctorsCount = 1,
+            freeDoctorsCount = 1,
+            estimatedMinutes = 4,
+            estimateBasis = "present_doctors_formula",
+        )
+        pharmacyRepo.requestFlow.value = created.copy(queueStatus = advancedQueue)
+        testScheduler.runCurrent()
+
+        assertThat(vm.uiState.value.queuePosition).isEqualTo(2)
+        assertThat(vm.uiState.value.estimatedMinutes).isEqualTo(4)
+        assertThat(vm.uiState.value.queuePresentDoctorsCount).isEqualTo(2)
+        assertThat(vm.uiState.value.queueAttendingDoctorsCount).isEqualTo(1)
+        assertThat(vm.uiState.value.queueFreeDoctorsCount).isEqualTo(1)
+        assertThat(vm.uiState.value.queueEstimateBasis).isEqualTo("present_doctors_formula")
+
+        // Transient poll without queueStatus must keep the last confirmed server values.
+        pharmacyRepo.requestFlow.value = created.copy(queueStatus = null)
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.queuePosition).isEqualTo(2)
+        assertThat(vm.uiState.value.estimatedMinutes).isEqualTo(4)
+        assertThat(vm.uiState.value.queueEstimateBasis).isEqualTo("present_doctors_formula")
+
+        // Next poll reaches position 1 with a free doctor.
+        pharmacyRepo.requestFlow.value = created.copy(
+            queueStatus = advancedQueue.copy(
+                queuePosition = 1,
+                requestsAhead = 0,
+                estimatedMinutes = 2,
+                estimateBasis = "free_doctor_available",
+            ),
+        )
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.queuePosition).isEqualTo(1)
+        assertThat(vm.uiState.value.estimatedMinutes).isEqualTo(2)
+        assertThat(vm.uiState.value.queueEstimateBasis).isEqualTo("free_doctor_available")
+
+        // Entering the call clears waiting-queue fields.
+        pharmacyRepo.requestFlow.value = created.copy(status = "in_call", queueStatus = null)
+        testScheduler.runCurrent()
+        assertThat(vm.uiState.value.queuePosition).isEqualTo(0)
+        assertThat(vm.uiState.value.estimatedMinutes).isEqualTo(0)
         vm.viewModelScope.cancel()
     }
 }

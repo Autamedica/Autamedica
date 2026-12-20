@@ -14,12 +14,15 @@ import okhttp3.logging.HttpLoggingInterceptor
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import com.autamedica.android.di.IoDispatcher
+import com.autamedica.android.domain.model.DEFAULT_DISPATCH_AVG_CONSULT_MINUTES
 import com.autamedica.android.domain.model.DispatchClaimResult
 import com.autamedica.android.domain.model.DoctorDutyStatus
 import com.autamedica.android.domain.model.DoctorGuardApproval
 import com.autamedica.android.domain.model.PatientDocumentKind
 import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
+import com.autamedica.android.domain.model.PharmacyQueueStatus
+import com.autamedica.android.domain.model.estimateQueueWaitMinutes
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.data.remote.awaitAuthenticatedUserIdOrNull
 import com.autamedica.android.data.remote.currentAuthenticatedUserIdOrNull
@@ -273,7 +276,20 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                 val dto = json.decodeFromJsonElement<DispatchRequestDto>(
                     data["request"] ?: return@withContext null
                 )
-                dto.toDomain().also { request ->
+                val apiQueueStatus = data["queueStatus"]?.let { element ->
+                    runCatching {
+                        json.decodeFromJsonElement<QueueStatusRpcDto>(element).toDomainOrNull()
+                    }.getOrNull()
+                }
+                val domain = dto.toDomain()
+                val resolvedQueueStatus = apiQueueStatus
+                    ?: if (
+                        domain.status in ACTIVE_QUEUE_STATUSES &&
+                        supabaseClient.currentAuthenticatedUserIdOrNull() != null
+                    ) {
+                        runCatching { fetchQueueStatusViaRpc(requestId) }.getOrNull()
+                    } else null
+                domain.copy(queueStatus = resolvedQueueStatus).also { request ->
                     // Keep the device recovery credential after completion: the
                     // patient still needs it to retrieve signed PDFs.
                     if (request.status == "cancelled") clearGuestRecovery(requestId)
@@ -727,13 +743,21 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                 if (guestToken != null) {
                     fetchGuestRequestViaSignedApi(requestId, guestToken)
                 } else if (authRepository.getCurrentUser() != null) {
-                    supabaseClient.postgrest
+                    val domain = supabaseClient.postgrest
                         .from("pharmacy_dispatch_requests")
                         .select(Columns.ALL) {
                             filter { eq("id", requestId) }
                         }
                         .decodeSingleOrNull<DispatchRequestDto>()
                         ?.toDomain()
+                    if (domain != null && domain.status in ACTIVE_QUEUE_STATUSES) {
+                        val queueStatus = runCatching { fetchQueueStatusViaRpc(requestId) }
+                            .onFailure { SecureLog.warn("[PharmacyDispatch] Queue status RPC unavailable") }
+                            .getOrNull()
+                        domain.copy(queueStatus = queueStatus)
+                    } else {
+                        domain
+                    }
                 } else {
                     // Never query protected pharmacy_dispatch_requests directly as anon (401).
                     null
@@ -892,6 +916,32 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         }
     }.onFailure {
         SecureLog.warn("[PharmacyDispatch] Encounter document retrieval unavailable")
+    }
+
+    private suspend fun fetchQueueStatusViaRpc(requestId: String): PharmacyQueueStatus? {
+        if (!requestId.matches(Regex("^[0-9a-fA-F-]{36}$"))) return null
+        if (supabaseClient.currentAuthenticatedUserIdOrNull() == null) return null
+        val dto = supabaseClient.postgrest
+            .rpc(
+                "get_my_pharmacy_dispatch_queue_status",
+                buildJsonObject { put("p_request_id", requestId) },
+            )
+            .decodeAs<QueueStatusRpcDto>()
+        return dto.toDomainOrNull()
+    }
+
+    override suspend fun getPatientQueueStatus(requestId: String): Result<PharmacyQueueStatus?> = runCatching {
+        if (!requestId.matches(Regex("^[0-9a-fA-F-]{36}$"))) return@runCatching null
+        val guestToken = guestAccessTokens[requestId]
+        if (guestToken != null) {
+            return@runCatching fetchGuestRequestViaSignedApi(requestId, guestToken)?.queueStatus
+        }
+        if (supabaseClient.currentAuthenticatedUserIdOrNull() == null) {
+            return@runCatching null
+        }
+        fetchQueueStatusViaRpc(requestId)
+    }.onFailure {
+        SecureLog.warn("[PharmacyDispatch] Failed fetching patient queue status")
     }
 
     override suspend fun getCountryOnDutyCapacity(careCountry: String): Result<Int> = runCatching {
@@ -1103,6 +1153,56 @@ private data class DispatchStatusConfirmationDto(
     val id: String,
     val status: String,
 )
+
+@Serializable
+private data class QueueStatusRpcDto(
+    val found: Boolean = false,
+    @SerialName("request_id") val requestId: String? = null,
+    val status: String = "",
+    @SerialName("queue_position") val queuePosition: Int = 0,
+    @SerialName("requests_ahead") val requestsAhead: Int = 0,
+    @SerialName("position_basis") val positionBasis: String = "searching_fifo",
+    @SerialName("present_doctors_count") val presentDoctorsCount: Int = 0,
+    @SerialName("attending_doctors_count") val attendingDoctorsCount: Int = 0,
+    @SerialName("free_doctors_count") val freeDoctorsCount: Int = 0,
+    @SerialName("assumed_avg_minutes") val assumedAvgMinutes: Int = DEFAULT_DISPATCH_AVG_CONSULT_MINUTES,
+    @SerialName("estimated_minutes") val estimatedMinutes: Int = 0,
+    @SerialName("estimate_basis") val estimateBasis: String = "present_doctors_formula",
+    @SerialName("computed_at") val computedAt: String? = null,
+) {
+    fun toDomainOrNull(): PharmacyQueueStatus? {
+        if (!found || queuePosition <= 0 || requestId.isNullOrBlank()) return null
+        val safeAvg = assumedAvgMinutes.coerceAtLeast(1)
+        val computedEstimate = if (estimatedMinutes > 0) {
+            estimatedMinutes to estimateBasis
+        } else {
+            val fallback = estimateQueueWaitMinutes(
+                status = status,
+                queuePosition = queuePosition,
+                presentDoctorsCount = presentDoctorsCount,
+                freeDoctorsCount = freeDoctorsCount,
+                avgConsultMinutes = safeAvg,
+            )
+            fallback.minutes to fallback.basis
+        }
+        return PharmacyQueueStatus(
+            requestId = requestId,
+            status = status,
+            queuePosition = queuePosition,
+            requestsAhead = requestsAhead.coerceAtLeast(0),
+            positionBasis = positionBasis,
+            presentDoctorsCount = presentDoctorsCount.coerceAtLeast(0),
+            attendingDoctorsCount = attendingDoctorsCount.coerceAtLeast(0),
+            freeDoctorsCount = freeDoctorsCount.coerceAtLeast(0),
+            assumedAvgMinutes = safeAvg,
+            estimatedMinutes = computedEstimate.first,
+            estimateBasis = computedEstimate.second,
+            computedAt = computedAt,
+        )
+    }
+}
+
+private val ACTIVE_QUEUE_STATUSES = setOf("pending_payment", "searching", "matched")
 
 @Serializable
 private data class PatientCancelRpcDto(val cancelled: Boolean)

@@ -321,7 +321,29 @@ export const GET: APIRoute = async ({ params, locals, request }) => {
       }
     }
 
-    return jsonOk({ request: requestRecord, doctor, documents })
+    let queueStatus: Record<string, unknown> | null = null
+    if (['pending_payment', 'searching', 'matched'].includes(String(requestRecord.status))) {
+      const { data: queueData, error: queueError } = await dispatchAdmin.rpc(
+        'get_my_pharmacy_dispatch_queue_status',
+        { p_request_id: requestRecord.id },
+      )
+      if (
+        !queueError &&
+        queueData &&
+        typeof queueData === 'object' &&
+        !Array.isArray(queueData) &&
+        (queueData as Record<string, unknown>).found === true
+      ) {
+        queueStatus = queueData as Record<string, unknown>
+      }
+    }
+
+    return jsonOk({
+      request: requestRecord,
+      doctor,
+      documents,
+      ...(queueStatus ? { queueStatus } : {}),
+    })
   } catch (err) {
     logger.error('[api/pharmacy/dispatch/[id]] Exception', { err })
     return internalError()
