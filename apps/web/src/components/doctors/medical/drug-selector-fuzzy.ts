@@ -2,6 +2,15 @@ export interface DrugCatalogOption {
   name: string;
   defaultDosage: string;
   altNames?: string[];
+  brandNames?: string[];
+}
+
+export type DrugSearchMatchKind = "generic" | "brand";
+
+export interface DrugSearchMatch {
+  option: DrugCatalogOption;
+  matchKind: DrugSearchMatchKind;
+  matchedBrand?: string;
 }
 
 export interface DrugChipItem {
@@ -14,34 +23,34 @@ export interface DrugChipItem {
 }
 
 export const WEB_DRUG_CATALOG: DrugCatalogOption[] = [
-  { name: "Amoxicilina", defaultDosage: "500 mg", altNames: ["amox"] },
-  { name: "Amoxicilina + Ácido Clavulánico", defaultDosage: "875/125 mg", altNames: ["amoxicilina clavulanato"] },
-  { name: "Ibuprofeno", defaultDosage: "400 mg" },
-  { name: "Paracetamol", defaultDosage: "500 mg", altNames: ["acetaminofeno"] },
-  { name: "Dipirona", defaultDosage: "500 mg", altNames: ["metamizol"] },
-  { name: "Omeprazol", defaultDosage: "20 mg" },
-  { name: "Pantoprazol", defaultDosage: "40 mg" },
-  { name: "Losartán", defaultDosage: "50 mg", altNames: ["losartana"] },
-  { name: "Enalapril", defaultDosage: "10 mg" },
-  { name: "Amlodipino", defaultDosage: "5 mg", altNames: ["anlodipino"] },
-  { name: "Metformina", defaultDosage: "850 mg" },
-  { name: "Levotiroxina", defaultDosage: "50 mcg" },
-  { name: "Atorvastatina", defaultDosage: "20 mg" },
-  { name: "Rosuvastatina", defaultDosage: "10 mg" },
-  { name: "Loratadina", defaultDosage: "10 mg" },
-  { name: "Cetirizina", defaultDosage: "10 mg" },
-  { name: "Azitromicina", defaultDosage: "500 mg" },
-  { name: "Ciprofloxacino", defaultDosage: "500 mg" },
-  { name: "Cefalexina", defaultDosage: "500 mg" },
-  { name: "Salbutamol", defaultDosage: "100 mcg" },
-  { name: "Diclofenaco", defaultDosage: "50 mg", altNames: ["diclofenac"] },
-  { name: "Naproxeno", defaultDosage: "500 mg" },
-  { name: "Prednisona", defaultDosage: "20 mg" },
-  { name: "Dexametasona", defaultDosage: "4 mg" },
-  { name: "Furosemida", defaultDosage: "40 mg" },
-  { name: "Hidroclorotiazida", defaultDosage: "25 mg" },
-  { name: "Clonazepam", defaultDosage: "0.5 mg" },
-  { name: "Sertralina", defaultDosage: "50 mg" },
+  { name: "Amoxicilina", defaultDosage: "500 mg", altNames: ["amox"], brandNames: ["Amoxidal", "Optamox"] },
+  { name: "Amoxicilina + Ácido Clavulánico", defaultDosage: "875/125 mg", altNames: ["amoxicilina clavulanato"], brandNames: ["Optamox Duo", "Augmentin"] },
+  { name: "Ibuprofeno", defaultDosage: "400 mg", brandNames: ["Actron", "Ibupirac"] },
+  { name: "Paracetamol", defaultDosage: "500 mg", altNames: ["acetaminofeno"], brandNames: ["Tafirol", "Tylenol"] },
+  { name: "Dipirona", defaultDosage: "500 mg", altNames: ["metamizol"], brandNames: ["Novalgina"] },
+  { name: "Omeprazol", defaultDosage: "20 mg", brandNames: ["Losec", "Ulcozol"] },
+  { name: "Pantoprazol", defaultDosage: "40 mg", brandNames: ["Pantop", "Prazolem"] },
+  { name: "Losartán", defaultDosage: "50 mg", altNames: ["losartana"], brandNames: ["Losacor", "Cozaar"] },
+  { name: "Enalapril", defaultDosage: "10 mg", brandNames: ["Lotrial", "Renitec"] },
+  { name: "Amlodipino", defaultDosage: "5 mg", altNames: ["anlodipino"], brandNames: ["Amloc", "Norvasc"] },
+  { name: "Metformina", defaultDosage: "850 mg", brandNames: ["Glucophage", "Dbi"] },
+  { name: "Levotiroxina", defaultDosage: "50 mcg", brandNames: ["T4 Montpellier", "Euthyrox"] },
+  { name: "Atorvastatina", defaultDosage: "20 mg", brandNames: ["Lipitor", "Lipifen"] },
+  { name: "Rosuvastatina", defaultDosage: "10 mg", brandNames: ["Crestor", "Rosuvas"] },
+  { name: "Loratadina", defaultDosage: "10 mg", brandNames: ["Clarityne", "Lertamine"] },
+  { name: "Cetirizina", defaultDosage: "10 mg", brandNames: ["Zyrtec", "Alernix"] },
+  { name: "Azitromicina", defaultDosage: "500 mg", brandNames: ["Zitromax", "Azitral"] },
+  { name: "Ciprofloxacino", defaultDosage: "500 mg", brandNames: ["Ciriax", "Cipro"] },
+  { name: "Cefalexina", defaultDosage: "500 mg", brandNames: ["Keflex", "Septilisin"] },
+  { name: "Salbutamol", defaultDosage: "100 mcg", brandNames: ["Ventolin"] },
+  { name: "Diclofenaco", defaultDosage: "50 mg", altNames: ["diclofenac"], brandNames: ["Voltaren", "Dioxaflex"] },
+  { name: "Naproxeno", defaultDosage: "500 mg", brandNames: ["Naprux", "Flanax"] },
+  { name: "Prednisona", defaultDosage: "20 mg", brandNames: ["Deltisona", "Meticorten"] },
+  { name: "Dexametasona", defaultDosage: "4 mg", brandNames: ["Decadron"] },
+  { name: "Furosemida", defaultDosage: "40 mg", brandNames: ["Lasix"] },
+  { name: "Hidroclorotiazida", defaultDosage: "25 mg", brandNames: ["Diurex"] },
+  { name: "Clonazepam", defaultDosage: "0.5 mg", brandNames: ["Rivotril"] },
+  { name: "Sertralina", defaultDosage: "50 mg", brandNames: ["Zoloft", "Atenix"] },
 ];
 
 export const DOSAGE_PRESETS = ["500 mg", "1 g", "10 mg", "20 mg", "50 mg", "1 comp"] as const;
@@ -131,24 +140,90 @@ function scoreSingleLabel(query: string, rawCandidate: string): number {
   return best <= maxEdits ? 10 + best : Number.MAX_SAFE_INTEGER;
 }
 
+const DIRECT_MATCH_MAX_SCORE = 3;
+
+function compareAlphabetical(a: string, b: string): number {
+  return a.localeCompare(b, "es", { sensitivity: "base" });
+}
+
+export function searchDrugMatches(
+  rawQuery: string,
+  catalog: DrugCatalogOption[] = WEB_DRUG_CATALOG,
+  limit = 6,
+): DrugSearchMatch[] {
+  const query = normalizeDrugText(rawQuery);
+  if (query.length < 2) return [];
+
+  const scored: Array<{
+    option: DrugCatalogOption;
+    tier: number;
+    score: number;
+    matchKind: DrugSearchMatchKind;
+    matchedBrand?: string;
+  }> = [];
+
+  for (const option of catalog) {
+    const genericLabels = [option.name, ...(option.altNames ?? [])];
+    const genericScore = Math.min(...genericLabels.map((label) => scoreSingleLabel(query, label)));
+
+    let bestBrandScore = Number.MAX_SAFE_INTEGER;
+    let bestBrandName: string | undefined;
+    for (const brand of option.brandNames ?? []) {
+      const score = scoreSingleLabel(query, brand);
+      if (
+        score < bestBrandScore ||
+        (score === bestBrandScore &&
+          score < Number.MAX_SAFE_INTEGER &&
+          bestBrandName !== undefined &&
+          compareAlphabetical(brand, bestBrandName) < 0)
+      ) {
+        bestBrandScore = score;
+        bestBrandName = brand;
+      }
+    }
+
+    if (genericScore <= DIRECT_MATCH_MAX_SCORE) {
+      scored.push({ option, tier: 0, score: genericScore, matchKind: "generic" });
+    } else if (bestBrandScore <= DIRECT_MATCH_MAX_SCORE) {
+      scored.push({
+        option,
+        tier: 1,
+        score: bestBrandScore,
+        matchKind: "brand",
+        matchedBrand: bestBrandName,
+      });
+    } else if (genericScore < Number.MAX_SAFE_INTEGER) {
+      scored.push({ option, tier: 2, score: genericScore, matchKind: "generic" });
+    } else if (bestBrandScore < Number.MAX_SAFE_INTEGER) {
+      scored.push({
+        option,
+        tier: 3,
+        score: bestBrandScore,
+        matchKind: "brand",
+        matchedBrand: bestBrandName,
+      });
+    }
+  }
+
+  return scored
+    .sort(
+      (a, b) =>
+        a.tier - b.tier ||
+        a.score - b.score ||
+        compareAlphabetical(a.option.name, b.option.name),
+    )
+    .slice(0, limit)
+    .map(({ option, matchKind, matchedBrand }) =>
+      matchedBrand ? { option, matchKind, matchedBrand } : { option, matchKind },
+    );
+}
+
 export function searchDrugSuggestions(
   rawQuery: string,
   catalog: DrugCatalogOption[] = WEB_DRUG_CATALOG,
   limit = 6,
 ): DrugCatalogOption[] {
-  const query = normalizeDrugText(rawQuery);
-  if (query.length < 2) return [];
-
-  return catalog
-    .map((option) => {
-      const labels = [option.name, ...(option.altNames ?? [])];
-      const score = Math.min(...labels.map((label) => scoreSingleLabel(query, label)));
-      return { option, score };
-    })
-    .filter((entry) => entry.score < Number.MAX_SAFE_INTEGER)
-    .sort((a, b) => a.score - b.score || a.option.name.length - b.option.name.length)
-    .slice(0, limit)
-    .map((entry) => entry.option);
+  return searchDrugMatches(rawQuery, catalog, limit).map((match) => match.option);
 }
 
 export function hasRecommendation(currentInstructions: string, chip: string): boolean {

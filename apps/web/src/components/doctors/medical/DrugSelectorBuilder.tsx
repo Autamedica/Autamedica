@@ -9,7 +9,7 @@ import {
   RECOMMENDATION_PRESETS,
   formatPosologySummary,
   hasRecommendation,
-  searchDrugSuggestions,
+  searchDrugMatches,
   toggleRecommendation,
   type DrugCatalogOption,
   type DrugChipItem,
@@ -25,7 +25,10 @@ interface DrugSelectorBuilderProps {
 const COPY = {
   es: {
     searchLabel: "Fármaco",
-    searchPlaceholder: "Buscar fármaco (ej: amoxicilina, ibuprofeno…)",
+    searchPlaceholder: "Buscar por principio activo o marca (ej: amoxicilina, tafirol…)",
+    clearSearchAria: "Limpiar búsqueda",
+    genericBadge: "Principio activo",
+    brandPrefix: "Marca",
     addCustom: "Agregar",
     selectedTitle: "Fármacos",
     dosage: "Dosis",
@@ -40,7 +43,10 @@ const COPY = {
   },
   pt: {
     searchLabel: "Fármaco",
-    searchPlaceholder: "Buscar fármaco (ex: amoxicilina, ibuprofeno…)",
+    searchPlaceholder: "Buscar por princípio ativo ou marca (ex: amoxicilina, tylenol…)",
+    clearSearchAria: "Limpar busca",
+    genericBadge: "Princípio ativo",
+    brandPrefix: "Marca",
     addCustom: "Adicionar",
     selectedTitle: "Fármacos",
     dosage: "Dose",
@@ -77,7 +83,7 @@ export function DrugSelectorBuilder({
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(items[0]?.id ?? null);
 
-  const suggestions = useMemo(() => searchDrugSuggestions(query, undefined, 6), [query]);
+  const suggestions = useMemo(() => searchDrugMatches(query, undefined, 6), [query]);
 
   const effectiveActiveItem =
     items.find((item) => item.id === activeId) ?? items[0] ?? null;
@@ -239,7 +245,7 @@ export function DrugSelectorBuilder({
                   e.preventDefault();
                   const topSuggestion = suggestions[0];
                   if (topSuggestion) {
-                    handleSelectOption(topSuggestion);
+                    handleSelectOption(topSuggestion.option);
                   } else {
                     upsertDrugChip(query);
                   }
@@ -255,7 +261,7 @@ export function DrugSelectorBuilder({
                   setQuery("");
                   setDropdownOpen(false);
                 }}
-                aria-label="Limpiar búsqueda"
+                aria-label={copy.clearSearchAria}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
               >
                 <X className="h-3.5 w-3.5" />
@@ -276,16 +282,29 @@ export function DrugSelectorBuilder({
 
         {dropdownOpen && suggestions.length > 0 && (
           <div className="mt-1.5 overflow-hidden rounded-xl border border-sky-200 bg-white shadow-sm">
-            {suggestions.map((option) => (
+            {suggestions.map((match) => (
               <button
-                key={option.name}
+                key={match.option.name}
                 type="button"
-                onClick={() => handleSelectOption(option)}
+                onClick={() => handleSelectOption(match.option)}
                 className="flex w-full items-center justify-between gap-2 border-b border-slate-100 px-3 py-2.5 text-left text-sm transition last:border-b-0 hover:bg-sky-50"
               >
-                <span className="font-semibold text-slate-900">{option.name}</span>
-                <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-[#0369A1]">
-                  {option.defaultDosage}
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-slate-900">
+                    {match.option.name}
+                  </span>
+                  <span
+                    className={`block truncate text-[11px] font-medium ${
+                      match.matchKind === "brand" ? "text-slate-500" : "text-[#0284C7]"
+                    }`}
+                  >
+                    {match.matchKind === "brand" && match.matchedBrand
+                      ? `${copy.brandPrefix}: ${match.matchedBrand}`
+                      : copy.genericBadge}
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-[#0369A1]">
+                  {match.option.defaultDosage}
                 </span>
               </button>
             ))}
