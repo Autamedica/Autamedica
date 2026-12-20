@@ -26,7 +26,7 @@ BEGIN
 
   FOREACH signature IN ARRAY ARRAY['public.get_active_on_duty_doctors()','public.get_content_mode()','public.get_doctor_busy_slots(uuid,date,date)','public.get_duty_doctors_summary()','public.get_pharmacy_tiers_status()'] LOOP
     target:=to_regprocedure(signature);
-    -- get_content_mode remains a public helper. The four guard RPCs have
+    -- Optional get_content_mode has no reviewed public implementation. Guard RPCs have
     -- anonymous execution revoked by the hardening migration; authenticated
     -- and service-role access remain available. Two optional legacy helpers
     -- may be absent when a deployment never installed their definitions.
@@ -37,10 +37,8 @@ BEGIN
       RAISE EXCEPTION 'Guard RPC unavailable: %',signature;
     END IF;
     IF signature='public.get_content_mode()' THEN
-      IF NOT has_function_privilege('anon',target,'EXECUTE')
-        OR NOT has_function_privilege('authenticated',target,'EXECUTE')
-        OR NOT has_function_privilege('service_role',target,'EXECUTE') THEN
-        RAISE EXCEPTION 'Public content mode ACL violation: %',signature;
+      IF has_function_privilege('anon',target,'EXECUTE') THEN
+        RAISE EXCEPTION 'Unreviewed anonymous content mode: %',signature;
       END IF;
     ELSE
       IF has_function_privilege('anon',target,'EXECUTE')

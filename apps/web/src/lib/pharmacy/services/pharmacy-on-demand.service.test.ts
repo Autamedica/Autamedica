@@ -5,120 +5,41 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 describe('PharmacyOnDemandService', () => {
   const service = new PharmacyOnDemandService()
 
-  it('creates an on-demand request through the scoped RPC and computes queue position', async () => {
-    const mockCount = vi.fn().mockReturnValue({
-      eq: vi.fn().mockReturnValue({
-        lte: vi.fn().mockResolvedValue({
-          count: 1,
-          error: null,
-        }),
-      }),
+  it('returns only the guest receipt even when an older RPC returns more fields', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: { id: 'session', status: 'pending', created_at: 'now', queue_position: 2, reason: 'private' },
+      error: null,
     })
-
-    const mockAdmin = {
-      rpc: vi.fn().mockResolvedValue({
-        data: {
-          id: 'req-123',
-          pharmacy_id: 'ph-456',
-          pharmacy_name: 'Farmacia San Martin',
-          patient_dni: '38123456',
-          patient_name: 'Carlos Gomez',
-          patient_phone: '+5491122334455',
-          reason: 'Amoxicilina 500mg',
-          status: 'pending',
-          created_at: '2026-09-18T17:00:00.000Z',
-        },
-        error: null,
-      }),
-      from: vi.fn((table: string) => {
-        if (table === 'pharmacy_consultation_requests') {
-          return { select: mockCount }
-        }
-        return {}
-      }),
-    } as unknown as SupabaseClient
-
-    const result = await service.createRequest(mockAdmin, {
-      pharmacyId: 'ph-456',
-      pharmacyName: 'Farmacia San Martin',
-      patientDni: '38123456',
-      patientName: 'Carlos Gomez',
-      patientPhone: '+5491122334455',
-      reason: 'Amoxicilina 500mg',
+    const result = await service.createRequest({ rpc } as unknown as SupabaseClient, {
+      pharmacyId: null, pharmacyName: 'test', patientDni: 'test', patientName: 'test',
+      patientPhone: 'test', reason: 'test',
     })
-
-    expect(mockAdmin.rpc).toHaveBeenCalledWith('create_pharmacy_consultation_request', expect.objectContaining({
-      p_pharmacy_id: 'ph-456',
-      p_patient_dni: '38123456',
-      p_patient_phone: '+5491122334455',
-    }))
-    expect(result.request.id).toBe('req-123')
-    expect(result.request.pharmacy_name).toBe('Farmacia San Martin')
-    expect(result.queuePosition).toBe(1)
+    expect(result).toEqual({
+      request: { id: 'session', status: 'pending', created_at: 'now' }, queuePosition: 2,
+    })
   })
 
-  it('gets request status and generates patient join URL when assigned', async () => {
-    const mockAdmin = {
-      from: vi.fn((table: string) => {
-        if (table === 'pharmacy_consultation_requests') {
-          return {
-            select: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                maybeSingle: vi.fn().mockResolvedValue({
-                  data: {
-                    id: 'req-123',
-                    pharmacy_name: 'Farmacia Belgrano',
-                    patient_dni: '40111222',
-                    patient_name: 'Maria Paz',
-                    patient_phone: '+5491199887766',
-                    reason: 'Renovacion Enalapril',
-                    status: 'assigned',
-                    doctor_id: 'doc-789',
-                    room_id: 'room_pharm_test_123',
-                    guest_invite_id: 'inv-456',
-                    created_at: '2026-09-18T17:00:00.000Z',
-                    assigned_at: '2026-09-18T17:02:00.000Z',
-                  },
-                  error: null,
-                }),
-              }),
-            }),
-          }
-        }
-        if (table === 'doctors') {
-          return {
-            select: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                maybeSingle: vi.fn().mockResolvedValue({
-                  data: {
-                    id: 'doc-789',
-                    user_id: 'user-doc-789',
-                    license_number: 'MN-99881',
-                    specialty: 'Medicina General',
-                    profiles: {
-                      first_name: 'Ana',
-                      last_name: 'Lopez',
-                    },
-                  },
-                  error: null,
-                }),
-              }),
-            }),
-          }
-        }
-        return {}
-      }),
-    } as unknown as SupabaseClient
+  it('uses the scoped guest RPC for an assigned call and excludes identity fields', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: {
+        found: true, id: 'session', status: 'assigned', room_id: 'room', guest_invite_id: 'invite',
+        queue_position: 0, patient_name: 'private', reason: 'private', doctor_name: 'private',
+      },
+      error: null,
+    })
+    const status = await service.getRequestStatus({ rpc } as unknown as SupabaseClient, 'session')
+    expect(rpc).toHaveBeenCalledWith('get_pharmacy_consultation_request_status', { p_request_id: 'session' })
+    expect(status?.patientJoinUrl).toBe('/call/join/room?invite=invite')
+    expect(JSON.stringify(status)).not.toContain('private')
+  })
 
-    const status = await service.getRequestStatus(mockAdmin, 'req-123', 'https://paciente.autamedica.com')
-
-    expect(status).not.toBeNull()
-    expect(status?.status).toBe('assigned')
-    expect(status?.doctor?.name).toBe('Dr. Ana Lopez')
-    expect(status?.doctor?.licenseNumber).toBe('MN-99881')
-    expect(status?.patientJoinUrl).toBe(
-      'https://paciente.autamedica.com/call/join/room_pharm_test_123?invite=inv-456',
-    )
+  it('does not retry guest reads or cancellations against the table', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { code: '42501' } })
+    const from = vi.fn()
+    const admin = { rpc, from } as unknown as SupabaseClient
+    await expect(service.getRequestStatus(admin, 'session')).rejects.toThrow('failed_to_read_guest_status')
+    expect(await service.cancelRequest(admin, 'session')).toBe(false)
+    expect(from).not.toHaveBeenCalled()
   })
 
   it('reads canonical Gen-2 duty and never falls back to a conflicting legacy flag', async () => {

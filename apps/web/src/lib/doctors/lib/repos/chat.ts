@@ -132,6 +132,9 @@ export const chatRepo = {
     },
     client: ChatClient = getBrowserSupabaseClient()
   ): Promise<ChatSession> {
+    const { data: { session }, error: sessionError } = await client.auth.getSession()
+    if (sessionError || !session) throw new Error('chat_session_required')
+
     const { data, error } = await client
       .rpc('get_or_create_p2p_chat_session' as never, {
         target_patient_id: payload.patientId,
@@ -140,7 +143,8 @@ export const chatRepo = {
       } as never)
 
     if (error) {
-      logger.error('[chatRepo] getOrCreateSession failed', error)
+      if (error.code === '42501') throw new Error('chat_participants_not_allowed')
+      logger.error('[chatRepo] getOrCreateSession failed', { code: error.code })
       throw error
     }
 

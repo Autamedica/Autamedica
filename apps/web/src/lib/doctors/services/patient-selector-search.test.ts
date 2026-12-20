@@ -113,7 +113,6 @@ describe('patient-selector-search — normalization, cursor pagination, security
 
     const page = await searchDoctorSelectorPatients({
       userSupabase: { rpc: rpcSpy } as never,
-      doctorUserId: 'doc-user-1',
       query: '  Paciente ',
       limit: 20,
     })
@@ -134,149 +133,15 @@ describe('patient-selector-search — normalization, cursor pagination, security
     })
   })
 
-  it('enforces care_country isolation and user-scoped RLS profile gate on fallback path', async () => {
-    const rpcMissingClient = {
-      rpc: vi.fn().mockResolvedValue({
-        data: null,
-        error: { code: 'PGRST202', message: 'Could not find function search_doctor_eligible_patients' },
-      }),
-      from: vi.fn((table: string) => {
-        if (table === 'profiles') {
-          return {
-            select: () => ({
-              // RLS only permits reading user-br-allowed, denying user-br-rls-blocked
-              in: async () => ({
-                data: [
-                  {
-                    user_id: 'user-br-allowed',
-                    first_name: 'Beatriz',
-                    last_name: 'Oliveira',
-                    avatar_url: null,
-                    phone: '+5511999991111',
-                    email: 'beatriz@exemplo.com.br',
-                  },
-                ],
-                error: null,
-              }),
-            }),
-          }
-        }
-        throw new Error(`Unexpected userSupabase table: ${table}`)
-      }),
-    }
-
-    const makeLinkChain = (rows: unknown[]) => {
-      const chain: Record<string, unknown> = {}
-      chain.select = () => chain
-      chain.eq = () => chain
-      chain.or = () => chain
-      chain.is = () => chain
-      chain.neq = () => chain
-      chain.in = () => chain
-      chain.order = () => chain
-      chain.limit = async () => ({ data: rows, error: null })
-      return chain
-    }
-
-    vi.mocked(createAstroAdminClient).mockReturnValue({
-      from: (table: string) => {
-        if (table === 'doctors') {
-          return {
-            select: () => ({
-              eq: () => ({
-                maybeSingle: async () => ({
-                  data: {
-                    id: 'doc-br-1',
-                    active: true,
-                    care_country: 'BR',
-                    license_type: 'CRM',
-                    uf_brazil: 'SP',
-                  },
-                }),
-              }),
-            }),
-          }
-        }
-        if (table === 'patient_care_team') {
-          return makeLinkChain([
-            { patient_id: '11111111-1111-4111-8111-111111111111' }, // allowed BR
-            { patient_id: '22222222-2222-4222-8222-222222222222' }, // AR patient (must be filtered out)
-            { patient_id: '33333333-3333-4333-8333-333333333333' }, // RLS denied profile
-          ])
-        }
-        if (table === 'patient_private_identities') {
-          return makeLinkChain([
-            {
-              patient_id: '44444444-4444-4444-8444-444444444444',
-              full_name: 'Carlos Eventual Silva',
-              document_number: '12345678909',
-              birth_date: '1985-04-10',
-              phone: '+5511988887777',
-              email: null,
-            },
-          ])
-        }
-        if (
-          table === 'doctor_patient' ||
-          table === 'appointments' ||
-          table === 'pharmacy_dispatch_requests'
-        ) {
-          return makeLinkChain([])
-        }
-        if (table === 'patients') {
-          return {
-            select: () => ({
-              in: () => ({
-                eq: async () => ({
-                  data: [
-                    {
-                      id: '11111111-1111-4111-8111-111111111111',
-                      user_id: 'user-br-allowed',
-                      cpf: '03382376075',
-                      dni: null,
-                      care_country: 'BR',
-                    },
-                    {
-                      id: '22222222-2222-4222-8222-222222222222',
-                      user_id: 'user-ar-foreign',
-                      cpf: null,
-                      dni: '30123456',
-                      care_country: 'AR',
-                    },
-                    {
-                      id: '33333333-3333-4333-8333-333333333333',
-                      user_id: 'user-br-rls-blocked',
-                      cpf: '99988877766',
-                      dni: null,
-                      care_country: 'BR',
-                    },
-                    {
-                      id: '44444444-4444-4444-8444-444444444444',
-                      user_id: null,
-                      cpf: '12345678909',
-                      dni: null,
-                      care_country: 'BR',
-                    },
-                  ],
-                }),
-              }),
-            }),
-          }
-        }
-        throw new Error(`Unexpected admin table: ${table}`)
-      },
-    } as never)
-
-    const result = await searchDoctorSelectorPatients({
-      userSupabase: rpcMissingClient as never,
-      doctorUserId: 'doc-user-br',
-      limit: 20,
+  it.each(['42501', 'PGRST202', '42883'])('never retries a rejected selector as admin (%s)', async (code) => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: { code, message: 'search_doctor_eligible_patients' },
     })
-
-    expect(result.items.map((i) => i.patientId)).toEqual([
-      '11111111-1111-4111-8111-111111111111',
-      '44444444-4444-4444-8444-444444444444',
-    ])
+    vi.mocked(createAstroAdminClient).mockClear()
+    await expect(searchDoctorSelectorPatients({ userSupabase: { rpc } as never })).rejects.toThrow()
+    expect(rpc).toHaveBeenCalledOnce()
+    expect(createAstroAdminClient).not.toHaveBeenCalled()
   })
 
   it('rejects non-doctor roles on /api/doctors/patients?mode=selector and sets private no-store headers for doctors', async () => {
