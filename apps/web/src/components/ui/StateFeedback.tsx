@@ -48,9 +48,9 @@ const TONE_STYLES: Record<
   { container: string; iconWrap: string; iconColor: string; role: 'status' | 'alert'; ariaLive: 'polite' | 'assertive' }
 > = {
   loading: {
-    container: 'border-[var(--au-border)] bg-[var(--au-surface)]',
-    iconWrap: 'bg-[var(--au-info-surface)] border border-[var(--au-info-border)]',
-    iconColor: 'text-[var(--au-info-text)]',
+    container: 'border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-surface)]',
+    iconWrap: 'bg-[var(--au-sky-subtle,#f0f9ff)] border border-[var(--au-sky-border,#bae6fd)]',
+    iconColor: 'text-[var(--au-brand-primary,#0ea5e9)]',
     role: 'status',
     ariaLive: 'polite',
   },
@@ -142,8 +142,8 @@ export function StateFeedback({
     const baseClasses = cn(
       'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2',
       isPrimary
-        ? 'bg-[var(--au-accent-text)] text-white hover:bg-[var(--au-accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed'
-        : 'border border-[var(--au-border-interactive)] bg-[var(--au-bg)] text-[var(--au-text-primary)] hover:bg-[var(--au-surface-hover)] disabled:opacity-50 disabled:cursor-not-allowed',
+        ? 'bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)] hover:bg-[var(--au-brand-primary-pressed,#0284c7)] disabled:opacity-50 disabled:cursor-not-allowed'
+        : 'border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] disabled:opacity-50 disabled:cursor-not-allowed',
     );
 
     if (item.href) {

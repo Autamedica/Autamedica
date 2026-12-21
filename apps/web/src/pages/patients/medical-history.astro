@@ -8,5 +8,5 @@ const description = locale === 'pt' ? 'Gerencie suas receitas médicas' : 'Gesti
 ---
 
 <PatientAppLayout title={title} description={description} activeTab="historial">
-  <MedicalHistoryPage client:visible />
+  <MedicalHistoryPage client:visible locale={locale} />
 </PatientAppLayout>

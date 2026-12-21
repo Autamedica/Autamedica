@@ -24,10 +24,20 @@ import type {
 type Db = SupabaseClient<Database>
 
 const DOCTOR_SELECT =
-  '*, doctor:doctors(id, specialty, consultation_fee, user_id, profile:profiles!doctors_user_id_fkey(first_name, last_name))' as const
+  '*, doctor:doctors(id, specialty, consultation_fee, care_country, timezone, user_id, profile:profiles!doctors_user_id_fkey(first_name, last_name))' as const
 
 const MARKET_SELECT =
-  '*, doctor:doctors!inner(id, specialty, consultation_fee, user_id, care_country, profile:profiles!doctors_user_id_fkey(first_name, last_name))' as const
+  '*, doctor:doctors!inner(id, specialty, consultation_fee, user_id, care_country, timezone, profile:profiles!doctors_user_id_fkey(first_name, last_name))' as const
+
+interface PaymentRow {
+  id: string
+  appointment_id: string
+  gross_amount: number
+  currency: string
+  status: string
+  provider: string
+  paid_at: string | null
+}
 
 export function createAppointmentAdapter(supabase: Db): IAppointmentsRepository {
   async function marketFor(patientId: string) {
@@ -38,6 +48,27 @@ export function createAppointmentAdapter(supabase: Db): IAppointmentsRepository 
       throw Object.assign(new Error('care_country_required'), { code: 'CARE_COUNTRY' })
     }
     return data.care_country
+  }
+
+  async function fetchPaymentsMap(appointmentIds: string[]) {
+    const map = new Map<string, PaymentRow>()
+    if (appointmentIds.length === 0) return map
+    try {
+      const { data, error } = await supabase
+        .from('appointment_payments')
+        .select('id, appointment_id, gross_amount, currency, status, provider, paid_at')
+        .in('appointment_id', appointmentIds)
+      if (error) {
+        logger.warn('[appointmentsRepo] appointment_payments lookup degraded', error)
+        return map
+      }
+      for (const row of (data ?? []) as unknown as PaymentRow[]) {
+        map.set(row.appointment_id, row)
+      }
+    } catch (err) {
+      logger.warn('[appointmentsRepo] appointment_payments lookup failed', err)
+    }
+    return map
   }
 
   return {
@@ -54,7 +85,26 @@ export function createAppointmentAdapter(supabase: Db): IAppointmentsRepository 
       throw error
     }
 
-    return (data as unknown as DbAppointmentRow[]).map(mapAppointment)
+    const rows = (data as unknown as DbAppointmentRow[]) ?? []
+    const payments = await fetchPaymentsMap(rows.map((r) => r.id))
+    return rows.map((row) => {
+      const payment = payments.get(row.id)
+      return mapAppointment({
+        ...row,
+        ...(payment
+          ? {
+              payment: {
+                id: payment.id,
+                amount_cents: payment.gross_amount,
+                currency: payment.currency,
+                status: payment.status,
+                provider: payment.provider,
+                paid_at: payment.paid_at,
+              },
+            }
+          : {}),
+      })
+    })
   },
 
   async findById(
@@ -74,7 +124,24 @@ export function createAppointmentAdapter(supabase: Db): IAppointmentsRepository 
       throw error
     }
 
-    return data ? mapAppointment(data as unknown as DbAppointmentRow) : null
+    if (!data) return null
+    const payments = await fetchPaymentsMap([id])
+    const payment = payments.get(id)
+    return mapAppointment({
+      ...(data as unknown as DbAppointmentRow),
+      ...(payment
+        ? {
+            payment: {
+              id: payment.id,
+              amount_cents: payment.gross_amount,
+              currency: payment.currency,
+              status: payment.status,
+              provider: payment.provider,
+              paid_at: payment.paid_at,
+            },
+          }
+        : {}),
+    })
   },
 
   async doctorExists(doctorId: string): Promise<boolean> {

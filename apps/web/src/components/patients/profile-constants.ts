@@ -59,7 +59,7 @@ export function formatCompactDate(value: string | null): string {
 }
 
 export function getCompletionTone(value: number): string {
-  if (value >= 85) return 'text-emerald-600';
-  if (value >= 60) return 'text-sky-600';
-  return 'text-amber-600';
+  if (value >= 85) return 'text-[var(--au-success-text,#15803d)]';
+  if (value >= 60) return 'text-[var(--au-text-primary,#050505)]';
+  return 'text-[var(--au-text-secondary,#334155)]';
 }

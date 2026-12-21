@@ -29,8 +29,15 @@ export async function checkConflict(
   doctorId: string,
   startTime: string,
   endTime: string,
+  excludeAppointmentId?: string,
 ): Promise<boolean> {
-  const result = await checkConflictWithOverbook(supabase, doctorId, startTime, endTime);
+  const result = await checkConflictWithOverbook(
+    supabase,
+    doctorId,
+    startTime,
+    endTime,
+    excludeAppointmentId,
+  );
   return result.hasConflict && !result.overbookAllowed;
 }
 
@@ -43,6 +50,7 @@ export async function checkConflictWithOverbook(
   doctorId: string,
   startTime: string,
   endTime: string,
+  excludeAppointmentId?: string,
 ): Promise<ConflictResult> {
   const { data, error } = await supabase
     .from('appointments')
@@ -54,13 +62,19 @@ export async function checkConflictWithOverbook(
 
   if (error) throw new Error(`Error checking conflict: ${error.message}`);
 
-  if (!data || data.length === 0) {
+  const conflicting = Array.isArray(data)
+    ? (excludeAppointmentId
+        ? data.filter((appt: { id?: string }) => appt.id !== excludeAppointmentId)
+        : data)
+    : [];
+
+  if (conflicting.length === 0) {
     return { hasConflict: false, overbookAllowed: false };
   }
 
   // Check if all conflicting appointments have high no-show risk
   const predictions = await Promise.all(
-    data.map(async (appt: { id: string; patient_id: string; start_time: string }) => {
+    conflicting.map(async (appt: { id: string; patient_id: string; start_time: string }) => {
       const dt = new Date(appt.start_time);
       return predictNoShowProbability(
         supabase, appt.patient_id, doctorId, dt.getDay(), dt.getHours(),
@@ -73,7 +87,7 @@ export async function checkConflictWithOverbook(
   if (allHighRisk) {
     logger.info(
       `[scheduling] Overbooking permitido: doctor=${doctorId} slot=${startTime} — ` +
-      `${data.length} cita(s) en conflicto con alta probabilidad de no-show`,
+      `${conflicting.length} cita(s) en conflicto con alta probabilidad de no-show`,
     );
   }
 

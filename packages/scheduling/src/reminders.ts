@@ -229,8 +229,8 @@ export async function sendReminderViaWebhook(
         type,
         location,
         status,
-        patient:patient_id (first_name, last_name, phone),
-        doctor:doctor_id (first_name, last_name)
+        patient:patient_id (first_name, last_name, phone, care_country, timezone),
+        doctor:doctor_id (first_name, last_name, timezone)
       )
     `)
     .eq('id', reminderId)
@@ -246,8 +246,14 @@ export async function sendReminderViaWebhook(
     type: string
     location: string | null
     status: string
-    patient: { first_name: string; last_name: string; phone: string | null } | null
-    doctor: { first_name: string; last_name: string } | null
+    patient: {
+      first_name: string
+      last_name: string
+      phone: string | null
+      care_country?: string | null
+      timezone?: string | null
+    } | null
+    doctor: { first_name: string; last_name: string; timezone?: string | null } | null
   }
 
   const appt = reminder.appointments as AppointmentJoin | null;
@@ -264,26 +270,67 @@ export async function sendReminderViaWebhook(
     throw new Error('Doctor data missing');
   }
 
+  const isPt = patient.care_country === 'BR';
+  const intlLocale = isPt ? 'pt-BR' : 'es-AR';
+  const fallbackTz = isPt ? 'America/Sao_Paulo' : 'America/Argentina/Buenos_Aires';
+  let patientTimeZone = fallbackTz;
+  if (typeof patient.timezone === 'string' && patient.timezone.trim()) {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: patient.timezone.trim() });
+      patientTimeZone = patient.timezone.trim();
+    } catch {
+      patientTimeZone = fallbackTz;
+    }
+  }
+
   const dateObj = new Date(appt.start_time);
-  const dateStr = dateObj.toLocaleDateString('es-AR', {
+  const dateStr = dateObj.toLocaleDateString(intlLocale, {
+    timeZone: patientTimeZone,
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
-  const timeStr = dateObj.toLocaleTimeString('es-AR', {
+  const timeStr = dateObj.toLocaleTimeString(intlLocale, {
+    timeZone: patientTimeZone,
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
   });
+  const offsetPart = new Intl.DateTimeFormat('en-US', {
+    timeZone: patientTimeZone,
+    timeZoneName: 'shortOffset',
+  }).formatToParts(dateObj).find((part) => part.type === 'timeZoneName')?.value ?? '';
+  const utcLabel = offsetPart ? offsetPart.replace(/^GMT/, 'UTC') : 'UTC';
+  const cityLabel = patientTimeZone.split('/').pop()?.replace(/_/g, ' ') ?? patientTimeZone;
+  const tzDisplay = patientTimeZone === 'UTC' ? 'UTC' : `${cityLabel} (${utcLabel})`;
+  const typeMap: Record<string, { es: string; pt: string }> = {
+    telemedicine: { es: 'Telemedicina', pt: 'Telemedicina' },
+    consultation: { es: 'Consulta', pt: 'Consulta' },
+    follow_up: { es: 'Seguimiento', pt: 'Acompanhamento' },
+    emergency: { es: 'Emergencia', pt: 'Emergência' },
+    lab_test: { es: 'Laboratorio', pt: 'Laboratório' },
+  };
+  const localizedType = typeMap[appt.type]?.[isPt ? 'pt' : 'es'] ?? appt.type;
 
-  const lines = [
-    `Recordatorio de turno`,
-    `Paciente: ${patient.first_name} ${patient.last_name}`.trim(),
-    `Doctor: ${doctor.first_name} ${doctor.last_name}`.trim(),
-    `Fecha: ${dateStr}`,
-    `Hora: ${timeStr}`,
-    `Tipo: ${appt.type}`,
-    appt.location ? `Ubicación: ${appt.location}` : null,
-  ].filter(Boolean);
+  const lines = isPt
+    ? [
+        `Lembrete de consulta`,
+        `Paciente: ${patient.first_name} ${patient.last_name}`.trim(),
+        `Médico: ${doctor.first_name} ${doctor.last_name}`.trim(),
+        `Data: ${dateStr}`,
+        `Horário: ${timeStr} (${tzDisplay})`,
+        `Tipo: ${localizedType}`,
+        appt.location ? `Local: ${appt.location}` : null,
+      ].filter(Boolean)
+    : [
+        `Recordatorio de turno`,
+        `Paciente: ${patient.first_name} ${patient.last_name}`.trim(),
+        `Doctor: ${doctor.first_name} ${doctor.last_name}`.trim(),
+        `Fecha: ${dateStr}`,
+        `Hora: ${timeStr} (${tzDisplay})`,
+        `Tipo: ${localizedType}`,
+        appt.location ? `Ubicación: ${appt.location}` : null,
+      ].filter(Boolean);
 
   const response = await fetch(config.gatewayUrl, {
     method: 'POST',

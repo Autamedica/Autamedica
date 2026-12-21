@@ -1,4 +1,9 @@
-import type { CreateAppointmentInput } from '@/lib/patients/types/appointment'
+import type {
+  AppointmentWithDoctor,
+  CreateAppointmentInput,
+} from '@/lib/patients/types/appointment'
+import type { Locale } from '@/i18n/index'
+import type { BillingCurrencyCode, CareCountryCode } from '@/i18n/patient-localization'
 
 export interface DoctorLicensePill {
   country: 'AR' | 'BR' | 'UY'
@@ -10,6 +15,9 @@ export interface DoctorOption {
   id: string
   specialty: string | null
   consultation_fee: number | null
+  care_country?: CareCountryCode
+  currency?: BillingCurrencyCode
+  timezone?: string
   first_name: string | null
   last_name: string | null
   has_availability?: boolean
@@ -36,12 +44,17 @@ export interface SlotData {
   is_available: boolean
 }
 
-import type { Locale } from '@/i18n/index'
-
 export interface CreateAppointmentModalProps {
   isOpen: boolean
   onClose: () => void
   onSubmit: (data: CreateAppointmentInput) => Promise<void>
+  onReschedule?: (
+    appointmentId: string,
+    data: { start_time: string; duration_minutes: number },
+  ) => Promise<void>
+  rescheduleAppointment?: AppointmentWithDoctor | null
   initialDoctorId?: string
+  patientTimeZone?: string
+  patientCurrency?: BillingCurrencyCode | null
   locale?: Locale
 }

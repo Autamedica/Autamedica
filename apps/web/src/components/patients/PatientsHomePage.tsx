@@ -3,12 +3,19 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion'
 import {
-  Bell, Menu, Video, Calendar, FileText, Brain,
+  Menu, Video, Calendar, FileText, Brain,
   Heart, Shield, Users,
   Check, AlertCircle, ArrowRight,
   LogOut, Settings, User,
-  Wallet, Plus, Loader2, CreditCard, Gift, Coins, Sparkles, X, Stethoscope, Zap, MapPin,
+  Wallet, Plus, CreditCard, Gift, Coins, Sparkles, X, Stethoscope, Zap, MapPin, Globe,
 } from 'lucide-react'
+import {
+  BadgeAM,
+  ButtonAM,
+  CardAM,
+  MotionFeedbackContainer,
+  MotionProvider,
+} from '@/components/ui'
 import { PixCheckoutModal } from '@/components/payments/PixCheckoutModal'
 import { RESERVA_SAUDE, formatReservaMonthlyPrice } from '@/config/reserva-saude'
 import { fetchApi } from '@/lib/api-client'
@@ -19,14 +26,26 @@ import {
   isJoinableTelemedicineAppointment,
   isTelemedicineAppointment,
 } from '@/lib/patients/lib/telemedicine-entry'
-import { getClientI18n, type Locale } from '@/i18n/index'
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
+import { formatLocalDate, formatPlural } from '@/i18n/formatters'
+import {
+  formatAppointmentSchedule,
+  getHourInTimeZone,
+  resolvePatientLocalization,
+} from '@/i18n/patient-localization'
+import { formatMoneyFromCents, isSupportedBillingCurrency } from '@/lib/payments/money'
+import {
+  computeAppointmentCounters,
+  selectNextUpcomingAppointment,
+} from '@/lib/patients/services/patient-counters'
+import PatientNotificationsBell from '@/components/patients/PatientNotificationsBell'
 import { PatientDoctorChat } from '@/components/patients/chat/PatientDoctorChat'
 import type { DoctorOption } from '@/components/patients/appointments/appointment-modal.types'
 import { AvailableDoctorsCarousel } from '@/components/ui/available-doctors-carousel'
 import type { Doctor } from '@/components/ui/available-doctors-carousel/types'
 
-function getGreeting(dict: ReturnType<typeof getClientI18n>['dict']): string {
-  const hour = new Date().getHours()
+function getGreeting(dict: ReturnType<typeof getClientI18n>['dict'], timeZone: string): string {
+  const hour = getHourInTimeZone(new Date(), timeZone)
   if (hour < 12) return dict.patientPortal.greetings.morning
   if (hour < 19) return dict.patientPortal.greetings.afternoon
   return dict.patientPortal.greetings.evening
@@ -43,6 +62,15 @@ function getFirstName(
   return user?.email?.split('@')[0] ?? 'Paciente'
 }
 
+type PatientWalletMovement = {
+  id: string
+  kind: string
+  amount_cents: number
+  currency: string
+  reason?: string | null
+  created_at: string
+}
+
 type PatientWalletSummary = {
   balance: {
     available_credit_cents: number
@@ -50,6 +78,7 @@ type PatientWalletSummary = {
     total_credit_cents: number
     currency: string | null
   }
+  movements?: PatientWalletMovement[]
 }
 
 interface HealthReserveData {
@@ -63,29 +92,20 @@ interface HealthReserveData {
 
 function normalizeWalletCurrency(currency: string | null | undefined): 'BRL' | 'ARS' | null {
   const normalized = currency?.trim().toUpperCase()
-  return normalized === 'BRL' || normalized === 'ARS' ? normalized : null
-}
-
-function formatWalletBalance(
-  cents: number | null | undefined,
-  walletCurrency: string | null | undefined,
-): string {
-  const currencyCode = normalizeWalletCurrency(walletCurrency)
-  if (!currencyCode) return '—'
-  const amount = cents ? cents / 100 : 0
-  const numberLocale = currencyCode === 'BRL' ? 'pt-BR' : 'es-AR'
-  return new Intl.NumberFormat(numberLocale, {
-    style: 'currency',
-    currency: currencyCode,
-    maximumFractionDigits: 2,
-  }).format(amount)
+  return isSupportedBillingCurrency(normalized) ? normalized : null
 }
 
 interface PatientsHomePageProps {
   locale?: Locale
 }
 
-export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
+export default function PatientsHomePage({ locale: propLocale }: PatientsHomePageProps) {
+  const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
+  useEffect(() => {
+    setActiveLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+  const isPt = activeLocale === 'pt'
+
   const { user, profile, patient, signOut } = usePatientSession()
   const { appointments } = useAppointments()
   const {
@@ -95,9 +115,9 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
     clearError: clearJoinError,
   } = useJoinTelemedicineAppointment()
 
-  const { dict } = getClientI18n(locale ?? 'es')
+  const { dict } = getClientI18n(activeLocale)
   const reserveCopy = dict.patientPortal.reserveBanner
-  const formattedReserveMonthlyPrice = formatReservaMonthlyPrice()
+  const formattedReserveMonthlyPrice = formatReservaMonthlyPrice(activeLocale)
 
   const [showMenu, setShowMenu] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -162,9 +182,9 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
     e.preventDefault()
     if (!walletCurrency) {
       setTopupError(
-        locale === 'pt'
-          ? 'Complete seu CPF ou país de atendimento no Perfil antes de adicionar saldo.'
-          : 'Completá tu DNI o país de atención en Perfil antes de cargar saldo.',
+        isPt
+          ? 'Complete seu país de atendimento no Perfil antes de adicionar saldo.'
+          : 'Completá tu país de atención en Perfil antes de cargar saldo.',
       )
       return
     }
@@ -193,25 +213,49 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
     }
   }
 
-  const walletCurrency = normalizeWalletCurrency(walletSummary?.balance.currency)
+  const localization = useMemo(
+    () =>
+      resolvePatientLocalization({
+        locale: activeLocale,
+        careCountry: patient?.careCountry ?? null,
+        patientTimeZone: patient?.timezone ?? null,
+        walletCurrency: walletSummary?.balance.currency ?? null,
+      }),
+    [activeLocale, patient?.careCountry, patient?.timezone, walletSummary?.balance.currency],
+  )
+  const walletCurrency =
+    normalizeWalletCurrency(walletSummary?.balance.currency) ?? localization.currency
+  const formatWalletBalance = useCallback(
+    (cents: number | null | undefined, currencyCode: string | null | undefined) => {
+      if (!currencyCode) return '—'
+      return formatMoneyFromCents(cents ?? 0, currencyCode, activeLocale, { allowZero: true })
+    },
+    [activeLocale],
+  )
   const firstName = getFirstName(profile, user)
-  const greeting = hasHydrated ? getGreeting(dict) : (dict.patientPortal.greetings.hello ?? 'Hola')
+  const greeting = hasHydrated
+    ? getGreeting(dict, localization.timeZone)
+    : (dict.patientPortal.greetings.hello ?? 'Hola')
   const freeConsults = patient?.freeConsultationsRemaining ?? 0
   const getWalletFabText = () => {
     if (freeConsults > 0) {
-      if (freeConsults === 1) {
-        return locale === 'pt' ? '1 consulta gratuita' : '1 consulta gratuita'
-      }
-      return `${freeConsults} ${dict.patientPortal.metrics.freeConsultations.toLowerCase()}`
+      return formatPlural(
+        activeLocale,
+        freeConsults,
+        isPt
+          ? { one: '{n} consulta gratuita', other: '{n} consultas gratuitas' }
+          : { one: '{n} consulta gratuita', other: '{n} consultas gratuitas' },
+      )
     }
     const balanceCents = walletSummary?.balance.available_credit_cents ?? 0
     return formatWalletBalance(balanceCents, walletCurrency)
   }
-  const dateLocale = locale === 'pt' ? 'pt-BR' : 'es-AR'
 
-  const completedCount = useMemo(() => {
-    return appointments.filter(a => a.status === 'completed').length
-  }, [appointments])
+  const appointmentCounters = useMemo(
+    () => computeAppointmentCounters(appointments),
+    [appointments],
+  )
+  const completedCount = appointmentCounters.completed
 
   const anamnesisProgress = patient ? Math.min(
     ((profile?.firstName ? 15 : 0) +
@@ -237,16 +281,18 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
 
   const upcomingAppointment = useMemo(() => {
     if (!hasHydrated) return null
-    const live = appointments
-      .filter(a => a.status === 'in_progress')
-      .sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())[0] ?? null
-    if (live) return live
-    const now = new Date()
-    return appointments
-      .filter(a => a.status === 'scheduled' || a.status === 'confirmed')
-      .filter(a => new Date(a.start_time) > now)
-      .sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())[0] ?? null
+    return selectNextUpcomingAppointment(appointments)
   }, [appointments, hasHydrated])
+
+  const upcomingSchedule = useMemo(() => {
+    if (!upcomingAppointment) return null
+    return formatAppointmentSchedule(upcomingAppointment.start_time, {
+      locale: activeLocale,
+      timeZone: localization.timeZone,
+      endIso: upcomingAppointment.end_time,
+      doctorTimeZone: upcomingAppointment.doctor?.timezone ?? null,
+    })
+  }, [upcomingAppointment, activeLocale, localization.timeZone])
 
   const upcomingTelemedicine = upcomingAppointment && isTelemedicineAppointment(upcomingAppointment) ? upcomingAppointment : null
   const canJoinUpcomingTelemedicine = upcomingTelemedicine ? isJoinableTelemedicineAppointment(upcomingTelemedicine) : false
@@ -265,12 +311,13 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
 
   const services = useMemo(() => [
     {
-      label: locale === 'pt' ? 'Farmácia e Receita Rápida' : 'Farmacia y Receta Exprés',
-      desc: locale === 'pt' ? 'Atendimento imediato por plantão para emitir sua receita no balcão' : 'Atención inmediata de guardia para emitir tu receta en mostrador',
+      label: isPt ? 'Farmácia e Receita Rápida' : 'Farmacia y Receta Exprés',
+      desc: isPt ? 'Atendimento imediato por plantão para emitir sua receita no balcão' : 'Atención inmediata de guardia para emitir tu receta en mostrador',
       href: '/farmacia/solicitar',
       bgImage: '/images/cards/card_bg_recetas.jpg',
       iconImage: '/images/cards/icon_recetas.jpg',
       icon: Stethoscope,
+      badge: null as string | null,
     },
     {
       label: dict.patientPortal.services.onlineDoctor,
@@ -279,6 +326,16 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
       bgImage: '/images/cards/card_bg_medico_online.jpg',
       iconImage: '/images/cards/icon_medico_online.jpg',
       icon: Video,
+      badge:
+        appointmentCounters.live > 0
+          ? formatPlural(
+              activeLocale,
+              appointmentCounters.live,
+              isPt
+                ? { one: '{n} ao vivo', other: '{n} ao vivo' }
+                : { one: '{n} en vivo', other: '{n} en vivo' },
+            )
+          : null,
     },
     {
       label: dict.patientPortal.services.subscription,
@@ -287,6 +344,7 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
       bgImage: '/images/cards/card_bg_suscripcion.jpg',
       iconImage: '/images/cards/icon_suscripcion.jpg',
       icon: Coins,
+      badge: null as string | null,
     },
     {
       label: dict.patientPortal.services.mySchedule,
@@ -295,6 +353,16 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
       bgImage: '/images/cards/card_bg_agenda.jpg',
       iconImage: '/images/cards/icon_agenda.jpg',
       icon: Calendar,
+      badge:
+        appointmentCounters.upcoming > 0
+          ? formatPlural(
+              activeLocale,
+              appointmentCounters.upcoming,
+              isPt
+                ? { one: '{n} próxima', other: '{n} próximas' }
+                : { one: '{n} próxima', other: '{n} próximas' },
+            )
+          : null,
     },
     {
       label: dict.patientPortal.services.myPrescriptions,
@@ -303,6 +371,7 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
       bgImage: '/images/cards/card_bg_recetas.jpg',
       iconImage: '/images/cards/icon_recetas.jpg',
       icon: FileText,
+      badge: null as string | null,
     },
     {
       label: dict.patientPortal.services.myHistory,
@@ -311,6 +380,7 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
       bgImage: '/images/cards/card_bg_historial.jpg',
       iconImage: '/images/cards/icon_historial.jpg',
       icon: Heart,
+      badge: null as string | null,
     },
     {
       label: dict.patientPortal.services.mentalHealth,
@@ -318,6 +388,8 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
       href: '/patients/psychiatry',
       bgImage: '/images/cards/card_bg_salud_mental.jpg',
       icon: Brain,
+      iconTone: 'bg-[#fdf4ff] text-[var(--au-icon-other,#c026d3)] border-[#f5d0fe]',
+      badge: null as string | null,
     },
     {
       label: dict.patientPortal.services.prevention,
@@ -325,6 +397,8 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
       href: '/patients/preventive-health',
       bgImage: '/images/cards/card_bg_prevencion.jpg',
       icon: Shield,
+      iconTone: 'bg-[var(--au-success-surface)] text-[var(--au-icon-success,#00a846)] border-[var(--au-success-border)]',
+      badge: null as string | null,
     },
     {
       label: dict.patientPortal.services.reproductiveHealth,
@@ -332,6 +406,8 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
       href: '/patients/reproductive-health',
       bgImage: '/images/cards/card_bg_salud_reproductiva.jpg',
       icon: Heart,
+      iconTone: 'bg-[var(--au-danger-surface)] text-[var(--au-icon-cardio,#e60039)] border-[var(--au-danger-border)]',
+      badge: null as string | null,
     },
     {
       label: dict.patientPortal.services.community,
@@ -339,8 +415,10 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
       href: '/patients/community',
       bgImage: '/images/cards/card_bg_comunidad.jpg',
       icon: Users,
+      iconTone: 'bg-[#f5f3ff] text-[var(--au-icon-orders,#6d28d9)] border-[#ddd6fe]',
+      badge: null as string | null,
     },
-  ], [dict])
+  ], [dict, isPt, activeLocale, appointmentCounters.live, appointmentCounters.upcoming])
 
   const bottomTabs = useMemo(() => [
     { icon: Heart, label: dict.patientPortal.tabs.inicio, href: '/?portal=patient' },
@@ -374,9 +452,11 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
       id: doc.id,
       name: doc.label,
       photoUrl: doc.avatar_url?.trim() ? doc.avatar_url : undefined,
-      specialty: doc.specialty || (locale === 'pt' ? 'Clínico Geral' : 'Médico General'),
+      specialty: doc.specialty || (isPt ? 'Clínico Geral' : 'Médico General'),
       city: doc.license_pills?.[0]?.jurisdiction,
       matricula: doc.license_number || '',
+      careCountry: doc.care_country ?? null,
+      currency: doc.currency ?? null,
       price: doc.consultation_fee ?? undefined,
       rating: doc.overall_score ? Number(doc.overall_score) : undefined,
       languages: undefined,
@@ -386,898 +466,932 @@ export default function PatientsHomePage({ locale }: PatientsHomePageProps) {
       availability: doc.has_availability ? 'available' : undefined,
       verified: Boolean((doc as DoctorOption & { verified?: boolean }).verified),
     }))
-  }, [doctors, locale])
+  }, [doctors, isPt])
 
   return (
-    <div ref={containerRef} className="min-h-screen bg-slate-50">
-      {/* Fixed Minimal Header - Appears on scroll */}
-      <motion.header
-        className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-xl border-b border-neutral-100"
-        style={{ opacity: headerOpacity }}
-      >
-        <div className="max-w-7xl mx-auto px-6 lg:px-12 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="size-9 rounded-full bg-sky-500 flex items-center justify-center text-white text-sm font-medium">
-              {firstName.charAt(0).toUpperCase()}
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-neutral-900">{firstName}</span>
-              {reserveData && (
-                <span className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                  reserveData.subscription_tier === 'cuidado'
-                    ? reserveData.subscription_status === 'past_due'
-                      ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                      : 'bg-emerald-50 text-emerald-700 border border-sky-200'
-                    : 'bg-neutral-100 text-neutral-600'
-                }`}>
-                  {reserveData.subscription_tier === 'cuidado' ? (
-                    <Sparkles className="size-3 text-sky-600" />
-                  ) : (
-                    <Coins className="size-3 text-sky-100/80" />
-                  )}
-                  {reserveData.subscription_tier === 'cuidado'
-                    ? (reserveData.subscription_status === 'past_due' ? dict.patientPortal.subscription.planCuidadoPastDue : dict.patientPortal.subscription.planCuidadoActive)
-                    : dict.patientPortal.subscription.planFree}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Botón de Saldo en Header */}
-            {walletSummary && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setIsWalletPopoverOpen(!isWalletPopoverOpen)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200/80 border border-stone-200 text-stone-800 text-xs font-semibold transition-all shadow-2xs"
-                  title="Ver saldo disponível"
-                >
-                  <Wallet className="size-3.5 text-stone-600" />
-                  <span>{getWalletFabText()}</span>
-                </button>
-
-                <AnimatePresence>
-                  {isWalletPopoverOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute right-0 mt-2 w-72 overflow-hidden rounded-3xl border border-stone-100 bg-white p-5 shadow-2xl z-50"
-                    >
-                      <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-stone-100">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-stone-100 text-stone-700">
-                          <Wallet className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-stone-500">
-                            {dict.patientPortal.wallet.title}
-                          </p>
-                          <p className="text-xs text-stone-400 font-medium">
-                            {dict.patientPortal.wallet.subtitle}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Wallet Balance Info Grid */}
-                      <div className="space-y-2.5 mb-4">
-                        <div className="flex items-center justify-between p-2.5 rounded-2xl bg-stone-50 border border-stone-100">
-                          <div className="flex items-center gap-2">
-                            <CreditCard className="h-4 w-4 text-stone-400" />
-                            <span className="text-xs font-semibold text-stone-600">{dict.patientPortal.wallet.balanceAvailable}</span>
-                          </div>
-                          <span className="text-sm font-bold text-stone-900">
-                            {formatWalletBalance(walletSummary.balance.available_credit_cents, walletCurrency)}
-                          </span>
-                        </div>
-
-                        <div className={`flex items-center justify-between p-2.5 rounded-2xl border ${
-                          freeConsults > 0 ? 'bg-stone-50 border-stone-200' : 'bg-stone-50/40 border-stone-100 opacity-60'
-                        }`}>
-                          <div className="flex items-center gap-2">
-                            <Gift className={`h-4 w-4 ${freeConsults > 0 ? 'text-stone-700' : 'text-stone-400'}`} />
-                            <span className="text-xs font-semibold text-stone-600">{dict.patientPortal.wallet.giftConsults}</span>
-                          </div>
-                          <span className={`text-sm font-bold ${freeConsults > 0 ? 'text-stone-900' : 'text-stone-400'}`}>
-                            {freeConsults > 0 ? `${freeConsults} ${dict.patientPortal.wallet.available}` : dict.patientPortal.wallet.none}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-2">
-                        <a
-                          href="/patients/reserva-saude"
-                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#0ea5e9] py-3 text-xs font-bold text-white transition hover:bg-sky-600"
-                        >
-                          <Coins className="h-3.5 w-3.5" />
-                          {dict.patientPortal.wallet.reserveSaudeBtn}
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsWalletPopoverOpen(false);
-                            setIsTopupModalOpen(true);
-                          }}
-                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-2xl bg-stone-100 py-3 text-xs font-semibold text-stone-800 hover:bg-stone-200/80 transition-colors"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          {dict.patientPortal.wallet.topupBtn}
-                        </button>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+    <MotionProvider>
+      <div ref={containerRef} className="min-h-screen bg-[var(--au-surface)] text-[var(--au-text-primary)]">
+        {/* Fixed Minimal Header - Appears on scroll */}
+        <motion.header
+          className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-xl border-b border-[var(--au-sky-border,#bae6fd)]"
+          style={{ opacity: headerOpacity }}
+        >
+          <div className="max-w-7xl mx-auto px-6 lg:px-12 h-16 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="size-9 rounded-full bg-[var(--au-brand-primary,#0ea5e9)] flex items-center justify-center text-[var(--au-brand-on-primary,#050505)] text-sm font-bold">
+                {firstName.charAt(0).toUpperCase()}
               </div>
-            )}
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-[var(--au-text-primary)]">{firstName}</span>
+                {reserveData && (
+                  <BadgeAM
+                    variant={
+                      reserveData.subscription_tier === 'cuidado'
+                        ? reserveData.subscription_status === 'past_due'
+                          ? 'danger'
+                          : 'success'
+                        : 'default'
+                    }
+                    size="sm"
+                    className="hidden sm:inline-flex"
+                  >
+                    {reserveData.subscription_tier === 'cuidado' ? (
+                      <Sparkles className="size-3 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                    ) : (
+                      <Coins className="size-3 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                    )}
+                    {reserveData.subscription_tier === 'cuidado'
+                      ? (reserveData.subscription_status === 'past_due' ? dict.patientPortal.subscription.planCuidadoPastDue : dict.patientPortal.subscription.planCuidadoActive)
+                      : dict.patientPortal.subscription.planFree}
+                  </BadgeAM>
+                )}
+              </div>
+            </div>
 
-            <button type="button" className="relative p-2 hover:bg-neutral-50 rounded-lg transition-colors">
-              <Bell className="size-5 text-neutral-600" />
-              {hasUpcomingAppointment && (
-                <span className="absolute top-1.5 right-1.5 size-1.5 bg-emerald-500 rounded-full" />
-              )}
-            </button>
-
-            <div className="relative" ref={menuRef}>
-              <button
-                type="button"
-                onClick={() => setShowMenu(!showMenu)}
-                className="p-2 hover:bg-neutral-50 rounded-lg transition-colors"
-              >
-                <Menu className="size-5 text-neutral-600" />
-              </button>
-
-              {showMenu && (
-                <motion.div
-                  className="absolute right-0 mt-2 w-48 bg-white border border-neutral-100 rounded-2xl shadow-2xl overflow-hidden"
-                  initial={{ opacity: 0, y: -10, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ type: "spring", duration: 0.4 }}
-                >
-                  <a href="/patients/profile" className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-sm hover:bg-neutral-50 transition-colors">
-                    <User className="h-4 w-4 text-neutral-400" /> {dict.patientPortal.home.profile}
-                  </a>
-                  <a href="/patients/settings" className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-sm hover:bg-neutral-50 transition-colors">
-                    <Settings className="h-4 w-4 text-neutral-400" /> {dict.patientPortal.home.settings}
-                  </a>
-                  <div className="border-t border-neutral-100" />
+            <div className="flex items-center gap-2">
+              {/* Botón de Saldo en Header */}
+              {walletSummary && (
+                <div className="relative">
                   <button
                     type="button"
-                    onClick={handleSignOut}
-                    disabled={signingOut}
-                    className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-sm text-red-600 hover:bg-red-50 transition-colors"
+                    onClick={() => setIsWalletPopoverOpen(!isWalletPopoverOpen)}
+                    className="au-press inline-flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--au-sky-subtle,#f0f9ff)] hover:bg-[var(--au-sky-tint,#e0f2fe)] border border-[var(--au-sky-border,#bae6fd)] text-[var(--au-text-primary)] text-xs font-semibold transition-all motion-reduce:transition-none shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
+                    title={isPt ? 'Ver saldo disponível' : 'Ver saldo disponible'}
                   >
-                    <LogOut className="h-4 w-4" /> {signingOut ? dict.patientPortal.home.loggingOut : dict.patientPortal.home.logout}
+                    <Wallet className="size-3.5 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                    <span className="tabular-nums">{getWalletFabText()}</span>
                   </button>
-                </motion.div>
+
+                  <AnimatePresence>
+                    {isWalletPopoverOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute right-0 mt-2 w-72 overflow-hidden rounded-3xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] p-5 shadow-2xl z-50"
+                      >
+                        <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-[var(--au-border)]">
+                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--au-sky-subtle,#f0f9ff)] text-[var(--au-icon-rx,#0ea5e9)] ring-1 ring-[var(--au-sky-border,#bae6fd)]">
+                            <Wallet className="h-5 w-5" aria-hidden="true" />
+                          </div>
+                          <div>
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--au-text-muted)]">
+                              {dict.patientPortal.wallet.title}
+                            </p>
+                            <p className="text-xs text-[var(--au-text-secondary)] font-medium">
+                              {dict.patientPortal.wallet.subtitle}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Wallet Balance Info Grid */}
+                        <div className="space-y-2.5 mb-4">
+                          <div className="flex items-center justify-between p-2.5 rounded-2xl bg-[var(--au-surface)] border border-[var(--au-sky-border,#bae6fd)]">
+                            <div className="flex items-center gap-2">
+                              <CreditCard className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                              <span className="text-xs font-semibold text-[var(--au-text-secondary)]">{dict.patientPortal.wallet.balanceAvailable}</span>
+                            </div>
+                            <span className="text-sm font-bold tabular-nums text-[var(--au-text-primary)]">
+                              {formatWalletBalance(walletSummary.balance.available_credit_cents, walletCurrency)}
+                            </span>
+                          </div>
+
+                          <div className={`flex items-center justify-between p-2.5 rounded-2xl border ${
+                            freeConsults > 0
+                              ? 'bg-[var(--au-success-surface)] border-[var(--au-success-border)]'
+                              : 'bg-[var(--au-surface)] border-[var(--au-border)] opacity-70'
+                          }`}>
+                            <div className="flex items-center gap-2">
+                              <Gift className={`h-4 w-4 ${freeConsults > 0 ? 'text-[var(--au-icon-success,#00a846)]' : 'text-[var(--au-text-muted)]'}`} aria-hidden="true" />
+                              <span className="text-xs font-semibold text-[var(--au-text-secondary)]">{dict.patientPortal.wallet.giftConsults}</span>
+                            </div>
+                            <span className={`text-sm font-bold ${freeConsults > 0 ? 'text-[var(--au-success-text)]' : 'text-[var(--au-text-muted)]'}`}>
+                              {freeConsults > 0
+                                ? formatPlural(
+                                    activeLocale,
+                                    freeConsults,
+                                    isPt
+                                      ? { one: '{n} disponível', other: '{n} disponíveis' }
+                                      : { one: '{n} disponible', other: '{n} disponibles' },
+                                  )
+                                : dict.patientPortal.wallet.none}
+                            </span>
+                          </div>
+                        </div>
+
+                        {(walletSummary.movements?.length ?? 0) > 0 && (
+                          <div className="mb-4 border-t border-[var(--au-border)] pt-3">
+                            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[var(--au-text-muted)]">
+                              {isPt ? 'Últimas transações' : 'Últimos movimientos'}
+                            </p>
+                            <div className="space-y-1.5">
+                              {walletSummary.movements?.slice(0, 3).map((movement) => {
+                                const isDebit =
+                                  movement.amount_cents < 0 ||
+                                  movement.kind === 'debit' ||
+                                  movement.kind === 'appointment_payment' ||
+                                  movement.kind === 'lock'
+                                const sign = movement.amount_cents === 0 ? '' : isDebit ? '−' : '+'
+                                return (
+                                  <div key={movement.id} className="flex items-center justify-between gap-2 text-xs">
+                                    <span className="truncate text-[var(--au-text-muted)]">
+                                      {formatLocalDate(
+                                        activeLocale,
+                                        movement.created_at,
+                                        { day: '2-digit', month: 'short' },
+                                        localization.timeZone,
+                                      )}
+                                    </span>
+                                    <span className="font-semibold tabular-nums text-[var(--au-text-primary)]">
+                                      {sign}
+                                      {formatMoneyFromCents(
+                                        Math.abs(movement.amount_cents),
+                                        movement.currency,
+                                        activeLocale,
+                                        { allowZero: true },
+                                      )}
+                                    </span>
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex flex-col gap-2">
+                          <a
+                            href="/patients/reserva-saude"
+                            className="au-press w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--au-brand-primary,#0ea5e9)] py-2.5 text-xs font-bold text-[var(--au-brand-on-primary,#050505)] transition motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
+                          >
+                            <Coins className="h-3.5 w-3.5" aria-hidden="true" />
+                            {dict.patientPortal.wallet.reserveSaudeBtn}
+                          </a>
+                          <ButtonAM
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            fullWidth
+                            onClick={() => {
+                              setIsWalletPopoverOpen(false);
+                              setIsTopupModalOpen(true);
+                            }}
+                            icon={<Plus className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />}
+                            className="rounded-2xl"
+                          >
+                            {dict.patientPortal.wallet.topupBtn}
+                          </ButtonAM>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               )}
-            </div>
-          </div>
-        </div>
-      </motion.header>
 
-      {/* Immediate-care hero: primary patient action, visible without scrolling */}
-      <section
-        aria-labelledby="patient-home-immediate-title"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 pt-4 sm:pt-5 md:pt-8"
-      >
-        <div
-          className="relative isolate overflow-hidden rounded-[2rem] border bg-white shadow-sm"
-          style={{ borderColor: 'color-mix(in srgb, var(--portal-patients) 22%, transparent)' }}
-        >
-          <div className="relative h-20 overflow-hidden sm:h-32" aria-hidden="true">
-            <img
-              src="/images/hero_patient_bg.jpg"
-              alt=""
-              loading="eager"
-              decoding="async"
-              className="h-full w-full object-cover object-[center_35%]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-white/10 via-white/20 to-white/50" />
-          </div>
-          <div className="relative flex flex-col gap-3 sm:gap-5 p-4 sm:p-6 lg:p-10">
-            <div className="max-w-3xl space-y-2">
-              <p className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--portal-patients-action)' }}>
-                {greeting}
-              </p>
-              <h2 className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl" style={{ color: 'var(--au-text-primary)' }}>
-                {firstName}, {dict.patientPortal.metrics.healthInControl}
-              </h2>
-              <p className="text-sm leading-6 sm:text-base" style={{ color: 'var(--au-text-secondary)' }}>
-                {dict.patientPortal.metrics.allReady}
-              </p>
-            </div>
+              <PatientNotificationsBell locale={activeLocale} />
 
-            <span className="inline-flex w-fit items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold tracking-wide" style={{ borderColor: 'color-mix(in srgb, var(--portal-patients) 24%, transparent)', backgroundColor: 'color-mix(in srgb, var(--portal-patients) 10%, white)', color: 'var(--portal-patients-action)' }}>
-              <Zap aria-hidden="true" className="size-3.5" />
-              {dict.patientPortal.immediateCare.tag}
-            </span>
-
-            <div className="max-w-3xl space-y-3">
-              <h1 id="patient-home-immediate-title" className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl" style={{ color: "var(--au-text-primary)" }}>
-                {dict.patientPortal.immediateCare.title}
-              </h1>
-              <p className="max-w-2xl text-sm leading-6 sm:text-base sm:leading-7" style={{ color: "var(--au-text-secondary)" }}>
-                {dict.patientPortal.immediateCare.subtitle}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2" aria-label={dict.patientPortal.immediateCare.title}>
-              <span className="inline-flex items-center gap-2 rounded-full border bg-white/90 px-3 py-2 text-xs font-semibold shadow-sm sm:text-sm" style={{ borderColor: 'color-mix(in srgb, var(--portal-patients) 18%, transparent)', color: 'var(--portal-patients-action)' }}>
-                <Stethoscope aria-hidden="true" className="size-4" style={{ color: "var(--portal-patients-action)" }} />
-                {dict.patientPortal.immediateCare.chips.consultation}
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-full border bg-white/90 px-3 py-2 text-xs font-semibold shadow-sm sm:text-sm" style={{ borderColor: 'color-mix(in srgb, var(--portal-patients) 18%, transparent)', color: 'var(--portal-patients-action)' }}>
-                <FileText aria-hidden="true" className="size-4" style={{ color: "var(--portal-patients-action)" }} />
-                {dict.patientPortal.immediateCare.chips.documents}
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-full border bg-white/90 px-3 py-2 text-xs font-semibold shadow-sm sm:text-sm" style={{ borderColor: 'color-mix(in srgb, var(--portal-patients) 18%, transparent)', color: 'var(--portal-patients-action)' }}>
-                <MapPin aria-hidden="true" className="size-4" style={{ color: "var(--portal-patients-action)" }} />
-                {dict.patientPortal.immediateCare.chips.pharmacy}
-              </span>
-            </div>
-
-            <div className="flex w-full flex-col gap-2.5">
-              <a
-                href="/farmacia/solicitar"
-                className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl px-6 py-4 text-base font-bold text-white shadow-md transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 active:scale-[0.99]"
-                style={{ backgroundColor: 'var(--au-accent)' }}
-              >
-                {dict.patientPortal.immediateCare.cta}
-                <ArrowRight aria-hidden="true" className="size-5" />
-              </a>
-              <p className="text-center text-xs font-medium text-neutral-500 sm:text-sm">
-                {dict.patientPortal.immediateCare.hint}
-              </p>
-              <a
-                href="/patients/appointments"
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-sky-200 bg-white px-5 py-3 text-sm font-semibold text-sky-700 transition-colors hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-100"
-              >
-                <Calendar aria-hidden="true" className="size-4" />
-                {dict.patientPortal.immediateCare.scheduledCta}
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Main Content */}
-      <motion.main
-        className="relative bg-slate-50"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-5 sm:py-8 space-y-8 sm:space-y-12">
-
-          {/* ── CAROUSEL MÉDICOS DISPONIBLES (COMPACT ~13%) ── */}
-          <AvailableDoctorsCarousel
-            doctors={carouselDoctors}
-            isLoading={doctorsLoading}
-            compact
-            locale={locale}
-          />
-
-          {/* ── BANNER / BADGE MINHA RESERVA DE SAÚDE COM FECHAR ── */}
-          <AnimatePresence mode="wait">
-            {showReservaBanner && reserveData?.subscription_tier !== 'cuidado' ? (
-              <motion.section
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, height: 0, marginBottom: 0, overflow: 'hidden' }}
-                transition={{ duration: 0.4 }}
-                className="relative overflow-hidden rounded-3xl bg-sky-800 text-white p-5 sm:p-6 md:p-8 shadow-2xl border border-sky-900"
-              >
-                {/* Botón de cerrar badge */}
+              <div className="relative" ref={menuRef}>
                 <button
                   type="button"
-                  onClick={() => setShowReservaBanner(false)}
-                  className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-sky-100/80 hover:text-white transition-colors z-20"
-                  title={reserveCopy.close}
-                  aria-label={reserveCopy.close}
+                  onClick={() => setShowMenu(!showMenu)}
+                  aria-label={isPt ? 'Abrir menu' : 'Abrir menú'}
+                  className="p-2 hover:bg-[var(--au-sky-subtle,#f0f9ff)] rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
                 >
-                  <X className="size-4" />
+                  <Menu className="size-5 text-[var(--au-text-secondary)]" aria-hidden="true" />
                 </button>
 
-                <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
-                  <div className="space-y-3 max-w-2xl">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sky-100 text-xs font-semibold uppercase tracking-wider">
-                      <Coins className="size-3.5 text-sky-100" />
-                      {reserveCopy.freeLabel}
-                    </div>
-                    <h2 className="text-3xl md:text-4xl font-light tracking-tight text-white">
-                      {reserveCopy.subscriptionTitle}
-                    </h2>
-                    <p className="text-sky-100 text-sm md:text-base leading-relaxed">
-                      {reserveCopy.benefitIntro} <strong className="text-white font-semibold">{reserveCopy.benefitUse} </strong>
-                      <strong className="text-sky-200 font-semibold">{reserveCopy.benefitAccumulate} (+{RESERVA_SAUDE.monthlyCredits} {reserveCopy.monthlyCreditsLabel}) </strong>
-                      {reserveCopy.benefitTail}
-                    </p>
-                  </div>
-
-                  {/* Saldo e Capacidade */}
-                  <div className="w-full lg:w-auto min-w-[280px] bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 p-5 shadow-lg space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-sky-100 uppercase tracking-wider">{reserveCopy.balanceAvailable}</span>
-                      <Coins className="size-5 text-sky-200" />
-                    </div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-4xl font-light text-white tracking-tight">
-                        {reserveData?.benefit_balance ?? 0}
-                      </span>
-                      <span className="text-sm font-semibold text-sky-200">{reserveCopy.creditUnit}</span>
-                    </div>
-                    <div className="space-y-1.5 pt-1">
-                      <div className="flex justify-between text-xs text-sky-100/80">
-                        <span>{reserveCopy.capacityLabel}</span>
-                        <span>{reserveData?.benefit_balance ?? 0} / {reserveData?.max_cap_credits ?? RESERVA_SAUDE.maxCapCredits} {reserveCopy.pointsLabel}</span>
-                      </div>
-                      <div className="w-full h-2 bg-white border border-sky-100 rounded-full overflow-hidden">
-                        <div 
-                          className="h-full bg-gradient-to-r from-sky-400 to-sky-200 rounded-full transition-all duration-500" 
-                          style={{ width: `${Math.min(Math.round(((reserveData?.benefit_balance ?? 0) / (reserveData?.max_cap_credits ?? RESERVA_SAUDE.maxCapCredits)) * 100), 100)}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Upsell / Ativar Plano Cuidado */}
-                <div className="mt-8 pt-6 border-t border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-base md:text-lg font-semibold text-white">
-                        {reserveCopy.activatePlanTitle} {formattedReserveMonthlyPrice}/mês
-                      </h3>
-                      <span className="text-[10px] font-bold text-sky-200 bg-sky-500/15 border border-sky-300/30 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                        {reserveCopy.paymentMethods}
-                      </span>
-                    </div>
-                    <p className="text-sky-100/80 text-xs md:text-sm">
-                      {reserveCopy.planDescriptionPrefix} {RESERVA_SAUDE.monthlyCredits} {reserveCopy.planDescriptionSuffix}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-3 w-full md:w-auto">
+                {showMenu && (
+                  <motion.div
+                    className="absolute right-0 mt-2 w-48 bg-[var(--au-bg)] border border-[var(--au-sky-border,#bae6fd)] rounded-2xl shadow-2xl overflow-hidden"
+                    initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ type: "spring", duration: 0.3 }}
+                  >
+                    <a href="/patients/profile" className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-sm text-[var(--au-text-primary)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] transition-colors">
+                      <User className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" /> {dict.patientPortal.home.profile}
+                    </a>
+                    <a href="/patients/settings" className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-sm text-[var(--au-text-primary)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] transition-colors">
+                      <Settings className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" /> {dict.patientPortal.home.settings}
+                    </a>
+                    <div className="border-t border-[var(--au-border)]" />
                     <button
                       type="button"
-                      onClick={() => setShowPixSubscriptionModal(true)}
-                      className="w-full md:w-auto px-6 py-3 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm transition-all shadow-lg hover:shadow-sky-500/25 flex items-center justify-center gap-2 shrink-0 active:scale-[0.98]"
+                      onClick={handleSignOut}
+                      disabled={signingOut}
+                      className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-sm font-medium text-[var(--au-danger-text)] hover:bg-[var(--au-danger-surface)] transition-colors"
                     >
-                      <Sparkles className="size-4" />
-                      {reserveCopy.subscribeWithPix} ({formattedReserveMonthlyPrice})
+                      <LogOut className="h-4 w-4" aria-hidden="true" /> {signingOut ? dict.patientPortal.home.loggingOut : dict.patientPortal.home.logout}
                     </button>
-                    <a
-                      href="/patients/reserva-saude"
-                      className="px-4 py-3 rounded-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shrink-0"
-                    >
-                      {reserveCopy.viewDetails}
-                      <ArrowRight className="size-3.5" />
-                    </a>
-                  </div>
-                </div>
-
-                {/* Sub-informações: Catálogo e Extrato */}
-                <div className="mt-6 pt-6 border-t border-white/5 grid md:grid-cols-2 gap-4 text-xs text-sky-100/80">
-                  <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
-                    <div className="flex items-center gap-2 text-white font-medium text-sm">
-                      <Stethoscope className="size-4 text-sky-200" />
-                      {reserveCopy.catalogTitle}
-                    </div>
-                    <p className="leading-relaxed">
-                      {reserveCopy.catalogDescription}
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-white font-medium text-sm flex items-center gap-2">
-                        <FileText className="size-4 text-sky-200" />
-                        {reserveCopy.ledgerTitle}
-                      </span>
-                      <span className="text-[10px] text-sky-100/70">{reserveCopy.ledgerFilters}</span>
-                    </div>
-                    <p className="text-sky-100/70 italic">
-                      {reserveCopy.emptyLedger}
-                    </p>
-                  </div>
-                </div>
-              </motion.section>
-            ) : reserveData?.subscription_tier !== 'cuidado' ? (
-              <motion.div
-                key="banner-collapsed"
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.25 }}
-                className="flex justify-start"
-              >
-                <button
-                  type="button"
-                  onClick={() => setShowReservaBanner(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-neutral-100 hover:bg-neutral-200/80 border border-neutral-200 text-neutral-800 text-xs font-semibold transition-all shadow-2xs group"
-                >
-                  <Sparkles className="size-3.5 text-sky-600 group-hover:scale-110 transition-transform" />
-                  <span>{locale === 'pt' ? 'Ver planos da AutaMédica' : 'Ver planes de AutaMédica'}</span>
-                </button>
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
-
-          {/* Status Section */}
-          <motion.section
-            className="grid lg:grid-cols-2 gap-16 lg:gap-24"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.8 }}
-          >
-            <div>
-              <motion.div
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium mb-6 ${
-                  !anamnesisCompleted ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'
-                }`}
-                initial={{ opacity: 0, scale: 0.9 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.2 }}
-              >
-                {!anamnesisCompleted ? (
-                  <><AlertCircle className="size-3.5" /> {dict.patientPortal.metrics.actionRequired}</>
-                ) : (
-                  <><Check className="size-3.5" /> {dict.patientPortal.metrics.active}</>
+                  </motion.div>
                 )}
-              </motion.div>
-
-              <motion.h2
-                className="text-4xl lg:text-5xl text-neutral-900 mb-6 leading-tight"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.3 }}
-              >
-                {!anamnesisCompleted
-                  ? dict.patientPortal.metrics.completeHistory
-                  : dict.patientPortal.metrics.allReady}
-              </motion.h2>
-
-              <motion.p
-                className="text-lg text-neutral-500 mb-10 max-w-md"
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.4 }}
-              >
-                {!anamnesisCompleted
-                  ? dict.patientPortal.metrics.completeToStart
-                  : 'Acesse consultas, receitas e benefícios'}
-              </motion.p>
-
-              <motion.a
-                href={!anamnesisCompleted ? '/patients/anamnesis' : '/patients/appointments?type=telemedicine'}
-                className="group inline-flex min-h-12 items-center gap-2 px-7 py-4 bg-sky-500 text-white rounded-full hover:bg-sky-600 transition-colors"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.5 }}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                {!anamnesisCompleted
-                  ? (locale === 'pt' ? 'Completar agora' : 'Completar ahora')
-                  : dict.patientPortal.metrics.bookAppointment}
-                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
-              </motion.a>
+              </div>
             </div>
+          </div>
+        </motion.header>
 
-            {/* Metrics */}
-            <div className="space-y-10">
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.3 }}
-              >
-                <div className="flex items-end justify-between mb-3">
-                  <span className="text-neutral-500">{dict.patientPortal.metrics.clinicalHistory}</span>
-                  <span className="text-5xl text-neutral-900 tabular-nums">{anamnesisProgress}</span>
-                </div>
-                <div className="h-1 bg-neutral-100 rounded-full overflow-hidden">
-                  <motion.div
-                    className="h-full bg-sky-500 rounded-full"
-                    initial={{ width: 0 }}
-                    whileInView={{ width: `${anamnesisProgress}%` }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 1.2, ease: "easeOut", delay: 0.5 }}
-                  />
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.4 }}
-              >
-                <div className="flex items-end justify-between mb-3">
-                  <span className="text-neutral-500">{dict.patientPortal.metrics.completeProfile}</span>
-                  <span className="text-5xl text-neutral-900 tabular-nums">{profileProgress}</span>
-                </div>
-                <div className="h-1 bg-neutral-100 rounded-full overflow-hidden">
-                  <motion.div
-                    className="h-full bg-neutral-400 rounded-full"
-                    initial={{ width: 0 }}
-                    whileInView={{ width: `${profileProgress}%` }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 1.2, ease: "easeOut", delay: 0.6 }}
-                  />
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.5 }}
-              >
-                <div className="flex items-end justify-between mb-3">
-                  <span className="text-neutral-500">{dict.patientPortal.metrics.freeConsultations}</span>
-                  <span className="text-5xl text-sky-600 tabular-nums">{freeConsults}</span>
-                </div>
-                <div className="h-1 bg-neutral-100 rounded-full overflow-hidden">
-                  <motion.div
-                    className="h-full bg-sky-500 rounded-full"
-                    initial={{ width: 0 }}
-                    whileInView={{ width: `${Math.min((freeConsults / 5) * 100, 100)}%` }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 1.2, ease: "easeOut", delay: 0.7 }}
-                  />
-                </div>
-              </motion.div>
+        {/* Immediate-care hero: primary patient action, visible without scrolling */}
+        <section
+          aria-labelledby="patient-home-immediate-title"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 pt-4 sm:pt-5 md:pt-8"
+        >
+          <CardAM variant="elevated" padding="none" className="relative isolate overflow-hidden rounded-[2rem]">
+            <div className="relative h-20 overflow-hidden sm:h-32" aria-hidden="true">
+              <img
+                src="/images/hero_patient_bg.jpg"
+                alt=""
+                loading="eager"
+                decoding="async"
+                className="h-full w-full object-cover object-[center_35%]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/10 via-white/20 to-white/50" />
             </div>
-          </motion.section>
+            <div className="relative flex flex-col gap-3 sm:gap-5 p-4 sm:p-6 lg:p-10">
+              <div className="max-w-3xl space-y-2">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--au-text-muted)]">
+                  {greeting}
+                </p>
+                <h2 className="text-2xl font-bold leading-tight tracking-tight text-[var(--au-text-primary)] sm:text-3xl">
+                  {firstName}, {dict.patientPortal.metrics.healthInControl}
+                </h2>
+                <p className="text-sm leading-6 text-[var(--au-text-secondary)] sm:text-base">
+                  {dict.patientPortal.metrics.allReady}
+                </p>
+              </div>
 
-          {/* Upcoming Appointment */}
-          {hasUpcomingAppointment && upcomingAppointment && (
-            <motion.section
-              className="border-t border-neutral-100 pt-24 lg:pt-32"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true, margin: "-100px" }}
-            >
-              <motion.div
-                className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#0ea5e9] text-white rounded-full text-xs font-medium mb-8"
-                initial={{ opacity: 0, scale: 0.9 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-              >
-                {upcomingAppointment.status === 'in_progress' ? dict.patientPortal.home.live : dict.patientPortal.home.next}
-              </motion.div>
+              <BadgeAM variant="primary" size="md" className="w-fit py-1.5 font-bold tracking-wide">
+                <Zap aria-hidden="true" className="size-3.5 text-[var(--au-icon-rx,#0ea5e9)]" />
+                {dict.patientPortal.immediateCare.tag}
+              </BadgeAM>
 
-              <div className="grid lg:grid-cols-3 gap-12 lg:gap-16">
-                <div className="lg:col-span-2">
-                  <motion.h3
-                    className="text-4xl lg:text-5xl text-neutral-900 mb-4 leading-tight"
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.1 }}
-                  >
-                    {upcomingAppointment.doctor
-                      ? `Dr. ${upcomingAppointment.doctor.first_name ?? ''} ${upcomingAppointment.doctor.last_name ?? ''}`.trim()
-                      : dict.patientPortal.home.scheduled}
-                  </motion.h3>
-                  <motion.p
-                    className="text-lg text-neutral-500 mb-8"
-                    initial={{ opacity: 0 }}
-                    whileInView={{ opacity: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.2 }}
-                  >
-                    {upcomingAppointment.doctor?.specialty ?? 'General'}
-                    {upcomingTelemedicine ? ' · Videoconsulta' : ''}
-                  </motion.p>
+              <div className="max-w-3xl space-y-3">
+                <h1 id="patient-home-immediate-title" className="text-3xl font-bold leading-tight tracking-tight text-[var(--au-text-primary)] sm:text-4xl lg:text-5xl">
+                  {dict.patientPortal.immediateCare.title}
+                </h1>
+                <p className="max-w-2xl text-sm leading-6 text-[var(--au-text-secondary)] sm:text-base sm:leading-7">
+                  {dict.patientPortal.immediateCare.subtitle}
+                </p>
+              </div>
 
-                  <motion.div
-                    className="flex flex-col sm:flex-row sm:items-center gap-6"
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.3 }}
+              <div className="flex flex-wrap gap-2" aria-label={dict.patientPortal.immediateCare.title}>
+                <BadgeAM variant="primary" size="md" className="bg-white/95 py-1.5 text-xs sm:text-sm shadow-2xs">
+                  <Stethoscope aria-hidden="true" className="size-4 text-[var(--au-icon-rx,#0ea5e9)]" />
+                  {dict.patientPortal.immediateCare.chips.consultation}
+                </BadgeAM>
+                <BadgeAM variant="primary" size="md" className="bg-white/95 py-1.5 text-xs sm:text-sm shadow-2xs">
+                  <FileText aria-hidden="true" className="size-4 text-[var(--au-icon-orders,#6d28d9)]" />
+                  {dict.patientPortal.immediateCare.chips.documents}
+                </BadgeAM>
+                <BadgeAM variant="primary" size="md" className="bg-white/95 py-1.5 text-xs sm:text-sm shadow-2xs">
+                  <MapPin aria-hidden="true" className="size-4 text-[var(--au-icon-success,#00a846)]" />
+                  {dict.patientPortal.immediateCare.chips.pharmacy}
+                </BadgeAM>
+              </div>
+
+              <div className="flex w-full flex-col gap-2.5">
+                <a
+                  href="/farmacia/solicitar"
+                  className="au-press inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-[var(--au-brand-primary,#0ea5e9)] px-6 py-4 text-base font-bold text-[var(--au-brand-on-primary,#050505)] shadow-md transition motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--au-focus-ring)]/40"
+                >
+                  {dict.patientPortal.immediateCare.cta}
+                  <ArrowRight aria-hidden="true" className="size-5" />
+                </a>
+                <p className="text-center text-xs font-medium text-[var(--au-text-muted)] sm:text-sm">
+                  {dict.patientPortal.immediateCare.hint}
+                </p>
+                <a
+                  href="/patients/appointments"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-5 py-3 text-sm font-semibold text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--au-focus-ring)]/25"
+                >
+                  <Calendar aria-hidden="true" className="size-4 text-[var(--au-icon-rx,#0ea5e9)]" />
+                  {dict.patientPortal.immediateCare.scheduledCta}
+                </a>
+              </div>
+            </div>
+          </CardAM>
+        </section>
+
+        {/* Main Content */}
+        <motion.main className="relative bg-[var(--au-surface)]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-5 sm:py-8 space-y-8 sm:space-y-12">
+
+            {/* ── CAROUSEL MÉDICOS DISPONIBLES (COMPACT ~13%) ── */}
+            <AvailableDoctorsCarousel
+              doctors={carouselDoctors}
+              isLoading={doctorsLoading}
+              compact
+              locale={activeLocale}
+            />
+
+            {/* ── BANNER / BADGE MINHA RESERVA DE SAÚDE COM FECHAR ── */}
+            <AnimatePresence mode="wait">
+              {showReservaBanner && reserveData?.subscription_tier !== 'cuidado' ? (
+                <motion.section
+                  initial={{ opacity: 0, y: -12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, height: 0, marginBottom: 0, overflow: 'hidden' }}
+                  transition={{ duration: 0.26 }}
+                  className="relative overflow-hidden rounded-3xl bg-[var(--au-bg)] text-[var(--au-text-primary)] p-5 sm:p-6 md:p-8 shadow-[0_8px_24px_rgba(14,165,233,0.10)] border border-[var(--au-sky-border,#bae6fd)]"
+                >
+                  {/* Botón de cerrar badge */}
+                  <button
+                    type="button"
+                    onClick={() => setShowReservaBanner(false)}
+                    className="absolute top-4 right-4 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-[var(--au-sky-subtle,#f0f9ff)] hover:bg-[var(--au-sky-tint,#e0f2fe)] text-[var(--au-text-secondary)] hover:text-[var(--au-text-primary)] transition-colors z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
+                    title={reserveCopy.close}
+                    aria-label={reserveCopy.close}
                   >
-                    <div>
-                      <p className="text-sm text-neutral-500 mb-1">{dict.patientPortal.home.dateTime}</p>
-                      <p className="text-lg text-neutral-900">
-                        {new Intl.DateTimeFormat(dateLocale, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(upcomingAppointment.start_time))}
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+
+                  <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+                    <div className="space-y-3 max-w-2xl">
+                      <BadgeAM variant="primary" size="md" className="uppercase tracking-wider">
+                        <Coins className="size-3.5 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                        {reserveCopy.freeLabel}
+                      </BadgeAM>
+                      <h2 className="text-3xl md:text-4xl font-semibold tracking-tight text-[var(--au-text-primary)]">
+                        {reserveCopy.subscriptionTitle}
+                      </h2>
+                      <p className="text-[var(--au-text-secondary)] text-sm md:text-base leading-relaxed">
+                        {reserveCopy.benefitIntro} <strong className="text-[var(--au-text-primary)] font-semibold">{reserveCopy.benefitUse} </strong>
+                        <strong className="text-[var(--au-text-primary)] font-semibold">{reserveCopy.benefitAccumulate} (+{RESERVA_SAUDE.monthlyCredits} {reserveCopy.monthlyCreditsLabel}) </strong>
+                        {reserveCopy.benefitTail}
                       </p>
                     </div>
 
-                    {canJoinUpcomingTelemedicine && upcomingTelemedicine && (
-                      <motion.button
+                    {/* Saldo e Capacidade */}
+                    <div className="w-full lg:w-auto min-w-[280px] bg-[var(--au-sky-subtle,#f0f9ff)] rounded-2xl border border-[var(--au-sky-border,#bae6fd)] p-5 shadow-xs space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-[var(--au-text-secondary)] uppercase tracking-wider">{reserveCopy.balanceAvailable}</span>
+                        <Coins className="size-5 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                      </div>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-4xl font-bold tabular-nums text-[var(--au-text-primary)] tracking-tight">
+                          {reserveData?.benefit_balance ?? 0}
+                        </span>
+                        <span className="text-sm font-semibold text-[var(--au-text-secondary)]">{reserveCopy.creditUnit}</span>
+                      </div>
+                      <div className="space-y-1.5 pt-1">
+                        <div className="flex justify-between text-xs text-[var(--au-text-muted)]">
+                          <span>{reserveCopy.capacityLabel}</span>
+                          <span className="tabular-nums">{reserveData?.benefit_balance ?? 0} / {reserveData?.max_cap_credits ?? RESERVA_SAUDE.maxCapCredits} {reserveCopy.pointsLabel}</span>
+                        </div>
+                        <div className="w-full h-2 bg-[var(--au-bg)] border border-[var(--au-sky-border,#bae6fd)] rounded-full overflow-hidden">
+                          <div 
+                            className="h-full bg-[var(--au-brand-primary,#0ea5e9)] rounded-full transition-all duration-500 motion-reduce:transition-none" 
+                            style={{ width: `${Math.min(Math.round(((reserveData?.benefit_balance ?? 0) / (reserveData?.max_cap_credits ?? RESERVA_SAUDE.maxCapCredits)) * 100), 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Upsell / Ativar Plano Cuidado */}
+                  <div className="mt-8 pt-6 border-t border-[var(--au-border)] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base md:text-lg font-semibold text-[var(--au-text-primary)]">
+                          {reserveCopy.activatePlanTitle} {formattedReserveMonthlyPrice}{isPt ? '/mês' : '/mes'}
+                        </h3>
+                        <BadgeAM variant="success" size="sm" className="uppercase tracking-wider">
+                          {reserveCopy.paymentMethods}
+                        </BadgeAM>
+                      </div>
+                      <p className="text-[var(--au-text-muted)] text-xs md:text-sm">
+                        {reserveCopy.planDescriptionPrefix} {RESERVA_SAUDE.monthlyCredits} {reserveCopy.planDescriptionSuffix}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                      <ButtonAM
                         type="button"
-                        onClick={() => { clearJoinError(); void joinAppointment(upcomingTelemedicine.id) }}
-                        disabled={joiningAppointmentId === upcomingTelemedicine.id}
-                        className="group inline-flex min-h-12 items-center gap-2 px-7 py-4 bg-[#0ea5e9] text-white rounded-full hover:bg-sky-600 transition-colors disabled:opacity-70"
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
+                        variant="primary"
+                        size="md"
+                        onClick={() => setShowPixSubscriptionModal(true)}
+                        icon={<Sparkles className="size-4" aria-hidden="true" />}
+                        className="rounded-full px-6"
                       >
-                        <Video className="size-5" />
-                        {joiningAppointmentId === upcomingTelemedicine.id ? dict.patientPortal.home.openingRoom : dict.patientPortal.home.join}
-                        <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
-                      </motion.button>
-                    )}
-                  </motion.div>
-                  {joinError && canJoinUpcomingTelemedicine && (
-                    <p className="mt-3 text-sm text-red-600">{joinError}</p>
+                        {reserveCopy.subscribeWithPix} ({formattedReserveMonthlyPrice})
+                      </ButtonAM>
+                      <a
+                        href="/patients/reserva-saude"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 px-4 py-2.5 rounded-full bg-[var(--au-bg)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] border border-[var(--au-sky-border,#bae6fd)] text-[var(--au-text-primary)] text-xs font-semibold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
+                      >
+                        {reserveCopy.viewDetails}
+                        <ArrowRight className="size-3.5 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Sub-informações: Catálogo e Extrato */}
+                  <div className="mt-6 pt-6 border-t border-[var(--au-border)] grid md:grid-cols-2 gap-4 text-xs text-[var(--au-text-secondary)]">
+                    <div className="p-4 rounded-2xl bg-[var(--au-surface)] border border-[var(--au-border)] space-y-1.5">
+                      <div className="flex items-center gap-2 text-[var(--au-text-primary)] font-semibold text-sm">
+                        <Stethoscope className="size-4 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                        {reserveCopy.catalogTitle}
+                      </div>
+                      <p className="leading-relaxed">
+                        {reserveCopy.catalogDescription}
+                      </p>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-[var(--au-surface)] border border-[var(--au-border)] space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--au-text-primary)] font-semibold text-sm flex items-center gap-2">
+                          <FileText className="size-4 text-[var(--au-icon-orders,#6d28d9)]" aria-hidden="true" />
+                          {reserveCopy.ledgerTitle}
+                        </span>
+                        <span className="text-[10px] text-[var(--au-text-muted)]">{reserveCopy.ledgerFilters}</span>
+                      </div>
+                      <p className="text-[var(--au-text-muted)] italic">
+                        {reserveCopy.emptyLedger}
+                      </p>
+                    </div>
+                  </div>
+                </motion.section>
+              ) : reserveData?.subscription_tier !== 'cuidado' ? (
+                <motion.div
+                  key="banner-collapsed"
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex justify-start"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setShowReservaBanner(true)}
+                    className="au-press inline-flex min-h-[40px] items-center gap-2 px-4 py-2 rounded-full bg-[var(--au-bg)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] border border-[var(--au-sky-border,#bae6fd)] text-[var(--au-text-primary)] text-xs font-semibold transition-all shadow-2xs group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
+                  >
+                    <Sparkles className="size-3.5 text-[var(--au-icon-rx,#0ea5e9)] group-hover:scale-110 transition-transform" aria-hidden="true" />
+                    <span>{isPt ? 'Ver planos da AutaMédica' : 'Ver planes de AutaMédica'}</span>
+                  </button>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+
+            {/* Status Section */}
+            <motion.section
+              className="grid lg:grid-cols-2 gap-16 lg:gap-24"
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true, margin: "-100px" }}
+              transition={{ duration: 0.5 }}
+            >
+              <div>
+                <BadgeAM
+                  variant={!anamnesisCompleted ? 'primary' : 'success'}
+                  size="md"
+                  className="mb-6"
+                >
+                  {!anamnesisCompleted ? (
+                    <><AlertCircle className="size-3.5 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" /> {dict.patientPortal.metrics.actionRequired}</>
+                  ) : (
+                    <><Check className="size-3.5 text-[var(--au-icon-success,#00a846)]" aria-hidden="true" /> {dict.patientPortal.metrics.active}</>
                   )}
-                </div>
+                </BadgeAM>
+
+                <motion.h2
+                  className="text-4xl lg:text-5xl text-[var(--au-text-primary)] mb-6 leading-tight"
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.1 }}
+                >
+                  {!anamnesisCompleted
+                    ? dict.patientPortal.metrics.completeHistory
+                    : dict.patientPortal.metrics.allReady}
+                </motion.h2>
+
+                <motion.p
+                  className="text-lg text-[var(--au-text-muted)] mb-10 max-w-md"
+                  initial={{ opacity: 0 }}
+                  whileInView={{ opacity: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.15 }}
+                >
+                  {!anamnesisCompleted
+                    ? dict.patientPortal.metrics.completeToStart
+                    : (isPt ? 'Acesse consultas, receitas e benefícios' : 'Accedé a consultas, recetas y beneficios')}
+                </motion.p>
+
+                <motion.a
+                  href={!anamnesisCompleted ? '/patients/anamnesis' : '/patients/appointments?type=telemedicine'}
+                  className="au-press group inline-flex min-h-12 items-center gap-2 px-7 py-4 bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)] font-semibold rounded-full shadow-sm hover:bg-[var(--au-brand-primary-pressed,#0284c7)] transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.2 }}
+                >
+                  {!anamnesisCompleted
+                    ? (isPt ? 'Completar agora' : 'Completar ahora')
+                    : dict.patientPortal.metrics.bookAppointment}
+                  <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
+                </motion.a>
+              </div>
+
+              {/* Metrics */}
+              <div className="space-y-10">
+                <motion.div
+                  initial={{ opacity: 0, x: 12 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.15 }}
+                >
+                  <div className="flex items-end justify-between mb-3">
+                    <span className="text-[var(--au-text-muted)]">{dict.patientPortal.metrics.clinicalHistory}</span>
+                    <span className="text-5xl text-[var(--au-text-primary)] tabular-nums">{anamnesisProgress}</span>
+                  </div>
+                  <div className="h-1.5 bg-[var(--au-sky-tint,#e0f2fe)] rounded-full overflow-hidden">
+                    <motion.div
+                      className="h-full bg-[var(--au-brand-primary,#0ea5e9)] rounded-full"
+                      initial={{ width: 0 }}
+                      whileInView={{ width: `${anamnesisProgress}%` }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
+                    />
+                  </div>
+                </motion.div>
 
                 <motion.div
-                  className="flex items-center justify-center lg:justify-end"
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
+                  initial={{ opacity: 0, x: 12 }}
+                  whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
-                  transition={{ delay: 0.4 }}
+                  transition={{ delay: 0.2 }}
                 >
-                  <div className="size-32 rounded-full bg-sky-100 flex items-center justify-center">
-                    <Calendar className="size-16 text-sky-600" />
+                  <div className="flex items-end justify-between mb-3">
+                    <span className="text-[var(--au-text-muted)]">{dict.patientPortal.metrics.completeProfile}</span>
+                    <span className="text-5xl text-[var(--au-text-primary)] tabular-nums">{profileProgress}</span>
+                  </div>
+                  <div className="h-1.5 bg-[var(--au-disabled-surface)] rounded-full overflow-hidden">
+                    <motion.div
+                      className="h-full bg-[var(--au-icon-success,#00a846)] rounded-full"
+                      initial={{ width: 0 }}
+                      whileInView={{ width: `${profileProgress}%` }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.25 }}
+                    />
+                  </div>
+                </motion.div>
+
+                <motion.div
+                  initial={{ opacity: 0, x: 12 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.25 }}
+                >
+                  <div className="flex items-end justify-between mb-3">
+                    <span className="text-[var(--au-text-muted)]">{dict.patientPortal.metrics.freeConsultations}</span>
+                    <span className="text-5xl text-[var(--au-text-primary)] tabular-nums">{freeConsults}</span>
+                  </div>
+                  <div className="h-1.5 bg-[var(--au-sky-tint,#e0f2fe)] rounded-full overflow-hidden">
+                    <motion.div
+                      className="h-full bg-[var(--au-brand-primary,#0ea5e9)] rounded-full"
+                      initial={{ width: 0 }}
+                      whileInView={{ width: `${Math.min((freeConsults / 5) * 100, 100)}%` }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
+                    />
                   </div>
                 </motion.div>
               </div>
             </motion.section>
-          )}
 
-          {/* Onboarding Checklist */}
-          {incompleteItems.length > 0 && (
+            {/* Upcoming Appointment */}
+            {hasUpcomingAppointment && upcomingAppointment && (
+              <motion.section
+                className="border-t border-[var(--au-border)] pt-24 lg:pt-32"
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: true, margin: "-100px" }}
+              >
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)] rounded-full text-xs font-bold mb-8">
+                  {upcomingAppointment.status === 'in_progress' ? dict.patientPortal.home.live : dict.patientPortal.home.next}
+                </div>
+
+                <div className="grid lg:grid-cols-3 gap-12 lg:gap-16">
+                  <div className="lg:col-span-2">
+                    <h3 className="text-4xl lg:text-5xl text-[var(--au-text-primary)] mb-4 leading-tight">
+                      {upcomingAppointment.doctor
+                        ? `Dr. ${upcomingAppointment.doctor.first_name ?? ''} ${upcomingAppointment.doctor.last_name ?? ''}`.trim()
+                        : dict.patientPortal.home.scheduled}
+                    </h3>
+                    <p className="text-lg text-[var(--au-text-muted)] mb-8">
+                      {upcomingAppointment.doctor?.specialty ?? 'General'}
+                      {upcomingTelemedicine ? ' · Videoconsulta' : ''}
+                    </p>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-6">
+                      <div>
+                        <p className="text-sm text-[var(--au-text-muted)] mb-1">{dict.patientPortal.home.dateTime}</p>
+                        <p className="text-lg font-medium text-[var(--au-text-primary)] capitalize">
+                          {upcomingSchedule
+                            ? `${upcomingSchedule.relativeDay.label ? `${upcomingSchedule.relativeDay.label}, ` : ''}${upcomingSchedule.dateLabel} · ${upcomingSchedule.timeLabel}`
+                            : ''}
+                        </p>
+                        {upcomingSchedule && (
+                          <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--au-text-secondary)]">
+                            <Globe className="size-3.5 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                            <span>{upcomingSchedule.timeZoneLabel}</span>
+                            {upcomingSchedule.doctorTimeLabel && (
+                              <span className="text-[var(--au-text-muted)]">
+                                · {isPt ? 'Médico:' : 'Médico:'} {upcomingSchedule.doctorTimeLabel}
+                                {upcomingSchedule.doctorTimeZoneLabel ? ` (${upcomingSchedule.doctorTimeZoneLabel})` : ''}
+                              </span>
+                            )}
+                          </p>
+                        )}
+                      </div>
+
+                      {canJoinUpcomingTelemedicine && upcomingTelemedicine && (
+                        <ButtonAM
+                          type="button"
+                          variant="primary"
+                          size="lg"
+                          locale={activeLocale}
+                          onClick={() => { clearJoinError(); void joinAppointment(upcomingTelemedicine.id) }}
+                          loading={joiningAppointmentId === upcomingTelemedicine.id}
+                          loadingLabel={dict.patientPortal.home.openingRoom}
+                          disabled={joiningAppointmentId === upcomingTelemedicine.id}
+                          icon={<Video className="size-5" aria-hidden="true" />}
+                          className="rounded-full px-7"
+                        >
+                          {dict.patientPortal.home.join}
+                          <ArrowRight className="size-4" aria-hidden="true" />
+                        </ButtonAM>
+                      )}
+                    </div>
+                    {joinError && canJoinUpcomingTelemedicine && (
+                      <MotionFeedbackContainer role="alert" ariaLive="assertive" className="mt-3 text-sm font-medium text-[var(--au-danger-text)]">
+                        {joinError}
+                      </MotionFeedbackContainer>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-center lg:justify-end">
+                    <div className="size-32 rounded-full bg-[var(--au-sky-tint,#e0f2fe)] border border-[var(--au-sky-border,#bae6fd)] flex items-center justify-center">
+                      <Calendar className="size-16 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                    </div>
+                  </div>
+                </div>
+              </motion.section>
+            )}
+
+            {/* Onboarding Checklist */}
+            {incompleteItems.length > 0 && (
+              <motion.section
+                className="border-t border-[var(--au-border)] pt-24 lg:pt-32"
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: true, margin: "-100px" }}
+              >
+                <h3 className="text-3xl lg:text-4xl text-[var(--au-text-primary)] mb-12">
+                  {dict.patientPortal.home.completeProfile}
+                </h3>
+
+                <div className="grid lg:grid-cols-2 gap-4">
+                  {incompleteItems.map((item) => (
+                    <a
+                      key={item.id}
+                      href={item.link}
+                      className="au-interactive group flex items-center gap-4 p-6 bg-[var(--au-bg)] border border-[var(--au-sky-border,#bae6fd)] rounded-2xl shadow-[var(--au-elevation-card)] hover:border-[var(--au-brand-primary,#0ea5e9)] transition-all"
+                    >
+                      <div className="size-6 rounded-full border-2 border-[var(--au-border-strong)] group-hover:border-[var(--au-brand-primary,#0ea5e9)] flex items-center justify-center shrink-0 transition-colors" />
+                      <span className="flex-1 font-medium text-[var(--au-text-primary)] transition-colors">
+                        {item.label}
+                      </span>
+                      <ArrowRight className="size-5 text-[var(--au-text-muted)] group-hover:text-[var(--au-icon-rx,#0ea5e9)] group-hover:translate-x-1 transition-all" aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+              </motion.section>
+            )}
+
+
+            {/* Services Grid */}
             <motion.section
-              className="border-t border-neutral-100 pt-24 lg:pt-32"
+              className="border-t border-[var(--au-border)] pt-24 lg:pt-32"
               initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
               viewport={{ once: true, margin: "-100px" }}
             >
-              <motion.h3
-                className="text-3xl lg:text-4xl text-neutral-900 mb-12"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-              >
-                {dict.patientPortal.home.completeProfile}
-              </motion.h3>
+              <h3 className="text-3xl lg:text-4xl text-[var(--au-text-primary)] mb-12">
+                {isPt ? 'Como podemos te ajudar?' : '¿Cómo te ayudamos?'}
+              </h3>
 
-              <div className="grid lg:grid-cols-2 gap-4">
-                {incompleteItems.map((item, i) => (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {services.map((action, i) => (
                   <motion.a
-                    key={item.id}
-                    href={item.link}
-                    className="group flex items-center gap-4 p-6 border border-neutral-200 rounded-2xl hover:border-sky-500 transition-all"
-                    initial={{ opacity: 0, y: 20 }}
+                    key={action.label}
+                    href={action.href}
+                    onClick={(e) => {
+                      if (action.href.includes('telemedicine')) {
+                        e.preventDefault()
+                        window.location.href = "/patients/appointments?type=telemedicine"
+                      }
+                    }}
+                    className="au-interactive group relative flex flex-col justify-between p-7 text-left border border-[var(--au-sky-border,#bae6fd)] rounded-3xl hover:border-[var(--au-brand-primary,#0ea5e9)] bg-[var(--au-bg)] shadow-[var(--au-elevation-card)] hover:shadow-xl transition-all duration-300 motion-reduce:transition-none cursor-pointer overflow-hidden min-h-[220px]"
+                    initial={{ opacity: 0, y: 12 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
-                    transition={{ delay: i * 0.08 }}
-                    whileHover={{ y: -4 }}
+                    transition={{ delay: i * 0.03 }}
                   >
-                    <div className="size-6 rounded-full border-2 border-neutral-300 group-hover:border-sky-500 flex items-center justify-center shrink-0 transition-colors" />
-                    <span className="flex-1 text-neutral-900 transition-colors">
-                      {item.label}
-                    </span>
-                    <ArrowRight className="size-5 text-neutral-400 group-hover:text-sky-700 group-hover:translate-x-1 transition-all" />
+                    {/* Card Background Texture */}
+                    <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-3xl">
+                      <img
+                        src={action.bgImage}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover object-right-top opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500 motion-reduce:transition-none"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-white via-white/75 to-transparent" />
+                    </div>
+
+                    <div className="relative z-10 flex flex-col justify-between h-full">
+                      <div className="flex items-center justify-between">
+                        {action.iconImage ? (
+                          <div className="size-14 rounded-2xl overflow-hidden shadow-md border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] shrink-0 group-hover:scale-105 group-hover:border-[var(--au-brand-primary,#0ea5e9)] transition-all duration-300 motion-reduce:transition-none">
+                            <img
+                              src={action.iconImage}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-full object-cover scale-125"
+                            />
+                          </div>
+                        ) : (
+                          <div className={`size-14 rounded-2xl flex items-center justify-center shadow-md border shrink-0 group-hover:scale-105 transition-transform duration-300 motion-reduce:transition-none ${'iconTone' in action && action.iconTone ? action.iconTone : 'bg-[var(--au-sky-subtle,#f0f9ff)] text-[var(--au-icon-rx,#0ea5e9)] border-[var(--au-sky-border,#bae6fd)]'}`}>
+                            <action.icon className="size-7" strokeWidth={1.8} aria-hidden="true" />
+                          </div>
+                        )}
+                        <div className="flex items-center gap-2">
+                          {action.badge && (
+                            <BadgeAM variant="primary" size="sm">
+                              {action.badge}
+                            </BadgeAM>
+                          )}
+                          <div className="size-8 rounded-full bg-white/90 backdrop-blur-sm border border-[var(--au-sky-border,#bae6fd)] flex items-center justify-center text-[var(--au-text-muted)] group-hover:text-[var(--au-icon-rx,#0ea5e9)] group-hover:translate-x-0.5 transition-all shadow-xs">
+                            <ArrowRight className="size-4" aria-hidden="true" />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-8">
+                        <p className="text-[var(--au-text-primary)] font-bold text-lg tracking-tight">
+                          {action.label}
+                        </p>
+                        <p className="text-xs text-[var(--au-text-secondary)] leading-relaxed mt-1 font-medium">
+                          {action.desc}
+                        </p>
+                      </div>
+                    </div>
                   </motion.a>
                 ))}
               </div>
             </motion.section>
-          )}
 
-
-          {/* Services Grid */}
-          <motion.section
-            className="border-t border-neutral-100 pt-24 lg:pt-32"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, margin: "-100px" }}
-          >
-            <motion.h3
-              className="text-3xl lg:text-4xl text-neutral-900 mb-12"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-            >
-              {locale === 'pt' ? 'Como podemos te ajudar?' : '¿Cómo te ayudamos?'}
-            </motion.h3>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {services.map((action, i) => (
-                <motion.a
-                  key={action.label}
-                  href={action.href}
-                  onClick={(e) => {
-                    if (action.href.includes('telemedicine')) {
-                      e.preventDefault()
-                      window.location.href = "/patients/appointments?type=telemedicine"
-                    }
-                  }}
-                  className="group relative flex flex-col justify-between p-7 text-left border border-slate-200/90 rounded-3xl hover:border-sky-500 bg-white hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden min-h-[220px]"
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.04 }}
-                  whileHover={{ y: -4 }}
-                >
-                  {/* Card Background Texture */}
-                  <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none rounded-3xl">
-                    <img
-                      src={action.bgImage}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover object-right-top opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-white via-white/70 to-transparent" />
-                  </div>
-
-                  <div className="relative z-10 flex flex-col justify-between h-full">
-                    <div className="flex items-center justify-between">
-                      {action.iconImage ? (
-                        <div className="size-14 rounded-2xl overflow-hidden shadow-md border border-sky-100 bg-white shrink-0 group-hover:scale-105 group-hover:border-sky-300 transition-all duration-300">
-                          <img
-                            src={action.iconImage}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            className="w-full h-full object-cover scale-125"
-                          />
-                        </div>
-                      ) : (
-                        <div className="size-14 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shadow-md border border-sky-100 shrink-0 group-hover:scale-105 transition-transform duration-300">
-                          <action.icon className="size-7 text-sky-600" strokeWidth={1.8} />
-                        </div>
-                      )}
-                      <div className="size-8 rounded-full bg-white/80 backdrop-blur-sm border border-slate-200/60 flex items-center justify-center text-slate-400 group-hover:text-sky-700 group-hover:translate-x-0.5 transition-all shadow-xs">
-                        <ArrowRight className="size-4" />
-                      </div>
-                    </div>
-
-                    <div className="mt-8">
-                      <p className="text-slate-950 font-bold text-lg tracking-tight">
-                        {action.label}
-                      </p>
-                      <p className="text-xs text-slate-600 leading-relaxed mt-1 font-medium">
-                        {action.desc}
-                      </p>
-                    </div>
-                  </div>
-                </motion.a>
-              ))}
-            </div>
-          </motion.section>
-
-          <div className="h-32" />
-        </div>
-      </motion.main>
-
-      {/* Bottom Navigation - Mobile Only */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-xl border-t border-neutral-100 z-50">
-        <div className="flex items-center justify-around px-4 py-3">
-          {bottomTabs.map((tab) => (
-            <motion.a
-              key={tab.label}
-              href={tab.href}
-              onClick={(e) => {
-                if (tab.href.includes('telemedicine')) {
-                  e.preventDefault()
-                  window.location.href = "/patients/appointments?type=telemedicine"
-                }
-              }}
-              className="flex flex-col items-center gap-1.5 px-3 py-2 rounded-xl hover:bg-neutral-100 transition-colors min-w-[60px] cursor-pointer"
-              whileTap={{ scale: 0.95 }}
-            >
-              <tab.icon className="size-5 text-neutral-600" />
-              <span className="text-xs text-neutral-600 font-medium">{tab.label}</span>
-            </motion.a>
-          ))}
-        </div>
-      </nav>
-
-      {/* Floating P2P Chat */}
-      <PatientDoctorChat />
-
-      {/* Topup Modal */}
-      {isTopupModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div
-            onClick={() => { if (!topupLoading) setIsTopupModalOpen(false) }}
-            className="absolute inset-0 bg-neutral-950/40 backdrop-blur-sm transition-opacity"
-          />
-
-          {/* Modal Content */}
-          <div className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-neutral-100 bg-white p-6 shadow-2xl transition-all">
-            <h3 className="text-xl font-bold tracking-tight text-neutral-900 mb-2">
-              {dict.patientPortal.home.topupTitle}
-            </h3>
-            <p className="text-sm text-neutral-500 mb-6">
-              {walletCurrency === 'BRL'
-                ? 'Informe o valor e escolha o meio de pagamento na próxima etapa.'
-                : 'Ingresá el monto y elegí el medio de pago en el siguiente paso.'}
-            </p>
-
-            <form onSubmit={handleTopup} className="space-y-4">
-              {!walletCurrency ? (
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                  {locale === 'pt'
-                    ? 'Não foi possível verificar a moeda da carteira. Complete seu CPF ou país de atendimento em Perfil antes de adicionar saldo.'
-                    : 'No se pudo verificar la moneda de la billetera. Completá tu DNI o país de atención en Perfil antes de cargar saldo.'}
-                </div>
-              ) : (
-                <div>
-                  <label htmlFor="topupAmount" className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-2">
-                    {walletCurrency === 'BRL' ? 'Valor para adicionar (BRL)' : 'Monto a cargar (ARS)'}
-                  </label>
-                  <div className="relative rounded-2xl border border-neutral-200 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 overflow-hidden bg-stone-50/50">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400 font-semibold">
-                      {walletCurrency === 'BRL' ? 'R$' : '$'}
-                    </span>
-                    <input
-                      type="number"
-                      id="topupAmount"
-                      value={topupAmount}
-                      onChange={(e) => setTopupAmount(e.target.value)}
-                      placeholder={walletCurrency === 'BRL' ? 'Valor' : 'Monto'}
-                      min="1"
-                      required
-                      disabled={topupLoading}
-                      className="w-full pl-11 pr-4 py-3 bg-transparent text-stone-900 placeholder-neutral-400 focus:outline-none font-semibold text-lg"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {topupError && (
-                <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-600">
-                  {topupError}
-                </div>
-              )}
-
-              <div className="flex items-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsTopupModalOpen(false)}
-                  disabled={topupLoading}
-                  className="flex-1 rounded-full border border-neutral-200 py-3 text-sm font-semibold text-stone-600 hover:bg-stone-50 disabled:opacity-50 transition-colors"
-                >
-                  {dict.patientPortal.home.cancel}
-                </button>
-                <button
-                  type="submit"
-                  disabled={topupLoading || !walletCurrency}
-                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#0ea5e9] py-3 text-sm font-semibold text-white hover:bg-sky-600 disabled:opacity-50 active:scale-[0.98] transition-all shadow-sm"
-                >
-                  {topupLoading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      {dict.patientPortal.home.starting}
-                    </>
-                  ) : (
-                    dict.patientPortal.home.topupAction
-                  )}
-                </button>
-              </div>
-            </form>
+            <div className="h-32" />
           </div>
-        </div>
-      )}
+        </motion.main>
+
+        {/* Bottom Navigation - Mobile Only */}
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xl border-t border-[var(--au-sky-border,#bae6fd)] z-50">
+          <div className="flex items-center justify-around px-4 py-3">
+            {bottomTabs.map((tab) => (
+              <motion.a
+                key={tab.label}
+                href={tab.href}
+                onClick={(e) => {
+                  if (tab.href.includes('telemedicine')) {
+                    e.preventDefault()
+                    window.location.href = "/patients/appointments?type=telemedicine"
+                  }
+                }}
+                className="flex flex-col items-center gap-1.5 px-3 py-2 rounded-xl hover:bg-[var(--au-sky-subtle,#f0f9ff)] transition-colors min-w-[60px] cursor-pointer"
+                whileTap={{ scale: 0.95 }}
+              >
+                <tab.icon className="size-5 text-[var(--au-text-secondary)]" aria-hidden="true" />
+                <span className="text-xs text-[var(--au-text-secondary)] font-medium">{tab.label}</span>
+              </motion.a>
+            ))}
+          </div>
+        </nav>
+
+        {/* Floating P2P Chat */}
+        <PatientDoctorChat />
+
+        {/* Topup Modal */}
+        {isTopupModalOpen && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            {/* Backdrop */}
+            <div
+              onClick={() => { if (!topupLoading) setIsTopupModalOpen(false) }}
+              className="absolute inset-0 bg-black/45 backdrop-blur-sm transition-opacity"
+            />
+
+            {/* Modal Content */}
+            <div className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] p-6 shadow-2xl transition-all">
+              <h3 className="text-xl font-bold tracking-tight text-[var(--au-text-primary)] mb-2">
+                {dict.patientPortal.home.topupTitle}
+              </h3>
+              <p className="text-sm text-[var(--au-text-muted)] mb-6">
+                {isPt
+                  ? 'Informe o valor e escolha o meio de pagamento na próxima etapa.'
+                  : 'Ingresá el monto y elegí el medio de pago en el siguiente paso.'}
+              </p>
+
+              <form onSubmit={handleTopup} className="space-y-4">
+                {!walletCurrency ? (
+                  <div className="rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-4 text-sm text-[var(--au-text-primary)]">
+                    {isPt
+                      ? 'Não foi possível verificar a moeda da carteira. Defina seu país de atendimento no Perfil antes de adicionar saldo.'
+                      : 'No se pudo verificar la moneda de la billetera. Definí tu país de atención en Perfil antes de cargar saldo.'}
+                  </div>
+                ) : (
+                  <div>
+                    <label htmlFor="topupAmount" className="block text-xs font-semibold uppercase tracking-wider text-[var(--au-text-muted)] mb-2">
+                      {isPt
+                        ? `Valor para adicionar (${walletCurrency})`
+                        : `Monto a cargar (${walletCurrency})`}
+                    </label>
+                    <div className="relative rounded-2xl border border-[var(--au-border-interactive)] focus-within:border-[var(--au-focus-ring)] focus-within:ring-2 focus-within:ring-[var(--au-focus-ring)]/25 overflow-hidden bg-[var(--au-surface)]">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--au-text-muted)] font-semibold">
+                        {walletCurrency === 'BRL' ? 'R$' : '$'}
+                      </span>
+                      <input
+                        type="number"
+                        id="topupAmount"
+                        value={topupAmount}
+                        onChange={(e) => setTopupAmount(e.target.value)}
+                        placeholder={isPt ? 'Valor' : 'Monto'}
+                        min="1"
+                        required
+                        disabled={topupLoading}
+                        className="w-full min-h-[48px] pl-11 pr-16 py-3 bg-transparent text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)] focus:outline-none font-semibold text-lg"
+                      />
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--au-text-secondary)]">
+                        {walletCurrency}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {topupError && (
+                  <MotionFeedbackContainer
+                    role="alert"
+                    ariaLive="assertive"
+                    className="rounded-xl bg-[var(--au-danger-surface)] border border-[var(--au-danger-border)] p-3 text-xs font-medium text-[var(--au-danger-text)]"
+                  >
+                    {topupError}
+                  </MotionFeedbackContainer>
+                )}
+
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <ButtonAM
+                    type="button"
+                    variant="secondary"
+                    fullWidth
+                    onClick={() => setIsTopupModalOpen(false)}
+                    disabled={topupLoading}
+                    className="rounded-full"
+                  >
+                    {dict.patientPortal.home.cancel}
+                  </ButtonAM>
+                  <ButtonAM
+                    type="submit"
+                    variant="primary"
+                    fullWidth
+                    locale={activeLocale}
+                    loading={topupLoading}
+                    loadingLabel={dict.patientPortal.home.starting}
+                    disabled={topupLoading || !walletCurrency}
+                    className="rounded-full"
+                  >
+                    {dict.patientPortal.home.topupAction}
+                  </ButtonAM>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
 
-      <PixCheckoutModal
-        isOpen={showPixSubscriptionModal}
-        onClose={() => setShowPixSubscriptionModal(false)}
-        type="subscription"
-        amountCents={4990}
-        onSuccess={() => {
-          setShowPixSubscriptionModal(false)
-          fetchApi<{ success: boolean; data: HealthReserveData }>('/api/patients/reserva-saude')
-            .then(res => {
-              if (res?.data) setReserveData(res.data)
-            })
-            .catch(() => {})
-        }}
-      />
-    </div>
+        <PixCheckoutModal
+          isOpen={showPixSubscriptionModal}
+          onClose={() => setShowPixSubscriptionModal(false)}
+          type="subscription"
+          amountCents={4990}
+          onSuccess={() => {
+            setShowPixSubscriptionModal(false)
+            fetchApi<{ success: boolean; data: HealthReserveData }>('/api/patients/reserva-saude')
+              .then(res => {
+                if (res?.data) setReserveData(res.data)
+              })
+              .catch(() => {})
+          }}
+        />
+      </div>
+    </MotionProvider>
   )
 }

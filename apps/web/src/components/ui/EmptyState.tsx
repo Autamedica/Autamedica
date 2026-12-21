@@ -17,7 +17,7 @@ export function EmptyState({
   children,
 }: EmptyStateProps): JSX.Element {
   const actionClassName =
-    'inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--au-accent-text)] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2';
+    'inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--au-brand-primary,#0ea5e9)] px-5 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary,#050505)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2';
 
   return (
     <div

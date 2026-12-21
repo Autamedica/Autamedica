@@ -24,18 +24,18 @@ import { getDoctorSchedulingConfig } from './config';
 const ART_OFFSET = '-03:00';
 
 /**
- * Resolve the current UTC offset for any IANA timezone using Intl.
- * Handles DST automatically (e.g. America/New_York → -05:00 or -04:00).
+ * Resolve the UTC offset for any IANA timezone on a specific reference date using Intl.
+ * Handles DST transitions accurately (e.g. America/New_York → -05:00 in winter, -04:00 in summer).
  */
-function resolveOffset(timezone?: string | null): string {
+function resolveOffset(timezone?: string | null, referenceDate: Date = new Date()): string {
   if (!timezone || timezone === 'UTC') return timezone === 'UTC' ? '+00:00' : ART_OFFSET;
   try {
-    const now = new Date();
     const parts = new Intl.DateTimeFormat('en-US', {
       timeZone: timezone,
       timeZoneName: 'shortOffset',
-    }).formatToParts(now);
+    }).formatToParts(referenceDate);
     const tzPart = parts.find((p) => p.type === 'timeZoneName')?.value ?? '';
+    if (tzPart === 'GMT' || tzPart === 'UTC') return '+00:00';
     // Format: "GMT-3" or "GMT+5:30" → normalize to "-03:00" or "+05:30"
     const match = tzPart.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
     if (!match?.[1] || !match[2]) return ART_OFFSET;
@@ -62,7 +62,6 @@ export async function getAvailableSlots(
   query: SlotQuery,
 ): Promise<ScheduleSlot[]> {
   const { doctor_id, date_from, date_to, appointment_type: _appointment_type, timezone } = query;
-  const utcOffset = resolveOffset(timezone);
 
   // 1. Fetch weekly availability
   const { data: availability, error: availErr } = await supabase
@@ -114,6 +113,7 @@ export async function getAvailableSlots(
   for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
     const dateStr = formatDate(d);
     const dayOfWeek = d.getDay(); // 0=sunday
+    const dayOffset = resolveOffset(timezone, new Date(`${dateStr}T12:00:00Z`));
 
     // Check override first
     const override = overrideMap.get(dateStr);
@@ -125,7 +125,7 @@ export async function getAvailableSlots(
       const overrideSlots = generateSlotsForTimeRange(
         doctor_id, dateStr,
         overrideStart, overrideEnd,
-        30, null, bookedSlots, overbookableRanges, utcOffset,
+        30, null, bookedSlots, overbookableRanges, dayOffset,
       );
       slots.push(...overrideSlots);
       continue;
@@ -143,7 +143,7 @@ export async function getAvailableSlots(
           doctor_id, dateStr,
           avail.start_time, avail.end_time,
           avail.slot_duration, avail.location,
-          bookedSlots, overbookableRanges, utcOffset,
+          bookedSlots, overbookableRanges, dayOffset,
         );
         slots.push(...daySlots);
       }

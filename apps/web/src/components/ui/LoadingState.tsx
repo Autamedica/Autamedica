@@ -25,7 +25,7 @@ export function LoadingState({
       aria-label={resolvedMessage}
     >
       <Loader2
-        className={`${iconSize} animate-spin motion-reduce:animate-none text-[var(--au-accent-text)]`}
+        className={`${iconSize} animate-spin motion-reduce:animate-none text-[var(--au-brand-primary,#0ea5e9)]`}
         aria-hidden="true"
       />
       <p className="text-sm font-medium text-[var(--au-text-secondary)]">

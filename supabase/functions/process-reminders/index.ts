@@ -137,8 +137,8 @@ async function processOneReminder(
     .from('appointments')
     .select(`
       id, start_time, type, status, location,
-      patients!inner(id, user_id, profiles:profiles!inner(first_name, last_name, phone)),
-      doctors!inner(id, user_id, profiles:profiles!inner(first_name, last_name))
+      patients!inner(id, user_id, care_country, timezone, profiles:profiles!inner(first_name, last_name, phone)),
+      doctors!inner(id, user_id, care_country, timezone, profiles:profiles!inner(first_name, last_name))
     `)
     .eq('id', reminder.appointment_id)
     .single()
@@ -160,16 +160,32 @@ async function processOneReminder(
 
   const startTime = new Date(appt.start_time as string)
   const hoursUntil = (startTime.getTime() - Date.now()) / (1000 * 60 * 60)
+  const isPt = patient?.care_country === 'BR'
+  const intlLocale = isPt ? 'pt-BR' : 'es-AR'
+  const patientTimeZone = resolveValidTimeZone(patient?.timezone, isPt)
+  const timeZoneLabel = formatTimeZoneTag(startTime, patientTimeZone)
   const patientName = patientProfile?.first_name ?? 'Paciente'
-  const doctorName = [doctorProfile?.first_name, doctorProfile?.last_name].filter(Boolean).join(' ') || 'Doctor'
-  const dateStr = startTime.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
-  const timeStr = startTime.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
-  const apptType = (appt.type as string) ?? 'Consulta'
+  const doctorName =
+    [doctorProfile?.first_name, doctorProfile?.last_name].filter(Boolean).join(' ') ||
+    (isPt ? 'Médico' : 'Doctor')
+  const dateStr = startTime.toLocaleDateString(intlLocale, {
+    timeZone: patientTimeZone,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+  const timeStr = startTime.toLocaleTimeString(intlLocale, {
+    timeZone: patientTimeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
+  const apptType = formatAppointmentTypeLabel((appt.type as string) ?? 'consultation', isPt)
   const location = appt.location as string | null
 
   const message = hoursUntil > 6
-    ? buildReminder24h(patientName, doctorName, dateStr, timeStr, apptType, location)
-    : buildReminder2h(patientName, doctorName, timeStr, location)
+    ? buildReminder24h(patientName, doctorName, dateStr, timeStr, timeZoneLabel, apptType, location, isPt)
+    : buildReminder2h(patientName, doctorName, timeStr, timeZoneLabel, location, isPt)
 
   if (DRY_RUN) {
     console.log(`[DRY RUN] reminder ${reminder.id} -> ${phone}: ${message.substring(0, 80)}...`)
@@ -213,8 +229,8 @@ async function processUnsentWaitlistOffers(
       offered_at,
       offered_start_time,
       offer_sent_at,
-      patients!inner(id, user_id, profiles:profiles!inner(first_name, phone)),
-      doctors!inner(id, user_id, profiles:profiles!inner(first_name, last_name))
+      patients!inner(id, user_id, care_country, timezone, profiles:profiles!inner(first_name, phone)),
+      doctors!inner(id, user_id, care_country, timezone, profiles:profiles!inner(first_name, last_name))
     `)
     .eq('status', 'offered')
     .is('offer_sent_at', null)
@@ -248,12 +264,30 @@ async function processUnsentWaitlistOffers(
     }
 
     const startsAt = new Date(offeredStartTime)
+    const isPt = patient?.care_country === 'BR'
+    const intlLocale = isPt ? 'pt-BR' : 'es-AR'
+    const patientTimeZone = resolveValidTimeZone(patient?.timezone, isPt)
+    const timeZoneLabel = formatTimeZoneTag(startsAt, patientTimeZone)
     const message = buildWaitlistOffer({
       patientName: patientProfile?.first_name ?? 'Paciente',
-      doctorName: [doctorProfile?.first_name, doctorProfile?.last_name].filter(Boolean).join(' ') || 'Doctor',
-      date: startsAt.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }),
-      time: startsAt.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
-      expiresIn: formatExpiryWindow(offer.expires_at as string | null),
+      doctorName:
+        [doctorProfile?.first_name, doctorProfile?.last_name].filter(Boolean).join(' ') ||
+        (isPt ? 'Médico' : 'Doctor'),
+      date: startsAt.toLocaleDateString(intlLocale, {
+        timeZone: patientTimeZone,
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+      }),
+      time: startsAt.toLocaleTimeString(intlLocale, {
+        timeZone: patientTimeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }),
+      timeZoneLabel,
+      expiresIn: formatExpiryWindow(offer.expires_at as string | null, isPt),
+      isPt,
     })
 
     if (DRY_RUN) {
@@ -337,15 +371,51 @@ async function markReminderSent(
     .eq('id', id)
 }
 
-function formatExpiryWindow(expiresAt: string | null): string {
-  if (!expiresAt) return 'unas horas'
+function resolveValidTimeZone(candidate: unknown, isPt: boolean): string {
+  const fallback = isPt ? 'America/Sao_Paulo' : 'America/Argentina/Buenos_Aires'
+  if (typeof candidate !== 'string' || !candidate.trim()) return fallback
+  const trimmed = candidate.trim()
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: trimmed })
+    return trimmed
+  } catch {
+    return fallback
+  }
+}
+
+function formatTimeZoneTag(date: Date, timeZone: string): string {
+  if (timeZone === 'UTC') return 'UTC'
+  const offsetPart = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    timeZoneName: 'shortOffset',
+  }).formatToParts(date).find((part) => part.type === 'timeZoneName')?.value ?? ''
+  const utcLabel = offsetPart ? offsetPart.replace(/^GMT/, 'UTC') : 'UTC'
+  const cityLabel = timeZone.split('/').pop()?.replace(/_/g, ' ') ?? timeZone
+  return `${cityLabel} (${utcLabel})`
+}
+
+function formatAppointmentTypeLabel(rawType: string, isPt: boolean): string {
+  const labels: Record<string, { es: string; pt: string }> = {
+    telemedicine: { es: 'Telemedicina', pt: 'Telemedicina' },
+    consultation: { es: 'Consulta', pt: 'Consulta' },
+    follow_up: { es: 'Seguimiento', pt: 'Acompanhamento' },
+    emergency: { es: 'Emergencia', pt: 'Emergência' },
+    lab_test: { es: 'Laboratorio', pt: 'Laboratório' },
+  }
+  return labels[rawType]?.[isPt ? 'pt' : 'es'] ?? (rawType || 'Consulta')
+}
+
+function formatExpiryWindow(expiresAt: string | null, isPt: boolean): string {
+  if (!expiresAt) return isPt ? 'algumas horas' : 'unas horas'
   const diffMs = new Date(expiresAt).getTime() - Date.now()
-  if (diffMs <= 0) return 'muy poco tiempo'
+  if (diffMs <= 0) return isPt ? 'pouco tempo' : 'muy poco tiempo'
   const totalMinutes = Math.max(1, Math.round(diffMs / 60000))
-  if (totalMinutes < 60) return `${totalMinutes} minutos`
+  if (totalMinutes < 60) {
+    return `${totalMinutes} ${totalMinutes === 1 ? 'minuto' : 'minutos'}`
+  }
   const hours = Math.floor(totalMinutes / 60)
   const minutes = totalMinutes % 60
-  return minutes === 0 ? `${hours} horas` : `${hours}h ${minutes}m`
+  return minutes === 0 ? `${hours} ${hours === 1 ? 'hora' : 'horas'}` : `${hours}h ${minutes}m`
 }
 
 function buildReminder24h(
@@ -353,16 +423,36 @@ function buildReminder24h(
   doctor: string,
   date: string,
   time: string,
+  timeZoneLabel: string,
   type: string,
   location: string | null,
+  isPt: boolean,
 ): string {
+  const timeWithTz = `${time} (${timeZoneLabel})`
+  if (isPt) {
+    const loc = location ? `📍 *Local:* ${location}` : `💻 *Modalidade:* Telemedicina`
+    return [
+      `🏥 *Lembrete de consulta — AutaMedica*`, '',
+      `Olá ${patient}, lembramos que você tem uma consulta amanhã:`, '',
+      `👨‍⚕️ *Médico:* ${doctor}`,
+      `📅 *Data:* ${date}`,
+      `🕐 *Horário:* ${timeWithTz}`,
+      `📋 *Tipo:* ${type}`,
+      loc, '',
+      `Responda:`,
+      `✅ *CONFIRMO* — para confirmar presença`,
+      `❌ *CANCELO* — para cancelar a consulta`, '',
+      `_Se você não responder, a consulta permanece agendada._`,
+    ].join('\n')
+  }
+
   const loc = location ? `📍 *Ubicación:* ${location}` : `💻 *Modalidad:* Telemedicina`
   return [
     `🏥 *Recordatorio de turno — AutaMedica*`, '',
     `Hola ${patient}, te recordamos que tenés turno mañana:`, '',
     `👨‍⚕️ *Doctor:* ${doctor}`,
     `📅 *Fecha:* ${date}`,
-    `🕐 *Hora:* ${time}`,
+    `🕐 *Hora:* ${timeWithTz}`,
     `📋 *Tipo:* ${type}`,
     loc, '',
     `Respondé:`,
@@ -372,10 +462,26 @@ function buildReminder24h(
   ].join('\n')
 }
 
-function buildReminder2h(patient: string, doctor: string, time: string, location: string | null): string {
+function buildReminder2h(
+  patient: string,
+  doctor: string,
+  time: string,
+  timeZoneLabel: string,
+  location: string | null,
+  isPt: boolean,
+): string {
+  const timeWithTz = `${time} (${timeZoneLabel})`
+  if (isPt) {
+    return [
+      `⏰ *Consulta em 2 horas*`, '',
+      `${patient}, sua consulta com Dr. ${doctor} é às ${timeWithTz}.`,
+      location ? `📍 ${location}` : `💻 Acesse autamedica.com para entrar na videochamada.`,
+    ].join('\n')
+  }
+
   return [
     `⏰ *Turno en 2 horas*`, '',
-    `${patient}, tu turno con Dr. ${doctor} es a las ${time}.`,
+    `${patient}, tu turno con Dr. ${doctor} es a las ${timeWithTz}.`,
     location ? `📍 ${location}` : `💻 Ingresá a autamedica.com para la videollamada.`,
   ].join('\n')
 }
@@ -385,15 +491,33 @@ function buildWaitlistOffer(data: {
   doctorName: string
   date: string
   time: string
+  timeZoneLabel: string
   expiresIn: string
+  isPt: boolean
 }): string {
+  const timeWithTz = `${data.time} (${data.timeZoneLabel})`
+  if (data.isPt) {
+    return [
+      `🔔 *Horário disponível — AutaMedica*`,
+      ``,
+      `Olá ${data.patientName}, liberou um horário:`,
+      ``,
+      `👨‍⚕️ Dr. ${data.doctorName}`,
+      `📅 ${data.date} às ${timeWithTz}`,
+      ``,
+      `⏳ Você tem ${data.expiresIn} para responder.`,
+      ``,
+      `Responda *ACEITO* para reservar a consulta.`,
+    ].join('\n')
+  }
+
   return [
     `🔔 *Turno disponible — AutaMedica*`,
     ``,
     `Hola ${data.patientName}, se liberó un turno:`,
     ``,
     `👨‍⚕️ Dr. ${data.doctorName}`,
-    `📅 ${data.date} a las ${data.time}`,
+    `📅 ${data.date} a las ${timeWithTz}`,
     ``,
     `⏳ Tenés ${data.expiresIn} para responder.`,
     ``,

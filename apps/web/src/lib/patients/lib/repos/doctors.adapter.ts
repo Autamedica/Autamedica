@@ -13,12 +13,21 @@ import {
 import type { IDoctorsRepository } from '@/lib/patients/ports/doctors.port'
 import type { DoctorLicensePill } from '@/components/patients/appointments/appointment-modal.types'
 
+import {
+  CURRENCY_BY_COUNTRY,
+  DEFAULT_TIMEZONE_BY_COUNTRY,
+  isValidIanaTimeZone,
+} from '@/i18n/patient-localization'
+
 type Db = SupabaseClient<Database>
 
 export interface DoctorSummary {
   id: string
   specialty: string | null
   consultation_fee: number | null
+  care_country: 'AR' | 'BR'
+  currency: 'ARS' | 'BRL'
+  timezone: string
   first_name: string | null
   last_name: string | null
   has_availability: boolean
@@ -40,6 +49,8 @@ interface DoctorRow {
   id: string
   specialty: string | null
   consultation_fee: number | null
+  care_country?: string | null
+  timezone?: string | null
   license_number: string | null
   license_type: string | null
   enrollment_jurisdiction: string | null
@@ -100,7 +111,9 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
         .select(`
           id, 
           specialty, 
-          consultation_fee, 
+          consultation_fee,
+          care_country,
+          timezone,
           license_number, 
           license_type,
           enrollment_jurisdiction,
@@ -204,15 +217,22 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
           const visibilityBoost = vademecumBoost?.visibility_boost ?? 0
           const effectiveOverallScore = computeEffectiveVisibilityScore(baseOverallScore, visibilityBoost)
 
+          const doctorTimezone = isValidIanaTimeZone(row.timezone)
+            ? row.timezone.trim()
+            : DEFAULT_TIMEZONE_BY_COUNTRY[country]
+
           return {
             id: row.id,
             specialty: row.specialty,
             consultation_fee: row.consultation_fee ?? null,
+            care_country: country,
+            currency: CURRENCY_BY_COUNTRY[country],
+            timezone: doctorTimezone,
             first_name: row.profile?.first_name ?? null,
             last_name: row.profile?.last_name ?? null,
             has_availability: hasAvailability,
             active_plan: activePlan,
-            label: fullName ? `Dr. ${fullName}` : 'Profesional disponible',
+            label: fullName ? `Dr. ${fullName}` : (country === 'BR' ? 'Profissional disponível' : 'Profesional disponible'),
             license_number: row.license_number ?? null,
             avatar_url: row.profile?.avatar_url ?? null,
             overall_score: effectiveOverallScore,

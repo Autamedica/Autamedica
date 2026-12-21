@@ -102,6 +102,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const isWalletTopup =
       payment.metadata?.type === 'wallet_topup' ||
       payment.metadata?.payment_type === 'wallet_topup'
+    const isAppointmentPayment =
+      payment.metadata?.payment_type === 'appointment' ||
+      (typeof payment.external_reference === 'string' && payment.external_reference.startsWith('apt:'))
 
     let safePayment: Record<string, unknown> | null = null
     if (isWalletTopup) {
@@ -138,6 +141,36 @@ export const POST: APIRoute = async ({ request, locals }) => {
           payment_type: 'wallet_topup',
           patient_id: patientId,
           amount_cents: amountCents,
+          currency: 'ARS',
+          country_code: 'AR',
+        },
+      }
+    } else if (isAppointmentPayment) {
+      const appointmentId = typeof payment.metadata?.appointment_id === 'string'
+        ? payment.metadata.appointment_id.trim()
+        : ''
+      const referenceMatch = /^apt:([0-9a-f-]{36})$/i.exec(payment.external_reference ?? '')
+      if (
+        !UUID.test(appointmentId) ||
+        referenceMatch?.[1]?.toLowerCase() !== appointmentId.toLowerCase()
+      ) {
+        return jsonOk({ received: true, ignored: true })
+      }
+
+      safePayment = {
+        id: String(payment.id),
+        status: payment.status ?? 'pending',
+        status_detail: payment.status_detail ?? null,
+        transaction_amount: payment.transaction_amount ?? 0,
+        transaction_amount_refunded: payment.transaction_amount_refunded ?? 0,
+        currency_id: 'ARS',
+        external_reference: 'apt:' + appointmentId,
+        date_approved: payment.date_approved ?? null,
+        metadata: {
+          payment_type: 'appointment',
+          appointment_id: appointmentId,
+          patient_id: typeof payment.metadata?.patient_id === 'string' ? payment.metadata.patient_id : null,
+          doctor_id: typeof payment.metadata?.doctor_id === 'string' ? payment.metadata.doctor_id : null,
           currency: 'ARS',
           country_code: 'AR',
         },

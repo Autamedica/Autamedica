@@ -115,12 +115,45 @@ export interface ReminderMessageData {
   time: string;
   type: string;
   location?: string;
+  lang?: 'es' | 'pt' | 'pt-br' | string;
+  timeZoneLabel?: string;
+}
+
+function isPortugueseLang(lang?: string): boolean {
+  const normalized = (lang ?? '').toLowerCase();
+  return normalized.startsWith('pt') || normalized === 'br';
 }
 
 /**
- * Genera el mensaje de recordatorio de cita (24h antes).
+ * Genera el mensaje de recordatorio de cita (24h antes) en el idioma y huso del paciente.
  */
 export function buildReminder24h(data: ReminderMessageData): string {
+  const timeWithTz = data.timeZoneLabel ? `${data.time} (${data.timeZoneLabel})` : data.time;
+  if (isPortugueseLang(data.lang)) {
+    const locationLine = data.location
+      ? `📍 *Local:* ${data.location}`
+      : `💻 *Modalidade:* Telemedicina`;
+
+    return [
+      `🏥 *Lembrete de consulta — AutaMedica*`,
+      ``,
+      `Olá ${data.patientName}, lembramos que você tem uma consulta amanhã:`,
+      ``,
+      `👨‍⚕️ *Médico:* ${data.doctorName}`,
+      `📅 *Data:* ${data.date}`,
+      `🕐 *Horário:* ${timeWithTz}`,
+      `📋 *Tipo:* ${data.type}`,
+      locationLine,
+      ``,
+      `Responda:`,
+      `✅ *CONFIRMO* — para confirmar presença`,
+      `❌ *CANCELO* — para cancelar a consulta`,
+      `🩺 *SAÚDE* — para fazer uma triagem gratuita pelo WhatsApp`,
+      ``,
+      `_Se você não responder, a consulta permanece agendada._`,
+    ].join('\n');
+  }
+
   const locationLine = data.location
     ? `📍 *Ubicación:* ${data.location}`
     : `💻 *Modalidad:* Telemedicina`;
@@ -132,7 +165,7 @@ export function buildReminder24h(data: ReminderMessageData): string {
     ``,
     `👨‍⚕️ *Doctor:* ${data.doctorName}`,
     `📅 *Fecha:* ${data.date}`,
-    `🕐 *Hora:* ${data.time}`,
+    `🕐 *Hora:* ${timeWithTz}`,
     `📋 *Tipo:* ${data.type}`,
     locationLine,
     ``,
@@ -146,13 +179,25 @@ export function buildReminder24h(data: ReminderMessageData): string {
 }
 
 /**
- * Genera el mensaje de recordatorio corto (2h antes).
+ * Genera el mensaje de recordatorio corto (2h antes) en el idioma y huso del paciente.
  */
 export function buildReminder2h(data: ReminderMessageData): string {
+  const timeWithTz = data.timeZoneLabel ? `${data.time} (${data.timeZoneLabel})` : data.time;
+  if (isPortugueseLang(data.lang)) {
+    return [
+      `⏰ *Consulta em 2 horas*`,
+      ``,
+      `${data.patientName}, sua consulta com Dr. ${data.doctorName} é às ${timeWithTz}.`,
+      data.location
+        ? `📍 ${data.location}`
+        : `💻 Acesse autamedica.com para entrar na videochamada.`,
+    ].join('\n');
+  }
+
   return [
     `⏰ *Turno en 2 horas*`,
     ``,
-    `${data.patientName}, tu turno con Dr. ${data.doctorName} es a las ${data.time}.`,
+    `${data.patientName}, tu turno con Dr. ${data.doctorName} es a las ${timeWithTz}.`,
     data.location
       ? `📍 ${data.location}`
       : `💻 Ingresá a autamedica.com para la videollamada.`,
@@ -160,7 +205,7 @@ export function buildReminder2h(data: ReminderMessageData): string {
 }
 
 /**
- * Genera mensaje de oferta de waitlist.
+ * Genera mensaje de oferta de waitlist en el idioma y huso del paciente.
  */
 export function buildWaitlistOffer(data: {
   patientName: string;
@@ -168,14 +213,33 @@ export function buildWaitlistOffer(data: {
   date: string;
   time: string;
   expiresIn: string;
+  lang?: 'es' | 'pt' | 'pt-br' | string;
+  timeZoneLabel?: string;
 }): string {
+  const timeWithTz = data.timeZoneLabel ? `${data.time} (${data.timeZoneLabel})` : data.time;
+  if (isPortugueseLang(data.lang)) {
+    return [
+      `🔔 *Horário disponível — AutaMedica*`,
+      ``,
+      `Olá ${data.patientName}, liberou um horário:`,
+      ``,
+      `👨‍⚕️ Dr. ${data.doctorName}`,
+      `📅 ${data.date} às ${timeWithTz}`,
+      ``,
+      `⏳ Você tem ${data.expiresIn} para responder.`,
+      ``,
+      `Responda *ACEITO* para reservar a consulta.`,
+      `Você também pode responder *SAÚDE* para fazer uma triagem gratuita pelo WhatsApp.`,
+    ].join('\n');
+  }
+
   return [
     `🔔 *Turno disponible — AutaMedica*`,
     ``,
     `Hola ${data.patientName}, se liberó un turno:`,
     ``,
     `👨‍⚕️ Dr. ${data.doctorName}`,
-    `📅 ${data.date} a las ${data.time}`,
+    `📅 ${data.date} a las ${timeWithTz}`,
     ``,
     `⏳ Tenés ${data.expiresIn} para responder.`,
     ``,
@@ -303,7 +367,7 @@ export function parsePatientResponse(
 
   if (['confirmo', 'si', 'sí', 'ok', 'confirmar', 'confirma', 'voy', 'voy a ir'].includes(normalized)) return 'confirmed';
   if (['cancelo', 'cancelar', 'no', 'cancela', 'no puedo', 'no voy', 'suspender'].includes(normalized)) return 'cancelled';
-  if (['acepto', 'aceptar', 'quiero', 'dale', 'tomar', 'agendar', 'reservar'].includes(normalized)) return 'accepted';
+  if (['acepto', 'aceito', 'aceptar', 'aceitar', 'quiero', 'dale', 'tomar', 'agendar', 'reservar'].includes(normalized)) return 'accepted';
 
   return null;
 }

@@ -1,9 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { X, Pill, Calendar, User, Clock, AlertCircle, ExternalLink } from 'lucide-react'
+import { X, Pill, Calendar, User, Clock, AlertCircle, CheckCircle2, ExternalLink } from 'lucide-react'
+import { BadgeAM, CardAM, StateFeedback, type BadgeAMProps } from '@/components/ui'
 import { logger } from '@autamedica/shared'
 import { fetchApi } from '@/lib/api-client'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
+import { formatLocalDate, formatPlural } from '@/i18n/formatters'
 
 interface Medication {
   name: string
@@ -38,6 +41,8 @@ interface PrescriptionData {
 interface PrescriptionModalProps {
   prescription: PrescriptionData
   onClose: () => void
+  locale?: Locale
+  timeZone?: string
 }
 
 interface DispensationOrderData {
@@ -80,18 +85,18 @@ const DISPENSATION_STATUS_LABEL: Record<string, string> = {
   expired: 'Vencida',
 }
 
-const DISPENSATION_STATUS_STYLE: Record<string, string> = {
-  pending: 'bg-slate-100 text-slate-700',
-  assigned: 'bg-blue-100 text-blue-700',
-  under_review: 'bg-amber-100 text-amber-700',
-  clarification_requested: 'bg-orange-100 text-orange-700',
-  clarification_provided: 'bg-cyan-100 text-cyan-700',
-  approved_for_dispensation: 'bg-emerald-100 text-emerald-700',
-  dispensed: 'bg-emerald-100 text-emerald-700',
-  partially_dispensed: 'bg-sky-100 text-sky-700',
-  blocked: 'bg-red-100 text-red-700',
-  cancelled: 'bg-stone-200 text-stone-600',
-  expired: 'bg-stone-200 text-stone-600',
+const DISPENSATION_STATUS_VARIANT: Record<string, NonNullable<BadgeAMProps['variant']>> = {
+  pending: 'default',
+  assigned: 'primary',
+  under_review: 'info',
+  clarification_requested: 'info',
+  clarification_provided: 'primary',
+  approved_for_dispensation: 'success',
+  dispensed: 'success',
+  partially_dispensed: 'primary',
+  blocked: 'danger',
+  cancelled: 'danger',
+  expired: 'default',
 }
 
 function getVerifyUrl(cuir?: string | null): string | null {
@@ -109,20 +114,29 @@ function getDownloadablePdfUrl(
   return signedPdfUrl
 }
 
-function formatShortDate(value?: string | null): string | null {
+function formatShortDate(
+  value: string | null | undefined,
+  locale: Locale,
+  timeZone?: string,
+): string | null {
   if (!value) return null
-
-  const parsed = new Date(value)
-  if (Number.isNaN(parsed.getTime())) return null
-
-  return new Intl.DateTimeFormat('es-AR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(parsed)
+  const formatted = formatLocalDate(
+    locale,
+    value,
+    { day: 'numeric', month: 'short', year: 'numeric' },
+    timeZone,
+  )
+  return formatted || null
 }
 
-export function PrescriptionModal({ prescription, onClose }: PrescriptionModalProps) {
+export function PrescriptionModal({
+  prescription,
+  onClose,
+  locale: propLocale,
+  timeZone,
+}: PrescriptionModalProps) {
+  const effectiveLocale = resolveClientLocale(propLocale)
+  const isPt = effectiveLocale === 'pt'
   const [dispensationData, setDispensationData] = useState<PatientDispensationResponse | null>(null)
   const [dispensationLoading, setDispensationLoading] = useState(true)
   const [dispensationError, setDispensationError] = useState<string | null>(null)
@@ -185,35 +199,30 @@ export function PrescriptionModal({ prescription, onClose }: PrescriptionModalPr
   const dispensationStatusLabel = dispensation
     ? DISPENSATION_STATUS_LABEL[dispensation.status] ?? dispensation.status
     : null
-  const dispensationStatusStyle = dispensation
-    ? DISPENSATION_STATUS_STYLE[dispensation.status] ?? 'bg-slate-100 text-slate-700'
-    : 'bg-slate-100 text-slate-700'
-  const windowStart = formatShortDate(dispensation?.dispense_window_start)
-  const windowEnd = formatShortDate(dispensation?.dispense_window_end)
+  const dispensationStatusVariant = dispensation
+    ? DISPENSATION_STATUS_VARIANT[dispensation.status] ?? 'default'
+    : 'default'
+  const windowStart = formatShortDate(dispensation?.dispense_window_start, effectiveLocale, timeZone)
+  const windowEnd = formatShortDate(dispensation?.dispense_window_end, effectiveLocale, timeZone)
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
-      <div className="fixed inset-0 bg-black/60" onClick={onClose} />
+      <div className="fixed inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
       <div
-        className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-6 sm:rounded-3xl"
-        style={{
-          background: 'var(--au-surface)',
-          border: '1px solid var(--au-border)',
-        }}
+        role="dialog"
+        aria-modal="true"
+        className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] p-6 shadow-2xl sm:rounded-3xl"
       >
         <div className="mb-5 flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div
-              className="flex h-10 w-10 items-center justify-center rounded-xl"
-              style={{ background: 'rgba(249, 115, 22, 0.15)' }}
-            >
-              <Pill className="h-5 w-5" style={{ color: 'var(--au-text-primary)' }} />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)]">
+              <Pill className="h-5 w-5 text-[var(--au-icon-rx,#0ea5e9)]" />
             </div>
             <div>
-              <h2 className="text-base font-bold" style={{ color: 'var(--au-text-primary)' }}>
+              <h2 className="text-base font-bold text-[var(--au-text-primary)]">
                 Receta médica
               </h2>
-              <p className="text-xs" style={{ color: 'var(--au-text-tertiary)' }}>
+              <p className="text-xs text-[var(--au-text-muted)]">
                 Prescripción #{prescription.id.slice(0, 8)}
               </p>
             </div>
@@ -221,131 +230,132 @@ export function PrescriptionModal({ prescription, onClose }: PrescriptionModalPr
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full"
-            style={{ color: 'var(--au-text-tertiary)' }}
+            aria-label={isPt ? 'Fechar receita' : 'Cerrar receta'}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--au-border)] bg-[var(--au-bg)] text-[var(--au-text-secondary)] transition hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] hover:text-[var(--au-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="mb-5 flex flex-wrap gap-4 text-xs" style={{ color: 'var(--au-text-tertiary)' }}>
+        <div className="mb-5 flex flex-wrap gap-4 text-xs text-[var(--au-text-muted)]">
           <span className="flex items-center gap-1.5">
-            <User className="h-3.5 w-3.5" />
+            <User className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" />
             {doctorName}
           </span>
           <span className="flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5" />
-            {new Intl.DateTimeFormat('es-AR', {
-              day: 'numeric', month: 'short', year: 'numeric',
-            }).format(new Date(prescription.date))}
+            <Calendar className="h-3.5 w-3.5 text-[var(--au-icon-orders,#6d28d9)]" />
+            {formatShortDate(prescription.date, effectiveLocale, timeZone) ?? ''}
           </span>
         </div>
 
         {/* ── ALTA PRIORIDAD: Información Clínica ── */}
-        <div className="space-y-4 mb-6">
-          <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-sky-600">
+        <div className="mb-6 space-y-4">
+          <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--au-text-secondary)]">
+            <span className="h-2 w-2 rounded-full bg-[var(--au-brand-primary,#0ea5e9)]" aria-hidden="true" />
             Medicación Activa
           </h3>
           {meds.map((med, i) => (
-            <div
-              key={i}
-              className="rounded-2xl p-5 border shadow-sm"
-              style={{ background: 'var(--au-surface)', borderColor: 'var(--au-border)' }}
-            >
+            <CardAM key={i} variant="default" padding="md">
               <div className="mb-3 flex items-start gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-icon-success,#00a846)]">
                   <Pill className="h-5 w-5" />
                 </div>
                 <div>
-                  <span className="block text-lg font-bold" style={{ color: 'var(--au-text-primary)' }}>
+                  <span className="block text-lg font-bold text-[var(--au-text-primary)]">
                     {med.name}
                   </span>
-                  <span className="block text-sm font-medium mt-0.5" style={{ color: 'var(--au-text-secondary)' }}>
+                  <span className="mt-0.5 block text-sm font-medium text-[var(--au-text-secondary)]">
                     {med.dosage}
                   </span>
                 </div>
               </div>
-              
-              <div className="grid grid-cols-2 gap-3 mb-3 p-3 rounded-xl bg-slate-50">
+
+              <div className="mb-3 grid grid-cols-2 gap-3 rounded-xl border border-[var(--au-border)] bg-[var(--au-surface)] p-3">
                 {med.frequency && (
                   <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-slate-400" />
-                    <span className="text-sm font-medium text-slate-700">{med.frequency}</span>
+                    <Clock className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" />
+                    <span className="text-sm font-medium text-[var(--au-text-primary)]">{med.frequency}</span>
                   </div>
                 )}
                 {med.duration && (
-                  <div className="flex items-center gap-2 text-sm text-slate-700">
-                    <span className="text-slate-400 font-medium">Por:</span>
+                  <div className="flex items-center gap-2 text-sm text-[var(--au-text-primary)]">
+                    <span className="font-medium text-[var(--au-text-muted)]">Por:</span>
                     <span className="font-semibold">{med.duration}</span>
                   </div>
                 )}
               </div>
 
               {med.instructions && (
-                <div className="rounded-xl bg-sky-50 px-4 py-3 border border-sky-100">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 mb-1">Indicación médica</p>
-                  <p className="text-sm text-sky-900 leading-relaxed font-medium">
+                <div className="rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] px-4 py-3">
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--au-text-secondary)]">Indicación médica</p>
+                  <p className="text-sm font-medium leading-relaxed text-[var(--au-text-primary)]">
                     {med.instructions}
                   </p>
                 </div>
               )}
-            </div>
+            </CardAM>
           ))}
 
           {prescription.notes && (
-            <div className="rounded-xl p-4 border border-slate-100 bg-white">
-              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="rounded-xl border border-[var(--au-border)] bg-[var(--au-surface)] p-4">
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
                 Indicaciones generales
               </p>
-              <p className="text-sm leading-relaxed text-slate-800 font-medium">
+              <p className="text-sm font-medium leading-relaxed text-[var(--au-text-primary)]">
                 {prescription.notes}
               </p>
             </div>
           )}
         </div>
 
-        <div className="border-t border-slate-100 pt-5 mb-6">
-          <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
+        <div className="mb-6 border-t border-[var(--au-border)] pt-5">
+          <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--au-text-muted)]">
             Seguimiento en farmacia
           </h3>
 
-          <div className="rounded-xl border border-slate-100 bg-white p-4">
+          <div className="rounded-xl border border-[var(--au-border)] bg-[var(--au-surface)] p-4">
             {dispensationLoading ? (
-              <p className="text-sm text-slate-500">
-                Cargando estado de dispensación...
-              </p>
+              <StateFeedback
+                kind="loading"
+                locale={effectiveLocale}
+                compact
+                title="Cargando estado de dispensación..."
+              />
             ) : dispensationError ? (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                {dispensationError}
-              </div>
+              <StateFeedback
+                kind="error"
+                locale={effectiveLocale}
+                compact
+                description={dispensationError}
+              />
             ) : !dispensation ? (
               <div className="space-y-2">
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-sm font-medium text-[var(--au-text-primary)]">
                   Todavía no hay una dispensación activa para esta receta.
                 </p>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-[var(--au-text-muted)]">
                   Cuando la receta entre al circuito de farmacia, vas a ver acá la farmacia asignada, el estado actual y los movimientos recientes.
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${dispensationStatusStyle}`}>
+                  <BadgeAM variant={dispensationStatusVariant} dot>
                     {dispensationStatusLabel}
-                  </span>
+                  </BadgeAM>
                   {dispensation.pharmacy_name && (
-                    <span className="text-sm font-medium text-slate-700">
+                    <span className="text-sm font-medium text-[var(--au-text-primary)]">
                       {dispensation.pharmacy_name}
                     </span>
                   )}
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl bg-slate-50 px-3 py-2">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  <div className="rounded-xl border border-[var(--au-border)] bg-[var(--au-bg)] px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
                       Ventana de retiro
                     </p>
-                    <p className="mt-1 text-sm font-medium text-slate-800">
+                    <p className="mt-1 text-sm font-medium text-[var(--au-text-primary)]">
                       {windowStart && windowEnd
                         ? `${windowStart} al ${windowEnd}`
                         : windowEnd
@@ -353,39 +363,50 @@ export function PrescriptionModal({ prescription, onClose }: PrescriptionModalPr
                           : 'A confirmar por farmacia'}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-slate-50 px-3 py-2">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  <div className="rounded-xl border border-[var(--au-border)] bg-[var(--au-bg)] px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
                       Última actualización
                     </p>
-                    <p className="mt-1 text-sm font-medium text-slate-800">
-                      {formatShortDate(dispensation.updated_at) ?? 'Sin movimientos recientes'}
+                    <p className="mt-1 text-sm font-medium text-[var(--au-text-primary)]">
+                      {formatShortDate(dispensation.updated_at, effectiveLocale, timeZone) ??
+                        (isPt ? 'Sem movimentações recentes' : 'Sin movimientos recientes')}
                     </p>
                   </div>
                 </div>
 
                 {latestEvents.length > 0 && (
                   <div className="space-y-2">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
                       Movimientos recientes
                     </p>
                     {latestEvents.map((event) => (
-                      <div key={event.id} className="rounded-xl border border-slate-100 px-3 py-2">
+                      <div key={event.id} className="rounded-xl border border-[var(--au-border)] bg-[var(--au-bg)] px-3 py-2">
                         <div className="flex items-center justify-between gap-3">
-                          <p className="text-sm font-semibold text-slate-900">
+                          <p className="text-sm font-semibold text-[var(--au-text-primary)]">
                             {DISPENSATION_STATUS_LABEL[event.dispense_status ?? ''] ?? 'Movimiento registrado'}
                           </p>
-                          <span className="text-xs text-slate-400">
-                            {formatShortDate(event.dispensed_at) ?? 'Fecha pendiente'}
+                          <span className="text-xs text-[var(--au-text-muted)]">
+                            {formatShortDate(event.dispensed_at, effectiveLocale, timeZone) ??
+                              (isPt ? 'Data pendente' : 'Fecha pendiente')}
                           </span>
                         </div>
                         {(event.dispensed_medication || event.dispensed_quantity) && (
-                          <p className="mt-1 text-sm text-slate-600">
-                            {event.dispensed_medication ?? 'Medicamento registrado'}
-                            {event.dispensed_quantity ? ` · ${event.dispensed_quantity} unidad${event.dispensed_quantity === 1 ? '' : 'es'}` : ''}
+                          <p className="mt-1 text-sm text-[var(--au-text-secondary)]">
+                            {event.dispensed_medication ??
+                              (isPt ? 'Medicamento registrado' : 'Medicamento registrado')}
+                            {event.dispensed_quantity
+                              ? ` · ${formatPlural(
+                                  effectiveLocale,
+                                  event.dispensed_quantity,
+                                  isPt
+                                    ? { one: '{n} unidade', other: '{n} unidades' }
+                                    : { one: '{n} unidad', other: '{n} unidades' },
+                                )}`
+                              : ''}
                           </p>
                         )}
                         {event.pharmacy_notes && (
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p className="mt-1 text-xs text-[var(--au-text-muted)]">
                             Nota de farmacia: {event.pharmacy_notes}
                           </p>
                         )}
@@ -399,24 +420,23 @@ export function PrescriptionModal({ prescription, onClose }: PrescriptionModalPr
         </div>
 
         {/* ── BAJA PRIORIDAD: Soporte para mostrador / QR / PDF ── */}
-        <div className="border-t border-slate-100 pt-5">
-          <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
+        <div className="border-t border-[var(--au-border)] pt-5">
+          <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--au-text-muted)]">
             Presentación en mostrador
           </h3>
-          
-          <div
-            className="rounded-xl p-4 transition-all hover:bg-slate-50 border border-slate-100"
-          >
+
+          <div className="rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-surface)] p-4">
             <div className="flex items-start gap-3">
-              <AlertCircle
-                className="mt-0.5 h-5 w-5 flex-shrink-0"
-                style={{ color: hasDigitalArtifact ? '#34d399' : '#f59e0b' }}
-              />
+              {hasDigitalArtifact ? (
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--au-icon-success,#00a846)]" />
+              ) : (
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--au-icon-orders,#6d28d9)]" />
+              )}
               <div className="min-w-0 w-full">
-                <p className="mb-1 text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--au-text-secondary)' }}>
+                <p className="mb-1 text-xs font-bold uppercase tracking-wide text-[var(--au-text-secondary)]">
                   {hasDigitalArtifact ? 'Código Verificador (QR)' : 'Disponibilidad'}
                 </p>
-                <p className="text-sm leading-relaxed text-slate-600 mb-2">
+                <p className="mb-2 text-sm leading-relaxed text-[var(--au-text-secondary)]">
                   {hasDigitalArtifact
                     ? 'Mostrá el soporte electrónico en la farmacia para retirar la medicación.'
                     : artifactMessage}
@@ -427,9 +447,9 @@ export function PrescriptionModal({ prescription, onClose }: PrescriptionModalPr
                     href={verifyUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700 hover:bg-emerald-100"
+                    className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-4 py-3 text-sm font-semibold text-[var(--au-success-text)] transition hover:bg-[#dcfce7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
                   >
-                    <ExternalLink className="h-4 w-4" />
+                    <ExternalLink className="h-4 w-4 text-[var(--au-icon-success,#00a846)]" />
                     Abrir verificador / QR
                   </a>
                 )}
@@ -439,7 +459,7 @@ export function PrescriptionModal({ prescription, onClose }: PrescriptionModalPr
                     href={downloadablePdfUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-2 flex w-full justify-center items-center gap-2 rounded-xl border border-sky-200 bg-white px-4 py-3 text-sm font-semibold text-sky-700 hover:bg-sky-50 shadow-sm"
+                    className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--au-brand-primary,#0ea5e9)] px-4 py-3 text-sm font-semibold text-[var(--au-brand-on-primary,#050505)] shadow-sm transition hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
                   >
                     <ExternalLink className="h-4 w-4" />
                     Abrir receta en PDF
@@ -447,7 +467,7 @@ export function PrescriptionModal({ prescription, onClose }: PrescriptionModalPr
                 )}
 
                 {prescription.cuir && (
-                  <p className="mt-3 text-xs font-medium text-slate-400 text-center">
+                  <p className="mt-3 text-center text-xs font-medium text-[var(--au-text-muted)]">
                     CUIR: {prescription.cuir}
                   </p>
                 )}

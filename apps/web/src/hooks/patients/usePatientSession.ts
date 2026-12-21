@@ -26,7 +26,7 @@ const INITIAL_STATE: PatientSessionState = {
 };
 
 export interface UsePatientSessionResult extends PatientSessionState {
-  refresh: () => Promise<void>;
+  refresh: (options?: { force?: boolean }) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -64,7 +64,7 @@ export function usePatientSession(): UsePatientSessionResult {
     [supabase],
   );
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (options?: { force?: boolean }) => {
     // SSR guard: Don't try to fetch session during server-side rendering
     if (!supabase) {
       if (typeof window === 'undefined') {
@@ -73,6 +73,7 @@ export function usePatientSession(): UsePatientSessionResult {
       return;
     }
 
+    const force = options?.force ?? true;
     safeSetState(prev => ({ ...prev, loading: true, error: null }));
 
     try {
@@ -90,6 +91,9 @@ export function usePatientSession(): UsePatientSessionResult {
       }
 
       const user = session.user;
+      if (force) {
+        patientSessionService.invalidateCache(user.id);
+      }
       const profile = await fetchOrCreateProfile(user);
 
       if (profile.role && profile.role !== 'patient') {
@@ -143,7 +147,7 @@ export function usePatientSession(): UsePatientSessionResult {
       return;
     }
 
-    refresh();
+    void refresh({ force: false });
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (!isMountedRef.current) {

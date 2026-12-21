@@ -4,13 +4,19 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { fetchApi } from '@/lib/api-client';
 import { usePatientSession } from '@/hooks/patients/usePatientSession';
 import { updatePassword } from '@/lib/auth/service';
-import { getClientI18n } from '@/i18n/index';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
+import {
+  getTimeZoneDisplayTag,
+  resolvePatientLocalization,
+} from '@/i18n/patient-localization';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { AuthAlert } from '@/components/auth/AuthAlert';
 import { AuthButton } from '@/components/auth/AuthButton';
+import { BadgeAM, CardAM, MotionProvider } from '@/components/ui';
 import {
-
   Eye,
   EyeOff,
+  Globe,
   KeyRound,
   Bell,
   Shield,
@@ -19,19 +25,6 @@ import {
 } from 'lucide-react';
 
 type PatientSettingsCopy = ReturnType<typeof getClientI18n>['dict']['patientPortal']['settings'];
-
-function resolveLocaleFromCookie(): 'es' | 'pt' {
-  if (typeof document !== 'undefined') {
-    const match = document.cookie.match(/(?:^|;\s*)au-locale=(es|pt)(?:;|$)/i);
-    if (match) {
-      return match[1].toLowerCase() === 'pt' ? 'pt' : 'es';
-    }
-  }
-  if (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt')) {
-    return 'pt';
-  }
-  return 'es';
-}
 
 /* ------------------------------------------------------------------ */
 /*  Password Change Section                                           */
@@ -79,13 +72,15 @@ function ChangePasswordSection({ copy }: { copy: PatientSettingsCopy }) {
   }
 
   const inputClass =
-    'w-full px-4 py-3 pr-12 bg-[var(--au-hover)] border-2 border-[var(--au-border)] rounded-xl text-[var(--au-text-primary)] placeholder:text-[var(--au-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[var(--au-accent)] focus:border-transparent transition-all disabled:opacity-50';
+    'w-full px-4 py-3 pr-12 bg-[var(--au-surface)] border-2 border-[var(--au-border-strong)] rounded-xl text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--au-focus-ring)] focus:border-[var(--au-brand-primary,#0ea5e9)] transition-all disabled:opacity-50';
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6">
-      <div className="mb-4 flex items-center gap-2">
-        <KeyRound className="h-5 w-5 text-sky-600" />
-        <h2 className="text-lg font-semibold text-slate-900">
+    <CardAM variant="default" padding="md" className="p-6">
+      <div className="mb-4 flex items-center gap-2.5">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)]">
+          <KeyRound className="h-5 w-5 text-[var(--au-icon-rx,#0ea5e9)]" />
+        </span>
+        <h2 className="text-lg font-semibold text-[var(--au-text-primary)]">
           {copy.passwordSection}
         </h2>
       </div>
@@ -159,7 +154,7 @@ function ChangePasswordSection({ copy }: { copy: PatientSettingsCopy }) {
             </button>
           </div>
           {confirmPassword && newPassword !== confirmPassword && (
-            <p className="mt-1 text-xs text-red-400">{copy.passwordMismatchError}</p>
+            <p className="mt-1 text-xs font-medium text-[var(--au-danger-text)]">{copy.passwordMismatchError}</p>
           )}
         </div>
 
@@ -172,7 +167,7 @@ function ChangePasswordSection({ copy }: { copy: PatientSettingsCopy }) {
           {copy.updatePasswordAction}
         </AuthButton>
       </form>
-    </section>
+    </CardAM>
   );
 }
 
@@ -233,10 +228,12 @@ function NotificationsSection({ copy }: { copy: PatientSettingsCopy }) {
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6">
-      <div className="mb-4 flex items-center gap-2">
-        <Bell className="h-5 w-5 text-sky-600" />
-        <h2 className="text-lg font-semibold text-slate-900">{copy.notificationsSection}</h2>
+    <CardAM variant="default" padding="md" className="p-6">
+      <div className="mb-4 flex items-center gap-2.5">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#ddd6fe] bg-[#f5f3ff]">
+          <Bell className="h-5 w-5 text-[var(--au-icon-orders,#6d28d9)]" />
+        </span>
+        <h2 className="text-lg font-semibold text-[var(--au-text-primary)]">{copy.notificationsSection}</h2>
       </div>
       <div className="max-w-md space-y-4">
         <ToggleRow
@@ -254,7 +251,7 @@ function NotificationsSection({ copy }: { copy: PatientSettingsCopy }) {
           disabled={saving}
         />
       </div>
-    </section>
+    </CardAM>
   );
 }
 
@@ -283,8 +280,8 @@ function ToggleRow({
         aria-checked={checked}
         onClick={onChange}
         disabled={disabled}
-        className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--au-accent)] ${
-          checked ? 'bg-[var(--au-accent)]' : 'bg-[var(--au-border)]'
+        className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--au-focus-ring)] ${
+          checked ? 'bg-[var(--au-brand-primary,#0ea5e9)]' : 'bg-[var(--au-border-strong)]'
         }`}
       >
         <span
@@ -303,31 +300,33 @@ function ToggleRow({
 
 function PrivacySection({ copy }: { copy: PatientSettingsCopy }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6">
-      <div className="flex items-center gap-2 mb-4">
-        <Shield className="w-5 h-5 text-[var(--au-accent)]" />
+    <CardAM variant="default" padding="md" className="p-6">
+      <div className="mb-4 flex items-center gap-2.5">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)]">
+          <Shield className="h-5 w-5 text-[var(--au-icon-success,#00a846)]" />
+        </span>
         <h2 className="text-lg font-semibold text-[var(--au-text-primary)]">
           {copy.privacySection}
         </h2>
       </div>
 
-      <div className="space-y-3 max-w-md">
+      <div className="max-w-md space-y-3">
         <a
           href="/privacidad"
-          className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 transition-colors hover:bg-slate-50"
+          className="flex min-h-11 items-center justify-between rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-4 py-3 text-sm font-medium text-[var(--au-text-primary)] transition-colors hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)]"
         >
           {copy.privacyPolicy}
-          <ExternalLink className="w-4 h-4 text-[var(--au-text-tertiary)]" />
+          <ExternalLink className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" />
         </a>
         <a
           href="/eliminar-cuenta"
-          className="flex items-center justify-between rounded-xl border border-[var(--au-border)] px-4 py-3 text-sm text-[var(--au-text-primary)] hover:bg-[var(--au-hover)] transition-colors"
+          className="flex min-h-11 items-center justify-between rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-4 py-3 text-sm font-medium text-[var(--au-text-primary)] transition-colors hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)]"
         >
           {copy.requestAccountDeletion}
-          <ExternalLink className="w-4 h-4 text-[var(--au-text-tertiary)]" />
+          <ExternalLink className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" />
         </a>
       </div>
-    </section>
+    </CardAM>
   );
 }
 
@@ -337,21 +336,23 @@ function PrivacySection({ copy }: { copy: PatientSettingsCopy }) {
 
 function DangerZoneSection({ copy }: { copy: PatientSettingsCopy }) {
   return (
-    <section className="rounded-2xl border border-red-300 bg-red-50/50 p-6">
-      <div className="flex items-center gap-2 mb-4">
-        <Trash2 className="w-5 h-5 text-red-600" />
-        <h2 className="text-lg font-semibold text-red-700">{copy.dangerSection}</h2>
+    <section className="rounded-2xl border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] p-6">
+      <div className="mb-4 flex items-center gap-2.5">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--au-danger-border)] bg-[var(--au-bg)]">
+          <Trash2 className="h-5 w-5 text-[var(--au-icon-danger,#e5002b)]" />
+        </span>
+        <h2 className="text-lg font-semibold text-[var(--au-danger-text)]">{copy.dangerSection}</h2>
       </div>
 
-      <p className="text-sm text-[var(--au-text-secondary)] mb-4">
+      <p className="mb-4 text-sm text-[var(--au-text-secondary)]">
         {copy.dangerDescription}
       </p>
 
       <a
         href="/eliminar-cuenta"
-        className="inline-flex items-center gap-2 rounded-xl border-2 border-red-300 px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-100 transition-colors"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--au-danger-border)] bg-[var(--au-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--au-danger-text)] transition-colors hover:bg-[#fee2e2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
       >
-        <Trash2 className="w-4 h-4" />
+        <Trash2 className="h-4 w-4 text-[var(--au-icon-danger,#e5002b)]" />
         {copy.deleteAccountAction}
       </a>
     </section>
@@ -362,36 +363,85 @@ function DangerZoneSection({ copy }: { copy: PatientSettingsCopy }) {
 /*  Main Page                                                         */
 /* ------------------------------------------------------------------ */
 
-export default function PatientSettingsPage() {
-  usePatientSession();
-  const locale = resolveLocaleFromCookie();
+export default function PatientSettingsPage({ locale: localeProp }: { locale?: Locale }) {
+  const { patient } = usePatientSession();
+  const locale = resolveClientLocale(localeProp);
+  const isPt = locale === 'pt';
+  const localization = resolvePatientLocalization({
+    locale,
+    careCountry: patient?.careCountry ?? null,
+    patientTimeZone: patient?.timezone ?? null,
+  });
+  const timeZoneTag = getTimeZoneDisplayTag(new Date(), localization.timeZone);
   const { dict } = getClientI18n(locale);
   const copy = dict.patientPortal.settings;
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Hero */}
-      <section className="bg-[#0ea5e9] px-6 lg:px-12 pt-10 pb-16">
-        <div className="max-w-7xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 text-white/80 rounded-full text-xs font-medium mb-6">
-            <Shield className="w-3.5 h-3.5" />
-            {copy.heroBadge}
+    <MotionProvider>
+      <div className="min-h-screen bg-[var(--au-surface)]">
+        {/* Hero */}
+        <section className="border-b border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-6 pb-12 pt-10 lg:px-12">
+          <div className="mx-auto max-w-7xl">
+            <BadgeAM variant="primary" className="mb-5">
+              <Shield className="h-3.5 w-3.5 text-[var(--au-icon-success,#00a846)]" />
+              {copy.heroBadge}
+            </BadgeAM>
+            <h1 className="mb-3 text-4xl font-semibold leading-tight tracking-tight text-[var(--au-text-primary)] lg:text-5xl">
+              {copy.heroTitle}
+            </h1>
+            <p className="max-w-lg text-lg text-[var(--au-text-muted)]">
+              {copy.heroSubtitle}
+            </p>
           </div>
-          <h1 className="text-4xl lg:text-5xl text-white mb-4 leading-tight">{copy.heroTitle}</h1>
-          <p className="text-lg text-white/60 max-w-lg">
-            {copy.heroSubtitle}
-          </p>
-        </div>
-      </section>
+        </section>
 
-      <div className="max-w-3xl mx-auto px-6 lg:px-12 -mt-8 pb-32 space-y-6">
-        <a className="block rounded-2xl border border-sky-200 bg-white p-5 font-semibold text-sky-700 hover:bg-sky-50" href="/auth/2fa?returnTo=/patients/settings">
-          {copy.optionalTwoFactor}
-        </a>
-        <ChangePasswordSection copy={copy} />
-        <NotificationsSection copy={copy} />
-        <PrivacySection copy={copy} />
-        <DangerZoneSection copy={copy} />
+        <div className="mx-auto max-w-3xl space-y-6 px-6 pb-32 pt-6 lg:px-12">
+          <CardAM variant="default" padding="md" className="p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)]">
+                  <Globe className="h-5 w-5 text-[var(--au-icon-rx,#0ea5e9)]" />
+                </span>
+                <div>
+                  <h2 className="text-lg font-semibold text-[var(--au-text-primary)]">
+                    {isPt
+                      ? 'Idioma, país, moeda e fuso horário'
+                      : 'Idioma, país, moneda y huso horario'}
+                  </h2>
+                  <p className="mt-1 text-sm text-[var(--au-text-secondary)]">
+                    {isPt
+                      ? `País de atendimento: ${localization.careCountry === 'BR' ? 'Brasil (BRL)' : localization.careCountry === 'AR' ? 'Argentina (ARS)' : 'Não definido'} · Fuso horário: ${timeZoneTag}`
+                      : `País de atención: ${localization.careCountry === 'BR' ? 'Brasil (BRL)' : localization.careCountry === 'AR' ? 'Argentina (ARS)' : 'Sin definir'} · Huso horario: ${timeZoneTag}`}
+                  </p>
+                </div>
+              </div>
+              <LanguageSwitcher currentLocale={locale} />
+            </div>
+            <div className="mt-4">
+              <a
+                href="/patients/profile#regional-preferences"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--au-text-primary)] underline decoration-[var(--au-brand-primary,#0ea5e9)] decoration-2 underline-offset-2 transition hover:text-[var(--au-text-secondary)]"
+              >
+                {isPt
+                  ? 'Alterar país de atendimento ou fuso horário no perfil'
+                  : 'Cambiar país de atención o huso horario en el perfil'}
+                <ExternalLink className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" />
+              </a>
+            </div>
+          </CardAM>
+
+          <a
+            className="flex min-h-12 items-center justify-between rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] p-5 font-semibold text-[var(--au-text-primary)] shadow-[var(--au-elevation-card,0_1px_3px_rgba(5,5,5,0.04))] transition hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
+            href="/auth/2fa?returnTo=/patients/settings"
+          >
+            <span>{copy.optionalTwoFactor}</span>
+            <ExternalLink className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" />
+          </a>
+          <ChangePasswordSection copy={copy} />
+          <NotificationsSection copy={copy} />
+          <PrivacySection copy={copy} />
+          <DangerZoneSection copy={copy} />
+        </div>
       </div>
-    </div>
+    </MotionProvider>
   );
 }

@@ -8,12 +8,12 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-gray-100 text-gray-700',
-        primary: 'bg-sky-50 text-sky-700 border border-sky-200',
-        success: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-        warning: 'bg-amber-50 text-amber-700 border border-amber-200',
-        danger: 'bg-red-50 text-red-700 border border-red-200',
-        info: 'bg-violet-50 text-violet-700 border border-violet-200',
+        default: 'bg-[var(--au-disabled-surface)] text-[var(--au-text-secondary)] border border-[var(--au-border-strong)]',
+        primary: 'bg-[var(--au-sky-subtle,#f0f9ff)] text-[var(--au-text-primary)] border border-[var(--au-sky-border,#bae6fd)]',
+        success: 'bg-[var(--au-success-surface)] text-[var(--au-success-text)] border border-[var(--au-success-border)]',
+        warning: 'bg-[var(--au-surface)] text-[var(--au-text-primary)] border border-[var(--au-border-strong)]',
+        danger: 'bg-[var(--au-danger-surface)] text-[var(--au-danger-text)] border border-[var(--au-danger-border)]',
+        info: 'bg-[#f5f3ff] text-[#6d28d9] border border-[#ddd6fe]',
       },
       size: {
         sm: 'text-[10px] px-1.5 py-0.5 gap-1',
@@ -35,12 +35,12 @@ export interface BadgeAMProps
 }
 
 const dotColors: Record<NonNullable<VariantProps<typeof badgeVariants>['variant']>, string> = {
-  default: 'bg-gray-500',
-  primary: 'bg-sky-500',
-  success: 'bg-emerald-500',
-  warning: 'bg-amber-500',
-  danger: 'bg-red-500',
-  info: 'bg-violet-500',
+  default: 'bg-[var(--au-text-muted)]',
+  primary: 'bg-[var(--au-brand-primary,#0ea5e9)]',
+  success: 'bg-[var(--au-icon-success,#00a846)]',
+  warning: 'bg-[var(--au-text-muted)]',
+  danger: 'bg-[var(--au-icon-danger,#e5002b)]',
+  info: 'bg-[var(--au-icon-orders,#6d28d9)]',
 }
 
 export function BadgeAM({ variant, size, dot = false, className, children, ...props }: BadgeAMProps) {

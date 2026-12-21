@@ -75,6 +75,59 @@ describe('processReminderCycle', () => {
     expect(result.failed).toBe(0);
   });
 
+  it('processes BR patient reminders in patient IANA timezone without error', async () => {
+    const mockReminder = {
+      id: 'r-br-1',
+      appointment_id: 'appt-br-1',
+      channel: 'whatsapp',
+      scheduled_for: '2026-03-18T08:00:00Z',
+      sent_at: null,
+      status: 'pending',
+      response: null,
+      retry_count: 0,
+      next_retry_at: null,
+      last_error: null,
+      created_at: '2026-03-17T10:00:00Z',
+    };
+
+    const mockAppointment = {
+      id: 'appt-br-1',
+      start_time: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      end_time: new Date(Date.now() + 24.5 * 60 * 60 * 1000).toISOString(),
+      type: 'telemedicine',
+      status: 'confirmed',
+      location: null,
+      meeting_url: null,
+      patients: {
+        id: 'p-br-1',
+        user_id: 'u-br-1',
+        care_country: 'BR',
+        timezone: 'America/Manaus',
+        profiles: { first_name: 'Carla', last_name: 'Souza', phone: '+5592999991234' },
+      },
+      doctors: {
+        id: 'd-br-1',
+        user_id: 'u-br-2',
+        care_country: 'BR',
+        timezone: 'America/Sao_Paulo',
+        profiles: { first_name: 'Lucas', last_name: 'Ferreira' },
+      },
+    };
+
+    const sb = createMockSupabase({
+      appointment_reminders: { data: [mockReminder], error: null },
+      appointments: { data: mockAppointment, error: null },
+      appointment_waitlist: { data: [], error: null },
+    });
+
+    const result = await processReminderCycle(sb, workerConfig);
+
+    expect(result.processed).toBe(1);
+    expect(result.sent).toBe(1);
+    expect(result.skipped).toBe(0);
+    expect(result.failed).toBe(0);
+  });
+
   it('skips stale reminders for appointments that already started', async () => {
     const mockReminder = {
       id: 'r-stale',
