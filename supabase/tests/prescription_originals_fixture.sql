@@ -36,7 +36,7 @@ BEGIN
       'path',v_path,'hash',repeat(CASE WHEN r.supersedes_prescription_id IS NULL THEN 'a' ELSE 'd' END,64),'byteLength',42,'signatureMethod','electronic_verified',
       'cuir',v_cuir,'vendorName','autamedica_renapdis','vendorId',v_cuir,'operation','initial',
       'issuedAt',now(),'expiresAt',now()+interval '1 day',
-      'signature',jsonb_build_object('method','ELECTRONIC_ATTRIBUTABLE',
+      'signature',jsonb_build_object('method','ELECTRONIC_ATTRIBUTABLE','refeps_id','CI-REFEPS',
         'signature_image_sha256',repeat('b',64),'stamp_image_sha256',repeat('c',64))));
   RESET ROLE;
   IF v_result IS DISTINCT FROM v_path THEN RAISE EXCEPTION 'finalization failed'; END IF;

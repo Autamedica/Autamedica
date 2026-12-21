@@ -14924,6 +14924,10 @@ export type Database = {
         Args: { p_kind: string; p_doctor_id?: string }
         Returns: boolean
       }
+      has_prescription_issuance_proof: {
+        Args: { p_id: string; p_sha256: string }
+        Returns: boolean
+      }
       get_my_doctor_credentials: { Args: never; Returns: Json }
       get_my_guard_approval: { Args: never; Returns: Json }
       get_my_patient_id: { Args: never; Returns: string }

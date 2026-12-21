@@ -7,7 +7,8 @@ import type { APIRoute } from 'astro';
 import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { jsonOk, internalError } from '@/lib/api-helpers';
-import { PDF_COLUMNS, verifyPrescriptionPdf } from '@/lib/prescriptions/prescription-integrity';
+import { PUBLIC_VERIFICATION_COLUMNS } from '@/lib/prescriptions/prescription-integrity';
+import { verifyPublicPrescription } from '@/lib/prescriptions/public-prescription-verification';
 import { certificateSha256 } from '@/lib/doctors/services/certificate-electronic-assets';
 import {
   hasTrustedCertificateSignatureEvidence,
@@ -66,7 +67,7 @@ function resolveDoctorDisplayLicense(doctor: {
 }
 
 // Missing, inactive, historical, incomplete and altered prescriptions share a
-// single negative response. No patient/doctor lookup, URL or digest is public.
+// single negative response. Never return patient data, URLs or digests.
 function unverified(): Response {
   return jsonOk({ valid: false, prescription: null, certificate: null, medicalOrder: null });
 }
@@ -80,7 +81,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
 
     const { data: rx, error } = await admin
       .from('prescriptions')
-      .select(PDF_COLUMNS)
+      .select(PUBLIC_VERIFICATION_COLUMNS)
       .eq('cuir', cuir)
       .maybeSingle();
 
@@ -353,17 +354,9 @@ export const GET: APIRoute = async ({ params, locals }) => {
       return response;
     }
 
-    if (rx.cuir !== cuir || (rx.country_code === 'AR'
-      ? !/^[0-9]{41}$/.test(cuir)
-      : !/^BR-AUTA-[A-Z0-9]+-[A-F0-9]{8}$/.test(cuir))) return unverified();
-
-    const integrity = await verifyPrescriptionPdf(admin, rx).catch(() => null);
-    if (integrity?.state !== 'verified') return unverified();
-    return jsonOk({
-      valid: true,
-      documentType: 'prescription',
-      prescription: { integrity: 'verified', countryCode: rx.country_code },
-    });
+    const prescription = await verifyPublicPrescription(admin, rx, cuir).catch(() => null);
+    if (!prescription) return unverified();
+    return jsonOk({ valid: true, documentType: 'prescription', prescription });
   } catch (err) {
     logger.error('[verify] Error', err);
     return internalError();

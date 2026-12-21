@@ -60,12 +60,12 @@ export async function generateSelfSignedCertificate(identity: DoctorIdentity, pa
   cert.validity.notBefore = now;
   cert.validity.notAfter = validUntil;
 
-  const subjectAttrs = [
+  const subjectAttrs: { name: string; shortName?: string; value: string }[] = [
     { name: 'commonName', value: identity.fullName },
     { name: 'organizationName', value: 'AutaMedica' },
     { name: 'organizationalUnitName', value: 'Prescripciones Electrónicas' },
     { name: 'countryName', value: 'AR' },
-    { shortName: 'serialNumber', value: `MP-${identity.licenseNumber}` },
+    { name: 'serialNumber', value: `MP-${identity.licenseNumber}` },
   ];
 
   if (identity.jurisdiction) {

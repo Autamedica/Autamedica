@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsPDF } from 'jspdf';
+import { generateSelfSignedCertificate } from '@/lib/doctors/services/certificate.service';
+import { signPdfWithP12 } from '@/lib/prescriptions/pdf-signer.service';
 import { GET } from './[cuir]';
 
 vi.mock('@autamedica/shared', () => ({
@@ -8,6 +11,7 @@ vi.mock('@autamedica/shared', () => ({
 const { adminMock } = vi.hoisted(() => ({
   adminMock: {
     from: vi.fn(),
+    rpc: vi.fn(),
     storage: { from: vi.fn() },
   },
 }));
@@ -50,54 +54,213 @@ describe('GET /api/verify/[cuir]', () => {
     vi.clearAllMocks();
   });
 
-  it('returns only integrity and country, with identical negative responses for tampering, history and misses', async () => {
-    const { bytes } = shaBytes('%PDF-1.4-valid-ar-rx');
-    const hash = await shaHex(bytes);
+  describe('public prescription evidence', () => {
     const cuir = '02680042020102000000000000000000000010101';
-    const path = 'AR/rx-1/00000000-0000-4000-8000-000000000001.pdf';
-    const issued = '2026-12-19T10:00:00.000Z';
-    const row = {
-      id: 'rx-1', status: 'active', country_code: 'AR', cuir, signature_method: 'electronic_verified',
-      pdf_storage_path: path, pdf_sha256: hash, pdf_byte_length: bytes.length,
-      pdf_integrity_captured_at: issued, pdf_issued_at: issued, pdf_integrity_effective_at: issued,
-      pdf_author_license: 'synthetic-license', pdf_author_user_id: 'synthetic-user', pdf_format_version: '1',
-    };
-    const metadata = {
-      pdfPath: path, signature_hash: hash, method: 'ELECTRONIC_ATTRIBUTABLE', document_hash: hash,
-      country: 'AR', issued_at: issued, effective_at: issued, byte_length: bytes.length,
-      license_number: row.pdf_author_license, cuir, signature_method: row.signature_method,
-      signature_image_sha256: 'a'.repeat(64), stamp_image_sha256: 'b'.repeat(64), pdf_format_version: '1',
-    };
-    let record: unknown = row;
-    adminMock.from.mockImplementation((table: string) => {
-      if (table === 'prescriptions') return chainOf(record);
-      if (table === 'prescription_audit_events') {
-        return chainOf({ timestamp: issued, signature_hash: hash, user_id: row.pdf_author_user_id, metadata });
-      }
-      return chainOf(null);
-    });
-    const download = vi.fn().mockResolvedValue({ data: new Blob([bytes.slice().buffer]), error: null });
-    adminMock.storage.from.mockReturnValue({ download });
-    const verify = async () => (await (await GET(makeCtx(cuir))).json()).data;
-    expect(await verify()).toEqual({
-      valid: true, documentType: 'prescription', prescription: { integrity: 'verified', countryCode: 'AR' },
-    });
-    expect(adminMock.storage.from).toHaveBeenCalledWith('prescription-originals');
-    expect(download).toHaveBeenCalledWith(path);
-    const altered = bytes.slice();
-    altered[altered.length - 1] ^= 1;
-    expect(await shaHex(altered)).not.toBe(hash);
-    download.mockResolvedValue({ data: new Blob([altered.buffer]), error: null });
-    const invalid = await verify();
-    expect(invalid.valid).toBe(false);
-    for (const value of [
-      { ...row, pdf_sha256: null }, { ...row, pdf_storage_path: null, pdf_format_version: null },
-      { ...row, status: 'cancelled' }, { ...row, country_code: 'BR' }, null,
-    ]) {
-      record = value;
-      expect(await verify()).toEqual(invalid);
+    const brCode = 'BR-AUTA-EXAMPLE-00000000';
+    const negative = { valid: false, prescription: null, certificate: null, medicalOrder: null };
+    const document = new jsPDF();
+    document.text('Fixture', 20, 20);
+    const original = new Uint8Array(document.output('arraybuffer'));
+
+    async function prepare(options: {
+      bytes?: Uint8Array;
+      row?: Record<string, unknown>;
+      receipt?: Record<string, unknown>;
+      signature?: Record<string, unknown>;
+      fingerprint?: string;
+      cert?: Record<string, unknown>;
+    } = {}) {
+      const bytes = options.bytes ?? original;
+      const hash = await shaHex(bytes);
+      const issued = new Date().toISOString();
+      const path = 'AR/rx-1/00000000-0000-4000-8000-000000000001.pdf';
+      const row = {
+        id: 'rx-1', doctor_id: 'doctor-1', status: 'active', country_code: 'AR', cuir,
+        vendor_name: 'autamedica_renapdis', vendor_id: cuir,
+        signature_method: options.fingerprint ? 'ac_external' : 'electronic_verified',
+        pdf_storage_path: path, pdf_sha256: hash, pdf_byte_length: bytes.length,
+        pdf_integrity_captured_at: issued, pdf_issued_at: issued, pdf_integrity_effective_at: issued,
+        pdf_author_license: 'synthetic-license', pdf_author_user_id: 'synthetic-user', pdf_format_version: '1',
+        ...options.row,
+      };
+      const receipt = {
+        pdfPath: row.pdf_storage_path, signature_hash: hash, country: row.country_code,
+        doctor_id: row.doctor_id, license_number: row.pdf_author_license, cuir: row.cuir,
+        signature_method: row.signature_method, pdf_format_version: '1', byte_length: bytes.length,
+        issued_at: issued, effective_at: issued, expires_at: new Date(Date.now() + 86400000).toISOString(),
+        provider: row.vendor_name, vendor_id: row.vendor_id, operation: 'initial', attempt_id: null,
+        ...options.receipt,
+      };
+      const signature = {
+        ...receipt, document_hash: hash,
+        method: options.fingerprint ? 'PAdES_AC_EXTERNAL' : 'ELECTRONIC_ATTRIBUTABLE',
+        signature_image_sha256: 'a'.repeat(64), stamp_image_sha256: 'b'.repeat(64),
+        cert_fingerprint: options.fingerprint ?? null, refeps_id: 'CI-REFEPS',
+        certificate_policy: options.fingerprint ? 'external_ac_required' : 'electronic_attributable_refeps_sss',
+        emission_mode: row.vendor_name === 'farmalink' ? 'farmalink_provider_live' : row.vendor_name,
+        ...options.signature,
+      };
+      const event = { timestamp: issued, signature_hash: hash, user_id: row.pdf_author_user_id };
+      const query = chainOf(row);
+      adminMock.from.mockImplementation((table: string) => {
+        if (table === 'prescriptions') return query;
+        if (table === 'farmalink_issue_attempts') return chainOf({
+          state: 'confirmed', response_code: '00', vendor_id: row.vendor_id,
+          issue_snapshot: { providerBaseUrl: 'https://test-servicios.farmalink.com.ar' },
+        });
+        if (table === 'memed_prescriptions') return chainOf({
+          status: 'verified_at_provider', pdf_signature_verified: false,
+          provider_data: { provider_reported_signed: true },
+        });
+        if (table === 'prescription_audit_events') {
+          const audit = chainOf(null);
+          audit.eq = vi.fn((field: string, type: string) => {
+            if (field !== 'event_type') return audit;
+            if (type === 'issued') return chainOf({ ...event, metadata: receipt });
+            if (type === (options.fingerprint ? 'ACT_DIGITAL_SIGNATURE' : 'ACT_ELECTRONIC_SIGNATURE')) {
+              return chainOf({ ...event, metadata: signature });
+            }
+            return chainOf(null);
+          });
+          return audit;
+        }
+        if (table === 'signature_certificates') return chainOf({
+          cert_status: 'active', ac_provider: 'encode', signature_method: 'ac_external',
+          cert_valid_from: new Date(Date.now() - 86400000).toISOString(),
+          cert_valid_until: new Date(Date.now() + 86400000).toISOString(), ...options.cert,
+        });
+        return chainOf(null);
+      });
+      adminMock.rpc.mockResolvedValue({ data: true, error: null });
+      const download = vi.fn().mockResolvedValue({ data: new Blob([bytes.slice().buffer]), error: null });
+      adminMock.storage.from.mockReturnValue({ download });
+      const verify = async () => {
+        const response = await GET(makeCtx(row.cuir));
+        expect(response.status).toBe(200);
+        expect(response.headers.get('Cache-Control')).toContain('no-store');
+        return (await response.json()).data;
+      };
+      return { verify, query, download, hash, row };
     }
-    expect(download).toHaveBeenCalledTimes(2);
+
+    it('returns only verified issuance, signature method and professional license', async () => {
+      const { verify, query, download, hash, row } = await prepare();
+      expect(await verify()).toEqual({
+        valid: true, documentType: 'prescription',
+        prescription: { integrity: 'verified', countryCode: 'AR', signatureMethod: 'electronic_verified',
+          prescriberLicense: row.pdf_author_license },
+      });
+      expect(query.select).toHaveBeenCalledWith(expect.not.stringMatching(/patient|diagnosis|clinical|url/i));
+      expect(adminMock.storage.from).toHaveBeenCalledWith('prescription-originals');
+      expect(download).toHaveBeenCalledWith(row.pdf_storage_path);
+      expect(adminMock.rpc).toHaveBeenCalledWith('has_prescription_issuance_proof', { p_id: row.id, p_sha256: hash });
+      expect(adminMock.from).not.toHaveBeenCalledWith('profiles');
+      expect(adminMock.from).not.toHaveBeenCalledWith('patients');
+    });
+
+    it.each(['draft', 'cancelled', 'revoked', 'expired', 'superseded', 'dispensed_total'])(
+      'never validates %s even with complete evidence', async status => {
+        const { verify, download } = await prepare({ row: { status } });
+        expect(await verify()).toEqual(negative);
+        expect(download).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['BR signed without an original', { country_code: 'BR', cuir: brCode, status: 'signed',
+        vendor_name: 'autamedica_br_pades', signature_method: 'ac_external', signed_pdf_url: '', pdf_storage_path: null }],
+      ['BR original without ICP evidence', { country_code: 'BR', cuir: brCode, vendor_id: brCode,
+        vendor_name: 'autamedica_br_pades', signature_method: 'ac_external' }],
+      ['AR internal without signature', { status: 'sent', vendor_name: 'autamedica_internal', signature_method: null }],
+      ['AR simple PDF with a local CUIR', { status: 'sent', signature_method: 'electronic_simple' }],
+      ['Farmalink TEST', { vendor_name: 'farmalink', vendor_id: '123' }],
+      ['Memed reported signed only', { country_code: 'BR', cuir: brCode, vendor_name: 'memed' }],
+      ['URL without evidence', { signed_pdf_url: 'https://example.invalid/file.pdf', pdf_format_version: null }],
+      ['country mismatch', { country_code: 'BR' }],
+      ['unknown vendor', { vendor_name: 'unknown' }],
+      ['another CUIR', { vendor_id: '0'.repeat(41) }],
+      ['missing author', { pdf_author_user_id: null }],
+      ['missing hash', { pdf_sha256: null }],
+    ] satisfies [string, Record<string, unknown>][])('rejects %s without consulting private files', async (_name, row) => {
+      const { verify, download } = await prepare({ row });
+      expect(await verify()).toEqual(negative);
+      expect(download).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['missing expiry', { receipt: { expires_at: null } }],
+      ['malformed expiry', { receipt: { expires_at: 'unknown' } }],
+      ['ambiguous expiry', { receipt: { expires_at: '2999' } }],
+      ['elapsed expiry despite active status', { receipt: { expires_at: '2000-01-01T00:00:00Z' } }],
+      ['different doctor', { receipt: { doctor_id: 'other' } }],
+      ['different provider', { signature: { provider: 'farmalink' } }],
+      ['test registration', { signature: { emission_mode: 'TEST' } }],
+      ['demo credential', { signature: { refeps_id: 'DEMO' } }],
+      ['missing stamp', { signature: { stamp_image_sha256: null } }],
+      ['missing visual signature', { signature: { signature_image_sha256: null } }],
+      ['COMPLIANT event alone', { signature: { method: 'COMPLIANT' } }],
+      ['simple signature policy', { signature: { certificate_policy: 'electronic_simple' } }],
+    ] satisfies [string, Parameters<typeof prepare>[0]][])('rejects %s', async (_name, options) => {
+      const { verify } = await prepare(options);
+      expect(await verify()).toEqual(negative);
+    });
+
+    it.each([
+      ['unconfirmed professional or revoked issuance', { data: false, error: null }],
+      ['unavailable proof RPC', { data: null, error: { code: 'PGRST202' } }],
+    ] satisfies [string, unknown][])('fails closed for %s', async (_name, proof) => {
+      const { verify } = await prepare();
+      adminMock.rpc.mockResolvedValueOnce(proof);
+      expect(await verify()).toEqual(negative);
+    });
+
+    it('rejects changed archive bytes with the same public response as a miss', async () => {
+      const { verify, download } = await prepare();
+      const changed = original.slice();
+      changed[7] ^= 1;
+      download.mockResolvedValue({ data: new Blob([changed.buffer]), error: null });
+      expect(await verify()).toEqual(negative);
+      adminMock.from.mockReturnValue(chainOf(null));
+      expect(await verify()).toEqual(negative);
+    });
+
+    it('does not trust digital signature metadata over a plain PDF', async () => {
+      const { verify } = await prepare({ fingerprint: 'c'.repeat(64) });
+      expect(await verify()).toEqual(negative);
+    });
+
+    it('verifies a real PDF signature only with a matching trusted, active professional certificate', async () => {
+      // Ephemeral signing material. Only registration/trust and the database are simulated.
+      const password = crypto.randomUUID();
+      const { fingerprint, p12Buffer } = await generateSelfSignedCertificate({
+        doctorId: 'doctor-1', fullName: 'Fixture', licenseNumber: 'synthetic-license',
+      }, password);
+      const { signedPdfBuffer: bytes } = await signPdfWithP12({
+        pdfBuffer: original, p12Buffer, password,
+      });
+      const signed = await prepare({ bytes, fingerprint });
+      expect(await signed.verify()).toEqual({
+        valid: true, documentType: 'prescription',
+        prescription: { integrity: 'verified', countryCode: 'AR', signatureMethod: 'ac_external',
+          prescriberLicense: 'synthetic-license' },
+      });
+      for (const cert of [{ cert_status: 'revoked' }, { ac_provider: 'self_signed' },
+        { cert_valid_until: '2000-01-01T00:00:00Z' }]) {
+        expect(await (await prepare({ bytes, fingerprint, cert })).verify()).toEqual(negative);
+      }
+      expect(await (await prepare({ bytes, fingerprint: 'f'.repeat(64) })).verify()).toEqual(negative);
+      // Recompute the entire storage/audit receipt for the changed bytes.
+      const altered = bytes.slice();
+      altered[7] ^= 1;
+      expect(await (await prepare({ bytes: altered, fingerprint })).verify()).toEqual(negative);
+      // Change the RSA signature inside Contents without touching either signed range.
+      const corrupted = Buffer.from(bytes);
+      const slot = corrupted.indexOf('/Contents <', corrupted.indexOf('/ByteRange')) + '/Contents <'.length;
+      const signatureHex = corrupted.toString('latin1', slot, corrupted.indexOf('>', slot)).replace(/0+$/, '');
+      const offset = slot + signatureHex.length - 2;
+      corrupted[offset] = corrupted[offset] === 0x30 ? 0x31 : 0x30;
+      expect(await (await prepare({ bytes: corrupted, fingerprint })).verify()).toEqual(negative);
+    }, 15000);
   });
 
   it('verifies signed medical_orders by CUIR and fails closed if stored PDF hash mismatches', async () => {
