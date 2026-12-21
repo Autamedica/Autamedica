@@ -52,6 +52,7 @@ Navigation index for contributors. For runtime feature/flow activation state, `p
 
 ### `operations/`
 - [staging-environment.md](operations/staging-environment.md) — Dedicated staging environment target (Supabase `qqevyncgnanpmvauehys` and Cloudflare Pages preview projects).
+- [STAGING_PHARMACY_DISPATCH_PARITY_RUNBOOK.md](operations/STAGING_PHARMACY_DISPATCH_PARITY_RUNBOOK.md) — Inventory of AR/BR `pharmacy_dispatch_requests` migrations and staging parity runbook (Ref `#688`).
 
 ### `security/`
 - [PHARMACY_GUEST_TOKEN_CUTOVER_20261104.md](security/PHARMACY_GUEST_TOKEN_CUTOVER_20261104.md) — Shared guest video token signing secret fail-closed cutover and live runtime probe audit.
