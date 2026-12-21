@@ -132,7 +132,7 @@ describe('Argentina MLA appointment broker + webhook + verified reconciliation (
   })
 
   it('creates an ARS appointment checkout preference on MLA with exact amount and external reference', async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/users/me')) {
         return new Response(JSON.stringify({ country_id: 'AR', site_id: 'MLA' }), { status: 200 })

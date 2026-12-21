@@ -290,8 +290,8 @@ async function resolveAppointmentBillingCurrency(
     patientCareCountry: patientCountry,
     walletCurrency: wallet?.currency ?? null,
   })
-  if (!resolved.ok) {
-    throw new Error(resolved.error)
+  if (!resolved.ok || !('currency' in resolved)) {
+    throw new Error('error' in resolved ? resolved.error : 'billing_currency_unresolved')
   }
 
   return { currency: resolved.currency, country: patientCountry }
