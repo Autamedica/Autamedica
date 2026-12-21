@@ -1,6 +1,14 @@
 'use client';
 
-import { Component, type ComponentType, type ErrorInfo, type ReactNode } from 'react';
+import {
+  Component,
+  createElement,
+  type Attributes,
+  type ComponentType,
+  type ErrorInfo,
+  type FunctionComponent,
+  type ReactNode,
+} from 'react';
 import { logger } from '@autamedica/shared';
 import { captureSentryException } from '@/lib/observability/sentry';
 
@@ -120,18 +128,16 @@ export function withErrorBoundary<P extends object>(
     fallback?: ReactNode;
   },
 ): ComponentType<P> {
-  function WithErrorBoundary(props: P) {
-    return (
-      <ErrorBoundary
-        surface={options?.surface}
-        variant={options?.variant}
-        homeHref={options?.homeHref}
-        fallback={options?.fallback}
-      >
-        <WrappedComponent {...props} />
-      </ErrorBoundary>
-    );
-  }
+  const WithErrorBoundary: FunctionComponent<P> = (props: P) => (
+    <ErrorBoundary
+      surface={options?.surface}
+      variant={options?.variant}
+      homeHref={options?.homeHref}
+      fallback={options?.fallback}
+    >
+      {createElement(WrappedComponent, props as Attributes & P)}
+    </ErrorBoundary>
+  );
 
   WithErrorBoundary.displayName = `WithErrorBoundary(${WrappedComponent.displayName ?? WrappedComponent.name ?? 'Component'})`;
   return WithErrorBoundary;

@@ -47,7 +47,7 @@ import {
 
 function clearSentryGlobals() {
   resetRuntimeEnvCache();
-  const g = globalThis as Record<string | symbol, unknown>;
+  const g = globalThis as unknown as Record<string | symbol, unknown>;
   delete g.__autamedica_sentry_client_init__;
   delete g.__autamedica_sentry_server_init__;
   delete g.__AUTAMEDICA_SENTRY_LOGGER_BRIDGE__;

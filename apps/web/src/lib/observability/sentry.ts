@@ -158,8 +158,12 @@ function readStringValue(source: RuntimeEnvRecord, key: string): string | undefi
   return typeof value === 'string' && value.length > 0 ? value : undefined
 }
 
+function getGlobalRegistry(): Record<string | symbol, unknown> {
+  return globalThis as unknown as Record<string | symbol, unknown>
+}
+
 function getReportedErrorsRegistry(): WeakSet<object> {
-  const registry = globalThis as Record<symbol, unknown>
+  const registry = getGlobalRegistry()
   if (!(registry[REPORTED_ERRORS_KEY] instanceof WeakSet)) {
     registry[REPORTED_ERRORS_KEY] = new WeakSet<object>()
   }
@@ -203,6 +207,54 @@ const SENSITIVE_AUTH_QUERY_KEY =
   /^(?:code|token|token_hash|access_token|refresh_token|id_token|otp|otp_hash|recovery_token|password|secret|api[_-]?key|cpf|dni|cuil|email|phone|telephone|whatsapp|name|patient_name|qr_token|qrtoken|sha256|reference|verification_code|access_code|(?:patient|doctor|user|prescription|dispatch|order)[_-]?id)$/i
 const SENSITIVE_AUTH_PATH = /\/auth\/reset-password\/?$/i
 
+const CALL_LITERAL_SEGMENTS = new Set(['index', 'join', 'guest', 'respond', 'start'])
+const PATIENT_LITERAL_SEGMENTS = new Set([
+  'adverse-events',
+  'anamnesis',
+  'appointments',
+  'archived-documents',
+  'call',
+  'calls',
+  'care-country',
+  'clinical-closure',
+  'clinical-state',
+  'cloudflare-calls',
+  'community',
+  'consent',
+  'continuity',
+  'conversation-events',
+  'conversation-sessions',
+  'dashboard',
+  'diagnostic-studies',
+  'doctors',
+  'eventual',
+  'identity',
+  'index',
+  'medical-history',
+  'medical-orders',
+  'names',
+  'notification-preferences',
+  'notifications',
+  'prescriptions',
+  'preventive-health',
+  'profile',
+  'psychiatry',
+  'psychiatry-intake',
+  'psychiatry-tdah',
+  'reports',
+  'reproductive-health',
+  'reserva-saude',
+  'reviews',
+  'screenings',
+  'settings',
+  'test-camera',
+  'turn-credentials',
+  'wallet',
+])
+const FARMACIA_LITERAL_SEGMENTS = new Set(['index', 'on-demand', 'pago', 'solicitar'])
+const DOCUMENTOS_LITERAL_SEGMENTS = new Set(['archivar', 'index'])
+const VERIFY_LITERAL_SEGMENTS = new Set(['documentos', 'index'])
+
 function redactRouteSegment(segment: string, previousSegment?: string): string {
   if (!segment) return segment
 
@@ -216,21 +268,21 @@ function redactRouteSegment(segment: string, previousSegment?: string): string {
   }
 
   if (previousSegment === 'call' || previousSegment === 'join') {
-    return segment === 'index' ? segment : ':roomId'
+    return CALL_LITERAL_SEGMENTS.has(segment) ? segment : ':roomId'
   }
-  if (previousSegment === 'patients' && segment !== 'dashboard' && segment !== 'index') {
+  if (previousSegment === 'patients' && !PATIENT_LITERAL_SEGMENTS.has(segment)) {
     return ':patientId'
   }
-  if (previousSegment === 'farmacia' && !['on-demand', 'pago', 'solicitar'].includes(segment)) {
+  if (previousSegment === 'farmacia' && !FARMACIA_LITERAL_SEGMENTS.has(segment)) {
     return ':pharmacyId'
   }
-  if (previousSegment === 'documentos' && segment !== 'archivar' && segment !== 'index') {
+  if (previousSegment === 'documentos' && !DOCUMENTOS_LITERAL_SEGMENTS.has(segment)) {
     return ':reference'
   }
-  if (previousSegment === 'verify' && !['documentos', 'index'].includes(segment)) {
+  if (previousSegment === 'verify' && !VERIFY_LITERAL_SEGMENTS.has(segment)) {
     return ':cuir'
   }
-  if (previousSegment === 'j') {
+  if (previousSegment === 'j' && segment !== 'index') {
     return ':code'
   }
 
@@ -641,7 +693,7 @@ export function applySentryPageContext(pageContext?: SentryPageContext): void {
 }
 
 function ensureLoggerBridge(): void {
-  const registry = globalThis as Record<string, unknown>
+  const registry = getGlobalRegistry()
   if (registry[LOGGER_BRIDGE_KEY]) {
     return
   }
@@ -739,7 +791,7 @@ export function initClientSentry(
     return
   }
 
-  const registry = globalThis as Record<string, unknown>
+  const registry = getGlobalRegistry()
   if (!registry[CLIENT_INIT_KEY] && !isSentryClientActive()) {
     const dsn = getSentryDsn(effectiveEnv)
     if (!dsn) {
@@ -775,7 +827,7 @@ export function initServerSentry(
     return
   }
 
-  const registry = globalThis as Record<string, unknown>
+  const registry = getGlobalRegistry()
   if (!registry[SERVER_INIT_KEY] && !isSentryClientActive()) {
     const dsn = getSentryDsn(runtimeEnv)
     if (!dsn) {
@@ -839,7 +891,7 @@ export function installClientErrorListeners(defaultContext?: SentryPageContext):
     // Ignore storage restriction.
   }
 
-  const registry = globalThis as Record<string, unknown>
+  const registry = getGlobalRegistry()
   if (registry[CLIENT_LISTENERS_KEY]) {
     return
   }
