@@ -81,8 +81,8 @@ jobs:
       AWS_EC2_METADATA_DISABLED: 'true'
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-      BACKUP_R2_ENDPOINT: ${{ vars.BACKUP_R2_ENDPOINT }}
-      BACKUP_R2_BUCKET: ${{ vars.BACKUP_R2_BUCKET }}
+      BACKUP_R2_ENDPOINT: ${{ vars.BACKUP_R2_ENDPOINT || secrets.R2_ENDPOINT }}
+      BACKUP_R2_BUCKET: ${{ vars.BACKUP_R2_BUCKET || secrets.R2_BUCKET }}
       BACKUP_R2_PREFIX: ${{ vars.BACKUP_R2_PREFIX || 'scheduled' }}
       BACKUP_KEEP_DAILY: ${{ vars.BACKUP_KEEP_DAILY || '7' }}
       BACKUP_KEEP_WEEKLY: ${{ vars.BACKUP_KEEP_WEEKLY || '4' }}
@@ -99,8 +99,8 @@ jobs:
         run: |
           set -euo pipefail
           missing=()
-          [[ -z "${BACKUP_R2_ENDPOINT:-}" ]] && missing+=("vars.BACKUP_R2_ENDPOINT")
-          [[ -z "${BACKUP_R2_BUCKET:-}" ]] && missing+=("vars.BACKUP_R2_BUCKET")
+          [[ -z "${BACKUP_R2_ENDPOINT:-}" ]] && missing+=("vars.BACKUP_R2_ENDPOINT|secrets.R2_ENDPOINT")
+          [[ -z "${BACKUP_R2_BUCKET:-}" ]] && missing+=("vars.BACKUP_R2_BUCKET|secrets.R2_BUCKET")
           [[ -z "${AWS_ACCESS_KEY_ID:-}" ]] && missing+=("secrets.R2_ACCESS_KEY_ID")
           [[ -z "${AWS_SECRET_ACCESS_KEY:-}" ]] && missing+=("secrets.R2_SECRET_ACCESS_KEY")
           if [[ ${#missing[@]} -gt 0 ]]; then
@@ -201,7 +201,6 @@ jobs:
           echo "checksum=$expected_sha" >> "$GITHUB_OUTPUT"
           echo "size_bytes=$size_bytes" >> "$GITHUB_OUTPUT"
           echo "finished_at=$finished_at" >> "$GITHUB_OUTPUT"
-          echo "storage_location=r2://${BACKUP_R2_BUCKET}/${prefix}" >> "$GITHUB_OUTPUT"
 
       - name: Update backup index and apply GFS retention (never deletes last valid)
         shell: bash
@@ -227,6 +226,8 @@ jobs:
           python3 - "$tier_json" "$entry_file" <<'PY'
           import json, os, sys
           tier = json.loads(sys.argv[1])
+          prefix_root = os.environ["BACKUP_R2_PREFIX"].rstrip("/")
+          storage_location = f"r2://{os.environ['BACKUP_R2_BUCKET']}/{prefix_root}/{os.environ['ENTRY_ID']}"
           entry = {
               "id": os.environ["ENTRY_ID"],
               "environment": "production",
@@ -237,7 +238,7 @@ jobs:
               "size_bytes": int(os.environ["ENTRY_SIZE_BYTES"]),
               "checksum": os.environ["ENTRY_CHECKSUM"],
               "retention_until": tier["retention_until"],
-              "storage_location": os.environ["ENTRY_STORAGE_LOCATION"],
+              "storage_location": storage_location,
               "pinned": False,
           }
           with open(sys.argv[2], "w", encoding="utf-8") as fh:
@@ -272,7 +273,6 @@ jobs:
           ENTRY_FINISHED_AT: ${{ steps.upload.outputs.finished_at }}
           ENTRY_SIZE_BYTES: ${{ steps.upload.outputs.size_bytes }}
           ENTRY_CHECKSUM: ${{ steps.upload.outputs.checksum }}
-          ENTRY_STORAGE_LOCATION: ${{ steps.upload.outputs.storage_location }}
 
       - name: Destroy ephemeral working files
         if: always()
@@ -298,8 +298,10 @@ jobs:
       AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       AWS_DEFAULT_REGION: auto
       AWS_EC2_METADATA_DISABLED: 'true'
-      BACKUP_R2_ENDPOINT: ${{ vars.BACKUP_R2_ENDPOINT }}
-      BACKUP_R2_BUCKET: ${{ vars.BACKUP_R2_BUCKET }}
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      BACKUP_R2_ENDPOINT: ${{ vars.BACKUP_R2_ENDPOINT || secrets.R2_ENDPOINT }}
+      BACKUP_R2_BUCKET: ${{ vars.BACKUP_R2_BUCKET || secrets.R2_BUCKET }}
       BACKUP_R2_PREFIX: ${{ vars.BACKUP_R2_PREFIX || 'scheduled' }}
       BACKUP_RPO_MAX_HOURS: ${{ vars.BACKUP_RPO_MAX_HOURS || '26' }}
       BACKUP_KEEP_DAILY: ${{ vars.BACKUP_KEEP_DAILY || '7' }}
@@ -314,8 +316,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${BACKUP_R2_ENDPOINT:-}" || -z "${BACKUP_R2_BUCKET:-}" || -z "${AWS_ACCESS_KEY_ID:-}" || -z "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
-            echo "::error::R2 monitoring configuration missing; cannot verify backup freshness"
+          missing=()
+          [[ -z "${BACKUP_R2_ENDPOINT:-}" ]] && missing+=("vars.BACKUP_R2_ENDPOINT|secrets.R2_ENDPOINT")
+          [[ -z "${BACKUP_R2_BUCKET:-}" ]] && missing+=("vars.BACKUP_R2_BUCKET|secrets.R2_BUCKET")
+          [[ -z "${AWS_ACCESS_KEY_ID:-}" ]] && missing+=("secrets.R2_ACCESS_KEY_ID")
+          [[ -z "${AWS_SECRET_ACCESS_KEY:-}" ]] && missing+=("secrets.R2_SECRET_ACCESS_KEY")
+          if [[ ${#missing[@]} -gt 0 ]]; then
+            echo "::error::R2 monitoring configuration missing (${missing[*]}); cannot verify backup freshness"
+            exit 1
+          fi
+          if [[ "$BACKUP_R2_ENDPOINT" != https://* ]]; then
+            echo "::error::BACKUP_R2_ENDPOINT must use https://"
             exit 1
           fi
           index_local="$RUNNER_TEMP/backup-index.json"

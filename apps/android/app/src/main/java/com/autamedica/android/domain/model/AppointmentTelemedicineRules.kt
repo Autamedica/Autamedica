@@ -13,11 +13,12 @@ private val telemedicineJoinableTypes = setOf(
     AppointmentType.CONSULTATION,
 )
 
-fun Appointment.isTelemedicineJoinCandidate(): Boolean {
+fun Appointment.isTelemedicineJoinCandidate(
+    now: OffsetDateTime = OffsetDateTime.now(),
+): Boolean {
     if (type !in telemedicineJoinableTypes || status !in telemedicineJoinableStatuses) return false
     return runCatching {
         val start = OffsetDateTime.parse(startTime)
-        val now = OffsetDateTime.now()
         start.isAfter(now.minusHours(24)) && start.isBefore(now.plusMinutes(45))
     }.getOrDefault(false)
 }
