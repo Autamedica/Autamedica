@@ -6,7 +6,7 @@ import {
   type Attributes,
   type ComponentType,
   type ErrorInfo,
-  type FunctionComponent,
+  type ReactElement,
   type ReactNode,
 } from 'react';
 import { logger } from '@autamedica/shared';
@@ -119,6 +119,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 }
 
+export type ErrorBoundaryWrappedComponent<P extends object> = ((props: P) => ReactElement) & {
+  displayName?: string;
+};
+
 export function withErrorBoundary<P extends object>(
   WrappedComponent: ComponentType<P>,
   options?: {
@@ -127,8 +131,8 @@ export function withErrorBoundary<P extends object>(
     homeHref?: string;
     fallback?: ReactNode;
   },
-): ComponentType<P> {
-  const WithErrorBoundary: FunctionComponent<P> = (props: P) => (
+): ErrorBoundaryWrappedComponent<P> {
+  const WithErrorBoundary: ErrorBoundaryWrappedComponent<P> = (props: P): ReactElement => (
     <ErrorBoundary
       surface={options?.surface}
       variant={options?.variant}
