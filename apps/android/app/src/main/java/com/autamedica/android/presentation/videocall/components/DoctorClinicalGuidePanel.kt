@@ -71,8 +71,8 @@ private val GlassInnerPill = Color(0x22FFFFFF)
 private val GlassInnerBorder = Color(0x33E0F2FE)
 private val ClinicalSky = Color(0xFF38BDF8)
 private val ClinicalPrimary = Color(0xFF0284C7)
-private val ClinicalTeal = Color(0xFF0D9488)
-private val ClinicalCyan = Color(0xFF06B6D4)
+private val ClinicalTeal = Color(0xFF0369A1)
+private val ClinicalCyan = Color(0xFF009CD8)
 private val ClinicalDanger = Color(0xFFEF4444)
 
 /**
@@ -340,8 +340,8 @@ fun DoctorClinicalGuidePanel(
                     if (primaryRedFlag != null && patientQuickFacts.none { it.contains(primaryRedFlag, ignoreCase = true) }) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = Color(0x2606B6D4),
-                            border = BorderStroke(1.dp, Color(0x6606B6D4)),
+                            color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxSurface.copy(alpha = 0.18f),
+                            border = BorderStroke(1.dp, com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BrandCeleste.copy(alpha = 0.45f)),
                         ) {
                             Text(
                                 text = primaryRedFlag,

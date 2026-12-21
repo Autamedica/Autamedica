@@ -144,4 +144,6 @@
     <string name="profile_change_avatar_cd">Alterar foto de perfil</string>
     <string name="profile_avatar_too_large">A imagem não pode ultrapassar 2 MB.</string>
     <string name="profile_avatar_invalid_type">Formato não suportado. Use PNG, JPEG ou WebP.</string>
+    <string name="auth_access_mode">Modo de acesso</string>
+    <string name="auth_continue_google">Continuar com Google</string>
 </resources>

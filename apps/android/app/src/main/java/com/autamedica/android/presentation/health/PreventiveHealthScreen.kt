@@ -1329,9 +1329,9 @@ private fun paletteFor(category: PreventiveCategory): PreventivePalette = when (
         accent = Color(0xFF7DD3FC),
     )
     PreventiveCategory.Bone -> PreventivePalette(
-        container = WarningContainer,
-        border = AuWarning.copy(alpha = 0.45f),
-        accent = Color(0xFFFDE68A),
+        container = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningSurface,
+        border = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningBorder,
+        accent = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent,
     )
     PreventiveCategory.Preventive -> PreventivePalette(
         container = SuccessContainer,

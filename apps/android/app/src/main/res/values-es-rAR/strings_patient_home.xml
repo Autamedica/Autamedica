@@ -17,8 +17,7 @@
     <string name="patient_home_doctors_view_all">Ver todos</string>
     <string name="patient_home_doctors_empty">No hay profesionales disponibles para consulta inmediata en este momento.</string>
     <string name="patient_home_doctor_verified">Matrícula verificada</string>
-    <string name="patient_home_doctor_license_default">MN Colegiado</string>
-    <string name="patient_home_doctor_license_prefix">MN</string>
+    <string name="patient_home_doctor_license_default">Matrícula verificada</string>
     <string name="patient_home_doctor_fee_label">Consulta</string>
     <string name="patient_home_doctor_fee_tbd">A consultar</string>
     <string name="patient_home_doctor_book_action">Agendar</string>

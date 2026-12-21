@@ -119,7 +119,7 @@ fun RemoteAvatarFallback(
                         if (isReconnecting || isConnecting) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(44.dp),
-                                color = if (isReconnecting) Color(0xFFF59E0B) else Color(0xFF38BDF8),
+                                color = if (isReconnecting) Color(0xFFE2E8F0) else com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BrandCeleste,
                                 strokeWidth = 3.dp,
                             )
                         } else if (initials.isNotBlank() && initials != "?") {
@@ -164,7 +164,7 @@ fun RemoteAvatarFallback(
                     Surface(
                         shape = CircleShape,
                         color = Color(0xFF0F172A),
-                        border = BorderStroke(1.dp, Color(0x33F59E0B)),
+                        border = BorderStroke(1.dp, Color(0x33FFFFFF)),
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .size(28.dp),
@@ -172,7 +172,7 @@ fun RemoteAvatarFallback(
                         Box(contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
-                                color = Color(0xFFF59E0B),
+                                color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BrandCeleste,
                                 strokeWidth = 2.dp,
                             )
                         }
@@ -209,7 +209,7 @@ fun RemoteAvatarFallback(
                             modifier = Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFF59E0B).copy(alpha = pulseAlpha)),
+                                .background(Color(0xFFE2E8F0).copy(alpha = pulseAlpha)),
                         )
                     } else if (isConnecting) {
                         Box(

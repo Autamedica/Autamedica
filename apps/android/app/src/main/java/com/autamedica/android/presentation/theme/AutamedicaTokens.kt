@@ -197,11 +197,31 @@ object AutamedicaTokens {
         /** Disabled pill content ink (`6.92:1` on [DisabledSurface] so labels stay legible). */
         val DisabledContent: Color = Color(0xFF475569)
 
+        /** Primary interactive sky accent meeting WCAG AA (`5.93:1` with white text). */
+        val SkyAction: Color = Color(0xFF0369A1)
+
+        /** Pressed state for [SkyAction] (`7.35:1` with white text). */
+        val SkyActionPressed: Color = Color(0xFF075985)
+
+        /** High-contrast white ink on [SkyAction]. */
+        val OnSkyAction: Color = Color(0xFFFFFFFF)
+
         // ── Semantic: Warning / Pending (ZERO AMBER — neutral surface + warning icon + bold dark text) ──
         val WarningSurface: Color = SurfaceSubtle
         val WarningBorder: Color = BorderStrong
         val WarningContent: Color = TextPrimary
         val WarningSecondaryText: Color = TextSecondary
+    }
+
+    /**
+     * Explicit elevation scale replacing ad-hoc shadowElevation literals.
+     */
+    @Immutable
+    object Elevation {
+        val None: Dp = 0.dp
+        val Subtle: Dp = 1.dp
+        val Card: Dp = 2.dp
+        val Modal: Dp = 6.dp
     }
 
     /**

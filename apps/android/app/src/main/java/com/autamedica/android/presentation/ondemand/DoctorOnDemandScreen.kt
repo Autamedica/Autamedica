@@ -1,9 +1,7 @@
 package com.autamedica.android.presentation.ondemand
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Videocam
@@ -70,28 +67,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.autamedica.android.R
-import androidx.compose.ui.res.stringResource
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.domain.model.dispatchTierLabel
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuCrimson
-import com.autamedica.android.presentation.theme.AuCyan
-import com.autamedica.android.presentation.theme.AuCyanDeep
-import com.autamedica.android.presentation.theme.AuCyanSoft
-import com.autamedica.android.presentation.theme.AuEmerald
-import com.autamedica.android.presentation.theme.AuNavy
-import com.autamedica.android.presentation.theme.AuSuccess
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalDoctors
-import com.autamedica.android.presentation.theme.PortalDoctorsAction
-import com.autamedica.android.presentation.theme.PortalPharmacistsAction
+import com.autamedica.android.presentation.common.AuEmptyState
+import com.autamedica.android.presentation.common.AuErrorState
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuStatusPill
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -130,7 +115,7 @@ fun DoctorOnDemandScreen(
                         Text(
                             text = stringResource(R.string.ui_ondemand_title),
                             style = MaterialTheme.typography.titleLarge,
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.5).sp,
                             maxLines = 1,
@@ -138,8 +123,8 @@ fun DoctorOnDemandScreen(
                         )
                         Text(
                             text = stringResource(R.string.ui_ondemand_subtitle),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextTertiary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextMuted,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -151,16 +136,16 @@ fun DoctorOnDemandScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = stringResource(R.string.ui_ondemand_back),
-                            tint = AuTextPrimary,
+                            tint = AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = AuBackground,
+                    containerColor = AutamedicaTokens.Colors.Background,
                 ),
             )
         },
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { innerPadding ->
         Column(
@@ -173,12 +158,9 @@ fun DoctorOnDemandScreen(
 
             when {
                 uiState.isLoading -> {
-                    Box(
+                    AuLoadingState(
                         modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator(color = PortalDoctors, strokeWidth = 2.dp)
-                    }
+                    )
                 }
 
                 else -> {
@@ -194,28 +176,26 @@ fun DoctorOnDemandScreen(
 
                     uiState.error?.let { error ->
                         Spacer(modifier = Modifier.height(12.dp))
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFFFEF2F2),
-                            border = BorderStroke(1.dp, Color(0xFFFECACA)),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = error,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFB91C1C),
-                                modifier = Modifier.padding(12.dp),
-                            )
-                        }
+                        AuErrorState(message = error)
                     }
 
                     if (!uiState.activeRoomId.isNullOrBlank() && !uiState.activeRequestId.isNullOrBlank()) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
                             onClick = viewModel::retryAcceptedCall,
-                            modifier = Modifier.fillMaxWidth(),
+                            shape = AutamedicaTokens.Shapes.Pill,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                                contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(AutamedicaTokens.Sizing.ButtonHeight),
                         ) {
-                            Text(stringResource(R.string.ui_ondemand_retry_call))
+                            Text(
+                                text = stringResource(R.string.ui_ondemand_retry_call),
+                                style = AutamedicaTokens.Typography.BodyStrong,
+                            )
                         }
                     }
 
@@ -229,17 +209,17 @@ fun DoctorOnDemandScreen(
                         Text(
                             text = stringResource(R.string.ui_ondemand_offers),
                             style = MaterialTheme.typography.titleSmall,
-                            color = AuTextSecondary,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                             fontWeight = FontWeight.Bold,
                         )
                         Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = if (uiState.searchingRequests.isNotEmpty()) AuEmerald else Color(0xFFF1F5F9),
+                            shape = AutamedicaTokens.Shapes.Pill,
+                            color = if (uiState.searchingRequests.isNotEmpty()) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.SurfaceMuted,
                         ) {
                             Text(
                                 text = uiState.searchingRequests.size.toString(),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                color = if (uiState.searchingRequests.isNotEmpty()) Color.White else AuTextTertiary,
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = if (uiState.searchingRequests.isNotEmpty()) AutamedicaTokens.Colors.OnSuccess else AutamedicaTokens.Colors.TextMuted,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                             )
@@ -300,11 +280,11 @@ private fun DutyToggleCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = if (isOnDuty) AuSuccess.copy(alpha = 0.12f) else Color(0xFFF8FAFC),
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = if (isOnDuty) AutamedicaTokens.Colors.SuccessSurface else AutamedicaTokens.Colors.SurfaceSubtle,
         border = BorderStroke(
-            1.dp,
-            if (isOnDuty) AuSuccess.copy(alpha = 0.4f) else Color(0xFFE2E8F0),
+            AutamedicaTokens.Sizing.BorderHairline,
+            if (isOnDuty) AutamedicaTokens.Colors.SuccessBorder else AutamedicaTokens.Colors.Border,
         ),
     ) {
         Row(
@@ -314,12 +294,16 @@ private fun DutyToggleCard(
             Surface(
                 modifier = Modifier.size(44.dp),
                 shape = CircleShape,
-                color = if (isOnDuty) AuSuccess.copy(alpha = 0.18f) else Color(0xFFF1F5F9),
+                color = if (isOnDuty) AutamedicaTokens.Colors.SuccessSurface else AutamedicaTokens.Colors.SurfaceMuted,
+                border = BorderStroke(
+                    AutamedicaTokens.Sizing.BorderHairline,
+                    if (isOnDuty) AutamedicaTokens.Colors.SuccessBorder else AutamedicaTokens.Colors.Border,
+                ),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     if (isLoading) {
                         CircularProgressIndicator(
-                            color = if (isOnDuty) AuSuccess else AuTextTertiary,
+                            color = if (isOnDuty) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.TextMuted,
                             strokeWidth = 2.dp,
                             modifier = Modifier.size(20.dp),
                         )
@@ -328,7 +312,7 @@ private fun DutyToggleCard(
                             modifier = Modifier
                                 .size(12.dp)
                                 .clip(CircleShape)
-                                .background(if (isOnDuty) AuSuccess else Color(0xFFCBD5E1)),
+                                .background(if (isOnDuty) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.BorderStrong),
                         )
                     }
                 }
@@ -337,45 +321,46 @@ private fun DutyToggleCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = when {
-                        guardApproved != true -> "Guardia pendiente de aprobación"
-                        isOnDuty -> "Guardia activa"
-                        else -> "Guardia en pausa"
+                        guardApproved != true -> stringResource(R.string.ui_ondemand_duty_pending_title)
+                        isOnDuty -> stringResource(R.string.ui_ondemand_duty_active_title)
+                        else -> stringResource(R.string.ui_ondemand_duty_paused_title)
                     },
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = AuTextPrimary,
-                    maxLines = 1,
+                    color = AutamedicaTokens.Colors.TextPrimary,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = when {
-                        guardApproved != true -> "El administrador debe validar la matrícula antes de recibir consultas"
-                        isOnDuty -> "Recibiendo consultas on-demand de farmacias"
-                        else -> "Tocá activar para recibir consultas"
+                        guardApproved != true -> stringResource(R.string.ui_ondemand_duty_pending_subtitle)
+                        isOnDuty -> stringResource(R.string.ui_ondemand_duty_active_subtitle)
+                        else -> stringResource(R.string.ui_ondemand_duty_paused_subtitle)
                     },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AuTextSecondary,
-                    maxLines = 1,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            Spacer(modifier = Modifier.width(8.dp))
             Button(
                 onClick = onToggle,
                 enabled = !isLoading && (guardApproved == true || isOnDuty),
-                shape = RoundedCornerShape(10.dp),
+                shape = AutamedicaTokens.Shapes.Pill,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isOnDuty) Color(0xFFE11D48) else PortalDoctors,
+                    containerColor = if (isOnDuty) AutamedicaTokens.Colors.Danger else AutamedicaTokens.Colors.SkyAction,
                     contentColor = Color.White,
                 ),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 Text(
                     text = when {
-                        isOnDuty -> "Pausar"
-                        guardApproved != true -> "Pendiente"
-                        else -> "Activar"
+                        isOnDuty -> stringResource(R.string.ui_ondemand_action_pause)
+                        guardApproved != true -> stringResource(R.string.ui_ondemand_action_pending)
+                        else -> stringResource(R.string.ui_ondemand_action_activate)
                     },
-                    style = MaterialTheme.typography.labelSmall,
+                    style = AutamedicaTokens.Typography.Caption,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -420,25 +405,24 @@ private fun IncomingDispatchOfferCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = Color.White,
-        border = BorderStroke(1.5.dp, AuCyan.copy(alpha = 0.35f)),
-        shadowElevation = 6.dp,
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.5.dp, AutamedicaTokens.Colors.RxBorder),
+        shadowElevation = AutamedicaTokens.Elevation.Modal,
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Header Row: Tier Badge + Countdown Timer Ring estilo Uber Driver
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = AuCyanSoft,
-                    border = BorderStroke(1.dp, AuCyan.copy(alpha = 0.3f)),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    color = AutamedicaTokens.Colors.RxSurface,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -449,21 +433,19 @@ private fun IncomingDispatchOfferCard(
                             modifier = Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(AuEmerald)
+                                .background(AutamedicaTokens.Colors.Success)
                         )
                         Text(
                             text = dispatchTierLabel(request.tierRequested).uppercase(),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
+                            style = AutamedicaTokens.Typography.Caption.copy(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.5.sp,
                             ),
-                            color = AuCyanDeep,
+                            color = AutamedicaTokens.Colors.RxText,
                         )
                     }
                 }
 
-                // Verified server offer expiration / age in queue.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -475,23 +457,22 @@ private fun IncomingDispatchOfferCard(
                         CircularProgressIndicator(
                             progress = { progress },
                             modifier = Modifier.fillMaxSize(),
-                            color = if (secondsLeft <= 5) AuCrimson else AuCyan,
-                            trackColor = AuBorder,
+                            color = if (secondsLeft <= 5) AutamedicaTokens.Colors.Danger else AutamedicaTokens.Colors.RxVivid,
+                            trackColor = AutamedicaTokens.Colors.Border,
                             strokeWidth = 3.dp,
                             strokeCap = StrokeCap.Round,
                         )
                         Text(
                             text = "${secondsLeft}s",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = if (secondsLeft <= 5) AuCrimson else AuTextPrimary,
+                            color = if (secondsLeft <= 5) AutamedicaTokens.Colors.DangerText else AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
                     Text(
                         text = relativeTime(request.createdAt),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AuTextTertiary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                 }
             }
@@ -501,14 +482,14 @@ private fun IncomingDispatchOfferCard(
                 Surface(
                     modifier = Modifier.size(46.dp),
                     shape = CircleShape,
-                    color = AuCyanSoft,
-                    border = BorderStroke(1.dp, AuCyan.copy(alpha = 0.25f)),
+                    color = AutamedicaTokens.Colors.RxSurface,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = (request.patientName ?: "P").take(1).uppercase(),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = AuCyanDeep,
+                            color = AutamedicaTokens.Colors.RxText,
                         )
                     }
                 }
@@ -517,7 +498,7 @@ private fun IncomingDispatchOfferCard(
                     Text(
                         text = request.patientName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ui_ondemand_patient_fallback),
                         style = MaterialTheme.typography.titleMedium,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -527,7 +508,7 @@ private fun IncomingDispatchOfferCard(
                         Text(
                             text = summary,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = AuTextSecondary,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -535,56 +516,38 @@ private fun IncomingDispatchOfferCard(
                 }
             }
 
-            // SLA Tag
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = AuEmerald.copy(alpha = 0.08f),
-                border = BorderStroke(0.5.dp, AuEmerald.copy(alpha = 0.25f)),
+            // Country jurisdiction badge
+            AuStatusPill(
+                label = stringResource(
+                    R.string.ui_ondemand_offer_assigned,
+                    when (request.careCountry) {
+                        "BR" -> stringResource(R.string.ui_country_br)
+                        "AR" -> stringResource(R.string.ui_country_ar)
+                        else -> stringResource(R.string.ui_country_unknown)
+                    },
+                ),
+                icon = Icons.Default.Check,
+                containerColor = AutamedicaTokens.Colors.SuccessSurface,
+                borderColor = AutamedicaTokens.Colors.SuccessBorder,
+                contentColor = AutamedicaTokens.Colors.SuccessText,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = AuEmerald,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.ui_ondemand_offer_assigned,
-                            when (request.careCountry) {
-                                "BR" -> "Brasil"
-                                "AR" -> "Argentina"
-                                else -> stringResource(R.string.ui_country_unknown)
-                            },
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF065F46),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
+            )
 
             // Botones Ergonómicos de Alto Contraste (Aceptar / Rechazar)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Rechazar / Pausar
                 OutlinedButton(
                     onClick = onDecline,
                     enabled = !isClaiming && secondsLeft > 0,
                     modifier = Modifier
                         .weight(0.38f)
                         .height(52.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, AuCrimson.copy(alpha = 0.4f)),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.DangerBorder),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = AuCrimson,
+                        contentColor = AutamedicaTokens.Colors.DangerText,
                     ),
                 ) {
                     Icon(
@@ -596,21 +559,21 @@ private fun IncomingDispatchOfferCard(
                     Text(
                         text = stringResource(R.string.ui_ondemand_decline),
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = AutamedicaTokens.Typography.Caption,
                     )
                 }
 
-                // Aceptar Consulta (Dominante Esmeralda)
+                // Aceptar Consulta (Affirmative green)
                 Button(
                     onClick = onAccept,
                     enabled = !isClaiming && secondsLeft > 0,
                     modifier = Modifier
                         .weight(0.62f)
                         .height(52.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = AutamedicaTokens.Shapes.Pill,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PortalPharmacistsAction,
-                        contentColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.Success,
+                        contentColor = AutamedicaTokens.Colors.OnSuccess,
                     ),
                 ) {
                     if (isClaiming) {
@@ -681,17 +644,17 @@ private fun DoctorOnDutyRadar(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuEmerald.copy(alpha = 0.25f)),
-        shadowElevation = 2.dp,
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
+        shadowElevation = AutamedicaTokens.Elevation.Card,
     ) {
         Column(
             modifier = Modifier.padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Radar animado concéntrico estilo Uber Driver
+            // Radar animado concéntrico
             Box(
                 modifier = Modifier.size(160.dp),
                 contentAlignment = Alignment.Center,
@@ -704,7 +667,7 @@ private fun DoctorOnDutyRadar(
                     // Anillos concéntricos
                     listOf(innerRadius + 14.dp.toPx(), innerRadius + 32.dp.toPx(), maxRadius - 2.dp.toPx()).forEach { r ->
                         drawCircle(
-                            color = AuEmerald.copy(alpha = 0.15f),
+                            color = AutamedicaTokens.Colors.Success.copy(alpha = 0.15f),
                             radius = r,
                             center = center,
                             style = Stroke(1.dp.toPx()),
@@ -716,7 +679,7 @@ private fun DoctorOnDutyRadar(
                         val r = innerRadius + w * (maxRadius - innerRadius)
                         val a = (1f - w) * 0.35f
                         drawCircle(
-                            color = AuEmerald.copy(alpha = a),
+                            color = AutamedicaTokens.Colors.Success.copy(alpha = a),
                             radius = r,
                             center = center,
                             style = Stroke(1.5.dp.toPx()),
@@ -728,7 +691,7 @@ private fun DoctorOnDutyRadar(
                         val sweep = Brush.sweepGradient(
                             0.0f to Color.Transparent,
                             0.75f to Color.Transparent,
-                            1.0f to AuEmerald.copy(alpha = 0.25f),
+                            1.0f to AutamedicaTokens.Colors.Success.copy(alpha = 0.25f),
                             center = center,
                         )
                         drawCircle(brush = sweep, radius = maxRadius - 2.dp.toPx(), center = center)
@@ -738,15 +701,15 @@ private fun DoctorOnDutyRadar(
                 // Centro del radar
                 Surface(
                     shape = CircleShape,
-                    color = AuEmerald.copy(alpha = 0.15f),
-                    border = BorderStroke(1.5.dp, AuEmerald),
+                    color = AutamedicaTokens.Colors.SuccessSurface,
+                    border = BorderStroke(1.5.dp, AutamedicaTokens.Colors.Success),
                     modifier = Modifier.size(48.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Outlined.MedicalServices,
                             contentDescription = null,
-                            tint = AuEmerald,
+                            tint = AutamedicaTokens.Colors.SuccessText,
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -765,13 +728,13 @@ private fun DoctorOnDutyRadar(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(AuEmerald)
+                            .background(AutamedicaTokens.Colors.Success)
                     )
                     Text(
                         text = stringResource(R.string.ui_ondemand_active_title),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.Bold,
-                        color = AuEmerald,
+                        color = AutamedicaTokens.Colors.SuccessText,
                         letterSpacing = 0.8.sp,
                     )
                 }
@@ -779,13 +742,13 @@ private fun DoctorOnDutyRadar(
                     text = stringResource(R.string.ui_ondemand_active_subtitle),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     textAlign = TextAlign.Center,
                 )
                 Text(
                     text = stringResource(R.string.ui_ondemand_active_body),
                     style = MaterialTheme.typography.bodySmall,
-                    color = AuTextSecondary,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -799,74 +762,25 @@ private fun EmptyQueueCard(
     onActivate: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFFF8FAFC),
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(if (isOnDuty) Color(0xFFECFDF5) else Color(0xFFF1F5F9)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.MedicalServices,
-                    contentDescription = null,
-                    tint = if (isOnDuty) AuSuccess else AuTextTertiary,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Text(
-                text = if (isOnDuty) stringResource(R.string.ui_ondemand_empty_active) else stringResource(R.string.ui_ondemand_empty_paused),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = AuTextPrimary,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = if (isOnDuty) stringResource(R.string.ui_ondemand_empty_active_hint)
-                else stringResource(R.string.ui_ondemand_empty_paused_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = AuTextTertiary,
-                textAlign = TextAlign.Center,
-            )
-            if (!isOnDuty && onActivate != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Button(
-                    onClick = onActivate,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PortalDoctorsAction,
-                        contentColor = Color.White,
-                    ),
-                    modifier = Modifier.height(44.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.ui_ondemand_activate),
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
-        }
-    }
+    AuEmptyState(
+        icon = Icons.Outlined.MedicalServices,
+        title = if (isOnDuty) stringResource(R.string.ui_ondemand_empty_active) else stringResource(R.string.ui_ondemand_empty_paused),
+        description = if (isOnDuty) stringResource(R.string.ui_ondemand_empty_active_hint) else stringResource(R.string.ui_ondemand_empty_paused_hint),
+        actionLabel = if (!isOnDuty && onActivate != null) stringResource(R.string.ui_ondemand_activate) else null,
+        onAction = onActivate,
+        accentContainer = if (isOnDuty) AutamedicaTokens.Colors.SuccessSurface else AutamedicaTokens.Colors.RxSurface,
+        accentTint = if (isOnDuty) AutamedicaTokens.Colors.SuccessText else AutamedicaTokens.Colors.RxText,
+        modifier = modifier.padding(top = 8.dp),
+    )
 }
 
+@Composable
 private fun relativeTime(iso: String): String {
     val instant = runCatching { java.time.OffsetDateTime.parse(iso) }.getOrNull() ?: return ""
     val seconds = java.time.Duration.between(instant, java.time.OffsetDateTime.now()).seconds
     return when {
-        seconds < 60 -> "hace un momento"
-        seconds < 3600 -> "hace ${(seconds / 60).toInt()} min"
-        else -> "hace ${(seconds / 3600).toInt()} h"
+        seconds < 60 -> stringResource(R.string.ui_ondemand_time_just_now)
+        seconds < 3600 -> stringResource(R.string.ui_ondemand_time_minutes_ago, (seconds / 60).toInt())
+        else -> stringResource(R.string.ui_ondemand_time_hours_ago, (seconds / 3600).toInt())
     }
 }

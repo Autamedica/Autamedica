@@ -10,18 +10,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,11 +26,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalPatients
+import androidx.compose.ui.res.stringResource
+import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuPrimaryAction
+import com.autamedica.android.presentation.common.AuStatusPill
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
 fun ReadinessMetricsSection(
@@ -53,124 +46,84 @@ fun ReadinessMetricsSection(
     ) {
         // Status & Heading Card
         Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = Color.White,
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-            shadowElevation = 1.dp,
+            shape = AutamedicaTokens.Shapes.SheetTop,
+            color = AutamedicaTokens.Colors.Surface,
+            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+            shadowElevation = AutamedicaTokens.Elevation.Subtle,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                // Status Pill
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = if (isCompleted) Color(0xFFECFDF5) else Color(0xFFF0F9FF),
-                    border = BorderStroke(
-                        1.dp,
-                        if (isCompleted) Color(0xFFA7F3D0) else Color(0xFFBAE6FD)
+                AuStatusPill(
+                    label = stringResource(
+                        if (isCompleted) R.string.ui_readiness_status_ok_short
+                        else R.string.ui_readiness_status_action
                     ),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (isCompleted) Icons.Outlined.CheckCircle else Icons.Outlined.Info,
-                            contentDescription = if (isCompleted) "Estado al día" else "Acción requerida",
-                            modifier = Modifier.size(14.dp),
-                            tint = if (isCompleted) Color(0xFF047857) else Color(0xFF0284C7),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (isCompleted) "Al día" else "Acción requerida",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isCompleted) Color(0xFF047857) else Color(0xFF0284C7),
-                        )
-                    }
-                }
+                    icon = if (isCompleted) Icons.Outlined.CheckCircle else Icons.Outlined.Info,
+                    containerColor = if (isCompleted) AutamedicaTokens.Colors.SuccessSurface else AutamedicaTokens.Colors.RxSurface,
+                    borderColor = if (isCompleted) AutamedicaTokens.Colors.SuccessBorder else AutamedicaTokens.Colors.RxBorder,
+                    contentColor = if (isCompleted) AutamedicaTokens.Colors.SuccessText else AutamedicaTokens.Colors.RxText,
+                )
 
                 // Title (responsive on 360dp screens)
                 Text(
-                    text = if (!isCompleted) "Ficha médica" else "Todo listo",
-                    fontSize = 22.sp,
-                    lineHeight = 28.sp,
-                    color = AuTextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.5).sp,
+                    text = stringResource(
+                        if (!isCompleted) R.string.ui_readiness_title_pending
+                        else R.string.ui_readiness_title_ready
+                    ),
+                    style = AutamedicaTokens.Typography.Title,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
 
                 // Subtitle
                 Text(
-                    text = if (!isCompleted) {
-                        "Requerido para iniciar tu atención."
-                    } else {
-                        "Atención médica habilitada."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextSecondary,
-                    lineHeight = 20.sp,
+                    text = stringResource(
+                        if (!isCompleted) R.string.ui_readiness_subtitle_pending
+                        else R.string.ui_readiness_subtitle_ready
+                    ),
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
 
-                // CTA Button (48dp min touch target)
-                Button(
+                AuPrimaryAction(
+                    text = stringResource(
+                        if (!isCompleted) R.string.ui_readiness_cta_complete
+                        else R.string.ui_readiness_cta_book
+                    ),
                     onClick = onPrimaryAction,
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF0F172A),
-                        contentColor = Color.White,
-                    ),
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = 22.dp,
-                        vertical = 13.dp,
-                    ),
-                ) {
-                    Text(
-                        text = if (!isCompleted) "Completar ahora" else "Solicitar turno",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
+                    icon = Icons.AutoMirrored.Filled.ArrowForward,
+                )
             }
         }
 
         // Metrics Bars Card
         Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = Color.White,
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-            shadowElevation = 1.dp,
+            shape = AutamedicaTokens.Shapes.SheetTop,
+            color = AutamedicaTokens.Colors.Surface,
+            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+            shadowElevation = AutamedicaTokens.Elevation.Subtle,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                // Metric 1: Ficha médica
                 MetricProgressRow(
-                    label = "Ficha médica",
+                    label = stringResource(R.string.ui_readiness_metric_record),
                     valueText = "$anamnesisProgress%",
                     progressFraction = (anamnesisProgress / 100f).coerceIn(0f, 1f),
-                    color = PortalPatients,
+                    color = AutamedicaTokens.Colors.BrandCeleste,
                 )
 
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFF1F5F9)))
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(AutamedicaTokens.Colors.SurfaceMuted))
 
-                // Metric 2: Perfil
                 MetricProgressRow(
-                    label = "Perfil",
+                    label = stringResource(R.string.ui_readiness_metric_profile),
                     valueText = "$profileProgress%",
                     progressFraction = (profileProgress / 100f).coerceIn(0f, 1f),
-                    color = Color(0xFF64748B),
+                    color = AutamedicaTokens.Colors.TextMuted,
                 )
             }
         }
@@ -198,7 +151,7 @@ private fun MetricProgressRow(
                 text = label,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
-                color = AuTextSecondary,
+                color = AutamedicaTokens.Colors.TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
@@ -208,7 +161,7 @@ private fun MetricProgressRow(
                 text = valueText,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
             )
         }
 
@@ -216,14 +169,14 @@ private fun MetricProgressRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(Color(0xFFF1F5F9)),
+                .clip(AutamedicaTokens.Shapes.Pill)
+                .background(AutamedicaTokens.Colors.SurfaceMuted),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(fraction = progressFraction.coerceAtLeast(0.02f))
                     .height(6.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(AutamedicaTokens.Shapes.Pill)
                     .background(color),
             )
         }

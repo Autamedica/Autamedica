@@ -237,8 +237,8 @@
     <string name="cert_create_memed_select_patient">Selecione um paciente antes de continuar.</string>
     <string name="cert_create_memed_title">Atestado Digital Oficial</string>
     <string name="cert_success_dialog_title_signed">Atestado emitido</string>
-    <string name="cert_success_dialog_body_signed">O atestado médico foi assinado eletronicamente e registrado conforme a Lei 27.553.</string>
-    <string name="cert_success_cuir_header_signed">CÓDIGO ÚNICO (CUIR):</string>
+    <string name="cert_success_dialog_body_signed">O atestado médico foi assinado eletronicamente e registrado na plataforma.</string>
+    <string name="cert_success_cuir_header_signed">CÓDIGO DE VALIDAÇÃO DIGITAL:</string>
     <string name="cert_success_dialog_footer_signed">Válido perante empregadores, instituições e operadoras via código QR.</string>
     <string name="cert_success_back_signed">Ver Meus Atestados</string>
     <string name="cert_success_signed_cuir">Atestado emitido e assinado: %1$s</string>

@@ -26,18 +26,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
@@ -72,7 +67,6 @@ import com.autamedica.android.presentation.dashboard.DoctorDashboardViewModel
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
 import com.autamedica.android.presentation.doctors.common.RefreshDoctorOnReturn
-import com.autamedica.android.presentation.appointments.AppointmentsScreen
 import com.autamedica.android.presentation.consultation.PatientConsultTabScreen
 import com.autamedica.android.presentation.dashboard.DashboardScreen
 import com.autamedica.android.presentation.dashboard.DoctorDashboardScreen
@@ -80,33 +74,19 @@ import com.autamedica.android.presentation.doctors.prescriptions.DoctorDocuments
 import com.autamedica.android.presentation.patients.PatientsScreen
 import com.autamedica.android.presentation.profile.PatientProfileScreen
 import com.autamedica.android.presentation.profile.ProfileScreen
-import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuBackground
 import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuSurfaceHover
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalDoctors
 import timber.log.Timber
 
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.outlined.Email
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.LogoObsidianBg
-import com.autamedica.android.presentation.theme.LogoRingBorder
-import com.autamedica.android.presentation.theme.PortalPatients
-import com.autamedica.android.presentation.theme.PortalPatientsAction
-import com.autamedica.android.presentation.theme.PrimaryContainer
 
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.ui.unit.sp
-import com.autamedica.android.presentation.patients.community.PatientCommunityScreen
 import com.autamedica.android.presentation.prescriptions.PrescriptionsScreen
 import com.autamedica.android.presentation.health.HealthReserveDetailScreen
 import com.autamedica.android.presentation.health.buildHealthReserveWebUrl
@@ -258,10 +238,10 @@ fun MainScreen(
     Scaffold(
         bottomBar = {
             NavigationBar(
-                    containerColor = Color.White,
+                    containerColor = AutamedicaTokens.Colors.Background,
                     modifier = Modifier.drawBehind {
                         drawLine(
-                            color = Color(0x1F0EA5E9), // rgba(14, 165, 233, 0.12)
+                            color = AutamedicaTokens.Colors.Border,
                             start = androidx.compose.ui.geometry.Offset(0f, 0f),
                             end = androidx.compose.ui.geometry.Offset(size.width, 0f),
                             strokeWidth = 1.dp.toPx(),
@@ -295,9 +275,9 @@ fun MainScreen(
                                     label = {
                                         Text(
                                             text = stringResource(tab.labelRes),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            maxLines = 1,
-                                            softWrap = false,
+                                            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp),
+                                            maxLines = 2,
+                                            softWrap = true,
                                             textAlign = TextAlign.Center,
                                             overflow = TextOverflow.Ellipsis,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -306,8 +286,8 @@ fun MainScreen(
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = tabSelectedTint,
                                         selectedTextColor = tabSelectedTint,
-                                        unselectedIconColor = Color(0xFF475569),
-                                        unselectedTextColor = Color(0xFF64748B),
+                                        unselectedIconColor = AutamedicaTokens.Colors.TextMuted,
+                                        unselectedTextColor = AutamedicaTokens.Colors.TextMuted,
                                         indicatorColor = tabIndicatorTint,
                                     ),
                                 )
@@ -334,20 +314,20 @@ fun MainScreen(
                                 label = {
                                     Text(
                                         text = stringResource(tab.labelRes),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1,
-                                        softWrap = false,
+                                        style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp),
+                                        maxLines = 2,
+                                        softWrap = true,
                                         textAlign = TextAlign.Center,
                                         overflow = TextOverflow.Ellipsis,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = PortalPatientsAction,
-                                    selectedTextColor = PortalPatientsAction,
-                                    unselectedIconColor = Color(0xFF64748B),
-                                    unselectedTextColor = Color(0xFF64748B),
-                                    indicatorColor = PrimaryContainer,
+                                    selectedIconColor = AutamedicaTokens.Colors.SkyAction,
+                                    selectedTextColor = AutamedicaTokens.Colors.SkyAction,
+                                    unselectedIconColor = AutamedicaTokens.Colors.TextMuted,
+                                    unselectedTextColor = AutamedicaTokens.Colors.TextMuted,
+                                    indicatorColor = AutamedicaTokens.Colors.RxSurface,
                                 ),
                             )
                         }
@@ -536,10 +516,10 @@ private fun WebPortalRedirectScreen(
             ) {
                 Surface(
                     modifier = Modifier.size(80.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    color = LogoObsidianBg,
-                    border = BorderStroke(1.dp, LogoRingBorder),
-                    shadowElevation = 12.dp,
+                    shape = AutamedicaTokens.Shapes.Dialog,
+                    color = AutamedicaTokens.Colors.RxSurface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
+                    shadowElevation = AutamedicaTokens.Elevation.Card,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Image(
@@ -547,7 +527,7 @@ private fun WebPortalRedirectScreen(
                             contentDescription = "AutaMedica",
                             modifier = Modifier
                                 .size(54.dp)
-                                .clip(RoundedCornerShape(12.dp)),
+                                .clip(AutamedicaTokens.Shapes.Card),
                         )
                     }
                 }
@@ -555,40 +535,40 @@ private fun WebPortalRedirectScreen(
                 Text(
                     text = stringResource(R.string.portal_redirect_title, userRole.displayName),
                     style = MaterialTheme.typography.titleLarge,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                 )
 
                 Text(
                     text = stringResource(R.string.portal_redirect_desc),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextSecondary,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     textAlign = TextAlign.Center,
                 )
 
                 Button(
                     onClick = { uriHandler.openUri(portalUrl) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = AutamedicaTokens.Shapes.Pill,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PortalPatients,
-                        contentColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                        contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
+                        .height(AutamedicaTokens.Sizing.ButtonHeight),
                 ) {
                     Text(stringResource(R.string.portal_redirect_open_browser), fontWeight = FontWeight.SemiBold)
                 }
 
                 OutlinedButton(
                     onClick = onLogout,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, AuBorder),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderInteractive, AutamedicaTokens.Colors.BorderInteractive),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
+                        .height(AutamedicaTokens.Sizing.ButtonHeight),
                 ) {
-                    Text(stringResource(R.string.portal_redirect_logout), color = AuTextSecondary)
+                    Text(stringResource(R.string.portal_redirect_logout), color = AutamedicaTokens.Colors.TextSecondary)
                 }
             }
         }

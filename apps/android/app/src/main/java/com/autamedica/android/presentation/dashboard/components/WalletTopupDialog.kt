@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -104,9 +102,9 @@ fun WalletTopupDialog(
             ) {
                 if (!supportedCurrency) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFFFFBEB),
-                        border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                        shape = com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Dialog,
+                        color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningSurface,
+                        border = BorderStroke(1.dp, com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningBorder),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
@@ -115,7 +113,7 @@ fun WalletTopupDialog(
                                 "Não foi possível verificar a moeda da sua carteira. Complete seu CPF ou país de atendimento em Perfil antes de adicionar saldo.",
                             ),
                             fontSize = 12.5.sp,
-                            color = Color(0xFF92400E),
+                            color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent,
                             modifier = Modifier.padding(14.dp),
                         )
                     }
