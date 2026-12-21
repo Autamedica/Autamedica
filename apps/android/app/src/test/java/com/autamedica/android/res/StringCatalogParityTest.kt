@@ -95,7 +95,7 @@ class StringCatalogParityTest {
                     key.contains("refeps", ignoreCase = true) ||
                     key == "reg_eligibility_sisa_pending"
                 if (!isExplicitArKey) {
-                    assertWithMessage("Argentine regulatory leak in $localeDir/$key: $value")
+                    assertWithMessage("Argentine regulatory leak in %s/%s: %s", localeDir, key, value)
                         .that(arRegulatoryRegex.containsMatchIn(value))
                         .isFalse()
                 }
