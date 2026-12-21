@@ -14,7 +14,7 @@ import { persistCallStatusBrowserService } from '@/lib/calls/services/persist-ca
 import { respondCallBrowserService } from '@/lib/calls/services/respond-call.browser'
 import { ApiError } from '@/lib/api-client'
 
-interface PatientCallPageProps {
+export interface PatientCallPageProps {
   roomId: string
 }
 

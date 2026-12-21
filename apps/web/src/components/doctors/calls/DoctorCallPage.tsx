@@ -35,7 +35,7 @@ import { MemedPrescriptionWidget } from '@/components/doctors/medical/MemedPresc
 import { medicalOrderService } from '@/lib/doctors/services/medical-order.service'
 import type { UUID, Prescription, MedicalOrder } from '@/types/medical'
 
-interface DoctorCallPageProps {
+export interface DoctorCallPageProps {
   roomId: string
 }
 
