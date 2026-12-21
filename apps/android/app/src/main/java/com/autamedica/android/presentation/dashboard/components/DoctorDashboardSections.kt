@@ -70,6 +70,7 @@ import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.PatientSummary
 import com.autamedica.android.presentation.common.AuPrimaryAction
 import com.autamedica.android.presentation.dashboard.QueuedPatient
+import com.autamedica.android.presentation.dashboard.TriageLevel
 import com.autamedica.android.presentation.dashboard.cleanPatientName
 import com.autamedica.android.presentation.dashboard.scheduledAppointmentsForLocalDay
 import com.autamedica.android.presentation.theme.AutamedicaTokens
@@ -637,6 +638,13 @@ internal fun PreConsultationBottomSheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            val (triageLabel, triageColor, triageBg) = when (patient.triage) {
+                TriageLevel.URGENCY -> Triple("URGENCIA", AutamedicaTokens.Colors.DangerText, AutamedicaTokens.Colors.DangerSurface)
+                TriageLevel.PRIORITY -> Triple("PRIORITARIO", AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface)
+                TriageLevel.CONTROL -> Triple("CONTROL", AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface)
+                TriageLevel.STABLE -> Triple("SEGUIMIENTO", AutamedicaTokens.Colors.SuccessText, AutamedicaTokens.Colors.SuccessSurface)
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -644,11 +652,11 @@ internal fun PreConsultationBottomSheet(
             ) {
                 Surface(
                     shape = AutamedicaTokens.Shapes.Tag,
-                    color = patient.triage.bgColor,
+                    color = triageBg,
                 ) {
                     Text(
-                        text = "${patient.triage.label} • ${patient.triageScale}",
-                        color = patient.triage.color,
+                        text = "$triageLabel • ${patient.triageScale}",
+                        color = triageColor,
                         style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),

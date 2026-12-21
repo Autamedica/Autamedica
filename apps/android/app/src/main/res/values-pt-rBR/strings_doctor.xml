@@ -82,6 +82,8 @@
     <string name="doctor_profile_load_error">Não foi possível carregar o perfil do médico</string>
     <string name="doctor_chat_list_empty_title">Sem mensagens</string>
     <string name="doctor_chat_list_empty_subtitle">As conversas aparecem aqui.</string>
+    <string name="doctor_duty_connected">Plantão ativo</string>
+    <string name="doctor_duty_disconnected">Plantão pausado</string>
     <string name="doctor_schedule_empty_state">Hoje: 0 consultas</string>
     <string name="doctor_schedule_new">+ Agendar</string>
     <string name="doctor_schedule_view_all">Ver agenda</string>

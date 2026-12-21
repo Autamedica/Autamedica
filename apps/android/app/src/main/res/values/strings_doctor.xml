@@ -82,6 +82,8 @@
     <string name="doctor_profile_load_error">No se pudo cargar el perfil del doctor</string>
     <string name="doctor_chat_list_empty_title">Sin mensajes</string>
     <string name="doctor_chat_list_empty_subtitle">Los chats aparecen acá.</string>
+    <string name="doctor_duty_connected">Guardia activa</string>
+    <string name="doctor_duty_disconnected">Guardia pausada</string>
     <string name="doctor_schedule_empty_state">Hoy: 0 consultas</string>
     <string name="doctor_schedule_new">+ Agendar</string>
     <string name="doctor_schedule_view_all">Ver agenda</string>

@@ -32,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -373,84 +372,70 @@ fun HealthReserveCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0x0DFFFFFF),
-                    border = BorderStroke(1.dp, Color(0x14FFFFFF)),
+                HealthReserveSubTile(
+                    icon = Icons.Outlined.MedicalServices,
+                    title = stringResource(R.string.health_reserve_catalog_title),
+                    subtitle = healthText(
+                        es = "Especialistas y farmacia.",
+                        pt = "Especialistas e farmácia.",
+                    ),
                     modifier = Modifier.weight(1f),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.MedicalServices,
-                                contentDescription = null,
-                                tint = Color(0xFF38BDF8),
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.health_reserve_catalog_title),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
-                            )
-                        }
-                        Text(
-                            text = healthText(
-                                es = "Especialistas y farmacia.",
-                                pt = "Especialistas e farmácia.",
-                            ),
-                            fontSize = 10.sp,
-                            color = Color(0xFF94A3B8),
-                            lineHeight = 14.sp,
-                        )
-                    }
-                }
+                )
 
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0x0DFFFFFF),
-                    border = BorderStroke(1.dp, Color(0x14FFFFFF)),
+                HealthReserveSubTile(
+                    icon = Icons.Outlined.Description,
+                    title = stringResource(R.string.health_reserve_history_title),
+                    subtitle = healthText(
+                        es = "Historial de créditos.",
+                        pt = "Histórico de créditos.",
+                    ),
                     modifier = Modifier.weight(1f),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Description,
-                                contentDescription = null,
-                                tint = Color(0xFF38BDF8),
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.health_reserve_history_title),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
-                            )
-                        }
-                        Text(
-                            text = healthText(
-                                es = "Historial de créditos.",
-                                pt = "Histórico de créditos.",
-                            ),
-                            fontSize = 10.sp,
-                            color = Color(0xFF94A3B8),
-                            lineHeight = 14.sp,
-                        )
-                    }
-                }
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun HealthReserveSubTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Dialog,
+        color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.SurfaceSubtle,
+        border = BorderStroke(1.dp, com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.Border),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = title,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextPrimary,
+                )
+            }
+            Text(
+                text = subtitle,
+                fontSize = 10.sp,
+                color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextSecondary,
+                lineHeight = 14.sp,
+            )
         }
     }
 }

@@ -38,7 +38,7 @@ val PortalPatientsAction = Color(0xFF0369A1)  // 5.93:1 white contrast
 val PortalDoctorsAction = Color(0xFF0369A1)   // 5.93:1 white contrast (sky-700)
 val PortalPharmacistsAction = Color(0xFF047857) // 5.48:1 white contrast
 val PortalPatientsSoft = Color(0xFFE0F2FE)    // sky-100 (solid light surface, zero alpha bleed)
-val PortalDoctors = Color(0xFF0369A1)         // sky-700 (5.93:1 on white, AA compliant)
+val PortalDoctors = Color(0xFF0EA5E9)         // --portal-doctors (sky-500 brand palette; use PortalDoctorsAction for AA white text)
 val PortalDoctor = PortalDoctors
 val PortalDoctorsSoft = Color(0xFFE0F2FE)     // sky-100
 val PortalDoctorSoft = PortalDoctorsSoft
@@ -74,7 +74,7 @@ val WarningContainer = Color(0xFFF8FAFC)   // neutral slate-50 (Zero-Amber & Zer
 val ErrorContainer = Color(0xFFFEF2F2)     // red-50
 
 // Blue primary (from shared design system — used in portals/buttons)
-val Primary = Color(0xFF0369A1)            // AutaMedica sky-700 (5.93:1 with white)
+val Primary = Color(0xFF0EA5E9)            // AutaMedica sky-500 (brand palette; use PrimaryDark/SkyAction for AA white text)
 val PrimaryDark = Color(0xFF075985)        // AutaMedica sky-800
 val PrimaryLight = Color(0xFF38BDF8)       // AutaMedica sky-400
 val PrimaryContainer = Color(0xFFE0F2FE)   // sky-100
