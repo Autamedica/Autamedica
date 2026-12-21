@@ -18,7 +18,7 @@ async function hasTrustedDigitalSignature(
   const { data: cert, error } = await db.from('signature_certificates')
     .select('ac_provider,cert_status,cert_valid_from,cert_valid_until,signature_method')
     .eq('doctor_id', doctorId).eq('cert_fingerprint', fingerprint).maybeSingle();
-  if (error || !cert || cert.cert_status !== 'active'
+  if (error || cert?.cert_status !== 'active'
     || !(Date.parse(cert.cert_valid_from) <= issued)
     || !hasEligibleProfessionalPadesCertificate({
       acProvider: cert.ac_provider, signatureMethod: cert.signature_method,

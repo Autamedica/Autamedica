@@ -34,7 +34,8 @@ export async function verifyPrescriptionSignature(
     || asn1.derToOid(signer.signatureAlgorithm[0].value) !== pki.oids.rsaEncryption) return false;
 
   const attributes = signer.authenticatedAttributes;
-  const digest = createHash('sha256').update(pdf.subarray(0, start)).update(pdf.subarray(end)).digest('latin1');
+  const digest = createHash('sha256').update(pdf.subarray(0, start)).update(pdf.subarray(end))
+    .digest().toString('latin1');
   const attribute = (oid: string) => {
     const matches = attributes.filter(({ value }) => asn1.derToOid(value[0].value) === oid);
     if (matches.length !== 1 || matches[0].value[1].value.length !== 1) return null;
