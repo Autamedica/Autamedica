@@ -4,6 +4,9 @@
 interface ImportMetaEnv {
   readonly PUBLIC_SENTRY_DSN?: string;
   readonly NEXT_PUBLIC_SENTRY_DSN?: string;
+  readonly PUBLIC_SENTRY_ENVIRONMENT?: string;
+  readonly PUBLIC_SENTRY_RELEASE?: string;
+  readonly PUBLIC_SENTRY_ENABLED?: string;
   readonly PUBLIC_SUPABASE_URL: string;
   readonly PUBLIC_SUPABASE_ANON_KEY: string;
   readonly SUPABASE_SERVICE_ROLE_KEY: string;
@@ -84,6 +87,16 @@ interface Window {
     PUBLIC_SUPABASE_URL?: string;
     PUBLIC_SUPABASE_ANON_KEY?: string;
     PUBLIC_SENTRY_DSN?: string;
+    PUBLIC_SENTRY_ENVIRONMENT?: string;
+    PUBLIC_SENTRY_RELEASE?: string;
+    PUBLIC_SENTRY_ENABLED?: string;
+  };
+  __SENTRY_CONTEXT?: {
+    route?: string;
+    role?: string;
+    environment?: string;
+    release?: string;
+    layout?: string;
   };
   AutaGrowth?: {
     getAttribution?: () => Record<string, unknown>;

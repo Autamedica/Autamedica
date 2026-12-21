@@ -1,7 +1,7 @@
 ---
 import '../styles/globals.css';
 import { SentryInit } from '../components/SentryInit';
-import { resolvePublicClientEnv } from '../lib/runtime-env';
+import SentryBootstrap from './SentryBootstrap.astro';
 
 interface Props {
   title: string;
@@ -16,10 +16,6 @@ const {
   description,
   robots = 'noindex, nofollow, noarchive',
 } = Astro.props;
-
-const { publicSupabaseUrl, publicSupabaseAnonKey, publicSentryDsn } = resolvePublicClientEnv(
-  Astro.locals.runtime?.env,
-);
 ---
 
 <!doctype html>
@@ -56,16 +52,7 @@ const { publicSupabaseUrl, publicSupabaseAnonKey, publicSentryDsn } = resolvePub
       rel="stylesheet"
     />
 
-    <script
-      is:inline
-      define:vars={{
-        PUBLIC_SUPABASE_URL: publicSupabaseUrl,
-        PUBLIC_SUPABASE_ANON_KEY: publicSupabaseAnonKey,
-        PUBLIC_SENTRY_DSN: publicSentryDsn,
-      }}
-    >
-      window.__ENV = { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SENTRY_DSN };
-    </script>
+    <SentryBootstrap layout="call" />
   </head>
   <body class="call-layout antialiased" data-flow={isPharmacyFlow ? "pharmacy" : "call"}>
     <SentryInit client:load />

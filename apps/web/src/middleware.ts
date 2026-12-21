@@ -427,10 +427,9 @@ function getAuthCookieDebug(request: Request): {
 
 export const onRequest = defineMiddleware(async (context, next) => {
   primeRuntimeEnv(context.locals.runtime?.env);
-  initServerSentry(context.locals.runtime?.env);
-
   const requestUrl = new URL(context.request.url);
   const { pathname } = requestUrl;
+  initServerSentry(context.locals.runtime?.env, { route: pathname });
 
   // Wrap next() so every response gets security headers applied
   const secureNext = async (): Promise<Response> => {

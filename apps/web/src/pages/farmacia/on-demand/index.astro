@@ -1,4 +1,5 @@
 ---
+import SentryBootstrap from '@/layouts/SentryBootstrap.astro';
 export const prerender = false;
 
 const appSchemeUri = 'autamedica://on-demand/entry';
@@ -11,6 +12,7 @@ const androidIntent = `intent://on-demand/entry#Intent;scheme=autamedica;package
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>AutaMedica Guardia - Conectando con la App</title>
+  <SentryBootstrap layout="standalone" role="guest" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {

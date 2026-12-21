@@ -1,6 +1,6 @@
 ---
 import CallLayout from '@/layouts/CallLayout.astro';
-import DoctorCallPage from '@/components/doctors/calls/DoctorCallPage';
+import DoctorCallIsland from '@/components/portal/DoctorCallIsland';
 
 const { roomId } = Astro.params;
 const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
@@ -10,5 +10,5 @@ const description = locale === 'pt' ? 'Sala de videochamada médica' : 'Sala de 
 ---
 
 <CallLayout title={title} description={description}>
-  <DoctorCallPage roomId={roomId!} client:load />
+  <DoctorCallIsland roomId={roomId!} client:load />
 </CallLayout>

@@ -16,8 +16,9 @@ import { AuthButton } from './AuthButton';
 import { AuthAlert } from './AuthAlert';
 import { getClientI18n } from '../../i18n/index';
 import type { Locale } from '../../i18n/index';
+import { withErrorBoundary } from '@/components/ErrorBoundary';
 
-export function ResetPasswordForm({ locale = 'es' }: { locale?: Locale }) {
+function ResetPasswordFormContent({ locale = 'es' }: { locale?: Locale }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -343,3 +344,9 @@ export function ResetPasswordForm({ locale = 'es' }: { locale?: Locale }) {
     </div>
   );
 }
+
+export const ResetPasswordForm = withErrorBoundary(ResetPasswordFormContent, {
+  surface: 'auth/reset-password',
+  variant: 'light',
+  homeHref: '/',
+});

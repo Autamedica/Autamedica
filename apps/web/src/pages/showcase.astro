@@ -1,5 +1,6 @@
 ---
-import { NeuroTriageShowcase } from '@/components/doctors/medical/NeuroTriageShowcase';
+import SentryBootstrap from '@/layouts/SentryBootstrap.astro';
+import ShowcaseIsland from '@/components/portal/ShowcaseIsland';
 export const prerender = false
 ---
 <!DOCTYPE html>
@@ -8,6 +9,7 @@ export const prerender = false
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Product Showcase | AutaMedica</title>
+  <SentryBootstrap layout="standalone" role="anonymous" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -380,7 +382,7 @@ export const prerender = false
   
   <!-- Neuro Triage Visualization -->
   <div class="mb-12">
-    <NeuroTriageShowcase client:load />
+    <ShowcaseIsland client:load />
   </div>
 
   <div class="browser-frame">

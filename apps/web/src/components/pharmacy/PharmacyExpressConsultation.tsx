@@ -18,6 +18,7 @@ import { JordanPaymentWidget } from './JordanPaymentWidget'
 import { LiveMedicalPresenceRadar } from './LiveMedicalPresenceRadar'
 import { getBrowserSupabaseClient } from '@/lib/supabase-browser'
 import { validCpf } from '@/lib/prescriptions/brazil/cpf'
+import { withErrorBoundary } from '@/components/ErrorBoundary'
 
 interface PharmacyExpressConsultationProps {
   pharmacyId?: string | null
@@ -84,7 +85,7 @@ const QUICK_REASONS = [
   'Otro motivo',
 ] as const
 
-export function PharmacyExpressConsultation({
+function PharmacyExpressConsultationContent({
   pharmacyId = null,
   pharmacyName = 'Punto de Farmacia',
   referralPartnerName = null,
@@ -986,3 +987,9 @@ export function PharmacyExpressConsultation({
     </div>
   )
 }
+
+export const PharmacyExpressConsultation = withErrorBoundary(PharmacyExpressConsultationContent, {
+  surface: 'farmacia/express',
+  variant: 'light',
+  homeHref: '/farmacia/solicitar',
+})

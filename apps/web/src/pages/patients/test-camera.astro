@@ -1,4 +1,5 @@
 ---
+import SentryBootstrap from '@/layouts/SentryBootstrap.astro';
 import CameraTestPage from '@/components/patients/CameraTestPage';
 
 const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
@@ -12,6 +13,7 @@ const title = locale === 'pt' ? 'Teste de câmera | AutaMedica' : 'Prueba de cam
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
     <meta name="robots" content="noindex, nofollow, noarchive" />
     <title>{title}</title>
+    <SentryBootstrap layout="standalone" role="patient" />
   </head>
   <body>
     <CameraTestPage client:load locale={locale} />

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Camera, CameraOff, Mic, RefreshCw, ShieldCheck, Wifi } from 'lucide-react';
+import { withErrorBoundary } from '@/components/ErrorBoundary';
 import { resolveClientLocale, type Locale } from '@/i18n/index';
 
 type PermissionState = 'idle' | 'starting' | 'active' | 'blocked' | 'unsupported';
@@ -33,7 +34,7 @@ function describeError(error: unknown, isPt: boolean): string {
   return `${error.name}: ${error.message}`;
 }
 
-export default function CameraTestPage({ locale: propLocale }: { locale?: Locale } = {}): ReactElement {
+function CameraTestPageContent({ locale: propLocale }: { locale?: Locale } = {}): ReactElement {
   const [locale, setLocale] = useState<Locale>(propLocale ?? 'es');
   const isPt = locale === 'pt';
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -219,3 +220,11 @@ export default function CameraTestPage({ locale: propLocale }: { locale?: Locale
     </main>
   );
 }
+
+const CameraTestPage = withErrorBoundary(CameraTestPageContent, {
+  surface: 'patients/test-camera',
+  variant: 'light',
+  homeHref: '/patients',
+});
+
+export default CameraTestPage;

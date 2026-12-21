@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Fingerprint, ShieldCheck, Smartphone } from 'lucide-react'
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 import type { PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser'
+import { withErrorBoundary } from '@/components/ErrorBoundary'
 
 interface Status {
   verified: boolean
@@ -27,7 +28,7 @@ const primary = 'flex items-center justify-center gap-2 rounded-full bg-sky-600 
 const secondary = 'flex items-center justify-center gap-2 rounded-full border border-sky-200 px-5 py-3 font-semibold text-sky-800 hover:bg-sky-50'
 const field = 'w-full rounded-xl border border-sky-300 p-3 text-center outline-sky-500'
 
-export function SecondFactor({ pt, returnTo }: { pt: boolean; returnTo: string }) {
+function SecondFactorContent({ pt, returnTo }: { pt: boolean; returnTo: string }) {
   const [status, setStatus] = useState<Status>()
   const [challenge, setChallenge] = useState<Challenge>()
   const [backup, setBackup] = useState<string>()
@@ -186,3 +187,9 @@ export function SecondFactor({ pt, returnTo }: { pt: boolean; returnTo: string }
     </section>
   )
 }
+
+export const SecondFactor = withErrorBoundary(SecondFactorContent, {
+  surface: 'auth/2fa',
+  variant: 'light',
+  homeHref: '/',
+})
