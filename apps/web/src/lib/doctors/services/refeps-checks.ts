@@ -92,8 +92,11 @@ async function review(
     const result = await validator.validateMatricula(
       row.license_number, row.license_type, row.enrollment_jurisdiction ?? undefined,
     );
-    if (result.isValid && federalId && result.practitionerId !== federalId) return { reason: 'identity' };
-    return registryDecision(result);
+    const decision = registryDecision(result);
+    if (decision.reason === 'active' && federalId && result.practitionerId !== federalId) {
+      return { reason: 'identity' };
+    }
+    return decision;
   } catch (error) {
     return registryFailure(error);
   }
