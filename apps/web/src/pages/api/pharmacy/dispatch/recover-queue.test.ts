@@ -10,14 +10,13 @@ vi.mock('@autamedica/shared', () => {
 
 const { supabaseMock } = vi.hoisted(() => ({ supabaseMock: { from: vi.fn(), rpc: vi.fn(async (_functionName: string, _args?: Record<string, unknown>) => ({ data: [{ allowed: true, retry_after_seconds: 1, attempts: 1 }], error: null })) } }))
 vi.mock('@/lib/supabase', () => ({ createAstroAdminClient: vi.fn(() => supabaseMock) }))
-vi.mock('@/lib/runtime-env', () => ({ resolveGuestSecret: vi.fn(() => 'recover-queue-test-secret-long-enough') }))
 vi.mock('@/lib/pharmacy/guest-queue-recovery', () => ({
   createGuestQueueRecoveryToken: vi.fn(() => 'a'.repeat(64)),
   hashGuestQueueRecoveryToken: vi.fn(async () => 'b'.repeat(64)),
 }))
 
 const REQUEST_ID = '11111111-1111-4111-8111-111111111111'
-const SECRET = 'recover-queue-test-secret-long-enough'
+const SECRET = 'ab'.repeat(32)
 const row = (overrides: Record<string, unknown> = {}) => ({
   id: REQUEST_ID, status: 'searching', created_at: new Date().toISOString(),
   patient_dni: null, patient_cpf: '12345678909', patient_phone: '+55 (51) 99999-8888',
@@ -71,6 +70,14 @@ function context(document = '123.456.789-09', phone = '+55 51 99999-8888', careC
 
 describe('POST /api/pharmacy/dispatch/recover-queue', () => {
   beforeEach(() => vi.clearAllMocks())
+
+  it('does not look up a queue or issue a token without a signing key', async () => {
+    const ctx = context()
+    ctx.locals.runtime = { env: {} }
+    expect((await POST(ctx)).status).toBe(503)
+    expect(supabaseMock.rpc).not.toHaveBeenCalled()
+    expect(supabaseMock.from).not.toHaveBeenCalled()
+  })
 
   it('fails closed when the distributed limiter is unavailable', async () => {
     supabaseMock.rpc.mockRejectedValueOnce(new Error('database unavailable'))

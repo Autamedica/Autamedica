@@ -18,6 +18,11 @@ export interface GuestTokenPayload {
 const ALGORITHM = { name: 'HMAC', hash: 'SHA-256' } as const
 const TOKEN_TTL_SECONDS = 7200 // 2 hours
 
+/** Match the 32–64 byte hex binding used by Pages and cloudflare-calls. */
+export function isWellFormedGuestSigningSecret(value: unknown): value is string {
+  return typeof value === 'string' && /^(?:[0-9a-f]{2}){32,64}$/i.test(value)
+}
+
 function base64urlEncode(data: Uint8Array): string {
   const binString = Array.from(data, (byte) => String.fromCharCode(byte)).join('')
   return btoa(binString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -34,6 +39,9 @@ function textEncode(text: string): Uint8Array {
 }
 
 async function importKey(secret: string): Promise<CryptoKey> {
+  if (!isWellFormedGuestSigningSecret(secret)) {
+    throw new Error('GUEST_TOKEN_SECRET missing or invalid: expected 32–64 bytes encoded as hex')
+  }
   return crypto.subtle.importKey('raw', textEncode(secret).buffer as ArrayBuffer, ALGORITHM, false, ['sign', 'verify'])
 }
 
@@ -64,42 +72,39 @@ export async function verifyGuestToken(
   token: string,
   secret: string,
 ): Promise<GuestTokenPayload | null> {
+  if (!token || token.length > 4096) return null
   const parts = token.split('.')
   if (parts.length !== 3) return null
 
   const [header, payloadB64, signatureB64] = parts
+  if (header !== HEADER || !/^[A-Za-z0-9_-]{43}$/.test(signatureB64)) return null
   const signingInput = `${header}.${payloadB64}`
-
-  let key: CryptoKey
-  try {
-    key = await importKey(secret)
-  } catch {
-    return null
-  }
-
-  const valid = await crypto.subtle.verify(
-    'HMAC',
-    key,
-    base64urlDecode(signatureB64).buffer as ArrayBuffer,
-    textEncode(signingInput).buffer as ArrayBuffer,
-  )
-
-  if (!valid) return null
 
   let payload: GuestTokenPayload
   try {
+    const key = await importKey(secret)
+    const valid = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      base64urlDecode(signatureB64).buffer as ArrayBuffer,
+      textEncode(signingInput).buffer as ArrayBuffer,
+    )
+    if (!valid) return null
     const decoded = new TextDecoder().decode(base64urlDecode(payloadB64))
     payload = JSON.parse(decoded)
   } catch {
     return null
   }
 
-  if (payload.role !== 'guest') return null
-  if (!payload.callId || !payload.roomId || !payload.guestName) return null
-  if (typeof payload.exp !== 'number') return null
+  if (payload?.role !== 'guest') return null
+  if (typeof payload.callId !== 'string' || !payload.callId ||
+      typeof payload.roomId !== 'string' || !payload.roomId ||
+      typeof payload.guestName !== 'string' || !payload.guestName) return null
+  if (!Number.isFinite(payload.iat) || !Number.isFinite(payload.exp)) return null
 
   const now = Math.floor(Date.now() / 1000)
-  if (now > payload.exp) return null
+  if (now >= payload.exp || payload.iat > now + 60 ||
+      payload.exp <= payload.iat || payload.exp - payload.iat > TOKEN_TTL_SECONDS) return null
 
   return payload
 }

@@ -1,3 +1,8 @@
+/** Keep the Edge verifier aligned with the Pages guest-token signing key format. */
+export function isWellFormedGuestSigningSecret(value: unknown): value is string {
+  return typeof value === 'string' && /^(?:[0-9a-f]{2}){32,64}$/i.test(value)
+}
+
 export type GuestDispatchRow = {
   id: string
   call_id: string | null

@@ -17,10 +17,7 @@ vi.mock('@/lib/supabase', () => ({
   createAstroAdminClient: vi.fn(() => supabaseMock),
 }))
 
-const SECRET = 'sufficiently-long-synthetic-test-secret-guest'
-vi.mock('@/lib/runtime-env', () => ({
-  resolveGuestSecret: vi.fn(() => SECRET),
-}))
+const SECRET = 'ab'.repeat(32)
 
 const REQUEST_ID = '11111111-1111-4111-8111-111111111111'
 const RECOVERY_TOKEN = 'a'.repeat(64)
@@ -59,6 +56,14 @@ function context(recoveryToken: string, authorization?: string): Parameters<type
 
 describe('anonymous pharmacy queue recovery', () => {
   beforeEach(() => vi.clearAllMocks())
+
+  it('does not resume or issue a token with a malformed signing key', async () => {
+    const ctx = context(RECOVERY_TOKEN)
+    ctx.locals.runtime = { env: { GUEST_TOKEN_SECRET: 'invalid' } }
+    expect((await POST(ctx)).status).toBe(503)
+    expect(supabaseMock.rpc).not.toHaveBeenCalled()
+    expect(supabaseMock.from).not.toHaveBeenCalled()
+  })
 
   it('rejects a resume request when its distributed request bucket is exhausted', async () => {
     supabaseMock.rpc

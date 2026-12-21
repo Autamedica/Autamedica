@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@autamedica/shared'
 import { createAstroAdminClient } from '@/lib/supabase'
-import { badRequest, conflict, forbidden, internalError, jsonOk, notFound, unauthorized } from '@/lib/api-helpers'
+import { badRequest, conflict, forbidden, internalError, jsonOk, notFound, serviceUnavailable, unauthorized } from '@/lib/api-helpers'
 import { withAuth, isAuthed } from '@/lib/api-auth'
 import { callSessionBackendService } from '@/lib/calls/services/call-session.backend'
 import { verifyGuestToken } from '@/lib/calls/lib/guest-token'
@@ -29,8 +29,8 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
     if (bearerToken) {
       const secret = resolveGuestSecret(locals.runtime?.env)
       if (!secret) {
-        logger.error('[calls/bootstrap/GET] GUEST_TOKEN_SECRET not configured')
-        return internalError()
+        logger.error('[calls/bootstrap/GET] GUEST_TOKEN_SECRET missing or invalid')
+        return serviceUnavailable('guest_token_not_configured')
       }
 
       const guest = await verifyGuestToken(bearerToken, secret)

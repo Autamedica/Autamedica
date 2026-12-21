@@ -6,7 +6,6 @@ import type { DispatchTierCategory } from '@/lib/pharmacy/pharmacy-on-demand.ser
 import { signGuestToken } from '@/lib/calls/lib/guest-token'
 import { createGuestQueueRecoveryToken, hashGuestQueueRecoveryToken } from '@/lib/pharmacy/guest-queue-recovery'
 import { resolveGuestSecret } from '@/lib/runtime-env'
-import { hasSecureGuestPaymentSecret } from '@/lib/pharmacy/payments/guest-payment-access'
 import { logger } from '@autamedica/shared'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 import { getOperationalPaymentSwitches } from '@/lib/payments/operational-switches'
@@ -259,14 +258,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return serviceUnavailable('global_pix_mp_payments_disabled')
     }
 
-    if (countryPricing.require_payment_before_dispatch && !hasSecureGuestPaymentSecret(locals.runtime?.env)) {
-      return serviceUnavailable('pharmacy_checkout_guest_security_not_configured')
-    }
-
-     const secret = resolveGuestSecret(locals.runtime?.env)
+    const secret = resolveGuestSecret(locals.runtime?.env)
     if (!secret) {
-      logger.error('[api/pharmacy/dispatch/request] GUEST_TOKEN_SECRET not configured')
-      return serviceUnavailable('guest_token_not_configured')
+      logger.error('[api/pharmacy/dispatch/request] GUEST_TOKEN_SECRET missing or invalid')
+      return serviceUnavailable(countryPricing.require_payment_before_dispatch
+        ? 'pharmacy_checkout_guest_security_not_configured'
+        : 'guest_token_not_configured')
     }
 
     const dispatchStartedAt = new Date().toISOString()

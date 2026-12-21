@@ -11,8 +11,7 @@ vi.mock('@autamedica/shared', () => {
 const { supabaseMock } = vi.hoisted(() => ({ supabaseMock: { from: vi.fn() } }))
 vi.mock('@/lib/supabase', () => ({ createAstroAdminClient: vi.fn(() => supabaseMock) }))
 
-const SECRET = 'synthetic-guest-secret-longer-than-32-characters'
-vi.mock('@/lib/runtime-env', () => ({ resolveGuestSecret: vi.fn(() => SECRET) }))
+const SECRET = 'ab'.repeat(32)
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const OTHER_ID = '22222222-2222-4222-8222-222222222222'
@@ -51,7 +50,10 @@ function context(body: unknown, ownerId?: string): Parameters<typeof POST>[0] {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     }),
-    locals: { session: ownerId ? { user: { id: ownerId } } : null, runtime: { env: {} } },
+    locals: {
+      session: ownerId ? { user: { id: ownerId } } : null,
+      runtime: { env: { GUEST_TOKEN_SECRET: SECRET } },
+    },
     cookies: { get: vi.fn() },
   } as unknown as Parameters<typeof POST>[0]
 }

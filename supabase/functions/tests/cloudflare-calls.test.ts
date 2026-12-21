@@ -1,5 +1,8 @@
 import { assertEquals } from "jsr:@std/assert";
-import { handler } from "../cloudflare-calls/index.ts";
+import { signGuestToken } from "../../../apps/web/src/lib/calls/lib/guest-token.ts";
+import { handler, verifyGuestToken } from "../cloudflare-calls/index.ts";
+
+const TEST_GUEST_SECRET = "ab".repeat(32);
 
 function setEnv(): void {
   Deno.env.set("SUPABASE_URL", "https://dummy.supabase.co");
@@ -7,7 +10,7 @@ function setEnv(): void {
   Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "dummy_service_role"); // secrets.test
   Deno.env.set("CLOUDFLARE_CALLS_APP_ID", "cf-app-1");
   Deno.env.set("CLOUDFLARE_CALLS_APP_SECRET", "cf-secret");
-  Deno.env.set("GUEST_TOKEN_SECRET", "autamedica-jordan-test-secret");
+  Deno.env.set("GUEST_TOKEN_SECRET", TEST_GUEST_SECRET);
   Deno.env.set("SFU_SESSION_BINDINGS_ENABLED", "false");
 }
 
@@ -465,8 +468,6 @@ const JORDAN_APPROVED = {
   currency: "BRL",
 };
 
-const TEST_GUEST_SECRET = "autamedica-jordan-test-secret";
-
 function base64UrlEncode(bytes: Uint8Array): string {
   return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
     .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -824,6 +825,34 @@ Deno.test("cloudflare-calls - invalid bearer JWT never falls back to a valid gue
   } finally { globalThis.fetch = originalFetch; }
 });
 
+
+Deno.test("cloudflare-calls - accepts the Pages guest HMAC only under the issuing key", async () => {
+  const claims = { callId: JORDAN_DISPATCH.id, roomId: JORDAN_ROOM, guestName: "Synthetic" };
+  const token = await signGuestToken(claims, TEST_GUEST_SECRET);
+  const guest = await verifyGuestToken(token, TEST_GUEST_SECRET);
+  assertEquals(guest?.callId, claims.callId);
+  assertEquals(guest?.roomId, claims.roomId);
+  assertEquals(await verifyGuestToken(token, "cd".repeat(32)), null);
+});
+
+Deno.test("cloudflare-calls - missing or invalid guest HMAC key blocks a previously valid token", async () => {
+  setEnv();
+  const token = await makeGuestToken();
+  try {
+    for (const value of [undefined, "invalid"]) {
+      if (value === undefined) Deno.env.delete("GUEST_TOKEN_SECRET");
+      else Deno.env.set("GUEST_TOKEN_SECRET", value);
+      const response = await handler(new Request("http://localhost/cloudflare-calls", {
+        method: "POST", headers: { "x-guest-token": token },
+        body: JSON.stringify({ roomId: JORDAN_ROOM, method: "POST", path: "sessions/new" }),
+      }));
+      assertEquals(response.status, 503);
+      assertEquals((await response.json()).error, "guest_token_not_configured");
+    }
+  } finally {
+    setEnv();
+  }
+});
 
 Deno.test("cloudflare-calls - expired guest HMAC is rejected before dispatch lookup", async () => {
   setEnv();

@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { corsHeaders } from '../_shared/cors.ts'
 import { authorizeEdgeSfuBinding, recordEdgeSfuSession } from '../_shared/sfu-room-session-binding.ts'
-import { guestDispatchCallMatches } from '../_shared/guest-dispatch-access.ts'
+import { guestDispatchCallMatches, isWellFormedGuestSigningSecret } from '../_shared/guest-dispatch-access.ts'
 import { withEdgeSentry } from '../_shared/sentry.ts';
 
 /**
@@ -55,7 +55,7 @@ function decodeBase64Url(value: string): Uint8Array | null {
 
 /** Verifies the exact HS256 JWT emitted by the web guest-token module. */
 export async function verifyGuestToken(token: string, secret: string): Promise<GuestTokenPayload | null> {
-  if (!secret || !token || token.length > 4096) return null
+  if (!isWellFormedGuestSigningSecret(secret) || !token || token.length > 4096) return null
   const parts = token.split('.')
   if (parts.length !== 3) return null
   const [headerPart, payloadPart, signaturePart] = parts
@@ -216,7 +216,14 @@ export async function handler(req: Request): Promise<Response> {
       }
       userId = authData.user.id
     } else if (guestTokenHeader) {
-      guestClaims = await verifyGuestToken(guestTokenHeader, Deno.env.get('GUEST_TOKEN_SECRET') ?? '')
+      const secret = Deno.env.get('GUEST_TOKEN_SECRET')
+      if (!isWellFormedGuestSigningSecret(secret)) {
+        console.error('[cloudflare-calls] GUEST_TOKEN_SECRET missing or invalid')
+        return new Response(JSON.stringify({ error: 'guest_token_not_configured' }), {
+          status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      guestClaims = await verifyGuestToken(guestTokenHeader, secret)
       if (!guestClaims) {
         return new Response(JSON.stringify({ error: 'invalid_guest_token' }), {
           status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -679,4 +686,6 @@ export async function handler(req: Request): Promise<Response> {
   }
 }
 
-Deno.serve(withEdgeSentry('cloudflare-calls', handler))
+if (import.meta.main) {
+  Deno.serve(withEdgeSentry('cloudflare-calls', handler))
+}

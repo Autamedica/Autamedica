@@ -19,11 +19,7 @@ vi.mock('@/lib/patients/api/patient-context', () => ({
   resolvePatientContext: patientContextMock.resolve,
 }))
 
-const TEST_SECRET = 'test-guest-secret-super-secure-at-least-32-chars!'
-
-vi.mock('@/lib/runtime-env', () => ({
-  resolveGuestSecret: vi.fn(() => TEST_SECRET),
-}))
+const TEST_SECRET = 'ab'.repeat(32)
 
 const DISPATCH_ID = '11111111-1111-4111-8111-111111111111'
 const RECORD_ID = '22222222-2222-4222-8222-222222222222'
@@ -99,7 +95,7 @@ describe('GET /api/pharmacy/dispatch/[id]/documents/[docId] Memed PDF proxy', ()
     const response = await GET({
       params: { id: DISPATCH_ID, docId: `core-${RECORD_ID}` },
       request: new Request('https://synthetic.invalid', { headers: { 'x-guest-token': guest } }),
-      locals: { runtime: { env: {} } },
+      locals: { runtime: { env: { GUEST_TOKEN_SECRET: TEST_SECRET } } },
     } as never)
     expect(response.status).toBe(404)
     expect(supabaseMock.storage.from).not.toHaveBeenCalled()

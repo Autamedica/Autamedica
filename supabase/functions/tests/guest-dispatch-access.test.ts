@@ -1,4 +1,13 @@
-import { guestDispatchCallMatches } from "../_shared/guest-dispatch-access.ts"
+import { guestDispatchCallMatches, isWellFormedGuestSigningSecret } from "../_shared/guest-dispatch-access.ts"
+
+Deno.test("Edge rejects absent and malformed guest signing keys", () => {
+  for (const value of [undefined, "", " ".repeat(64), "not-hex".repeat(10), "ab".repeat(31), "a".repeat(65), "ab".repeat(65)]) {
+    if (isWellFormedGuestSigningSecret(value)) throw new Error("invalid guest binding accepted")
+  }
+  for (const bytes of [32, 64]) {
+    if (!isWellFormedGuestSigningSecret("ab".repeat(bytes))) throw new Error("valid guest binding rejected")
+  }
+})
 
 const dispatch = {
   id: "dispatch-1",
