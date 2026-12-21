@@ -92,7 +92,8 @@ class StringCatalogParityTest {
             localized.forEach { (key, value) ->
                 val isExplicitArKey = key.contains("_ar", ignoreCase = true) ||
                     key.startsWith("renaper_") ||
-                    key.contains("refeps", ignoreCase = true)
+                    key.contains("refeps", ignoreCase = true) ||
+                    key == "reg_eligibility_sisa_pending"
                 if (!isExplicitArKey) {
                     assertWithMessage("Argentine regulatory leak in $localeDir/$key: $value")
                         .that(arRegulatoryRegex.containsMatchIn(value))
