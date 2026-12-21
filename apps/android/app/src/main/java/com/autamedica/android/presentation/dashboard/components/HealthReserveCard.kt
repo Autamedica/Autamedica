@@ -1,11 +1,5 @@
 package com.autamedica.android.presentation.dashboard.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
@@ -33,14 +25,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.presentation.health.healthText
-import com.autamedica.android.presentation.theme.AuSurfaceHover
 
 @Composable
 fun HealthReserveCard(
@@ -73,15 +63,14 @@ fun HealthReserveCard(
     )
 
     if (!isVisible) {
-        // Collapsed Sleek Pill (48dp min touch target)
         Surface(
-            shape = RoundedCornerShape(999.dp),
-            color = Color(0xFFF1F5F9),
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+            shape = com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Pill,
+            color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxSurface,
+            border = BorderStroke(1.dp, com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxBorder),
             modifier = modifier
                 .fillMaxWidth()
                 .sizeIn(minHeight = 48.dp)
-                .clip(RoundedCornerShape(999.dp))
+                .clip(com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Pill)
                 .clickable(
                     onClickLabel = collapsedClickLabel,
                     onClick = { onToggleVisibility(true) },
@@ -93,44 +82,43 @@ fun HealthReserveCard(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.AutoAwesome,
-                    contentDescription = reservePillLabel,
+                    contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = Color(0xFF0284C7),
+                    tint = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = reservePillLabel,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0F172A),
+                    color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextPrimary,
                 )
             }
         }
         return
     }
 
-    // Full Obsidian Card
+    // White + Sky Blue Card
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = Color(0xFF09090B),
-        border = BorderStroke(1.dp, Color(0xFF27272A)),
-        shadowElevation = 8.dp,
+        shape = com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.SheetTop,
+        color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxBorder),
+        shadowElevation = com.autamedica.android.presentation.theme.AutamedicaTokens.Elevation.Card,
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Header Row: Badge + Close Button (48dp touch target)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color(0x26FFFFFF),
-                    border = BorderStroke(1.dp, Color(0x33FFFFFF)),
+                    shape = com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Pill,
+                    color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxSurface,
+                    border = BorderStroke(1.dp, com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxBorder),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -140,15 +128,14 @@ fun HealthReserveCard(
                             imageVector = Icons.Outlined.MonetizationOn,
                             contentDescription = null,
                             modifier = Modifier.size(13.dp),
-                            tint = Color(0xFFE2E8F0),
+                            tint = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText,
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = reserveShortLabel,
-                            fontSize = 11.sp,
+                            style = com.autamedica.android.presentation.theme.AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFE2E8F0),
-                            letterSpacing = 0.5.sp,
+                            color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText,
                         )
                     }
                 }
@@ -160,35 +147,29 @@ fun HealthReserveCard(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = closeBannerDesc,
-                        tint = Color.White.copy(alpha = 0.7f),
+                        tint = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextMuted,
                         modifier = Modifier.size(20.dp),
                     )
                 }
             }
 
-            // Title & Value Proposition
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = stringResource(R.string.health_reserve_title),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Light,
-                    color = Color.White,
-                    letterSpacing = (-0.3).sp,
+                    style = com.autamedica.android.presentation.theme.AutamedicaTokens.Typography.Title,
+                    color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextPrimary,
                 )
                 Text(
                     text = stringResource(R.string.health_reserve_subtitle),
-                    fontSize = 13.sp,
-                    color = Color(0xFFCBD5E1),
-                    lineHeight = 19.sp,
+                    style = com.autamedica.android.presentation.theme.AutamedicaTokens.Typography.Body,
+                    color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextSecondary,
                 )
             }
 
-            // Only show a balance for a confirmed paid plan with a configured cap.
-            // The dashboard currently has no live credit-balance integration.
             if (subscriptionTier != "free" && maxCapCredits > 0) Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = Color(0x14FFFFFF),
-                border = BorderStroke(1.dp, Color(0x1FFFFFFF)),
+                shape = com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Dialog,
+                color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.SurfaceSubtle,
+                border = BorderStroke(1.dp, com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.Border),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -202,15 +183,15 @@ fun HealthReserveCard(
                     ) {
                         Text(
                             text = stringResource(R.string.health_reserve_balance_available),
-                            fontSize = 11.sp,
+                            style = com.autamedica.android.presentation.theme.AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF94A3B8),
+                            color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextMuted,
                             letterSpacing = 0.8.sp,
                         )
                         Icon(
                             imageVector = Icons.Outlined.AutoAwesome,
                             contentDescription = null,
-                            tint = Color(0xFF38BDF8),
+                            tint = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -223,17 +204,16 @@ fun HealthReserveCard(
                             text = benefitBalanceCredits.toString(),
                             fontSize = 36.sp,
                             fontWeight = FontWeight.Light,
-                            color = Color.White,
+                            color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextPrimary,
                         )
                         Text(
                             text = healthText(es = "AUTA Créditos", pt = "Créditos AUTA"),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF38BDF8),
+                            color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText,
                         )
                     }
 
-                    // Progress Track
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -241,14 +221,14 @@ fun HealthReserveCard(
                         ) {
                             Text(
                                 text = stringResource(R.string.health_reserve_capacity_accumulated),
-                                fontSize = 11.sp,
-                                color = Color(0xFF94A3B8),
+                                style = com.autamedica.android.presentation.theme.AutamedicaTokens.Typography.Caption,
+                                color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextMuted,
                             )
                             Text(
                                 text = "$benefitBalanceCredits / $maxCapCredits pts",
-                                fontSize = 11.sp,
+                                style = com.autamedica.android.presentation.theme.AutamedicaTokens.Typography.Caption,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFCBD5E1),
+                                color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextSecondary,
                             )
                         }
 
@@ -257,26 +237,21 @@ fun HealthReserveCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(8.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0xFF27272A)),
+                                .clip(com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Pill)
+                                .background(com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.SurfaceMuted),
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(fraction = progressFraction.coerceAtLeast(0.04f))
                                     .height(8.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            colors = listOf(Color(0xFF06B6D4), Color(0xFF38BDF8))
-                                        )
-                                    ),
+                                    .clip(com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Pill)
+                                    .background(com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BrandCeleste),
                             )
                         }
                     }
                 }
             }
 
-            // Upsell Box: Plan Cuidado
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -291,24 +266,23 @@ fun HealthReserveCard(
                         text = stringResource(R.string.health_reserve_cuidado_plan),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextPrimary,
                     )
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color(0x3306B6D4),
-                        border = BorderStroke(1.dp, Color(0x6606B6D4)),
+                        shape = com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Pill,
+                        color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxSurface,
+                        border = BorderStroke(1.dp, com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxBorder),
                     ) {
                         Text(
                             text = healthText(es = "Pix o Tarjeta", pt = "Pix ou Cartão"),
-                            fontSize = 9.sp,
+                            style = com.autamedica.android.presentation.theme.AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF67E8F9),
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         )
                     }
                 }
 
-                // Direct Pills / Tags
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -319,15 +293,15 @@ fun HealthReserveCard(
                         stringResource(R.string.health_reserve_tag_no_expiration),
                     ).forEach { tag ->
                         Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = Color(0x14FFFFFF),
-                            border = BorderStroke(1.dp, Color(0x1FFFFFFF)),
+                            shape = com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Pill,
+                            color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.SurfaceSubtle,
+                            border = BorderStroke(1.dp, com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.Border),
                         ) {
                             Text(
                                 text = tag,
-                                fontSize = 10.sp,
+                                style = com.autamedica.android.presentation.theme.AutamedicaTokens.Typography.Caption,
                                 fontWeight = FontWeight.Medium,
-                                color = Color(0xFFCBD5E1),
+                                color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextSecondary,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                         }
@@ -340,10 +314,10 @@ fun HealthReserveCard(
                 ) {
                     Button(
                         onClick = onSubscribeClick,
-                        shape = RoundedCornerShape(999.dp),
+                        shape = com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Pill,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF06B6D4),
-                            contentColor = Color(0xFF09090B),
+                            containerColor = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BrandCeleste,
+                            contentColor = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.OnBrandCeleste,
                         ),
                         modifier = Modifier
                             .weight(1f)
@@ -363,12 +337,15 @@ fun HealthReserveCard(
                         )
                     }
 
-                    Button(
+                    OutlinedButton(
                         onClick = onViewDetailsClick,
-                        shape = RoundedCornerShape(999.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0x1FFFFFFF),
-                            contentColor = Color.White,
+                        shape = com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Pill,
+                        border = BorderStroke(
+                            com.autamedica.android.presentation.theme.AutamedicaTokens.Sizing.BorderInteractive,
+                            com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BorderInteractive,
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextPrimary,
                         ),
                         modifier = Modifier.sizeIn(minHeight = 48.dp),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(

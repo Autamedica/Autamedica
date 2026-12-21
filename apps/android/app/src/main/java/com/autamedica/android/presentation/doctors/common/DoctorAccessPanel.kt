@@ -77,6 +77,7 @@ import com.autamedica.android.domain.model.DoctorCredential
 import com.autamedica.android.domain.model.DoctorCredentialFile
 import com.autamedica.android.domain.model.DoctorEligibility
 import com.autamedica.android.domain.model.DoctorProfile
+import com.autamedica.android.domain.model.formatDoctorCredentialLabel
 import com.autamedica.android.domain.model.isProvisionalLicense
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AutamedicaTokens
@@ -646,9 +647,15 @@ private fun credentialDetail(item: DoctorCredential, doctor: DoctorProfile?, mis
     val received = healthText("Cargado", "Enviado")
     return when (item) {
         DoctorCredential.LICENSE -> {
-            val type = doctor.licenseType?.takeUnless { doctor.licenseNumber.startsWith(it, ignoreCase = true) }
-            val number = listOfNotNull(type, doctor.licenseNumber, doctor.ufBrazil)
-                .filter(String::isNotBlank).joinToString(" ")
+            val formatted = formatDoctorCredentialLabel(
+                licenseNumber = doctor.licenseNumber,
+                licenseType = doctor.licenseType,
+                countryCode = doctor.countryCode,
+                ufBrazil = doctor.ufBrazil,
+            )
+            val number = formatted
+                ?: doctor.licenseNumber.takeIf { it.isNotBlank() && !it.isProvisionalLicense() }
+                ?: healthText("Pendiente", "Pendente")
             val review = when {
                 doctor.guardApproved == true -> healthText("Habilitada", "Habilitado")
                 doctor.verificationStatus == "rejected" -> healthText("Rechazada", "Rejeitado")

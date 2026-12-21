@@ -357,11 +357,11 @@ private fun RenaperResultDetails(
 
             // Access conditions banner (paid/full vs unpaid/partial server masking)
             Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = if (identity.hasPaid) Color(0xFFEFF6FF) else Color(0xFFFFFBEB),
+                shape = com.autamedica.android.presentation.theme.AutamedicaTokens.Shapes.Tag,
+                color = if (identity.hasPaid) com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxSurface else com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningSurface,
                 border = BorderStroke(
                     1.dp,
-                    if (identity.hasPaid) Color(0xFFBFDBFE) else Color(0xFFFDE68A),
+                    if (identity.hasPaid) com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxBorder else com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningBorder,
                 ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -371,7 +371,7 @@ private fun RenaperResultDetails(
                         else R.string.renaper_access_partial,
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (identity.hasPaid) Color(0xFF1E40AF) else Color(0xFF92400E),
+                    color = if (identity.hasPaid) com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText else com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent,
                     modifier = Modifier.padding(10.dp),
                 )
             }

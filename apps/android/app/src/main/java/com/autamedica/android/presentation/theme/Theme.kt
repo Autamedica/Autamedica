@@ -2,7 +2,6 @@ package com.autamedica.android.presentation.theme
 
 import android.os.Build
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,52 +13,56 @@ import com.autamedica.android.presentation.common.findHostActivity
 
 /**
  * AutaMedica clinical theme — matching the clean web design system (globals.css / auth.css).
- * High-contrast white surfaces + role-based portal accents.
+ *
+ * Product decision: Intentionally fixed to high-contrast light clinical mode ([lightColorScheme] on
+ * pure white `#FFFFFF` canvas) to maximize legibility of prescriptions, clinical values, and badges
+ * in bright clinical/pharmacy environments. System notifications provide dark-mode contrast via
+ * `values-night/colors.xml`, and live video overlays use neutral dark scrims ([AutamedicaTokens.VideoOverlay]).
  */
 private val AutamedicaScheme = lightColorScheme(
     // Core surfaces
-    background = AuBackground,
-    surface = AuSurface,
-    surfaceVariant = AuSurfaceHover,
-    surfaceDim = AuHover,
+    background = AutamedicaTokens.Colors.Background,
+    surface = AutamedicaTokens.Colors.Surface,
+    surfaceVariant = AutamedicaTokens.Colors.SurfaceSubtle,
+    surfaceDim = AutamedicaTokens.Colors.SurfaceMuted,
 
     // Text
-    onBackground = AuTextPrimary,
-    onSurface = AuTextPrimary,
-    onSurfaceVariant = AuTextSecondary,
+    onBackground = AutamedicaTokens.Colors.TextPrimary,
+    onSurface = AutamedicaTokens.Colors.TextPrimary,
+    onSurfaceVariant = AutamedicaTokens.Colors.TextSecondary,
 
-    // Primary (sky-500 matching web)
-    primary = PortalPatientsAction,
-    onPrimary = Color.White,
-    primaryContainer = PortalPatientsSoft,
-    onPrimaryContainer = PortalPatientsAction,
+    // Primary (WCAG AA sky action)
+    primary = AutamedicaTokens.Colors.SkyAction,
+    onPrimary = AutamedicaTokens.Colors.OnSkyAction,
+    primaryContainer = AutamedicaTokens.Colors.RxSurface,
+    onPrimaryContainer = AutamedicaTokens.Colors.RxText,
 
-    // Secondary (cyan-600 doctor accent)
+    // Secondary (sky doctor accent, WCAG AA)
     secondary = PortalDoctorsAction,
     onSecondary = Color.White,
-    secondaryContainer = PortalDoctorsSoft,
-    onSecondaryContainer = PortalDoctorsAction,
+    secondaryContainer = AutamedicaTokens.Colors.RxSurface,
+    onSecondaryContainer = AutamedicaTokens.Colors.RxText,
 
-    // Tertiary (emerald-600 pharmacy accent)
-    tertiary = PortalPharmacistsAction,
-    onTertiary = Color.White,
-    tertiaryContainer = PortalPharmacistsSoft,
-    onTertiaryContainer = PortalPharmacistsAction,
+    // Tertiary (affirmative / pharmacy accent, WCAG AA)
+    tertiary = AutamedicaTokens.Colors.Success,
+    onTertiary = AutamedicaTokens.Colors.OnSuccess,
+    tertiaryContainer = AutamedicaTokens.Colors.SuccessSurface,
+    onTertiaryContainer = AutamedicaTokens.Colors.SuccessText,
 
-    // Error
-    error = AuDanger,
-    onError = Color.White,
-    errorContainer = ErrorContainer,
-    onErrorContainer = AuDanger,
+    // Error (WCAG AA)
+    error = AutamedicaTokens.Colors.Danger,
+    onError = AutamedicaTokens.Colors.OnDanger,
+    errorContainer = AutamedicaTokens.Colors.DangerSurface,
+    onErrorContainer = AutamedicaTokens.Colors.DangerText,
 
     // Borders/outlines
-    outline = AuBorder,
-    outlineVariant = AuBorderHover,
+    outline = AutamedicaTokens.Colors.Border,
+    outlineVariant = AutamedicaTokens.Colors.BorderStrong,
 
     // Inverse
-    inverseSurface = AuTextPrimary,
-    inverseOnSurface = AuBackground,
-    inversePrimary = Primary,
+    inverseSurface = AutamedicaTokens.Colors.TextPrimary,
+    inverseOnSurface = AutamedicaTokens.Colors.Background,
+    inversePrimary = AutamedicaTokens.Colors.BrandCeleste,
 )
 
 @Composable

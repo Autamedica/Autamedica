@@ -1,7 +1,6 @@
 package com.autamedica.android.presentation.dashboard.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -24,12 +23,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.outlined.LocalPharmacy
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -59,21 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.DoctorOnDutyPharmacyState
 import com.autamedica.android.domain.model.PharmacyConsultationRequest
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuCrimson
-import com.autamedica.android.presentation.theme.AuCyan
-import com.autamedica.android.presentation.theme.AuCyanDeep
-import com.autamedica.android.presentation.theme.AuEmerald
-import com.autamedica.android.presentation.theme.AuNavy
-import com.autamedica.android.presentation.theme.AuNavySurface
-import com.autamedica.android.presentation.theme.AuSuccess
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.LogoObsidianBg
-import com.autamedica.android.presentation.theme.LogoRingBorder
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
  * Master On-Duty Control Card for Doctors (Uber Driver Cockpit).
@@ -109,15 +92,15 @@ fun DoctorPharmacyOnDutyCard(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = if (state.isOnDuty) 6.dp else 1.dp,
-                shape = RoundedCornerShape(24.dp),
-                spotColor = if (state.isOnDuty) AuCyan.copy(alpha = 0.25f) else Color.Transparent,
+                elevation = if (state.isOnDuty) AutamedicaTokens.Elevation.Card else AutamedicaTokens.Elevation.Subtle,
+                shape = AutamedicaTokens.Shapes.SheetTop,
+                spotColor = if (state.isOnDuty) AutamedicaTokens.Colors.RxVivid.copy(alpha = 0.25f) else Color.Transparent,
             ),
-        shape = RoundedCornerShape(24.dp),
-        color = Color.White,
+        shape = AutamedicaTokens.Shapes.SheetTop,
+        color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(
             width = if (state.isOnDuty) 1.5.dp else 1.dp,
-            color = if (state.isOnDuty) AuCyan.copy(alpha = 0.5f + (pulseGlowAlpha * 0.3f)) else AuBorder
+            color = if (state.isOnDuty) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.Border
         ),
     ) {
         Column(
@@ -125,7 +108,6 @@ fun DoctorPharmacyOnDutyCard(
                 .fillMaxWidth()
                 .padding(20.dp)
         ) {
-            // Header: Bioceramic Jewel + Títulos + Switch con Háptica
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -135,16 +117,14 @@ fun DoctorPharmacyOnDutyCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    // Bioceramic Logo Container (AutaMedica Official Jewel)
                     Surface(
                         modifier = Modifier.size(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        color = LogoObsidianBg,
+                        shape = AutamedicaTokens.Shapes.Card,
+                        color = AutamedicaTokens.Colors.RxSurface,
                         border = BorderStroke(
                             width = 1.dp,
-                            color = if (state.isOnDuty) AuCyan.copy(alpha = 0.8f) else LogoRingBorder
+                            color = if (state.isOnDuty) AutamedicaTokens.Colors.RxVivid else AutamedicaTokens.Colors.Border
                         ),
-                        shadowElevation = if (state.isOnDuty) 6.dp else 1.dp
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Image(
@@ -152,7 +132,7 @@ fun DoctorPharmacyOnDutyCard(
                                 contentDescription = "AutaMedica",
                                 modifier = Modifier
                                     .size(36.dp)
-                                    .clip(RoundedCornerShape(8.dp)),
+                                    .clip(AutamedicaTokens.Shapes.Tag),
                                 contentScale = ContentScale.Fit
                             )
                         }
@@ -164,17 +144,16 @@ fun DoctorPharmacyOnDutyCard(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = "AutaMedica",
-                                style = MaterialTheme.typography.labelSmall.copy(
+                                style = AutamedicaTokens.Typography.Caption.copy(
                                     fontWeight = FontWeight.Black,
-                                    color = AuCyanDeep,
+                                    color = AutamedicaTokens.Colors.RxText,
                                     letterSpacing = 0.6.sp
                                 )
                             )
                             Text(
                                 text = " • " + stringResource(R.string.pharmacy_on_demand_network_badge),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = AuTextTertiary,
-                                    fontSize = 11.sp,
+                                style = AutamedicaTokens.Typography.Caption.copy(
+                                    color = AutamedicaTokens.Colors.TextMuted,
                                     fontWeight = FontWeight.SemiBold,
                                 )
                             )
@@ -187,18 +166,17 @@ fun DoctorPharmacyOnDutyCard(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 17.sp,
                                     letterSpacing = (-0.3).sp,
-                                    color = AuTextPrimary
+                                    color = AutamedicaTokens.Colors.TextPrimary
                                 )
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            // Status Dot con pulso vivo
                             Box(
                                 modifier = Modifier
                                     .size(9.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        if (state.isOnDuty) AuEmerald.copy(alpha = pulseGlowAlpha)
-                                        else Color(0xFF94A3B8)
+                                        if (state.isOnDuty) AutamedicaTokens.Colors.Success.copy(alpha = pulseGlowAlpha)
+                                        else AutamedicaTokens.Colors.BorderStrong
                                     )
                             )
                         }
@@ -209,16 +187,14 @@ fun DoctorPharmacyOnDutyCard(
                             } else {
                                 stringResource(R.string.pharmacy_on_demand_status_inactive)
                             },
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = if (state.isOnDuty) AuEmerald else AuTextSecondary,
-                                fontSize = 12.sp,
+                            style = AutamedicaTokens.Typography.Caption.copy(
+                                color = if (state.isOnDuty) AutamedicaTokens.Colors.SuccessText else AutamedicaTokens.Colors.TextSecondary,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         )
                     }
                 }
 
-                // Switch maestro con háptica inmediata
                 Switch(
                     checked = state.isOnDuty,
                     onCheckedChange = { isChecked ->
@@ -228,9 +204,9 @@ fun DoctorPharmacyOnDutyCard(
                     enabled = !state.isLoading,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
-                        checkedTrackColor = AuEmerald,
+                        checkedTrackColor = AutamedicaTokens.Colors.Success,
                         uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = Color(0xFFCBD5E1),
+                        uncheckedTrackColor = AutamedicaTokens.Colors.BorderStrong,
                         checkedBorderColor = Color.Transparent,
                         uncheckedBorderColor = Color.Transparent,
                     )
@@ -239,13 +215,12 @@ fun DoctorPharmacyOnDutyCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Pill de Telemetría de Presencia (Heartbeat cada 30s)
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (state.isOnDuty) AuCyan.copy(alpha = 0.08f) else Color(0xFFF8FAFC),
+                shape = AutamedicaTokens.Shapes.Card,
+                color = if (state.isOnDuty) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.SurfaceSubtle,
                 border = BorderStroke(
                     1.dp,
-                    if (state.isOnDuty) AuCyan.copy(alpha = 0.35f) else Color(0xFFE2E8F0)
+                    if (state.isOnDuty) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.Border
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -256,7 +231,7 @@ fun DoctorPharmacyOnDutyCard(
                     Icon(
                         imageVector = Icons.Filled.Sensors,
                         contentDescription = null,
-                        tint = if (state.isOnDuty) AuCyanDeep else AuTextTertiary,
+                        tint = if (state.isOnDuty) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextMuted,
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -266,10 +241,9 @@ fun DoctorPharmacyOnDutyCard(
                         } else {
                             stringResource(R.string.doctor_pharmacy_duty_paused)
                         },
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
+                        style = AutamedicaTokens.Typography.Caption.copy(
                             fontWeight = if (state.isOnDuty) FontWeight.Bold else FontWeight.Medium,
-                            color = if (state.isOnDuty) AuCyanDeep else AuTextSecondary,
+                            color = if (state.isOnDuty) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -277,21 +251,19 @@ fun DoctorPharmacyOnDutyCard(
                 }
             }
 
-            // On-Duty Active Panel (Cola y Solicitudes)
             AnimatedVisibility(
                 visible = state.isOnDuty,
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {
                 Column(modifier = Modifier.padding(top = 16.dp)) {
-                    // Queue count banner
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(AutamedicaTokens.Shapes.Card)
                             .background(
-                                if (state.waitingQueueCount > 0) AuCyan.copy(alpha = 0.10f)
-                                else Color(0xFFF1F5F9)
+                                if (state.waitingQueueCount > 0) AutamedicaTokens.Colors.RxSurface
+                                else AutamedicaTokens.Colors.SurfaceMuted
                             )
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -301,7 +273,7 @@ fun DoctorPharmacyOnDutyCard(
                             Icon(
                                 imageVector = Icons.Default.FlashOn,
                                 contentDescription = null,
-                                tint = if (state.waitingQueueCount > 0) AuCyanDeep else AuTextSecondary,
+                                tint = if (state.waitingQueueCount > 0) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -313,13 +285,12 @@ fun DoctorPharmacyOnDutyCard(
                                 },
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = if (state.waitingQueueCount > 0) FontWeight.ExtraBold else FontWeight.Normal,
-                                    color = if (state.waitingQueueCount > 0) AuCyanDeep else AuTextSecondary
+                                    color = if (state.waitingQueueCount > 0) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary
                                 )
                             )
                         }
                     }
 
-                    // Pending requests list
                     if (state.pendingRequests.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -340,12 +311,11 @@ fun DoctorPharmacyOnDutyCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Regulatory & Clinical Trust Seal
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF8FAFC))
+                    .clip(AutamedicaTokens.Shapes.Tag)
+                    .background(AutamedicaTokens.Colors.SurfaceSubtle)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
@@ -353,16 +323,14 @@ fun DoctorPharmacyOnDutyCard(
                 Icon(
                     imageVector = Icons.Outlined.VerifiedUser,
                     contentDescription = null,
-                    tint = AuTextTertiary,
+                    tint = AutamedicaTokens.Colors.TextMuted,
                     modifier = Modifier.size(13.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = stringResource(R.string.pharmacy_on_demand_compliance_footer),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = AuTextTertiary,
-                        fontSize = 10.5.sp
-                    )
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextMuted,
                 )
             }
         }
@@ -379,9 +347,9 @@ private fun PharmacyRequestItem(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFFF8FAFC),
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.SurfaceSubtle,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -394,29 +362,27 @@ private fun PharmacyRequestItem(
                         text = request.patientName,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary
+                            color = AutamedicaTokens.Colors.TextPrimary
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${stringResource(R.string.pharmacy_on_demand_dni_label)} ${request.patientDni} • ${request.pharmacyName}",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = AuTextSecondary,
-                            fontSize = 11.sp
-                        )
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
 
                 if (request.minutesWaiting > 0) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = if (request.minutesWaiting > 5) AuCrimson.copy(alpha = 0.12f) else Color(0xFFE2E8F0),
+                        shape = AutamedicaTokens.Shapes.Tag,
+                        color = if (request.minutesWaiting > 5) AutamedicaTokens.Colors.DangerSurface else AutamedicaTokens.Colors.SurfaceMuted,
                     ) {
                         Text(
                             text = "${request.minutesWaiting} min",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = if (request.minutesWaiting > 5) AuCrimson else AuTextSecondary,
+                            style = AutamedicaTokens.Typography.Caption.copy(
+                                color = if (request.minutesWaiting > 5) AutamedicaTokens.Colors.DangerText else AutamedicaTokens.Colors.TextSecondary,
                                 fontWeight = FontWeight.Bold
                             ),
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -429,10 +395,8 @@ private fun PharmacyRequestItem(
 
             Text(
                 text = "${stringResource(R.string.pharmacy_on_demand_reason_label)} ${request.reason}",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = AuTextSecondary,
-                    fontSize = 12.sp
-                ),
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -447,11 +411,11 @@ private fun PharmacyRequestItem(
                 enabled = !isClaiming,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(12.dp),
+                    .height(AutamedicaTokens.Sizing.ButtonHeight),
+                shape = AutamedicaTokens.Shapes.Pill,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = AuEmerald,
-                    contentColor = Color.White
+                    containerColor = AutamedicaTokens.Colors.Success,
+                    contentColor = AutamedicaTokens.Colors.OnSuccess,
                 )
             ) {
                 if (isClaiming) {

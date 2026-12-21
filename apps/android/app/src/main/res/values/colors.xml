@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#2563EB</color>
-    <color name="primary_dark">#1D4ED8</color>
-    <color name="secondary">#0EA5E9</color>
-    <color name="background">#09090B</color>
-    <color name="surface">#141416</color>
+    <color name="primary">#0369A1</color>
+    <color name="primary_dark">#075985</color>
+    <color name="secondary">#009CD8</color>
+    <color name="background">#FFFFFF</color>
+    <color name="surface">#FFFFFF</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="on_background">#F4F4F5</color>
-    <color name="error">#EF4444</color>
-    <color name="success">#22C55E</color>
-    <color name="warning">#F59E0B</color>
-    <color name="splash_background">#09090B</color>
+    <color name="on_background">#050505</color>
+    <color name="error">#DC2626</color>
+    <color name="success">#15803D</color>
+    <color name="warning">#0F172A</color>
+    <color name="splash_background">#001B61</color>
 
     <!-- Notification Semantic Colors (Light Theme default) -->
     <color name="notification_text_primary">#0F172A</color>

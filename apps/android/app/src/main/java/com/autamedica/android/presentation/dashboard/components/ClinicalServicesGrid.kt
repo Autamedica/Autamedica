@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -36,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,9 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 data class ServiceItem(
     val title: String,
@@ -147,13 +142,13 @@ fun ClinicalServicesGrid(
             Text(
                 text = stringResource(R.string.ui_services_heading),
                 style = MaterialTheme.typography.titleMedium,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
                 fontWeight = FontWeight.Bold,
             )
             Text(
                 text = stringResource(R.string.ui_services_subtitle),
                 style = MaterialTheme.typography.bodySmall,
-                color = AuTextSecondary,
+                color = AutamedicaTokens.Colors.TextSecondary,
             )
         }
 
@@ -188,38 +183,37 @@ private fun ServiceCard(
     Surface(
         modifier = modifier
             .sizeIn(minHeight = 136.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(AutamedicaTokens.Shapes.Dialog)
             .clickable(
                 onClickLabel = stringResource(R.string.ui_service_open_action, item.title),
                 onClick = item.onClick,
             ),
-        shape = RoundedCornerShape(24.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 1.dp,
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+        shadowElevation = AutamedicaTokens.Elevation.Subtle,
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Top Row: Obsidian Icon Container + Arrow
+            // Top Row: Sky-blue Icon Container + Arrow
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top,
             ) {
-                // Obsidian Icon Badge matching Web bg-slate-950 text-cyan-400
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF09090B)),
+                        .clip(AutamedicaTokens.Shapes.Card)
+                        .background(AutamedicaTokens.Colors.RxSurface),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = item.icon,
-                        contentDescription = item.title,
-                        tint = Color(0xFF22D3EE), // Cyan-400
+                        contentDescription = null,
+                        tint = AutamedicaTokens.Colors.RxText,
                         modifier = Modifier.size(24.dp),
                     )
                 }
@@ -229,13 +223,13 @@ private fun ServiceCard(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFF8FAFC)),
+                        .background(AutamedicaTokens.Colors.SurfaceSubtle),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = stringResource(R.string.ui_service_open_action, item.title),
-                        tint = Color(0xFF64748B),
+                        contentDescription = null,
+                        tint = AutamedicaTokens.Colors.TextMuted,
                         modifier = Modifier.size(13.dp),
                     )
                 }
@@ -249,16 +243,16 @@ private fun ServiceCard(
                     text = item.title,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     lineHeight = 18.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = item.description,
-                    fontSize = 11.sp,
-                    color = AuTextSecondary,
-                    lineHeight = 15.sp,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
+                    lineHeight = 16.sp,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )

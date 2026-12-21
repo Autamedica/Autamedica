@@ -173,7 +173,7 @@ fun QuickClinicalActionsBar(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (prescriptionEnabled) AutamedicaTokens.Colors.TextPrimary else AutamedicaTokens.Colors.TextMuted,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
@@ -313,11 +313,12 @@ private fun PendingActionBadge(label: String) {
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = AutamedicaTokens.Typography.Caption,
                 fontWeight = FontWeight.SemiBold,
                 color = AutamedicaTokens.Colors.TextMuted,
-                maxLines = 1,
-                softWrap = false,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
         }
     }

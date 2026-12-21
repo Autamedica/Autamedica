@@ -60,7 +60,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,9 +77,9 @@ import kotlinx.coroutines.delay
 private val UberDarkNavy = Color(0xFF090E1A)
 private val UberCardBg = Color(0xFF0F172A)
 private val UberCardInner = Color(0xFF1E293B)
-private val CyanSurgical = Color(0xFF06B6D4)
-private val EmeraldAccept = Color(0xFF10B981)
-private val CrimsonReject = Color(0xFFEF4444)
+private val CyanSurgical = Color(0xFF009CD8)
+private val EmeraldAccept = Color(0xFF15803D)
+private val CrimsonReject = Color(0xFFDC2626)
 
 /**
  * Uber Driver-style incoming alert for On-Demand pharmacy dispatch.

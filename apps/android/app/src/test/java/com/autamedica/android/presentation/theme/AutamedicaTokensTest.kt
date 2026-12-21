@@ -110,6 +110,20 @@ class AutamedicaTokensTest {
             .isAtLeast(3.0)
         assertThat(contrastRatio(AutamedicaTokens.Colors.DisabledContent, AutamedicaTokens.Colors.DisabledSurface))
             .isAtLeast(4.5)
+
+        // SkyAction & Color.kt interactive roles satisfy WCAG AA
+        assertThat(contrastRatio(AutamedicaTokens.Colors.OnSkyAction, AutamedicaTokens.Colors.SkyAction))
+            .isAtLeast(4.5)
+        assertThat(contrastRatio(AutamedicaTokens.Colors.OnSkyAction, AutamedicaTokens.Colors.SkyActionPressed))
+            .isAtLeast(4.5)
+        assertThat(contrastRatio(Color.White, PortalDoctorsAction)).isAtLeast(4.5)
+        assertThat(contrastRatio(Color.White, PortalPatientsAction)).isAtLeast(4.5)
+        assertThat(contrastRatio(Color.White, PortalPharmacistsAction)).isAtLeast(4.5)
+        assertThat(contrastRatio(Color.White, AuSuccess)).isAtLeast(4.5)
+        assertThat(contrastRatio(Color.White, AuDanger)).isAtLeast(4.5)
+        assertThat(contrastRatio(AuDangerText, ErrorContainer)).isAtLeast(4.5)
+        assertThat(contrastRatio(AuSuccessText, SuccessContainer)).isAtLeast(4.5)
+        assertThat(contrastRatio(AuWarning, WarningContainer)).isAtLeast(7.0)
     }
 
     @Test
@@ -157,6 +171,15 @@ class AutamedicaTokensTest {
 
         // Pill radius for all buttons/chips
         assertThat(AutamedicaTokens.Radius.Pill.value).isEqualTo(999f)
+
+        // Explicit elevation scale
+        val elevations = listOf(
+            AutamedicaTokens.Elevation.None.value,
+            AutamedicaTokens.Elevation.Subtle.value,
+            AutamedicaTokens.Elevation.Card.value,
+            AutamedicaTokens.Elevation.Modal.value,
+        )
+        assertThat(elevations).isInStrictOrder()
     }
 
     @Test

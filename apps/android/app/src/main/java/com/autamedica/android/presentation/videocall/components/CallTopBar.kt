@@ -72,9 +72,9 @@ fun CallTopBar(
     )
 
     val dotColor = when {
-        hasSafety -> Color(0xFFF59E0B)
-        isConnected -> Color(0xFF10B981)
-        else -> Color(0xFF38BDF8)
+        hasSafety -> com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.Danger
+        isConnected -> Color(0xFF15803D)
+        else -> com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BrandCeleste
     }
 
     val hours = durationSeconds / 3600
@@ -174,9 +174,9 @@ fun CallTopBar(
                     StreamQualityLevel.UNKNOWN -> if (isConnected) 4 else 3
                 }
                 val barColor = when {
-                    barsCount >= 3 -> Color(0xFF10B981)
-                    barsCount == 2 -> Color(0xFFF59E0B)
-                    else -> Color(0xFFEF4444)
+                    barsCount >= 3 -> Color(0xFF15803D)
+                    barsCount == 2 -> com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BrandCeleste
+                    else -> Color(0xFFDC2626)
                 }
                 Row(
                     verticalAlignment = Alignment.Bottom,
