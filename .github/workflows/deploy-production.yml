@@ -269,7 +269,10 @@ jobs:
           payload=$(jq -cn \
             --arg app_id "$CLOUDFLARE_CALLS_APP_ID" \
             --arg app_secret "$CLOUDFLARE_CALLS_APP_SECRET" \
-            '{deployment_configs:{production:{env_vars:{CLOUDFLARE_CALLS_APP_ID:{type:"secret_text",value:$app_id},CLOUDFLARE_CALLS_APP_SECRET:{type:"secret_text",value:$app_secret},SFU_SESSION_BINDINGS_ENABLED:{type:"plain_text",value:"true"}}}}}')
+            '{deployment_configs:{production:{env_vars:{
+              CLOUDFLARE_CALLS_APP_ID:{type:"secret_text",value:$app_id},
+              CLOUDFLARE_CALLS_APP_SECRET:{type:"secret_text",value:$app_secret}
+            }}}}')
           for project in autamedica-web autamedica-patients autamedica-doctors; do
             endpoint="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$project"
             printf '%s' "$payload" | curl --fail --silent --show-error --max-time 20 -X PATCH "$endpoint" \
@@ -280,11 +283,10 @@ jobs:
               -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
             jq -e '.success == true
               and .result.deployment_configs.production.env_vars.CLOUDFLARE_CALLS_APP_ID.type == "secret_text"
-              and .result.deployment_configs.production.env_vars.CLOUDFLARE_CALLS_APP_SECRET.type == "secret_text"
-              and .result.deployment_configs.production.env_vars.SFU_SESSION_BINDINGS_ENABLED.value == "true"' \
+              and .result.deployment_configs.production.env_vars.CLOUDFLARE_CALLS_APP_SECRET.type == "secret_text"' \
               <<< "$settings" > /dev/null
           done
-          echo "Synced encrypted Cloudflare Calls SFU secrets and SFU_SESSION_BINDINGS_ENABLED=true to autamedica-web, autamedica-patients, and autamedica-doctors."
+          echo "Synced and verified encrypted Cloudflare Calls credentials for autamedica-web, autamedica-patients, and autamedica-doctors."
       - name: Build workspace packages
         run: pnpm build:packages:core
 
