@@ -190,9 +190,11 @@ def restore_database(root, manifest):
         drill.local_psql(files=tuple(part + ".sql" for part in bundle.SQL_PARTS), stage="Restore retained SQL offline")
         drill.reconcile_table_acls(manifest["table_acls"])
         actual_data = json.loads(drill.local_psql("SET timezone='UTC'; SET search_path=''; " + drill.table_manifest_sql(manifest["tables"])))
-        actual_metadata = json.loads(drill.local_psql("SET search_path=''; " + drill.metadata_sql()))
-        if actual_data != manifest["expected_data"] or actual_metadata != manifest["expected_metadata"]:
-            raise RuntimeError("Retained database data or permissions mismatch")
+        version = manifest.get("security_metadata_version", 1)
+        actual_metadata = json.loads(drill.local_psql("SET search_path=''; " + drill.metadata_sql(version)))
+        if actual_data != manifest["expected_data"]:
+            raise RuntimeError("Retained database data mismatch")
+        drill.verify_metadata(manifest["expected_metadata"], actual_metadata)
         if int(drill.local_psql(drill.foreign_key_sql(manifest["foreign_keys"])).strip()) != 0:
             raise RuntimeError("Retained foreign key validation failed")
         if json.loads(drill.local_psql(bundle.inventory_sql())) != manifest["storage_inventory"]:
