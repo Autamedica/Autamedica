@@ -44,6 +44,18 @@ describe('buildReminder24h', () => {
     expect(msg).toContain('CONFIRMO');
     expect(msg).toContain('CANCELO');
   });
+
+  it('renders PT-BR copy with explicit timezone label when lang is pt', () => {
+    const msg = buildReminder24h({
+      ...sampleData,
+      date: 'segunda-feira, 20 de março',
+      lang: 'pt',
+      timeZoneLabel: 'Manaus (UTC-4)',
+    });
+    expect(msg).toContain('Lembrete de consulta');
+    expect(msg).toContain('10:30 (Manaus (UTC-4))');
+    expect(msg).toContain('SAÚDE');
+  });
 });
 
 describe('buildReminder2h', () => {
@@ -51,6 +63,16 @@ describe('buildReminder2h', () => {
     const msg = buildReminder2h(sampleData);
     expect(msg).toContain('Juan');
     expect(msg).toContain('10:30');
+  });
+
+  it('renders PT-BR 2h copy with timezone label', () => {
+    const msg = buildReminder2h({
+      ...sampleData,
+      lang: 'pt',
+      timeZoneLabel: 'Sao Paulo (UTC-3)',
+    });
+    expect(msg).toContain('Consulta em 2 horas');
+    expect(msg).toContain('10:30 (Sao Paulo (UTC-3))');
   });
 
   it('shorter than 24h reminder', () => {
@@ -76,6 +98,21 @@ describe('buildWaitlistOffer', () => {
     expect(msg).toContain('4 horas');
     expect(msg).toContain('ACEPTO');
   });
+
+  it('localizes waitlist offer in PT with timezone label', () => {
+    const msg = buildWaitlistOffer({
+      patientName: 'Ana',
+      doctorName: 'Pedro Silva',
+      date: 'terça-feira, 21 de março',
+      time: '14:00',
+      expiresIn: '4 horas',
+      lang: 'pt',
+      timeZoneLabel: 'Sao Paulo (UTC-3)',
+    });
+    expect(msg).toContain('Horário disponível');
+    expect(msg).toContain('14:00 (Sao Paulo (UTC-3))');
+    expect(msg).toContain('ACEITO');
+  });
 });
 
 describe('parsePatientResponse', () => {
@@ -95,7 +132,9 @@ describe('parsePatientResponse', () => {
 
   it('recognizes acceptance keywords', () => {
     expect(parsePatientResponse('ACEPTO')).toBe('accepted');
+    expect(parsePatientResponse('ACEITO')).toBe('accepted');
     expect(parsePatientResponse('aceptar')).toBe('accepted');
+    expect(parsePatientResponse('aceitar')).toBe('accepted');
     expect(parsePatientResponse('quiero')).toBe('accepted');
     expect(parsePatientResponse('dale')).toBe('accepted');
   });

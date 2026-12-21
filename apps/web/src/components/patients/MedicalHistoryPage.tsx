@@ -1,12 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Pill, AlertCircle, CalendarPlus, FileText, ExternalLink, ArrowRight } from 'lucide-react'
 import { useMedicalHistory } from '@/hooks/patients/useMedicalHistory'
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
 import { PrescriptionModal } from '@/components/patients/medical/PrescriptionModal'
 import type { PatientPrescription } from '@/lib/patients/types/medical-history'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
+import { formatLocalDate, formatPlural } from '@/i18n/formatters'
+import { resolvePatientLocalization } from '@/i18n/patient-localization'
 
 const STATUS_LABEL: Record<string, string> = {
   activa: 'Activa', active: 'Activa', completada: 'Completada', completed: 'Completada',
@@ -30,10 +33,10 @@ const STATUS_STYLE: Record<string, string> = {
   pausada: 'bg-neutral-200 text-neutral-600',
 }
 
-function formatDate(value: string, locale = 'es-AR') {
+function formatDate(value: string, locale: Locale = 'es', timeZone?: string) {
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) return ''
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(parsed)
+  return formatLocalDate(locale, parsed, { day: 'numeric', month: 'long', year: 'numeric' }, timeZone)
 }
 
 function getVerifyUrl(cuir: string | null): string | null {
@@ -59,14 +62,14 @@ function toPrescriptionModalData(p: PatientPrescription) {
   }
 }
 
-function PrescriptionCard({ prescription, onClick, index, locale }: {
-  prescription: PatientPrescription; onClick: () => void; index: number; locale: string
+function PrescriptionCard({ prescription, onClick, index, locale, timeZone }: {
+  prescription: PatientPrescription; onClick: () => void; index: number; locale: Locale; timeZone?: string
 }) {
-  const isPortuguese = locale === 'pt-BR'
+  const isPortuguese = locale === 'pt'
   const statusLabel = (isPortuguese ? STATUS_LABEL_PT[prescription.status] : STATUS_LABEL[prescription.status]) ?? prescription.status
   const statusStyle = STATUS_STYLE[prescription.status] ?? 'bg-neutral-100 text-neutral-500'
-  const doctorName = prescription.doctor_name ? `Dr. ${prescription.doctor_name}` : (locale === 'pt-BR' ? 'Profissional' : 'Profesional')
-  const dateStr = formatDate(prescription.prescribed_date || prescription.start_date, locale)
+  const doctorName = prescription.doctor_name ? `Dr. ${prescription.doctor_name}` : (isPortuguese ? 'Profissional' : 'Profesional')
+  const dateStr = formatDate(prescription.prescribed_date || prescription.start_date, locale, timeZone)
   const verifyUrl = getVerifyUrl(prescription.cuir)
   const downloadablePdfUrl = getDownloadablePdfUrl(prescription.signed_pdf_url, verifyUrl)
 
@@ -81,7 +84,7 @@ function PrescriptionCard({ prescription, onClick, index, locale }: {
       <div className="flex items-start justify-between gap-3 mb-4">
         <div className="min-w-0 flex-1">
           <h3 className="text-lg font-semibold text-neutral-900 truncate">
-            {prescription.medication_name || (locale === 'pt-BR' ? 'Receita médica' : 'Prescripción médica')}
+            {prescription.medication_name || (isPortuguese ? 'Receita médica' : 'Prescripción médica')}
           </h3>
           <p className="text-sm text-neutral-500 mt-0.5">{doctorName} · {dateStr}</p>
           <p className="mt-1 text-[11px] font-semibold text-sky-700">{prescription.source === 'memed_br' ? 'Receita Digital BR' : prescription.source === 'prescriptions_core' ? 'RCTA / Core AR' : (isPortuguese ? 'Histórico clínico' : 'Historial clínico')}</p>
@@ -135,23 +138,53 @@ function PrescriptionCard({ prescription, onClick, index, locale }: {
           onClick={onClick}
           className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-sky-500 py-3 font-medium text-white transition-all hover:bg-sky-600"
         >
-          <FileText className="size-4" /> {locale === 'pt-BR' ? 'Ver detalhes' : 'Ver detalle'}
+          <FileText className="size-4" /> {isPortuguese ? 'Ver detalhes' : 'Ver detalle'}
         </button>
       </div>
     </motion.div>
   )
 }
 
-export default function MedicalHistoryPage() {
+export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Locale } = {}) {
   const { patient } = usePatientSession()
   const { prescriptions, certificates, orders, loading, error } = useMedicalHistory(patient?.id)
   const [activeTab, setActiveTab] = useState<'prescriptions' | 'certificates' | 'orders'>('prescriptions')
-  const patientCountry = (patient as unknown as { careCountry?: string; care_country?: string } | null)?.careCountry ?? (patient as unknown as { care_country?: string } | null)?.care_country
-  const isPortuguese = patientCountry
-    ? patientCountry === 'BR'
-    : (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'))
-  const locale = isPortuguese ? 'pt-BR' : 'es-AR'
+  const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
+  useEffect(() => {
+    setActiveLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+  const isPortuguese = activeLocale === 'pt'
+  const localization = resolvePatientLocalization({
+    locale: activeLocale,
+    careCountry: patient?.careCountry ?? null,
+    patientTimeZone: patient?.timezone ?? null,
+  })
   const [selectedPrescription, setSelectedPrescription] = useState<PatientPrescription | null>(null)
+
+  const heroCountBadge =
+    activeTab === 'prescriptions'
+      ? formatPlural(
+          activeLocale,
+          prescriptions.length,
+          isPortuguese
+            ? { one: '{n} receita', other: '{n} receitas' }
+            : { one: '{n} receta', other: '{n} recetas' },
+        )
+      : activeTab === 'certificates'
+        ? formatPlural(
+            activeLocale,
+            certificates.length,
+            isPortuguese
+              ? { one: '{n} atestado', other: '{n} atestados' }
+              : { one: '{n} certificado', other: '{n} certificados' },
+          )
+        : formatPlural(
+            activeLocale,
+            orders.length,
+            isPortuguese
+              ? { one: '{n} ordem', other: '{n} ordens' }
+              : { one: '{n} orden', other: '{n} órdenes' },
+          )
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -164,11 +197,7 @@ export default function MedicalHistoryPage() {
             animate={{ opacity: 1, scale: 1 }}
           >
             <Pill className="size-3.5" />
-            {activeTab === 'prescriptions'
-              ? `${prescriptions.length} ${isPortuguese ? (prescriptions.length === 1 ? 'receita' : 'receitas') : (prescriptions.length === 1 ? 'receta' : 'recetas')}`
-              : activeTab === 'certificates'
-                ? `${certificates.length} ${isPortuguese ? (certificates.length === 1 ? 'atestado' : 'atestados') : (certificates.length === 1 ? 'certificado' : 'certificados')}`
-                : `${orders.length} ${isPortuguese ? (orders.length === 1 ? 'ordem' : 'ordens') : (orders.length === 1 ? 'orden' : 'órdenes')}`}
+            {heroCountBadge}
           </motion.div>
 
           <motion.h1
@@ -253,7 +282,8 @@ export default function MedicalHistoryPage() {
                     prescription={p}
                     onClick={() => setSelectedPrescription(p)}
                     index={i}
-                    locale={locale}
+                    locale={activeLocale}
+                    timeZone={localization.timeZone}
                   />
                 ))}
               </div>
@@ -273,10 +303,20 @@ export default function MedicalHistoryPage() {
               return (
                 <article key={id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                   <div className="flex items-start justify-between gap-3">
-                    <div><h3 className="font-semibold capitalize text-slate-900">{type}</h3><p className="mt-1 text-xs text-slate-500">{formatDate(String(certificate.created_at ?? ''), locale)}</p></div>
+                    <div><h3 className="font-semibold capitalize text-slate-900">{type}</h3><p className="mt-1 text-xs text-slate-500">{formatDate(String(certificate.created_at ?? ''), activeLocale, localization.timeZone)}</p></div>
                     <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{status === 'signed' ? (certificate.source === 'memed_br' ? (isPortuguese ? 'Assinatura informada' : 'Firma informada') : (isPortuguese ? 'Assinado' : 'Firmado')) : status === 'draft' ? (isPortuguese ? 'Rascunho' : 'Borrador') : status === 'cancelled' ? (isPortuguese ? 'Anulado' : 'Anulado') : status === 'superseded' ? (isPortuguese ? 'Substituído' : 'Sustituido') : status === 'revoked' ? (isPortuguese ? 'Revogado' : 'Revocado') : status === 'expired' ? (isPortuguese ? 'Expirado' : 'Vencido') : status}</span>
                   </div>
-                  {certificate.days_of_rest ? <p className="mt-3 text-sm text-slate-700">{String(certificate.days_of_rest)} {isPortuguese ? 'dias de afastamento' : 'días de reposo'}</p> : null}
+                  {certificate.days_of_rest ? (
+                    <p className="mt-3 text-sm text-slate-700">
+                      {formatPlural(
+                        activeLocale,
+                        Number(certificate.days_of_rest),
+                        isPortuguese
+                          ? { one: '{n} dia de afastamento', other: '{n} dias de afastamento' }
+                          : { one: '{n} día de reposo', other: '{n} días de reposo' },
+                      )}
+                    </p>
+                  ) : null}
                   {code && <p className="mt-3 text-xs text-slate-500">{isPortuguese ? 'Código de verificação' : 'Código de verificación'}: <span className="font-mono font-semibold text-slate-800">{code}</span></p>}
                   <div className="mt-4 flex gap-2">
                     {status === 'signed' && <a href={pdfUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl bg-sky-500 px-3 text-xs font-semibold text-white hover:bg-sky-600">{isPortuguese ? 'Abrir PDF assinado' : 'Abrir PDF firmado'}</a>}
@@ -304,7 +344,7 @@ export default function MedicalHistoryPage() {
               const practices = Array.isArray(order.practices) ? (order.practices as unknown[]).map((item) => typeof item === 'string' ? item : String((item as Record<string, unknown>)?.name ?? '')).filter(Boolean).join(', ') : ''
               return (
                 <article key={id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold text-slate-900">{String(order.study_type ?? (isPortuguese ? 'Estudo diagnóstico' : 'Estudio diagnóstico'))}</h3><p className="mt-1 text-xs text-slate-500">{formatDate(String(order.created_at ?? ''), locale)}</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{statusLabel}</span></div>
+                  <div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold text-slate-900">{String(order.study_type ?? (isPortuguese ? 'Estudo diagnóstico' : 'Estudio diagnóstico'))}</h3><p className="mt-1 text-xs text-slate-500">{formatDate(String(order.created_at ?? ''), activeLocale, localization.timeZone)}</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{statusLabel}</span></div>
                   {practices && <p className="mt-3 text-sm text-slate-700">{practices}</p>}
                   {order.diagnosis && <p className="mt-2 text-xs text-slate-500">{String(order.diagnosis)}</p>}
                   {isDiagnosticStudy && order.result_summary && <p className="mt-2 text-sm leading-relaxed text-slate-700">{String(order.result_summary)}</p>}
@@ -323,6 +363,8 @@ export default function MedicalHistoryPage() {
         <PrescriptionModal
           prescription={toPrescriptionModalData(selectedPrescription)}
           onClose={() => setSelectedPrescription(null)}
+          locale={activeLocale}
+          timeZone={localization.timeZone}
         />
       )}
     </div>

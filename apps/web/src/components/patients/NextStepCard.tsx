@@ -4,6 +4,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowRight, Brain, Calendar, CheckCircle2, ClipboardList, Clock, ShieldCheck, Video } from 'lucide-react'
 import { fetchApi } from '@/lib/api-client'
 import type { AppointmentWithDoctor } from '@/lib/patients/types/appointment'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
+import { formatPlural } from '@/i18n/formatters'
+import {
+  DEFAULT_FALLBACK_TIMEZONE,
+  formatAppointmentSchedule,
+  isValidIanaTimeZone,
+} from '@/i18n/patient-localization'
 
 interface PsychiatryStatusResponse {
   intake: { lastPhase: string; completedAt?: string | null } | null
@@ -23,6 +30,8 @@ interface NextStepCardProps {
   anamnesisProgress: number
   upcomingAppointment: AppointmentWithDoctor | null
   dateLocale: string
+  timeZone?: string
+  locale?: Locale
 }
 
 type Step =
@@ -122,18 +131,18 @@ const STEP_CONFIG = {
   },
 } as const
 
-function resolveClientLocale(): 'es' | 'pt' {
-  if (typeof document === 'undefined') return 'es'
-  const match = document.cookie.match(/(?:^|;\s*)au-locale=(es|pt)(?:;|$)/i)
-  return match?.[1]?.toLowerCase() === 'pt' ? 'pt' : 'es'
-}
-
-export default function NextStepCard({ anamnesisProgress, upcomingAppointment, dateLocale }: NextStepCardProps) {
+export default function NextStepCard({
+  anamnesisProgress,
+  upcomingAppointment,
+  dateLocale: _dateLocale,
+  timeZone,
+  locale: localeProp,
+}: NextStepCardProps) {
   const [psychiatryCompleted, setPsychiatryCompleted] = useState(false)
   const [continuityPending, setContinuityPending] = useState(false)
   const [clinicalClosurePending, setClinicalClosurePending] = useState(false)
   const [ready, setReady] = useState(false)
-  const [locale, setLocale] = useState<'es' | 'pt'>('es')
+  const [locale, setLocale] = useState<Locale>(localeProp ?? 'es')
 
   const fetchStatuses = useCallback(async () => {
     const [psychiatryRes, continuityRes, clinicalClosureRes] = await Promise.allSettled([
@@ -166,15 +175,16 @@ export default function NextStepCard({ anamnesisProgress, upcomingAppointment, d
   }, [])
 
   useEffect(() => {
-    setLocale(resolveClientLocale())
+    setLocale(resolveClientLocale(localeProp))
     void fetchStatuses()
-  }, [fetchStatuses])
+  }, [fetchStatuses, localeProp])
 
   if (!ready) return null
 
   const step = deriveStep(anamnesisProgress, psychiatryCompleted, continuityPending, clinicalClosurePending, upcomingAppointment)
   const lang = locale
-  const effectiveDateLocale = lang === 'pt' ? 'pt-BR' : dateLocale
+  const activeTimeZone =
+    timeZone && isValidIanaTimeZone(timeZone) ? timeZone : DEFAULT_FALLBACK_TIMEZONE
 
   if (step.type === 'upcoming') {
     const { appointment, hoursUntil: hours } = step
@@ -184,31 +194,42 @@ export default function NextStepCard({ anamnesisProgress, upcomingAppointment, d
     const timeLabel =
       hours <= 0
         ? (lang === 'pt' ? 'Consulta em andamento' : 'Consulta en curso')
-        : hours === 1
-          ? (lang === 'pt' ? 'em 1 hora' : 'en 1 hora')
-          : (lang === 'pt' ? `em ${hours} horas` : `en ${hours} horas`)
+        : formatPlural(
+            lang,
+            hours,
+            lang === 'pt'
+              ? { one: 'em {n} hora', other: 'em {n} horas' }
+              : { one: 'en {n} hora', other: 'en {n} horas' },
+          )
+    const schedule = formatAppointmentSchedule(appointment.start_time, {
+      locale: lang,
+      timeZone: activeTimeZone,
+      doctorTimeZone: appointment.doctor?.timezone ?? null,
+      weekday: 'short',
+      month: 'short',
+    })
 
     return (
       <div className="mb-6 overflow-hidden rounded-2xl border border-sky-200 bg-white p-5 shadow-sm">
-        <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#0ea5e9]">
+        <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#0369A1]">
           {lang === 'pt' ? 'Seu próximo passo' : 'Tu próximo paso'}
         </p>
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-50">
-            <Video className="h-[18px] w-[18px] text-sky-600" />
+            <Video className="h-[18px] w-[18px] text-[#0369A1]" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-gray-900">
               {lang === 'pt' ? `Consulta com ${doctorName}` : `Consulta con ${doctorName}`}
             </p>
-            <p className="mt-0.5 text-sm text-gray-500">
-              {new Intl.DateTimeFormat(effectiveDateLocale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(appointment.start_time))}
+            <p className="mt-0.5 text-sm text-gray-600">
+              {schedule.fullLabel}
               {' · '}
-              <span className="font-medium text-sky-600">{timeLabel}</span>
+              <span className="font-medium text-[#0369A1]">{timeLabel}</span>
             </p>
             <a
               href="/patients/appointments"
-              className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#0ea5e9] px-3.5 py-2 text-sm font-semibold text-white hover:bg-sky-600 transition-colors"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#0369A1] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#075985] transition-colors"
             >
               <Video className="h-3.5 w-3.5" />
               {lang === 'pt' ? 'Entrar na chamada' : 'Entrar a la llamada'}

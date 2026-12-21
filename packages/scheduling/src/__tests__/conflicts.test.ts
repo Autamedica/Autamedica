@@ -38,6 +38,25 @@ describe('checkConflict', () => {
     expect(hasConflict).toBe(false);
   });
 
+  it('ignores the appointment itself when excludeAppointmentId is passed during reschedule', async () => {
+    const sb = createMockSupabase({
+      appointments: {
+        data: [{ id: 'self-appt', patient_id: 'p-1', start_time: '2026-03-23T09:00:00Z' }],
+        error: null,
+      },
+    });
+
+    const hasConflict = await checkConflict(
+      sb,
+      DOCTOR_ID,
+      '2026-03-23T09:15:00Z',
+      '2026-03-23T09:45:00Z',
+      'self-appt',
+    );
+
+    expect(hasConflict).toBe(false);
+  });
+
   it('throws on DB error', async () => {
     const sb = createMockSupabase({
       appointments: { data: null, error: { message: 'timeout' } },

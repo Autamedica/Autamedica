@@ -13,18 +13,23 @@ interface DispatchConfig {
   dryRun?: boolean;
 }
 
-function formatExpiryWindow(expiresAt: string | null): string {
-  if (!expiresAt) return 'unas horas';
+function formatExpiryWindow(expiresAt: string | null, isPt: boolean): string {
+  if (!expiresAt) return isPt ? 'algumas horas' : 'unas horas';
 
   const diffMs = new Date(expiresAt).getTime() - Date.now();
-  if (diffMs <= 0) return 'muy poco tiempo';
+  if (diffMs <= 0) return isPt ? 'pouco tempo' : 'muy poco tiempo';
 
   const totalMinutes = Math.max(1, Math.round(diffMs / 60000));
-  if (totalMinutes < 60) return `${totalMinutes} minutos`;
+  if (totalMinutes < 60) {
+    return `${totalMinutes} ${totalMinutes === 1 ? 'minuto' : 'minutos'}`;
+  }
 
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  return minutes === 0 ? `${hours} horas` : `${hours}h ${minutes}m`;
+  if (minutes === 0) {
+    return `${hours} ${hours === 1 ? 'hora' : 'horas'}`;
+  }
+  return `${hours}h ${minutes}m`;
 }
 
 export async function processUnsentWaitlistOffers(
@@ -41,8 +46,8 @@ export async function processUnsentWaitlistOffers(
       offered_start_time,
       offered_end_time,
       expires_at,
-      patients!inner(id, user_id, profiles!inner(first_name, phone)),
-      doctors!inner(id, user_id, profiles!inner(first_name, last_name))
+      patients!inner(id, user_id, care_country, timezone, profiles!inner(first_name, phone)),
+      doctors!inner(id, user_id, care_country, timezone, profiles!inner(first_name, last_name))
     `)
     .eq('status', 'offered')
     .is('offer_sent_at', null)
@@ -80,19 +85,51 @@ export async function processUnsentWaitlistOffers(
     }
 
     const startsAt = new Date(offeredStartTime);
+    const isPt = patient?.care_country === 'BR';
+    const intlLocale = isPt ? 'pt-BR' : 'es-AR';
+    const fallbackTz = isPt ? 'America/Sao_Paulo' : 'America/Argentina/Buenos_Aires';
+    const rawPatientTz =
+      typeof patient?.timezone === 'string' && patient.timezone.trim()
+        ? patient.timezone.trim()
+        : fallbackTz;
+    let patientTimeZone = fallbackTz;
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: rawPatientTz });
+      patientTimeZone = rawPatientTz;
+    } catch {
+      patientTimeZone = fallbackTz;
+    }
+    const offsetPart =
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: patientTimeZone,
+        timeZoneName: 'shortOffset',
+      })
+        .formatToParts(startsAt)
+        .find((part) => part.type === 'timeZoneName')?.value ?? '';
+    const utcLabel = offsetPart ? offsetPart.replace(/^GMT/, 'UTC') : 'UTC';
+    const cityLabel = patientTimeZone.split('/').pop()?.replace(/_/g, ' ') ?? patientTimeZone;
+    const timeZoneLabel = patientTimeZone === 'UTC' ? 'UTC' : `${cityLabel} (${utcLabel})`;
+
     const message = buildWaitlistOffer({
       patientName: patientProfile?.first_name ?? 'Paciente',
-      doctorName: [doctorProfile?.first_name, doctorProfile?.last_name].filter(Boolean).join(' ') || 'Doctor',
-      date: startsAt.toLocaleDateString('es-AR', {
+      doctorName:
+        [doctorProfile?.first_name, doctorProfile?.last_name].filter(Boolean).join(' ') ||
+        (isPt ? 'Médico' : 'Doctor'),
+      date: startsAt.toLocaleDateString(intlLocale, {
+        timeZone: patientTimeZone,
         weekday: 'long',
         day: 'numeric',
         month: 'long',
       }),
-      time: startsAt.toLocaleTimeString('es-AR', {
+      time: startsAt.toLocaleTimeString(intlLocale, {
+        timeZone: patientTimeZone,
         hour: '2-digit',
         minute: '2-digit',
+        hourCycle: 'h23',
       }),
-      expiresIn: formatExpiryWindow(offer.expires_at as string | null),
+      expiresIn: formatExpiryWindow(offer.expires_at as string | null, isPt),
+      lang: isPt ? 'pt' : 'es',
+      timeZoneLabel,
     });
 
     if (config.dryRun) {

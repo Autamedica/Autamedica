@@ -204,6 +204,16 @@ async function fetchOrCreatePatientImpl(supabase: Db, userId: string): Promise<P
 }
 
 export const patientSessionService = {
+  invalidateCache(userId?: string): void {
+    if (userId) {
+      profileCache.delete(userId)
+      patientCache.delete(userId)
+      return
+    }
+    profileCache.clear()
+    patientCache.clear()
+  },
+
   async fetchOrCreateProfile(supabase: Db, user: User): Promise<Profile> {
     const key = user.id
     const cached = profileCache.get(key)

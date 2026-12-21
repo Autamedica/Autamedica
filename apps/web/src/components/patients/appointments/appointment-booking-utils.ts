@@ -1,48 +1,87 @@
 import { ArrowRight, Clock, MapPin, Video, type LucideIcon } from 'lucide-react'
 import type { AppointmentType } from '@/lib/patients/types/appointment'
+import {
+  getDateKeyInTimeZone,
+  isValidIanaTimeZone,
+} from '@/i18n/patient-localization'
 
-export function toLocalYmd(date: Date): string {
+function parseYmdUtcNoon(dateStr: string): Date {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1, 12, 0, 0))
+}
+
+function formatUtcNoonYmd(date: Date): string {
+  const y = date.getUTCFullYear()
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const d = String(date.getUTCDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+export function toLocalYmd(date: Date, timeZone?: string): string {
+  if (timeZone && isValidIanaTimeZone(timeZone)) {
+    return getDateKeyInTimeZone(date, timeZone)
+  }
   const y = date.getFullYear()
   const m = String(date.getMonth() + 1).padStart(2, '0')
   const d = String(date.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
 }
 
-export function getWeekRange(baseDate: Date): { from: string; to: string } {
-  const day = baseDate.getDay()
+export function getWeekRange(baseDate: Date, timeZone?: string): { from: string; to: string } {
+  const baseKey = toLocalYmd(baseDate, timeZone)
+  const anchor = parseYmdUtcNoon(baseKey)
+  const day = anchor.getUTCDay()
   const diffToMonday = day === 0 ? -6 : 1 - day
-  const monday = new Date(baseDate)
-  monday.setDate(baseDate.getDate() + diffToMonday)
-  const sunday = new Date(monday)
-  sunday.setDate(monday.getDate() + 6)
+  const monday = new Date(anchor.getTime() + diffToMonday * 86_400_000)
+  const sunday = new Date(monday.getTime() + 6 * 86_400_000)
   return {
-    from: toLocalYmd(monday),
-    to: toLocalYmd(sunday),
+    from: formatUtcNoonYmd(monday),
+    to: formatUtcNoonYmd(sunday),
   }
 }
 
-export function formatDayShort(dateStr: string, intlLocale = 'es-AR'): { weekday: string; day: string } {
-  const d = new Date(dateStr + 'T12:00:00')
+export function formatDayShort(
+  dateStr: string,
+  intlLocale = 'es-AR',
+): { weekday: string; day: string } {
+  const d = parseYmdUtcNoon(dateStr)
   return {
-    weekday: d.toLocaleDateString(intlLocale, { weekday: 'short' }).replace('.', ''),
-    day: d.toLocaleDateString(intlLocale, { day: 'numeric' }),
+    weekday: new Intl.DateTimeFormat(intlLocale, {
+      weekday: 'short',
+      timeZone: 'UTC',
+    })
+      .format(d)
+      .replace('.', ''),
+    day: new Intl.DateTimeFormat(intlLocale, {
+      day: 'numeric',
+      timeZone: 'UTC',
+    }).format(d),
   }
 }
 
-export function formatTime(isoString: string, intlLocale = 'es-AR'): string {
-  return new Date(isoString).toLocaleTimeString(intlLocale, {
+export function formatTime(
+  isoString: string,
+  intlLocale = 'es-AR',
+  timeZone?: string,
+): string {
+  const options: Intl.DateTimeFormatOptions = {
     hour: '2-digit',
     minute: '2-digit',
-  })
+    hourCycle: 'h23',
+  }
+  if (timeZone && isValidIanaTimeZone(timeZone)) {
+    options.timeZone = timeZone
+  }
+  return new Intl.DateTimeFormat(intlLocale, options).format(new Date(isoString))
 }
 
 export function getDaysInRange(from: string, to: string): string[] {
   const days: string[] = []
-  const current = new Date(from + 'T12:00:00')
-  const end = new Date(to + 'T12:00:00')
-  while (current <= end) {
-    days.push(toLocalYmd(current))
-    current.setDate(current.getDate() + 1)
+  const current = parseYmdUtcNoon(from)
+  const end = parseYmdUtcNoon(to)
+  while (current.getTime() <= end.getTime()) {
+    days.push(formatUtcNoonYmd(current))
+    current.setUTCDate(current.getUTCDate() + 1)
   }
   return days
 }

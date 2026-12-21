@@ -11,31 +11,62 @@ import type {
   PortalNotificationFeed,
 } from '@/lib/patients/types/notifications';
 import type { MedicalRecord } from '@/lib/patients/lib/repos/medical-history.adapter';
+import type { Locale } from '@/i18n/index';
+import {
+  DEFAULT_TIMEZONE_BY_COUNTRY,
+  formatAppointmentSchedule,
+  isValidIanaTimeZone,
+} from '@/i18n/patient-localization';
 
 type Db = SupabaseClient<Database>;
 
 interface NotificationContext {
   userId: string;
   patientId: string;
+  careCountry?: 'AR' | 'BR' | null;
+  timezone?: string | null;
+  locale?: Locale;
 }
 
-function formatDoctorName(input: {
-  first_name?: string | null;
-  last_name?: string | null;
-} | null | undefined): string {
+function resolveNotificationLocale(context: NotificationContext): Locale {
+  if (context.locale === 'pt' || context.locale === 'es') return context.locale;
+  return context.careCountry === 'BR' ? 'pt' : 'es';
+}
+
+function resolveNotificationTimeZone(context: NotificationContext): string {
+  if (isValidIanaTimeZone(context.timezone)) return context.timezone;
+  return context.careCountry === 'BR'
+    ? DEFAULT_TIMEZONE_BY_COUNTRY.BR
+    : DEFAULT_TIMEZONE_BY_COUNTRY.AR;
+}
+
+function formatDoctorName(
+  input: {
+    first_name?: string | null;
+    last_name?: string | null;
+  } | null | undefined,
+  locale: Locale,
+): string {
   const fullName = [input?.first_name, input?.last_name].filter(Boolean).join(' ').trim();
-  return fullName.length > 0 ? `Dr. ${fullName}` : 'tu medico';
+  return fullName.length > 0 ? `Dr. ${fullName}` : locale === 'pt' ? 'seu médico' : 'tu médico';
 }
 
-function formatAppointmentDate(iso: string): string {
+function formatAppointmentDate(
+  iso: string,
+  locale: Locale,
+  timeZone: string,
+  doctorTimeZone?: string | null,
+): string {
   try {
-    return new Intl.DateTimeFormat('es-AR', {
+    const formatted = formatAppointmentSchedule(iso, {
+      locale,
+      timeZone,
+      doctorTimeZone,
       weekday: 'short',
-      day: 'numeric',
       month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(iso));
+      alwaysShowTimeZone: true,
+    });
+    return formatted.fullLabel || iso;
   } catch {
     return iso;
   }
@@ -43,31 +74,37 @@ function formatAppointmentDate(iso: string): string {
 
 function buildAppointmentCandidates(
   appointments: Awaited<ReturnType<typeof appointmentsUseCase.listByPatient>>,
+  locale: Locale,
+  timeZone: string,
 ): PortalNotificationCandidate[] {
   const now = Date.now();
   const reminderWindowMs = 36 * 60 * 60 * 1000;
+  const isPt = locale === 'pt';
 
   return appointments.flatMap((appointment): PortalNotificationCandidate[] => {
-    const doctorName = formatDoctorName(appointment.doctor);
-    const scheduledAtMs = new Date(appointment.start_time).getTime();
+    const doctorName = formatDoctorName(appointment.doctor, locale);
+    const startTime = appointment.start_time ?? appointment.created_at;
+    const scheduledAtMs = new Date(startTime).getTime();
     const startsSoon = scheduledAtMs > now && scheduledAtMs - now <= reminderWindowMs;
 
     if (appointment.status === 'in_progress') {
       return [{
         category: 'appointment',
         type: 'appointment_live',
-        title: 'Tu consulta ya esta lista',
-        body: `${doctorName} ya puede atenderte.`,
+        title: isPt ? 'Sua consulta já está pronta' : 'Tu consulta ya está lista',
+        body: isPt ? `${doctorName} já pode atender você.` : `${doctorName} ya puede atenderte.`,
         actionUrl: '/patients/appointments',
-        actionLabel: 'Entrar',
+        actionLabel: isPt ? 'Entrar' : 'Entrar',
         priority: 'urgent',
         dedupeKey: `appointment:live:${appointment.id}`,
         contextData: {
           appointmentId: appointment.id,
           doctorId: appointment.doctor_id,
-          scheduledAt: appointment.start_time,
+          scheduledAt: startTime,
+          timeZone,
+          doctorTimeZone: appointment.doctor?.timezone ?? null,
         },
-        createdAt: appointment.updated_at ?? appointment.start_time,
+        createdAt: appointment.updated_at ?? startTime,
       }];
     }
 
@@ -78,27 +115,31 @@ function buildAppointmentCandidates(
     return [{
       category: 'appointment',
       type: 'appointment_upcoming',
-      title: 'Tenes un turno proximo',
-      body: `${doctorName} - ${formatAppointmentDate(appointment.start_time)}`,
+      title: isPt ? 'Você tem uma consulta próxima' : 'Tenés un turno próximo',
+      body: `${doctorName} - ${formatAppointmentDate(startTime, locale, timeZone, appointment.doctor?.timezone)}`,
       actionUrl: '/patients/appointments',
-      actionLabel: 'Ver turno',
+      actionLabel: isPt ? 'Ver consulta' : 'Ver turno',
       priority: 'high',
       dedupeKey: `appointment:upcoming:${appointment.id}`,
       contextData: {
         appointmentId: appointment.id,
         doctorId: appointment.doctor_id,
-        scheduledAt: appointment.start_time,
+        scheduledAt: startTime,
         status: appointment.status,
+        timeZone,
+        doctorTimeZone: appointment.doctor?.timezone ?? null,
       },
-      createdAt: appointment.start_time,
+      createdAt: startTime,
     }];
   });
 }
 
 function buildReportCandidates(
   records: MedicalRecord[],
+  locale: Locale,
 ): PortalNotificationCandidate[] {
   const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  const isPt = locale === 'pt';
 
   return records
     .filter((record) => new Date(record.created_at).getTime() >= cutoff)
@@ -106,10 +147,10 @@ function buildReportCandidates(
     .map((record) => ({
       category: 'report' as const,
       type: 'report_ready',
-      title: 'Ya tenes un nuevo informe',
-      body: record.title || 'Tu ultimo informe ya esta disponible.',
+      title: isPt ? 'Você tem um novo relatório' : 'Ya tenés un nuevo informe',
+      body: record.title || (isPt ? 'Seu último relatório já está disponível.' : 'Tu último informe ya está disponible.'),
       actionUrl: '/patients/reports',
-      actionLabel: 'Ver informes',
+      actionLabel: isPt ? 'Ver relatórios' : 'Ver informes',
       priority: 'normal' as const,
       dedupeKey: `report:ready:${record.id}`,
       contextData: {
@@ -131,22 +172,31 @@ function buildCommunityCandidates(
     content: string;
     created_at: string;
   }>,
+  locale: Locale,
 ): PortalNotificationCandidate[] {
   const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  const isPt = locale === 'pt';
 
   return comments
     .filter((comment) => new Date(comment.created_at).getTime() >= cutoff)
     .map((comment) => {
-      const authorName = comment.author_display_name?.trim() || (comment.author_role === 'doctor' ? 'Un medico' : 'Alguien');
-      const postLabel = comment.post_title?.trim() || 'tu publicacion';
+      const authorName =
+        comment.author_display_name?.trim() ||
+        (comment.author_role === 'doctor'
+          ? (isPt ? 'Um médico' : 'Un médico')
+          : (isPt ? 'Alguém' : 'Alguien'));
+      const postLabel = comment.post_title?.trim() || (isPt ? 'sua publicação' : 'tu publicación');
 
       return {
         category: 'community' as const,
         type: comment.author_role === 'doctor' ? 'community_doctor_reply' : 'community_comment',
-        title: comment.author_role === 'doctor' ? 'Un medico respondio en comunidad' : 'Hay una nueva respuesta en comunidad',
-        body: `${authorName} comento en ${postLabel}.`,
+        title:
+          comment.author_role === 'doctor'
+            ? (isPt ? 'Um médico respondeu na comunidade' : 'Un médico respondió en comunidad')
+            : (isPt ? 'Nova resposta na comunidade' : 'Hay una nueva respuesta en comunidad'),
+        body: isPt ? `${authorName} comentou em ${postLabel}.` : `${authorName} comentó en ${postLabel}.`,
         actionUrl: '/patients/community',
-        actionLabel: 'Abrir comunidad',
+        actionLabel: isPt ? 'Abrir comunidade' : 'Abrir comunidad',
         priority: comment.author_role === 'doctor' ? ('high' as const) : ('normal' as const),
         dedupeKey: `community:comment:${comment.id}`,
         contextData: {
@@ -170,6 +220,8 @@ export const notificationsService = {
     const communityRepo = createCommunityAdapter(supabase);
     const medicalHistoryRepo = createMedicalHistoryAdapter(supabase);
     const notificationsRepo = createNotificationsAdapter(supabase);
+    const locale = resolveNotificationLocale(context);
+    const timeZone = resolveNotificationTimeZone(context);
 
     const [appointments, reports, comments] = await Promise.all([
       appointmentsUseCase.listByPatient({ appointmentsRepo: createAppointmentAdapter(supabase), dbClient: supabase }, context.patientId),
@@ -178,9 +230,9 @@ export const notificationsService = {
     ]);
 
     const candidates = [
-      ...buildAppointmentCandidates(appointments),
-      ...buildReportCandidates(reports),
-      ...buildCommunityCandidates(comments),
+      ...buildAppointmentCandidates(appointments, locale, timeZone),
+      ...buildReportCandidates(reports, locale),
+      ...buildCommunityCandidates(comments, locale),
     ]
       .sort((left, right) => new Date(right.createdAt ?? 0).getTime() - new Date(left.createdAt ?? 0).getTime())
       .slice(0, 24);

@@ -51,6 +51,15 @@ export interface UpdateAppointmentInput {
   location?: string | null;
 }
 
+export interface AppointmentPaymentSnapshot {
+  id: string;
+  amount_cents: number;
+  currency: string;
+  status: string;
+  provider: string;
+  paid_at: string | null;
+}
+
 export interface AppointmentWithDoctor extends Appointment {
   doctor?: {
     id: string;
@@ -58,6 +67,10 @@ export interface AppointmentWithDoctor extends Appointment {
     last_name: string | null;
     specialty: string | null;
     consultation_fee?: number | null;
+    care_country?: 'AR' | 'BR' | null;
+    currency?: 'ARS' | 'BRL' | null;
+    timezone?: string | null;
     profile_picture_url: string | null;
   } | null;
+  payment?: AppointmentPaymentSnapshot | null;
 }

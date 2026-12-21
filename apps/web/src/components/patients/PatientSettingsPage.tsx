@@ -4,13 +4,18 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { fetchApi } from '@/lib/api-client';
 import { usePatientSession } from '@/hooks/patients/usePatientSession';
 import { updatePassword } from '@/lib/auth/service';
-import { getClientI18n } from '@/i18n/index';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
+import {
+  getTimeZoneDisplayTag,
+  resolvePatientLocalization,
+} from '@/i18n/patient-localization';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { AuthAlert } from '@/components/auth/AuthAlert';
 import { AuthButton } from '@/components/auth/AuthButton';
 import {
-
   Eye,
   EyeOff,
+  Globe,
   KeyRound,
   Bell,
   Shield,
@@ -19,19 +24,6 @@ import {
 } from 'lucide-react';
 
 type PatientSettingsCopy = ReturnType<typeof getClientI18n>['dict']['patientPortal']['settings'];
-
-function resolveLocaleFromCookie(): 'es' | 'pt' {
-  if (typeof document !== 'undefined') {
-    const match = document.cookie.match(/(?:^|;\s*)au-locale=(es|pt)(?:;|$)/i);
-    if (match) {
-      return match[1].toLowerCase() === 'pt' ? 'pt' : 'es';
-    }
-  }
-  if (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt')) {
-    return 'pt';
-  }
-  return 'es';
-}
 
 /* ------------------------------------------------------------------ */
 /*  Password Change Section                                           */
@@ -362,29 +354,68 @@ function DangerZoneSection({ copy }: { copy: PatientSettingsCopy }) {
 /*  Main Page                                                         */
 /* ------------------------------------------------------------------ */
 
-export default function PatientSettingsPage() {
-  usePatientSession();
-  const locale = resolveLocaleFromCookie();
+export default function PatientSettingsPage({ locale: localeProp }: { locale?: Locale }) {
+  const { patient } = usePatientSession();
+  const locale = resolveClientLocale(localeProp);
+  const isPt = locale === 'pt';
+  const localization = resolvePatientLocalization({
+    locale,
+    careCountry: patient?.careCountry ?? null,
+    patientTimeZone: patient?.timezone ?? null,
+  });
+  const timeZoneTag = getTimeZoneDisplayTag(new Date(), localization.timeZone);
   const { dict } = getClientI18n(locale);
   const copy = dict.patientPortal.settings;
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Hero */}
-      <section className="bg-[#0ea5e9] px-6 lg:px-12 pt-10 pb-16">
+      <section className="bg-[#0284C7] px-6 lg:px-12 pt-10 pb-16">
         <div className="max-w-7xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 text-white/80 rounded-full text-xs font-medium mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/15 text-white rounded-full text-xs font-medium mb-6">
             <Shield className="w-3.5 h-3.5" />
             {copy.heroBadge}
           </div>
           <h1 className="text-4xl lg:text-5xl text-white mb-4 leading-tight">{copy.heroTitle}</h1>
-          <p className="text-lg text-white/60 max-w-lg">
+          <p className="text-lg text-white/90 max-w-lg">
             {copy.heroSubtitle}
           </p>
         </div>
       </section>
 
       <div className="max-w-3xl mx-auto px-6 lg:px-12 -mt-8 pb-32 space-y-6">
-        <a className="block rounded-2xl border border-sky-200 bg-white p-5 font-semibold text-sky-700 hover:bg-sky-50" href="/auth/2fa?returnTo=/patients/settings">
+        <section className="rounded-2xl border border-sky-100 bg-white p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-2.5">
+              <Globe className="mt-0.5 h-5 w-5 text-[#0369A1]" />
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">
+                  {isPt
+                    ? 'Idioma, país, moeda e fuso horário'
+                    : 'Idioma, país, moneda y huso horario'}
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  {isPt
+                    ? `País de atendimento: ${localization.careCountry === 'BR' ? 'Brasil (BRL)' : localization.careCountry === 'AR' ? 'Argentina (ARS)' : 'Não definido'} · Fuso horário: ${timeZoneTag}`
+                    : `País de atención: ${localization.careCountry === 'BR' ? 'Brasil (BRL)' : localization.careCountry === 'AR' ? 'Argentina (ARS)' : 'Sin definir'} · Huso horario: ${timeZoneTag}`}
+                </p>
+              </div>
+            </div>
+            <LanguageSwitcher currentLocale={locale} />
+          </div>
+          <div className="mt-4">
+            <a
+              href="/patients/profile#regional-preferences"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0369A1] hover:text-[#075985] underline decoration-sky-300 underline-offset-2"
+            >
+              {isPt
+                ? 'Alterar país de atendimento ou fuso horário no perfil'
+                : 'Cambiar país de atención o huso horario en el perfil'}
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </section>
+
+        <a className="block rounded-2xl border border-sky-200 bg-white p-5 font-semibold text-[#0369A1] hover:bg-sky-50" href="/auth/2fa?returnTo=/patients/settings">
           {copy.optionalTwoFactor}
         </a>
         <ChangePasswordSection copy={copy} />

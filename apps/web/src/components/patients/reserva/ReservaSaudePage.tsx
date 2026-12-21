@@ -21,6 +21,11 @@ import {
 } from 'lucide-react'
 import { PixCheckoutModal } from '@/components/payments/PixCheckoutModal'
 import { RESERVA_SAUDE, formatReservaMonthlyPrice } from '@/config/reserva-saude'
+import { usePatientSession } from '@/hooks/patients/usePatientSession'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
+import { formatLocalDate, formatPlural } from '@/i18n/formatters'
+import { resolvePatientLocalization } from '@/i18n/patient-localization'
+import { formatMoneyFromCents } from '@/lib/payments/money'
 
 interface HealthReserveData {
   patient_id: string
@@ -74,7 +79,21 @@ interface CatalogItem {
   partner_name: string
 }
 
-export default function ReservaSaudePage() {
+export default function ReservaSaudePage({ locale: propLocale }: { locale?: Locale } = {}) {
+  const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
+  useEffect(() => {
+    setActiveLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+  const { patient } = usePatientSession()
+  const localization = useMemo(
+    () =>
+      resolvePatientLocalization({
+        locale: activeLocale,
+        careCountry: patient?.careCountry ?? null,
+        patientTimeZone: patient?.timezone ?? null,
+      }),
+    [activeLocale, patient?.careCountry, patient?.timezone],
+  )
   const [reserve, setReserve] = useState<HealthReserveData | null>(null)
   const [movements, setMovements] = useState<LedgerMovement[]>([])
   const [vouchers, setVouchers] = useState<BenefitVoucher[]>([])
@@ -167,9 +186,8 @@ export default function ReservaSaudePage() {
     return movements.filter(m => m.kind.startsWith('redeem_'))
   }, [movements, selectedLedgerFilter])
 
-  const formatBrl = (cents: number) => {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100)
-  }
+  const formatBrl = (cents: number) =>
+    formatMoneyFromCents(cents, 'BRL', activeLocale, { allowZero: true })
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
@@ -199,7 +217,7 @@ export default function ReservaSaudePage() {
   const maxCap = reserve?.max_cap_credits ?? RESERVA_SAUDE.maxCapCredits
   const progressPercent = Math.min(Math.round((balance / maxCap) * 100), 100)
   const isCuidado = reserve?.subscription_tier === 'cuidado'
-  const monthlyPrice = formatReservaMonthlyPrice()
+  const monthlyPrice = formatReservaMonthlyPrice(activeLocale)
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
@@ -331,7 +349,15 @@ export default function ReservaSaudePage() {
               <Ticket className="w-5 h-5 text-sky-600" />
               Seus Vouchers Ativos
             </h2>
-            <span className="text-xs text-neutral-500 font-medium">{vouchers.length} disponível(is)</span>
+            <span className="text-xs text-neutral-500 font-medium">
+              {formatPlural(
+                activeLocale,
+                vouchers.length,
+                activeLocale === 'pt'
+                  ? { one: '{n} disponível', other: '{n} disponíveis' }
+                  : { one: '{n} disponible', other: '{n} disponibles' },
+              )}
+            </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -381,7 +407,15 @@ export default function ReservaSaudePage() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-neutral-400 pt-1">
-                  <span>Válido até: {new Date(v.expires_at).toLocaleDateString('pt-BR')}</span>
+                  <span>
+                    Válido até:{' '}
+                    {formatLocalDate(
+                      activeLocale,
+                      v.expires_at,
+                      { day: '2-digit', month: '2-digit', year: 'numeric' },
+                      localization.timeZone,
+                    )}
+                  </span>
                   <span>{v.credits_spent} créditos resgatados</span>
                 </div>
               </div>
@@ -529,7 +563,18 @@ export default function ReservaSaudePage() {
                           {!['monthly_benefit_accrual', 'benefit_consumed', 'redeem_specialist', 'redeem_laboratory', 'redeem_pharmacy'].includes(m.kind) && m.kind}
                         </p>
                         <p className="text-xs text-neutral-400">
-                          {new Date(m.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          {formatLocalDate(
+                            activeLocale,
+                            m.created_at,
+                            {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            },
+                            localization.timeZone,
+                          )}
                         </p>
                       </div>
                     </div>

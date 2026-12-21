@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { X, Pill, Calendar, User, Clock, AlertCircle, ExternalLink } from 'lucide-react'
 import { logger } from '@autamedica/shared'
 import { fetchApi } from '@/lib/api-client'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
+import { formatLocalDate, formatPlural } from '@/i18n/formatters'
 
 interface Medication {
   name: string
@@ -38,6 +40,8 @@ interface PrescriptionData {
 interface PrescriptionModalProps {
   prescription: PrescriptionData
   onClose: () => void
+  locale?: Locale
+  timeZone?: string
 }
 
 interface DispensationOrderData {
@@ -109,20 +113,29 @@ function getDownloadablePdfUrl(
   return signedPdfUrl
 }
 
-function formatShortDate(value?: string | null): string | null {
+function formatShortDate(
+  value: string | null | undefined,
+  locale: Locale,
+  timeZone?: string,
+): string | null {
   if (!value) return null
-
-  const parsed = new Date(value)
-  if (Number.isNaN(parsed.getTime())) return null
-
-  return new Intl.DateTimeFormat('es-AR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(parsed)
+  const formatted = formatLocalDate(
+    locale,
+    value,
+    { day: 'numeric', month: 'short', year: 'numeric' },
+    timeZone,
+  )
+  return formatted || null
 }
 
-export function PrescriptionModal({ prescription, onClose }: PrescriptionModalProps) {
+export function PrescriptionModal({
+  prescription,
+  onClose,
+  locale: propLocale,
+  timeZone,
+}: PrescriptionModalProps) {
+  const effectiveLocale = resolveClientLocale(propLocale)
+  const isPt = effectiveLocale === 'pt'
   const [dispensationData, setDispensationData] = useState<PatientDispensationResponse | null>(null)
   const [dispensationLoading, setDispensationLoading] = useState(true)
   const [dispensationError, setDispensationError] = useState<string | null>(null)
@@ -188,8 +201,8 @@ export function PrescriptionModal({ prescription, onClose }: PrescriptionModalPr
   const dispensationStatusStyle = dispensation
     ? DISPENSATION_STATUS_STYLE[dispensation.status] ?? 'bg-slate-100 text-slate-700'
     : 'bg-slate-100 text-slate-700'
-  const windowStart = formatShortDate(dispensation?.dispense_window_start)
-  const windowEnd = formatShortDate(dispensation?.dispense_window_end)
+  const windowStart = formatShortDate(dispensation?.dispense_window_start, effectiveLocale, timeZone)
+  const windowEnd = formatShortDate(dispensation?.dispense_window_end, effectiveLocale, timeZone)
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
@@ -235,9 +248,7 @@ export function PrescriptionModal({ prescription, onClose }: PrescriptionModalPr
           </span>
           <span className="flex items-center gap-1.5">
             <Calendar className="h-3.5 w-3.5" />
-            {new Intl.DateTimeFormat('es-AR', {
-              day: 'numeric', month: 'short', year: 'numeric',
-            }).format(new Date(prescription.date))}
+            {formatShortDate(prescription.date, effectiveLocale, timeZone) ?? ''}
           </span>
         </div>
 
@@ -358,7 +369,8 @@ export function PrescriptionModal({ prescription, onClose }: PrescriptionModalPr
                       Última actualización
                     </p>
                     <p className="mt-1 text-sm font-medium text-slate-800">
-                      {formatShortDate(dispensation.updated_at) ?? 'Sin movimientos recientes'}
+                      {formatShortDate(dispensation.updated_at, effectiveLocale, timeZone) ??
+                        (isPt ? 'Sem movimentações recentes' : 'Sin movimientos recientes')}
                     </p>
                   </div>
                 </div>
@@ -375,13 +387,23 @@ export function PrescriptionModal({ prescription, onClose }: PrescriptionModalPr
                             {DISPENSATION_STATUS_LABEL[event.dispense_status ?? ''] ?? 'Movimiento registrado'}
                           </p>
                           <span className="text-xs text-slate-400">
-                            {formatShortDate(event.dispensed_at) ?? 'Fecha pendiente'}
+                            {formatShortDate(event.dispensed_at, effectiveLocale, timeZone) ??
+                              (isPt ? 'Data pendente' : 'Fecha pendiente')}
                           </span>
                         </div>
                         {(event.dispensed_medication || event.dispensed_quantity) && (
                           <p className="mt-1 text-sm text-slate-600">
-                            {event.dispensed_medication ?? 'Medicamento registrado'}
-                            {event.dispensed_quantity ? ` · ${event.dispensed_quantity} unidad${event.dispensed_quantity === 1 ? '' : 'es'}` : ''}
+                            {event.dispensed_medication ??
+                              (isPt ? 'Medicamento registrado' : 'Medicamento registrado')}
+                            {event.dispensed_quantity
+                              ? ` · ${formatPlural(
+                                  effectiveLocale,
+                                  event.dispensed_quantity,
+                                  isPt
+                                    ? { one: '{n} unidade', other: '{n} unidades' }
+                                    : { one: '{n} unidad', other: '{n} unidades' },
+                                )}`
+                              : ''}
                           </p>
                         )}
                         {event.pharmacy_notes && (

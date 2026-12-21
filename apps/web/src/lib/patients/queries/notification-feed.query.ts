@@ -8,6 +8,12 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@autamedica/shared'
+import type { Locale } from '@/i18n/index'
+import {
+  DEFAULT_FALLBACK_TIMEZONE,
+  formatAppointmentSchedule,
+  getAppointmentStatusMeta,
+} from '@/i18n/patient-localization'
 
 export interface NotificationItem {
   id: string
@@ -29,8 +35,13 @@ export interface NotificationFeedView {
 export async function queryNotificationFeed(
   supabase: SupabaseClient,
   patientId: string,
-  limit = 24
+  limit = 24,
+  options?: { locale?: Locale; timeZone?: string },
 ): Promise<NotificationFeedView> {
+  const locale: Locale = options?.locale === 'pt' ? 'pt' : 'es'
+  const isPt = locale === 'pt'
+  const timeZone = options?.timeZone ?? DEFAULT_FALLBACK_TIMEZONE
+
   const [apptResult, reportsResult, commentsResult] = await Promise.all([
     supabase
       .from('appointments')
@@ -57,15 +68,23 @@ export async function queryNotificationFeed(
   const items: NotificationItem[] = []
 
   for (const appt of apptResult.data ?? []) {
+    const statusLabel = getAppointmentStatusMeta(appt.status, locale).label
+    const formatted = formatAppointmentSchedule(appt.start_time, {
+      locale,
+      timeZone,
+      weekday: 'short',
+      month: 'short',
+      alwaysShowTimeZone: true,
+    })
     items.push({
       id: `appt-${appt.id}`,
       type: 'appointment',
-      title: `Turno ${appt.status === 'confirmed' ? 'confirmado' : appt.status}`,
-      body: `${appt.type ?? 'consulta'} — ${new Date(appt.start_time).toLocaleDateString('es-AR')}`,
+      title: isPt ? `Consulta: ${statusLabel}` : `Turno: ${statusLabel}`,
+      body: `${appt.type ?? 'consulta'} — ${formatted.fullLabel}`,
       createdAt: appt.start_time,
       read: false,
       dedupeKey: `appt:${appt.id}`,
-      link: `/appointments/${appt.id}`,
+      link: `/patients/appointments?appointmentId=${appt.id}`,
     })
   }
 
@@ -73,12 +92,12 @@ export async function queryNotificationFeed(
     items.push({
       id: `report-${report.id}`,
       type: 'report',
-      title: 'Nuevo informe médico',
+      title: isPt ? 'Novo relatório médico' : 'Nuevo informe médico',
       body: report.type ?? 'Consulta',
       createdAt: report.created_at,
       read: false,
       dedupeKey: `report:${report.id}`,
-      link: `/medical-history/${report.id}`,
+      link: '/patients/reports',
     })
   }
 
@@ -86,12 +105,12 @@ export async function queryNotificationFeed(
     items.push({
       id: `comment-${comment.id}`,
       type: 'community',
-      title: 'Nuevo comentario',
+      title: isPt ? 'Novo comentário' : 'Nuevo comentario',
       body: (comment.content ?? '').slice(0, 80),
       createdAt: comment.created_at,
       read: false,
       dedupeKey: `comment:${comment.id}`,
-      link: `/community/posts/${comment.post_id}`,
+      link: '/patients/community',
     })
   }
 

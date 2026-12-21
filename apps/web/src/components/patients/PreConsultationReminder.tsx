@@ -2,6 +2,7 @@
 
 import { Check, Camera, Wifi, FileText, Clock, Lightbulb } from 'lucide-react'
 import { useState, useEffect, useCallback } from 'react'
+import { resolveClientLocale } from '@/i18n/index'
 
 interface PreConsultationReminderProps {
   doctorName: string
@@ -13,16 +14,38 @@ interface PreConsultationReminderProps {
 
 interface ChecklistItem {
   id: string
-  label: string
+  labelEs: string
+  labelPt: string
   icon: typeof Wifi
   href?: string
 }
 
 const CHECKLIST_ITEMS: ChecklistItem[] = [
-  { id: 'wifi', label: 'Verific\u00e1 tu conexi\u00f3n a internet', icon: Wifi },
-  { id: 'camera', label: 'Prob\u00e1 tu c\u00e1mara y micr\u00f3fono', icon: Camera, href: '/patients/test-camera' },
-  { id: 'docs', label: 'Ten\u00e9 a mano estudios o recetas recientes', icon: FileText },
-  { id: 'place', label: 'Busc\u00e1 un lugar tranquilo y bien iluminado', icon: Lightbulb },
+  {
+    id: 'wifi',
+    labelEs: 'Verificá tu conexión a internet',
+    labelPt: 'Verifique sua conexão com a internet',
+    icon: Wifi,
+  },
+  {
+    id: 'camera',
+    labelEs: 'Probá tu cámara y micrófono',
+    labelPt: 'Teste sua câmera e microfone',
+    icon: Camera,
+    href: '/patients/test-camera',
+  },
+  {
+    id: 'docs',
+    labelEs: 'Tené a mano estudios o recetas recientes',
+    labelPt: 'Tenha em mãos exames ou receitas recentes',
+    icon: FileText,
+  },
+  {
+    id: 'place',
+    labelEs: 'Buscá un lugar tranquilo y bien iluminado',
+    labelPt: 'Procure um local tranquilo e bem iluminado',
+    icon: Lightbulb,
+  },
 ]
 
 function getStorageKey(appointmentId: string) {
@@ -46,8 +69,8 @@ function saveChecked(appointmentId: string, checked: Record<string, boolean>) {
   }
 }
 
-function formatCountdown(diffMs: number): string {
-  if (diffMs <= 0) return 'ahora'
+function formatCountdown(diffMs: number, isPt: boolean): string {
+  if (diffMs <= 0) return isPt ? 'agora' : 'ahora'
   const totalMin = Math.floor(diffMs / 60_000)
   const hours = Math.floor(totalMin / 60)
   const mins = totalMin % 60
@@ -61,8 +84,12 @@ export default function PreConsultationReminder({
   specialty,
   scheduledAt,
   appointmentId,
-  locale: _locale = 'es-AR',
+  locale = 'es-AR',
 }: PreConsultationReminderProps) {
+  const resolvedLocale = resolveClientLocale(
+    locale.toLowerCase().startsWith('pt') ? 'pt' : locale.toLowerCase().startsWith('es') ? 'es' : undefined,
+  )
+  const isPt = resolvedLocale === 'pt'
   const [checked, setChecked] = useState<Record<string, boolean>>({})
   const [diffMs, setDiffMs] = useState(() => new Date(scheduledAt).getTime() - Date.now())
 
@@ -92,62 +119,63 @@ export default function PreConsultationReminder({
   const isUrgent = diffMs <= 30 * 60 * 1000
 
   const bgClass = isUrgent
-    ? 'bg-amber-50 border-amber-200'
+    ? 'bg-sky-100/70 border-[#0369A1]'
     : 'bg-sky-50 border-sky-200'
 
-  const countdownColor = isUrgent ? 'text-amber-700' : 'text-sky-700'
+  const countdownColor = isUrgent ? 'text-[#075985]' : 'text-[#0369A1]'
 
   return (
-    <section className={`mb-6 rounded-2xl border p-5 ${bgClass} transition-colors duration-500`}>
-      {/* Countdown + doctor info */}
+    <section className={`mb-6 rounded-2xl border p-5 ${bgClass} transition-colors duration-300`}>
       <div className="mb-4">
         <div className="flex items-center gap-2">
           <Clock className={`h-4 w-4 ${countdownColor}`} />
           <span className={`text-sm font-bold ${countdownColor}`}>
-            Tu consulta empieza en {formatCountdown(diffMs)}
+            {isPt
+              ? `Sua consulta começa em ${formatCountdown(diffMs, true)}`
+              : `Tu consulta empieza en ${formatCountdown(diffMs, false)}`}
           </span>
         </div>
-        <p className="mt-1 text-sm text-gray-600">
+        <p className="mt-1 text-sm text-slate-700">
           {doctorName} &middot; {specialty}
         </p>
       </div>
 
-      {/* Checklist */}
-      <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-        Preparate para la consulta
+      <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-600">
+        {isPt ? 'Prepare-se para a consulta' : 'Preparate para la consulta'}
       </p>
       <ul className="space-y-2.5">
         {CHECKLIST_ITEMS.map(item => {
           const isChecked = !!checked[item.id]
           const Icon = item.icon
+          const label = isPt ? item.labelPt : item.labelEs
           return (
             <li key={item.id}>
               <button
                 type="button"
                 onClick={() => toggle(item.id)}
-                className="flex w-full items-center gap-3 text-left transition-opacity duration-200"
+                className="flex w-full items-center gap-3 text-left transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-1 rounded-lg"
               >
                 <div
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-all duration-200 ${
                     isChecked
-                      ? 'border-emerald-500 bg-emerald-500 text-white'
-                      : 'border-gray-300 bg-white'
+                      ? 'border-[#0369A1] bg-[#0369A1] text-white'
+                      : 'border-sky-300 bg-white'
                   }`}
                 >
                   {isChecked && <Check className="h-3 w-3" />}
                 </div>
-                <Icon className={`h-4 w-4 shrink-0 ${isChecked ? 'text-gray-400' : 'text-gray-500'}`} />
-                <span className={`text-sm transition-all duration-200 ${isChecked ? 'text-gray-400 line-through' : 'text-gray-700'}`}>
+                <Icon className={`h-4 w-4 shrink-0 ${isChecked ? 'text-slate-600' : 'text-[#0369A1]'}`} />
+                <span className={`text-sm transition-all duration-200 ${isChecked ? 'text-slate-600 line-through' : 'text-slate-800'}`}>
                   {item.href ? (
                     <a
                       href={item.href}
                       onClick={e => e.stopPropagation()}
-                      className="underline decoration-dotted underline-offset-2 hover:text-sky-600"
+                      className="underline decoration-dotted underline-offset-2 hover:text-[#0369A1]"
                     >
-                      {item.label}
+                      {label}
                     </a>
                   ) : (
-                    item.label
+                    label
                   )}
                 </span>
               </button>
@@ -156,16 +184,17 @@ export default function PreConsultationReminder({
         })}
       </ul>
 
-      {/* Progress / badge */}
       <div className="mt-4">
         {allDone ? (
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-white px-3 py-1 text-xs font-semibold text-[#0369A1]">
             <Check className="h-3.5 w-3.5" />
-            Est\u00e1s listo
+            {isPt ? 'Tudo pronto' : 'Estás listo'}
           </div>
         ) : (
-          <p className="text-xs text-gray-500">
-            {checkedCount} de {CHECKLIST_ITEMS.length} completados
+          <p className="text-xs font-medium text-slate-600">
+            {isPt
+              ? `${checkedCount} de ${CHECKLIST_ITEMS.length} concluídos`
+              : `${checkedCount} de ${CHECKLIST_ITEMS.length} completados`}
           </p>
         )}
       </div>

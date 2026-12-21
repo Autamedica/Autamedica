@@ -1,8 +1,29 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Star, MapPin, CheckCircle2, Stethoscope } from 'lucide-react';
-import { formatArsFromCents, formatBrlFromCents } from '@/lib/payments/money';
+import { formatMoneyFromCents } from '@/lib/payments/money';
+import type { BillingCurrencyCode } from '@/i18n/patient-localization';
 import type { Doctor } from './types';
+
+function resolveDoctorCurrency(doctor: Doctor): BillingCurrencyCode | null {
+  if (doctor.currency === 'BRL' || doctor.currency === 'ARS') {
+    return doctor.currency;
+  }
+  if (doctor.careCountry === 'BR') return 'BRL';
+  if (doctor.careCountry === 'AR') return 'ARS';
+  if (doctor.matricula?.toUpperCase().includes('CRM')) return 'BRL';
+  if (doctor.matricula?.toUpperCase().includes('MN') || doctor.matricula?.toUpperCase().includes('MP')) {
+    return 'ARS';
+  }
+  if (
+    doctor.city?.includes('Brasil') ||
+    doctor.city?.includes('SP') ||
+    doctor.city?.includes('RJ')
+  ) {
+    return 'BRL';
+  }
+  return null;
+}
 
 function getInitials(name?: string): string {
   if (!name) return 'DR';
@@ -28,16 +49,10 @@ export function DoctorCard({ doctor, index, compact = false, locale = 'es' }: Do
   const isAvailableToday = doctor.availability === 'today';
   const isAvailableTomorrow = doctor.availability === 'tomorrow';
 
-  const isBrazilDoctor = Boolean(
-    doctor.matricula?.includes('CRM') ||
-    doctor.city?.includes('Brasil') ||
-    doctor.city?.includes('SP') ||
-    doctor.city?.includes('RJ') ||
-    (locale === 'pt' && !doctor.matricula?.includes('MN') && !doctor.matricula?.includes('MP'))
-  );
-  const hasValidPrice = Boolean(doctor.price && doctor.price > 0);
+  const resolvedCurrency = resolveDoctorCurrency(doctor);
+  const hasValidPrice = Boolean(doctor.price && doctor.price > 0 && resolvedCurrency);
   const priceFormatted = hasValidPrice
-    ? (isBrazilDoctor ? formatBrlFromCents(doctor.price) : formatArsFromCents(doctor.price))
+    ? formatMoneyFromCents(doctor.price, resolvedCurrency, locale)
     : (locale === 'pt' ? 'Valor a confirmar' : 'Valor a confirmar');
 
   const compactSubtitle = [doctor.hospital, doctor.university || doctor.city].filter(Boolean).join(' • ');
@@ -113,7 +128,7 @@ export function DoctorCard({ doctor, index, compact = false, locale = 'es' }: Do
             </div>
             <a
               href={`/patients/appointments?openModal=true&doctor=${doctor.id}`}
-              className="px-3.5 py-1.5 bg-slate-900 hover:bg-sky-600 text-white text-xs font-bold rounded-full transition-all duration-200 shadow-sm active:scale-95 text-center"
+              className="px-3.5 py-1.5 bg-[#0369A1] hover:bg-[#075985] text-white text-xs font-bold rounded-full transition-all duration-200 shadow-sm active:scale-95 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-1"
             >
               {locale === 'pt' ? 'Agendar' : 'Agendar'}
             </a>
@@ -215,13 +230,13 @@ export function DoctorCard({ doctor, index, compact = false, locale = 'es' }: Do
         {/* Availability */}
         <div className="mb-4">
           <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium
-            ${isAvailable || isAvailableToday ? 'bg-sky-50 text-sky-700' : 
-              isAvailableTomorrow ? 'bg-amber-50 text-amber-700' : 
-              'bg-red-50 text-red-700'}`}>
+            ${isAvailable || isAvailableToday ? 'bg-sky-50 text-[#0369A1]' : 
+              isAvailableTomorrow ? 'bg-sky-100 text-[#075985]' : 
+              'bg-rose-50 text-rose-700'}`}>
             <span className={`w-1.5 h-1.5 rounded-full 
-              ${isAvailable || isAvailableToday ? 'bg-sky-500' : 
-                isAvailableTomorrow ? 'bg-amber-500' : 
-                'bg-red-500'}`}></span>
+              ${isAvailable || isAvailableToday ? 'bg-[#0369A1]' : 
+                isAvailableTomorrow ? 'bg-[#0284C7]' : 
+                'bg-rose-600'}`}></span>
             {isAvailable ? (locale === 'pt' ? 'Disponível' : 'Disponible') : isAvailableToday ? (locale === 'pt' ? 'Disponível hoje' : 'Disponible hoy') : 
              isAvailableTomorrow ? (locale === 'pt' ? 'Amanhã' : 'Mañana') : 
              (locale === 'pt' ? 'Completo' : 'Completo')}
@@ -229,7 +244,7 @@ export function DoctorCard({ doctor, index, compact = false, locale = 'es' }: Do
         </div>
 
         {/* Languages */}
-        {doctor.languages && doctor.languages.length > 0 && (
+        {(doctor.languages?.length ?? 0) > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-4">
             {doctor.languages.slice(0, 3).map((lang) => (
               <span key={lang} className="text-[11px] px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full font-medium">
@@ -260,7 +275,7 @@ export function DoctorCard({ doctor, index, compact = false, locale = 'es' }: Do
         <div className="mt-5 space-y-2 lg:opacity-0 lg:h-0 lg:overflow-hidden group-hover:opacity-100 group-hover:h-[88px] transition-all duration-300">
           <a
             href={`/patients/appointments?openModal=true&doctor=${doctor.id}`}
-            className="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 rounded-xl transition-colors text-sm shadow-sm inline-block text-center"
+            className="w-full bg-[#0369A1] hover:bg-[#075985] text-white font-semibold py-2.5 rounded-xl transition-colors text-sm shadow-sm inline-block text-center"
           >
             {locale === 'pt' ? 'Agendar consulta' : 'Agendar consulta'}
           </a>

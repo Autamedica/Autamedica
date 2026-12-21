@@ -7,15 +7,19 @@ import { fetchApi } from '@/lib/api-client'
 import { usePatientReports } from '@/hooks/patients/usePatientReports'
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
 import { formatPatientDocumentDate } from '@/lib/patients/format-patient-document-date'
+import { computeDocumentsCounters } from '@/lib/patients/services/patient-counters'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
+import { formatPlural } from '@/i18n/formatters'
+import { resolvePatientLocalization } from '@/i18n/patient-localization'
 
 type Certificate = Record<string, unknown>
 type ArchivedDocument = { reference: string; status: 'registered' | 'revoked'; documentDate: string; registeredAt: string; pdfSha256: string; signatureType: 'scanned_signature'; issuer: { name: string | null; profession: string | null; license: string | null; jurisdiction: string | null } }
 
-function formatDate(value: string | null, locale: string): string {
-  return formatPatientDocumentDate(value, locale)
+function formatDate(value: string | null, locale: string, timeZone?: string): string {
+  return formatPatientDocumentDate(value, locale, timeZone)
 }
 
-export default function MedicalReportsPage() {
+export default function MedicalReportsPage({ locale: propLocale }: { locale?: Locale } = {}) {
   const { reports, loading, error, downloadPdf, downloading } = usePatientReports()
   const { patient } = usePatientSession()
   const [certificates, setCertificates] = useState<Certificate[]>([])
@@ -23,8 +27,22 @@ export default function MedicalReportsPage() {
   const [archivedDocuments, setArchivedDocuments] = useState<ArchivedDocument[]>([])
   const [archivesLoading, setArchivesLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'reports' | 'certificates' | 'archives'>('reports')
-  const isPortuguese = patient?.careCountry === 'BR' || (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'))
+  const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
+  useEffect(() => {
+    setActiveLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+  const isPortuguese = activeLocale === 'pt'
   const locale = isPortuguese ? 'pt-BR' : 'es-AR'
+  const localization = resolvePatientLocalization({
+    locale: activeLocale,
+    careCountry: patient?.careCountry ?? null,
+    patientTimeZone: patient?.timezone ?? null,
+  })
+  const documentCounters = computeDocumentsCounters({
+    reportsCount: reports.length,
+    certificatesCount: certificates.length,
+    archivedCount: archivedDocuments.length,
+  })
 
   useEffect(() => {
     let active = true
@@ -59,7 +77,13 @@ export default function MedicalReportsPage() {
         <div className="mx-auto max-w-7xl">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white/80">
             <FileText className="size-3.5" />
-            {reports.length + certificates.length + archivedDocuments.length} {isPortuguese ? 'documentos' : 'documentos'}
+            {formatPlural(
+              activeLocale,
+              documentCounters.total,
+              isPortuguese
+                ? { zero: 'Nenhum documento', one: '{n} documento', other: '{n} documentos' }
+                : { zero: 'Sin documentos', one: '{n} documento', other: '{n} documentos' },
+            )}
           </div>
           <h1 className="mb-3 text-3xl leading-tight text-white sm:text-4xl lg:text-5xl">
             {isPortuguese ? 'Documentos médicos' : 'Documentos médicos'}
@@ -77,7 +101,7 @@ export default function MedicalReportsPage() {
             onClick={() => setActiveTab('reports')}
             className={`min-h-11 rounded-xl px-3 text-xs font-semibold transition ${activeTab === 'reports' ? 'bg-sky-500 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
           >
-            {isPortuguese ? 'Relatórios de consulta' : 'Informes de consulta'}
+            {isPortuguese ? 'Relatórios de consulta' : 'Informes de consulta'} ({reports.length})
           </button>
           <button
             type="button"
@@ -131,7 +155,7 @@ export default function MedicalReportsPage() {
                   <div className="min-w-0">
                     <h3 className="truncate text-sm font-semibold text-slate-900">{report.title}</h3>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span>{formatDate(report.dateRecorded, locale)}</span>
+                      <span>{formatDate(report.dateRecorded, locale, localization.timeZone)}</span>
                       {report.doctorName && <span>· Dr/a. {report.doctorName}</span>}
                       {report.aiGenerated && <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600"><Sparkles className="size-3" /> IA</span>}
                     </div>
@@ -181,7 +205,7 @@ export default function MedicalReportsPage() {
                 <article key={id} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <h3 className="font-semibold capitalize text-slate-900">{type}</h3>
-                    <p className="mt-1 text-sm text-slate-500">{formatDate(String(certificate.created_at ?? ''), locale)} · {statusLabel}</p>
+                    <p className="mt-1 text-sm text-slate-500">{formatDate(String(certificate.created_at ?? ''), locale, localization.timeZone)} · {statusLabel}</p>
                     {code && <p className="mt-1 text-xs text-slate-500">{isPortuguese ? 'Código de verificação' : 'Código de verificación'}: <span className="font-mono font-semibold text-slate-800">{code}</span></p>}
                   </div>
                   <div className="flex gap-2">
@@ -206,7 +230,7 @@ export default function MedicalReportsPage() {
                     <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50"><FileText className="size-5 text-emerald-700" /></div>
                     <div className="min-w-0">
                       <h3 className="font-semibold text-slate-900">{isPortuguese ? 'Atestado médico arquivado' : 'Atestado médico archivado'}</h3>
-                      <p className="mt-1 text-sm text-slate-500">{formatDate(document.documentDate, locale)}</p>
+                      <p className="mt-1 text-sm text-slate-500">{formatDate(document.documentDate, locale, localization.timeZone)}</p>
                       {document.issuer.name && <p className="mt-1 text-sm text-slate-600">Emitido por: {document.issuer.name}</p>}
                       <p className="mt-2 text-xs text-slate-500">{isPortuguese ? 'Referência' : 'Referencia'}: <span className="font-mono">{document.reference}</span></p>
                       <p className="mt-1 text-xs font-medium text-emerald-700">{document.status === 'registered' ? (isPortuguese ? 'Registro ativo' : 'Registro vigente') : (isPortuguese ? 'Registro revogado' : 'Registro revocado')}</p>

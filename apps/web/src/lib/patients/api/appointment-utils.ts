@@ -3,7 +3,12 @@
  * Ported from apps/patients/src/app/api/appointments/utils.ts
  */
 
-import type { AppointmentStatus, AppointmentType, AppointmentWithDoctor } from '@/lib/patients/types/appointment'
+import type {
+  AppointmentPaymentSnapshot,
+  AppointmentStatus,
+  AppointmentType,
+  AppointmentWithDoctor,
+} from '@/lib/patients/types/appointment'
 
 export type DbAppointmentRow = {
   id: string
@@ -25,12 +30,15 @@ export type DbAppointmentRow = {
     id: string
     specialty: string | null
     consultation_fee?: number | null
+    care_country?: string | null
+    timezone?: string | null
     user_id?: string | null
     profile?: {
       first_name: string | null
       last_name: string | null
     } | null
   } | null
+  payment?: AppointmentPaymentSnapshot | null
 }
 
 export function mapDbTypeToAppointmentType(dbType?: string | null): AppointmentType {
@@ -84,6 +92,20 @@ export function mapAppointment(row: DbAppointmentRow): AppointmentWithDoctor {
   const startTime = row.start_time ? new Date(row.start_time).toISOString() : undefined
   const duration = row.duration_minutes ?? (row.end_time ? Math.max(5, Math.round((new Date(row.end_time).getTime() - new Date(row.start_time).getTime()) / 60000)) : 30)
 
+  const doctorCountry =
+    row.doctor?.care_country === 'AR' || row.doctor?.care_country === 'BR'
+      ? row.doctor.care_country
+      : undefined
+  const doctorCurrency = doctorCountry
+    ? doctorCountry === 'BR'
+      ? ('BRL' as const)
+      : ('ARS' as const)
+    : undefined
+  const doctorTimezone =
+    typeof row.doctor?.timezone === 'string' && row.doctor.timezone.trim().length > 0
+      ? row.doctor.timezone.trim()
+      : undefined
+
   return {
     id: row.id,
     patient_id: row.patient_id,
@@ -101,14 +123,17 @@ export function mapAppointment(row: DbAppointmentRow): AppointmentWithDoctor {
     created_at: row.created_at,
     updated_at: row.updated_at,
     doctor: row.doctor
-        ? {
+      ? {
           id: row.doctor.id,
           first_name: row.doctor.profile?.first_name ?? null,
           last_name: row.doctor.profile?.last_name ?? null,
           specialty: row.doctor.specialty,
           consultation_fee: row.doctor.consultation_fee ?? null,
+          ...(doctorCountry ? { care_country: doctorCountry, currency: doctorCurrency } : {}),
+          ...(doctorTimezone ? { timezone: doctorTimezone } : {}),
           profile_picture_url: null,
         }
       : null,
+    ...(row.payment !== undefined ? { payment: row.payment } : {}),
   }
 }

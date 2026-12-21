@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { usePatientNotifications } from '@/hooks/patients/usePatientNotifications';
 import type { PortalNotification } from '@/lib/patients/types/notifications';
+import { countUnreadNotifications } from '@/lib/patients/services/patient-counters';
+import { formatPlural } from '@/i18n/formatters';
 import { resolveClientLocale, type Locale } from '@/i18n/index';
 
 function timeAgo(dateStr: string, isPt: boolean): string {
@@ -57,10 +59,28 @@ export default function PatientNotificationsBell({ locale: propLocale }: { local
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
 
-  const unreadLabel = useMemo(
-    () => (unreadCount > 9 ? '9+' : String(unreadCount)),
-    [unreadCount],
+  const effectiveUnreadCount = useMemo(
+    () => (loading ? unreadCount : countUnreadNotifications(notifications)),
+    [loading, notifications, unreadCount],
   );
+
+  const unreadLabel = useMemo(
+    () => (effectiveUnreadCount > 9 ? '9+' : String(effectiveUnreadCount)),
+    [effectiveUnreadCount],
+  );
+
+  const bellAriaLabel = useMemo(() => {
+    const base = isPt ? 'Notificações' : 'Notificaciones';
+    if (effectiveUnreadCount <= 0) return base;
+    const countText = formatPlural(
+      locale,
+      effectiveUnreadCount,
+      isPt
+        ? { one: '{n} não lida', other: '{n} não lidas' }
+        : { one: '{n} sin leer', other: '{n} sin leer' },
+    );
+    return `${base} (${countText})`;
+  }, [effectiveUnreadCount, isPt, locale]);
 
   async function handleNotificationClick(notification: PortalNotification) {
     setPendingId(notification.id);
@@ -94,12 +114,13 @@ export default function PatientNotificationsBell({ locale: propLocale }: { local
       <button
         type="button"
         onClick={() => setIsOpen((current) => !current)}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full text-gray-400 transition-colors hover:text-gray-600"
-        aria-label={isPt ? 'Notificações' : 'Notificaciones'}
+        className="relative flex h-10 w-10 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-sky-50 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+        aria-label={bellAriaLabel}
+        aria-expanded={isOpen}
       >
         <Bell className="h-5 w-5" />
-        {unreadCount > 0 ? (
-          <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+        {effectiveUnreadCount > 0 ? (
+          <span className="absolute right-1 top-1 flex min-w-4 h-4 items-center justify-center rounded-full bg-[#0369A1] px-1 text-[10px] font-bold text-white">
             {unreadLabel}
           </span>
         ) : null}
@@ -120,12 +141,12 @@ export default function PatientNotificationsBell({ locale: propLocale }: { local
                 <p className="text-xs text-gray-500">{isPt ? 'Consultas, laudos e comunidade' : 'Turnos, informes y comunidad'}</p>
               </div>
 
-              {unreadCount > 0 ? (
+              {effectiveUnreadCount > 0 ? (
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
                   disabled={markingAll}
-                  className="inline-flex items-center gap-1 rounded-full border border-sky-100 px-3 py-1.5 text-xs font-medium text-sky-700 transition hover:border-sky-200 disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-full border border-sky-200 px-3 py-1.5 text-xs font-medium text-[#0369A1] transition hover:bg-sky-50 disabled:opacity-60"
                 >
                   {markingAll ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCheck className="h-3.5 w-3.5" />}
                   {isPt ? 'Marcar tudo' : 'Marcar todo'}

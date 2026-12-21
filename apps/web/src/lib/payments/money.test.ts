@@ -5,6 +5,7 @@ import {
   majorUnitToCents,
   formatArsFromCents,
   formatBrlFromCents,
+  formatMoneyFromCents,
 } from './money'
 
 describe('payments/money', () => {
@@ -24,6 +25,7 @@ describe('payments/money', () => {
 
     const formatted = formatArsFromCents(2500000)
     expect(formatted).toContain('25.000')
+    expect(formatted).toContain('ARS')
   })
 
   it('formats BRL from cents with two decimals and falls back to R$ 0,00', () => {
@@ -34,5 +36,14 @@ describe('payments/money', () => {
 
     const formatted = formatBrlFromCents(14990)
     expect(formatted).toContain('149,90')
+  })
+
+  it('formats unambiguous currency by locale without guessing unresolved currency', () => {
+    expect(formatMoneyFromCents(2500000, 'ARS', 'es')).toContain('ARS')
+    expect(formatMoneyFromCents(2500000, 'ARS', 'pt')).toContain('ARS')
+    expect(formatMoneyFromCents(15000, 'BRL', 'pt')).toContain('R$')
+    expect(formatMoneyFromCents(15000, 'BRL', 'es')).toContain('BRL')
+    expect(formatMoneyFromCents(15000, null, 'es')).toBe('Moneda pendiente')
+    expect(formatMoneyFromCents(null, 'ARS', 'es')).toBe('Valor a confirmar')
   })
 })

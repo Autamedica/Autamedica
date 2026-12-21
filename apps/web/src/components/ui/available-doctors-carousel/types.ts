@@ -1,3 +1,5 @@
+import type { BillingCurrencyCode, CareCountryCode } from '@/i18n/patient-localization';
+
 export interface Doctor {
   id: string;
   name: string;
@@ -5,6 +7,8 @@ export interface Doctor {
   specialty: string;
   city?: string;
   matricula?: string;
+  careCountry?: CareCountryCode | null;
+  currency?: BillingCurrencyCode | null;
   price?: number;
   rating?: number;
   languages?: string[];
