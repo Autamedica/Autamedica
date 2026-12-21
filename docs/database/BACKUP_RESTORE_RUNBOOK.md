@@ -48,12 +48,13 @@ Ningún valor se almacena en el repositorio. Para activar `.github/workflows/sch
   - `SUPABASE_DB_PASSWORD` — Contraseña asociada.
   - `SUPABASE_SERVICE_ROLE_KEY` (o `SUPABASE_ACCESS_TOKEN` para lookup en memoria) — Lectura de objetos Storage.
   - `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY` — Credenciales dedicadas acotadas al bucket privado de backups.
+  - `R2_ENDPOINT` y `R2_BUCKET` *(fallback si no se definen `vars.BACKUP_R2_ENDPOINT` / `vars.BACKUP_R2_BUCKET`)* — Endpoint HTTPS y nombre del bucket privado R2 ya provisionados como secretos del repositorio.
   - `BACKUP_ALERT_WEBHOOK_URL` *(opcional)* — Webhook de alertas operativas (además del issue deduplicado en GitHub).
 - **GitHub Repository Variables:**
   - `RECOVERY_BACKUP_PUBLIC_KEY` — Clave pública OpenPGP (armored).
   - `RECOVERY_BACKUP_FINGERPRINT` — Fingerprint primario de 40 caracteres hex en mayúsculas.
-  - `BACKUP_R2_ENDPOINT` — Endpoint HTTPS del bucket privado R2 (`https://<account-id>.r2.cloudflarestorage.com`).
-  - `BACKUP_R2_BUCKET` — Nombre del bucket privado (ej. `autamedica-recovery-offsite-2026`).
+  - `BACKUP_R2_ENDPOINT` *(preferida; fallback a `secrets.R2_ENDPOINT`)* — Endpoint HTTPS del bucket privado R2 (`https://<account-id>.r2.cloudflarestorage.com`).
+  - `BACKUP_R2_BUCKET` *(preferida; fallback a `secrets.R2_BUCKET`)* — Nombre del bucket privado (ej. `autamedica-recovery-offsite-2026`).
   - `BACKUP_R2_PREFIX` *(opcional, default `scheduled`)* — Prefijo lógico.
   - `BACKUP_RPO_MAX_HOURS` *(opcional, default `26`)*, `BACKUP_KEEP_DAILY` (`7`), `BACKUP_KEEP_WEEKLY` (`4`), `BACKUP_KEEP_MONTHLY` (`12`).
 

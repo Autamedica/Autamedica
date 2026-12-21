@@ -36,7 +36,8 @@ private val ACTIVE_PATIENT_STATUSES = setOf(
 internal fun isAppointmentJoinableNow(
     appointment: Appointment,
     joinableAppointmentIds: Set<String>,
-): Boolean = appointment.isTelemedicineJoinCandidate() || appointment.id in joinableAppointmentIds
+    now: OffsetDateTime = OffsetDateTime.now(),
+): Boolean = appointment.isTelemedicineJoinCandidate(now) || appointment.id in joinableAppointmentIds
 
 internal fun partitionPatientAppointments(
     appointments: List<Appointment>,
@@ -50,7 +51,7 @@ internal fun partitionPatientAppointments(
 
     appointments.forEach { apt ->
         val parsedStart = parseAppointmentDateTime(apt.startTime, targetZone)
-        val isJoinable = isAppointmentJoinableNow(apt, joinableAppointmentIds)
+        val isJoinable = isAppointmentJoinableNow(apt, joinableAppointmentIds, now)
         val isActive = apt.status in ACTIVE_PATIENT_STATUSES && (
             apt.status == AppointmentStatus.IN_PROGRESS ||
                 isJoinable ||
@@ -64,7 +65,7 @@ internal fun partitionPatientAppointments(
     }
 
     val sortedActive = active.sortedWith(
-        compareByDescending<Appointment> { isAppointmentJoinableNow(it, joinableAppointmentIds) }
+        compareByDescending<Appointment> { isAppointmentJoinableNow(it, joinableAppointmentIds, now) }
             .thenBy { parseAppointmentDateTime(it.startTime, targetZone)?.toInstant()?.toEpochMilli() ?: Long.MAX_VALUE }
     )
     val sortedPast = past.sortedByDescending {
@@ -74,7 +75,7 @@ internal fun partitionPatientAppointments(
     val next = sortedActive.firstOrNull()
     val moment = when {
         next == null -> PatientAgendaMoment.EMPTY_BOOKING
-        isAppointmentJoinableNow(next, joinableAppointmentIds) -> PatientAgendaMoment.JOIN_NOW
+        isAppointmentJoinableNow(next, joinableAppointmentIds, now) -> PatientAgendaMoment.JOIN_NOW
         else -> PatientAgendaMoment.NEXT_APPOINTMENT
     }
 

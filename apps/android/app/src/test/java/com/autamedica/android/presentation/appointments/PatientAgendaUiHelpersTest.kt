@@ -97,6 +97,7 @@ class PatientAgendaUiHelpersTest {
             id = "apt-expired",
             startTime = "2026-12-20T09:00:00-03:00",
             status = AppointmentStatus.SCHEDULED,
+            type = AppointmentType.CHECKUP,
         )
 
         val partition = partitionPatientAppointments(
