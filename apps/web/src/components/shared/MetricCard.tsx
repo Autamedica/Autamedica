@@ -1,12 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { CardAM } from '@/components/ui';
 
 export function MetricCard({
   icon,
   label,
   value,
-  accent = 'text-sky-600',
+  accent = 'text-[var(--au-icon-rx,#0ea5e9)]',
 }: {
   icon: ReactNode;
   label: string;
@@ -14,12 +15,12 @@ export function MetricCard({
   accent?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-sky-100 bg-white p-4">
-      <div className={`mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-sky-50 ${accent}`}>
+    <CardAM variant="default" padding="sm" className="p-4">
+      <div className={`mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] ${accent}`}>
         {icon}
       </div>
-      <p className="text-xs font-medium uppercase tracking-[0.18em] text-gray-400">{label}</p>
-      <p className="mt-2 text-lg font-semibold text-gray-900">{value}</p>
-    </div>
+      <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--au-text-muted)]">{label}</p>
+      <p className="mt-2 text-lg font-semibold text-[var(--au-text-primary)]">{value}</p>
+    </CardAM>
   );
 }

@@ -17,7 +17,6 @@ import {
   CreditCard,
   Globe,
   Info,
-  Loader2,
   MapPin,
   Receipt,
   ShieldCheck,
@@ -41,6 +40,7 @@ import {
   getEffectiveAppointmentStatus,
   isAppointmentPastDue,
 } from '@/lib/patients/services/patient-counters';
+import { BadgeAM, ButtonAM, CardAM, MotionFeedbackContainer } from '@/components/ui';
 
 interface AppointmentsTableProps {
   appointments: AppointmentWithDoctor[];
@@ -73,27 +73,27 @@ const typeConfig: Record<
   consultation: {
     label: { es: 'Consulta', pt: 'Consulta' },
     icon: Stethoscope,
-    color: 'text-[#0369A1] bg-sky-50 border border-sky-200',
+    color: 'text-[var(--au-icon-rx,#0ea5e9)] bg-[var(--au-sky-subtle,#f0f9ff)] border border-[var(--au-sky-border,#bae6fd)]',
   },
   follow_up: {
     label: { es: 'Seguimiento', pt: 'Acompanhamento' },
     icon: ArrowRight,
-    color: 'text-[#0369A1] bg-sky-50 border border-sky-200',
+    color: 'text-[var(--au-icon-success,#00a846)] bg-[var(--au-success-surface)] border border-[var(--au-success-border)]',
   },
   emergency: {
     label: { es: 'Emergencia', pt: 'Emergência' },
     icon: Clock,
-    color: 'text-rose-700 bg-rose-50 border border-rose-200',
+    color: 'text-[var(--au-icon-danger,#e5002b)] bg-[var(--au-danger-surface)] border border-[var(--au-danger-border)]',
   },
   telemedicine: {
     label: { es: 'Telemedicina', pt: 'Telemedicina' },
     icon: Video,
-    color: 'text-[#0369A1] bg-sky-50 border border-sky-200',
+    color: 'text-[var(--au-icon-rx,#0ea5e9)] bg-[var(--au-sky-subtle,#f0f9ff)] border border-[var(--au-sky-border,#bae6fd)]',
   },
   lab_test: {
     label: { es: 'Laboratorio', pt: 'Laboratório' },
     icon: Stethoscope,
-    color: 'text-[#075985] bg-sky-50 border border-sky-200',
+    color: 'text-[var(--au-icon-orders,#6d28d9)] bg-[#f5f3ff] border border-[#ddd6fe]',
   },
 };
 
@@ -214,15 +214,17 @@ export function AppointmentsTable({
             : null;
 
         return (
-          <article
+          <CardAM
             key={appointment.id}
-            className={`group rounded-2xl border bg-white transition-all duration-200 ${
+            variant={isActive || rawStatusKey === 'payment_pending' ? 'default' : 'outlined'}
+            padding="none"
+            className={`group transition-all duration-200 motion-reduce:transition-none ${
               isActive || rawStatusKey === 'payment_pending'
-                ? 'border-sky-200 shadow-xs hover:border-sky-300 hover:shadow-md'
-                : 'border-slate-200 bg-slate-50/40'
+                ? 'hover:border-[var(--au-brand-primary,#0ea5e9)] hover:shadow-md'
+                : 'bg-[var(--au-surface)]'
             }`}
           >
-            <div className="p-5">
+            <article className="p-5">
               {/* Top row: type + doctor + accessible status badge */}
               <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -232,11 +234,11 @@ export function AppointmentsTable({
                     <TypeIcon className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div>
-                    <h3 className="text-[15px] font-semibold text-[#050505]">
+                    <h3 className="text-[15px] font-semibold text-[var(--au-text-primary)]">
                       {type.label[resolvedLocale]}
                     </h3>
                     {doctorName && (
-                      <p className="text-sm text-slate-600">
+                      <p className="text-sm text-[var(--au-text-muted)]">
                         {doctorName}
                         {appointment.doctor?.specialty ? ` · ${appointment.doctor.specialty}` : ''}
                       </p>
@@ -253,9 +255,9 @@ export function AppointmentsTable({
               </div>
 
               {/* Date/time, timezone, modality & price row */}
-              <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-700">
-                <span className="inline-flex items-center gap-1.5 font-medium text-[#050505]">
-                  <Calendar className="h-4 w-4 text-[#0369A1]" aria-hidden="true" />
+              <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[var(--au-text-secondary)]">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--au-text-primary)]">
+                  <Calendar className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
                   <span className="capitalize">
                     {schedule.relativeDay.label
                       ? `${schedule.relativeDay.label}, ${schedule.dateLabel}`
@@ -263,7 +265,7 @@ export function AppointmentsTable({
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Clock className="h-4 w-4 text-[#0369A1]" aria-hidden="true" />
+                  <Clock className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
                   <span>
                     {schedule.endTimeLabel
                       ? `${schedule.timeLabel} — ${schedule.endTimeLabel}`
@@ -271,36 +273,36 @@ export function AppointmentsTable({
                   </span>
                 </span>
                 {schedule.showTimeZone && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-[#075985]">
-                    <Globe className="h-3 w-3" aria-hidden="true" />
+                  <BadgeAM variant="primary" size="md">
+                    <Globe className="h-3 w-3 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
                     <span>{schedule.timeZoneLabel}</span>
-                  </span>
+                  </BadgeAM>
                 )}
                 {schedule.doctorTimeLabel && (
-                  <span className="text-xs text-slate-600">
+                  <span className="text-xs text-[var(--au-text-muted)]">
                     ({isPt ? 'Médico:' : 'Médico:'} {schedule.doctorTimeLabel}
                     {schedule.doctorTimeZoneLabel ? ` · ${schedule.doctorTimeZoneLabel}` : ''})
                   </span>
                 )}
                 {appointment.location && (
                   <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4 text-[#0369A1]" aria-hidden="true" />
+                    <MapPin className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
                     {typeof appointment.location === 'string'
                       ? appointment.location
                       : String(appointment.location)}
                   </span>
                 )}
                 {isTelemedicine && (
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[#0369A1]">
-                    <Video className="h-4 w-4" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[var(--au-text-primary)]">
+                    <Video className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
                     Videoconsulta
                   </span>
                 )}
                 {formattedPrice && (
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#050505]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--au-text-primary)]">
                     {paidRecord ? (
                       <>
-                        <Receipt className="h-3.5 w-3.5 text-[#0369A1]" aria-hidden="true" />
+                        <Receipt className="h-3.5 w-3.5 text-[var(--au-icon-success,#00a846)]" aria-hidden="true" />
                         <span>
                           {isPt ? 'Pago:' : 'Pagado:'} {formattedPrice}
                         </span>
@@ -314,10 +316,10 @@ export function AppointmentsTable({
 
               {/* Reschedule / cancellation policy deadline for active appointments */}
               {policySummary && (
-                <div className="mb-4 flex items-start gap-2 rounded-xl border border-sky-100 bg-[#F8FBFF] px-3.5 py-2.5 text-xs text-slate-700">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0369A1]" aria-hidden="true" />
+                <div className="mb-4 flex items-start gap-2 rounded-xl border border-[var(--au-border)] bg-[var(--au-surface)] px-3.5 py-2.5 text-xs text-[var(--au-text-secondary)]">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
                   <p className="leading-relaxed">
-                    <span className="font-semibold text-[#050505]">
+                    <span className="font-semibold text-[var(--au-text-primary)]">
                       {policySummary.summaryText}
                     </span>{' '}
                     <span>{policySummary.consequenceText}</span>
@@ -327,8 +329,8 @@ export function AppointmentsTable({
 
               {/* Notes */}
               {appointment.notes && (
-                <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                  <p className="text-sm text-slate-700">
+                <div className="mb-4 rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-surface)] px-4 py-3">
+                  <p className="text-sm text-[var(--au-text-secondary)]">
                     {typeof appointment.notes === 'string'
                       ? appointment.notes
                       : String(appointment.notes)}
@@ -351,93 +353,83 @@ export function AppointmentsTable({
 
                   if (canPayWithWallet) {
                     return (
-                      <div className="mb-4 rounded-2xl border border-sky-200 bg-sky-50/70 p-4">
+                      <div className="mb-4 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-4">
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                           <div className="flex items-start gap-3">
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#0369A1] ring-1 ring-sky-200">
-                              <ShieldCheck className="h-5 w-5" />
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--au-bg)] text-[var(--au-icon-success,#00a846)] ring-1 ring-[var(--au-sky-border,#bae6fd)]">
+                              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                             </div>
                             <div>
-                              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0369A1]">
+                              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--au-text-secondary)]">
                                 {isPt
                                   ? 'Pagamento com Saldo AutaMedica'
                                   : 'Pago con Saldo AutaMedica'}
                               </p>
-                              <p className="mt-1 text-base font-bold text-[#050505]">
+                              <p className="mt-1 text-base font-bold text-[var(--au-text-primary)]">
                                 {formatMoneyFromCents(fee, displayCurrency, resolvedLocale)}
                               </p>
-                              <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-700">
+                              <p className="mt-1 max-w-xl text-xs leading-relaxed text-[var(--au-text-secondary)]">
                                 {isPt
                                   ? 'Você tem saldo AutaMedica suficiente para confirmar esta consulta imediatamente.'
                                   : 'Disponés de saldo AutaMedica suficiente para confirmar esta consulta de forma inmediata.'}
                               </p>
                             </div>
                           </div>
-                          <button
+                          <ButtonAM
                             type="button"
+                            variant="primary"
+                            size="md"
+                            locale={resolvedLocale}
                             onClick={() => onPayAppointment(appointment)}
+                            loading={isPaying}
+                            loadingLabel={isPt ? 'Confirmando...' : 'Confirmando...'}
                             disabled={isPaying}
-                            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-wait disabled:bg-slate-200 disabled:text-slate-600"
+                            icon={<ShieldCheck className="h-4 w-4" aria-hidden="true" />}
+                            className="rounded-full"
                           >
-                            {isPaying ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <ShieldCheck className="h-4 w-4" />
-                            )}
-                            {isPaying
-                              ? isPt
-                                ? 'Confirmando...'
-                                : 'Confirmando...'
-                              : isPt
-                                ? 'Confirmar com saldo'
-                                : 'Confirmar con saldo'}
-                          </button>
+                            {isPt ? 'Confirmar com saldo' : 'Confirmar con saldo'}
+                          </ButtonAM>
                         </div>
                       </div>
                     );
                   }
 
                   return (
-                    <div className="mb-4 rounded-2xl border border-sky-200 bg-[#F8FBFF] p-4">
+                    <div className="mb-4 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-surface)] p-4">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-start gap-3">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#0369A1] ring-1 ring-sky-200">
-                            <CreditCard className="h-5 w-5" />
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--au-bg)] text-[var(--au-icon-rx,#0ea5e9)] ring-1 ring-[var(--au-sky-border,#bae6fd)]">
+                            <CreditCard className="h-5 w-5" aria-hidden="true" />
                           </div>
                           <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0369A1]">
+                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--au-text-secondary)]">
                               {isPt ? 'Pagamento pendente' : 'Falta confirmar el pago'}
                             </p>
-                            <p className="mt-1 text-base font-bold text-[#050505]">
+                            <p className="mt-1 text-base font-bold text-[var(--au-text-primary)]">
                               {formattedPrice ??
                                 (isPt ? 'Valor a confirmar' : 'Valor a confirmar')}
                             </p>
-                            <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-700">
+                            <p className="mt-1 max-w-xl text-xs leading-relaxed text-[var(--au-text-secondary)]">
                               {isPt
                                 ? 'Conclua o pagamento para confirmar a consulta. A revisão de encerramento já está incluída.'
                                 : 'Completá el pago para confirmar el turno. La revisión de cierre ya está incluida.'}
                             </p>
                           </div>
                         </div>
-                        <button
+                        <ButtonAM
                           type="button"
+                          variant="primary"
+                          size="md"
+                          locale={resolvedLocale}
                           onClick={() => onPayAppointment(appointment)}
+                          loading={isPaying}
+                          loadingLabel={isPt ? 'Abrindo pagamento...' : 'Abriendo pago...'}
                           disabled={isPaying}
-                          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-wait disabled:bg-slate-200 disabled:text-slate-600"
+                          icon={<ShieldCheck className="h-4 w-4" aria-hidden="true" />}
+                          className="rounded-full"
                         >
-                          {isPaying ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <ShieldCheck className="h-4 w-4" />
-                          )}
-                          {isPaying
-                            ? isPt
-                              ? 'Abrindo pagamento...'
-                              : 'Abriendo pago...'
-                            : isPt
-                              ? 'Pagar consulta'
-                              : 'Pagar consulta'}
-                        </button>
+                          {isPt ? 'Pagar consulta' : 'Pagar consulta'}
+                        </ButtonAM>
                       </div>
                     </div>
                   );
@@ -445,92 +437,95 @@ export function AppointmentsTable({
 
               {/* Inline cancellation confirmation */}
               {confirmCancelId === appointment.id && onCancelAppointment && (
-                <div
-                  role="alertdialog"
-                  aria-label={isPt ? 'Confirmar cancelamento' : 'Confirmar cancelación'}
-                  className="mb-4 rounded-2xl border border-rose-300 bg-rose-50 p-4"
+                <MotionFeedbackContainer
+                  role="alert"
+                  ariaLive="assertive"
+                  className="mb-4 rounded-2xl border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] p-4"
                 >
-                  <p className="text-sm font-semibold text-rose-900">
-                    {isPt
-                      ? 'Deseja cancelar esta consulta?'
-                      : '¿Querés cancelar este turno?'}
-                  </p>
-                  {policySummary && (
-                    <p className="mt-1 text-xs leading-relaxed text-rose-800">
-                      {policySummary.summaryText} {policySummary.consequenceText}
+                  <div
+                    role="alertdialog"
+                    aria-label={isPt ? 'Confirmar cancelamento' : 'Confirmar cancelación'}
+                  >
+                    <p className="text-sm font-semibold text-[var(--au-danger-text)]">
+                      {isPt
+                        ? 'Deseja cancelar esta consulta?'
+                        : '¿Querés cancelar este turno?'}
                     </p>
-                  )}
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={isCancelling}
-                      onClick={() => {
-                        onCancelAppointment(appointment);
-                        setConfirmCancelId(null);
-                      }}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-rose-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-2 disabled:opacity-60"
-                    >
-                      {isCancelling ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <XCircle className="h-3.5 w-3.5" />
-                      )}
-                      {isPt ? 'Confirmar cancelamento' : 'Confirmar cancelación'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isCancelling}
-                      onClick={() => setConfirmCancelId(null)}
-                      className="inline-flex min-h-[40px] items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
-                    >
-                      {isPt ? 'Manter consulta' : 'Mantener turno'}
-                    </button>
+                    {policySummary && (
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--au-text-secondary)]">
+                        {policySummary.summaryText} {policySummary.consequenceText}
+                      </p>
+                    )}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <ButtonAM
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        locale={resolvedLocale}
+                        loading={isCancelling}
+                        disabled={isCancelling}
+                        onClick={() => {
+                          onCancelAppointment(appointment);
+                          setConfirmCancelId(null);
+                        }}
+                        icon={<XCircle className="h-3.5 w-3.5" aria-hidden="true" />}
+                        className="rounded-full"
+                      >
+                        {isPt ? 'Confirmar cancelamento' : 'Confirmar cancelación'}
+                      </ButtonAM>
+                      <ButtonAM
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={isCancelling}
+                        onClick={() => setConfirmCancelId(null)}
+                        className="rounded-full"
+                      >
+                        {isPt ? 'Manter consulta' : 'Mantener turno'}
+                      </ButtonAM>
+                    </div>
                   </div>
-                </div>
+                </MotionFeedbackContainer>
               )}
 
               {/* Actions */}
               <div className="flex flex-wrap items-center gap-2">
                 {isTelemedicine && isActive && onJoinTelemedicine && (
-                  <button
+                  <ButtonAM
                     type="button"
+                    variant="primary"
+                    size="md"
+                    locale={resolvedLocale}
                     onClick={() => onJoinTelemedicine(appointment)}
+                    loading={isJoining}
+                    loadingLabel={isPt ? 'Abrindo sala...' : 'Abriendo sala...'}
                     disabled={isJoining}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0369A1] px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-wait disabled:bg-slate-200 disabled:text-slate-600"
+                    icon={<Video className="h-4 w-4" aria-hidden="true" />}
+                    className="rounded-full"
                   >
-                    {isJoining ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Video className="h-4 w-4" />
-                    )}
-                    {isJoining
-                      ? isPt
-                        ? 'Abrindo sala...'
-                        : 'Abriendo sala...'
-                      : isPt
-                        ? 'Entrar na videochamada'
-                        : 'Entrar a la videollamada'}
-                  </button>
+                    {isPt ? 'Entrar na videochamada' : 'Entrar a la videollamada'}
+                  </ButtonAM>
                 )}
                 {isTelemedicine && isActive && !onJoinTelemedicine && (
                   <a
                     href={entryUrl}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0369A1] px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 active:scale-[0.98]"
+                    className="au-press inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--au-brand-primary,#0ea5e9)] px-4 py-2 text-sm font-semibold text-[var(--au-brand-on-primary,#050505)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
                   >
-                    <Video className="h-4 w-4" />
+                    <Video className="h-4 w-4" aria-hidden="true" />
                     {isPt ? 'Entrar na videochamada' : 'Entrar a la videollamada'}
                   </a>
                 )}
 
                 {canReschedule && onRescheduleAppointment && (
-                  <button
+                  <ButtonAM
                     type="button"
+                    variant="secondary"
+                    size="md"
                     onClick={() => onRescheduleAppointment(appointment)}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-sky-300 bg-white px-4 py-2 text-sm font-semibold text-[#0369A1] transition-colors hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 active:scale-[0.98]"
+                    icon={<CalendarClock className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />}
                   >
-                    <CalendarClock className="h-4 w-4" aria-hidden="true" />
                     {isPt ? 'Reagendar' : 'Reprogramar'}
-                  </button>
+                  </ButtonAM>
                 )}
 
                 {canCancel && onCancelAppointment && confirmCancelId !== appointment.id && (
@@ -538,7 +533,7 @@ export function AppointmentsTable({
                     type="button"
                     disabled={isCancelling}
                     onClick={() => setConfirmCancelId(appointment.id)}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-4 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-60"
+                    className="au-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--au-danger-border)] bg-[var(--au-bg)] px-4 py-2 text-sm font-semibold text-[var(--au-danger-text)] transition-colors motion-reduce:transition-none hover:bg-[var(--au-danger-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-danger-text)] focus-visible:ring-offset-2 disabled:opacity-60"
                   >
                     <XCircle className="h-4 w-4" aria-hidden="true" />
                     {isPt ? 'Cancelar' : 'Cancelar'}
@@ -555,26 +550,27 @@ export function AppointmentsTable({
                     );
                     return daysSince >= 1 && daysSince <= 30;
                   })() && (
-                    <button
+                    <ButtonAM
                       type="button"
+                      variant="secondary"
+                      size="md"
                       onClick={() => onReviewClick(appointment)}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-4 py-2 text-sm font-semibold text-[#0369A1] transition-colors hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 active:scale-[0.98]"
+                      icon={<Star className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />}
                     >
-                      <Star className="h-4 w-4" />
                       {isPt ? 'Avaliar' : 'Evaluar'}
-                    </button>
+                    </ButtonAM>
                   )}
 
                 {appointment.status === 'completed' &&
                   reviewedAppointmentIds?.has(appointment.id) && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-[#0369A1]">
-                      <Star className="h-3.5 w-3.5 fill-[#0EA5E9] text-[#0369A1]" />
+                    <BadgeAM variant="primary" size="md">
+                      <Star className="h-3.5 w-3.5 fill-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-primary,#0ea5e9)]" aria-hidden="true" />
                       {isPt ? 'Avaliado' : 'Evaluado'}
-                    </span>
+                    </BadgeAM>
                   )}
               </div>
-            </div>
-          </article>
+            </article>
+          </CardAM>
         );
       })}
     </div>

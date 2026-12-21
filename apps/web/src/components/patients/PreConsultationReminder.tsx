@@ -3,6 +3,7 @@
 import { Check, Camera, Wifi, FileText, Clock, Lightbulb } from 'lucide-react'
 import { useState, useEffect, useCallback } from 'react'
 import { resolveClientLocale } from '@/i18n/index'
+import { BadgeAM, CardAM, MotionFeedbackContainer } from '@/components/ui'
 
 interface PreConsultationReminderProps {
   doctorName: string
@@ -119,85 +120,96 @@ export default function PreConsultationReminder({
   const isUrgent = diffMs <= 30 * 60 * 1000
 
   const bgClass = isUrgent
-    ? 'bg-sky-100/70 border-[#0369A1]'
-    : 'bg-sky-50 border-sky-200'
+    ? 'bg-[var(--au-sky-tint,#e0f2fe)] border-[var(--au-brand-primary,#0ea5e9)]'
+    : 'bg-[var(--au-sky-subtle,#f0f9ff)] border-[var(--au-sky-border,#bae6fd)]'
 
-  const countdownColor = isUrgent ? 'text-[#075985]' : 'text-[#0369A1]'
+  const countdownColor = 'text-[var(--au-text-primary)]'
 
   return (
-    <section className={`mb-6 rounded-2xl border p-5 ${bgClass} transition-colors duration-300`}>
-      <div className="mb-4">
-        <div className="flex items-center gap-2">
-          <Clock className={`h-4 w-4 ${countdownColor}`} />
-          <span className={`text-sm font-bold ${countdownColor}`}>
-            {isPt
-              ? `Sua consulta começa em ${formatCountdown(diffMs, true)}`
-              : `Tu consulta empieza en ${formatCountdown(diffMs, false)}`}
-          </span>
-        </div>
-        <p className="mt-1 text-sm text-slate-700">
-          {doctorName} &middot; {specialty}
-        </p>
-      </div>
-
-      <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-600">
-        {isPt ? 'Prepare-se para a consulta' : 'Preparate para la consulta'}
-      </p>
-      <ul className="space-y-2.5">
-        {CHECKLIST_ITEMS.map(item => {
-          const isChecked = !!checked[item.id]
-          const Icon = item.icon
-          const label = isPt ? item.labelPt : item.labelEs
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                onClick={() => toggle(item.id)}
-                className="flex w-full items-center gap-3 text-left transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-1 rounded-lg"
-              >
-                <div
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-all duration-200 ${
-                    isChecked
-                      ? 'border-[#0369A1] bg-[#0369A1] text-white'
-                      : 'border-sky-300 bg-white'
-                  }`}
-                >
-                  {isChecked && <Check className="h-3 w-3" />}
-                </div>
-                <Icon className={`h-4 w-4 shrink-0 ${isChecked ? 'text-slate-600' : 'text-[#0369A1]'}`} />
-                <span className={`text-sm transition-all duration-200 ${isChecked ? 'text-slate-600 line-through' : 'text-slate-800'}`}>
-                  {item.href ? (
-                    <a
-                      href={item.href}
-                      onClick={e => e.stopPropagation()}
-                      className="underline decoration-dotted underline-offset-2 hover:text-[#0369A1]"
-                    >
-                      {label}
-                    </a>
-                  ) : (
-                    label
-                  )}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-
-      <div className="mt-4">
-        {allDone ? (
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-white px-3 py-1 text-xs font-semibold text-[#0369A1]">
-            <Check className="h-3.5 w-3.5" />
-            {isPt ? 'Tudo pronto' : 'Estás listo'}
+    <MotionFeedbackContainer role="status" ariaLive="polite" className="mb-6">
+      <CardAM variant="default" padding="md" className={`${bgClass} transition-colors duration-300 motion-reduce:transition-none`}>
+        <div className="mb-4">
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+            <span className={`text-sm font-bold ${countdownColor}`}>
+              {isPt
+                ? `Sua consulta começa em ${formatCountdown(diffMs, true)}`
+                : `Tu consulta empieza en ${formatCountdown(diffMs, false)}`}
+            </span>
           </div>
-        ) : (
-          <p className="text-xs font-medium text-slate-600">
-            {isPt
-              ? `${checkedCount} de ${CHECKLIST_ITEMS.length} concluídos`
-              : `${checkedCount} de ${CHECKLIST_ITEMS.length} completados`}
+          <p className="mt-1 text-sm text-[var(--au-text-secondary)]">
+            {doctorName} &middot; {specialty}
           </p>
-        )}
-      </div>
-    </section>
+        </div>
+
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--au-text-muted)]">
+          {isPt ? 'Prepare-se para a consulta' : 'Preparate para la consulta'}
+        </p>
+        <ul className="space-y-2.5">
+          {CHECKLIST_ITEMS.map(item => {
+            const isChecked = !!checked[item.id]
+            const Icon = item.icon
+            const label = isPt ? item.labelPt : item.labelEs
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => toggle(item.id)}
+                  className="flex min-h-[36px] w-full items-center gap-3 rounded-lg text-left transition-opacity duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-1"
+                >
+                  <div
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-all duration-200 motion-reduce:transition-none ${
+                      isChecked
+                        ? 'border-[var(--au-icon-success,#00a846)] bg-[var(--au-icon-success,#00a846)] text-white'
+                        : 'border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)]'
+                    }`}
+                  >
+                    {isChecked && <Check className="h-3 w-3" aria-hidden="true" />}
+                  </div>
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      isChecked ? 'text-[var(--au-text-muted)]' : 'text-[var(--au-icon-rx,#0ea5e9)]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={`text-sm transition-all duration-200 motion-reduce:transition-none ${
+                      isChecked ? 'text-[var(--au-text-muted)] line-through' : 'text-[var(--au-text-primary)]'
+                    }`}
+                  >
+                    {item.href ? (
+                      <a
+                        href={item.href}
+                        onClick={e => e.stopPropagation()}
+                        className="underline decoration-[var(--au-brand-primary,#0ea5e9)] decoration-dotted underline-offset-2 hover:text-[var(--au-text-primary)]"
+                      >
+                        {label}
+                      </a>
+                    ) : (
+                      label
+                    )}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+
+        <div className="mt-4">
+          {allDone ? (
+            <BadgeAM variant="success" dot>
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              {isPt ? 'Tudo pronto' : 'Estás listo'}
+            </BadgeAM>
+          ) : (
+            <p className="text-xs font-medium text-[var(--au-text-muted)]">
+              {isPt
+                ? `${checkedCount} de ${CHECKLIST_ITEMS.length} concluídos`
+                : `${checkedCount} de ${CHECKLIST_ITEMS.length} completados`}
+            </p>
+          )}
+        </div>
+      </CardAM>
+    </MotionFeedbackContainer>
   )
 }

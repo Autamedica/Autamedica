@@ -67,6 +67,21 @@
   --au-text-tertiary: #64748b;
 
   --au-accent: #0ea5e9;
+  --au-brand-primary: #0ea5e9;
+  --au-brand-primary-pressed: #0284c7;
+  --au-brand-on-primary: #050505;
+  --au-sky-subtle: #f0f9ff;
+  --au-sky-tint: #e0f2fe;
+  --au-sky-border: #bae6fd;
+  --au-elevation-card: 0 1px 3px rgba(5, 5, 5, 0.04);
+  --au-elevation-sticky: 0 -4px 12px rgba(5, 5, 5, 0.06);
+  --au-icon-rx: #0ea5e9;
+  --au-icon-success: #00a846;
+  --au-icon-success-bright: #00c853;
+  --au-icon-orders: #6d28d9;
+  --au-icon-cardio: #e60039;
+  --au-icon-danger: #e5002b;
+  --au-icon-other: #c026d3;
   --au-accent-text: #0369a1;
   --au-accent-hover: #075985;
   --au-accent-soft: rgba(14, 165, 233, 0.10);
@@ -79,7 +94,7 @@
   --au-text-muted: #475569;
   --au-border-strong: #cbd5e1;
   --au-border-interactive: #64748b;
-  --au-focus-ring: #0369a1;
+  --au-focus-ring: #0ea5e9;
   --au-touch-min: 44px;
 
   --au-success-surface: #f0fdf4;
@@ -178,6 +193,12 @@
   --au-text-tertiary: #94a3b8;
   --au-text-muted: #cbd5e1;
   --au-accent: #38bdf8;
+  --au-brand-primary: #38bdf8;
+  --au-brand-primary-pressed: #0ea5e9;
+  --au-brand-on-primary: #050505;
+  --au-sky-subtle: #082f49;
+  --au-sky-tint: #0c4a6e;
+  --au-sky-border: #0284c7;
   --au-accent-text: #0284c7;
   --au-accent-hover: #0369a1;
   --au-accent-soft: rgba(56, 189, 248, 0.16);

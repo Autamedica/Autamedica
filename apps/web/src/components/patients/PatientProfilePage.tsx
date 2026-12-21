@@ -41,6 +41,13 @@ import { getCountryLabel, getCountrySelectOptions } from '@/lib/identity/country
 import { MetricCard } from '@/components/shared/MetricCard';
 import { CrossModuleCard } from '@/components/shared/CrossModuleCard';
 import {
+  BadgeAM,
+  ButtonAM,
+  CardAM,
+  MotionProvider,
+  StateFeedback,
+} from '@/components/ui';
+import {
   BLOOD_TYPE_OPTIONS,
   getCompletionTone,
   getGenderOptions,
@@ -233,296 +240,304 @@ function AuthenticatedPatientProfilePage({
   ];
 
   return (
-    <main className="min-h-screen bg-[#F8FBFF] text-slate-900">
-      {/* Hero */}
-      <section className="bg-[#0284C7] px-6 lg:px-12 pt-10 pb-16">
-        <div className="max-w-7xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 text-white/80 rounded-full text-xs font-medium mb-6">
-            <Sparkles className="h-3.5 w-3.5" />
-            {isPortuguese ? 'Perfil unificado' : 'Perfil unificado'}
-          </div>
-          <div className="flex flex-wrap items-center gap-5">
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => avatarInputRef.current?.click()}
-                disabled={uploadingAvatar}
-                aria-label={isPortuguese ? 'Alterar foto de perfil' : 'Cambiar foto de perfil'}
-                className="group relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-white/40 bg-white/15 text-2xl font-bold text-white shadow-md transition hover:border-white disabled:cursor-not-allowed"
-              >
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={displayName}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span>{avatarInitials}</span>
-                )}
-                <span className="absolute inset-0 flex items-center justify-center bg-slate-900/45 opacity-0 transition group-hover:opacity-100">
-                  {uploadingAvatar ? (
-                    <Loader2 className="h-5 w-5 animate-spin text-white" />
+    <MotionProvider>
+      <main className="min-h-screen bg-[var(--au-surface)] text-[var(--au-text-primary)]">
+        {/* Hero */}
+        <section className="border-b border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-6 pb-12 pt-10 lg:px-12">
+          <div className="mx-auto max-w-7xl">
+            <BadgeAM variant="primary" className="mb-5">
+              <Sparkles className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" />
+              {isPortuguese ? 'Perfil unificado' : 'Perfil unificado'}
+            </BadgeAM>
+            <div className="flex flex-wrap items-center gap-5">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={uploadingAvatar}
+                  aria-label={isPortuguese ? 'Alterar foto de perfil' : 'Cambiar foto de perfil'}
+                  className="group relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-[var(--au-brand-primary,#0ea5e9)] bg-[var(--au-sky-subtle,#f0f9ff)] text-2xl font-bold text-[var(--au-text-primary)] shadow-sm transition hover:border-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed"
+                >
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt={displayName}
+                      className="h-full w-full object-cover"
+                    />
                   ) : (
-                    <Camera className="h-5 w-5 text-white" />
+                    <span>{avatarInitials}</span>
                   )}
-                </span>
-              </button>
-              <input
-                ref={avatarInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={handleAvatarUpload}
-                className="hidden"
-              />
-            </div>
-            <div>
-              <h1 className="text-4xl lg:text-5xl text-white mb-2 leading-tight">{displayName}</h1>
-              <p className="text-lg text-white/60">{isPortuguese ? 'Última atualização: ' : 'Última actualización: '}{formatPatientDate(lastUpdatedAt as string | Date | null)}</p>
-              {avatarError ? (
-                <p className="mt-2 text-sm font-medium text-rose-100">{avatarError}</p>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div className="max-w-6xl mx-auto px-6 lg:px-12 -mt-8 pb-10 space-y-6">
-        <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-lg">
-          <div className="grid gap-6 px-6 py-7 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)] lg:px-8">
-            <div>
-              <h2 className="text-2xl font-bold text-neutral-900 mb-3">
-                {isPortuguese ? 'Informações pessoais' : 'Información personal'}
-              </h2>
-
-              <div className="mt-4 flex flex-wrap gap-3">
-                <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 ring-1 ring-slate-200">
-                  <Mail className="h-4 w-4 text-sky-600" />
-                  {form.email || (isPortuguese ? 'Sem e-mail' : 'Sin email')}
-                </span>
-                <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 ring-1 ring-slate-200">
-                  <Activity className="h-4 w-4 text-sky-600" />
-                  {age !== null ? `${age} ${isPortuguese ? 'anos' : 'años'}` : (isPortuguese ? 'Idade pendente' : 'Edad pendiente')}
-                </span>
-                <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 ring-1 ring-slate-200">
-                  <UserCircle2 className="h-4 w-4 text-sky-600" />
-                  {genderLabel}
-                </span>
-                <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 ring-1 ring-slate-200">
-                  <Droplets className="h-4 w-4 text-sky-600" />
-                  {form.bloodType || (isPortuguese ? 'Grupo sanguíneo pendente' : 'Grupo sanguíneo pendiente')}
-                </span>
-                <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 ring-1 ring-slate-200">
-                  <HeartPulse className="h-4 w-4 text-sky-600" />
-                  {bmi !== null ? `IMC ${bmi}` : (isPortuguese ? 'IMC pendente' : 'IMC pendiente')}
-                </span>
-              </div>
-
-              <div className="mt-6 grid gap-3 md:grid-cols-2">
-                <div className="rounded-[1.5rem] border border-slate-200 bg-white/90 p-4 shadow-am-card">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-400">
-                    {isPortuguese ? 'Agenda' : 'Agenda'}
-                  </p>
-                  <p className="mt-3 text-lg font-semibold text-gray-950">
-                    {appointmentsLoading
-                      ? (isPortuguese ? 'Sincronizando agenda...' : 'Sincronizando agenda...')
-                      : upcomingAppointment && upcomingSchedule
-                        ? `${upcomingAppointment.doctorName} · ${upcomingSchedule.relativeDay.label ? `${upcomingSchedule.relativeDay.label}, ` : ''}${upcomingSchedule.dateLabel} ${upcomingSchedule.timeLabel}`
-                        : (isPortuguese ? 'Sem próximas consultas' : 'Sin citas próximas')}
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-gray-600">
-                    {appointmentsLoading
-                      ? (isPortuguese ? 'Sincronizando...' : 'Sincronizando...')
-                      : upcomingAppointment?.specialty
-                        ? `${upcomingAppointment.specialty}. ${activeAppointmentsSummary} · ${completedAppointmentsSummary}.`
-                        : `${activeAppointmentsSummary} · ${completedAppointmentsSummary}.`}
-                  </p>
-                </div>
-
-                <div className="rounded-[1.5rem] border border-slate-200 bg-white/90 p-4 shadow-am-card">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-400">
-                    {isPortuguese ? 'Relatórios' : 'Informes'}
-                  </p>
-                  <p className="mt-3 text-lg font-semibold text-gray-950">
-                    {reportsLoading
-                      ? (isPortuguese ? 'Carregando relatórios...' : 'Sincronizando informes...')
-                      : latestReport
-                        ? latestReport.title
-                        : (isPortuguese ? 'Ainda não há relatórios clínicos' : 'Sin informes clínicos todavía')}
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-gray-600">
-                    {reportsLoading
-                      ? (isPortuguese ? 'Sincronizando...' : 'Sincronizando...')
-                      : reportsCount > 0
-                        ? (isPortuguese
-                          ? `${reportsTotalSummary}, ${aiReportsSummary}. Último: ${formatPatientDate(latestReport?.dateRecorded ?? null)}.`
-                          : `${reportsTotalSummary}, ${aiReportsSummary}. Último: ${formatPatientDate(latestReport?.dateRecorded ?? null)}.`)
-                        : (isPortuguese ? 'Nenhum relatório carregado.' : 'Sin informes cargados.')}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-[1.75rem] border border-slate-200 bg-white/90 p-6">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gray-400">
-                    {isPortuguese ? 'Integridade do perfil' : 'Integridad del perfil'}
-                  </p>
-                  <p className={`mt-2 text-4xl font-semibold ${getCompletionTone(profileCompletion)}`}>
-                    {profileCompletion}%
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-[#F8FBFF] px-4 py-3 text-right">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
-                    {isPortuguese ? 'Pendentes' : 'Pendientes'}
-                  </p>
-                  <p className="mt-1 text-lg font-semibold text-gray-900">{missingFields.length}</p>
-                </div>
-              </div>
-
-              <div className="mt-6 h-3 overflow-hidden rounded-full bg-[#F8FBFF]">
-                <div
-                  className="h-full rounded-full bg-sky-500 transition-[width] duration-500"
-                  style={{ width: `${profileCompletion}%` }}
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100">
+                    {uploadingAvatar ? (
+                      <Loader2 className="h-5 w-5 animate-spin text-white" />
+                    ) : (
+                      <Camera className="h-5 w-5 text-white" />
+                    )}
+                  </span>
+                </button>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleAvatarUpload}
+                  className="hidden"
                 />
               </div>
-
-              <div className="mt-5 space-y-3">
-                <div className="flex items-center justify-between text-sm text-gray-600">
-                  <span>{isPortuguese ? 'Anamnese' : 'Anamnesis'}</span>
-                  <span className="font-semibold text-gray-900">{anamnesisCompletion}%</span>
-                </div>
-                <div className="flex items-center justify-between text-sm text-gray-600">
-                  <span>{isPortuguese ? 'Condições ativas' : 'Condiciones activas'}</span>
-                  <span className="font-semibold text-gray-900">
-                    {medicalSummary?.active_conditions_count ?? 0}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-sm text-gray-600">
-                  <span>{isPortuguese ? 'Controles preventivos em dia' : 'Controles preventivos al día'}</span>
-                  <span className="font-semibold text-gray-900">{screeningsStats.upToDate}</span>
-                </div>
+              <div>
+                <h1 className="mb-2 text-4xl font-semibold leading-tight tracking-tight text-[var(--au-text-primary)] lg:text-5xl">
+                  {displayName}
+                </h1>
+                <p className="text-base text-[var(--au-text-muted)]">
+                  {isPortuguese ? 'Última atualização: ' : 'Última actualización: '}
+                  {formatPatientDate(lastUpdatedAt as string | Date | null)}
+                </p>
+                {avatarError ? (
+                  <p className="mt-2 text-sm font-medium text-[var(--au-danger-text)]">{avatarError}</p>
+                ) : null}
               </div>
             </div>
           </div>
         </section>
 
-        {session.error ? (
-          <div className="flex items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 px-5 py-4 text-amber-900">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-            <p className="text-sm leading-6">{session.error}</p>
-          </div>
-        ) : null}
+        <div className="mx-auto max-w-6xl space-y-6 px-6 pb-10 pt-6 lg:px-12">
+          <CardAM variant="elevated" padding="none" className="overflow-hidden">
+            <div className="grid gap-6 px-6 py-7 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)] lg:px-8">
+              <div>
+                <h2 className="mb-3 text-2xl font-bold text-[var(--au-text-primary)]">
+                  {isPortuguese ? 'Informações pessoais' : 'Información personal'}
+                </h2>
 
-        {secondaryError && secondaryError !== session.error ? (
-          <div className="flex items-start gap-3 rounded-3xl border border-slate-200 bg-[#F8FBFF] px-5 py-4 text-sky-900">
-            <Stethoscope className="mt-0.5 h-5 w-5 shrink-0" />
-            <p className="text-sm leading-6">
-              {isPortuguese ? 'Alguns dados clínicos ainda não foram carregados.' : 'Algunos datos clínicos todavía no cargaron.'}
-            </p>
-          </div>
-        ) : null}
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-4 py-2 text-sm font-medium text-[var(--au-text-secondary)]">
+                    <Mail className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" />
+                    {form.email || (isPortuguese ? 'Sem e-mail' : 'Sin email')}
+                  </span>
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-4 py-2 text-sm font-medium text-[var(--au-text-secondary)]">
+                    <Activity className="h-4 w-4 text-[var(--au-icon-success,#00a846)]" />
+                    {age !== null ? `${age} ${isPortuguese ? 'anos' : 'años'}` : (isPortuguese ? 'Idade pendente' : 'Edad pendiente')}
+                  </span>
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-4 py-2 text-sm font-medium text-[var(--au-text-secondary)]">
+                    <UserCircle2 className="h-4 w-4 text-[var(--au-icon-orders,#6d28d9)]" />
+                    {genderLabel}
+                  </span>
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-4 py-2 text-sm font-medium text-[var(--au-text-secondary)]">
+                    <Droplets className="h-4 w-4 text-[var(--au-icon-cardio,#e60039)]" />
+                    {form.bloodType || (isPortuguese ? 'Grupo sanguíneo pendente' : 'Grupo sanguíneo pendiente')}
+                  </span>
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-4 py-2 text-sm font-medium text-[var(--au-text-secondary)]">
+                    <HeartPulse className="h-4 w-4 text-[var(--au-icon-cardio,#e60039)]" />
+                    {bmi !== null ? `IMC ${bmi}` : (isPortuguese ? 'IMC pendente' : 'IMC pendiente')}
+                  </span>
+                </div>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(340px,1fr)]">
-          <section className="space-y-6">
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-am-card-lg sm:p-8">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <h2 className="font-heading text-3xl text-gray-950">Perfil</h2>
+                <div className="mt-6 grid gap-3 md:grid-cols-2">
+                  <div className="rounded-[1.5rem] border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-surface)] p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--au-text-muted)]">
+                      {isPortuguese ? 'Agenda' : 'Agenda'}
+                    </p>
+                    <p className="mt-3 text-lg font-semibold text-[var(--au-text-primary)]">
+                      {appointmentsLoading
+                        ? (isPortuguese ? 'Sincronizando agenda...' : 'Sincronizando agenda...')
+                        : upcomingAppointment && upcomingSchedule
+                          ? `${upcomingAppointment.doctorName} · ${upcomingSchedule.relativeDay.label ? `${upcomingSchedule.relativeDay.label}, ` : ''}${upcomingSchedule.dateLabel} ${upcomingSchedule.timeLabel}`
+                          : (isPortuguese ? 'Sem próximas consultas' : 'Sin citas próximas')}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-[var(--au-text-secondary)]">
+                      {appointmentsLoading
+                        ? (isPortuguese ? 'Sincronizando...' : 'Sincronizando...')
+                        : upcomingAppointment?.specialty
+                          ? `${upcomingAppointment.specialty}. ${activeAppointmentsSummary} · ${completedAppointmentsSummary}.`
+                          : `${activeAppointmentsSummary} · ${completedAppointmentsSummary}.`}
+                    </p>
+                  </div>
+
+                  <div className="rounded-[1.5rem] border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-surface)] p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--au-text-muted)]">
+                      {isPortuguese ? 'Relatórios' : 'Informes'}
+                    </p>
+                    <p className="mt-3 text-lg font-semibold text-[var(--au-text-primary)]">
+                      {reportsLoading
+                        ? (isPortuguese ? 'Carregando relatórios...' : 'Sincronizando informes...')
+                        : latestReport
+                          ? latestReport.title
+                          : (isPortuguese ? 'Ainda não há relatórios clínicos' : 'Sin informes clínicos todavía')}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-[var(--au-text-secondary)]">
+                      {reportsLoading
+                        ? (isPortuguese ? 'Sincronizando...' : 'Sincronizando...')
+                        : reportsCount > 0
+                          ? (isPortuguese
+                            ? `${reportsTotalSummary}, ${aiReportsSummary}. Último: ${formatPatientDate(latestReport?.dateRecorded ?? null)}.`
+                            : `${reportsTotalSummary}, ${aiReportsSummary}. Último: ${formatPatientDate(latestReport?.dateRecorded ?? null)}.`)
+                          : (isPortuguese ? 'Nenhum relatório carregado.' : 'Sin informes cargados.')}
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="mt-6 space-y-8">
-                <div>
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-gray-400">
-                    {isPortuguese ? 'Identidade e contato' : 'Identidad y contacto'}
-                  </h3>
-                  {session.patient?.careCountry === 'AR' ? (
-                    <>
-                  <div className="mt-4 rounded-2xl border border-slate-200 bg-[#F8FBFF] p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <p className="text-sm font-semibold text-sky-950">{isPortuguese ? 'Identidade oficial' : 'Identidad oficial'}</p>
-                      <button
-                        type="button"
-                        onClick={lookupOfficialIdentity}
-                        disabled={isLookingUpIdentity || !form.dni.trim() || !form.gender}
-                        className="inline-flex items-center gap-2 rounded-full bg-sky-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-600 disabled:cursor-not-allowed disabled:bg-sky-100"
-                      >
-                        {isLookingUpIdentity ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <BadgeCheck className="h-4 w-4" />
-                        )}
-                        {isLookingUpIdentity ? 'Consultando...' : (isPortuguese ? 'Completar' : 'Completar')}
-                      </button>
-                    </div>
-                    <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(220px,0.75fr)]">
-                      <Field
-                        label="DNI"
-                        value={form.dni}
-                        onChange={(event) => setField('dni', event.target.value)}
-                        placeholder={isPortuguese ? "Número do documento" : "Número de documento"}
-                        icon={<Hash className="h-4 w-4" />}
-                        disabled={!!session.patient?.dni}
-                      />
-                      <SelectField
-                        label={isPortuguese ? "Sexo" : "Sexo"}
-                        value={form.gender}
-                        onChange={(event) => setField('gender', event.target.value as typeof form.gender)}
-                        icon={<UserCircle2 className="h-4 w-4" />}
-                        disabled={!!session.patient?.gender}
-                      >
-                        {getGenderOptions(isPortuguese ? 'pt' : 'es').map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </SelectField>
-                    </div>
-                    {identityLookupSuccess ? (
-                      <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-emerald-700">
-                        <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                        {identityLookupSuccess}
-                      </p>
-                    ) : null}
-                    {identityLookupError ? (
-                      <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-rose-700">
-                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                        {identityLookupError}
-                      </p>
-                    ) : null}
+              <div className="rounded-[1.75rem] border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-6">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--au-text-muted)]">
+                      {isPortuguese ? 'Integridade do perfil' : 'Integridad del perfil'}
+                    </p>
+                    <p className={`mt-2 text-4xl font-semibold ${getCompletionTone(profileCompletion)}`}>
+                      {profileCompletion}%
+                    </p>
                   </div>
+                  <div className="rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-4 py-3 text-right">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--au-text-muted)]">
+                      {isPortuguese ? 'Pendentes' : 'Pendientes'}
+                    </p>
+                    <p className="mt-1 text-lg font-semibold text-[var(--au-text-primary)]">{missingFields.length}</p>
+                  </div>
+                </div>
 
-                  <div className="mt-4 rounded-2xl border border-neutral-200 bg-white p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-gray-950">{isPortuguese ? 'Resultado' : 'Resultado'}</p>
+                <div className="mt-6 h-3 overflow-hidden rounded-full bg-[var(--au-sky-tint,#e0f2fe)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--au-brand-primary,#0ea5e9)] transition-[width] duration-500"
+                    style={{ width: `${profileCompletion}%` }}
+                  />
+                </div>
+
+                <div className="mt-5 space-y-3">
+                  <div className="flex items-center justify-between text-sm text-[var(--au-text-secondary)]">
+                    <span>{isPortuguese ? 'Anamnese' : 'Anamnesis'}</span>
+                    <span className="font-semibold text-[var(--au-text-primary)]">{anamnesisCompletion}%</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm text-[var(--au-text-secondary)]">
+                    <span>{isPortuguese ? 'Condições ativas' : 'Condiciones activas'}</span>
+                    <span className="font-semibold text-[var(--au-text-primary)]">
+                      {medicalSummary?.active_conditions_count ?? 0}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm text-[var(--au-text-secondary)]">
+                    <span>{isPortuguese ? 'Controles preventivos em dia' : 'Controles preventivos al día'}</span>
+                    <span className="font-semibold text-[var(--au-text-primary)]">{screeningsStats.upToDate}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardAM>
+
+          {session.error ? (
+            <StateFeedback
+              kind="error"
+              locale={effectiveLocale}
+              compact
+              description={session.error}
+            />
+          ) : null}
+
+          {secondaryError && secondaryError !== session.error ? (
+            <div className="flex items-start gap-3 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] px-5 py-4 text-[var(--au-text-primary)]">
+              <Stethoscope className="mt-0.5 h-5 w-5 shrink-0 text-[var(--au-icon-rx,#0ea5e9)]" />
+              <p className="text-sm leading-6">
+                {isPortuguese ? 'Alguns dados clínicos ainda não foram carregados.' : 'Algunos datos clínicos todavía no cargaron.'}
+              </p>
+            </div>
+          ) : null}
+
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(340px,1fr)]">
+            <section className="space-y-6">
+              <CardAM variant="default" padding="lg" className="rounded-[2rem]">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <h2 className="font-heading text-3xl text-[var(--au-text-primary)]">Perfil</h2>
+                  </div>
+                </div>
+
+                <div className="mt-6 space-y-8">
+                  <div>
+                    <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--au-text-muted)]">
+                      {isPortuguese ? 'Identidade e contato' : 'Identidad y contacto'}
+                    </h3>
+                    {session.patient?.careCountry === 'AR' ? (
+                      <>
+                    <div className="mt-4 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <p className="text-sm font-semibold text-[var(--au-text-primary)]">{isPortuguese ? 'Identidade oficial' : 'Identidad oficial'}</p>
+                        <ButtonAM
+                          variant="primary"
+                          size="sm"
+                          onClick={lookupOfficialIdentity}
+                          disabled={isLookingUpIdentity || !form.dni.trim() || !form.gender}
+                          loading={isLookingUpIdentity}
+                          loadingLabel="Consultando..."
+                          locale={effectiveLocale}
+                          icon={<BadgeCheck className="h-4 w-4" />}
+                          className="rounded-full"
+                        >
+                          {isPortuguese ? 'Completar' : 'Completar'}
+                        </ButtonAM>
                       </div>
-                      <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${hasOfficialIdentity ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100' : 'bg-amber-50 text-amber-700 ring-1 ring-amber-100'}`}>
-                        {hasOfficialIdentity ? (
-                          <BadgeCheck className="h-3.5 w-3.5" />
-                        ) : (
-                          <AlertCircle className="h-3.5 w-3.5" />
-                        )}
-                        {hasOfficialIdentity ? (isPortuguese ? 'Dados oficiais consultados' : 'Datos oficiales consultados') : (isPortuguese ? 'Consulta pendente' : 'Pendiente de consulta')}
-                      </span>
+                      <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(220px,0.75fr)]">
+                        <Field
+                          label="DNI"
+                          value={form.dni}
+                          onChange={(event) => setField('dni', event.target.value)}
+                          placeholder={isPortuguese ? "Número do documento" : "Número de documento"}
+                          icon={<Hash className="h-4 w-4" />}
+                          disabled={!!session.patient?.dni}
+                        />
+                        <SelectField
+                          label={isPortuguese ? "Sexo" : "Sexo"}
+                          value={form.gender}
+                          onChange={(event) => setField('gender', event.target.value as typeof form.gender)}
+                          icon={<UserCircle2 className="h-4 w-4" />}
+                          disabled={!!session.patient?.gender}
+                        >
+                          {getGenderOptions(isPortuguese ? 'pt' : 'es').map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </SelectField>
+                      </div>
+                      {identityLookupSuccess ? (
+                        <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-[var(--au-success-text)]">
+                          <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--au-icon-success,#00a846)]" />
+                          {identityLookupSuccess}
+                        </p>
+                      ) : null}
+                      {identityLookupError ? (
+                        <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-[var(--au-danger-text)]">
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--au-icon-danger,#e5002b)]" />
+                          {identityLookupError}
+                        </p>
+                      ) : null}
                     </div>
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      {officialIdentityRows.map((row) => (
-                        <div key={row.label} className="rounded-2xl bg-[#F8FBFF] px-4 py-3">
-                          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">
-                            {row.label}
-                          </p>
-                          <p className="mt-2 min-h-5 text-sm font-semibold text-gray-950">
-                            {row.value || (isPortuguese ? 'Pendente' : 'Pendiente')}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
 
-                    </>
-                  ) : null}
+                    <div className="mt-4 rounded-2xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-[var(--au-text-primary)]">{isPortuguese ? 'Resultado' : 'Resultado'}</p>
+                        </div>
+                        <BadgeAM variant={hasOfficialIdentity ? 'success' : 'default'} dot>
+                          {hasOfficialIdentity ? (
+                            <BadgeCheck className="h-3.5 w-3.5 text-[var(--au-icon-success,#00a846)]" />
+                          ) : (
+                            <AlertCircle className="h-3.5 w-3.5 text-[var(--au-text-muted)]" />
+                          )}
+                          {hasOfficialIdentity ? (isPortuguese ? 'Dados oficiais consultados' : 'Datos oficiales consultados') : (isPortuguese ? 'Consulta pendente' : 'Pendiente de consulta')}
+                        </BadgeAM>
+                      </div>
+                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        {officialIdentityRows.map((row) => (
+                          <div key={row.label} className="rounded-2xl border border-[var(--au-border)] bg-[var(--au-surface)] px-4 py-3">
+                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--au-text-muted)]">
+                              {row.label}
+                            </p>
+                            <p className="mt-2 min-h-5 text-sm font-semibold text-[var(--au-text-primary)]">
+                              {row.value || (isPortuguese ? 'Pendente' : 'Pendiente')}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                      </>
+                    ) : null}
 
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
                     <Field
@@ -578,8 +593,8 @@ function AuthenticatedPatientProfilePage({
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                      <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-[#0369A1]">
-                        <Globe className="h-4 w-4" />
+                      <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-slate-900">
+                        <Globe className="h-4 w-4 text-[#0EA5E9]" />
                         {isPortuguese
                           ? 'Idioma, país, moeda e fuso horário'
                           : 'Idioma, país, moneda y huso horario'}
@@ -618,10 +633,10 @@ function AuthenticatedPatientProfilePage({
                               onClick={() => {
                                 void changeCareCountry(countryCode);
                               }}
-                              className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 disabled:opacity-60 ${
+                              className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] focus-visible:ring-offset-2 disabled:opacity-60 ${
                                 selected
-                                  ? 'border-[#0369A1] bg-[#0369A1] text-white shadow-sm'
-                                  : 'border-sky-200 bg-white text-slate-800 hover:bg-sky-50'
+                                  ? 'border-[#0EA5E9] bg-[#0EA5E9] text-slate-950 shadow-sm'
+                                  : 'border-sky-200 bg-white text-slate-800 hover:border-[#0EA5E9] hover:bg-sky-50'
                               }`}
                             >
                               {label}
@@ -635,8 +650,8 @@ function AuthenticatedPatientProfilePage({
                           : `Moneda de cobro activa: ${localization.currency ?? 'Sin definir'}. No convertimos precios automáticamente entre monedas.`}
                       </p>
                       {careCountrySuccess ? (
-                        <p className="mt-2 flex items-start gap-1.5 text-xs font-medium text-[#0369A1]">
-                          <BadgeCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <p className="mt-2 flex items-start gap-1.5 text-xs font-medium text-slate-900">
+                          <BadgeCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0EA5E9]" />
                           <span>{careCountrySuccess}</span>
                         </p>
                       ) : null}
@@ -672,7 +687,7 @@ function AuthenticatedPatientProfilePage({
                           <button
                             type="button"
                             onClick={() => setField('timezone', browserTimeZone)}
-                            className="font-semibold text-[#0369A1] underline decoration-sky-300 underline-offset-2 hover:text-[#075985]"
+                            className="font-semibold text-slate-900 underline decoration-[#0EA5E9] decoration-2 underline-offset-2 hover:text-slate-700"
                           >
                             {isPortuguese
                               ? `Usar fuso do dispositivo (${browserTimeZone})`
@@ -759,63 +774,72 @@ function AuthenticatedPatientProfilePage({
               </div>
 
               {saveError ? (
-                <div className="mt-6 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="mt-6 flex items-start gap-3 rounded-2xl border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] px-4 py-3 text-sm text-[var(--au-danger-text)]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--au-icon-danger,#e5002b)]" />
                   <span>{saveError}</span>
                 </div>
               ) : null}
 
               {saveSuccess ? (
-                <div className="mt-6 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                  <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="mt-6 flex items-start gap-3 rounded-2xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-4 py-3 text-sm text-[var(--au-success-text)]">
+                  <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--au-icon-success,#00a846)]" />
                   <span>{isPortuguese ? 'Perfil atualizado. Estes dados já estão disponíveis em todo o portal.' : 'Perfil actualizado. Estos datos ya quedan disponibles para el resto del portal.'}</span>
                 </div>
               ) : null}
 
-              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6">
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--au-border)] pt-6">
                 <div />
                 <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
+                  <ButtonAM
+                    variant="secondary"
+                    size="md"
                     onClick={resetForm}
-                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:border-sky-500 hover:text-gray-950"
+                    icon={<RefreshCcw className="h-4 w-4" />}
+                    className="rounded-full"
                   >
-                    <RefreshCcw className="h-4 w-4" />
                     {isPortuguese ? 'Redefinir' : 'Restablecer'}
-                  </button>
-                  <button
-                    type="button"
+                  </ButtonAM>
+                  <ButtonAM
+                    variant="primary"
+                    size="md"
                     onClick={() => {
                       void saveProfile();
                     }}
                     disabled={isSaving}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-sky-500 px-5 py-2.5 text-sm font-semibold text-white shadow-am-primary-sm transition-colors hover:bg-sky-600 disabled:cursor-wait disabled:opacity-80 active:scale-[0.98]"
+                    loading={isSaving}
+                    loadingLabel={isPortuguese ? 'Salvando...' : 'Guardando...'}
+                    locale={effectiveLocale}
+                    icon={<Save className="h-4 w-4" />}
+                    className="rounded-full"
                   >
-                    {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                    {isSaving ? (isPortuguese ? 'Salvando...' : 'Guardando...') : (isPortuguese ? 'Salvar alterações' : 'Guardar cambios')}
-                  </button>
+                    {isPortuguese ? 'Salvar alterações' : 'Guardar cambios'}
+                  </ButtonAM>
                 </div>
               </div>
-            </div>
+              </CardAM>
 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               <MetricCard
                 icon={<Activity className="h-5 w-5" />}
+                accent="text-[var(--au-icon-success,#00a846)]"
                 label={isPortuguese ? "Idade clínica" : "Edad clínica"}
                 value={age !== null ? `${age} ${isPortuguese ? 'anos' : 'años'}` : (isPortuguese ? 'Pendente' : 'Pendiente')}
               />
               <MetricCard
                 icon={<HeartPulse className="h-5 w-5" />}
+                accent="text-[var(--au-icon-cardio,#e60039)]"
                 label="IMC"
                 value={bmi !== null ? String(bmi) : (isPortuguese ? 'Pendente' : 'Pendiente')}
               />
               <MetricCard
                 icon={<Droplets className="h-5 w-5" />}
+                accent="text-[var(--au-icon-cardio,#e60039)]"
                 label={isPortuguese ? "Grupo sanguíneo" : "Grupo sanguíneo"}
                 value={form.bloodType || (isPortuguese ? 'Pendente' : 'Pendiente')}
               />
               <MetricCard
                 icon={<ShieldAlert className="h-5 w-5" />}
+                accent="text-[var(--au-icon-orders,#6d28d9)]"
                 label={isPortuguese ? "Contato de emergência" : "Contacto de emergencia"}
                 value={form.emergencyContactPhone || (isPortuguese ? 'Pendente' : 'Pendiente')}
               />
@@ -927,72 +951,73 @@ function AuthenticatedPatientProfilePage({
               ]}
             />
 
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-am-card-xl">
-              <h2 className="font-heading text-2xl text-gray-950">{isPortuguese ? 'Falta completar' : 'Falta completar'}</h2>
+            <CardAM variant="default" padding="md" className="rounded-[2rem] p-6">
+              <h2 className="font-heading text-2xl text-[var(--au-text-primary)]">{isPortuguese ? 'Falta completar' : 'Falta completar'}</h2>
               {missingFields.length > 0 ? (
                 <div className="mt-5 space-y-3">
                   {missingFields.map((field) => (
                     <div
                       key={field.id}
-                      className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3"
+                      className="rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] px-4 py-3"
                     >
-                      <p className="text-sm font-semibold text-amber-900">{field.label}</p>
+                      <p className="text-sm font-semibold text-[var(--au-text-primary)]">{field.label}</p>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="mt-5 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-4 text-sm text-emerald-800">
+                <div className="mt-5 rounded-2xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-4 py-4 text-sm text-[var(--au-success-text)]">
                   <div className="flex items-start gap-3">
-                    <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                    <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--au-icon-success,#00a846)]" />
                     <p>{isPortuguese ? 'Perfil completo.' : 'Perfil completo.'}</p>
                   </div>
                 </div>
               )}
-            </div>
+            </CardAM>
 
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-am-card-xl">
-              <h2 className="font-heading text-2xl text-gray-950">{isPortuguese ? 'Visão integrada' : 'Lectura transversal'}</h2>
+            <CardAM variant="default" padding="md" className="rounded-[2rem] p-6">
+              <h2 className="font-heading text-2xl text-[var(--au-text-primary)]">{isPortuguese ? 'Visão integrada' : 'Lectura transversal'}</h2>
               <div className="mt-5 space-y-4">
-                <div className="rounded-2xl bg-[#F8FBFF] px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
+                <div className="rounded-2xl border border-[var(--au-border)] bg-[var(--au-surface)] px-4 py-3">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--au-text-muted)]">
                     {isPortuguese ? 'Rastreamentos' : 'Screenings'}
                   </p>
                   <div className="mt-2 space-y-2">
                     {screeningsHighlights.map((item) => (
-                      <p key={item} className="text-sm text-gray-700">
+                      <p key={item} className="text-sm text-[var(--au-text-secondary)]">
                         {item}
                       </p>
                     ))}
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-[#F8FBFF] px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
+                <div className="rounded-2xl border border-[var(--au-border)] bg-[var(--au-surface)] px-4 py-3">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--au-text-muted)]">
                     {isPortuguese ? 'Condições crônicas' : 'Condiciones crónicas'}
                   </p>
-                  <p className="mt-2 text-sm leading-6 text-gray-700">
+                  <p className="mt-2 text-sm leading-6 text-[var(--au-text-secondary)]">
                     {medicalSummary?.chronic_conditions?.length
                       ? medicalSummary.chronic_conditions.slice(0, 3).join(' · ')
                       : (isPortuguese ? 'Sem condições ativas.' : 'Sin condiciones activas.')}
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-[#F8FBFF] px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
+                <div className="rounded-2xl border border-[var(--au-border)] bg-[var(--au-surface)] px-4 py-3">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--au-text-muted)]">
                     {isPortuguese ? 'Medicação atual' : 'Medicación actual'}
                   </p>
-                  <p className="mt-2 text-sm leading-6 text-gray-700">
+                  <p className="mt-2 text-sm leading-6 text-[var(--au-text-secondary)]">
                     {medicalSummary?.current_medications?.length
                       ? medicalSummary.current_medications.slice(0, 3).join(' · ')
                       : (isPortuguese ? 'Sem medicação ativa.' : 'Sin medicación activa.')}
                   </p>
                 </div>
               </div>
-            </div>
+            </CardAM>
           </aside>
         </div>
       </div>
-    </main>
+      </main>
+    </MotionProvider>
   );
 }
 
@@ -1003,42 +1028,46 @@ export default function PatientProfilePage({ locale }: { locale?: Locale }) {
 
   if (session.loading) {
     return (
-      <main className="min-h-screen bg-[#F8FBFF] px-5 py-8 text-gray-900">
-        <div className="mx-auto max-w-6xl space-y-4">
-          <div className="h-6 w-40 animate-pulse rounded-full bg-slate-100" />
-          <div className="h-64 animate-pulse rounded-[2rem] bg-[#F8FBFF]" />
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
-            <div className="h-[560px] animate-pulse rounded-[2rem] bg-[#F8FBFF]" />
-            <div className="h-[560px] animate-pulse rounded-[2rem] bg-[#F8FBFF]" />
+      <MotionProvider>
+        <main className="min-h-screen bg-[var(--au-surface)] px-5 py-8 text-[var(--au-text-primary)]">
+          <div className="mx-auto max-w-6xl space-y-4">
+            <div className="h-6 w-40 animate-pulse rounded-full bg-[var(--au-sky-subtle,#f0f9ff)]" />
+            <div className="h-64 animate-pulse rounded-[2rem] border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)]" />
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
+              <div className="h-[560px] animate-pulse rounded-[2rem] border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)]" />
+              <div className="h-[560px] animate-pulse rounded-[2rem] border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)]" />
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
+      </MotionProvider>
     );
   }
 
   if (!session.user) {
     return (
-      <main className="min-h-screen bg-white px-5 py-8 text-gray-900">
-        <div className="mx-auto max-w-2xl rounded-[2rem] border border-slate-200 bg-white p-8 text-center shadow-am-2xl">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F8FBFF] text-sky-600">
-            <UserCircle2 className="h-8 w-8" />
-          </div>
-          <h1 className="font-heading mt-5 text-4xl text-gray-950">{isPortuguese ? 'Seu perfil clínico' : 'Tu perfil clínico'}</h1>
-          <p className="mt-4 text-base leading-7 text-gray-600">
-            {isPortuguese
-              ? 'Faça login para visualizar e atualizar os dados usados na agenda, anamnese, histórico e recomendações preventivas.'
-              : 'Iniciá sesión para ver y actualizar los datos que AutaMedica reutiliza en agenda, anamnesis, historial y recomendaciones preventivas.'}
-          </p>
-          <div className="mt-6 flex justify-center">
-            <a
-              href="/auth/login?role=patient"
-              className="inline-flex items-center gap-2 rounded-full bg-[#0369A1] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#075985] active:scale-[0.98]"
-            >
-              {isPortuguese ? 'Entrar' : 'Iniciar sesión'}
-            </a>
-          </div>
-        </div>
-      </main>
+      <MotionProvider>
+        <main className="min-h-screen bg-[var(--au-surface)] px-5 py-8 text-[var(--au-text-primary)]">
+          <CardAM variant="elevated" padding="lg" className="mx-auto max-w-2xl rounded-[2rem] text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] text-[var(--au-icon-rx,#0ea5e9)]">
+              <UserCircle2 className="h-8 w-8" />
+            </div>
+            <h1 className="font-heading mt-5 text-4xl text-[var(--au-text-primary)]">{isPortuguese ? 'Seu perfil clínico' : 'Tu perfil clínico'}</h1>
+            <p className="mt-4 text-base leading-7 text-[var(--au-text-secondary)]">
+              {isPortuguese
+                ? 'Faça login para visualizar e atualizar os dados usados na agenda, anamnese, histórico e recomendações preventivas.'
+                : 'Iniciá sesión para ver y actualizar los datos que AutaMedica reutiliza en agenda, anamnesis, historial y recomendaciones preventivas.'}
+            </p>
+            <div className="mt-6 flex justify-center">
+              <a
+                href="/auth/login?role=patient"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--au-brand-primary,#0ea5e9)] px-6 py-3 text-sm font-semibold text-[var(--au-brand-on-primary,#050505)] shadow-sm transition-colors hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2 active:scale-[0.98]"
+              >
+                {isPortuguese ? 'Entrar' : 'Iniciar sesión'}
+              </a>
+            </div>
+          </CardAM>
+        </main>
+      </MotionProvider>
     );
   }
 

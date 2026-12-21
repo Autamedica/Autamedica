@@ -702,8 +702,8 @@ export interface AppointmentStatusMeta {
 }
 
 /**
- * Single source of truth for appointment status labels and WCAG AA white+sky badge tokens.
- * Strictly avoids navy, amber, emerald, and teal in patient agenda surfaces.
+ * Single source of truth for appointment status labels and WCAG AA white+sky badge tokens
+ * aligned with Figma Design System (6DprZ1ick6ODeG9iwEVFxp).
  */
 export function getAppointmentStatusMeta(
   status: string | null | undefined,
@@ -715,49 +715,56 @@ export function getAppointmentStatusMeta(
       return {
         key: 'payment_pending',
         label: isPt ? 'Aguardando pagamento' : 'Pago pendiente',
-        badgeClass: 'border border-sky-300 bg-sky-50 text-sky-900',
+        badgeClass:
+          'border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] text-[var(--au-text-primary)]',
         iconName: 'credit-card',
       };
     case 'confirmed':
       return {
         key: 'confirmed',
         label: isPt ? 'Confirmada' : 'Confirmada',
-        badgeClass: 'border border-sky-300 bg-sky-100 text-sky-900',
+        badgeClass:
+          'border border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-success-text)]',
         iconName: 'check-circle',
       };
     case 'in_progress':
       return {
         key: 'in_progress',
         label: isPt ? 'Em andamento' : 'En curso',
-        badgeClass: 'border border-[#0369A1] bg-[#0369A1] text-white',
+        badgeClass:
+          'border border-[var(--au-brand-primary,#0ea5e9)] bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)]',
         iconName: 'video',
       };
     case 'completed':
       return {
         key: 'completed',
         label: isPt ? 'Concluída' : 'Completada',
-        badgeClass: 'border border-slate-300 bg-slate-100 text-slate-800',
+        badgeClass:
+          'border border-[var(--au-border-strong)] bg-[var(--au-disabled-surface)] text-[var(--au-text-secondary)]',
         iconName: 'check',
       };
     case 'cancelled':
       return {
         key: 'cancelled',
         label: isPt ? 'Cancelada' : 'Cancelada',
-        badgeClass: 'border border-red-200 bg-red-50 text-red-700',
+        badgeClass:
+          'border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] text-[var(--au-danger-text)]',
         iconName: 'x-circle',
       };
     case 'no_show':
       return {
         key: 'no_show',
         label: isPt ? 'Falta' : 'Ausencia',
-        badgeClass: 'border border-slate-300 bg-slate-100 text-slate-700',
+        badgeClass:
+          'border border-[var(--au-border-strong)] bg-[var(--au-disabled-surface)] text-[var(--au-text-muted)]',
         iconName: 'alert-circle',
       };
     case 'expired':
       return {
         key: 'expired',
         label: isPt ? 'Não realizada' : 'No realizada',
-        badgeClass: 'border border-slate-300 bg-slate-100 text-slate-700',
+        badgeClass:
+          'border border-[var(--au-border-strong)] bg-[var(--au-disabled-surface)] text-[var(--au-text-muted)]',
         iconName: 'clock',
       };
     case 'scheduled':
@@ -765,7 +772,8 @@ export function getAppointmentStatusMeta(
       return {
         key: 'scheduled',
         label: isPt ? 'Agendada' : 'Agendada',
-        badgeClass: 'border border-sky-200 bg-sky-50 text-[#0369A1]',
+        badgeClass:
+          'border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] text-[var(--au-text-primary)]',
         iconName: 'calendar',
       };
   }

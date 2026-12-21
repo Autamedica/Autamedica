@@ -20,13 +20,22 @@ import {
   Globe,
   History,
   Layers,
-  Loader2,
   Plus,
   Radio,
   ShieldCheck,
   Video,
   XCircle,
 } from 'lucide-react'
+import {
+  BadgeAM,
+  ButtonAM,
+  CardAM,
+  EmptyState,
+  MotionFeedbackContainer,
+  MotionProvider,
+  MotionStatePanel,
+  StateFeedback,
+} from '@/components/ui'
 import {
   getAppointmentStartIso,
   isJoinableTelemedicineAppointment,
@@ -97,12 +106,14 @@ function StatCard({
   label,
   value,
   active,
+  iconTone = 'text-[var(--au-icon-rx,#0ea5e9)] bg-[var(--au-sky-subtle,#f0f9ff)] ring-[var(--au-sky-border,#bae6fd)]',
   onClick,
 }: {
   icon: typeof Calendar
   label: string
   value: number
   active: boolean
+  iconTone?: string
   onClick: () => void
 }) {
   return (
@@ -110,26 +121,26 @@ function StatCard({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`group relative flex min-h-[76px] w-full items-center gap-3.5 overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 ${
+      className={`au-interactive group relative flex min-h-[76px] w-full items-center gap-3.5 overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2 ${
         active
-          ? 'border-[#0369A1] bg-sky-50/90 shadow-sm'
-          : 'border-sky-100 bg-white hover:border-sky-300 hover:bg-sky-50/40 hover:shadow-xs'
+          ? 'border-[var(--au-brand-primary,#0ea5e9)] bg-[var(--au-sky-subtle,#f0f9ff)] shadow-sm'
+          : 'border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] shadow-[var(--au-elevation-card)] hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-surface)]'
       }`}
     >
       <div
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors ${
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors motion-reduce:transition-none ${
           active
-            ? 'bg-[#0369A1] text-white'
-            : 'bg-sky-50 text-[#0369A1] ring-1 ring-sky-200'
+            ? 'bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)]'
+            : `ring-1 ${iconTone}`
         }`}
       >
         <Icon className="h-5 w-5" aria-hidden="true" />
       </div>
       <div className="min-w-0">
-        <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <p className="truncate text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
           {label}
         </p>
-        <p className="text-2xl font-bold tracking-tight text-[#050505]">{value}</p>
+        <p className="text-2xl font-bold tabular-nums tracking-tight text-[var(--au-text-primary)]">{value}</p>
       </div>
     </button>
   )
@@ -568,738 +579,774 @@ export default function AppointmentsPage({
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-[#F8FBFF] text-[#050505]">
-        {/* Portal-consistent white + sky header */}
-        <section className="border-b border-sky-100 bg-white px-5 pb-8 pt-10 lg:px-12 lg:pt-12">
-          <div className="mx-auto max-w-7xl">
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <div className="mb-4 flex flex-wrap items-center gap-2 pr-14 sm:pr-0">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-[#0369A1]">
-                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                    {totalCountLabel}
-                  </span>
-                  <a
-                    href="/patients/profile#regional-preferences"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-[#F8FBFF] px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-[#0369A1] hover:text-[#0369A1]"
-                  >
-                    <Globe className="h-3.5 w-3.5 text-[#0369A1]" aria-hidden="true" />
-                    <span>{timeZoneTag}</span>
-                    {currency && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-[#0369A1]">{currency}</span>
-                      </>
-                    )}
-                  </a>
+      <MotionProvider>
+        <div className="min-h-screen bg-[var(--au-surface)] text-[var(--au-text-primary)]">
+          {/* Portal-consistent white + sky header */}
+          <section className="border-b border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-5 pb-8 pt-10 lg:px-12 lg:pt-12">
+            <div className="mx-auto max-w-7xl">
+              <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <div className="mb-4 flex flex-wrap items-center gap-2 pr-14 sm:pr-0">
+                    <BadgeAM variant="primary" size="md">
+                      <Calendar className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                      {totalCountLabel}
+                    </BadgeAM>
+                    <a
+                      href="/patients/profile#regional-preferences"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-surface)] px-3 py-1 text-xs font-medium text-[var(--au-text-secondary)] transition-colors motion-reduce:transition-none hover:border-[var(--au-brand-primary,#0ea5e9)] hover:text-[var(--au-text-primary)]"
+                    >
+                      <Globe className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                      <span>{timeZoneTag}</span>
+                      {currency && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-[var(--au-text-primary)]">{currency}</span>
+                        </>
+                      )}
+                    </a>
+                  </div>
+                  <h1 className="font-heading text-3xl font-bold leading-tight text-[var(--au-text-primary)] lg:text-4xl">
+                    {isTelemedicineView
+                      ? 'Telemedicina'
+                      : isPt
+                        ? 'Minhas consultas'
+                        : 'Mis citas'}
+                  </h1>
+                  <p className="mt-2 max-w-xl text-base text-[var(--au-text-muted)]">
+                    {isTelemedicineView
+                      ? isPt
+                        ? 'Videoconsultas com acesso direto à sala no seu fuso horário.'
+                        : 'Videoconsultas con acceso directo a la sala en tu huso horario.'
+                      : isPt
+                        ? 'Agende, reagende e acompanhe suas consultas com horários e valores claros.'
+                        : 'Agendá, reprogramá y seguí tus consultas con horarios y precios claros.'}
+                  </p>
                 </div>
-                <h1 className="font-heading text-3xl font-bold leading-tight text-[#050505] lg:text-4xl">
-                  {isTelemedicineView
-                    ? 'Telemedicina'
-                    : isPt
-                      ? 'Minhas consultas'
-                      : 'Mis citas'}
-                </h1>
-                <p className="mt-2 max-w-xl text-base text-slate-600">
+
+                <ButtonAM
+                  type="button"
+                  variant="primary"
+                  size="lg"
+                  onClick={() => {
+                    setRescheduleTarget(null)
+                    setIsModalOpen(true)
+                  }}
+                  icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                  className="shrink-0 rounded-full px-6 text-sm"
+                >
                   {isTelemedicineView
                     ? isPt
-                      ? 'Videoconsultas com acesso direto à sala no seu fuso horário.'
-                      : 'Videoconsultas con acceso directo a la sala en tu huso horario.'
+                      ? 'Nova videoconsulta'
+                      : 'Nueva videoconsulta'
                     : isPt
-                      ? 'Agende, reagende e acompanhe suas consultas com horários e valores claros.'
-                      : 'Agendá, reprogramá y seguí tus consultas con horarios y precios claros.'}
-                </p>
+                      ? 'Nova consulta'
+                      : 'Nueva cita'}
+                </ButtonAM>
               </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setRescheduleTarget(null)
-                  setIsModalOpen(true)
-                }}
-                className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#0369A1] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 active:scale-[0.98]"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {isTelemedicineView
-                  ? isPt
-                    ? 'Nova videoconsulta'
-                    : 'Nueva videoconsulta'
-                  : isPt
-                    ? 'Nova consulta'
-                    : 'Nueva cita'}
-              </button>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <div className="mx-auto max-w-7xl px-5 pb-32 pt-6 lg:px-12">
-          {paymentMessage && (
-            <section
-              role="status"
-              className="mb-6 rounded-2xl border border-sky-200 bg-white px-5 py-4 text-sm text-slate-700 shadow-xs"
-            >
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#0369A1] ring-1 ring-sky-200">
-                  <ShieldCheck className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="font-semibold text-[#050505]">
-                    {isPt ? 'Atualização da agenda' : 'Actualización de agenda'}
-                  </p>
-                  <p className="mt-1 leading-relaxed">{paymentMessage}</p>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* Wallet card + expandable transaction history in original currencies */}
-          {walletSummary && !isTelemedicineView && (
-            <section className="mb-6 overflow-hidden rounded-2xl border border-sky-200 bg-white p-5 shadow-xs">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3.5">
-                  <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#0369A1] ring-1 ring-sky-200">
-                    {walletSummary.balance.available_credit_cents > 0 ? (
-                      <ShieldCheck className="h-5 w-5" />
-                    ) : (
-                      <CreditCard className="h-5 w-5" />
-                    )}
+          <div className="mx-auto max-w-7xl px-5 pb-32 pt-6 lg:px-12">
+            {paymentMessage && (
+              <MotionFeedbackContainer role="status" ariaLive="polite" className="mb-6">
+                <CardAM variant="default" padding="md" className="text-sm text-[var(--au-text-secondary)]">
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--au-success-surface)] text-[var(--au-icon-success,#00a846)] ring-1 ring-[var(--au-success-border)]">
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-[var(--au-text-primary)]">
+                        {isPt ? 'Atualização da agenda' : 'Actualización de agenda'}
+                      </p>
+                      <p className="mt-1 leading-relaxed">{paymentMessage}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#0369A1]">
-                      Saldo AutaMedica
-                    </p>
-                    <h2 className="mt-1 text-xl font-bold tracking-tight text-[#050505]">
-                      {currency
-                        ? `${formatMoneyFromCents(
-                            walletSummary.balance.available_credit_cents,
-                            currency,
-                            locale,
-                            { allowZero: true },
-                          )} ${isPt ? 'disponíveis' : 'disponibles'}`
-                        : isPt
-                          ? 'Moeda da carteira pendente'
-                          : 'Moneda de billetera pendiente'}
-                    </h2>
-                    <p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-600">
-                      {walletSummary.balance.available_credit_cents > 0
-                        ? isPt
-                          ? 'Seu saldo é aplicado automaticamente ao confirmar sua próxima consulta elegível.'
-                          : 'Tu saldo se aplica automáticamente al confirmar tu próxima consulta elegible.'
-                        : isPt
-                          ? 'Adicione saldo na moeda do seu país de atendimento para agendar consultas na hora.'
-                          : 'Cargá saldo en la moneda de tu país de atención para agendar turnos al instante.'}
-                    </p>
-                  </div>
-                </div>
+                </CardAM>
+              </MotionFeedbackContainer>
+            )}
 
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                  {walletMovements.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowWalletHistory((prev) => !prev)}
-                      aria-expanded={showWalletHistory}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-sky-200 bg-white px-4 py-2 text-xs font-semibold text-[#0369A1] transition-colors hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
-                    >
-                      <History className="h-3.5 w-3.5" aria-hidden="true" />
-                      {isPt ? 'Histórico' : 'Historial'}
-                      {showWalletHistory ? (
-                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            {/* Wallet card + expandable transaction history in original currencies */}
+            {walletSummary && !isTelemedicineView && (
+              <CardAM variant="default" padding="md" className="mb-6 overflow-hidden">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3.5">
+                    <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--au-sky-subtle,#f0f9ff)] text-[var(--au-icon-rx,#0ea5e9)] ring-1 ring-[var(--au-sky-border,#bae6fd)]">
+                      {walletSummary.balance.available_credit_cents > 0 ? (
+                        <ShieldCheck className="h-5 w-5 text-[var(--au-icon-success,#00a846)]" aria-hidden="true" />
                       ) : (
-                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        <CreditCard className="h-5 w-5" aria-hidden="true" />
                       )}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setIsTopupModalOpen(true)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#0369A1] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    {walletSummary.balance.available_credit_cents > 0
-                      ? isPt
-                        ? 'Adicionar mais'
-                        : 'Cargar más'
-                      : isPt
-                        ? 'Adicionar saldo'
-                        : 'Cargar saldo'}
-                  </button>
-                </div>
-              </div>
-
-              {showWalletHistory && walletMovements.length > 0 && (
-                <div className="mt-4 border-t border-sky-100 pt-4">
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
-                    {isPt
-                      ? 'Movimentações recentes (moeda original da transação)'
-                      : 'Movimientos recientes (moneda original de la transacción)'}
-                  </p>
-                  <ul className="divide-y divide-sky-100">
-                    {walletMovements.slice(0, 8).map((movement) => {
-                      const isDebit =
-                        movement.amount_cents < 0 ||
-                        movement.kind === 'debit' ||
-                        movement.kind === 'appointment_payment' ||
-                        movement.kind === 'lock'
-                      const sign = movement.amount_cents === 0 ? '' : isDebit ? '−' : '+'
-                      return (
-                        <li
-                          key={movement.id}
-                          className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
-                        >
-                          <div>
-                            <p className="font-medium text-[#050505]">
-                              {movement.reason || getMovementKindLabel(movement.kind, isPt)}
-                            </p>
-                            <p className="text-xs text-slate-600">
-                              {formatLocalDate(
-                                locale,
-                                movement.created_at,
-                                {
-                                  day: '2-digit',
-                                  month: 'short',
-                                  year: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                },
-                                activeTimeZone,
-                              )}
-                            </p>
-                          </div>
-                          <span className={`font-semibold ${isDebit ? 'text-slate-800' : 'text-[#075985]'}`}>
-                            {sign}
-                            {formatMoneyFromCents(
-                              Math.abs(movement.amount_cents),
-                              movement.currency,
+                    </div>
+                    <div>
+                      <BadgeAM variant="primary" size="sm" className="uppercase tracking-wider">
+                        Saldo AutaMedica
+                      </BadgeAM>
+                      <h2 className="mt-1.5 text-xl font-bold tabular-nums tracking-tight text-[var(--au-text-primary)]">
+                        {currency
+                          ? `${formatMoneyFromCents(
+                              walletSummary.balance.available_credit_cents,
+                              currency,
                               locale,
                               { allowZero: true },
-                            )}
-                          </span>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* Telemedicine hero focus card */}
-          {isTelemedicineView && (
-            <section className="mb-8 overflow-hidden rounded-3xl border border-sky-200 bg-white p-6 text-[#050505] shadow-xs">
-              <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-                <div className="max-w-2xl">
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#0369A1]">
-                    {isPt ? 'Acesso direto' : 'Acceso directo'}
-                  </p>
-                  <h2 className="font-heading mt-2 text-2xl font-bold tracking-tight">
-                    {isPt
-                      ? 'Entre na sua videoconsulta por aqui'
-                      : 'Entrá a tu videoconsulta desde acá'}
-                  </h2>
-                  <p className="mt-2 text-sm text-slate-600">
-                    {isPt
-                      ? 'Quando chegar o horário, abriremos a sala correta para sua consulta.'
-                      : 'Cuando llegue el horario, abrimos la sala correcta para tu turno.'}
-                  </p>
-                </div>
-
-                {featuredTelemedicineAppointment ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleJoinTelemedicine(featuredTelemedicineAppointment)}
-                    disabled={joiningAppointmentId === featuredTelemedicineAppointment.id}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0369A1] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 disabled:cursor-wait disabled:bg-slate-200 disabled:text-slate-600"
-                  >
-                    {joiningAppointmentId === featuredTelemedicineAppointment.id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Video className="h-4 w-4" />
-                    )}
-                    {joiningAppointmentId === featuredTelemedicineAppointment.id
-                      ? isPt
-                        ? 'Abrindo sala...'
-                        : 'Abriendo sala...'
-                      : isPt
-                        ? 'Entrar na videochamada'
-                        : 'Entrar a la videollamada'}
-                  </button>
-                ) : pendingPaymentTelemedicineAppointment ? (
-                  <button
-                    type="button"
-                    onClick={() => void handlePayAppointment(pendingPaymentTelemedicineAppointment)}
-                    disabled={payingAppointmentId === pendingPaymentTelemedicineAppointment.id}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0369A1] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 disabled:cursor-wait disabled:bg-slate-200 disabled:text-slate-600"
-                  >
-                    {payingAppointmentId === pendingPaymentTelemedicineAppointment.id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <CreditCard className="h-4 w-4" />
-                    )}
-                    {payingAppointmentId === pendingPaymentTelemedicineAppointment.id
-                      ? isPt
-                        ? 'Abrindo pagamento...'
-                        : 'Abriendo pago...'
-                      : isPt
-                        ? 'Pagar consulta segura'
-                        : 'Pagar consulta segura'}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRescheduleTarget(null)
-                      setIsModalOpen(true)
-                    }}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-sky-300 bg-sky-50 px-5 py-3 text-sm font-semibold text-[#0369A1] transition hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
-                  >
-                    <Plus className="h-4 w-4" />
-                    {isPt ? 'Agendar videoconsulta' : 'Agendar videoconsulta'}
-                  </button>
-                )}
-              </div>
-
-              {featuredTelemedicineAppointment && featuredSchedule ? (
-                <div className="mt-6 grid gap-4 rounded-2xl border border-sky-200 bg-sky-50/60 p-5 sm:grid-cols-4">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                      {isPt ? 'Profissional' : 'Profesional'}
-                    </p>
-                    <p className="mt-1 text-sm font-semibold text-[#050505]">
-                      {featuredTelemedicineAppointment.doctor
-                        ? `Dr. ${featuredTelemedicineAppointment.doctor.first_name ?? ''} ${featuredTelemedicineAppointment.doctor.last_name ?? ''}`.trim()
-                        : isPt
-                          ? 'Profissional atribuído'
-                          : 'Profesional asignado'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                      {isPt ? 'Data' : 'Fecha'}
-                    </p>
-                    <p className="mt-1 text-sm font-semibold capitalize text-[#050505]">
-                      {featuredSchedule.relativeDay.label
-                        ? `${featuredSchedule.relativeDay.label}, ${featuredSchedule.dateLabel}`
-                        : featuredSchedule.dateLabel}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                      {isPt ? 'Horário' : 'Hora'}
-                    </p>
-                    <p className="mt-1 text-sm font-semibold text-[#050505]">
-                      {featuredSchedule.timeLabel}{' '}
-                      <span className="text-xs font-medium text-[#075985]">
-                        ({featuredSchedule.timeZoneLabel})
-                      </span>
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                      Valor
-                    </p>
-                    <p className="mt-1 text-sm font-semibold text-[#050505]">
-                      {formatMoneyFromCents(
-                        featuredTelemedicineAppointment.payment?.amount_cents ??
-                          featuredTelemedicineAppointment.doctor?.consultation_fee,
-                        featuredTelemedicineAppointment.payment?.currency ??
-                          featuredTelemedicineAppointment.doctor?.currency ??
-                          currency,
-                        locale,
-                      )}
-                    </p>
-                  </div>
-                </div>
-              ) : pendingPaymentTelemedicineAppointment ? (
-                <div className="mt-6 overflow-hidden rounded-2xl border border-sky-200 bg-[#F8FBFF]">
-                  <div className="grid gap-5 p-5 sm:grid-cols-[1.2fr_0.8fr] sm:items-center">
-                    <div className="flex items-start gap-4">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#0369A1] ring-1 ring-sky-200">
-                        <CreditCard className="h-6 w-6" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0369A1]">
-                          {isPt ? 'Pagamento pendente' : 'Pago pendiente'}
-                        </p>
-                        <h3 className="mt-1 text-lg font-bold text-[#050505]">
-                          {isPt ? 'Confirme sua consulta AutaMedica' : 'Confirmá tu consulta AutaMedica'}
-                        </h3>
-                        <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-700">
-                          {isPt
-                            ? 'Conclua o pagamento para confirmar a consulta. A revisão de encerramento já está incluída.'
-                            : 'Completá el pago para confirmar el turno. La revisión de cierre ya está incluida.'}
-                        </p>
-                      </div>
+                            )} ${isPt ? 'disponíveis' : 'disponibles'}`
+                          : isPt
+                            ? 'Moeda da carteira pendente'
+                            : 'Moneda de billetera pendiente'}
+                      </h2>
+                      <p className="mt-1 max-w-xl text-sm leading-relaxed text-[var(--au-text-muted)]">
+                        {walletSummary.balance.available_credit_cents > 0
+                          ? isPt
+                            ? 'Seu saldo é aplicado automaticamente ao confirmar sua próxima consulta elegível.'
+                            : 'Tu saldo se aplica automáticamente al confirmar tu próxima consulta elegible.'
+                          : isPt
+                            ? 'Adicione saldo na moeda do seu país de atendimento para agendar consultas na hora.'
+                            : 'Cargá saldo en la moneda de tu país de atención para agendar turnos al instante.'}
+                      </p>
                     </div>
-                    <div className="rounded-2xl border border-sky-200 bg-white p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                        Total
-                      </p>
-                      <p className="mt-1 text-2xl font-bold text-[#050505]">
-                        {formatMoneyFromCents(
-                          pendingPaymentTelemedicineAppointment.payment?.amount_cents ??
-                            pendingPaymentTelemedicineAppointment.doctor?.consultation_fee,
-                          pendingPaymentTelemedicineAppointment.payment?.currency ??
-                            pendingPaymentTelemedicineAppointment.doctor?.currency ??
-                            currency,
-                          locale,
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    {walletMovements.length > 0 && (
+                      <ButtonAM
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setShowWalletHistory((prev) => !prev)}
+                        aria-expanded={showWalletHistory}
+                        icon={<History className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />}
+                        className="min-h-[40px] rounded-full"
+                      >
+                        <span>{isPt ? 'Histórico' : 'Historial'}</span>
+                        {showWalletHistory ? (
+                          <ChevronUp className="h-3.5 w-3.5 text-[var(--au-text-secondary)]" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5 text-[var(--au-text-secondary)]" aria-hidden="true" />
                         )}
+                      </ButtonAM>
+                    )}
+                    <ButtonAM
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => setIsTopupModalOpen(true)}
+                      icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                      className="min-h-[40px] rounded-full"
+                    >
+                      {walletSummary.balance.available_credit_cents > 0
+                        ? isPt
+                          ? 'Adicionar mais'
+                          : 'Cargar más'
+                        : isPt
+                          ? 'Adicionar saldo'
+                          : 'Cargar saldo'}
+                    </ButtonAM>
+                  </div>
+                </div>
+
+                {showWalletHistory && walletMovements.length > 0 && (
+                  <MotionStatePanel
+                    stateKey="wallet-history"
+                    role="region"
+                    className="mt-4 border-t border-[var(--au-sky-border,#bae6fd)] pt-4"
+                  >
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--au-text-muted)]">
+                      {isPt
+                        ? 'Movimentações recentes (moeda original da transação)'
+                        : 'Movimientos recientes (moneda original de la transacción)'}
+                    </p>
+                    <ul className="divide-y divide-[var(--au-border)]">
+                      {walletMovements.slice(0, 8).map((movement) => {
+                        const isDebit =
+                          movement.amount_cents < 0 ||
+                          movement.kind === 'debit' ||
+                          movement.kind === 'appointment_payment' ||
+                          movement.kind === 'lock'
+                        const sign = movement.amount_cents === 0 ? '' : isDebit ? '−' : '+'
+                        return (
+                          <li
+                            key={movement.id}
+                            className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                          >
+                            <div>
+                              <p className="font-medium text-[var(--au-text-primary)]">
+                                {movement.reason || getMovementKindLabel(movement.kind, isPt)}
+                              </p>
+                              <p className="text-xs text-[var(--au-text-muted)]">
+                                {formatLocalDate(
+                                  locale,
+                                  movement.created_at,
+                                  {
+                                    day: '2-digit',
+                                    month: 'short',
+                                    year: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  },
+                                  activeTimeZone,
+                                )}
+                              </p>
+                            </div>
+                            {isDebit ? (
+                              <span className="font-semibold tabular-nums text-[var(--au-text-secondary)]">
+                                {sign}
+                                {formatMoneyFromCents(
+                                  Math.abs(movement.amount_cents),
+                                  movement.currency,
+                                  locale,
+                                  { allowZero: true },
+                                )}
+                              </span>
+                            ) : (
+                              <BadgeAM variant="success" size="md" className="tabular-nums">
+                                {sign}
+                                {formatMoneyFromCents(
+                                  Math.abs(movement.amount_cents),
+                                  movement.currency,
+                                  locale,
+                                  { allowZero: true },
+                                )}
+                              </BadgeAM>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </MotionStatePanel>
+                )}
+              </CardAM>
+            )}
+
+            {/* Telemedicine hero focus card */}
+            {isTelemedicineView && (
+              <CardAM variant="elevated" padding="lg" className="mb-8 overflow-hidden rounded-3xl">
+                <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+                  <div className="max-w-2xl">
+                    <BadgeAM variant="primary" size="md" dot className="uppercase tracking-[0.2em]">
+                      {isPt ? 'Acesso direto' : 'Acceso directo'}
+                    </BadgeAM>
+                    <h2 className="font-heading mt-3 text-2xl font-bold tracking-tight text-[var(--au-text-primary)]">
+                      {isPt
+                        ? 'Entre na sua videoconsulta por aqui'
+                        : 'Entrá a tu videoconsulta desde acá'}
+                    </h2>
+                    <p className="mt-2 text-sm text-[var(--au-text-muted)]">
+                      {isPt
+                        ? 'Quando chegar o horário, abriremos a sala correta para sua consulta.'
+                        : 'Cuando llegue el horario, abrimos la sala correcta para tu turno.'}
+                    </p>
+                  </div>
+
+                  {featuredTelemedicineAppointment ? (
+                    <ButtonAM
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      locale={locale}
+                      onClick={() => void handleJoinTelemedicine(featuredTelemedicineAppointment)}
+                      loading={joiningAppointmentId === featuredTelemedicineAppointment.id}
+                      loadingLabel={isPt ? 'Abrindo sala...' : 'Abriendo sala...'}
+                      disabled={joiningAppointmentId === featuredTelemedicineAppointment.id}
+                      icon={<Video className="h-4 w-4" aria-hidden="true" />}
+                      className="rounded-full px-5"
+                    >
+                      {isPt ? 'Entrar na videochamada' : 'Entrar a la videollamada'}
+                    </ButtonAM>
+                  ) : pendingPaymentTelemedicineAppointment ? (
+                    <ButtonAM
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      locale={locale}
+                      onClick={() => void handlePayAppointment(pendingPaymentTelemedicineAppointment)}
+                      loading={payingAppointmentId === pendingPaymentTelemedicineAppointment.id}
+                      loadingLabel={isPt ? 'Abrindo pagamento...' : 'Abriendo pago...'}
+                      disabled={payingAppointmentId === pendingPaymentTelemedicineAppointment.id}
+                      icon={<CreditCard className="h-4 w-4" aria-hidden="true" />}
+                      className="rounded-full px-5"
+                    >
+                      {isPt ? 'Pagar consulta segura' : 'Pagar consulta segura'}
+                    </ButtonAM>
+                  ) : (
+                    <ButtonAM
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      onClick={() => {
+                        setRescheduleTarget(null)
+                        setIsModalOpen(true)
+                      }}
+                      icon={<Plus className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />}
+                      className="rounded-full px-5"
+                    >
+                      {isPt ? 'Agendar videoconsulta' : 'Agendar videoconsulta'}
+                    </ButtonAM>
+                  )}
+                </div>
+
+                {featuredTelemedicineAppointment && featuredSchedule ? (
+                  <div className="mt-6 grid gap-4 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-5 sm:grid-cols-4">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
+                        {isPt ? 'Profissional' : 'Profesional'}
                       </p>
-                      <p className="mt-2 text-xs text-slate-600">
-                        {isPt ? 'Profissional:' : 'Profesional:'}{' '}
-                        {pendingPaymentTelemedicineAppointment.doctor
-                          ? `Dr. ${pendingPaymentTelemedicineAppointment.doctor.first_name ?? ''} ${pendingPaymentTelemedicineAppointment.doctor.last_name ?? ''}`.trim()
+                      <p className="mt-1 text-sm font-semibold text-[var(--au-text-primary)]">
+                        {featuredTelemedicineAppointment.doctor
+                          ? `Dr. ${featuredTelemedicineAppointment.doctor.first_name ?? ''} ${featuredTelemedicineAppointment.doctor.last_name ?? ''}`.trim()
                           : isPt
                             ? 'Profissional atribuído'
                             : 'Profesional asignado'}
                       </p>
                     </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-6 rounded-2xl border border-dashed border-sky-300 bg-sky-50/50 p-5">
-                  <p className="text-sm text-slate-600">
-                    {isPt
-                      ? 'Você ainda não tem uma videoconsulta ativa ou próxima para abrir diretamente por aqui.'
-                      : 'Todavía no tenés una videoconsulta activa o próxima para abrir directo desde acá.'}
-                  </p>
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* Filterable Stat Cards — every counter matches exact bucket length */}
-          <div
-            className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4"
-            role="region"
-            aria-label={isPt ? 'Filtros e contadores de consultas' : 'Filtros y contadores de citas'}
-          >
-            <StatCard
-              icon={Layers}
-              label={isPt ? 'Todas' : 'Todas'}
-              value={counters.total}
-              active={activeFilter === 'all'}
-              onClick={() => setActiveFilter('all')}
-            />
-            <StatCard
-              icon={Calendar}
-              label={isPt ? 'Próximas' : 'Próximas'}
-              value={counters.upcoming}
-              active={activeFilter === 'upcoming'}
-              onClick={() =>
-                setActiveFilter((prev) => (prev === 'upcoming' ? 'all' : 'upcoming'))
-              }
-            />
-            <StatCard
-              icon={isTelemedicineView ? Radio : CheckCircle}
-              label={
-                isTelemedicineView
-                  ? isPt
-                    ? 'Ao vivo'
-                    : 'En vivo'
-                  : isPt
-                    ? 'Concluídas'
-                    : 'Completadas'
-              }
-              value={isTelemedicineView ? counters.live : counters.completed}
-              active={activeFilter === (isTelemedicineView ? 'live' : 'completed')}
-              onClick={() => {
-                const target: AppointmentFilterBucket = isTelemedicineView ? 'live' : 'completed'
-                setActiveFilter((prev) => (prev === target ? 'all' : target))
-              }}
-            />
-            <StatCard
-              icon={isTelemedicineView ? CheckCircle : XCircle}
-              label={
-                isTelemedicineView
-                  ? isPt
-                    ? 'Concluídas'
-                    : 'Completadas'
-                  : isPt
-                    ? 'Canceladas'
-                    : 'Canceladas'
-              }
-              value={isTelemedicineView ? counters.completed : counters.cancelled}
-              active={activeFilter === (isTelemedicineView ? 'completed' : 'cancelled')}
-              onClick={() => {
-                const target: AppointmentFilterBucket = isTelemedicineView
-                  ? 'completed'
-                  : 'cancelled'
-                setActiveFilter((prev) => (prev === target ? 'all' : target))
-              }}
-            />
-          </div>
-
-          {((!isTelemedicineView && counters.live > 0) || counters.missed > 0) && (
-            <div className="-mt-4 mb-6 flex flex-wrap items-center gap-2">
-              {!isTelemedicineView && counters.live > 0 && (
-                <button
-                  type="button"
-                  aria-pressed={activeFilter === 'live'}
-                  onClick={() => setActiveFilter((prev) => (prev === 'live' ? 'all' : 'live'))}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] ${
-                    activeFilter === 'live'
-                      ? 'border-[#0369A1] bg-[#0369A1] text-white'
-                      : 'border-sky-200 bg-white text-[#0369A1] hover:bg-sky-50'
-                  }`}
-                >
-                  <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    {isPt ? 'Em andamento' : 'En curso'} ({counters.live})
-                  </span>
-                </button>
-              )}
-              {counters.missed > 0 && (
-                <button
-                  type="button"
-                  aria-pressed={activeFilter === 'missed'}
-                  onClick={() => setActiveFilter((prev) => (prev === 'missed' ? 'all' : 'missed'))}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] ${
-                    activeFilter === 'missed'
-                      ? 'border-[#0369A1] bg-[#0369A1] text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <History className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    {isPt ? 'Não realizadas / Faltas' : 'No realizadas / Ausencias'} ({counters.missed})
-                  </span>
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Error */}
-          {(joinError || error) && (
-            <div role="alert" className="mb-6 rounded-xl border border-rose-300 bg-rose-50 p-4">
-              <p className="text-sm font-medium text-rose-800">{String(joinError ?? error)}</p>
-            </div>
-          )}
-
-          {/* Content */}
-          {loading && visibleAppointments.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-sky-100 bg-white py-20">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-sky-200 border-t-[#0369A1]" />
-              <p className="mt-4 text-sm text-slate-600">
-                {isTelemedicineView
-                  ? isPt
-                    ? 'Carregando videoconsultas...'
-                    : 'Cargando videoconsultas...'
-                  : isPt
-                    ? 'Carregando consultas...'
-                    : 'Cargando citas...'}
-              </p>
-            </div>
-          ) : visibleAppointments.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-sky-300 bg-white py-20 text-center">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-sky-50 text-[#0369A1]">
-                <CalendarPlus className="h-7 w-7" />
-              </div>
-              <h3 className="font-heading text-lg font-semibold text-[#050505]">
-                {isTelemedicineView
-                  ? isPt
-                    ? 'Sem videoconsultas agendadas'
-                    : 'Sin videoconsultas programadas'
-                  : isPt
-                    ? 'Sem consultas agendadas'
-                    : 'Sin citas programadas'}
-              </h3>
-              <p className="mt-1 max-w-sm text-sm text-slate-600">
-                {isTelemedicineView
-                  ? isPt
-                    ? 'Agende sua primeira consulta online com um profissional de saúde verificado.'
-                    : 'Agendá tu primera consulta online con un profesional de salud verificado.'
-                  : isPt
-                    ? 'Agende sua primeira consulta com um profissional de saúde verificado.'
-                    : 'Agendá tu primera consulta con un profesional de salud verificado.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setRescheduleTarget(null)
-                  setIsModalOpen(true)
-                }}
-                className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0369A1] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 active:scale-[0.98]"
-              >
-                <Plus className="h-4 w-4" />
-                {isTelemedicineView
-                  ? isPt
-                    ? 'Agendar videoconsulta'
-                    : 'Agendar videoconsulta'
-                  : isPt
-                    ? 'Agendar consulta'
-                    : 'Agendar cita'}
-              </button>
-            </div>
-          ) : filteredAppointments.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-sky-200 bg-white px-6 py-16 text-center">
-              <p className="text-base font-semibold text-[#050505]">
-                {isPt
-                  ? 'Nenhuma consulta neste filtro.'
-                  : 'No hay citas en este filtro.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => setActiveFilter('all')}
-                className="mt-4 inline-flex min-h-[44px] items-center rounded-full border border-sky-300 bg-sky-50 px-5 py-2 text-sm font-semibold text-[#0369A1] transition-colors hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
-              >
-                {isPt ? 'Ver todas as consultas' : 'Ver todas las citas'}
-              </button>
-            </div>
-          ) : (
-            <AppointmentsTable
-              appointments={filteredAppointments}
-              locale={locale}
-              timeZone={activeTimeZone}
-              patientCurrency={currency}
-              reviewedAppointmentIds={reviewedAppointmentIds}
-              onReviewClick={(apt) => setReviewTarget(apt)}
-              onJoinTelemedicine={(appointment) => void handleJoinTelemedicine(appointment)}
-              onPayAppointment={(appointment) => void handlePayAppointment(appointment)}
-              onRescheduleAppointment={(appointment) => {
-                setRescheduleTarget(appointment)
-                setIsModalOpen(true)
-              }}
-              onCancelAppointment={(appointment) => void handleCancelAppointment(appointment)}
-              payingAppointmentId={payingAppointmentId}
-              joiningAppointmentId={joiningAppointmentId}
-              cancellingAppointmentId={cancellingAppointmentId}
-              walletSummary={walletSummary}
-            />
-          )}
-        </div>
-
-        <CreateAppointmentModal
-          isOpen={isModalOpen}
-          onClose={() => {
-            setIsModalOpen(false)
-            setInitialDoctorId(undefined)
-            setRescheduleTarget(null)
-          }}
-          onSubmit={handleCreateAppointment}
-          onReschedule={handleRescheduleAppointment}
-          rescheduleAppointment={rescheduleTarget}
-          initialDoctorId={initialDoctorId}
-          patientTimeZone={activeTimeZone}
-          patientCurrency={currency}
-          locale={locale}
-        />
-
-        {reviewTarget && (
-          <ReviewModal
-            isOpen={!!reviewTarget}
-            onClose={() => setReviewTarget(null)}
-            appointment={reviewTarget}
-            onSubmit={submitReview}
-            submitting={reviewSubmitting}
-            error={reviewError}
-            locale={locale}
-          />
-        )}
-
-        {isTopupModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div
-              onClick={() => {
-                if (!topupLoading) setIsTopupModalOpen(false)
-              }}
-              className="absolute inset-0 bg-slate-950/45 backdrop-blur-xs transition-opacity"
-            />
-
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="wallet-topup-title"
-              className="relative w-full max-w-md overflow-hidden rounded-3xl border border-sky-100 bg-white p-6 shadow-2xl transition-all"
-            >
-              <h3
-                id="wallet-topup-title"
-                className="mb-2 text-xl font-bold tracking-tight text-[#050505]"
-              >
-                {isPt ? 'Adicionar Saldo AutaMedica' : 'Cargar Saldo AutaMedica'}
-              </h3>
-              <p className="mb-6 text-sm text-slate-600">
-                {isPt
-                  ? 'Informe o valor e escolha o meio de pagamento na próxima etapa.'
-                  : 'Ingresá el monto y elegí el medio de pago en el siguiente paso.'}
-              </p>
-
-              <form onSubmit={handleTopup} className="space-y-4">
-                {!currency ? (
-                  <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-[#075985]">
-                    {isPt
-                      ? 'Não foi possível verificar a moeda da carteira. Defina seu país de atendimento no Perfil antes de adicionar saldo.'
-                      : 'No se pudo verificar la moneda de la billetera. Definí tu país de atención en Perfil antes de cargar saldo.'}
-                  </div>
-                ) : (
-                  <div>
-                    <label
-                      htmlFor="topupAmount"
-                      className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-600"
-                    >
-                      {isPt ? `Valor para adicionar (${currency})` : `Monto a cargar (${currency})`}
-                    </label>
-                    <div className="relative overflow-hidden rounded-2xl border border-sky-200 bg-[#F8FBFF] focus-within:border-[#0369A1] focus-within:ring-2 focus-within:ring-[#0369A1]/20">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-slate-600">
-                        {currency === 'BRL' ? 'R$' : '$'}
-                      </span>
-                      <input
-                        type="number"
-                        id="topupAmount"
-                        value={topupAmount}
-                        onChange={(e) => setTopupAmount(e.target.value)}
-                        placeholder={isPt ? 'Valor' : 'Monto'}
-                        min="1"
-                        required
-                        disabled={topupLoading}
-                        className="w-full bg-transparent py-3 pl-11 pr-16 text-lg font-semibold text-[#050505] placeholder-slate-500 focus:outline-none"
-                      />
-                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#0369A1]">
-                        {currency}
-                      </span>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
+                        {isPt ? 'Data' : 'Fecha'}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold capitalize text-[var(--au-text-primary)]">
+                        {featuredSchedule.relativeDay.label
+                          ? `${featuredSchedule.relativeDay.label}, ${featuredSchedule.dateLabel}`
+                          : featuredSchedule.dateLabel}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
+                        {isPt ? 'Horário' : 'Hora'}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-[var(--au-text-primary)]">
+                        {featuredSchedule.timeLabel}{' '}
+                        <span className="text-xs font-medium text-[var(--au-text-secondary)]">
+                          ({featuredSchedule.timeZoneLabel})
+                        </span>
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
+                        Valor
+                      </p>
+                      <p className="mt-1 text-sm font-semibold tabular-nums text-[var(--au-text-primary)]">
+                        {formatMoneyFromCents(
+                          featuredTelemedicineAppointment.payment?.amount_cents ??
+                            featuredTelemedicineAppointment.doctor?.consultation_fee,
+                          featuredTelemedicineAppointment.payment?.currency ??
+                            featuredTelemedicineAppointment.doctor?.currency ??
+                            currency,
+                          locale,
+                        )}
+                      </p>
                     </div>
                   </div>
-                )}
-
-                {topupError && (
-                  <div
-                    role="alert"
-                    className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-medium text-rose-800"
-                  >
-                    {topupError}
+                ) : pendingPaymentTelemedicineAppointment ? (
+                  <div className="mt-6 overflow-hidden rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-surface)]">
+                    <div className="grid gap-5 p-5 sm:grid-cols-[1.2fr_0.8fr] sm:items-center">
+                      <div className="flex items-start gap-4">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--au-bg)] text-[var(--au-icon-rx,#0ea5e9)] ring-1 ring-[var(--au-sky-border,#bae6fd)]">
+                          <CreditCard className="h-6 w-6" aria-hidden="true" />
+                        </div>
+                        <div>
+                          <BadgeAM variant="primary" size="sm" className="uppercase tracking-[0.16em]">
+                            {isPt ? 'Pagamento pendente' : 'Pago pendiente'}
+                          </BadgeAM>
+                          <h3 className="mt-1.5 text-lg font-bold text-[var(--au-text-primary)]">
+                            {isPt ? 'Confirme sua consulta AutaMedica' : 'Confirmá tu consulta AutaMedica'}
+                          </h3>
+                          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--au-text-secondary)]">
+                            {isPt
+                              ? 'Conclua o pagamento para confirmar a consulta. A revisão de encerramento já está incluída.'
+                              : 'Completá el pago para confirmar el turno. La revisión de cierre ya está incluida.'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] p-4">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
+                          Total
+                        </p>
+                        <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--au-text-primary)]">
+                          {formatMoneyFromCents(
+                            pendingPaymentTelemedicineAppointment.payment?.amount_cents ??
+                              pendingPaymentTelemedicineAppointment.doctor?.consultation_fee,
+                            pendingPaymentTelemedicineAppointment.payment?.currency ??
+                              pendingPaymentTelemedicineAppointment.doctor?.currency ??
+                              currency,
+                            locale,
+                          )}
+                        </p>
+                        <p className="mt-2 text-xs text-[var(--au-text-muted)]">
+                          {isPt ? 'Profissional:' : 'Profesional:'}{' '}
+                          {pendingPaymentTelemedicineAppointment.doctor
+                            ? `Dr. ${pendingPaymentTelemedicineAppointment.doctor.first_name ?? ''} ${pendingPaymentTelemedicineAppointment.doctor.last_name ?? ''}`.trim()
+                            : isPt
+                              ? 'Profissional atribuído'
+                              : 'Profesional asignado'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-6 rounded-2xl border border-dashed border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-5">
+                    <p className="text-sm text-[var(--au-text-secondary)]">
+                      {isPt
+                        ? 'Você ainda não tem uma videoconsulta ativa ou próxima para abrir diretamente por aqui.'
+                        : 'Todavía no tenés una videoconsulta activa o próxima para abrir directo desde acá.'}
+                    </p>
                   </div>
                 )}
+              </CardAM>
+            )}
 
-                <div className="flex items-center gap-3 pt-2">
+            {/* Filterable Stat Cards — every counter matches exact bucket length */}
+            <div
+              className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4"
+              role="region"
+              aria-label={isPt ? 'Filtros e contadores de consultas' : 'Filtros y contadores de citas'}
+            >
+              <StatCard
+                icon={Layers}
+                label={isPt ? 'Todas' : 'Todas'}
+                value={counters.total}
+                active={activeFilter === 'all'}
+                onClick={() => setActiveFilter('all')}
+              />
+              <StatCard
+                icon={Calendar}
+                label={isPt ? 'Próximas' : 'Próximas'}
+                value={counters.upcoming}
+                active={activeFilter === 'upcoming'}
+                onClick={() =>
+                  setActiveFilter((prev) => (prev === 'upcoming' ? 'all' : 'upcoming'))
+                }
+              />
+              <StatCard
+                icon={isTelemedicineView ? Radio : CheckCircle}
+                label={
+                  isTelemedicineView
+                    ? isPt
+                      ? 'Ao vivo'
+                      : 'En vivo'
+                    : isPt
+                      ? 'Concluídas'
+                      : 'Completadas'
+                }
+                value={isTelemedicineView ? counters.live : counters.completed}
+                active={activeFilter === (isTelemedicineView ? 'live' : 'completed')}
+                iconTone={
+                  isTelemedicineView
+                    ? 'text-[var(--au-icon-rx,#0ea5e9)] bg-[var(--au-sky-subtle,#f0f9ff)] ring-[var(--au-sky-border,#bae6fd)]'
+                    : 'text-[var(--au-icon-success,#00a846)] bg-[var(--au-success-surface)] ring-[var(--au-success-border)]'
+                }
+                onClick={() => {
+                  const target: AppointmentFilterBucket = isTelemedicineView ? 'live' : 'completed'
+                  setActiveFilter((prev) => (prev === target ? 'all' : target))
+                }}
+              />
+              <StatCard
+                icon={isTelemedicineView ? CheckCircle : XCircle}
+                label={
+                  isTelemedicineView
+                    ? isPt
+                      ? 'Concluídas'
+                      : 'Completadas'
+                    : isPt
+                      ? 'Canceladas'
+                      : 'Canceladas'
+                }
+                value={isTelemedicineView ? counters.completed : counters.cancelled}
+                active={activeFilter === (isTelemedicineView ? 'completed' : 'cancelled')}
+                iconTone={
+                  isTelemedicineView
+                    ? 'text-[var(--au-icon-success,#00a846)] bg-[var(--au-success-surface)] ring-[var(--au-success-border)]'
+                    : 'text-[var(--au-icon-danger,#e5002b)] bg-[var(--au-danger-surface)] ring-[var(--au-danger-border)]'
+                }
+                onClick={() => {
+                  const target: AppointmentFilterBucket = isTelemedicineView
+                    ? 'completed'
+                    : 'cancelled'
+                  setActiveFilter((prev) => (prev === target ? 'all' : target))
+                }}
+              />
+            </div>
+
+            {((!isTelemedicineView && counters.live > 0) || counters.missed > 0) && (
+              <div className="-mt-4 mb-6 flex flex-wrap items-center gap-2">
+                {!isTelemedicineView && counters.live > 0 && (
                   <button
                     type="button"
-                    onClick={() => setIsTopupModalOpen(false)}
-                    disabled={topupLoading}
-                    className="flex-1 min-h-[44px] rounded-full border border-sky-200 bg-white py-2.5 text-sm font-semibold text-[#0369A1] transition-colors hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
+                    aria-pressed={activeFilter === 'live'}
+                    onClick={() => setActiveFilter((prev) => (prev === 'live' ? 'all' : 'live'))}
+                    className={`au-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] ${
+                      activeFilter === 'live'
+                        ? 'border-[var(--au-brand-primary,#0ea5e9)] bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)]'
+                        : 'border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)]'
+                    }`}
                   >
-                    Cancelar
+                    <Radio
+                      className={`h-3.5 w-3.5 ${
+                        activeFilter === 'live'
+                          ? 'text-[var(--au-brand-on-primary,#050505)]'
+                          : 'text-[var(--au-icon-rx,#0ea5e9)]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {isPt ? 'Em andamento' : 'En curso'} ({counters.live})
+                    </span>
                   </button>
+                )}
+                {counters.missed > 0 && (
                   <button
-                    type="submit"
-                    disabled={topupLoading || !currency}
-                    className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full bg-[#0369A1] py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
+                    type="button"
+                    aria-pressed={activeFilter === 'missed'}
+                    onClick={() => setActiveFilter((prev) => (prev === 'missed' ? 'all' : 'missed'))}
+                    className={`au-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] ${
+                      activeFilter === 'missed'
+                        ? 'border-[var(--au-brand-primary,#0ea5e9)] bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)]'
+                        : 'border-[var(--au-border-strong)] bg-[var(--au-bg)] text-[var(--au-text-secondary)] hover:bg-[var(--au-surface)]'
+                    }`}
                   >
-                    {topupLoading ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        {isPt ? 'Iniciando...' : 'Iniciando...'}
-                      </>
-                    ) : isPt ? (
-                      'Adicionar'
-                    ) : (
-                      'Cargar'
-                    )}
+                    <History className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {isPt ? 'Não realizadas / Faltas' : 'No realizadas / Ausencias'} ({counters.missed})
+                    </span>
                   </button>
-                </div>
-              </form>
-            </div>
+                )}
+              </div>
+            )}
+
+            {/* Error */}
+            {(joinError || error) && (
+              <MotionFeedbackContainer
+                role="alert"
+                ariaLive="assertive"
+                className="mb-6 rounded-2xl border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] p-4"
+              >
+                <p className="text-sm font-medium text-[var(--au-danger-text)]">{String(joinError ?? error)}</p>
+              </MotionFeedbackContainer>
+            )}
+
+            {/* Content */}
+            {loading && visibleAppointments.length === 0 ? (
+              <StateFeedback
+                kind="loading"
+                locale={locale}
+                title={
+                  isTelemedicineView
+                    ? isPt
+                      ? 'Carregando videoconsultas...'
+                      : 'Cargando videoconsultas...'
+                    : isPt
+                      ? 'Carregando consultas...'
+                      : 'Cargando citas...'
+                }
+              />
+            ) : visibleAppointments.length === 0 ? (
+              <EmptyState
+                icon={CalendarPlus}
+                title={
+                  isTelemedicineView
+                    ? isPt
+                      ? 'Sem videoconsultas agendadas'
+                      : 'Sin videoconsultas programadas'
+                    : isPt
+                      ? 'Sem consultas agendadas'
+                      : 'Sin citas programadas'
+                }
+                description={
+                  isTelemedicineView
+                    ? isPt
+                      ? 'Agende sua primeira consulta online com um profissional de saúde verificado.'
+                      : 'Agendá tu primera consulta online con un profesional de salud verificado.'
+                    : isPt
+                      ? 'Agende sua primeira consulta com um profissional de saúde verificado.'
+                      : 'Agendá tu primera consulta con un profesional de salud verificado.'
+                }
+                action={{
+                  label: isTelemedicineView
+                    ? isPt
+                      ? 'Agendar videoconsulta'
+                      : 'Agendar videoconsulta'
+                    : isPt
+                      ? 'Agendar consulta'
+                      : 'Agendar cita',
+                  onClick: () => {
+                    setRescheduleTarget(null)
+                    setIsModalOpen(true)
+                  },
+                }}
+              />
+            ) : filteredAppointments.length === 0 ? (
+              <StateFeedback
+                kind="empty"
+                locale={locale}
+                title={
+                  isPt
+                    ? 'Nenhuma consulta neste filtro.'
+                    : 'No hay citas en este filtro.'
+                }
+                description={
+                  isPt
+                    ? 'Limpe o filtro para ver todas as suas consultas.'
+                    : 'Limpiá el filtro para ver todas tus citas.'
+                }
+                action={{
+                  label: isPt ? 'Ver todas as consultas' : 'Ver todas las citas',
+                  onClick: () => setActiveFilter('all'),
+                }}
+              />
+            ) : (
+              <MotionStatePanel stateKey={`${mode}-${activeFilter}`} role="region">
+                <AppointmentsTable
+                  appointments={filteredAppointments}
+                  locale={locale}
+                  timeZone={activeTimeZone}
+                  patientCurrency={currency}
+                  reviewedAppointmentIds={reviewedAppointmentIds}
+                  onReviewClick={(apt) => setReviewTarget(apt)}
+                  onJoinTelemedicine={(appointment) => void handleJoinTelemedicine(appointment)}
+                  onPayAppointment={(appointment) => void handlePayAppointment(appointment)}
+                  onRescheduleAppointment={(appointment) => {
+                    setRescheduleTarget(appointment)
+                    setIsModalOpen(true)
+                  }}
+                  onCancelAppointment={(appointment) => void handleCancelAppointment(appointment)}
+                  payingAppointmentId={payingAppointmentId}
+                  joiningAppointmentId={joiningAppointmentId}
+                  cancellingAppointmentId={cancellingAppointmentId}
+                  walletSummary={walletSummary}
+                />
+              </MotionStatePanel>
+            )}
           </div>
-        )}
-      </div>
+
+          <CreateAppointmentModal
+            isOpen={isModalOpen}
+            onClose={() => {
+              setIsModalOpen(false)
+              setInitialDoctorId(undefined)
+              setRescheduleTarget(null)
+            }}
+            onSubmit={handleCreateAppointment}
+            onReschedule={handleRescheduleAppointment}
+            rescheduleAppointment={rescheduleTarget}
+            initialDoctorId={initialDoctorId}
+            patientTimeZone={activeTimeZone}
+            patientCurrency={currency}
+            locale={locale}
+          />
+
+          {reviewTarget && (
+            <ReviewModal
+              isOpen={!!reviewTarget}
+              onClose={() => setReviewTarget(null)}
+              appointment={reviewTarget}
+              onSubmit={submitReview}
+              submitting={reviewSubmitting}
+              error={reviewError}
+              locale={locale}
+            />
+          )}
+
+          {isTopupModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+              <div
+                onClick={() => {
+                  if (!topupLoading) setIsTopupModalOpen(false)
+                }}
+                className="absolute inset-0 bg-black/45 backdrop-blur-xs transition-opacity"
+              />
+
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="wallet-topup-title"
+                className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] p-6 shadow-2xl transition-all"
+              >
+                <h3
+                  id="wallet-topup-title"
+                  className="mb-2 text-xl font-bold tracking-tight text-[var(--au-text-primary)]"
+                >
+                  {isPt ? 'Adicionar Saldo AutaMedica' : 'Cargar Saldo AutaMedica'}
+                </h3>
+                <p className="mb-6 text-sm text-[var(--au-text-muted)]">
+                  {isPt
+                    ? 'Informe o valor e escolha o meio de pagamento na próxima etapa.'
+                    : 'Ingresá el monto y elegí el medio de pago en el siguiente paso.'}
+                </p>
+
+                <form onSubmit={handleTopup} className="space-y-4">
+                  {!currency ? (
+                    <div className="rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-4 text-sm text-[var(--au-text-primary)]">
+                      {isPt
+                        ? 'Não foi possível verificar a moeda da carteira. Defina seu país de atendimento no Perfil antes de adicionar saldo.'
+                        : 'No se pudo verificar la moneda de la billetera. Definí tu país de atención en Perfil antes de cargar saldo.'}
+                    </div>
+                  ) : (
+                    <div>
+                      <label
+                        htmlFor="topupAmount"
+                        className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[var(--au-text-muted)]"
+                      >
+                        {isPt ? `Valor para adicionar (${currency})` : `Monto a cargar (${currency})`}
+                      </label>
+                      <div className="relative overflow-hidden rounded-2xl border border-[var(--au-border-interactive)] bg-[var(--au-surface)] focus-within:border-[var(--au-focus-ring)] focus-within:ring-2 focus-within:ring-[var(--au-focus-ring)]/25">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-[var(--au-text-muted)]">
+                          {currency === 'BRL' ? 'R$' : '$'}
+                        </span>
+                        <input
+                          type="number"
+                          id="topupAmount"
+                          value={topupAmount}
+                          onChange={(e) => setTopupAmount(e.target.value)}
+                          placeholder={isPt ? 'Valor' : 'Monto'}
+                          min="1"
+                          required
+                          disabled={topupLoading}
+                          className="w-full min-h-[48px] bg-transparent py-3 pl-11 pr-16 text-lg font-semibold text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)] focus:outline-none"
+                        />
+                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--au-text-secondary)]">
+                          {currency}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {topupError && (
+                    <MotionFeedbackContainer
+                      role="alert"
+                      ariaLive="assertive"
+                      className="rounded-xl border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] p-3 text-xs font-medium text-[var(--au-danger-text)]"
+                    >
+                      {topupError}
+                    </MotionFeedbackContainer>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                    <ButtonAM
+                      type="button"
+                      variant="secondary"
+                      fullWidth
+                      onClick={() => setIsTopupModalOpen(false)}
+                      disabled={topupLoading}
+                      className="rounded-full"
+                    >
+                      Cancelar
+                    </ButtonAM>
+                    <ButtonAM
+                      type="submit"
+                      variant="primary"
+                      fullWidth
+                      locale={locale}
+                      loading={topupLoading}
+                      loadingLabel={isPt ? 'Iniciando...' : 'Iniciando...'}
+                      disabled={topupLoading || !currency}
+                      className="rounded-full"
+                    >
+                      {isPt ? 'Adicionar' : 'Cargar'}
+                    </ButtonAM>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      </MotionProvider>
     </ErrorBoundary>
   )
 }

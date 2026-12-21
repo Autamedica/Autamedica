@@ -35,28 +35,50 @@ describe('Patient Agenda visual identity & WCAG AA contract (Issue #1060)', () =
     expect(astroPage).toContain("activeTab={isTelemedicineView ? 'consultar' : 'agenda'}");
   });
 
-  it('forbids dark hero, navy, amber, emerald, and teal styling in patient agenda components', () => {
-    const agendaFiles = [
+  it('forbids legacy cyan/sky-700/sky-800/navy/amber/emerald/teal tokens and low-contrast CTAs across all PR patient screens', () => {
+    const patientSurfaceFiles = [
       'components/patients/AppointmentsPage.tsx',
       'components/patients/appointments/AppointmentsTable.tsx',
       'components/patients/appointments/CreateAppointmentModal.tsx',
       'components/patients/appointments/ReviewModal.tsx',
       'components/patients/PreConsultationReminder.tsx',
       'components/patients/anamnesis/SmartBookingSuggestion.tsx',
+      'components/patients/PatientsHomePage.tsx',
+      'components/patients/NextStepCard.tsx',
+      'components/ui/available-doctors-carousel/DoctorCard.tsx',
+      'components/patients/PatientNotificationsBell.tsx',
+      'components/patients/MedicalHistoryPage.tsx',
+      'components/patients/MedicalReportsPage.tsx',
+      'components/patients/medical/PrescriptionModal.tsx',
+      'components/patients/PatientProfilePage.tsx',
+      'components/patients/PatientSettingsPage.tsx',
+      'components/patients/reserva/ReservaSaudePage.tsx',
+      'components/patients/profile-constants.ts',
+      'components/shared/CrossModuleCard.tsx',
+      'components/ui/BadgeAM.tsx',
+      'i18n/patient-localization.ts',
     ];
 
     const forbiddenPatterns = [
-      /\bbg-neutral-900\b/,
-      /\bbg-stone-900\b/,
-      /\bbg-stone-950\b/,
-      /\bbg-slate-900\b/,
+      /#0369a1/i,
+      /#075985/i,
+      /\bsky-700\b/,
+      /\bsky-800\b/,
+      /\bsky-9(?:00|50)\b/,
+      /\bbg-neutral-(?:800|900|950)\b/,
+      /\bbg-stone-(?:900|950)\b/,
+      /\bbg-slate-(?:800|900|950)\b/,
+      /#0f172a/i,
       /\bamber-\d{2,3}\b/,
       /\bemerald-\d{2,3}\b/,
       /\bteal-\d{2,3}\b/,
+      /\bcyan-\d{2,3}\b/,
       /\bnavy\b/i,
+      /bg-\[#0284c7\]/i,
+      /(?:bg-sky-500|bg-\[#0ea5e9\])[^\n"']*text-white/i,
     ];
 
-    for (const relPath of agendaFiles) {
+    for (const relPath of patientSurfaceFiles) {
       const content = readFileSync(path.join(WEB_SRC, relPath), 'utf8');
       for (const pattern of forbiddenPatterns) {
         expect(
@@ -64,6 +86,47 @@ describe('Patient Agenda visual identity & WCAG AA contract (Issue #1060)', () =
           `${relPath} must not contain forbidden visual token ${pattern.source}`,
         ).not.toMatch(pattern);
       }
+    }
+  });
+
+  it('applies Figma Design System tokens (6DprZ1ick6ODeG9iwEVFxp) and reuses shared @/components/ui primitives across patient screens', () => {
+    const globalsCss = readFileSync(path.join(WEB_SRC, 'styles/globals.css'), 'utf8');
+    expect(globalsCss).toContain('--au-brand-primary: #0ea5e9;');
+    expect(globalsCss).toContain('--au-brand-primary-pressed: #0284c7;');
+    expect(globalsCss).toContain('--au-brand-on-primary: #050505;');
+    expect(globalsCss).toContain('--au-sky-subtle: #f0f9ff;');
+    expect(globalsCss).toContain('--au-sky-border: #bae6fd;');
+    expect(globalsCss).toContain('--au-icon-rx: #0ea5e9;');
+    expect(globalsCss).toContain('--au-icon-success: #00a846;');
+    expect(globalsCss).toContain('--au-icon-orders: #6d28d9;');
+    expect(globalsCss).toContain('--au-icon-cardio: #e60039;');
+    expect(globalsCss).toContain('--au-icon-danger: #e5002b;');
+
+    const screensUsingSharedDs = [
+      'components/patients/AppointmentsPage.tsx',
+      'components/patients/appointments/AppointmentsTable.tsx',
+      'components/patients/appointments/CreateAppointmentModal.tsx',
+      'components/patients/appointments/ReviewModal.tsx',
+      'components/patients/PreConsultationReminder.tsx',
+      'components/patients/anamnesis/SmartBookingSuggestion.tsx',
+      'components/patients/PatientsHomePage.tsx',
+      'components/patients/NextStepCard.tsx',
+      'components/ui/available-doctors-carousel/DoctorCard.tsx',
+      'components/patients/PatientNotificationsBell.tsx',
+      'components/patients/MedicalHistoryPage.tsx',
+      'components/patients/MedicalReportsPage.tsx',
+      'components/patients/medical/PrescriptionModal.tsx',
+      'components/patients/PatientProfilePage.tsx',
+      'components/patients/PatientSettingsPage.tsx',
+      'components/patients/reserva/ReservaSaudePage.tsx',
+    ];
+
+    for (const relPath of screensUsingSharedDs) {
+      const content = readFileSync(path.join(WEB_SRC, relPath), 'utf8');
+      expect(
+        content,
+        `${relPath} must reuse shared design system primitives from @/components/ui`,
+      ).toContain("from '@/components/ui'");
     }
   });
 
@@ -106,18 +169,20 @@ describe('Patient Agenda visual identity & WCAG AA contract (Issue #1060)', () =
 
   it('meets WCAG 2.1 AA contrast ratios (>= 4.5:1) for all agenda text, badge, calendar, and button token pairs', () => {
     const textPairs: Array<{ label: string; fg: string; bg: string; min: number }> = [
-      { label: 'Primary CTA text (white on #0369A1)', fg: '#FFFFFF', bg: '#0369A1', min: 4.5 },
-      { label: 'Primary CTA hover (white on #075985)', fg: '#FFFFFF', bg: '#075985', min: 4.5 },
-      { label: 'Secondary CTA / link (#0369A1 on white)', fg: '#0369A1', bg: '#FFFFFF', min: 4.5 },
-      { label: 'Selected day today/count sublabel (sky-100 #E0F2FE on #0369A1)', fg: '#E0F2FE', bg: '#0369A1', min: 4.5 },
-      { label: 'Today pill / scheduled badge (#0369A1 on sky-50 #F0F9FF)', fg: '#0369A1', bg: '#F0F9FF', min: 4.5 },
-      { label: 'Selected / timezone pill (#075985 on sky-50 #F0F9FF)', fg: '#075985', bg: '#F0F9FF', min: 4.5 },
-      { label: 'Available time slot (#075985 on sky-100 #E0F2FE)', fg: '#075985', bg: '#E0F2FE', min: 4.5 },
-      { label: 'Payment pending badge (sky-900 #0C4A6E on sky-50 #F0F9FF)', fg: '#0C4A6E', bg: '#F0F9FF', min: 4.5 },
-      { label: 'Confirmed badge (sky-900 #0C4A6E on sky-100 #E0F2FE)', fg: '#0C4A6E', bg: '#E0F2FE', min: 4.5 },
+      { label: 'Figma Primary CTA (#050505 on brand/primary #0EA5E9)', fg: '#050505', bg: '#0EA5E9', min: 4.5 },
+      { label: 'Figma Primary CTA pressed (#050505 on brand/primary-pressed #0284C7)', fg: '#050505', bg: '#0284C7', min: 4.5 },
+      { label: 'Primary CTA text (slate-950 #020617 on sky-500 #0EA5E9)', fg: '#020617', bg: '#0EA5E9', min: 4.5 },
+      { label: 'Primary CTA hover (slate-950 #020617 on sky-400 #38BDF8)', fg: '#020617', bg: '#38BDF8', min: 4.5 },
+      { label: 'Secondary CTA / link (#050505 on white #FFFFFF)', fg: '#050505', bg: '#FFFFFF', min: 4.5 },
+      { label: 'Selected day today/count sublabel (#050505 on #0EA5E9)', fg: '#050505', bg: '#0EA5E9', min: 4.5 },
+      { label: 'Figma Sky subtle badge (#050505 on bg/sky-subtle #F0F9FF)', fg: '#050505', bg: '#F0F9FF', min: 4.5 },
+      { label: 'Available time slot (#050505 on sky-tint #E0F2FE)', fg: '#050505', bg: '#E0F2FE', min: 4.5 },
+      { label: 'Figma Semantic Success badge (#15803D on #F0FDF4)', fg: '#15803D', bg: '#F0FDF4', min: 4.5 },
+      { label: 'Figma Vivid Orders/Exam badge (#6D28D9 on #F5F3FF)', fg: '#6D28D9', bg: '#F5F3FF', min: 4.5 },
+      { label: 'Figma Danger solid button (#FFFFFF on #E5002B)', fg: '#FFFFFF', bg: '#E5002B', min: 4.5 },
+      { label: 'Cancelled / Danger surface badge (#B91C1C on #FEF2F2)', fg: '#B91C1C', bg: '#FEF2F2', min: 4.5 },
       { label: 'Completed badge (slate-800 #1E293B on slate-100 #F1F5F9)', fg: '#1E293B', bg: '#F1F5F9', min: 4.5 },
       { label: 'No-show / expired badge (slate-700 #334155 on slate-100 #F1F5F9)', fg: '#334155', bg: '#F1F5F9', min: 4.5 },
-      { label: 'Cancelled badge (red-700 #B91C1C on red-50 #FEF2F2)', fg: '#B91C1C', bg: '#FEF2F2', min: 4.5 },
       { label: 'Disabled / unavailable day (slate-600 #475569 on slate-100 #F1F5F9)', fg: '#475569', bg: '#F1F5F9', min: 4.5 },
       { label: 'Disabled primary button (slate-600 #475569 on slate-200 #E2E8F0)', fg: '#475569', bg: '#E2E8F0', min: 4.5 },
       { label: 'Cancel action button (rose-700 #BE123C on white)', fg: '#BE123C', bg: '#FFFFFF', min: 4.5 },

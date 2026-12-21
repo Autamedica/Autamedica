@@ -6,6 +6,7 @@ import { useModalAccessibility } from '@/hooks/patients/useModalAccessibility'
 import type { AppointmentWithDoctor } from '@/lib/patients/types/appointment'
 import { resolveClientLocale, type Locale } from '@/i18n/index'
 import { formatPlural } from '@/i18n/formatters'
+import { ButtonAM, MotionFeedbackContainer, StateFeedback } from '@/components/ui'
 
 interface ReviewModalProps {
   isOpen: boolean
@@ -58,9 +59,9 @@ function StarSelector({
 
   return (
     <div className="flex items-center justify-between py-2.5" role="group" aria-label={label}>
-      <span className="text-sm font-medium text-slate-700">
+      <span className="text-sm font-medium text-[var(--au-text-secondary)]">
         {label}
-        {required && <span className="ml-1 text-rose-700" aria-hidden="true">*</span>}
+        {required && <span className="ml-1 text-[var(--au-danger-text)]" aria-hidden="true">*</span>}
       </span>
       <div className="flex gap-1" onMouseLeave={() => setHover(0)}>
         {[1, 2, 3, 4, 5].map((star) => (
@@ -69,7 +70,7 @@ function StarSelector({
             type="button"
             onClick={() => onChange(star)}
             onMouseEnter={() => setHover(star)}
-            className="rounded-md p-1 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-1"
+            className="rounded-md p-1 transition-transform motion-reduce:transition-none hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-1"
             aria-label={formatPlural(
               locale,
               star,
@@ -80,10 +81,10 @@ function StarSelector({
             aria-pressed={value === star}
           >
             <Star
-              className={`h-6 w-6 transition-colors ${
+              className={`h-6 w-6 transition-colors motion-reduce:transition-none ${
                 star <= (hover || value)
-                  ? 'fill-[#0EA5E9] text-[#0369A1]'
-                  : 'fill-none text-slate-400'
+                  ? 'fill-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-primary,#0ea5e9)]'
+                  : 'fill-none text-[var(--au-border-interactive)]'
               }`}
             />
           </button>
@@ -151,7 +152,7 @@ export function ReviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
@@ -162,17 +163,17 @@ export function ReviewModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="review-modal-title"
-        className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-sky-100 bg-white shadow-2xl"
+        className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-sky-100 p-6">
-          <h2 id="review-modal-title" className="text-xl font-bold text-[#050505]">
+        <div className="flex items-center justify-between border-b border-[var(--au-sky-border,#bae6fd)] p-6">
+          <h2 id="review-modal-title" className="text-xl font-bold text-[var(--au-text-primary)]">
             {isPt ? 'Avaliar consulta' : 'Evaluar consulta'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={isPt ? 'Fechar janela' : 'Cerrar modal'}
-            className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-sky-50 hover:text-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[var(--au-text-muted)] transition-colors hover:bg-[var(--au-sky-subtle,#f0f9ff)] hover:text-[var(--au-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
             disabled={submitting}
           >
             <X className="h-5 w-5" />
@@ -180,24 +181,22 @@ export function ReviewModal({
         </div>
 
         {submitted ? (
-          <div className="p-8 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-sky-100">
-              <Star className="h-6 w-6 fill-[#0EA5E9] text-[#0369A1]" />
-            </div>
-            <p className="text-lg font-semibold text-[#050505]">
-              {isPt ? 'Avaliação enviada' : 'Evaluación enviada'}
-            </p>
-            <p className="mt-1 text-sm text-slate-600">
-              {isPt ? 'Obrigado pelo seu feedback' : 'Gracias por tu feedback'}
-            </p>
+          <div className="p-6">
+            <StateFeedback
+              kind="success"
+              locale={locale}
+              compact
+              title={isPt ? 'Avaliação enviada' : 'Evaluación enviada'}
+              description={isPt ? 'Obrigado pelo seu feedback' : 'Gracias por tu feedback'}
+            />
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 p-6">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-[var(--au-text-muted)]">
               {isPt ? `Avalie sua consulta com ${doctorName}` : `Evaluá tu consulta con ${doctorName}`}
             </p>
 
-            <div className="divide-y divide-sky-100">
+            <div className="divide-y divide-[var(--au-sky-border,#bae6fd)]/60">
               {CATEGORIES.map((cat) => (
                 <StarSelector
                   key={cat.key}
@@ -211,7 +210,7 @@ export function ReviewModal({
             </div>
 
             <div>
-              <label htmlFor="review-comment" className="mb-1 block text-sm font-medium text-slate-700">
+              <label htmlFor="review-comment" className="mb-1.5 block text-sm font-medium text-[var(--au-text-primary)]">
                 {isPt ? 'Comentário (opcional)' : 'Comentario (opcional)'}
               </label>
               <textarea
@@ -221,54 +220,54 @@ export function ReviewModal({
                 rows={3}
                 maxLength={1000}
                 placeholder={isPt ? 'Compartilhe sua experiência...' : 'Comparte tu experiencia...'}
-                className="w-full resize-none rounded-xl border border-sky-200 px-4 py-2.5 text-sm text-[#050505] placeholder:text-slate-500 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
+                className="w-full resize-none rounded-xl border border-[var(--au-border-interactive)] bg-[var(--au-bg)] px-4 py-2.5 text-sm text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)] focus:border-[var(--au-focus-ring)] focus:outline-none focus:ring-2 focus:ring-[var(--au-focus-ring)]/25"
               />
-              <p className="text-right text-xs text-slate-500">{comment.length}/1000</p>
+              <p className="mt-1 text-right text-xs text-[var(--au-text-muted)]">{comment.length}/1000</p>
             </div>
 
-            <label htmlFor="review-anonymous" className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+            <label htmlFor="review-anonymous" className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[var(--au-text-secondary)]">
               <input
                 id="review-anonymous"
                 type="checkbox"
                 checked={isAnonymous}
                 onChange={(e) => setIsAnonymous(e.target.checked)}
-                className="rounded border-sky-300 text-[#0369A1] focus:ring-[#0369A1]"
+                className="h-4 w-4 rounded border-[var(--au-border-interactive)] accent-[var(--au-brand-primary,#0ea5e9)] focus:ring-[var(--au-focus-ring)]"
               />
               {isPt ? 'Enviar anonimamente' : 'Enviar de forma anónima'}
             </label>
 
             {error && (
-              <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+              <MotionFeedbackContainer
+                role="alert"
+                ariaLive="assertive"
+                className="rounded-xl border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] p-3 text-sm font-medium text-[var(--au-danger-text)]"
+              >
                 {error}
-              </p>
+              </MotionFeedbackContainer>
             )}
 
-            <div className="flex gap-3 pt-2">
-              <button
+            <div className="grid grid-cols-2 gap-3 pt-2">
+              <ButtonAM
                 type="button"
+                variant="secondary"
+                fullWidth
                 onClick={onClose}
                 disabled={submitting}
-                className="flex-1 rounded-xl border border-sky-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#0369A1] transition-colors hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
               >
                 Cancelar
-              </button>
-              <button
+              </ButtonAM>
+              <ButtonAM
                 type="submit"
+                variant="primary"
+                fullWidth
+                locale={locale}
+                loading={submitting}
+                loadingLabel={isPt ? 'Enviando...' : 'Enviando...'}
                 disabled={submitting || !ratings.overall_rating}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#0369A1] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#075985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
+                icon={<Send className="h-4 w-4" aria-hidden="true" />}
               >
-                {submitting ? (
-                  <>
-                    <div className="h-4 w-4 animate-spin rounded-full border-b-2 border-white" />
-                    {isPt ? 'Enviando...' : 'Enviando...'}
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" aria-hidden="true" />
-                    {isPt ? 'Enviar avaliação' : 'Enviar evaluación'}
-                  </>
-                )}
-              </button>
+                {isPt ? 'Enviar avaliação' : 'Enviar evaluación'}
+              </ButtonAM>
             </div>
           </form>
         )}

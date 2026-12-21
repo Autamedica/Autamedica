@@ -15,10 +15,17 @@ import {
   Pill, 
   Ticket,
   ChevronRight,
-  RefreshCw,
   Copy,
   Check
 } from 'lucide-react'
+import {
+  BadgeAM,
+  ButtonAM,
+  CardAM,
+  MotionProvider,
+  MotionStatePanel,
+  StateFeedback,
+} from '@/components/ui'
 import { PixCheckoutModal } from '@/components/payments/PixCheckoutModal'
 import { RESERVA_SAUDE, formatReservaMonthlyPrice } from '@/config/reserva-saude'
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
@@ -192,24 +199,41 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
   const getCategoryIcon = (category: string) => {
     switch (category) {
       case 'consultation':
-        return <Stethoscope className="w-5 h-5 text-sky-600" strokeWidth={1.5} />
+        return {
+          icon: <Stethoscope className="w-5 h-5 text-[var(--au-icon-rx,#0ea5e9)]" strokeWidth={1.75} />,
+          wrapClass: 'border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)]',
+        }
       case 'lab_exam':
-        return <FlaskConical className="w-5 h-5 text-sky-600" strokeWidth={1.5} />
+        return {
+          icon: <FlaskConical className="w-5 h-5 text-[var(--au-icon-orders,#6d28d9)]" strokeWidth={1.75} />,
+          wrapClass: 'border-[#ddd6fe] bg-[#f5f3ff]',
+        }
       case 'medication':
-        return <Pill className="w-5 h-5 text-sky-600" strokeWidth={1.5} />
+        return {
+          icon: <Pill className="w-5 h-5 text-[var(--au-icon-success,#00a846)]" strokeWidth={1.75} />,
+          wrapClass: 'border-[var(--au-success-border)] bg-[var(--au-success-surface)]',
+        }
       default:
-        return <Shield className="w-5 h-5 text-neutral-600" strokeWidth={1.5} />
+        return {
+          icon: <Shield className="w-5 h-5 text-[var(--au-icon-rx,#0ea5e9)]" strokeWidth={1.75} />,
+          wrapClass: 'border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)]',
+        }
     }
   }
 
   if (loading && !reserve) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="flex flex-col items-center gap-3">
-          <RefreshCw className="w-8 h-8 text-sky-600 animate-spin" />
-          <p className="text-neutral-500 text-sm font-medium">Carregando sua Reserva de Saúde...</p>
+      <MotionProvider>
+        <div className="flex min-h-[60vh] items-center justify-center px-4">
+          <div className="w-full max-w-md">
+            <StateFeedback
+              kind="loading"
+              locale={activeLocale}
+              title="Carregando sua Reserva de Saúde..."
+            />
+          </div>
         </div>
-      </div>
+      </MotionProvider>
     )
   }
 
@@ -220,500 +244,541 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
   const monthlyPrice = formatReservaMonthlyPrice(activeLocale)
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
-      {/* ── HEADER CARD ──────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-[#0284C7] text-white p-6 md:p-8 shadow-xl">
-        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-semibold uppercase tracking-wider ${
-              isCuidado
-                ? reserve?.subscription_status === 'past_due'
-                  ? 'bg-amber-500/20 border-amber-400/30 text-amber-200'
-                  : 'bg-white/10 border-white/15 text-neutral-200'
-                : 'bg-white/10 border-white/15 text-neutral-300'
-            }`}>
-              {isCuidado ? (
-                reserve?.subscription_status === 'past_due' ? (
-                  <>
-                    <AlertCircle className="w-3.5 h-3.5 text-amber-400" />
-                    Plano Cuidado • Pagamento Pendente
-                  </>
+    <MotionProvider>
+      <div className="mx-auto max-w-5xl space-y-8 px-4 py-8">
+        {/* ── HEADER CARD ──────────────────────────────────────────────────────── */}
+        <CardAM
+          variant="elevated"
+          padding="lg"
+          className="relative overflow-hidden rounded-3xl"
+        >
+          <div className="relative z-10 flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+            <div className="space-y-3">
+              <BadgeAM
+                variant={
+                  isCuidado
+                    ? reserve?.subscription_status === 'past_due'
+                      ? 'danger'
+                      : 'primary'
+                    : 'default'
+                }
+                dot
+              >
+                {isCuidado ? (
+                  reserve?.subscription_status === 'past_due' ? (
+                    <>
+                      <AlertCircle className="h-3.5 w-3.5 text-[var(--au-icon-danger,#e5002b)]" />
+                      Plano Cuidado • Pagamento Pendente
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" />
+                      Plano AUTAMÉDICA Cuidado ({monthlyPrice}/mês)
+                    </>
+                  )
                 ) : (
                   <>
-                    <Sparkles className="w-3.5 h-3.5 text-sky-300" />
-                    Plano AUTAMÉDICA Cuidado ({monthlyPrice}/mês)
+                    <Coins className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" />
+                    AUTAMÉDICA Free
                   </>
-                )
-              ) : (
-                <>
-                  <Coins className="w-3.5 h-3.5 text-neutral-300" />
-                  AUTAMÉDICA Free
-                </>
-              )}
+                )}
+              </BadgeAM>
+              <h1 className="text-3xl font-semibold tracking-tight text-[var(--au-text-primary)] md:text-4xl">
+                Minha Reserva de Saúde
+              </h1>
+              <p className="max-w-xl text-sm font-normal leading-relaxed text-[var(--au-text-secondary)] md:text-base">
+                Você tem acesso ao benefício de atendimento clínico.{' '}
+                <strong className="font-semibold text-[var(--au-text-primary)]">Precisou? Use. </strong>
+                <strong className="font-semibold text-[var(--au-text-primary)] underline decoration-[var(--au-brand-primary,#0ea5e9)] decoration-2 underline-offset-2">
+                  Não precisou? Acumule (+{RESERVA_SAUDE.monthlyCredits} créditos/mês)
+                </strong>{' '}
+                para especialistas, exames e farmácia.
+              </p>
             </div>
-            <h1 className="text-3xl md:text-4xl font-light tracking-tight text-white">
-              Minha Reserva de Saúde
-            </h1>
-            <p className="text-neutral-300 text-sm md:text-base max-w-xl font-normal leading-relaxed">
-              Você tem acesso ao benefício de atendimento clínico. 
-              <strong className="text-white font-semibold"> Precisou? Use. </strong> 
-              <strong className="text-sky-200 font-semibold">Não precisou? Acumule (+{RESERVA_SAUDE.monthlyCredits} créditos/mês) </strong> 
-              para especialistas, exames e farmácia.
+
+            {/* BALANCE DISPLAY CARD */}
+            <div className="w-full min-w-[280px] space-y-3 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-5 shadow-sm md:w-auto">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--au-text-muted)]">Saldo Disponível</span>
+                <Coins className="h-5 w-5 text-[var(--au-icon-rx,#0ea5e9)]" />
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-4xl font-semibold tracking-tight text-[var(--au-text-primary)]">{balance}</span>
+                <span className="text-sm font-semibold text-[var(--au-text-secondary)]">AUTA Créditos</span>
+              </div>
+              <div className="space-y-1.5 pt-1">
+                <div className="flex justify-between text-xs text-[var(--au-text-muted)]">
+                  <span>Capacidade acumulada</span>
+                  <span className="font-medium text-[var(--au-text-primary)]">{balance} / {maxCap} pts</span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--au-sky-tint,#e0f2fe)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--au-brand-primary,#0ea5e9)] transition-all duration-500"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </CardAM>
+
+        {/* ── PAST DUE WARNING BANNER ───────────────────────────────────────────── */}
+        {isCuidado && reserve?.subscription_status === 'past_due' && (
+          <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] p-6 shadow-sm md:flex-row">
+            <div className="flex items-start gap-4">
+              <div className="rounded-xl border border-[var(--au-danger-border)] bg-[var(--au-bg)] p-3 text-[var(--au-icon-danger,#e5002b)]">
+                <AlertCircle className="h-6 w-6" strokeWidth={1.75} />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-[var(--au-danger-text)]">Pagamento Pendente / Vencido</h3>
+                <p className="mt-1 max-w-xl text-xs leading-relaxed text-[var(--au-text-secondary)]">
+                  A renovação mensal do seu Plano Cuidado não foi confirmada. Regularize seu pagamento via Pix para continuar acumulando seus +{RESERVA_SAUDE.monthlyCredits} AUTA Créditos mensais e manter o resgate de benefícios ativo.
+                </p>
+              </div>
+            </div>
+            <div className="w-full shrink-0 md:w-auto">
+              <ButtonAM
+                variant="primary"
+                size="md"
+                fullWidth
+                onClick={() => setShowPixModal(true)}
+                icon={<Sparkles className="h-4 w-4" />}
+              >
+                Regularizar com Pix
+              </ButtonAM>
+            </div>
+          </div>
+        )}
+
+        {/* ── NOT CUIDADO ALERT (UPSELL) ────────────────────────────────────────── */}
+        {!isCuidado && (
+          <CardAM variant="default" padding="md" className="flex flex-col items-center justify-between gap-4 p-6 md:flex-row">
+            <div className="flex items-start gap-4">
+              <div className="rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-3 text-[var(--au-icon-rx,#0ea5e9)]">
+                <Shield className="h-6 w-6" strokeWidth={1.75} />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-lg font-semibold text-[var(--au-text-primary)]">Ative o Plano Cuidado por {monthlyPrice}/mês</h3>
+                  <BadgeAM variant="success" size="sm">
+                    Pix ou Cartão
+                  </BadgeAM>
+                </div>
+                <p className="mt-0.5 text-sm text-[var(--au-text-muted)]">
+                  Garanta 1 atendimento clínico mensal e acumule {RESERVA_SAUDE.monthlyCredits} AUTA Créditos todo mês que não precisar de consulta.
+                </p>
+              </div>
+            </div>
+            <div className="w-full shrink-0 md:w-auto">
+              <ButtonAM
+                variant="primary"
+                size="md"
+                fullWidth
+                onClick={() => setShowPixModal(true)}
+              >
+                <span>Assinar com Pix ({monthlyPrice})</span>
+                <ArrowRight className="h-4 w-4" />
+              </ButtonAM>
+            </div>
+          </CardAM>
+        )}
+
+        {/* ── SECCIÓN: VOUCHERS ATIVOS ─────────────────────────────────────────── */}
+        {vouchers.length > 0 && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-xl font-semibold text-[var(--au-text-primary)]">
+                <Ticket className="h-5 w-5 text-[var(--au-icon-rx,#0ea5e9)]" />
+                Seus Vouchers Ativos
+              </h2>
+              <BadgeAM variant="primary" size="sm">
+                {formatPlural(
+                  activeLocale,
+                  vouchers.length,
+                  activeLocale === 'pt'
+                    ? { one: '{n} disponível', other: '{n} disponíveis' }
+                    : { one: '{n} disponible', other: '{n} disponibles' },
+                )}
+              </BadgeAM>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {vouchers.map((v) => (
+                <CardAM
+                  key={v.id}
+                  variant="default"
+                  padding="md"
+                  className="relative space-y-3 overflow-hidden"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--au-success-text)]">
+                        Voucher de Atendimento
+                      </span>
+                      <h4 className="mt-0.5 text-base font-semibold text-[var(--au-text-primary)]">
+                        {v.metadata.item_name || 'Serviço em Rede Credenciada'}
+                      </h4>
+                      <p className="text-xs text-[var(--au-text-muted)]">{v.metadata.partner_name}</p>
+                    </div>
+                    <BadgeAM variant="success" size="sm" dot>
+                      {v.status === 'issued' ? 'Pronto para Uso' : v.status}
+                    </BadgeAM>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl border border-dashed border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-3.5">
+                    <div>
+                      <span className="block text-[10px] font-bold uppercase text-[var(--au-text-muted)]">Código do Voucher</span>
+                      <span className="font-mono text-lg font-bold tracking-wider text-[var(--au-text-primary)]">
+                        {v.voucher_code}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyCode(v.voucher_code)}
+                      className="flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-3 py-2 text-xs font-semibold text-[var(--au-text-primary)] transition hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
+                    >
+                      {copiedVoucherCode === v.voucher_code ? (
+                        <>
+                          <Check className="h-4 w-4 text-[var(--au-icon-success,#00a846)]" />
+                          <span className="text-[var(--au-success-text)]">Copiado!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" />
+                          <span>Copiar</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1 text-xs text-[var(--au-text-muted)]">
+                    <span>
+                      Válido até:{' '}
+                      {formatLocalDate(
+                        activeLocale,
+                        v.expires_at,
+                        { day: '2-digit', month: '2-digit', year: 'numeric' },
+                        localization.timeZone,
+                      )}
+                    </span>
+                    <span>{v.credits_spent} créditos resgatados</span>
+                  </div>
+                </CardAM>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ── SECCIÓN: CATÁLOGO DE RESGATE ─────────────────────────────────────── */}
+        <div className="space-y-4">
+          <div>
+            <h2 className="flex items-center gap-2 text-xl font-semibold text-[var(--au-text-primary)]">
+              <Coins className="h-5 w-5 text-[var(--au-icon-rx,#0ea5e9)]" />
+              Catálogo de Resgate em Rede Credenciada
+            </h2>
+            <p className="text-sm text-[var(--au-text-muted)]">
+              Troque seus AUTA Créditos por consultas especializadas, check-ups laboratoriais e medicamentos.
             </p>
           </div>
 
-          {/* BALANCE DISPLAY CARD */}
-          <div className="w-full md:w-auto min-w-[280px] bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 p-5 shadow-lg space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-neutral-400 uppercase tracking-wider">Saldo Disponível</span>
-              <Coins className="w-5 h-5 text-sky-300" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-4xl font-light text-white tracking-tight">{balance}</span>
-              <span className="text-sm font-semibold text-sky-300">AUTA Créditos</span>
-            </div>
-            <div className="space-y-1.5 pt-1">
-              <div className="flex justify-between text-xs text-neutral-400">
-                <span>Capacidade acumulada</span>
-                <span>{balance} / {maxCap} pts</span>
-              </div>
-              <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-gradient-to-r from-sky-500 to-sky-300 rounded-full transition-all duration-500" 
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-            </div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {catalog.map((item) => {
+              const canAfford = balance >= item.redemption_credits
+              const categoryVisual = getCategoryIcon(item.category)
+              return (
+                <CardAM
+                  key={item.id}
+                  variant={canAfford ? 'default' : 'ghost'}
+                  padding="md"
+                  interactive={canAfford}
+                  className={`flex flex-col justify-between p-6 ${!canAfford ? 'opacity-80' : ''}`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className={`rounded-xl border p-2.5 ${categoryVisual.wrapClass}`}>
+                        {categoryVisual.icon}
+                      </div>
+                      <div className="text-right">
+                        <span className="block text-xs text-[var(--au-text-muted)] line-through">
+                          {formatBrl(item.market_reference_price_cents)}
+                        </span>
+                        <span className="text-[11px] font-semibold uppercase text-[var(--au-text-muted)]">Preço Mercado</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="text-base font-semibold leading-snug text-[var(--au-text-primary)]">{item.name}</h3>
+                      {item.description && (
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--au-text-muted)]">{item.description}</p>
+                      )}
+                    </div>
+                    <p className="text-xs font-medium text-[var(--au-text-secondary)]">📍 {item.partner_name}</p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--au-border)] pt-4">
+                    <div>
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-[var(--au-text-muted)]">Custo de Resgate</span>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-xl font-semibold text-[var(--au-text-primary)]">{item.redemption_credits}</span>
+                        <span className="text-xs font-semibold text-[var(--au-text-muted)]">créditos</span>
+                      </div>
+                    </div>
+
+                    <ButtonAM
+                      variant={canAfford ? 'primary' : 'secondary'}
+                      size="sm"
+                      disabled={!canAfford}
+                      onClick={() => {
+                        setSelectedItem(item)
+                        setRedeemError(null)
+                        setRedeemSuccessVoucher(null)
+                      }}
+                    >
+                      <span>{canAfford ? 'Resgatar' : 'Saldo Insuficiente'}</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </ButtonAM>
+                  </div>
+                </CardAM>
+              )
+            })}
           </div>
         </div>
-      </div>
 
-      {/* ── PAST DUE WARNING BANNER ───────────────────────────────────────────── */}
-      {isCuidado && reserve?.subscription_status === 'past_due' && (
-        <div className="p-6 rounded-2xl bg-amber-50 border border-amber-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="p-3 rounded-xl bg-amber-100 text-amber-900">
-              <AlertCircle className="w-6 h-6" strokeWidth={1.5} />
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-amber-950">Pagamento Pendente / Vencido</h3>
-              <p className="text-xs text-amber-800 mt-1 max-w-xl">
-                A renovação mensal do seu Plano Cuidado não foi confirmada. Regularize seu pagamento via Pix para continuar acumulando seus +{RESERVA_SAUDE.monthlyCredits} AUTA Créditos mensais e manter o resgate de benefícios ativo.
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => setShowPixModal(true)}
-            className="w-full md:w-auto px-6 py-3 rounded-xl bg-amber-900 text-white font-semibold text-sm hover:bg-amber-800 transition-all shadow-sm shrink-0 flex items-center justify-center gap-2"
-          >
-            <Sparkles className="w-4 h-4 text-amber-300" />
-            Regularizar com Pix
-          </button>
-        </div>
-      )}
-
-      {/* ── NOT CUIDADO ALERT (UPSELL) ────────────────────────────────────────── */}
-      {!isCuidado && (
-        <div className="p-6 rounded-2xl bg-white border border-neutral-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="p-3 rounded-xl bg-neutral-100 text-neutral-900">
-              <Shield className="w-6 h-6" strokeWidth={1.5} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-semibold text-neutral-900">Ative o Plano Cuidado por {monthlyPrice}/mês</h3>
-                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                  Pix ou Cartão
-                </span>
-              </div>
-              <p className="text-neutral-500 text-sm mt-0.5">
-                Garanta 1 atendimento clínico mensal e acumule {RESERVA_SAUDE.monthlyCredits} AUTA Créditos todo mês que não precisar de consulta.
-              </p>
-            </div>
-          </div>
-          <button 
-            onClick={() => setShowPixModal(true)}
-            className="w-full md:w-auto px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm transition-all shadow-sm flex items-center justify-center gap-2 shrink-0"
-          >
-            Assinar com Pix ({monthlyPrice})
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      {/* ── SECCIÓN: VOUCHERS ATIVOS ─────────────────────────────────────────── */}
-      {vouchers.length > 0 && (
+        {/* ── SECCIÓN: LEDGER INMUTABLE (EXTRATO) ──────────────────────────────── */}
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-neutral-900 flex items-center gap-2">
-              <Ticket className="w-5 h-5 text-sky-600" />
-              Seus Vouchers Ativos
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <h2 className="flex items-center gap-2 text-xl font-semibold text-[var(--au-text-primary)]">
+              <Clock className="h-5 w-5 text-[var(--au-icon-orders,#6d28d9)]" />
+              Extrato da Reserva de Saúde
             </h2>
-            <span className="text-xs text-neutral-500 font-medium">
-              {formatPlural(
-                activeLocale,
-                vouchers.length,
-                activeLocale === 'pt'
-                  ? { one: '{n} disponível', other: '{n} disponíveis' }
-                  : { one: '{n} disponible', other: '{n} disponibles' },
-              )}
-            </span>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {vouchers.map((v) => (
-              <div 
-                key={v.id} 
-                className="p-5 rounded-2xl bg-white border border-neutral-200 shadow-sm space-y-3 relative overflow-hidden"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">
-                      Voucher de Atendimento
-                    </span>
-                    <h4 className="text-base font-semibold text-neutral-900 mt-0.5">
-                      {v.metadata.item_name || 'Serviço em Rede Credenciada'}
-                    </h4>
-                    <p className="text-xs text-neutral-500">{v.metadata.partner_name}</p>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {v.status === 'issued' ? 'Pronto para Uso' : v.status}
-                  </span>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-neutral-50 border border-dashed border-neutral-300 flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-neutral-400 block">Código do Voucher</span>
-                    <span className="text-lg font-mono font-bold text-neutral-900 tracking-wider">
-                      {v.voucher_code}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => handleCopyCode(v.voucher_code)}
-                    className="p-2 rounded-lg bg-white border border-neutral-200 hover:bg-neutral-100 text-neutral-600 text-xs font-semibold flex items-center gap-1.5 transition"
-                  >
-                    {copiedVoucherCode === v.voucher_code ? (
-                      <>
-                        <Check className="w-4 h-4 text-sky-600" />
-                        <span className="text-emerald-700">Copiado!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4 text-neutral-500" />
-                        <span>Copiar</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between text-xs text-neutral-400 pt-1">
-                  <span>
-                    Válido até:{' '}
-                    {formatLocalDate(
-                      activeLocale,
-                      v.expires_at,
-                      { day: '2-digit', month: '2-digit', year: 'numeric' },
-                      localization.timeZone,
-                    )}
-                  </span>
-                  <span>{v.credits_spent} créditos resgatados</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── SECCIÓN: CATÁLOGO DE RESGATE ─────────────────────────────────────── */}
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-xl font-semibold text-neutral-900 flex items-center gap-2">
-            <Coins className="w-5 h-5 text-sky-600" />
-            Catálogo de Resgate em Rede Credenciada
-          </h2>
-          <p className="text-neutral-500 text-sm">
-            Troque seus AUTA Créditos por consultas especializadas, check-ups laboratoriais e medicamentos.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {catalog.map((item) => {
-            const canAfford = balance >= item.redemption_credits
-            return (
-              <div 
-                key={item.id}
-                className={`flex flex-col justify-between p-6 rounded-2xl border transition-all ${
-                  canAfford 
-                    ? 'bg-white border-neutral-200 shadow-sm hover:shadow-md' 
-                    : 'bg-white/60 border-neutral-200/60 opacity-80'
-                }`}
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="p-2.5 rounded-xl bg-neutral-100 text-neutral-700">
-                      {getCategoryIcon(item.category)}
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xs text-neutral-400 line-through block">
-                        {formatBrl(item.market_reference_price_cents)}
-                      </span>
-                      <span className="text-[11px] font-semibold text-neutral-500 uppercase">Preço Mercado</span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <h3 className="text-base font-semibold text-neutral-900 leading-snug">{item.name}</h3>
-                    {item.description && (
-                      <p className="text-xs text-neutral-500 mt-1 line-clamp-2 leading-relaxed">{item.description}</p>
-                    )}
-                  </div>
-                  <p className="text-xs text-sky-700 font-medium">📍 {item.partner_name}</p>
-                </div>
-
-                <div className="pt-4 border-t border-neutral-100 mt-4 flex items-center justify-between">
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 block">Custo de Resgate</span>
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-xl font-semibold text-neutral-900">{item.redemption_credits}</span>
-                      <span className="text-xs font-semibold text-neutral-500">créditos</span>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      setSelectedItem(item)
-                      setRedeemError(null)
-                      setRedeemSuccessVoucher(null)
-                    }}
-                    disabled={!canAfford}
-                    className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                      canAfford
-                        ? 'bg-sky-500 text-white hover:bg-sky-600 shadow-sm'
-                        : 'bg-neutral-100 text-neutral-400 cursor-not-allowed'
-                    }`}
-                  >
-                    {canAfford ? 'Resgatar' : 'Saldo Insuficiente'}
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* ── SECCIÓN: LEDGER INMUTABLE (EXTRATO) ──────────────────────────────── */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold text-neutral-900 flex items-center gap-2">
-            <Clock className="w-5 h-5 text-neutral-500" />
-            Extrato da Reserva de Saúde
-          </h2>
-
-          <div className="flex items-center gap-1.5 bg-neutral-100 p-1 rounded-xl">
-            {[
-              { id: 'all', label: 'Todos' },
-              { id: 'accrual', label: 'Acumulações' },
-              { id: 'redemption', label: 'Resgates' },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setSelectedLedgerFilter(tab.id as 'all' | 'accrual' | 'redemption')}
-                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all ${
-                  selectedLedgerFilter === tab.id
-                    ? 'bg-white text-neutral-900 shadow-xs'
-                    : 'text-neutral-500 hover:text-neutral-800'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm">
-          {filteredMovements.length === 0 ? (
-            <div className="p-8 text-center text-neutral-400 text-sm">
-              Nenhuma movimentação registrada na sua Reserva de Saúde até o momento.
+            <div
+              role="tablist"
+              className="flex items-center gap-1.5 rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-1"
+            >
+              {[
+                { id: 'all', label: 'Todos' },
+                { id: 'accrual', label: 'Acumulações' },
+                { id: 'redemption', label: 'Resgates' },
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedLedgerFilter === tab.id}
+                  onClick={() => setSelectedLedgerFilter(tab.id as 'all' | 'accrual' | 'redemption')}
+                  className={`min-h-9 rounded-lg px-3 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] ${
+                    selectedLedgerFilter === tab.id
+                      ? 'bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)] shadow-xs'
+                      : 'text-[var(--au-text-secondary)] hover:bg-[var(--au-bg)] hover:text-[var(--au-text-primary)]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
-          ) : (
-            <div className="divide-y divide-neutral-100">
-              {filteredMovements.map((m) => {
-                const isPositive = m.amount_credits > 0
-                const isZero = m.amount_credits === 0
-                return (
-                  <div key={m.id} className="p-4 flex items-center justify-between gap-4 hover:bg-neutral-50/60 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-xl ${
-                        isPositive 
-                          ? 'bg-emerald-50 text-emerald-700' 
-                          : isZero 
-                            ? 'bg-sky-50 text-sky-700' 
-                            : 'bg-neutral-100 text-neutral-700'
-                      }`}>
-                        {isPositive ? <Sparkles className="w-4 h-4" /> : isZero ? <CheckCircle2 className="w-4 h-4" /> : <Ticket className="w-4 h-4" />}
+          </div>
+
+          <MotionStatePanel stateKey={selectedLedgerFilter} role="tabpanel">
+            <CardAM variant="default" padding="none" className="overflow-hidden">
+              {filteredMovements.length === 0 ? (
+                <div className="p-8 text-center text-sm text-[var(--au-text-muted)]">
+                  Nenhuma movimentação registrada na sua Reserva de Saúde até o momento.
+                </div>
+              ) : (
+                <div className="divide-y divide-[var(--au-border)]">
+                  {filteredMovements.map((m) => {
+                    const isPositive = m.amount_credits > 0
+                    const isZero = m.amount_credits === 0
+                    return (
+                      <div key={m.id} className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-[var(--au-sky-subtle,#f0f9ff)]/60">
+                        <div className="flex items-center gap-3">
+                          <div className={`rounded-xl border p-2 ${
+                            isPositive
+                              ? 'border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-icon-success,#00a846)]'
+                              : isZero
+                                ? 'border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] text-[var(--au-icon-rx,#0ea5e9)]'
+                                : 'border-[#ddd6fe] bg-[#f5f3ff] text-[var(--au-icon-orders,#6d28d9)]'
+                          }`}>
+                            {isPositive ? <Sparkles className="h-4 w-4" /> : isZero ? <CheckCircle2 className="h-4 w-4" /> : <Ticket className="h-4 w-4" />}
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-[var(--au-text-primary)]">
+                              {m.kind === 'monthly_benefit_accrual' && `Acumulação Mensal de Reserva (+${RESERVA_SAUDE.monthlyCredits})`}
+                              {m.kind === 'benefit_consumed' && 'Benefício de Atendimento Clínico Utilizado'}
+                              {m.kind === 'redeem_specialist' && `Resgate: Especialista (${m.metadata.item_name || 'Consulta'})`}
+                              {m.kind === 'redeem_laboratory' && `Resgate: Exame Laboratorial`}
+                              {m.kind === 'redeem_pharmacy' && `Resgate: Voucher Farmácia`}
+                              {!['monthly_benefit_accrual', 'benefit_consumed', 'redeem_specialist', 'redeem_laboratory', 'redeem_pharmacy'].includes(m.kind) && m.kind}
+                            </p>
+                            <p className="text-xs text-[var(--au-text-muted)]">
+                              {formatLocalDate(
+                                activeLocale,
+                                m.created_at,
+                                {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                },
+                                localization.timeZone,
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <span className={`text-sm font-semibold ${
+                            isPositive
+                              ? 'text-[var(--au-success-text)]'
+                              : isZero
+                                ? 'text-[var(--au-text-muted)]'
+                                : 'text-[var(--au-text-primary)]'
+                          }`}>
+                            {isPositive ? `+${m.amount_credits}` : isZero ? '0' : m.amount_credits} pts
+                          </span>
+                          <span className="block text-xs font-normal text-[var(--au-text-muted)]">
+                            Saldo: {m.balance_after} pts
+                          </span>
+                        </div>
                       </div>
+                    )
+                  })}
+                </div>
+              )}
+            </CardAM>
+          </MotionStatePanel>
+        </div>
+
+        {/* ── MODAL DE RESGATE ─────────────────────────────────────────────────── */}
+        <AnimatePresence>
+          {selectedItem && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
+              <motion.div
+                role="dialog"
+                aria-modal="true"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="w-full max-w-md space-y-5 rounded-3xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] p-6 shadow-2xl"
+              >
+                {!redeemSuccessVoucher ? (
+                  <>
+                    <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-neutral-900">
-                          {m.kind === 'monthly_benefit_accrual' && `Acumulação Mensal de Reserva (+${RESERVA_SAUDE.monthlyCredits})`}
-                          {m.kind === 'benefit_consumed' && 'Benefício de Atendimento Clínico Utilizado'}
-                          {m.kind === 'redeem_specialist' && `Resgate: Especialista (${m.metadata.item_name || 'Consulta'})`}
-                          {m.kind === 'redeem_laboratory' && `Resgate: Exame Laboratorial`}
-                          {m.kind === 'redeem_pharmacy' && `Resgate: Voucher Farmácia`}
-                          {!['monthly_benefit_accrual', 'benefit_consumed', 'redeem_specialist', 'redeem_laboratory', 'redeem_pharmacy'].includes(m.kind) && m.kind}
-                        </p>
-                        <p className="text-xs text-neutral-400">
-                          {formatLocalDate(
-                            activeLocale,
-                            m.created_at,
-                            {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            },
-                            localization.timeZone,
-                          )}
-                        </p>
+                        <BadgeAM variant="primary" size="sm">Confirmar Resgate</BadgeAM>
+                        <h3 className="mt-2 text-xl font-semibold text-[var(--au-text-primary)]">{selectedItem.name}</h3>
+                        <p className="text-xs text-[var(--au-text-muted)]">{selectedItem.partner_name}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedItem(null)}
+                        aria-label="Fechar"
+                        className="rounded-full border border-[var(--au-border)] px-2.5 py-1 text-sm font-bold text-[var(--au-text-secondary)] transition hover:border-[var(--au-brand-primary,#0ea5e9)] hover:text-[var(--au-text-primary)]"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="space-y-2 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-4">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-[var(--au-text-secondary)]">Custo do benefício:</span>
+                        <span className="font-semibold text-[var(--au-text-primary)]">{selectedItem.redemption_credits} AUTA Créditos</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-[var(--au-text-secondary)]">Seu saldo atual:</span>
+                        <span className="font-semibold text-[var(--au-text-primary)]">{balance} créditos</span>
+                      </div>
+                      <div className="flex justify-between border-t border-[var(--au-sky-border,#bae6fd)] pt-2 text-sm">
+                        <span className="text-[var(--au-text-secondary)]">Saldo após o resgate:</span>
+                        <span className="font-bold text-[var(--au-text-primary)]">{balance - selectedItem.redemption_credits} créditos</span>
                       </div>
                     </div>
 
-                    <div className="text-right">
-                      <span className={`text-sm font-semibold ${
-                        isPositive 
-                          ? 'text-emerald-700' 
-                          : isZero 
-                            ? 'text-neutral-500' 
-                            : 'text-neutral-900'
-                      }`}>
-                        {isPositive ? `+${m.amount_credits}` : isZero ? '0' : m.amount_credits} pts
-                      </span>
-                      <span className="text-xs text-neutral-400 block font-normal">
-                        Saldo: {m.balance_after} pts
+                    {redeemError && (
+                      <StateFeedback
+                        kind="error"
+                        locale={activeLocale}
+                        compact
+                        description={redeemError}
+                      />
+                    )}
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <ButtonAM
+                        variant="secondary"
+                        size="md"
+                        fullWidth
+                        onClick={() => setSelectedItem(null)}
+                      >
+                        Cancelar
+                      </ButtonAM>
+                      <ButtonAM
+                        variant="primary"
+                        size="md"
+                        fullWidth
+                        loading={redeeming}
+                        loadingLabel="Processando..."
+                        locale={activeLocale}
+                        onClick={handleRedeem}
+                      >
+                        Confirmar Resgate
+                      </ButtonAM>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-4 py-2 text-center">
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-icon-success,#00a846)]">
+                      <CheckCircle2 className="h-8 w-8" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-semibold text-[var(--au-text-primary)]">Voucher Emitido com Sucesso!</h3>
+                      <p className="mt-1 text-xs text-[var(--au-text-muted)]">
+                        Apresente o código abaixo no prestador parceiro para utilizar seu benefício.
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-dashed border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-4">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--au-text-muted)]">Código do Voucher</span>
+                      <span className="mt-1 block font-mono text-2xl font-bold tracking-widest text-[var(--au-text-primary)]">
+                        {redeemSuccessVoucher.voucher_code}
                       </span>
                     </div>
+
+                    <p className="text-xs text-[var(--au-text-muted)]">
+                      Validade de 60 dias. O voucher já está disponível na sua lista de vouchers ativos.
+                    </p>
+
+                    <ButtonAM
+                      variant="primary"
+                      size="md"
+                      fullWidth
+                      onClick={() => {
+                        setSelectedItem(null)
+                        setRedeemSuccessVoucher(null)
+                      }}
+                    >
+                      Fechar
+                    </ButtonAM>
                   </div>
-                )
-              })}
+                )}
+              </motion.div>
             </div>
           )}
-        </div>
+        </AnimatePresence>
+
+        {/* ── PIX CHECKOUT MODAL ──────────────────────────────────────────────── */}
+        <PixCheckoutModal
+          isOpen={showPixModal}
+          onClose={() => setShowPixModal(false)}
+          type="subscription"
+          onSuccess={() => {
+            setShowPixModal(false)
+            fetchData()
+          }}
+        />
       </div>
-
-      {/* ── MODAL DE RESGATE ─────────────────────────────────────────────────── */}
-      <AnimatePresence>
-        {selectedItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-white border border-neutral-200 rounded-3xl p-6 shadow-2xl space-y-5"
-            >
-              {!redeemSuccessVoucher ? (
-                <>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <span className="text-[11px] font-bold text-sky-700 uppercase tracking-wider">Confirmar Resgate</span>
-                      <h3 className="text-xl font-semibold text-neutral-900 mt-1">{selectedItem.name}</h3>
-                      <p className="text-xs text-neutral-500">{selectedItem.partner_name}</p>
-                    </div>
-                    <button 
-                      onClick={() => setSelectedItem(null)}
-                      className="text-neutral-400 hover:text-neutral-900 text-lg font-bold p-1"
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-neutral-500">Custo do benefício:</span>
-                      <span className="font-semibold text-neutral-900">{selectedItem.redemption_credits} AUTA Créditos</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-neutral-500">Seu saldo atual:</span>
-                      <span className="font-semibold text-neutral-900">{balance} créditos</span>
-                    </div>
-                    <div className="border-t border-neutral-200 pt-2 flex justify-between text-sm">
-                      <span className="text-neutral-500">Saldo após o resgate:</span>
-                      <span className="font-bold text-sky-700">{balance - selectedItem.redemption_credits} créditos</span>
-                    </div>
-                  </div>
-
-                  {redeemError && (
-                    <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
-                      {redeemError}
-                    </div>
-                  )}
-
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setSelectedItem(null)}
-                      className="flex-1 px-4 py-3 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-semibold text-sm transition-all"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      onClick={handleRedeem}
-                      disabled={redeeming}
-                      className="flex-1 px-4 py-3 rounded-xl bg-sky-500 text-white font-semibold text-sm hover:bg-sky-600 transition-all flex items-center justify-center gap-2"
-                    >
-                      {redeeming ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Confirmar Resgate'}
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <div className="text-center space-y-4 py-2">
-                  <div className="w-16 h-16 rounded-full bg-emerald-50 text-sky-600 flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-8 h-8" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-semibold text-neutral-900">Voucher Emitido com Sucesso!</h3>
-                    <p className="text-xs text-neutral-500 mt-1">
-                      Apresente o código abaixo no prestador parceiro para utilizar seu benefício.
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-neutral-50 border border-dashed border-neutral-300">
-                    <span className="text-[10px] text-neutral-400 uppercase font-bold tracking-wider block">Código do Voucher</span>
-                    <span className="text-2xl font-mono font-bold text-neutral-900 tracking-widest block mt-1">
-                      {redeemSuccessVoucher.voucher_code}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-neutral-400">
-                    Validade de 60 dias. O voucher já está disponível na sua lista de vouchers ativos.
-                  </p>
-
-                  <button
-                    onClick={() => {
-                      setSelectedItem(null)
-                      setRedeemSuccessVoucher(null)
-                    }}
-                    className="w-full px-4 py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm transition-all"
-                  >
-                    Fechar
-                  </button>
-                </div>
-              )}
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ── PIX CHECKOUT MODAL ──────────────────────────────────────────────── */}
-      <PixCheckoutModal
-        isOpen={showPixModal}
-        onClose={() => setShowPixModal(false)}
-        type="subscription"
-        onSuccess={() => {
-          setShowPixModal(false)
-          fetchData()
-        }}
-      />
-    </div>
+    </MotionProvider>
   )
 }
