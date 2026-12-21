@@ -16,6 +16,86 @@ import retained_recovery_bundle as bundle
 import restore_retained_bundle as restore
 
 
+MIGRATIONS = Path(__file__).resolve().parents[2] / "supabase" / "migrations"
+POLICY = "doctor_guest_availability"
+GUARDS = {"trg_spatial_ref_sys_reject_client_dml", "trg_spatial_ref_sys_reject_client_truncate"}
+
+
+def create_security_fixture():
+    # Execute the real DDL on the offline synthetic source. Only the policy
+    # statement is needed from the credential migration, with stub functions.
+    drill.local_psql("""
+        CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA public;
+        CREATE SCHEMA IF NOT EXISTS app_private;
+        CREATE TABLE public.appointments(doctor_id uuid, patient_id uuid);
+        ALTER TABLE public.appointments ENABLE ROW LEVEL SECURITY;
+        CREATE TABLE public.doctor_availability(doctor_id uuid, day_of_week smallint,
+            start_time time, end_time time, slot_duration integer, is_active boolean);
+        CREATE FUNCTION public.is_doctor() RETURNS boolean LANGUAGE sql AS 'SELECT false';
+        CREATE FUNCTION public.is_clinically_approved_doctor() RETURNS boolean LANGUAGE sql AS 'SELECT false';
+    """, stage="Prepare isolated policy and PostGIS fixture")
+    drill.local_psql((MIGRATIONS / "20261118005927_guard_spatial_ref_sys_client_mutations.sql").read_text(),
+                     stage="Create application triggers on extension table")
+    migration = (MIGRATIONS / "20261218170000_doctor_credential_access.sql").read_text()
+    start = migration.index("CREATE POLICY " + POLICY + " ON public.appointments")
+    policy = migration[start:migration.index(";", start) + 1]
+    drill.local_psql(policy, stage="Create restrictive availability policy")
+    return policy
+
+
+def check_security_export(path, expected, source_policy):
+    native = path.read_text()
+    triggers = json.loads(drill.local_psql("SET search_path=''; " + drill.extension_triggers_sql()))
+    if {row[2] for row in triggers if row[:2] == ["public", "spatial_ref_sys"]} != GUARDS:
+        raise RuntimeError("Missing supplemental PostGIS triggers")
+    if any(name in native for name in GUARDS):
+        raise RuntimeError("Native export unexpectedly included application PostGIS triggers")
+
+    # Reparse the exact native CREATE POLICY, then simulate the two missing
+    # triggers. Every mutation is rolled back before retaining the copy.
+    start = native.index('CREATE POLICY "' + POLICY + '"')
+    policy = native[start:native.index(";", start) + 1]
+    drop_policy = "DROP POLICY " + POLICY + " ON public.appointments;"
+    drop_guards = "".join("DROP TRIGGER " + name + " ON public.spatial_ref_sys;" for name in GUARDS)
+
+    def probe(ddl, version=drill.SECURITY_METADATA_VERSION):
+        return json.loads(drill.local_psql("BEGIN; SET LOCAL search_path=''; " + ddl + "\n"
+                                          + drill.metadata_sql(version) + "ROLLBACK;",
+                                          stage="Probe synthetic security fingerprints"))
+
+    original = probe("", 1)
+    replay = probe(drop_policy + policy + drop_guards, 1)
+    if {key for key in original if original[key] != replay[key]} != {"policies", "triggers"}:
+        raise RuntimeError("Legacy policies,triggers mismatch was not reproduced")
+    drill.verify_metadata(expected, probe(drop_policy + policy))
+    print("Reproduced legacy policies,triggers drift; native policy reparse verified.", flush=True)
+
+    def must_reject(ddl, category):
+        actual = probe(ddl)
+        try:
+            drill.verify_metadata(expected, actual)
+        except RuntimeError as error:
+            if category in str(error):
+                return
+            raise
+        raise RuntimeError("Security drift unexpectedly accepted")
+
+    # Verify that the actual bound remains significant after normalization.
+    must_reject(drop_policy + source_policy.replace("BETWEEN 0 AND 6", "BETWEEN 0 AND 5"), "policies")
+    must_reject(drop_policy + source_policy.replace("AS RESTRICTIVE", "AS PERMISSIVE"), "policies")
+    must_reject("ALTER POLICY " + POLICY + " ON public.appointments TO anon;", "policies")
+    must_reject("ALTER POLICY fixture_read ON public._retained_fixture USING (true);", "policies")
+    must_reject(drop_policy, "policies")
+    must_reject(drop_guards, "triggers")
+    must_reject("ALTER TABLE public.spatial_ref_sys DISABLE TRIGGER trg_spatial_ref_sys_reject_client_dml;", "triggers")
+    must_reject("""
+        CREATE OR REPLACE TRIGGER trg_spatial_ref_sys_reject_client_dml BEFORE INSERT ON public.spatial_ref_sys
+        FOR EACH ROW EXECUTE FUNCTION app_private.reject_spatial_ref_sys_client_dml();
+    """, "triggers")
+    drill.append_extension_triggers(path, triggers)
+    print("Rejected changed predicates, roles, disabled and missing guards.", flush=True)
+
+
 def main():
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="retained-fixture-") as temporary:
@@ -46,6 +126,7 @@ def main():
             for network in inspection["NetworkSettings"]["Networks"]:
                 drill.run(["docker", "network", "disconnect", network, drill.CONTAINER], stage="Isolate synthetic source")
             drill.require_offline(json.loads(drill.run(["docker", "inspect", drill.CONTAINER], stage="Verify fixture isolation"))[0])
+            source_policy = create_security_fixture()
             drill.local_psql("CREATE TABLE public._retained_fixture(value integer PRIMARY KEY); INSERT INTO public._retained_fixture VALUES (1),(2); ALTER TABLE public._retained_fixture ENABLE ROW LEVEL SECURITY; CREATE POLICY fixture_read ON public._retained_fixture FOR SELECT TO anon USING(value=1); GRANT SELECT ON public._retained_fixture TO anon;")
             data = b"SYNTHETIC STORAGE BYTES"
             row = {"bucket_id": "medical-documents", "name": "synthetic/report.pdf"}
@@ -57,6 +138,7 @@ def main():
             manifest = {"postgres_image_version": drill.POSTGRES_IMAGE_VERSION,
                         "extensions": extensions, "tables": tables,
                         "expected_data": json.loads(drill.local_psql("SET timezone='UTC'; SET search_path=''; " + drill.table_manifest_sql(tables))),
+                        "security_metadata_version": drill.SECURITY_METADATA_VERSION,
                         "expected_metadata": json.loads(drill.local_psql("SET search_path=''; " + drill.metadata_sql())),
                         "table_acls": json.loads(drill.local_psql(drill.table_acl_catalog_sql())),
                         "foreign_keys": foreign_keys,
@@ -85,6 +167,7 @@ def main():
                 with (components / (part + ".sql")).open("w") as output:
                     drill.run(["docker", "exec", "-i", drill.CONTAINER, "bash", "-s"],
                               stage="Export synthetic native section", input_text=script, output=output)
+            check_security_export(components / "schema-post.sql", manifest["expected_metadata"], source_policy)
             manifest["sql_checksums"] = {part: hashlib.sha256((components / (part + ".sql")).read_bytes()).hexdigest() for part in bundle.SQL_PARTS}
             filename = "storage/" + hashlib.sha256(json.dumps((row["bucket_id"], row["name"])).encode()).hexdigest() + ".bin"
             (components / "storage").mkdir()

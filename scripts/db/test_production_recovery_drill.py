@@ -52,6 +52,47 @@ class RecoveryDrillGuards(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             drill.include_managed_migration_data(result)
 
+    def test_supplement_preserves_native_sql_and_firing_modes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "schema-post.sql"
+            path.write_text("SELECT 1;")
+            drill.append_extension_triggers(path, [])
+            self.assertEqual(path.read_text(), "SELECT 1;")
+            triggers = []
+            for mode in ("O", "D", "R", "A"):
+                ddl = ('CREATE TRIGGER "guard' + mode + '" BEFORE INSERT ON public."a""b" '
+                       "FOR EACH ROW EXECUTE FUNCTION app_private.guard()")
+                triggers.append(["public", 'a"b', "guard" + mode, mode, ddl])
+            drill.append_extension_triggers(path, triggers)
+            sql = path.read_text()
+            self.assertTrue(sql.startswith("SELECT 1;\nSET search_path = '';"))
+            for *_, ddl in triggers:
+                self.assertIn(ddl + ";", sql)
+            self.assertEqual(sql.count("ALTER TABLE ONLY"), 3)
+            for mode, action in (("D", "DISABLE"), ("R", "ENABLE REPLICA"), ("A", "ENABLE ALWAYS")):
+                self.assertIn('ALTER TABLE ONLY "public"."a""b" ' + action + ' TRIGGER "guard' + mode + '";', sql)
+            for index, invalid in ((0, "vault"), (3, "?"), (4, None), (4, "DROP TABLE sample")):
+                bad = triggers[0].copy()
+                bad[index] = invalid
+                with self.assertRaisesRegex(RuntimeError, "Unsupported"):
+                    drill.append_extension_triggers(path, [triggers[0], bad])
+                self.assertEqual(path.read_text(), sql)
+
+    def test_security_diagnostics_are_aggregate_only_and_fail_closed(self):
+        expected = {"policies": {"private": "old", "gone": "hash"}, "triggers": {"guard": "O"}}
+        drill.verify_metadata(expected, dict(reversed(list(expected.items()))))
+        actual = {"policies": {"private": "new", "extra_name": "secret"}, "triggers": {"guard": "D"}}
+        with self.assertRaises(RuntimeError) as failed:
+            drill.verify_metadata(expected, actual)
+        self.assertEqual(str(failed.exception), "Restored security metadata differs: "
+                         "policies (missing=1, extra=1, changed=1), triggers (missing=0, extra=0, changed=1)")
+        with self.assertRaisesRegex(RuntimeError, "inventory"):
+            drill.verify_metadata(expected, dict(expected, unexpected="private"))
+        with self.assertRaisesRegex(RuntimeError, "policies"):
+            drill.verify_metadata({"policies": "old"}, {"policies": "new"})
+        with self.assertRaisesRegex(RuntimeError, "version"):
+            drill.metadata_sql(99)
+
     def test_offline_guard_rejects_networks_and_foreign_container(self):
         target = {'Name': '/' + drill.CONTAINER, 'NetworkSettings': {'Networks': {}}, 'HostConfig': {'NetworkMode': 'none'}}
         drill.require_offline(target)

@@ -24,6 +24,7 @@ CONTAINER = "supabase_db_" + LOCAL_PROJECT
 POSTGRES_IMAGE_VERSION = "17.6.1.084"
 SCOPES = ("public", "app_private", "growth_os", "auth", "storage")
 BACKUP_PARTS = ("roles", "schema-pre", "data", "schema-post")
+SECURITY_METADATA_VERSION = 2
 
 
 def run(args, *, stage, cwd=None, env=None, input_text=None, output=None, timeout=600):
@@ -92,7 +93,82 @@ def include_managed_migration_data(script):
     return script
 
 
-def metadata_sql():
+def extension_triggers_sql():
+    # PG17 pg_dump (checkExtensionMembership/getTriggers) selects only ACLs
+    # for extension members. CREATE EXTENSION reinstalls the vendor triggers,
+    # but cannot know about our later triggers on e.g. public.spatial_ref_sys.
+    scopes = ",".join(literal(s) for s in SCOPES)
+    return """
+SELECT coalesce(jsonb_agg(jsonb_build_array(n.nspname,c.relname,t.tgname,
+  t.tgenabled,pg_get_triggerdef(t.oid,false)) ORDER BY n.nspname,c.relname,t.tgname),'[]'::jsonb)
+FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+JOIN pg_namespace n ON n.oid=c.relnamespace
+WHERE n.nspname IN (%s) AND NOT t.tgisinternal AND t.tgparentid=0
+  AND EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid='pg_class'::regclass
+    AND d.objid=c.oid AND d.objsubid=0 AND d.deptype='e')
+  AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid='pg_trigger'::regclass
+    AND d.objid=t.oid AND d.deptype='e');
+""" % scopes
+
+
+def append_extension_triggers(path, triggers):
+    # Append after native post-data (functions now exist), before checksumming.
+    # No OR REPLACE: a conflicting object must abort the atomic offline replay.
+    modes = {"O": "ENABLE", "D": "DISABLE", "R": "ENABLE REPLICA", "A": "ENABLE ALWAYS"}
+    statements = ["SET search_path = '';"]
+    for schema, table, name, mode, definition in triggers:
+        if (schema not in SCOPES or mode not in modes or not isinstance(definition, str)
+                or not definition.startswith(("CREATE TRIGGER ", "CREATE CONSTRAINT TRIGGER "))):
+            raise RuntimeError("Unsupported extension table trigger")
+        statements.append(definition + ";")
+        if mode != "O":
+            statements.append("ALTER TABLE ONLY " + ident(schema) + "." + ident(table)
+                              + " " + modes[mode] + " TRIGGER " + ident(name) + ";")
+    if triggers:
+        with path.open("a") as output:
+            output.write("\n" + "\n".join(statements) + "\n")
+
+
+def security_objects_sql(version):
+    scopes = ",".join(literal(s) for s in SCOPES)
+    if version == 1:
+        # Already retained bundles have the original aggregate fingerprints.
+        return """
+ 'policies',(SELECT md5(coalesce(jsonb_agg(to_jsonb(p) ORDER BY p.schemaname,p.tablename,p.policyname)::text,''))
+   FROM pg_policies p WHERE schemaname IN (%s)),
+ 'triggers',(SELECT md5(coalesce(jsonb_agg(x ORDER BY x::text)::text,'')) FROM (
+   SELECT jsonb_build_array(n.nspname,c.relname,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid)) x
+   FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+   JOIN pg_namespace n ON n.oid=c.relnamespace
+   WHERE n.nspname IN (%s) AND NOT t.tgisinternal) q)""" % (scopes, scopes)
+    if version != SECURITY_METADATA_VERSION:
+        raise RuntimeError("Unsupported security metadata version")
+    # 20261218170000: BETWEEN expands into a nested AND. Re-parsing pg_dump
+    # flattens the left AND (PostgreSQL transformAExprBetween / makeAndExpr).
+    # Use the server's precedence-aware deparser only for that WITH CHECK.
+    # Keep every other expression, role, command, mode and trigger verbatim.
+    return """
+ 'policies',(SELECT coalesce(jsonb_object_agg_unique(
+   jsonb_build_array(n.nspname,c.relname,p.polname)::text,
+   encode(sha256(convert_to(jsonb_build_array(p.polcmd,p.polpermissive,
+     ARRAY(SELECT CASE WHEN r=0 THEN NULL ELSE pg_get_userbyid(r) END
+           FROM unnest(p.polroles) r ORDER BY 1),
+     pg_get_expr(p.polqual,p.polrelid,false),
+     pg_get_expr(p.polwithcheck,p.polrelid,
+       n.nspname='public' AND c.relname='appointments' AND p.polname='doctor_guest_availability')
+     )::text,'UTF8')),'hex')),'{}'::jsonb)
+   FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid
+   JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN (%s)),
+ 'triggers',(SELECT coalesce(jsonb_object_agg_unique(
+   jsonb_build_array(n.nspname,c.relname,t.tgname)::text,
+   encode(sha256(convert_to(jsonb_build_array(t.tgenabled,pg_get_triggerdef(t.oid,false))::text,'UTF8')),'hex')),
+   '{}'::jsonb)
+   FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+   JOIN pg_namespace n ON n.oid=c.relnamespace
+   WHERE n.nspname IN (%s) AND NOT t.tgisinternal)""" % (scopes, scopes)
+
+
+def metadata_sql(version=SECURITY_METADATA_VERSION):
     scopes = ",".join(literal(s) for s in SCOPES)
     return """
 SELECT json_build_object(
@@ -100,8 +176,7 @@ SELECT json_build_object(
    SELECT jsonb_build_array(n.nspname,c.relname,pg_get_userbyid(c.relowner),c.relrowsecurity,c.relforcerowsecurity) x
    FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
    WHERE n.nspname IN (%s) AND c.relkind IN ('r','p')) q),
- 'policies',(SELECT md5(coalesce(jsonb_agg(to_jsonb(p) ORDER BY p.schemaname,p.tablename,p.policyname)::text,''))
-   FROM pg_policies p WHERE schemaname IN (%s)),
+ %s,
  'table_grants',(SELECT md5(coalesce(jsonb_agg(x ORDER BY x::text)::text,'')) FROM (
    SELECT jsonb_build_array(n.nspname,c.relname,pg_get_userbyid(a.grantor),
      CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END,
@@ -128,13 +203,27 @@ SELECT json_build_object(
    SELECT jsonb_build_array(n.nspname,r.relname,c.conname,c.convalidated,
      pg_get_constraintdef(c.oid,true)) x FROM pg_constraint c
    JOIN pg_class r ON r.oid=c.conrelid JOIN pg_namespace n ON n.oid=r.relnamespace
-   WHERE n.nspname IN (%s)) q),
- 'triggers',(SELECT md5(coalesce(jsonb_agg(x ORDER BY x::text)::text,'')) FROM (
-   SELECT jsonb_build_array(n.nspname,c.relname,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid)) x
-   FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
-   JOIN pg_namespace n ON n.oid=c.relnamespace
-   WHERE n.nspname IN (%s) AND NOT t.tgisinternal) q));
-""" % (scopes, scopes, scopes, scopes, scopes, scopes, scopes)
+   WHERE n.nspname IN (%s)) q));
+""" % (scopes, security_objects_sql(version), scopes, scopes, scopes, scopes)
+
+
+def verify_metadata(expected, actual):
+    if expected == actual:
+        return
+    differences = []
+    # Neither catalogue names nor SQL, hashes or manifest-provided keys may
+    # reach Actions logs. Report only fixed categories and aggregate counts.
+    for key in ("rls", "policies", "table_grants", "function_grants", "functions", "constraints", "triggers"):
+        before, after = expected.get(key), actual.get(key)
+        if before == after:
+            continue
+        detail = key
+        if isinstance(before, dict) and isinstance(after, dict):
+            changed = sum(before[k] != after[k] for k in before.keys() & after.keys())
+            detail += (f" (missing={len(before.keys() - after.keys())},"
+                       f" extra={len(after.keys() - before.keys())}, changed={changed})")
+        differences.append(detail)
+    raise RuntimeError("Restored security metadata differs: " + (", ".join(differences) or "inventory"))
 
 
 def table_manifest_sql(tables):
@@ -446,7 +535,7 @@ def main():
                 snapshot = Snapshot(source_env, source_log)
                 try:
                     print("Opening read-only source snapshot.", flush=True)
-                    snapshot_id = snapshot.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; SELECT pg_export_snapshot();")
+                    snapshot_id = snapshot.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; SET LOCAL search_path=''; SELECT pg_export_snapshot();")
                     recovery_point = snapshot.query("SELECT transaction_timestamp();")
                     storage_inventory = json.loads(snapshot.query(retained.inventory_sql())) if retain else None
                     extensions = json.loads(snapshot.query("SELECT jsonb_agg(jsonb_build_array(e.extname,n.nspname,e.extversion) ORDER BY e.extname) FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace;"))
@@ -467,6 +556,7 @@ def main():
                     manifest_query = table_manifest_sql(tables)
                     expected_data = json.loads(snapshot.query(manifest_query))
                     expected_metadata = json.loads(snapshot.query(metadata_sql()))
+                    extension_triggers = json.loads(snapshot.query(extension_triggers_sql()))
                     expected_table_acls = json.loads(snapshot.query(table_acl_catalog_sql()))
                     reconcile_table_acl_sql(expected_table_acls, expected_table_acls)
                     foreign_keys = json.loads(snapshot.query(foreign_key_catalog_sql()))
@@ -498,6 +588,8 @@ def main():
                             raise RuntimeError("Source snapshot keepalive failed")
                     if snapshot.process.poll() is not None:
                         raise RuntimeError("Source snapshot ended before all exports completed")
+                    append_extension_triggers(root / "schema-post.sql", extension_triggers)
+                    print(f"Supplemental extension table triggers exported: {len(extension_triggers)}", flush=True)
                     if retain:
                         storage_files = retained.capture_storage(storage_inventory, root / "storage",
                             os.environ["SUPABASE_SERVICE_ROLE_KEY"], lambda: snapshot.query("SELECT 1;"))
@@ -546,15 +638,14 @@ def main():
                 raise RuntimeError("Restored foreign key validation failed")
             if actual_data != expected_data:
                 raise RuntimeError("Restored data fingerprints differ; no recovery pass issued")
-            if actual_metadata != expected_metadata:
-                mismatches = [key for key in expected_metadata if actual_metadata.get(key) != expected_metadata[key]]
-                raise RuntimeError("Restored security metadata differs: " + ",".join(mismatches))
+            verify_metadata(expected_metadata, actual_metadata)
             require_offline(json.loads(run(["docker", "inspect", CONTAINER], stage="Recheck isolation"))[0])
             if retain:
                 bundle_report = retained.encrypt_bundle(root, {
                     "postgres_image_version": POSTGRES_IMAGE_VERSION,
                     "database_snapshot_time_utc": recovery_point, "sql_checksums": checksums,
                     "extensions": extensions, "tables": tables,
+                    "security_metadata_version": SECURITY_METADATA_VERSION,
                     "expected_data": expected_data, "expected_metadata": expected_metadata,
                     "table_acls": expected_table_acls, "foreign_keys": foreign_keys,
                     "storage_inventory": storage_inventory,
