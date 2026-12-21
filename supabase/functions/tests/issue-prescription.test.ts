@@ -357,6 +357,7 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
       assertEquals(request.p_data.proof, "10000000-0000-4000-8000-000000000012");
       return Response.json({ proof: "10000000-0000-4000-8000-000000000013" });
     }
+    if (url.includes("/rest/v1/rpc/license_evidence_status")) return Response.json("verified");
     if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) {
       return Response.json(true);
     }
@@ -440,8 +441,9 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
 });
 
 for (const [kind, issueDocument] of [["prescription", handler], ["medical_order", issueMedicalOrder]] as const) {
-  for (const denied of [false, null, "refeps"] as const) {
-    Deno.test(`${kind} - ${denied === "refeps" ? "ReFePS" : denied === false ? "denial" : "RPC error"} stops a service write before reading a patient`, async () => {
+  for (const denied of [false, null, "refeps", "expired"] as const) {
+    if (kind === "medical_order" && denied === "expired") continue;
+    Deno.test(`${kind} - ${denied ?? "RPC error"} stops a service write before reading a patient`, async () => {
       DUMMY_ENV();
       const originalFetch = globalThis.fetch;
       const attempted: string[] = [];
@@ -460,7 +462,11 @@ for (const [kind, issueDocument] of [["prescription", handler], ["medical_order"
         }
         if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) {
           checked = JSON.parse(String(init?.body ?? "{}"));
-          return denied !== null ? Response.json(false) : Response.json({ code: "42501" }, { status: 403 });
+          return denied !== null ? Response.json(denied === "expired") : Response.json({ code: "42501" }, { status: 403 });
+        }
+        if (url.includes("/rest/v1/rpc/license_evidence_status")) {
+          assertEquals(JSON.parse(String(init?.body)), { p_doctor_id: "doctor" });
+          return Response.json(denied === "refeps" ? "irregular" : denied === "expired" ? "expired" : "verified");
         }
         if (url.includes("/rest/v1/rpc/refeps_issue_blocked")) {
           assertEquals(JSON.parse(String(init?.body)), { p_doctor_id: "doctor" });
@@ -483,6 +489,9 @@ for (const [kind, issueDocument] of [["prescription", handler], ["medical_order"
         if (denied === "refeps") {
           assertEquals(body.code, "REFEPS_LICENSE_IRREGULAR");
           assertEquals(body.error.includes("administración"), true);
+        } else if (denied === "expired") {
+          assertEquals(body.code, "OFFICIAL_LICENSE_VERIFICATION_REQUIRED");
+          assertEquals(body.error.includes("verificación oficial vigente"), true);
         } else {
           assertEquals(body.code, "DOCTOR_CREDENTIALS_REQUIRED");
         }

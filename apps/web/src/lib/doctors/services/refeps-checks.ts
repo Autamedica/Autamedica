@@ -32,12 +32,42 @@ export function registryDecision(result: RefepsValidationResult): Decision {
   return { reason: result.registrationStatus, licenseUntil: result.licenseUntil };
 }
 
-export async function recordRefepsCheck(
-  admin: Admin, doctorId: string, decision: Decision, revision?: string,
+type CheckedCredential = {
+  actorId: string;
+  userId: string;
+  type: 'MN' | 'MP';
+  number: string;
+  jurisdiction?: string;
+  practitionerId?: string;
+  startedAt: string;
+};
+
+export async function recordAdminRefepsCheck(
+  admin: Admin, doctorId: string, decision: Decision, credential: CheckedCredential,
+): Promise<boolean> {
+  const { data, error } = await admin.rpc('record_license_verification', {
+    p_origin: 'admin',
+    p_doctor_id: doctorId,
+    p_user_id: credential.userId,
+    p_actor_user_id: credential.actorId,
+    p_started_at: credential.startedAt,
+    p_license_type: credential.type,
+    p_license_number: credential.number,
+    p_jurisdiction: credential.jurisdiction,
+    p_refeps_id: credential.practitionerId,
+    p_reason: decision.reason,
+    p_license_until: decision.licenseUntil,
+  });
+  if (error || typeof data !== 'boolean') throw new Error('REFEPS_HISTORY_UNAVAILABLE');
+  return data;
+}
+
+async function recordRefepsCheck(
+  admin: Admin, doctorId: string, decision: Decision, revision: string,
 ): Promise<boolean> {
   const { data, error } = await admin.rpc('record_refeps_check', {
     p_doctor_id: doctorId,
-    p_origin: revision === undefined ? 'admin' : 'monthly',
+    p_origin: 'monthly',
     p_reason: decision.reason,
     p_license_until: decision.licenseUntil,
     p_revision: revision,
@@ -62,6 +92,7 @@ async function review(
     const result = await validator.validateMatricula(
       row.license_number, row.license_type, row.enrollment_jurisdiction ?? undefined,
     );
+    if (result.isValid && federalId && result.practitionerId !== federalId) return { reason: 'identity' };
     return registryDecision(result);
   } catch (error) {
     return registryFailure(error);

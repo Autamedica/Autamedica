@@ -110,6 +110,10 @@ BEGIN
     VALUES ('medical-documents', v_obj_path);
   END IF;
 
+  UPDATE public.doctors SET enrollment_jurisdiction = 'CABA' WHERE id = v_doc1_id;
+  IF NOT public.record_refeps_check(v_doc1_id,'monthly','active',NULL,
+    (SELECT revision FROM app_private.refeps_roster WHERE doctor_id = v_doc1_id))
+  THEN RAISE EXCEPTION 'Fixture lacks a current credential'; END IF;
   PERFORM pg_temp.reserve_test_issuance(v_doc1_uid,'certificate',v_cert_signed);
   INSERT INTO public.medical_certificates (
     id, doctor_id, patient_id, certificate_type, days_of_rest,

@@ -131,6 +131,10 @@ BEGIN
   -- All signed rows, including retained historic records, must be immutable:
   -- their status must never be reverted to draft (the regression fixed by
   -- 20261104024500_ar_certificate_signed_status_immutable.sql).
+  UPDATE public.doctors SET enrollment_jurisdiction = 'CABA' WHERE id = d.id;
+  IF NOT public.record_refeps_check(d.id,'monthly','active',NULL,
+    (SELECT revision FROM app_private.refeps_roster WHERE doctor_id = d.id))
+  THEN RAISE EXCEPTION 'Fixture lacks a current credential'; END IF;
   PERFORM pg_temp.reserve_test_issuance(d.user_id,'certificate','00000000-0000-4000-8000-00000000a402');
   INSERT INTO public.medical_certificates
     (id, doctor_id, patient_id, certificate_type, days_of_rest,

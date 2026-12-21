@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { hasOfficialLicenseEvidence } from '../api/clinical-approval';
 import { resolvePublicSupabaseEnv } from '@/lib/runtime-env';
 import { generateMedicalCertificatePdf } from './pdf-medical-certificate.service';
 import { certificateSha256, assertCertificateImage } from './certificate-electronic-assets';
@@ -124,6 +125,9 @@ export async function issueElectronicCertificate(
   assertElectronicCertificateEligible(source);
   const { certificate: cert, doctor, profile, patient, patientProfile } = source;
   if (doctor.user_id !== userId) throw new Error('certificate_not_owned');
+  if (!await hasOfficialLicenseEvidence(admin, String(doctor.id))) {
+    throw new Error('OFFICIAL_LICENSE_VERIFICATION_REQUIRED');
+  }
   let careModality: string | null = null;
   if (cert.appointment_id) {
     const { data, error } = await admin.from('appointments').select('id,type')
@@ -176,6 +180,7 @@ export async function issueElectronicCertificate(
   });
   // Never remove an uploaded file on an ambiguous response: a committed issuance
   // may already reference it. A retry reloads the issued record instead.
+  if (error?.message === 'OFFICIAL_LICENSE_VERIFICATION_REQUIRED') throw new Error(error.message);
   if (error || !data) throw new Error('certificate_changed_or_issuance_failed');
   return data as Row;
 }

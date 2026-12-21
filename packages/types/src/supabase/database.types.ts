@@ -14891,6 +14891,36 @@ export type Database = {
       get_duty_doctors_summary: { Args: never; Returns: Json }
       get_my_doctor_id: { Args: never; Returns: string }
       admin_refeps_blocks: { Args: { p_doctor_ids: string[] }; Returns: string[] }
+      license_evidence_status: {
+        Args: { p_doctor_id?: string }
+        Returns: 'verified' | 'missing' | 'expired' | 'changed' | 'irregular' | 'br' | null
+      }
+      admin_license_verification_monitoring: {
+        Args: { p_doctor_ids: string[] }
+        Returns: {
+          doctor_id: string
+          evidence_status: 'verified' | 'missing' | 'expired' | 'changed' | 'irregular'
+          valid_until: string | null
+          last_error_at: string | null
+        }[]
+      }
+      record_license_verification: {
+        Args: {
+          p_doctor_id: string
+          p_origin: string
+          p_reason: string
+          p_license_until?: string
+          p_revision?: string
+          p_actor_user_id?: string
+          p_user_id?: string
+          p_license_type?: string
+          p_license_number?: string
+          p_jurisdiction?: string
+          p_refeps_id?: string
+          p_started_at?: string
+        }
+        Returns: boolean
+      }
       refeps_issue_blocked: { Args: { p_doctor_id?: string }; Returns: boolean }
       due_refeps_checks: {
         Args: never

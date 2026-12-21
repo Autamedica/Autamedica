@@ -125,13 +125,54 @@ BEGIN
   RESET ROLE;
 
   UPDATE public.doctors SET signature_image_url = 'https://synthetic.invalid/signature',
-    stamp_image_url = 'https://synthetic.invalid/stamp' WHERE id = doctor;
+    stamp_image_url = 'https://synthetic.invalid/stamp', enrollment_jurisdiction = 'CABA',
+    refeps_id = 'CI-REFEPS', professional_address = 'Synthetic' WHERE id = doctor;
+  UPDATE public.profiles SET sss_last_checked_at = now() WHERE user_id = owner_uid;
+  SET LOCAL ROLE authenticated;
+  IF public.license_evidence_status() IS DISTINCT FROM 'missing'
+    OR public.can_issue_doctor_document('certificate') OR public.can_issue_doctor_document('prescription')
+    OR NOT public.can_issue_doctor_document('medical_order') THEN
+    RAISE EXCEPTION 'An internal valid flag and timestamp cannot establish official verification';
+  END IF;
+  RESET ROLE;
+  UPDATE public.profiles SET sss_validation_status = 'exempt' WHERE user_id = owner_uid;
+  IF public.can_issue_doctor_document('certificate') OR public.can_issue_doctor_document('prescription') THEN
+    RAISE EXCEPTION 'Undocumented exemption authorized issuance';
+  END IF;
+  UPDATE public.profiles SET sss_validation_status = 'valid' WHERE user_id = owner_uid;
+  UPDATE public.profiles SET role = 'admin', active = true WHERE user_id = peer_uid;
+  UPDATE public.doctors SET professional_address = NULL WHERE id = doctor;
+  IF public.record_refeps_check(doctor,'admin','active') OR
+     public.record_license_verification(doctor,'admin','active',NULL,NULL,peer_uid,owner_uid,
+       'MN',license,'other','CI-REFEPS',clock_timestamp()) THEN
+    RAISE EXCEPTION 'Unbound or mismatched positive accepted';
+  END IF;
+  IF NOT public.record_license_verification(doctor,'admin','active',NULL,NULL,peer_uid,owner_uid,
+    'MN',license,'CABA','CI-REFEPS',clock_timestamp()) THEN
+    RAISE EXCEPTION 'Bound administrative decision rejected';
+  END IF;
+  IF NOT EXISTS (
+    SELECT FROM app_private.doctor_refeps_checks c JOIN public.audit_logs a ON a.id = c.audit_log_id
+    WHERE c.doctor_id = doctor AND c.professional_user_id = owner_uid AND c.license_number = license
+      AND c.license_type = 'MN' AND c.jurisdiction = 'CABA' AND c.actor_user_id = peer_uid
+      AND c.verification_method = 'directory_and_bus_fhir_practitioner'
+      AND a.resource_id = doctor AND a.user_id = peer_uid AND a.metadata->>'refeps_check_id' = c.id::text
+  ) THEN RAISE EXCEPTION 'Missing verification audit trail'; END IF;
+  BEGIN
+    UPDATE app_private.doctor_refeps_checks SET valid_until = now() WHERE doctor_id = doctor;
+    RAISE EXCEPTION 'Verification evidence was mutable';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   SET LOCAL ROLE authenticated;
   IF public.can_issue_doctor_document('prescription') OR NOT public.can_issue_doctor_document('certificate') THEN
     RAISE EXCEPTION 'Prescription requirements must be distinguished from certificate requirements';
   END IF;
   RESET ROLE;
-  UPDATE public.doctors SET refeps_id = 'CI-REFEPS', professional_address = 'Synthetic' WHERE id = doctor;
+  UPDATE public.doctors SET enrollment_jurisdiction = 'other', professional_address = 'Synthetic' WHERE id = doctor;
+  IF public.license_evidence_status() IS DISTINCT FROM 'changed'
+    OR public.can_issue_doctor_document('prescription') OR public.can_issue_doctor_document('certificate') THEN
+    RAISE EXCEPTION 'Verification leaked across jurisdictions';
+  END IF;
+  UPDATE public.doctors SET enrollment_jurisdiction = 'CABA' WHERE id = doctor;
   SET LOCAL ROLE authenticated;
   FOREACH item IN ARRAY ARRAY['prescription', 'medical_order', 'certificate'] LOOP
     IF NOT public.can_issue_doctor_document(item, doctor) OR public.can_issue_doctor_document(item, peer) THEN
@@ -139,8 +180,8 @@ BEGIN
     END IF;
   END LOOP;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', peer_uid, 'role', 'authenticated')::text, true);
-  IF public.can_issue_doctor_document('prescription', doctor) THEN
-    RAISE EXCEPTION 'Authenticated user could impersonate another doctor';
+  IF public.can_issue_doctor_document('prescription', doctor) OR public.license_evidence_status(doctor) IS NOT NULL THEN
+    RAISE EXCEPTION 'Authenticated user could impersonate or inspect another doctor';
   END IF;
   RESET ROLE;
 
@@ -162,11 +203,20 @@ BEGIN
   BEGIN
     IF has_function_privilege('authenticated', 'public.due_refeps_checks()', 'EXECUTE')
       OR has_function_privilege('authenticated','public.record_refeps_check(uuid,text,text,timestamptz,text)','EXECUTE')
+      OR has_function_privilege('anon','public.license_evidence_status(uuid)','EXECUTE')
+      OR has_function_privilege('authenticated','public.admin_license_verification_monitoring(uuid[])','EXECUTE')
+      OR has_function_privilege('authenticated',
+        'public.record_license_verification(uuid,text,text,timestamptz,text,uuid,uuid,text,text,text,text,timestamptz)','EXECUTE')
+      OR has_table_privilege('anon','app_private.doctor_refeps_checks','SELECT,INSERT,UPDATE,DELETE')
+      OR has_table_privilege('service_role','app_private.doctor_refeps_checks','INSERT,UPDATE,DELETE')
+      OR NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class
+        WHERE oid = 'app_private.doctor_refeps_checks'::regclass)
       OR has_function_privilege('anon','public.refeps_monthly_report(date)','EXECUTE')
       OR has_function_privilege('authenticated','public.admin_refeps_blocks(uuid[])','EXECUTE')
       OR has_table_privilege('authenticated','app_private.doctor_refeps_checks','SELECT,INSERT,UPDATE,DELETE')
     THEN RAISE EXCEPTION 'ReFePS history or checks accessible to clients'; END IF;
-    UPDATE public.profiles SET role = 'admin', active = true WHERE user_id = peer_uid;
+    UPDATE app_private.doctor_refeps_checks SET next_check_at = now() - interval '1 minute'
+      WHERE doctor_id = doctor;
     SELECT * INTO initial FROM public.refeps_monthly_report();
     SELECT revision INTO STRICT rev FROM app_private.refeps_roster WHERE doctor_id = doctor;
     SET LOCAL ROLE service_role;
@@ -177,7 +227,7 @@ BEGIN
     RESET ROLE;
     IF NOT EXISTS (SELECT 1 FROM app_private.doctor_refeps_checks WHERE doctor_id = doctor
       AND source = 'national_refeps_api' AND result = 'valid' AND valid_until = checked_at + interval '1 month'
-      AND next_check_at < valid_until)
+      AND origin = 'monthly' AND audit_log_id IS NOT NULL AND next_check_at < valid_until)
     THEN RAISE EXCEPTION 'Missing official source, validity or scheduled refresh'; END IF;
 
     -- Advance only synthetic due times, retaining every attempt and the previous decision.
@@ -200,6 +250,9 @@ BEGIN
         OR counts.errors <> initial.errors + (CASE WHEN reason_code IN ('timeout','unavailable') THEN 1 ELSE 0 END)
       THEN RAISE EXCEPTION 'Incorrect monthly denominator'; END IF;
     END LOOP;
+    IF NOT EXISTS (SELECT FROM public.admin_license_verification_monitoring(ARRAY[doctor])
+      WHERE doctor_id = doctor AND evidence_status = 'irregular' AND last_error_at IS NOT NULL)
+    THEN RAISE EXCEPTION 'Missing operator evidence status or failed check'; END IF;
     IF public.admin_refeps_blocks(ARRAY[doctor]) IS DISTINCT FROM ARRAY[doctor]
     THEN RAISE EXCEPTION 'Blocked doctor missing from administrator list'; END IF;
     IF counts.attempts <> initial.attempts + 6 OR counts.irregular <> initial.irregular + 1
@@ -214,13 +267,19 @@ BEGIN
     PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', peer_uid, 'role', 'authenticated')::text, true);
     IF public.refeps_issue_blocked(doctor) THEN RAISE EXCEPTION 'ReFePS status leaked'; END IF;
     PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
-    PERFORM public.record_refeps_check(doctor,'admin','active',now() + interval '1 day');
+    IF public.record_license_verification(doctor,'admin','active',NULL,NULL,peer_uid,owner_uid,
+      'MN',license,'CABA','CI-REFEPS',now()) THEN
+      RAISE EXCEPTION 'Stale approval overrode a newer irregular result';
+    END IF;
+    PERFORM public.record_license_verification(doctor,'admin','active',now() + interval '1 day',NULL,
+      peer_uid,owner_uid,'MN',license,'CABA','CI-REFEPS',clock_timestamp());
     IF NOT public.can_issue_doctor_document('certificate',doctor)
     THEN RAISE EXCEPTION 'Official revalidation did not clear block'; END IF;
-    UPDATE app_private.doctor_refeps_checks SET license_until = now() - interval '1 minute'
-      WHERE doctor_id = doctor AND origin = 'admin';
+    PERFORM public.record_license_verification(doctor,'admin','active',now() - interval '1 minute',NULL,
+      peer_uid,owner_uid,'MN',license,'CABA','CI-REFEPS',clock_timestamp());
     IF public.can_issue_doctor_document('prescription',doctor) THEN RAISE EXCEPTION 'Expired license issued'; END IF;
-    PERFORM public.record_refeps_check(doctor,'admin','active');
+    PERFORM public.record_license_verification(doctor,'admin','active',NULL,NULL,
+      peer_uid,owner_uid,'MN',license,'CABA','CI-REFEPS',clock_timestamp());
   END;
   -- End #1120
   UPDATE public.profiles SET role = 'patient' WHERE user_id = owner_uid;

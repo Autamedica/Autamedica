@@ -51,7 +51,7 @@ describe('monthly ReFePS batch', () => {
     qa.rpc.mockResolvedValueOnce({ data: [1, 2, 3, 4].map(n => ({ ...candidate, doctor_id: 'qa-' + n })) });
     qa.validate.mockResolvedValueOnce({
       source: 'national_refeps_api', isValid: true, registrationStatus: 'active',
-      licenseUntil: '2027-01-01T03:00:00Z',
+      practitionerId: candidate.refeps_id, licenseUntil: '2027-01-01T03:00:00Z',
     }).mockResolvedValueOnce({
       source: 'national_refeps_api', isValid: false, registrationStatus: 'revoked',
     }).mockRejectedValueOnce(Object.assign(new Error('private upstream payload'), { code: 'REFEPS_TIMEOUT' }))

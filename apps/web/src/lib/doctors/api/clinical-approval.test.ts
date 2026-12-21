@@ -14,10 +14,23 @@ describe('doctor write access', () => {
       .mockResolvedValueOnce({ data: null, error: null })
       .mockResolvedValueOnce({ data: true, error: { code: '42501' } })
       .mockRejectedValueOnce(new Error('offline'));
-    const auth = { supabase: { rpc } } as never;
+    const auth = { supabase: { rpc: (name: string, args: unknown) =>
+      name === 'license_evidence_status' ? { data: 'verified', error: null } : rpc(name, args) } } as never;
     expect(await canIssueDocument(auth, kind, 'owner')).toBe(true);
     expect(rpc).toHaveBeenCalledWith('can_issue_doctor_document', { p_kind: kind, p_doctor_id: 'owner' });
     for (let i = 0; i < 4; i++) expect(await canIssueDocument(auth, kind)).toBe(false);
+  });
+
+  it.each(['prescription', 'certificate'] as const)('denies %s when only the old approval is available', async (kind) => {
+    for (const data of ['missing', 'expired', 'changed', 'irregular', null, true]) {
+      const rpc = vi.fn().mockResolvedValueOnce({ data: true, error: null })
+        .mockResolvedValueOnce({ data, error: null });
+      expect(await canIssueDocument({ supabase: { rpc } } as never, kind, 'owner')).toBe(false);
+      expect(rpc).toHaveBeenLastCalledWith('license_evidence_status', { p_doctor_id: 'owner' });
+    }
+    const rpc = vi.fn().mockResolvedValueOnce({ data: true, error: null })
+      .mockResolvedValueOnce({ data: 'verified', error: { code: '42501' } });
+    expect(await canIssueDocument({ supabase: { rpc } } as never, kind)).toBe(false);
   });
 
   it('does not access the calendar for an unapproved doctor', async () => {
