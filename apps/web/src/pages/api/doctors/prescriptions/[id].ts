@@ -8,6 +8,10 @@ import {
   notFound,
 } from "@/lib/api-helpers";
 import type { DoctorContext } from "@/lib/doctors/api/doctor-context";
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from "@/lib/doctors/api/current-doctor-resolver";
 import { doctorPrescriptionBackendService } from "@/lib/doctors/services/prescription.backend";
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from "@/lib/api-auth";
 import { createAstroAdminClient } from "@/lib/supabase";
@@ -23,25 +27,21 @@ async function resolveAuthedDoctorContext(
   if (!isAuthed(auth)) return auth;
 
   const admin = createAstroAdminClient(locals?.runtime?.env);
-  const { data: doctor, error } = await admin
-    .from("doctors")
-    .select("id, active")
-    .eq("user_id", auth.user.id)
-    .maybeSingle();
+  const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
+    requireActive: true,
+    surface: "api/doctors/prescriptions/[id]",
+  });
 
-  if (error) {
-    logger.error("[api/doctors/prescriptions/[id]] doctor lookup failed", {
-      userId: auth.user.id,
-      error,
+  if (!resolved.ok) {
+    if (resolved.reason === "lookup_failed") {
+      return internalError();
+    }
+    return buildDoctorLinkErrorResponse(resolved, {
+      legacyCode: "doctor_profile_required",
     });
-    return internalError();
   }
 
-  if (!doctor?.id || doctor.active !== true) {
-    return forbidden("doctor_profile_required");
-  }
-
-  return { userId: auth.user.id, doctorId: doctor.id };
+  return { userId: auth.user.id, doctorId: resolved.doctorId };
 }
 
 export const PATCH: APIRoute = async ({ params, request, locals }) => {

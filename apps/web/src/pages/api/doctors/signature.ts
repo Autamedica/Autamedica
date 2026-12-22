@@ -12,6 +12,10 @@ import { logger } from '@autamedica/shared';
 import { badRequest, internalError, jsonOk, notFound } from '@/lib/api-helpers';
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from '@/lib/api-auth';
 import { createAstroAdminClient } from '@/lib/supabase';
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from '@/lib/doctors/api/current-doctor-resolver';
 
 const MAX_IMAGE_SIZE = 500 * 1024; // 500KB
 type SignatureAssetType = 'signature' | 'stamp';
@@ -72,22 +76,23 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return jsonError('image_too_large', 400);
     }
 
-    // Get doctor record
-    const { data: doctor, error: doctorErr } = await admin
-      .from('doctors')
-      .select('id')
-      .eq('user_id', userId)
-      .maybeSingle();
+    // Resolve doctor record via unified resolver (allows pending doctors to upload signature/stamp).
+    const resolved = await resolveCurrentDoctor(admin, userId, {
+      requireActive: false,
+      surface: 'api/doctors/signature',
+    });
 
-    if (doctorErr) {
-      logger.error('[signature-upload] Doctor profile lookup failed', { userId, error: doctorErr });
-      return jsonError('doctor_profile_lookup_failed', 500);
+    if (!resolved.ok) {
+      if (resolved.reason === 'lookup_failed') {
+        return jsonError('doctor_profile_lookup_failed', 500);
+      }
+      return buildDoctorLinkErrorResponse(resolved, {
+        legacyCode: 'doctor_profile_not_found',
+        notFoundWhenMissing: true,
+      });
     }
 
-    if (!doctor) {
-      logger.warn('[signature-upload] Doctor profile not found', { userId });
-      return jsonError('doctor_profile_not_found', 404);
-    }
+    const doctor = { id: resolved.doctorId };
 
     // Upload to Supabase Storage
     const assetType = type as SignatureAssetType;

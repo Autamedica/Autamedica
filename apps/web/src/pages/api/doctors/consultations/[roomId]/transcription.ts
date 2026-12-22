@@ -2,7 +2,11 @@ import type { APIRoute } from 'astro';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { logger } from '@autamedica/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { resolveDoctorId, resolveRoomParticipants, isDoctorAssignedToRoom, isClinicalPatientId } from '@/lib/doctors/lib/resolve-room';
+import { resolveRoomParticipants, isDoctorAssignedToRoom, isClinicalPatientId } from '@/lib/doctors/lib/resolve-room';
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from '@/lib/doctors/api/current-doctor-resolver';
 import {
   consultationTranscriptsRepo,
   type TranscriptSegment,
@@ -29,16 +33,19 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
   }
 
   try {
-    const auth = await withAuthRole(request, DOCTOR_ROLES);
+    const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
     if (!isAuthed(auth)) return auth;
     const { user } = auth;
 
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as AdminClient;
 
-    const doctorId = await resolveDoctorId(admin, user.id);
-    if (!doctorId) {
-      return forbidden('doctor_not_found');
+    const resolved = await resolveCurrentDoctor(admin, user.id, {
+      surface: 'api/doctors/consultations/transcription',
+    });
+    if (!resolved.ok) {
+      return buildDoctorLinkErrorResponse(resolved);
     }
+    const doctorId = resolved.doctorId;
 
     const participants = await resolveRoomParticipants(admin, roomId);
     if (!isDoctorAssignedToRoom(participants, doctorId, user.id)) {

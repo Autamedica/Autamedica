@@ -165,7 +165,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // 1. Fetch the target doctor's details from the database
     const doctorQuery = admin
       .from('doctors')
-      .select('id, user_id, license_type, license_number, enrollment_jurisdiction, enrollment_entity, specialty, refeps_id, dni, gender, cuil');
+      .select('id, user_id, active, license_type, license_number, enrollment_jurisdiction, enrollment_entity, specialty, refeps_id, dni, gender, cuil');
 
     const targetUserId = body.userId?.trim();
     const targetDoctorId = body.doctorId?.trim();
@@ -319,6 +319,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           .from('doctors')
           .update({
             license_type: type,
+            ...(doctor.active === false ? { active: true } : {}),
             ...(practitionerId ? { refeps_id: practitionerId } : {}),
             ...(validatedLicense ? { license_number: validatedLicense } : {}),
             ...(province ? { enrollment_jurisdiction: province } : {}),

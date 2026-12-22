@@ -4,7 +4,11 @@ import { buildAnamnesisExportHtml, buildAnamnesisSummary, logger } from '@autame
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { jsonOk, forbidden, notFound, badRequest, internalError } from '@/lib/api-helpers';
 import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth';
-import { resolveDoctorId, doctorHasPatientAccess } from '@/lib/doctors/lib/resolve-room';
+import { doctorHasPatientAccess } from '@/lib/doctors/lib/resolve-room';
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from '@/lib/doctors/api/current-doctor-resolver';
 
 
 type AdminClient = SupabaseClient;
@@ -53,16 +57,19 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
       return badRequest('missing_patient_id');
     }
 
-    const auth = await withAuthRole(request, DOCTOR_ROLES);
+    const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
     if (!isAuthed(auth)) return auth;
     const { user } = auth;
 
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as AdminClient;
-    const doctorId = await resolveDoctorId(admin, user.id);
+    const resolved = await resolveCurrentDoctor(admin, user.id, {
+      surface: 'api/doctors/patients/anamnesis',
+    });
 
-    if (!doctorId) {
-      return forbidden('doctor_not_found');
+    if (!resolved.ok) {
+      return buildDoctorLinkErrorResponse(resolved);
     }
+    const doctorId = resolved.doctorId;
 
     const hasAccess = await doctorHasPatientAccess(admin, doctorId, patientId);
     if (!hasAccess) {

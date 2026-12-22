@@ -6,6 +6,7 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly code?: string,
+    public readonly details?: Record<string, unknown>,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -56,6 +57,11 @@ export async function fetchApi<T>(
     const rawError = json?.error?.message ?? json?.error ?? `HTTP ${res.status}`
     const errorMsg = typeof rawError === 'string' ? rawError : JSON.stringify(rawError)
     const errorCode = json?.error?.code ?? undefined
+    const rawDetails = json?.error?.details
+    const errorDetails =
+      rawDetails && typeof rawDetails === 'object' && !Array.isArray(rawDetails)
+        ? (rawDetails as Record<string, unknown>)
+        : undefined
     if (errorCode === 'MFA_REQUIRED' && typeof window !== 'undefined') {
       window.dispatchEvent(new Event('autamedica:mfa'))
     }
@@ -64,7 +70,7 @@ export async function fetchApi<T>(
     // callers still receive the thrown ApiError and can decide how to surface it.
     const logLevel: 'warn' | 'error' = res.status === 401 || res.status === 403 || res.status === 404 ? 'warn' : 'error'
     logger[logLevel](`[fetchApi] ${method} ${url} → ${res.status}:`, errorMsg)
-    throw new ApiError(errorMsg, res.status, errorCode)
+    throw new ApiError(errorMsg, res.status, errorCode, errorDetails)
   }
 
   // Envelope: { success: true, data: T }
@@ -73,7 +79,12 @@ export async function fetchApi<T>(
       const rawError = json.error?.message ?? json.error ?? 'Request failed'
       const errorMsg = typeof rawError === 'string' ? rawError : JSON.stringify(rawError)
       const errorCode = json.error?.code ?? undefined
-      throw new ApiError(errorMsg, res.status, errorCode)
+      const rawDetails = json.error?.details
+      const errorDetails =
+        rawDetails && typeof rawDetails === 'object' && !Array.isArray(rawDetails)
+          ? (rawDetails as Record<string, unknown>)
+          : undefined
+      throw new ApiError(errorMsg, res.status, errorCode, errorDetails)
     }
     return json.data as T
   }

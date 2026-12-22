@@ -3,7 +3,10 @@ import { logger } from '@autamedica/shared';
 import { badRequest, forbidden, internalError, jsonFail, jsonOk } from '@/lib/api-helpers';
 import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth';
 import { createAstroAdminClient } from '@/lib/supabase';
-import { consultationContextService } from '@/lib/doctors/services/consultation-context.service';
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from '@/lib/doctors/api/current-doctor-resolver';
 import { resolveRoomParticipants, isDoctorAssignedToRoom } from '@/lib/doctors/lib/resolve-room';
 import { fetchAndPersistOfficialIdentity } from '@/lib/patients/services/patient-identity.service';
 
@@ -11,11 +14,14 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
   const roomId = params.roomId;
   if (!roomId) return badRequest('missing_room_id');
   try {
-    const auth = await withAuthRole(request, DOCTOR_ROLES);
+    const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
     if (!isAuthed(auth)) return auth;
     const admin = createAstroAdminClient(locals.runtime?.env);
-    const doctorId = await consultationContextService.verifyDoctorAccess(admin, auth.user.id);
-    if (!doctorId) return forbidden('doctor_not_found');
+    const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
+      surface: 'api/doctors/consultations/identity/renaper',
+    });
+    if (!resolved.ok) return buildDoctorLinkErrorResponse(resolved);
+    const doctorId = resolved.doctorId;
     const participants = await resolveRoomParticipants(admin, roomId);
     if (!isDoctorAssignedToRoom(participants, doctorId, auth.user.id)) return forbidden('room_not_assigned_to_doctor');
 

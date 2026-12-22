@@ -7,7 +7,11 @@ import { logger } from '@autamedica/shared';
 import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth';
 import { jsonOk, badRequest, internalError } from '@/lib/api-helpers';
 import { accountingService } from '@/lib/doctors/services/accounting.service';
-import { doctorsRepo } from '@/lib/doctors/lib/repos/doctors';
+import { createAstroAdminClient } from '@/lib/supabase';
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from '@/lib/doctors/api/current-doctor-resolver';
 
 export const GET: APIRoute = async ({ request, locals }) => {
   try {
@@ -15,8 +19,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
     if (!isAuthed(auth)) return auth;
     const { supabase } = auth;
 
-    const doctorId = await doctorsRepo.resolveIdByUserId(auth.user.id, supabase);
-    if (!doctorId) return badRequest('doctor_not_found');
+    const admin = createAstroAdminClient(locals.runtime?.env);
+    const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
+      surface: 'api/doctors/accounting/profile',
+    });
+    if (!resolved.ok) return buildDoctorLinkErrorResponse(resolved);
+    const doctorId = resolved.doctorId;
 
     const profile = await accountingService.getFiscalProfile(supabase, doctorId);
     return jsonOk({ profile });
@@ -32,8 +40,12 @@ export const PUT: APIRoute = async ({ request, locals }) => {
     if (!isAuthed(auth)) return auth;
     const { supabase } = auth;
 
-    const doctorId = await doctorsRepo.resolveIdByUserId(auth.user.id, supabase);
-    if (!doctorId) return badRequest('doctor_not_found');
+    const admin = createAstroAdminClient(locals.runtime?.env);
+    const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
+      surface: 'api/doctors/accounting/profile',
+    });
+    if (!resolved.ok) return buildDoctorLinkErrorResponse(resolved);
+    const doctorId = resolved.doctorId;
 
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object' || Array.isArray(body)) {

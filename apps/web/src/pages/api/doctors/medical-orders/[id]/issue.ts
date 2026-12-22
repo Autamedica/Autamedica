@@ -4,6 +4,10 @@ import type { APIRoute } from "astro";
 import { badRequest, forbidden, internalError, jsonFail, jsonOk, notFound } from "@/lib/api-helpers";
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from "@/lib/api-auth";
 import { createAstroAdminClient } from "@/lib/supabase";
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from "@/lib/doctors/api/current-doctor-resolver";
 import { logger } from "@autamedica/shared";
 import { certificateSha256 } from "@/lib/doctors/services/certificate-electronic-assets";
 import {
@@ -48,31 +52,26 @@ async function resolveAuthedDoctorContext(
   if (!isAuthed(auth)) return auth;
 
   const admin = createAstroAdminClient(locals?.runtime?.env);
-  const { data: doctor, error } = await admin
-    .from("doctors")
-    .select("id, active")
-    .eq("user_id", auth.user.id)
-    .maybeSingle();
+  const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
+    requireActive: true,
+    surface: "api/doctors/medical-orders/[id]/issue",
+  });
 
-  if (error) {
-    const details = error.message || String(error);
-    logger.error("[api/doctors/medical-orders/[id]/issue] doctor lookup failed", {
-      userId: auth.user.id,
-      error,
+  if (!resolved.ok) {
+    if (resolved.reason === "lookup_failed") {
+      return internalError('doctor_lookup_failed');
+    }
+    return buildDoctorLinkErrorResponse(resolved, {
+      legacyCode: "doctor_profile_required",
     });
-    return internalError('doctor_lookup_failed', details);
   }
-
-  if (!doctor?.id || doctor.active !== true) {
-    return forbidden("doctor_profile_required");
-  }
-  if (!(await canIssueDocument(auth, "medical_order", doctor.id))) {
+  if (!(await canIssueDocument(auth, "medical_order", resolved.doctorId))) {
     return forbidden(await documentDenialMessage(auth));
   }
 
   const issueGrant = await requireIssueGrant(auth, request, locals?.runtime?.env, `order:${orderId}`, orderId);
   if (issueGrant instanceof Response) return issueGrant;
-  return { userId: auth.user.id, doctorId: doctor.id, issueGrant };
+  return { userId: auth.user.id, doctorId: resolved.doctorId, issueGrant };
 }
 
 export const POST: APIRoute = async ({ request, params, locals }) => {

@@ -8,6 +8,7 @@
 import { Badge } from '@/components/ui/Badge'
 import { Card, CardContent } from '@/components/ui/Card'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { DoctorLinkStatusCard } from '@/components/ui/DoctorLinkStatusCard'
 import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useAuthenticatedUser } from '@/hooks/doctors/useAuthenticatedUser'
@@ -17,6 +18,8 @@ import {
   resolveDoctorCareCountry,
   type DoctorJurisdictionLike,
 } from '@/lib/doctors/lib/doctor-jurisdiction'
+import { mapDoctorApiError } from '@/lib/doctors/services/doctor-link-state'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 import { useRealPatients } from '@/hooks/doctors/useRealPatients'
 import { useDoctorAppointments } from '@/hooks/doctors/useDoctorAppointments'
 import { useStartCall } from '@/hooks/doctors/useStartCall'
@@ -127,13 +130,18 @@ export function PatientsPanel({ doctorUserId, onSelectPatient }: PatientsPanelPr
   const [chatPatient, setChatPatient] = useState<{ id: string; name: string } | null>(null)
   const [isSyncing, setIsSyncing] = useState(false)
   const [syncMessage, setSyncMessage] = useState<string | null>(null)
+  const [uiLocale, setUiLocale] = useState<Locale>('es')
   const syncTimerRef = useRef<number | null>(null)
   const { user } = useAuthenticatedUser()
   const { doctor } = useCurrentDoctor(user?.id)
   const doctorCountry = resolveDoctorCareCountry(doctor as DoctorJurisdictionLike | null)
   const dateLocale = getDoctorPortalLocale(doctor as DoctorJurisdictionLike | null)
 
-  const { patients, loading, error, refetch } = useRealPatients()
+  useEffect(() => {
+    setUiLocale(resolveClientLocale())
+  }, [])
+
+  const { patients, loading, error, rawError, refetch } = useRealPatients()
 
   useEffect(() => {
     return () => {
@@ -274,10 +282,20 @@ export function PatientsPanel({ doctorUserId, onSelectPatient }: PatientsPanelPr
   }
 
   if (error && patients.length === 0) {
+    const mappedError = mapDoctorApiError(rawError ?? error, uiLocale)
+    if (mappedError.isLinkOrVerificationBlock) {
+      return (
+        <DoctorLinkStatusCard
+          apiError={mappedError}
+          locale={uiLocale}
+          onRetry={() => refetch()}
+        />
+      )
+    }
     return (
       <ErrorState
-        title="Error al cargar pacientes"
-        message={error}
+        title={mappedError.title}
+        message={mappedError.message}
         onRetry={() => refetch()}
       />
     )

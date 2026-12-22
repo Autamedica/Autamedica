@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CheckCircle2, ExternalLink, Loader2, Save } from 'lucide-react'
+import type { Locale } from '@/i18n/index'
+import { mapDoctorApiError } from '@/lib/doctors/services/doctor-link-state'
 
 type PublicProfileEditorData = {
   id: string
@@ -73,7 +75,7 @@ function slugify(value: string): string {
     .replace(/^-|-$/g, '')
 }
 
-export function PublicProfileEditor() {
+export function PublicProfileEditor({ locale: propLocale }: { locale?: Locale } = {}) {
   const [profile, setProfile] = useState<PublicProfileEditorData | null>(null)
   const [form, setForm] = useState<EditorForm>({
     public_profile_headline: '',
@@ -90,12 +92,15 @@ export function PublicProfileEditor() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [errorRef, setErrorRef] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
-  const [isPortuguese, setIsPortuguese] = useState(false)
+  const [isPortuguese, setIsPortuguese] = useState(propLocale === 'pt')
+  const uiLocale: Locale = isPortuguese ? 'pt' : 'es'
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
+    setErrorRef(null)
     try {
       const response = await fetch('/api/doctors/public-profile', {
         credentials: 'same-origin',
@@ -103,7 +108,22 @@ export function PublicProfileEditor() {
       })
       const payload = await response.json()
       if (!response.ok || !payload?.data) {
-        throw new Error(payload?.error || 'profile_load_failed')
+        const rawCode =
+          typeof payload?.error === 'string'
+            ? payload.error
+            : payload?.error?.message || 'profile_load_failed'
+        const correlationId =
+          typeof payload?.correlationId === 'string'
+            ? payload.correlationId
+            : typeof payload?.error?.details?.correlationId === 'string'
+              ? payload.error.details.correlationId
+              : undefined
+        const mapped = mapDoctorApiError(
+          { message: rawCode, details: correlationId ? { correlationId } : undefined },
+          uiLocale,
+        )
+        setErrorRef(mapped.correlationId ?? null)
+        throw new Error(mapped.message)
       }
       const data = payload.data as PublicProfileEditorData
       setProfile(data)
@@ -120,16 +140,21 @@ export function PublicProfileEditor() {
         public_profile_accepts_consultations: data.public_profile_accepts_consultations !== false,
       })
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'profile_load_failed')
+      const mapped = mapDoctorApiError(cause, uiLocale)
+      setError(mapped.message)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [uiLocale])
 
   useEffect(() => {
-    setIsPortuguese(document.documentElement.lang.toLowerCase().startsWith('pt'))
+    if (propLocale) {
+      setIsPortuguese(propLocale === 'pt')
+    } else {
+      setIsPortuguese(document.documentElement.lang.toLowerCase().startsWith('pt'))
+    }
     void load()
-  }, [load])
+  }, [load, propLocale])
 
   const previewPath = useMemo(() => {
     if (!profile?.care_country) return ''
@@ -292,6 +317,11 @@ export function PublicProfileEditor() {
         ) : !profile ? (
           <div role="alert" data-testid="public-profile-load-error" className="mt-5 space-y-3">
             <p className="text-sm text-am-surface-600">{error || copy.unavailable}</p>
+            {errorRef && (
+              <p className="font-mono text-xs text-am-surface-500">
+                {isPortuguese ? 'Ref. suporte:' : 'Ref. soporte:'} {errorRef.slice(0, 8)}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => void load()}

@@ -8,7 +8,11 @@ import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth';
 import { jsonOk, badRequest, internalError } from '@/lib/api-helpers';
 import { accountingRepo } from '@/lib/doctors/lib/repos/accounting.repo';
 import { accountingService } from '@/lib/doctors/services/accounting.service';
-import { doctorsRepo } from '@/lib/doctors/lib/repos/doctors';
+import { createAstroAdminClient } from '@/lib/supabase';
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from '@/lib/doctors/api/current-doctor-resolver';
 
 export const GET: APIRoute = async ({ request, locals }) => {
   try {
@@ -16,8 +20,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
     if (!isAuthed(auth)) return auth;
     const { supabase } = auth;
 
-    const doctorId = await doctorsRepo.resolveIdByUserId(auth.user.id, supabase);
-    if (!doctorId) return badRequest('doctor_not_found');
+    const admin = createAstroAdminClient(locals.runtime?.env);
+    const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
+      surface: 'api/doctors/accounting/expenses',
+    });
+    if (!resolved.ok) return buildDoctorLinkErrorResponse(resolved);
+    const doctorId = resolved.doctorId;
 
     const url = new URL(request.url);
     const year = parseInt(url.searchParams.get('year') ?? String(new Date().getFullYear()), 10);
@@ -42,8 +50,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!isAuthed(auth)) return auth;
     const { supabase } = auth;
 
-    const doctorId = await doctorsRepo.resolveIdByUserId(auth.user.id, supabase);
-    if (!doctorId) return badRequest('doctor_not_found');
+    const admin = createAstroAdminClient(locals.runtime?.env);
+    const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
+      surface: 'api/doctors/accounting/expenses',
+    });
+    if (!resolved.ok) return buildDoctorLinkErrorResponse(resolved);
+    const doctorId = resolved.doctorId;
 
     const profile = await accountingService.getFiscalProfile(supabase, doctorId);
     if (!profile) return badRequest('fiscal_profile_required');

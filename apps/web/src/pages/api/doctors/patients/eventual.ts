@@ -4,6 +4,10 @@ import { badRequest, forbidden, internalError, jsonOk } from '@/lib/api-helpers'
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from '@/lib/api-auth';
 import { createAstroAdminClient } from '@/lib/supabase';
 import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from '@/lib/doctors/api/current-doctor-resolver';
+import {
   validateEventualPatientDetails,
   normalizeEventualPatientDocument,
 } from '@/lib/prescriptions/eventual-patient';
@@ -89,43 +93,25 @@ function formatPhotoUrl(raw: string | null | undefined): string | null {
   return `data:image/jpeg;base64,${trimmed}`;
 }
 
-async function isApprovedDoctor(
-  admin: ReturnType<typeof createAstroAdminClient>,
-  doctorId: string,
-): Promise<boolean> {
-  try {
-    const { data: approved, error } = await admin.rpc(
-      'admin_is_dispatch_doctor_approved',
-      { p_doctor_id: doctorId },
-    );
-    if (error) return false;
-    return approved === true;
-  } catch {
-    return false;
-  }
-}
-
 export const GET: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
   if (!isAuthed(auth)) return auth;
 
   const admin = createAstroAdminClient(locals?.runtime?.env);
   const untypedAdmin = admin as unknown as SupabaseClient;
-  const { data: doctor, error: doctorError } = await admin
-    .from('doctors')
-    .select('id, active')
-    .eq('user_id', auth.user.id)
-    .maybeSingle();
+  const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
+    requireActive: true,
+    requireClinicalApproval: true,
+    surface: 'api/doctors/patients/eventual:GET',
+  });
 
-  if (doctorError) {
-    return internalError('eventual_patient_doctor_lookup_failed');
+  if (!resolved.ok) {
+    if (resolved.reason === 'lookup_failed') {
+      return internalError('eventual_patient_doctor_lookup_failed');
+    }
+    return buildDoctorLinkErrorResponse(resolved);
   }
-  if (doctor?.active !== true) {
-    return forbidden('doctor_profile_required');
-  }
-  if (!(await isApprovedDoctor(admin, doctor.id))) {
-    return forbidden('doctor_verification_pending');
-  }
+  const doctor = resolved.doctor;
 
   const { data: rows, error } = await untypedAdmin
     .from('patient_private_identities')
@@ -170,17 +156,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const admin = createAstroAdminClient(locals?.runtime?.env);
   const untypedAdmin = admin as unknown as SupabaseClient;
-  const { data: doctor, error: doctorError } = await admin
-    .from('doctors')
-    .select('id, active, care_country')
-    .eq('user_id', auth.user.id)
-    .maybeSingle();
+  const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
+    requireActive: true,
+    requireClinicalApproval: true,
+    surface: 'api/doctors/patients/eventual:POST',
+  });
 
-  if (doctorError) return internalError('eventual_patient_doctor_lookup_failed');
-  if (doctor?.active !== true) return forbidden('doctor_profile_required');
-  if (!(await isApprovedDoctor(admin, doctor.id))) {
-    return forbidden('doctor_verification_pending');
+  if (!resolved.ok) {
+    if (resolved.reason === 'lookup_failed') {
+      return internalError('eventual_patient_doctor_lookup_failed');
+    }
+    return buildDoctorLinkErrorResponse(resolved);
   }
+  const doctor = resolved.doctor;
   if (doctor.care_country !== 'AR' && doctor.care_country !== 'BR') {
     return forbidden('eventual_patient_doctor_country_invalid');
   }

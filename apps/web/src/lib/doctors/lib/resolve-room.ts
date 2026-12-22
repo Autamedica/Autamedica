@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { resolveCurrentDoctor } from '@/lib/doctors/api/current-doctor-resolver';
 
 type AdminClient = SupabaseClient;
 
@@ -24,14 +25,14 @@ export function isClinicalPatientId(value: string | null | undefined): boolean {
 }
 
 export async function resolveDoctorId(admin: AdminClient, userId: string): Promise<string | null> {
-  const { data, error } = await admin
-    .from('doctors')
-    .select('id')
-    .eq('user_id', userId)
-    .maybeSingle();
-
-  if (error) throw error;
-  return (data as { id: string } | null)?.id ?? null;
+  const resolved = await resolveCurrentDoctor(admin, userId, {
+    surface: 'resolve-room:resolveDoctorId',
+  });
+  if (resolved.ok) return resolved.doctorId;
+  if (resolved.reason === 'lookup_failed') {
+    throw new Error('doctor_lookup_failed');
+  }
+  return null;
 }
 
 /**

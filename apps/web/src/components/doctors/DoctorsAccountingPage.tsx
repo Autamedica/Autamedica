@@ -35,6 +35,7 @@ import type {
   ExpenseCategory,
 } from "@/lib/doctors/types/accounting.types";
 import { MONOTRIBUTO_CATEGORIES_2026 } from "@/lib/doctors/types/accounting.types";
+import { mapDoctorApiError } from "@/lib/doctors/services/doctor-link-state";
 
 interface DoctorEarning {
   id: string;
@@ -326,12 +327,17 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
         historyTruncated: result.historyTruncated,
       });
     } catch (err) {
+      const mapped = mapDoctorApiError(
+        err,
+        isPortuguese ? 'pt' : 'es',
+        isPortuguese
+          ? 'Não foi possível carregar os honorários'
+          : 'No se pudieron cargar los honorarios',
+      );
       setEarningsError(
-        err instanceof Error
-          ? err.message
-          : isPortuguese
-            ? 'Não foi possível carregar os honorários'
-            : 'No se pudieron cargar los honorarios',
+        mapped.correlationId
+          ? `${mapped.message} (Ref: ${mapped.correlationId.slice(0, 8)})`
+          : mapped.message,
       );
     } finally {
       setEarningsLoading(false);

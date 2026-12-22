@@ -8,6 +8,8 @@ import type { APIRoute } from 'astro'
 import { logger } from '@autamedica/shared'
 import { jsonOk, internalError } from '@/lib/api-helpers'
 import { withAuth, isAuthed } from '@/lib/api-auth'
+import { createAstroAdminClient } from '@/lib/supabase'
+import { resolveCurrentDoctor } from '@/lib/doctors/api/current-doctor-resolver'
 
 export const GET: APIRoute = async ({ request, locals }) => {
   const auth = await withAuth(request, locals)
@@ -59,17 +61,25 @@ export const GET: APIRoute = async ({ request, locals }) => {
     let patientProfileId: string | undefined
 
     if (declaredRole === 'doctor' || !declaredRole) {
-      const { data: doctorProfile, error: doctorProfileError } = await supabase
-        .from('doctors')
-        .select('id')
-        .eq('user_id', user.id)
-        .maybeSingle()
+      try {
+        const admin = createAstroAdminClient(locals?.runtime?.env)
+        const resolved = await resolveCurrentDoctor(admin, user.id, {
+          surface: 'api/auth/me',
+        })
+        doctorProfileId = resolved.ok ? resolved.doctorId : undefined
+      } catch {
+        const { data: doctorProfile, error: doctorProfileError } = await supabase
+          .from('doctors')
+          .select('id')
+          .eq('user_id', user.id)
+          .maybeSingle()
 
-      if (doctorProfileError && doctorProfileError.code !== 'PGRST116') {
-        logger.warn('[api/auth/me] Doctor profile fetch error:', doctorProfileError.message)
+        if (doctorProfileError && doctorProfileError.code !== 'PGRST116') {
+          logger.warn('[api/auth/me] Doctor profile fetch error:', doctorProfileError.message)
+        }
+
+        doctorProfileId = doctorProfile?.id ?? undefined
       }
-
-      doctorProfileId = doctorProfile?.id ?? undefined
     }
 
     if (declaredRole === 'patient' || !declaredRole) {

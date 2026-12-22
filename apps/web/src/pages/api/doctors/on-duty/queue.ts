@@ -4,6 +4,10 @@ import { logger } from '@autamedica/shared'
 import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth'
 import { internalError, jsonOk, forbidden } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from '@/lib/doctors/api/current-doctor-resolver'
 
 export const GET: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals)
@@ -14,20 +18,32 @@ export const GET: APIRoute = async ({ request, locals }) => {
     // The generated Database types predate this PR's new RPC/dispatch tables.
     // Restrict the untyped client to the new schema surface; regenerate types after merge.
     const dispatchAdmin = admin as unknown as SupabaseClient
-    const { data: doctor, error: doctorError } = await admin.from('doctors')
-      .select('id, care_country, active').eq('user_id', auth.user.id).maybeSingle()
-    if (doctorError) return internalError()
-    if (!doctor?.active || (doctor.care_country !== 'AR' && doctor.care_country !== 'BR')) {
-      return forbidden('care_country_credential_required')
+    const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
+      requireActive: true,
+      requireClinicalApproval: true,
+      surface: 'api/doctors/on-duty/queue',
+    })
+    if (!resolved.ok) {
+      if (resolved.reason === 'lookup_failed') return internalError()
+      if (resolved.reason === 'verification_pending') {
+        return buildDoctorLinkErrorResponse(resolved, {
+          legacyCode: 'doctor_pending_clinical_approval',
+        })
+      }
+      return buildDoctorLinkErrorResponse(resolved, {
+        legacyCode: 'care_country_credential_required',
+      })
     }
-    // Admin clients bypass RLS: never return the country-wide patient list.
-    // A physician sees only currently assigned unexpired offers to THEM.
-    const { data: approved, error: approvalError } = await dispatchAdmin.rpc(
-      'admin_is_dispatch_doctor_approved',
-      { p_doctor_id: doctor.id },
-    )
-    if (approvalError) return internalError('No se pudo comprobar aprobación médica')
-    if (approved !== true) return forbidden('doctor_pending_clinical_approval')
+    const doctor = resolved.doctor
+    if (doctor.care_country !== 'AR' && doctor.care_country !== 'BR') {
+      return forbidden('care_country_credential_required', {
+        correlationId: resolved.correlationId,
+        verificationState: 'license_unconfigured',
+        actor: 'doctor',
+        recoveryAction: 'complete_profile',
+        recoveryHref: '/doctors/perfil#license-verification',
+      })
+    }
 
     // Duty is an explicit physician decision. Heartbeat is telemetry only:
     // an Android background delay must not hide an unexpired offer already

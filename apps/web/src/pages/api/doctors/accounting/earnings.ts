@@ -2,8 +2,12 @@ import type { APIRoute } from 'astro'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@autamedica/shared'
 import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth'
-import { internalError, jsonOk, badRequest } from '@/lib/api-helpers'
-import { doctorsRepo } from '@/lib/doctors/lib/repos/doctors'
+import { internalError, jsonOk } from '@/lib/api-helpers'
+import { createAstroAdminClient } from '@/lib/supabase'
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from '@/lib/doctors/api/current-doctor-resolver'
 
 const PAGE_SIZE = 1000
 const MAX_PAGES = 50
@@ -22,8 +26,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals)
   if (!isAuthed(auth)) return auth
   try {
-    const doctorId = await doctorsRepo.resolveIdByUserId(auth.user.id, auth.supabase)
-    if (!doctorId) return badRequest('doctor_not_found')
+    const admin = createAstroAdminClient(locals.runtime?.env)
+    const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
+      surface: 'api/doctors/accounting/earnings',
+    })
+    if (!resolved.ok) return buildDoctorLinkErrorResponse(resolved)
+    const doctorId = resolved.doctorId
     const db = auth.supabase as unknown as SupabaseClient
 
     // Read every page for accurate per-doctor balances; only the 100 newest
