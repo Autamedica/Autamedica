@@ -30,7 +30,10 @@ beforeEach(() => {
   state.verify.mockReset(); state.updateProfile.mockReset(); state.updateDoctor.mockReset(); state.upsertLicense.mockReset();
   state.createAdmin.mockReset();
   state.updateProfile.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
-  state.updateDoctor.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
+  state.updateDoctor.mockReturnValue({
+    eq: vi.fn().mockReturnThis(), is: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({ data: { id: 'test-doctor' }, error: null }),
+  });
   state.upsertLicense.mockResolvedValue({ error: null });
   const query = (data: unknown) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data, error: null }) }) }) });
   state.record.mockReset().mockResolvedValue({ data: true, error: null });
@@ -201,21 +204,36 @@ describe('administrative official license verification', () => {
     state.verify.mockResolvedValue({ isValid: false, source: 'national_refeps_api', registrationStatus: 'suspended' });
     const response = await call('www.autamedica.com', { doctorId: 'test-doctor', persist: true });
     expect(response.status).toBe(200);
-    expect(state.record).toHaveBeenCalledWith('record_refeps_check', expect.objectContaining({
+    expect(state.record).toHaveBeenCalledWith('record_license_verification', expect.objectContaining({
       p_reason: 'suspended', p_doctor_id: 'test-doctor', p_origin: 'admin',
+      p_actor_user_id: 'test-admin', p_user_id: 'test-user',
+      p_license_type: 'MN', p_license_number: state.licenseNumber, p_jurisdiction: state.province,
     }));
     expect(state.record.mock.invocationCallOrder[0]).toBeLessThan(state.upsertLicense.mock.invocationCallOrder[0]);
   });
 
-  it('persists the official license before recording SSS approval', async () => {
+  it.each([true, false])('requires committed evidence before SSS approval (recorded=%s)', async (recorded) => {
     state.verify.mockResolvedValue({ isValid: true, source: 'national_refeps_api', registrationStatus: 'active',
       matriculaNumber: '123456', practitionerId: '541000000001' });
-    expect((await call('www.autamedica.com', { doctorId: 'test-doctor', persist: true })).status).toBe(200);
+    state.record.mockResolvedValueOnce({ data: recorded, error: null });
+    const response = await call('www.autamedica.com', { doctorId: 'test-doctor', persist: true });
+    expect(response.status).toBe(recorded ? 200 : 503);
     expect(state.upsertLicense).toHaveBeenCalledWith(
       expect.objectContaining({ license_number: '123456', license_type: 'MN', status: 'active' }),
       expect.objectContaining({ onConflict: 'doctor_id,province,license_number' }),
     );
-    expect(state.upsertLicense.mock.invocationCallOrder[0]).toBeLessThan(state.updateProfile.mock.invocationCallOrder[0]);
+    expect(state.record).toHaveBeenCalledWith('record_license_verification', {
+      p_reason: 'active', p_doctor_id: 'test-doctor', p_origin: 'admin',
+      p_actor_user_id: 'test-admin', p_user_id: 'test-user', p_started_at: expect.any(String),
+      p_license_type: 'MN', p_license_number: state.licenseNumber, p_jurisdiction: state.province,
+      p_refeps_id: '541000000001', p_license_until: undefined,
+    });
+    expect(state.upsertLicense.mock.invocationCallOrder[0]).toBeLessThan(state.record.mock.invocationCallOrder[0]);
+    if (recorded) {
+      expect(state.record.mock.invocationCallOrder[0]).toBeLessThan(state.updateProfile.mock.invocationCallOrder[0]);
+    } else {
+      expect(state.updateProfile).not.toHaveBeenCalled();
+    }
   });
   it('prefers an explicit MP prefix to a stale stored MN type', async () => {
     state.licenseNumber = 'MP341139';

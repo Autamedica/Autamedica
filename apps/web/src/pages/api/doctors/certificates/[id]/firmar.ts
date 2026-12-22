@@ -99,7 +99,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       return forbidden('certificate_not_signable');
     }
     if (!await canIssueDocument(auth, 'certificate', record.doctorId)) {
-      return forbidden(await documentDenialMessage(auth));
+      return forbidden(await documentDenialMessage(auth, 'certificate'));
     }
     const issueGrant = await requireIssueGrant(auth, request, locals?.runtime?.env, `firmar:${params.id}`, params.id);
     if (issueGrant instanceof Response) return issueGrant;

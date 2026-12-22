@@ -46,6 +46,11 @@ BEGIN
  WHERE id=actor_id;
  INSERT INTO public.doctor_licenses(doctor_id,license_number,license_type,status)
  VALUES(actor_id,'CI-'||actor_uid::text,'MN','active') ON CONFLICT DO NOTHING;
+ -- Exercise the real evidence writer against the disposable fixture only.
+ UPDATE public.doctors SET enrollment_jurisdiction='CABA' WHERE id=actor_id;
+ IF NOT public.record_refeps_check(actor_id,'monthly','active',NULL,
+   (SELECT revision FROM app_private.refeps_roster WHERE doctor_id=actor_id))
+ THEN RAISE EXCEPTION 'Fixture lacks a current credential'; END IF;
  INSERT INTO public.patients(user_id,active) VALUES(patient_uid,true)
  ON CONFLICT(user_id) DO UPDATE SET active=true RETURNING id INTO patient_id;
  UPDATE public.patients SET care_country='AR' WHERE id=patient_id;

@@ -42,6 +42,11 @@ BEGIN
  license_number=excluded.license_number,active=true,refeps_id=excluded.refeps_id,
  professional_address=excluded.professional_address
  RETURNING id INTO actor_id;
+ -- Exercise the real evidence writer against the disposable fixture only.
+ UPDATE public.doctors SET enrollment_jurisdiction='CABA' WHERE id=actor_id;
+ IF NOT public.record_refeps_check(actor_id,'monthly','active',NULL,
+   (SELECT revision FROM app_private.refeps_roster WHERE doctor_id=actor_id))
+ THEN RAISE EXCEPTION 'Fixture lacks a current credential'; END IF;
  INSERT INTO public.patients(user_id,active) VALUES(patient_uid,true)
  ON CONFLICT(user_id) DO UPDATE SET active=true RETURNING id INTO patient_id;
  UPDATE public.patients SET care_country='AR' WHERE id=patient_id;
@@ -104,4 +109,3 @@ $atomic_claim$;
 
 RESET ROLE;
 ROLLBACK;
-

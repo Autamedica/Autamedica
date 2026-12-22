@@ -1,14 +1,14 @@
 /**
  * POST /api/admin/doctors/license-verify-live
  * Performs a live verification of a doctor's license against the national REFEPS registry
- * via the Bus de Interoperabilidad. Automatically approves the license if verified.
+ * via the Bus de Interoperabilidad. Only explicit persistence records evidence.
  */
 import type { APIRoute } from 'astro';
 import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { resolveBusTokenSecret, resolveBusDomainUrl } from '@/lib/runtime-env';
 import { RefepsApiValidator } from '@autamedica/prescriptions';
-import { recordRefepsCheck, registryDecision, registryFailure } from '@/lib/doctors/services/refeps-checks';
+import { recordAdminRefepsCheck, registryDecision, registryFailure } from '@/lib/doctors/services/refeps-checks';
 import { fetchOfficialIdentity } from '@/lib/interoperability/non-fhir.service';
 import { badRequest, internalError, jsonOk, jsonFail, unauthorized } from '@/lib/api-helpers';
 
@@ -175,7 +175,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       : await doctorQuery.eq('user_id', targetUserId ?? '').maybeSingle();
 
     if (doctorError) throw doctorError;
-    if (!doctor) return badRequest('doctor not found');
+    if (!doctor?.user_id) return badRequest('doctor not found');
 
     if (doctor.license_type === 'CRM') return badRequest('ReFePS solo valida matrículas argentinas.');
     const matricula = body.matricula ?? doctor.license_number;
@@ -216,14 +216,28 @@ export const POST: APIRoute = async ({ request, locals }) => {
       expectedName: `${doctorProfile.first_name} ${doctorProfile.last_name}`,
     });
 
-    const persist = body.persist !== false;
+    const persist = body.persist === true;
+    const credential = {
+      actorId: auth.userId, userId: doctor.user_id, type, number: matricula,
+      jurisdiction: province, startedAt: new Date().toISOString(),
+    };
     const verification = await validator.validateMatricula(matricula, type, province).catch(async error => {
-      if (persist) await recordRefepsCheck(admin, doctor.id, registryFailure(error));
+      if (persist) await recordAdminRefepsCheck(admin, doctor.id, registryFailure(error), credential);
       throw error;
     });
     const decision = registryDecision(verification);
-    // Record negative results immediately, even if a later civil or license write fails.
-    if (persist && decision.reason !== 'active') await recordRefepsCheck(admin, doctor.id, decision);
+    // Negative decisions take effect even if a later administrative write fails.
+    // Never bind a query against unsaved form values to a different license.
+    const checkedCredential = {
+      ...credential,
+      number: firstText(verification.matriculaNumber) ?? matricula,
+      practitionerId: firstText(verification.practitionerId) ?? undefined,
+    };
+    if (persist && decision.reason !== 'active'
+      && !await recordAdminRefepsCheck(admin, doctor.id, decision,
+        decision.reason === 'invalid_response' ? credential : checkedCredential)) {
+      return jsonFail('SERVICE_UNAVAILABLE', 'No se pudo registrar la verificación de ReFePS.', 503);
+    }
 
     const source = verification.source ?? 'unverified';
     // Local doctor records and offline mock data cannot establish professional
@@ -235,6 +249,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return jsonFail('SERVICE_UNAVAILABLE',
         'No se obtuvo una respuesta oficial de REFEPS. La validación anterior se conserva.', 503,
         { reason: 'REFEPS_UNVERIFIED_SOURCE' });
+    }
+
+    if (persist && decision.reason === 'active' && (
+      !isNonEmptyString(verification.matriculaNumber) || !isNonEmptyString(province)
+      || !/^\d{12}$/.test(checkedCredential.practitionerId ?? '')
+    )) {
+      await recordAdminRefepsCheck(admin, doctor.id, { reason: 'invalid_response' }, credential);
+      return jsonFail('VALIDATION', 'Falta confirmar la matrícula, jurisdicción o identificador federal. No se modificó la validación.', 422);
     }
 
     const checkedAt = new Date().toISOString();
@@ -281,11 +303,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const registeredSpecialty = firstText(verification.specialty);
     const practitionerId = firstText(verification.practitionerId);
-    const validatedLicense = firstText(
-      verification.matriculaNumber,
-      verification.qualifications?.flatMap((qualification) => qualification.identifiers ?? [])
-        .find((identifier) => identifier.value)?.value,
-    );
+    const validatedLicense = firstText(verification.matriculaNumber);
 
     // 3. Persist the official credential first. A failed license write must
     // never leave the profile marked as validated for clinical dispatch.
@@ -315,7 +333,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       }
 
       if (finalStatus === 'valid') {
-        const { error: doctorUpdateError } = await admin
+        // Do not overwrite a credential edited during the network request.
+        const update = admin
           .from('doctors')
           .update({
             license_type: type,
@@ -323,13 +342,25 @@ export const POST: APIRoute = async ({ request, locals }) => {
             ...(validatedLicense ? { license_number: validatedLicense } : {}),
             ...(province ? { enrollment_jurisdiction: province } : {}),
           })
-          .eq('id', doctor.id);
-
+          .eq('id', doctor.id)
+          .eq('user_id', doctor.user_id)
+          .eq('license_number', doctor.license_number);
+        for (const field of ['license_type', 'enrollment_jurisdiction', 'refeps_id'] as const) {
+          const previous = doctor[field];
+          if (previous === null) update.is(field, null);
+          else update.eq(field, previous);
+        }
+        const { data: saved, error: doctorUpdateError } = await update.select('id').maybeSingle();
         if (doctorUpdateError) throw doctorUpdateError;
+        if (!saved) return jsonFail('CONFLICT', 'La ficha cambió. Actualizala y repetí la verificación de ReFePS.', 409);
       }
 
-      if (decision.reason === 'active' && !await recordRefepsCheck(admin, doctor.id, decision)) {
-        return jsonFail('SERVICE_UNAVAILABLE', 'No se pudo registrar la verificación de ReFePS.', 503);
+      if (decision.reason === 'active') {
+        const recorded = await recordAdminRefepsCheck(admin, doctor.id,
+          civilIdentityStatus === 'mismatch' ? { reason: 'identity' } : decision, checkedCredential);
+        if (!recorded) {
+          return jsonFail('SERVICE_UNAVAILABLE', 'No se pudo confirmar la vigencia de la matrícula. Actualizá la ficha y repetí la verificación de ReFePS.', 503);
+        }
       }
 
       // The profile approval is the final write, after mandatory license persistence.
@@ -433,4 +464,3 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return internalError('No se pudo completar la verificación de la matrícula.');
   }
 };
-

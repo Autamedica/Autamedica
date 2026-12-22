@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { ShieldAlert } from 'lucide-react';
+import type { Database } from '@autamedica/types';
 import { DoctorCredentialReview } from './DoctorCredentialReview';
 import { createLicenseVerificationLock } from '@/lib/admin/license-verification-lock';
 import { ApiError, fetchApi } from '@/lib/api-client';
@@ -34,6 +35,8 @@ type DoctorLicense = {
   cfm_reviewed_at: string | null;
 };
 
+type Monitoring = Database['public']['Functions']['admin_license_verification_monitoring']['Returns'][number];
+
 type Doctor = {
   id: string;
   user_id: string;
@@ -61,9 +64,77 @@ type Doctor = {
   profile: Profile;
   doctor_licenses?: DoctorLicense[];
   refeps_blocked?: boolean;
+  license_evidence?: Monitoring['evidence_status'] | null;
+  license_source?: Monitoring['source'];
+  license_checked_at?: string | null;
+  license_recorded_at?: string | null;
+  license_next_check_at?: string | null;
+  license_valid_until?: string | null;
+  license_credential_changed?: boolean;
+  license_missing_fields?: string[];
+  license_recheck_status?: Monitoring['recheck_status'];
+  can_issue_prescription?: boolean;
+  last_check_error_at?: string | null;
   has_availability?: boolean;
   has_active_plan?: boolean;
 };
+
+function hasOfficialEvidence(doctor: Doctor): boolean {
+  return doctor.license_evidence === 'verified' && doctor.license_source === 'national_refeps_api'
+    && Boolean(doctor.license_valid_until)
+    && Date.parse(doctor.license_valid_until ?? '') > Date.now();
+}
+
+function prescriptionBadge(doctor: Doctor) {
+  if (getDoctorCountry(doctor) === 'AR') {
+    if (doctor.license_evidence !== 'legacy_transition' && !hasOfficialEvidence(doctor)) return null;
+    if (doctor.can_issue_prescription) return 'ready';
+    return doctor.license_missing_fields?.some(field => field === 'signature' || field === 'stamp')
+      ? 'missing' : null;
+  }
+  return doctor.signature_image_url && doctor.stamp_image_url ? 'ready' : 'missing';
+}
+
+const fieldLabels: Record<string, string> = {
+  license_type: 'tipo de matrícula', license_number: 'número de matrícula',
+  jurisdiction: 'jurisdicción', refeps_id: 'ID ReFePS', checked_at: 'fecha de revisión sin constancia',
+  professional_address: 'dirección profesional', signature: 'firma', stamp: 'sello',
+};
+
+function LegacyReviewDetails({ doctor }: { doctor: Doctor }) {
+  if (doctor.license_evidence !== 'legacy_transition') return null;
+  const fields = doctor.license_missing_fields?.map(field => fieldLabels[field] ?? field);
+  const formatDate = (date: string) => new Date(date).toLocaleString('es-AR');
+  return (
+    <div className="mt-1 space-y-0.5 text-xs text-slate-600">
+      {doctor.license_recorded_at && <div>Registro manual previo incorporado el {formatDate(doctor.license_recorded_at)}</div>}
+      {doctor.license_checked_at && <div>Revisión manual del {formatDate(doctor.license_checked_at)}</div>}
+      {doctor.license_valid_until && <div>Objetivo mensual · {formatDate(doctor.license_valid_until)}</div>}
+      {doctor.license_next_check_at && <div>Próxima consulta · {formatDate(doctor.license_next_check_at)}</div>}
+      {fields && fields.length > 0 && <div>Datos a completar · {fields.join(', ')}</div>}
+      {doctor.license_credential_changed && <div>La ficha cambió. Corresponde volver a consultar.</div>}
+      <div className="text-amber-800">El aviso de recheck es administrativo y no bloquea la emisión.</div>
+    </div>
+  );
+}
+
+function evidenceLabel(doctor: Doctor): string {
+  if (doctor.refeps_blocked) return 'Matrícula irregular';
+  if (doctor.license_evidence === 'legacy_transition') {
+    const recheck = doctor.license_recheck_status === 'overdue' ? 'vencido'
+      : doctor.license_recheck_status === 'scheduled' ? 'programado' : 'debido';
+    return `Validación manual previa · recheck mensual ${recheck}`;
+  }
+  if (doctor.license_evidence === 'changed') return 'Cambió la credencial';
+  if (doctor.license_evidence === 'expired' || doctor.license_evidence === 'verified') {
+    const parsed = doctor.license_valid_until ? Date.parse(doctor.license_valid_until) : NaN;
+    const date = Number.isFinite(parsed) ? new Date(parsed).toLocaleString('es-AR') : null;
+    return hasOfficialEvidence(doctor)
+      ? `Vigente hasta ${date}`
+      : date ? `Verificación vencida · ${date}` : 'Verificación vencida';
+  }
+  return 'Sin verificación oficial vigente';
+}
 
 function hasCfmReviewEvidence(license: DoctorLicense): boolean {
   return license.cfm_validation_status === 'valid'
@@ -132,6 +203,8 @@ function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: Doc
               {doctors.map((doctor) => {
                 const profile = doctor.profile || {} as Profile;
                 const selected = selectedDoctorId === doctor.id;
+                const badge = prescriptionBadge(doctor);
+                const evidence = evidenceLabel(doctor);
                 const crmLicense = (doctor.doctor_licenses ?? []).find((license) => license.license_type === 'CRM');
                 let validationLabel = 'Sin verificar';
                 let validationClass = 'border-slate-200 bg-slate-50 text-slate-600';
@@ -157,9 +230,13 @@ function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: Doc
                   if (doctor.refeps_blocked) {
                     validationLabel = 'Emisión bloqueada';
                     validationClass = 'border-amber-200 bg-amber-50 text-amber-800';
+                  } else if (doctor.license_evidence === 'legacy_transition' && sisaStatus === 'valid') {
+                    validationLabel = evidence;
+                    validationClass = 'border-amber-200 bg-amber-50 text-amber-800';
                   } else if (sisaStatus === 'valid') {
-                    validationLabel = 'Validado';
-                    validationClass = 'border-emerald-200 bg-emerald-50 text-emerald-700';
+                    validationLabel = hasOfficialEvidence(doctor) ? 'Verificado' : 'Solo validación interna';
+                    validationClass = hasOfficialEvidence(doctor)
+                      ? 'border-sky-200 bg-sky-50 text-sky-700' : 'border-amber-200 bg-amber-50 text-amber-800';
                   } else if (sisaStatus === 'pending_review') {
                     validationLabel = 'En revisión';
                     validationClass = 'border-amber-200 bg-amber-50 text-amber-700';
@@ -196,10 +273,10 @@ function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: Doc
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
                             {profile.first_name} {profile.last_name}
-                            {country === 'AR' && !doctor.refeps_blocked && (profile.sss_validation_status === 'valid' || profile.sss_validation_status === 'exempt') && doctor.has_availability && (
+                            {country === 'AR' && hasOfficialEvidence(doctor) && (profile.sss_validation_status === 'valid' || profile.sss_validation_status === 'exempt') && doctor.has_availability && (
                               <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700" title="Validación SISA/REFEPS y agenda activa">✓ SISA</span>
                             )}
-                            {doctor.refeps_blocked ? null : doctor.signature_image_url && doctor.stamp_image_url ? (
+                            {badge === null ? null : badge === 'ready' ? (
                               <span className="rounded-md bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700" title="Firma y sello digital cargados">✓ Receta</span>
                             ) : (
                               <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700" title="Falta firma y/o sello digital">⚠ Sin firma</span>
@@ -224,6 +301,15 @@ function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: Doc
                       <span className={'inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ' + validationClass}>
                         {validationLabel}
                       </span>
+                      {country === 'AR' && (
+                        <div className="mt-1 text-xs text-slate-600">
+                          {validationLabel !== evidence && <div>{evidence}</div>}
+                          <LegacyReviewDetails doctor={doctor} />
+                          {doctor.last_check_error_at && (
+                            <div className="text-amber-800">Último fallo · {new Date(doctor.last_check_error_at).toLocaleString('es-AR')}</div>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-center">
                       <span className={'inline-flex h-2 w-2 rounded-full ' + (doctor.active ? 'bg-emerald-500' : 'bg-slate-300')} />
@@ -305,7 +391,7 @@ export function DoctorAdminDashboard() {
   });
 
   // Load doctors on init
-  async function fetchDoctors() {
+  async function fetchDoctors(refreshId?: string) {
     setLoading(true);
     setError(null);
     try {
@@ -314,7 +400,13 @@ export function DoctorAdminDashboard() {
         throw new Error('La respuesta del servidor no tiene el formato esperado.');
       }
       setDoctors(data);
+      if (refreshId) setSelectedDoctor(data.find((doctor) => doctor.id === refreshId) ?? null);
     } catch (err) {
+      if (refreshId) {
+        setDoctors((prev) => prev.map((doctor) => doctor.id === refreshId
+          ? { ...doctor, license_evidence: null, license_valid_until: null } : doctor));
+        setSelectedDoctor(null);
+      }
       setError(
         err instanceof ApiError && err.status === 401
           ? 'No autorizado. Debes ser administrador para acceder.'
@@ -352,6 +444,10 @@ export function DoctorAdminDashboard() {
       // SISA matches
       const matchesSisa =
         sisaFilter === 'all' ||
+        (sisaFilter === 'failed' && Boolean(doc.last_check_error_at)) ||
+        (sisaFilter === 'legacy' && doc.license_evidence === 'legacy_transition') ||
+        (sisaFilter === 'stale' && getDoctorCountry(doc) === 'AR'
+          && doc.license_evidence !== 'legacy_transition' && !hasOfficialEvidence(doc)) ||
         (doc.refeps_blocked ? sisaFilter === 'blocked'
           : (sisaFilter === 'null' && p.sss_validation_status === null) || p.sss_validation_status === sisaFilter);
 
@@ -380,7 +476,7 @@ export function DoctorAdminDashboard() {
     const active = doctors.filter((d) => d.active).length;
     const argentineDoctors = doctors.filter((doctor) => getDoctorCountry(doctor) === 'AR');
     const pendingSisa = argentineDoctors.filter((doctor) => !doctor.refeps_blocked && doctor.profile?.sss_validation_status === 'pending_review').length;
-    const validSisa = argentineDoctors.filter((doctor) => !doctor.refeps_blocked && doctor.profile?.sss_validation_status === 'valid').length;
+    const validSisa = argentineDoctors.filter((doctor) => hasOfficialEvidence(doctor) && doctor.profile?.sss_validation_status === 'valid').length;
     return { total, active, pendingSisa, validSisa };
   }, [doctors]);
 
@@ -418,20 +514,14 @@ export function DoctorAdminDashboard() {
     setSuccessMessage(null);
 
     try {
-      const data = await fetchApi<Doctor>(`/api/admin/doctors/${selectedDoctor.id}`, {
+      await fetchApi<Doctor>(`/api/admin/doctors/${selectedDoctor.id}`, {
         method: 'PUT',
         body: editForm,
       });
 
       setSuccessMessage('Información médica actualizada con éxito.');
       
-      // Update doctors list in-place
-      setDoctors((prev) =>
-        prev.map((d) => (d.id === selectedDoctor.id ? { ...data, refeps_blocked: d.refeps_blocked } : d))
-      );
-      
-      // Refresh current sidebar view
-      setSelectedDoctor(data);
+      await fetchDoctors(selectedDoctor.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al guardar los cambios.');
     } finally {
@@ -472,9 +562,7 @@ export function DoctorAdminDashboard() {
 
       setSuccessMessage(
         persist
-          ? `Verificación y aprobación finalizada: ${
-              data.isValid ? 'Matrícula activa en REFEPS y guardada' : 'Matrícula no encontrada/suspendida y guardada'
-            }.`
+          ? data.status === 'valid' ? 'Verificación oficial guardada.' : 'Resultado guardado. Revisá la habilitación antes de emitir.'
           : `Consulta SISA completada: ${
               data.isValid ? 'Matrícula activa en REFEPS' : 'Matrícula no encontrada o suspendida'
             }. Se cargaron los datos en el formulario (debes Guardar la Ficha).`
@@ -491,49 +579,9 @@ export function DoctorAdminDashboard() {
         especialidadRegistrada: data.registeredSpecialty ?? prev.especialidadRegistrada,
       }));
 
-      if (persist) {
-        // Update in doctors list
-        setDoctors((prev) =>
-          prev.map((d) =>
-            d.id === selectedDoctor.id
-              ? {
-                  ...d,
-                  refeps_blocked: !data.isValid,
-                  license_number: data.matricula,
-                  refeps_id: data.practitionerId ?? d.refeps_id,
-                  enrollment_jurisdiction: data.province ?? d.enrollment_jurisdiction,
-                  profile: {
-                    ...d.profile,
-                    sss_validation_status: data.status,
-                    sss_last_checked_at: data.checkedAt,
-                    matricula_nacional: data.matricula,
-                    especialidad_registrada: data.registeredSpecialty ?? d.profile?.especialidad_registrada,
-                  },
-                }
-              : d
-          )
-        );
-
-        // Refresh selection
-        setSelectedDoctor((prev) =>
-          prev
-            ? {
-                ...prev,
-                license_number: data.matricula,
-                refeps_id: data.practitionerId ?? prev.refeps_id,
-                enrollment_jurisdiction: data.province ?? prev.enrollment_jurisdiction,
-                profile: {
-                  ...prev.profile,
-                  sss_validation_status: data.status,
-                  sss_last_checked_at: data.checkedAt,
-                  matricula_nacional: data.matricula,
-                  especialidad_registrada: data.registeredSpecialty ?? prev.profile?.especialidad_registrada,
-                },
-              }
-            : null
-        );
-      }
+      if (persist) await fetchDoctors(selectedDoctor.id);
     } catch (err) {
+      if (persist) await fetchDoctors(selectedDoctor.id);
       setError(err instanceof Error ? err.message : 'Fallo en la verificación live contra SISA.');
     } finally {
       licenseVerificationLock.current.finish();
@@ -730,7 +778,7 @@ export function DoctorAdminDashboard() {
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Validación SISA registrada · Argentina</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Validación SISA vigente · Argentina</p>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-3xl font-bold tracking-tight text-emerald-600">{stats.validSisa}</span>
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">Validación AR</span>
@@ -769,7 +817,10 @@ export function DoctorAdminDashboard() {
             >
               <option value="all">Todos los estados</option>
               <option value="blocked">Bloqueados por ReFePS</option>
-              <option value="valid">Validados (Valid)</option>
+              <option value="legacy">Validación manual previa</option>
+              <option value="stale">Sin evidencia vigente</option>
+              <option value="failed">Con fallos de consulta</option>
+              <option value="valid">Validación interna</option>
               <option value="pending_review">Pendientes (Pending Review)</option>
               <option value="rejected">Rechazados (Rejected)</option>
               <option value="exempt">Exceptuados (Exempt)</option>
@@ -918,7 +969,7 @@ export function DoctorAdminDashboard() {
                 <div>
                   <h4 className="text-lg font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
                     Dr/a. {selectedDoctor.profile?.first_name} {selectedDoctor.profile?.last_name}
-                    {(selectedDoctor.profile?.sss_validation_status === 'valid' || selectedDoctor.profile?.sss_validation_status === 'exempt') && selectedDoctor.has_availability && (
+                    {hasOfficialEvidence(selectedDoctor) && (selectedDoctor.profile?.sss_validation_status === 'valid' || selectedDoctor.profile?.sss_validation_status === 'exempt') && selectedDoctor.has_availability && (
                       <svg className="h-4.5 w-4.5 text-emerald-600 shrink-0 inline-block align-middle" viewBox="0 0 24 24" fill="currentColor">
                         <title>Profesional verificado en SISA/REFEPS y con agenda activa</title>
                         <path d="M23 12l-2.44-2.78.34-3.68-3.61-.82-1.89-3.18L12 3 8.6 1.54 6.71 4.72l-3.61.81.34 3.68L1 12l2.44 2.78-.34 3.69 3.61.82 1.89 3.18L12 21l3.4 1.46 1.89-3.18 3.61-.82-.34-3.68L23 12zm-13 5l-4-4 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
@@ -929,7 +980,7 @@ export function DoctorAdminDashboard() {
                         ★ Destacado
                       </span>
                     )}
-                    {selectedDoctor.signature_image_url && selectedDoctor.stamp_image_url ? (
+                    {prescriptionBadge(selectedDoctor) === null ? null : prescriptionBadge(selectedDoctor) === 'ready' ? (
                       <span className="inline-flex items-center rounded-md bg-sky-50 px-1.5 py-0.5 text-xs font-semibold text-sky-700 ring-1 ring-inset ring-sky-600/10" title="Firma y Sello digital cargados correctamente para emitir recetas">
                         ✓ Receta Digital
                       </span>
@@ -1156,6 +1207,8 @@ export function DoctorAdminDashboard() {
 {getDoctorCountry(selectedDoctor) === 'AR' && (
                 <fieldset disabled={isVerifyingSisa} className="space-y-3 pt-2 border-t border-slate-100">
                   <legend className="text-xs font-bold uppercase tracking-wider text-slate-500">Validación SISA / REFEPS</legend>
+                  <p className="text-sm text-sky-800">{evidenceLabel(selectedDoctor)}</p>
+                  <LegacyReviewDetails doctor={selectedDoctor} />
                   
                   <div>
                     <label htmlFor="edit-sisaStatus" className="block text-xs font-semibold text-slate-600">Estado de Validación</label>
@@ -1166,7 +1219,7 @@ export function DoctorAdminDashboard() {
                       className="mt-1 w-full h-9 rounded-lg border border-slate-300 px-3 text-sm focus:border-sky-500 outline-none"
                     >
                       <option value="pending_review">En Revisión (Pending Review)</option>
-                      <option value="valid">Validado (Valid) - Habilita Receta</option>
+                      <option value="valid">Validación interna (Valid)</option>
                       <option value="rejected">Rechazado (Rejected)</option>
                       <option value="exempt">Exceptuado (Exempt)</option>
                     </select>
@@ -1609,4 +1662,3 @@ export function DoctorAdminDashboard() {
     </div>
   );
 }
-

@@ -37,7 +37,7 @@ function storageFixture() {
   }) };
   const storage = { from: vi.fn((bucket: string) => bucket === 'medical-documents' ? assets : { upload, download }) };
   const rpc = vi.fn(async (_name: string, args: { p_artifact: { path: string } }) => ({
-    data: args.p_artifact.path, error: null,
+    data: _name === 'license_evidence_status' ? 'verified' : args.p_artifact.path, error: null,
   }));
   return { storage, upload, download, rpc, bytes: () => saved };
 }
@@ -72,6 +72,11 @@ describe('issued prescription originals', () => {
       return q;
     };
     const db = { ...archive, from } as unknown as SupabaseClient;
+    archive.rpc.mockResolvedValueOnce({ data: 'expired', error: null });
+    expect(await issuePrescription(db, id, actor, {
+      PUBLIC_SUPABASE_URL: 'https://synthetic.invalid', FARMALINK_ENABLED: 'false',
+    })).toMatchObject({ ok: false, error: { code: 'OFFICIAL_LICENSE_VERIFICATION_REQUIRED' } });
+    expect(archive.upload).not.toHaveBeenCalled();
     const result = await issuePrescription(db, id, actor, {
       PUBLIC_SUPABASE_URL: 'https://synthetic.invalid', FARMALINK_ENABLED: 'false',
     });

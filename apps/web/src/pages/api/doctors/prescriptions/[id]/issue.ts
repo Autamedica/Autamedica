@@ -3,7 +3,7 @@ import { requireIssueGrant } from '@/lib/mfa/session';
  * POST /api/doctors/prescriptions/:id/issue
  * Thin controller — delegates to issuePrescription service.
  */
-import { canIssueDocument, documentDenialMessage } from '@/lib/doctors/api/clinical-approval';
+import { canIssueDocument, documentDenialMessage, OFFICIAL_LICENSE_REQUIRED } from '@/lib/doctors/api/clinical-approval';
 import type { APIRoute } from 'astro';
 import { logger } from '@autamedica/shared';
 import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth';
@@ -64,7 +64,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
   try {
     const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
     if (!isAuthed(auth)) return auth;
-    if (!(await canIssueDocument(auth, 'prescription'))) return forbidden(await documentDenialMessage(auth));
+    if (!(await canIssueDocument(auth, 'prescription'))) return forbidden(await documentDenialMessage(auth, 'prescription'));
     const issueGrant = await requireIssueGrant(auth, request, locals?.runtime?.env, `prescription:${prescriptionId}`, prescriptionId);
     if (issueGrant instanceof Response) return issueGrant;
     const { user } = auth;
@@ -82,6 +82,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
 
     const errorResult = result as { ok: false; error: { code: string; details?: string } };
     const { code, details } = errorResult.error;
+    if (code === 'OFFICIAL_LICENSE_VERIFICATION_REQUIRED') return forbidden(OFFICIAL_LICENSE_REQUIRED);
     if (code === 'farmalink_pending_reconciliation' || code === 'farmalink_idempotency_unavailable') {
       await reportFarmalinkIssueFailure(admin, user.id, prescriptionId, code,
         locals.runtime?.env as unknown as Record<string, unknown> | undefined);

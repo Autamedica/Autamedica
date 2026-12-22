@@ -38,7 +38,8 @@ describe('electronic certificate issuance consent and authorization', () => {
     mocks.auth.mockResolvedValue({
       user: { id: 'doctor-user' },
       supabase: { rpc: async (fn: string) => ({
-        data: fn === 'mfa_verified_session' ? '10000000-0000-4000-8000-000000000011' : fn === 'can_issue_doctor_document',
+        data: fn === 'mfa_verified_session' ? '10000000-0000-4000-8000-000000000011'
+          : fn === 'license_evidence_status' ? 'verified' : fn === 'can_issue_doctor_document',
         error: null,
       }) },
     });
@@ -59,7 +60,7 @@ describe('electronic certificate issuance consent and authorization', () => {
   });
 
   it('blocks a credentialed doctor without a verified session before signing', async () => {
-    const rpc = vi.fn(async (fn: string) => ({ data: fn === 'can_issue_doctor_document' ? true : null, error: null }));
+    const rpc = vi.fn(async (fn: string) => ({ data: fn === 'license_evidence_status' ? 'verified' : fn === 'can_issue_doctor_document' ? true : null, error: null }));
     mocks.auth.mockResolvedValue({ user: { id: 'doctor-user', user_metadata: { aal: 'aal2' } }, supabase: { rpc } });
     const response = await run(request({ confirmed: true, snapshotHash: 'a'.repeat(64) }));
     expect(response.status).toBe(403);
@@ -67,6 +68,18 @@ describe('electronic certificate issuance consent and authorization', () => {
       message: expect.stringContaining('Confirmá tu'),
     } });
     expect(rpc).toHaveBeenCalledWith('mfa_verified_session');
+    expect(mocks.issue).not.toHaveBeenCalled();
+  });
+
+  it('explains missing official evidence before reserving a proof or signing', async () => {
+    const rpc = vi.fn(async (fn: string) => ({
+      data: fn === 'license_evidence_status' ? 'missing' : fn === 'can_issue_doctor_document', error: null,
+    }));
+    mocks.auth.mockResolvedValue({ user: { id: 'doctor-user' }, supabase: { rpc } });
+    const response = await run(request({ confirmed: true, snapshotHash: 'a'.repeat(64) }));
+    expect(response.status).toBe(403);
+    expect(await response.text()).toMatch(/verificación oficial vigente.*ReFePS/);
+    expect(mocks.reserve).not.toHaveBeenCalled();
     expect(mocks.issue).not.toHaveBeenCalled();
   });
 

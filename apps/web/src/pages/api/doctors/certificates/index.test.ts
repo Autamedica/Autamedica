@@ -43,7 +43,12 @@ vi.mock("@/lib/api-auth", () => ({
   DOCTOR_ROLES: ["doctor"],
   withAuthRole: vi.fn(async () => ({
     user: { id: DOCTOR_USER_ID },
-    supabase: { rpc: async () => ({ data: true, error: null }) },
+    supabase: {
+      rpc: async (fn: string) => ({
+        data: fn === "license_evidence_status" ? (mocks.doctorCountry === "BR" ? "br" : "verified") : true,
+        error: null,
+      }),
+    },
     role: "doctor",
   })),
   isAuthed: (val: unknown) => !(val instanceof Response),

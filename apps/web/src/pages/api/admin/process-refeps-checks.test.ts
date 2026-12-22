@@ -51,7 +51,7 @@ describe('monthly ReFePS batch', () => {
     qa.rpc.mockResolvedValueOnce({ data: [1, 2, 3, 4].map(n => ({ ...candidate, doctor_id: 'qa-' + n })) });
     qa.validate.mockResolvedValueOnce({
       source: 'national_refeps_api', isValid: true, registrationStatus: 'active',
-      licenseUntil: '2027-01-01T03:00:00Z',
+      practitionerId: candidate.refeps_id, licenseUntil: '2027-01-01T03:00:00Z',
     }).mockResolvedValueOnce({
       source: 'national_refeps_api', isValid: false, registrationStatus: 'revoked',
     }).mockRejectedValueOnce(Object.assign(new Error('private upstream payload'), { code: 'REFEPS_TIMEOUT' }))
@@ -71,6 +71,20 @@ describe('monthly ReFePS batch', () => {
       });
     }
     expect(JSON.stringify(qa.rpc.mock.calls)).not.toMatch(/private upstream|Sintética|000001/);
+  });
+
+  it('records identity mismatch when an official active response returns another federal id', async () => {
+    qa.validate.mockResolvedValueOnce({
+      source: 'national_refeps_api', isValid: true, registrationStatus: 'active',
+      practitionerId: '000000000002', licenseUntil: '2027-01-01T03:00:00Z',
+    });
+
+    const response = await invoke();
+    expect(response.status).toBe(200);
+    expect(qa.rpc).toHaveBeenCalledWith('record_refeps_check', {
+      p_doctor_id: 'qa-1', p_reason: 'identity', p_origin: 'monthly', p_revision: 'qa-revision',
+      p_license_until: undefined,
+    });
   });
 
   it('does not claim a successful batch after a history failure', async () => {

@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import type { Database } from '@autamedica/types';
 import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { badRequest, internalError, jsonOk, unauthorized } from '@/lib/api-helpers';
@@ -113,7 +114,8 @@ export const GET: APIRoute = async ({ request, locals }) => {
     if (error) throw error;
 
     const doctorIds = (doctors || []).map((doc) => doc.id);
-    const blocked = new Set<string>();
+    type Evidence = Database['public']['Functions']['admin_license_verification_monitoring']['Returns'][number];
+    const evidence = new Map<string, Evidence>();
     const doctorsWithAvailability = new Set<string>();
     const doctorsWithActiveSubscription = new Set<string>();
     const licensesByDoctor = new Map<string, AdminDoctorLicenseRecord[]>();
@@ -134,11 +136,11 @@ export const GET: APIRoute = async ({ request, locals }) => {
           .from('doctor_licenses')
           .select('id, doctor_id, license_number, license_type, province, uf_brazil, status, cfm_validation_status, cfm_last_checked_at, cfm_evidence_path, cfm_review_notes, cfm_reviewed_by, cfm_reviewed_at')
           .in('doctor_id', doctorIds),
-        admin.rpc('admin_refeps_blocks', { p_doctor_ids: doctorIds }),
+        admin.rpc('admin_license_verification_monitoring', { p_doctor_ids: doctorIds }),
       ]);
 
       if (blocksRes.error || !blocksRes.data) return internalError('No se pudieron consultar los bloqueos de ReFePS.');
-      for (const id of blocksRes.data) blocked.add(id);
+      for (const row of blocksRes.data) evidence.set(row.doctor_id, row);
 
       if (availRes.error) {
         logger.warn('[api/admin/doctors] availability lookup failed', availRes.error);
@@ -196,7 +198,18 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
     const enrichedDoctors = (doctors || []).map((doc) => ({
       ...doc,
-      refeps_blocked: blocked.has(doc.id),
+      refeps_blocked: evidence.get(doc.id)?.evidence_status === 'irregular',
+      license_evidence: evidence.get(doc.id)?.evidence_status ?? null,
+      license_source: evidence.get(doc.id)?.source ?? null,
+      license_checked_at: evidence.get(doc.id)?.checked_at ?? null,
+      license_recorded_at: evidence.get(doc.id)?.recorded_at ?? null,
+      license_next_check_at: evidence.get(doc.id)?.next_check_at ?? null,
+      license_valid_until: evidence.get(doc.id)?.valid_until ?? null,
+      license_credential_changed: evidence.get(doc.id)?.credential_changed ?? false,
+      license_missing_fields: evidence.get(doc.id)?.missing_fields ?? [],
+      license_recheck_status: evidence.get(doc.id)?.recheck_status ?? null,
+      can_issue_prescription: evidence.get(doc.id)?.can_issue_prescription ?? false,
+      last_check_error_at: evidence.get(doc.id)?.last_error_at ?? null,
       doctor_licenses: licensesByDoctor.get(doc.id) ?? [],
       has_availability: doctorsWithAvailability.has(doc.id),
       has_active_plan: doctorsWithActiveSubscription.has(doc.id),

@@ -5,6 +5,7 @@
  * Flow: validate → sign → store and read back → commit issuance, audit and order atomically.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { hasOfficialLicenseEvidence } from '../doctors/api/clinical-approval';
 import { fetchAndPersistOfficialIdentity } from '@/lib/patients/services/patient-identity.service';
 import { getServerEnvOrDefault, logger } from '@autamedica/shared';
 import { getRuntimeEnvValue, resolvePublicSupabaseEnv } from '@/lib/runtime-env';
@@ -135,6 +136,7 @@ export type IssuanceError =
   | { code: 'missing_refeps_id' }
   | { code: 'invalid_demo_refeps' }
   | { code: 'prescriber_validation_required' }
+  | { code: 'OFFICIAL_LICENSE_VERIFICATION_REQUIRED' }
   | { code: 'prescription_country_mismatch' }
   | { code: 'missing_professional_address' }
   | { code: 'missing_doctor_signature' }
@@ -843,6 +845,10 @@ export async function issuePrescription(
     return fail({ code: 'doctor_signature_asset_unavailable' });
   }
 
+  if (prescriptionCountry === 'AR' && !await hasOfficialLicenseEvidence(supabase, doctor.id)) {
+    return fail({ code: 'OFFICIAL_LICENSE_VERIFICATION_REQUIRED' });
+  }
+
   // 4. Parse clinical data
   const clinicalData = rx.clinical_data as ClinicalData;
   const externalPatient = clinicalData?.external_patient;
@@ -1370,4 +1376,3 @@ export const __testables = {
   canIssueWithPrescriberValidationStatus,
   resolvePrivatePatientIdentityFields,
 };
-

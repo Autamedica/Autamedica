@@ -114,8 +114,9 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
     const permission = await serviceClient.rpc('can_issue_doctor_document', {
       p_kind: 'prescription', p_doctor_id: doctor.id,
     });
-    if (permission.error || permission.data !== true) {
-      if (!permission.error && doctor.care_country === 'AR') {
+    if (countryCode === 'AR' && !permission.error) {
+      const evidence = await serviceClient.rpc('license_evidence_status', { p_doctor_id: doctor.id });
+      if (evidence.error || (evidence.data !== 'verified' && evidence.data !== 'legacy_transition')) {
         const blocked = await serviceClient.rpc('refeps_issue_blocked', { p_doctor_id: doctor.id });
         if (!blocked.error && blocked.data === true) {
           return jsonResponse({
@@ -123,7 +124,13 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
             error: 'Tu matrícula no está habilitada en ReFePS. Regularizala y pedí una nueva verificación a administración.',
           }, 403, cors);
         }
+        return jsonResponse({
+          success: false, code: 'OFFICIAL_LICENSE_VERIFICATION_REQUIRED',
+          error: 'No se pudo confirmar una verificación oficial vigente de tu matrícula y jurisdicción. Pedí a administración que la verifique en ReFePS.',
+        }, 403, cors);
       }
+    }
+    if (permission.error || permission.data !== true) {
       return errorResponse('DOCTOR_CREDENTIALS_REQUIRED', 403, cors);
     }
 
