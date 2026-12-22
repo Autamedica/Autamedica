@@ -12,47 +12,59 @@ import {
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
 const WEB_SRC_DIR = resolve(TEST_DIR, '..');
 
-function collectLeafPaths(value: unknown, prefix = ''): string[] {
-  if (typeof value === 'string') return [prefix];
+type PathSegment = string | number;
+
+function collectLeafSegments(
+  value: unknown,
+  segments: readonly PathSegment[] = [],
+): PathSegment[][] {
+  if (typeof value === 'string') return [[...segments]];
   if (Array.isArray(value)) {
     return value.flatMap((item, index) =>
-      collectLeafPaths(item, `${prefix}[${index}]`),
+      collectLeafSegments(item, [...segments, index]),
     );
   }
   if (typeof value === 'object' && value !== null) {
     return Object.entries(value as Record<string, unknown>).flatMap(
-      ([key, nested]) =>
-        collectLeafPaths(nested, prefix ? `${prefix}.${key}` : key),
+      ([key, nested]) => collectLeafSegments(nested, [...segments, key]),
     );
   }
   return [];
 }
 
-function getValueAtPath(root: unknown, path: string): unknown {
-  const tokens = path.replace(/\[(\d+)\]/g, '.$1').split('.');
+function getValueAtSegments(
+  root: unknown,
+  segments: readonly PathSegment[],
+): unknown {
   let current: unknown = root;
-  for (const token of tokens) {
+  for (const segment of segments) {
     if (current === null || typeof current !== 'object') return undefined;
-    current = (current as Record<string, unknown>)[token];
+    current = (current as Record<PathSegment, unknown>)[segment];
   }
   return current;
 }
 
 describe('Patient portal i18n PT/ES parity (Ref #1059)', () => {
   it('maintains 100% key parity between es.patientPortal and pt.patientPortal with non-empty strings', () => {
-    const esPaths = collectLeafPaths(es.patientPortal).sort();
-    const ptPaths = collectLeafPaths(pt.patientPortal).sort();
+    const esSegments = collectLeafSegments(es.patientPortal);
+    const ptSegments = collectLeafSegments(pt.patientPortal);
+    const serialize = (segments: readonly PathSegment[]) => JSON.stringify(segments);
 
-    expect(esPaths.length).toBeGreaterThan(350);
-    const missingInPt = esPaths.filter((path) => !ptPaths.includes(path));
-    const extraInPt = ptPaths.filter((path) => !esPaths.includes(path));
+    const esKeys = esSegments.map(serialize).sort();
+    const ptKeys = ptSegments.map(serialize).sort();
+    const ptKeySet = new Set(ptKeys);
+    const esKeySet = new Set(esKeys);
+
+    expect(esKeys.length).toBeGreaterThan(350);
+    const missingInPt = esKeys.filter((key) => !ptKeySet.has(key));
+    const extraInPt = ptKeys.filter((key) => !esKeySet.has(key));
 
     expect(missingInPt).toEqual([]);
     expect(extraInPt).toEqual([]);
 
-    for (const keyPath of esPaths) {
-      const esVal = getValueAtPath(es.patientPortal, keyPath);
-      const ptVal = getValueAtPath(pt.patientPortal, keyPath);
+    for (const segments of esSegments) {
+      const esVal = getValueAtSegments(es.patientPortal, segments);
+      const ptVal = getValueAtSegments(pt.patientPortal, segments);
       expect(typeof esVal).toBe('string');
       expect(typeof ptVal).toBe('string');
       expect((esVal as string).trim().length).toBeGreaterThan(0);
