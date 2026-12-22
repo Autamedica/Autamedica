@@ -1,7 +1,17 @@
 'use client';
 
 import { computeAgeFromIso, normalizeGender } from '@/lib/patients/lib/demographics';
-import { fetchApi } from '@/lib/api-client';
+import { ApiError, fetchApi } from '@/lib/api-client';
+import { resolveClientLocale, type Locale } from '@/i18n/index';
+import { formatPlural } from '@/i18n/formatters';
+import {
+  isValidIanaTimeZone,
+  type CareCountryCode,
+} from '@/i18n/patient-localization';
+import {
+  computeAppointmentCounters,
+  selectNextUpcomingAppointment,
+} from '@/lib/patients/services/patient-counters';
 import {
   buildFormState,
   buildMissingFields,
@@ -38,11 +48,15 @@ export interface UsePatientProfilePageReturn {
   resetForm: () => void;
   lookupOfficialIdentity: () => Promise<boolean>;
   saveProfile: () => Promise<boolean>;
+  changeCareCountry: (nextCountry: CareCountryCode) => Promise<boolean>;
   isSaving: boolean;
   isLookingUpIdentity: boolean;
+  isChangingCareCountry: boolean;
   secondaryError: string | null;
   identityLookupError: string | null;
   identityLookupSuccess: string | null;
+  careCountryError: string | null;
+  careCountrySuccess: string | null;
   saveError: string | null;
   saveSuccess: boolean;
   displayName: string;
@@ -63,6 +77,7 @@ export interface UsePatientProfilePageReturn {
     specialty: string | null;
     scheduledAt: string;
     status: string;
+    doctorTimeZone: string | null;
   } | null;
   appointmentsCount: number;
   completedConsultations: number;
@@ -85,8 +100,11 @@ export function usePatientProfilePage(
     UsePatientSessionResult,
     'user' | 'profile' | 'patient' | 'error' | 'refresh'
   >,
+  localeProp?: Locale,
 ): UsePatientProfilePageReturn {
   const { user, profile, patient, error, refresh } = session;
+  const effectiveLocale = resolveClientLocale(localeProp);
+  const isPortuguese = effectiveLocale === 'pt';
   const {
     isSaving,
     error: mutationError,
@@ -117,6 +135,9 @@ export function usePatientProfilePage(
   const [identityLookupError, setIdentityLookupError] = useState<string | null>(null);
   const [identityLookupSuccess, setIdentityLookupSuccess] = useState<string | null>(null);
   const [isLookingUpIdentity, setIsLookingUpIdentity] = useState(false);
+  const [careCountryError, setCareCountryError] = useState<string | null>(null);
+  const [careCountrySuccess, setCareCountrySuccess] = useState<string | null>(null);
+  const [isChangingCareCountry, setIsChangingCareCountry] = useState(false);
 
   useEffect(() => {
     setForm(
@@ -281,7 +302,20 @@ export function usePatientProfilePage(
     }
 
     if (weightKg !== null && weightKg <= 0) {
-      setSaveError('El peso debe ser un número positivo.');
+      setSaveError(
+        isPortuguese
+          ? 'O peso deve ser um número positivo.'
+          : 'El peso debe ser un número positivo.',
+      );
+      return false;
+    }
+
+    if (form.timezone.trim() && !isValidIanaTimeZone(form.timezone.trim())) {
+      setSaveError(
+        isPortuguese
+          ? 'Selecione um fuso horário IANA válido.'
+          : 'Seleccioná un huso horario IANA válido.',
+      );
       return false;
     }
 
@@ -294,7 +328,66 @@ export function usePatientProfilePage(
 
     await refresh();
     return true;
-  }, [form, refresh, updateProfile, user]);
+  }, [form, isPortuguese, refresh, updateProfile, user]);
+
+  const changeCareCountry = useCallback(
+    async (nextCountry: CareCountryCode): Promise<boolean> => {
+      if (!user) {
+        setCareCountryError(
+          isPortuguese
+            ? 'Faça login para alterar seu país de atendimento.'
+            : 'Iniciá sesión para cambiar tu país de atención.',
+        );
+        return false;
+      }
+
+      if (patient?.careCountry === nextCountry) {
+        return true;
+      }
+
+      try {
+        setIsChangingCareCountry(true);
+        setCareCountryError(null);
+        setCareCountrySuccess(null);
+
+        const result = await fetchApi<{
+          care_country: CareCountryCode;
+          currency: 'ARS' | 'BRL';
+          timezone?: string;
+        }>('/api/patients/care-country', {
+          method: 'POST',
+          body: { care_country: nextCountry },
+        });
+
+        await refresh();
+
+        setCareCountrySuccess(
+          isPortuguese
+            ? `País de atendimento atualizado para ${result.care_country === 'BR' ? 'Brasil (BRL)' : 'Argentina (ARS)'}.`
+            : `País de atención actualizado a ${result.care_country === 'BR' ? 'Brasil (BRL)' : 'Argentina (ARS)'}.`,
+        );
+        return true;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409) {
+          setCareCountryError(
+            isPortuguese
+              ? 'Você possui uma consulta em andamento ou paga. Finalize o atendimento atual antes de trocar o país.'
+              : 'Tenés una consulta activa o paga en curso. Finalizá la atención actual antes de cambiar de país.',
+          );
+        } else {
+          setCareCountryError(
+            isPortuguese
+              ? 'Não foi possível atualizar o país de atendimento agora. Tente novamente.'
+              : 'No pudimos actualizar el país de atención en este momento. Intentá nuevamente.',
+          );
+        }
+        return false;
+      } finally {
+        setIsChangingCareCountry(false);
+      }
+    },
+    [isPortuguese, patient?.careCountry, refresh, user],
+  );
 
   const displayName = useMemo(() => {
     const fullName = [form.firstName, form.lastName]
@@ -319,80 +412,43 @@ export function usePatientProfilePage(
   const profileCompletion = useMemo(() => buildProfileCompletion(form), [form]);
   const missingFields = useMemo(() => buildMissingFields(form), [form]);
   const bmi = useMemo(() => computeBmi(form.heightCm, form.weightKg), [form.heightCm, form.weightKg]);
-  const isPortuguese = patient?.careCountry === 'BR'
-    || (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt'));
   const genderLabel = useMemo(
-    () => getGenderLabel(form.gender, isPortuguese ? 'pt' : 'es'),
-    [form.gender, isPortuguese],
+    () => getGenderLabel(form.gender, effectiveLocale),
+    [form.gender, effectiveLocale],
   );
   const anamnesisCompletion = anamnesis.progress?.completionPercentage ?? 0;
   const pendingAnamnesisSections = anamnesis.progress?.pendingSections ?? [];
+  const appointmentCounters = useMemo(
+    () => computeAppointmentCounters(appointments.appointments),
+    [appointments.appointments],
+  );
   const upcomingAppointment = useMemo(() => {
-    if (appointments.appointments.length === 0) {
+    const next = selectNextUpcomingAppointment(appointments.appointments);
+    if (!next) {
       return null;
     }
 
-    const inProgress = appointments.appointments
-      .filter((item) => item.status === 'in_progress')
-      .sort(
-        (left, right) =>
-          new Date(left.start_time).getTime() - new Date(right.start_time).getTime(),
-      )[0];
-
-    if (inProgress) {
-      return {
-        id: inProgress.id,
-        doctorName:
-          inProgress.doctor
-            ? `Dr. ${[inProgress.doctor.first_name, inProgress.doctor.last_name]
-                .filter(Boolean)
-                .join(' ')
-                .trim() || 'Tu médico'}`
-            : 'Consulta en curso',
-        specialty: inProgress.doctor?.specialty ?? null,
-        scheduledAt: inProgress.start_time,
-        status: inProgress.status,
-      };
-    }
-
-    const now = Date.now();
-    const nextScheduled = appointments.appointments
-      .filter((item) => item.status === 'scheduled' || item.status === 'confirmed')
-      .filter((item) => new Date(item.start_time).getTime() >= now)
-      .sort(
-        (left, right) =>
-          new Date(left.start_time).getTime() - new Date(right.start_time).getTime(),
-      )[0];
-
-    if (!nextScheduled) {
-      return null;
-    }
+    const fallbackDoctorName = isPortuguese ? 'Seu médico' : 'Tu médico';
+    const doctorFullName = [next.doctor?.first_name, next.doctor?.last_name]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
 
     return {
-      id: nextScheduled.id,
-      doctorName:
-        nextScheduled.doctor
-          ? `Dr. ${[nextScheduled.doctor.first_name, nextScheduled.doctor.last_name]
-              .filter(Boolean)
-              .join(' ')
-              .trim() || 'Tu médico'}`
-          : 'Consulta programada',
-      specialty: nextScheduled.doctor?.specialty ?? null,
-      scheduledAt: nextScheduled.start_time,
-      status: nextScheduled.status,
+      id: next.id,
+      doctorName: next.doctor
+        ? `Dr. ${doctorFullName || fallbackDoctorName}`
+        : next.status === 'in_progress'
+          ? (isPortuguese ? 'Consulta em andamento' : 'Consulta en curso')
+          : (isPortuguese ? 'Consulta agendada' : 'Consulta programada'),
+      specialty: next.doctor?.specialty ?? null,
+      scheduledAt: next.start_time,
+      status: next.status,
+      doctorTimeZone: next.doctor?.timezone ?? null,
     };
-  }, [appointments.appointments]);
-  const appointmentsCount = useMemo(
-    () =>
-      appointments.appointments.filter(
-        (item) => item.status === 'scheduled' || item.status === 'confirmed',
-      ).length,
-    [appointments.appointments],
-  );
-  const completedConsultations = useMemo(
-    () => appointments.appointments.filter((item) => item.status === 'completed').length,
-    [appointments.appointments],
-  );
+  }, [appointments.appointments, isPortuguese]);
+  const appointmentsCount = appointmentCounters.active;
+  const completedConsultations = appointmentCounters.completed;
   const latestReport = useMemo(() => {
     if (reports.reports.length === 0) {
       return null;
@@ -421,19 +477,55 @@ export function usePatientProfilePage(
     const highlights: string[] = [];
 
     if (screeningsStats.overdue > 0) {
-      highlights.push(`${screeningsStats.overdue} screening${screeningsStats.overdue > 1 ? 's' : ''} atrasado${screeningsStats.overdue > 1 ? 's' : ''}`);
+      highlights.push(
+        formatPlural(
+          effectiveLocale,
+          screeningsStats.overdue,
+          isPortuguese
+            ? { one: '{n} rastreamento atrasado', other: '{n} rastreamentos atrasados' }
+            : { one: '{n} screening atrasado', other: '{n} screenings atrasados' },
+        ),
+      );
     }
 
     if (screeningsStats.dueSoon > 0) {
-      highlights.push(`${screeningsStats.dueSoon} control${screeningsStats.dueSoon > 1 ? 'es' : ''} por coordinar`);
+      highlights.push(
+        formatPlural(
+          effectiveLocale,
+          screeningsStats.dueSoon,
+          isPortuguese
+            ? { one: '{n} controle a agendar', other: '{n} controles a agendar' }
+            : { one: '{n} control por coordinar', other: '{n} controles por coordinar' },
+        ),
+      );
     }
 
     if (screeningsStats.upToDate > 0) {
-      highlights.push(`${screeningsStats.upToDate} control${screeningsStats.upToDate > 1 ? 'es' : ''} al día`);
+      highlights.push(
+        formatPlural(
+          effectiveLocale,
+          screeningsStats.upToDate,
+          isPortuguese
+            ? { one: '{n} controle em dia', other: '{n} controles em dia' }
+            : { one: '{n} control al día', other: '{n} controles al día' },
+        ),
+      );
     }
 
-    return highlights.length > 0 ? highlights : ['Sin recomendaciones preventivas activas todavía'];
-  }, [screeningsStats.dueSoon, screeningsStats.overdue, screeningsStats.upToDate]);
+    return highlights.length > 0
+      ? highlights
+      : [
+          isPortuguese
+            ? 'Sem recomendações preventivas ativas ainda'
+            : 'Sin recomendaciones preventivas activas todavía',
+        ];
+  }, [
+    effectiveLocale,
+    isPortuguese,
+    screeningsStats.dueSoon,
+    screeningsStats.overdue,
+    screeningsStats.upToDate,
+  ]);
 
   const secondaryError =
     error ||
@@ -448,11 +540,15 @@ export function usePatientProfilePage(
     resetForm,
     lookupOfficialIdentity,
     saveProfile,
+    changeCareCountry,
     isSaving,
     isLookingUpIdentity,
+    isChangingCareCountry,
     secondaryError,
     identityLookupError,
     identityLookupSuccess,
+    careCountryError,
+    careCountrySuccess,
     saveError: saveError ?? mutationError,
     saveSuccess: success,
     displayName,

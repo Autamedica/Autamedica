@@ -363,8 +363,8 @@ private fun resolveCategoryStyle(category: String?): CategoryStyle {
         )
         else -> CategoryStyle(
             icon = Icons.Outlined.Notifications,
-            bgTint = Color(0xFFFEF3C7),
-            iconTint = Color(0xFFD97706),
+            bgTint = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.SurfaceMuted,
+            iconTint = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextPrimary,
         )
     }
 }

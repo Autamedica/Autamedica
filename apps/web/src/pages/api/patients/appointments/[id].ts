@@ -7,7 +7,6 @@ import { appointmentsUseCase } from '@/lib/patients/usecases/appointments.usecas
 import { createAppointmentAdapter } from '@/lib/patients/lib/repos/appointments.adapter'
 import { computeEndTime } from '@/lib/patients/api/appointment-utils'
 import { jsonOk, unauthorized, badRequest, notFound, internalError, conflict } from '@/lib/api-helpers'
-import { validateBody } from '@/lib/validation'
 import { UpdatePatientAppointmentSchema } from '@/lib/zod/appointments'
 
 export const GET: APIRoute = async ({ request, params, locals }) => {
@@ -33,8 +32,16 @@ export const PATCH: APIRoute = async ({ request, params, locals }) => {
   if (!params.id) return badRequest('Missing appointment id')
 
   const raw = await request.json().catch(() => ({}))
-  const validation = validateBody(UpdatePatientAppointmentSchema, raw)
-  if (validation.success === false) return validation.error
+  const validation = UpdatePatientAppointmentSchema.safeParse(raw)
+  if (!validation.success) {
+    const firstIssue = validation.error.issues[0]
+    const message = !firstIssue
+      ? 'invalid_input'
+      : firstIssue.path.length > 0
+        ? `${firstIssue.path.join('.')}: ${firstIssue.message}`
+        : firstIssue.message
+    return badRequest(message)
+  }
 
   const body = validation.data
 
@@ -53,7 +60,7 @@ export const PATCH: APIRoute = async ({ request, params, locals }) => {
 
       const duration = body.duration_minutes ?? existing.duration_minutes ?? 30
       const endTime = computeEndTime(body.start_time, duration)
-      const hasConflict = await checkConflict(supabase, existing.doctor_id, body.start_time, endTime)
+      const hasConflict = await checkConflict(supabase, existing.doctor_id, body.start_time, endTime, params.id)
       if (hasConflict) return conflict('Doctor has a conflicting appointment at the requested time')
     }
 

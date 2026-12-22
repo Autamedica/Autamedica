@@ -17,6 +17,7 @@ export interface PatientContext {
   userId: string
   patientId: string
   careCountry: 'AR' | 'BR' | null
+  timezone?: string | null
 }
 
 /** Astro locals shape (set by middleware) */
@@ -140,7 +141,7 @@ export async function resolvePatientContext(
     // 4. Resolve Patient ID
     let { data: patient, error: patientError } = await admin
       .from('patients')
-      .select('id, care_country, active')
+      .select('id, care_country, timezone, active')
       .eq('user_id', userId)
       .maybeSingle()
 
@@ -153,7 +154,7 @@ export async function resolvePatientContext(
       const { data: insertedPatient, error: insertPatientError } = await admin
         .from('patients')
         .upsert({ user_id: userId, active: true }, { onConflict: 'user_id' })
-        .select('id, care_country, active')
+        .select('id, care_country, timezone, active')
         .maybeSingle()
 
       if (insertPatientError) {
@@ -170,7 +171,17 @@ export async function resolvePatientContext(
       return null
     }
 
-    return { userId, patientId, careCountry: patient?.care_country === 'AR' || patient?.care_country === 'BR' ? patient.care_country : null }
+    const patientTimezone =
+      typeof (patient as { timezone?: unknown } | null)?.timezone === 'string'
+        ? (patient as { timezone: string }).timezone
+        : null
+
+    return {
+      userId,
+      patientId,
+      careCountry: patient?.care_country === 'AR' || patient?.care_country === 'BR' ? patient.care_country : null,
+      timezone: patientTimezone,
+    }
   } catch (error) {
     logger.error('[resolvePatientContext] Unhandled error', error)
     return null

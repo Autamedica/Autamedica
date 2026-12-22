@@ -26,6 +26,10 @@ const WALLET_TOPUP_ACTIONS = new Set([
   'search_wallet_topup_payment',
 ])
 
+const APPOINTMENT_ACTIONS = new Set([
+  'create_appointment_preference',
+])
+
 interface MercadoPagoPayment {
   id: number | string
   status: string
@@ -130,6 +134,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
   let body: {
     action?: string
     dispatchId?: string
+    appointmentId?: string
+    doctorId?: string
+    appointmentType?: string
     patientId?: string
     payerEmail?: string
     returnBaseUrl?: string
@@ -146,14 +153,20 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const action = typeof body.action === 'string' ? body.action : ''
   const isPharmacyAction = PHARMACY_ACTIONS.has(action)
   const isWalletTopupAction = WALLET_TOPUP_ACTIONS.has(action)
-  if (!isPharmacyAction && !isWalletTopupAction) {
+  const isAppointmentAction = APPOINTMENT_ACTIONS.has(action)
+  if (!isPharmacyAction && !isWalletTopupAction && !isAppointmentAction) {
     return badRequest('unsupported_argentina_broker_action')
   }
 
   const dispatchId = typeof body.dispatchId === 'string' ? body.dispatchId : ''
   const patientId = typeof body.patientId === 'string' ? body.patientId : ''
+  const appointmentId = typeof body.appointmentId === 'string' ? body.appointmentId : ''
+  const doctorId = typeof body.doctorId === 'string' ? body.doctorId : ''
   if (isPharmacyAction && !UUID.test(dispatchId)) return badRequest('invalid_dispatch_id')
   if (isWalletTopupAction && !UUID.test(patientId)) return badRequest('invalid_patient_id')
+  if (isAppointmentAction && (!UUID.test(appointmentId) || !UUID.test(patientId) || !UUID.test(doctorId))) {
+    return badRequest('invalid_appointment_payload')
+  }
 
   const token = (locals.runtime?.env?.MERCADOPAGO_ACCESS_TOKEN as string | undefined)
     ?? getRuntimeEnvValue('MERCADOPAGO_ACCESS_TOKEN')
@@ -301,6 +314,66 @@ export const POST: APIRoute = async ({ request, locals }) => {
         status_detail: typeof refundPayload.status_detail === 'string' ? refundPayload.status_detail : null,
         amount: typeof refundPayload.amount === 'number' ? refundPayload.amount : null,
       })
+    }
+
+    if (action === 'create_appointment_preference') {
+      failureStage = 'create_appointment_preference'
+      const amountMinor = Number(body.amountMinor)
+      if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+        return badRequest('invalid_argentina_payment_amount')
+      }
+      const returnOrigin = normalizeWalletTopupReturnOrigin(body.returnBaseUrl)
+      const appointmentType = typeof body.appointmentType === 'string' && body.appointmentType.trim()
+        ? body.appointmentType.trim()
+        : 'consultation'
+      const response = await providerFetch('/checkout/preferences', token, {
+        method: 'POST',
+        body: JSON.stringify({
+          items: [{
+            title: 'AutaMedica - Consulta médica',
+            description: `Consulta ${appointmentType} con revisión de cierre incluida si el caso lo requiere`,
+            quantity: 1,
+            unit_price: amountMinor / 100,
+            currency_id: 'ARS',
+          }],
+          external_reference: 'apt:' + appointmentId,
+          statement_descriptor: 'AUTAMEDICA',
+          notification_url: 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook',
+          back_urls: {
+            success: `${returnOrigin}/patients/appointments?payment=success&appointmentId=${appointmentId}`,
+            failure: `${returnOrigin}/patients/appointments?payment=failure&appointmentId=${appointmentId}`,
+            pending: `${returnOrigin}/patients/appointments?payment=pending&appointmentId=${appointmentId}`,
+          },
+          auto_return: 'approved',
+          metadata: {
+            payment_type: 'appointment',
+            appointment_id: appointmentId,
+            patient_id: patientId,
+            doctor_id: doctorId,
+            amount_cents: amountMinor,
+            currency: 'ARS',
+            country_code: 'AR',
+            care_model: 'episode_safe_closure',
+            ceeds_closure_included: true,
+          },
+        }),
+      })
+      if (!response.ok) {
+        const error = new Error('argentina_mercadopago_checkout_unavailable')
+        captureSentryException(error, {
+          surface: 'mercadopago_argentina_broker',
+          layer: 'server',
+          owner: 'argentina_broker',
+          runtimeEnv: locals.runtime?.env,
+          tags: { country: 'AR', failure_stage: failureStage, provider_http_status: response.status },
+        })
+        return serviceUnavailable('argentina_mercadopago_checkout_unavailable')
+      }
+      const preference = await response.json() as { id?: string; init_point?: string }
+      if (!preference.id || !preference.init_point?.startsWith('https://')) {
+        return serviceUnavailable('argentina_mercadopago_preference_invalid')
+      }
+      return jsonOk({ id: preference.id, init_point: preference.init_point, currency: 'ARS' })
     }
 
     if (action === 'create_wallet_topup_preference') {

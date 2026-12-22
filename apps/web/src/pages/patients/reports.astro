@@ -7,5 +7,5 @@ const title = locale === 'pt' ? 'Meus Laudos | AutaMedica' : 'Mis Informes | Aut
 ---
 
 <Layout title={title}>
-  <MedicalReportsPage client:visible />
+  <MedicalReportsPage client:visible locale={locale} />
 </Layout>

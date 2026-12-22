@@ -41,6 +41,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionItem
+import com.autamedica.android.presentation.common.AuEmptyState
+import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
@@ -257,14 +259,11 @@ fun DoctorPrescriptionsScreen(
 
             // 4. Prescriptions List / Loading / Empty State
             if (uiState.isLoading) {
-                Box(
+                AuLoadingState(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.RxVivid)
-                }
+                )
             } else if (uiState.filteredPrescriptions.isEmpty()) {
                 EmptyPrescriptionsState(
                     hasFilter = uiState.searchQuery.isNotBlank() || uiState.selectedStatusFilter != "todas",
@@ -637,14 +636,14 @@ private fun DoctorPrescriptionCard(
                         Button(
                             onClick = { onOpenPdf(pdfUrl) },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = AuDangerText,
-                                contentColor = Color.White
+                                containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                                contentColor = AutamedicaTokens.Colors.OnBrandCeleste
                             ),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            shape = AutamedicaTokens.Shapes.Pill,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight)
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.PictureAsPdf,
@@ -654,7 +653,7 @@ private fun DoctorPrescriptionCard(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.doctor_rx_card_download_pdf),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = AutamedicaTokens.Typography.Caption,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -766,35 +765,16 @@ private fun EmptyPrescriptionsState(
     onClearFilters: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    Box(
+        modifier = modifier.padding(24.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Medication,
-            contentDescription = null,
-            tint = AuTextTertiary,
-            modifier = Modifier.size(56.dp)
+        AuEmptyState(
+            icon = Icons.Outlined.Medication,
+            title = if (hasFilter) stringResource(R.string.doctor_rx_empty_filtered_title) else stringResource(R.string.doctor_rx_empty_title),
+            description = if (hasFilter) stringResource(R.string.doctor_rx_empty_filtered_desc) else stringResource(R.string.doctor_rx_empty_desc),
+            actionLabel = if (hasFilter) stringResource(R.string.doctor_rx_empty_clear_filters) else null,
+            onAction = if (hasFilter) onClearFilters else null,
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = if (hasFilter) stringResource(R.string.doctor_rx_empty_filtered_title) else stringResource(R.string.doctor_rx_empty_title),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = AuTextPrimary,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = if (hasFilter) stringResource(R.string.doctor_rx_empty_filtered_desc) else stringResource(R.string.doctor_rx_empty_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = AuTextTertiary,
-        )
-        if (hasFilter) {
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedButton(onClick = onClearFilters) {
-                Text(stringResource(R.string.doctor_rx_empty_clear_filters))
-            }
-        }
     }
 }

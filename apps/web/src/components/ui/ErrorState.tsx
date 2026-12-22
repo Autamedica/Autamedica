@@ -40,7 +40,7 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--au-accent-text)] px-5 py-2.5 text-sm font-semibold text-white transition-colors motion-reduce:transition-none hover:bg-[var(--au-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
+          className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--au-brand-primary,#0ea5e9)] px-5 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary,#050505)] transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
         >
           {resolvedRetry}
         </button>

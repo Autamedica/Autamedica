@@ -189,7 +189,6 @@ private fun DoctorCard(
     modifier: Modifier = Modifier,
 ) {
     val defaultLicenseLabel = stringResource(R.string.patient_home_doctor_license_default)
-    val licensePrefix = stringResource(R.string.patient_home_doctor_license_prefix)
     val feeFallback = stringResource(R.string.patient_home_doctor_fee_tbd)
 
     Surface(
@@ -288,7 +287,6 @@ private fun DoctorCard(
                     val formattedLicense = formatLicenseDisplay(
                         rawLicense = doctor.licenseNumber,
                         defaultLabel = defaultLicenseLabel,
-                        numericPrefix = licensePrefix,
                     )
                     if (formattedLicense.isNotBlank()) {
                         Text(
@@ -367,7 +365,6 @@ private fun DoctorCard(
 private fun formatLicenseDisplay(
     rawLicense: String?,
     defaultLabel: String,
-    numericPrefix: String,
 ): String {
     if (rawLicense.isNullOrBlank()) return defaultLabel
     val trimmed = rawLicense.trim()
@@ -379,8 +376,9 @@ private fun formatLicenseDisplay(
     if (isUuidOrHex) {
         return defaultLabel
     }
+    // Never infer MN vs CRM from UI locale when only unprefixed digits are present.
     if (trimmed.matches(Regex("^\\d{4,8}$"))) {
-        return "$numericPrefix $trimmed"
+        return defaultLabel
     }
     return trimmed
 }

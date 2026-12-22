@@ -68,6 +68,7 @@ import com.autamedica.android.presentation.common.findHostActivity
 import com.autamedica.android.presentation.doctors.components.MemedPrescriberWebView
 import com.autamedica.android.domain.model.ConnectionState
 import com.autamedica.android.navigation.VIDEO_PREVIEW_APPOINTMENT_ID
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.videocall.components.CallActionsOverflowSheet
 import com.autamedica.android.presentation.videocall.components.CallControlsBar
 import com.autamedica.android.presentation.videocall.components.CallTopBar
@@ -324,7 +325,7 @@ fun VideoCallScreen(
             PatientWaitingRoomOverlay(
                 isAudioEnabled = uiState.isAudioEnabled,
                 isVideoEnabled = uiState.isVideoEnabled,
-                statusMessage = uiState.sessionStatusMessage ?: "Esperando al médico...",
+                statusMessage = uiState.sessionStatusMessage ?: stringResource(R.string.ui_video_waiting_doctor),
                 isConnecting = uiState.connectionState == ConnectionState.CONNECTING,
                 onToggleAudio = viewModel::toggleAudio,
                 onToggleVideo = viewModel::toggleVideo,
@@ -379,7 +380,7 @@ fun VideoCallScreen(
                 val isOnDemandRoom = roomId.startsWith("cf-room") || uiState.activeCallId?.startsWith("cf-room") == true
                 val isPatientWaitingForDoctor = !uiState.isDoctor && isOnDemandRoom && (uiState.doctorName.isBlank() || uiState.doctorName == stringResource(R.string.video_doctor_name_fallback) || uiState.doctorName == stringResource(R.string.video_professional_name_fallback))
                 val remoteDisplayName = when {
-                    uiState.isDoctor -> uiState.patientName.ifBlank { "Paciente" }
+                    uiState.isDoctor -> uiState.patientName.ifBlank { stringResource(R.string.ui_video_patient_fallback) }
                     isPatientWaitingForDoctor -> stringResource(R.string.video_guard_doctor_name)
                     else -> uiState.doctorName.ifBlank { stringResource(R.string.video_guard_doctor_name) }
                 }
@@ -407,7 +408,7 @@ fun VideoCallScreen(
             // In PiP mode, hide controls & PiP container
             if (!isInPipMode) {
                 val participantLabel = when {
-                    uiState.isDoctor -> uiState.patientName.ifBlank { "Paciente" }
+                    uiState.isDoctor -> uiState.patientName.ifBlank { stringResource(R.string.ui_video_patient_fallback) }
                     else -> uiState.doctorName.ifBlank { stringResource(R.string.video_professional_name_fallback) }
                 }
                 AnimatedVisibility(
@@ -430,14 +431,14 @@ fun VideoCallScreen(
 
                 if (uiState.lightingAlert != LightingAlert.NONE && uiState.isVideoEnabled) {
                     val lightingText = when (uiState.lightingAlert) {
-                        LightingAlert.LOW_LIGHT -> "Poca luz detectada • Compensación automática activa"
-                        LightingAlert.BACKLIGHT -> "Contraluz intenso • Ubica la fuente de luz frente a ti"
+                        LightingAlert.LOW_LIGHT -> stringResource(R.string.ui_video_lighting_low)
+                        LightingAlert.BACKLIGHT -> stringResource(R.string.ui_video_lighting_backlight)
                         LightingAlert.NONE -> ""
                     }
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color(0xD90F172A),
-                        border = BorderStroke(1.dp, Color(0x6638BDF8)),
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        color = AutamedicaTokens.VideoOverlay.ScrimStrong,
+                        border = BorderStroke(1.dp, AutamedicaTokens.VideoOverlay.GlassBorder),
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .statusBarsPadding()
@@ -450,7 +451,7 @@ fun VideoCallScreen(
                         ) {
                             Text(
                                 text = lightingText,
-                                color = Color(0xFFE0F2FE),
+                                color = AutamedicaTokens.VideoOverlay.OnScrim,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
                             )
@@ -460,8 +461,11 @@ fun VideoCallScreen(
                                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
                                 ) {
                                     Text(
-                                        text = if (uiState.isTorchEnabled) "Apagar flash" else "Flash",
-                                        color = Color(0xFF38BDF8),
+                                        text = stringResource(
+                                            if (uiState.isTorchEnabled) R.string.ui_video_flash_off
+                                            else R.string.ui_video_flash_on
+                                        ),
+                                        color = AutamedicaTokens.Colors.BrandCeleste,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                     )
@@ -473,9 +477,9 @@ fun VideoCallScreen(
 
                 if (uiState.isAutoDegradedToAudio) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xD9B45309),
-                        border = BorderStroke(1.dp, Color(0x66FCD34D)),
+                        shape = AutamedicaTokens.Shapes.Card,
+                        color = AutamedicaTokens.VideoOverlay.ScrimStrong,
+                        border = BorderStroke(1.dp, AutamedicaTokens.VideoOverlay.GlassBorder),
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .statusBarsPadding()
@@ -562,11 +566,11 @@ fun VideoCallScreen(
                                     modifier = Modifier
                                         .size(26.dp)
                                         .clip(CircleShape)
-                                        .background(if (uiState.isTorchEnabled) Color(0xCC0284C7) else Color(0x99000000)),
+                                        .background(if (uiState.isTorchEnabled) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.VideoOverlay.ScrimStrong),
                                 ) {
                                     Icon(
                                         imageVector = if (uiState.isTorchEnabled) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
-                                        contentDescription = "Linterna",
+                                        contentDescription = stringResource(R.string.ui_video_torch_cd),
                                         tint = Color.White,
                                         modifier = Modifier.size(14.dp),
                                     )

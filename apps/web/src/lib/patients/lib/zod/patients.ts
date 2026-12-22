@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { CamelCased } from '@autamedica/shared';
+import { isValidIanaTimeZone } from '@/i18n/patient-localization';
 import { camelToSnake } from '../mappers/camelToSnake';
 import { snakeToCamel } from '../mappers/snakeToCamel';
 
@@ -21,6 +22,7 @@ export const PatientSnakeSchema = z.object({
   user_id: z.string().uuid(),
   /** Fail closed when country is missing; do not infer from locale/IP. */
   care_country: z.enum(['AR', 'BR']).nullable().optional(),
+  timezone: z.string().trim().min(1).max(100).nullable().optional(),
   dni: z.string().nullable(),
   birth_date: z.string().nullable(),
   gender: GenderEnum.nullable(),
@@ -92,6 +94,13 @@ export const PatientProfileUpdateSchema = z.object({
     .optional(),
   cuil: z.string().nullable().optional(),
   address: z.string().nullable().optional(),
+  timezone: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .refine((value) => isValidIanaTimeZone(value), 'Zona horaria IANA inválida')
+    .optional(),
   insuranceInfo: z.unknown().optional(),
   emergencyContact: EmergencyContactSchema.optional(),
 });

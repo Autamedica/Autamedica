@@ -12,12 +12,12 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-[var(--au-accent-text)] text-white hover:bg-[var(--au-accent-hover)] shadow-sm',
+          'bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)] hover:bg-[var(--au-brand-primary-pressed,#0284c7)] shadow-sm',
         secondary:
-          'border border-[var(--au-border-interactive)] bg-[var(--au-bg)] text-[var(--au-text-primary)] hover:bg-[var(--au-surface-hover)]',
+          'border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)]',
         ghost:
-          'text-[var(--au-text-secondary)] hover:bg-[var(--au-surface-hover)] hover:text-[var(--au-text-primary)]',
-        danger: 'bg-red-700 text-white hover:bg-red-800 shadow-sm',
+          'text-[var(--au-text-secondary)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] hover:text-[var(--au-text-primary)]',
+        danger: 'bg-[var(--au-icon-danger,#e5002b)] text-white hover:bg-[#b91c1c] shadow-sm',
       },
       size: {
         sm: 'min-h-[36px] px-3.5 text-xs rounded-lg gap-1.5',

@@ -1,11 +1,26 @@
 # Acceso anónimo a funciones de aplicación · #1051
 
-Corte del 20 de diciembre de 2026 en `f4f05e28b1d0cd3e324420a08dbf8e314dd4a92f`.
+Revisión del 22 de diciembre de 2026 sobre `5a607f2657bcee8217ff499e445bc762bbf0294f`.
 Se propone al equipo de Farmacia y Seguridad de AutaMedica como responsable de las excepciones. Revisar con cada cambio de firma, permisos o respuesta y antes del 20 de marzo de 2027.
 
-## Denominador y evidencia
+## Evidencia del replay y control de producción
 
-Proyección estática de 436 archivos de migración hasta `20261219220000` frente a `20261220120000`. El catálogo de producción, los advisors y los resultados del replay quedan **NO DEMOSTRADOS**. La cifra histórica de 13 coincide con el subconjunto definer del repo. Sin las firmas originales de qx no se puede establecer que sean las mismas 13.
+El PR [#1183](https://github.com/Autamedica/Autamedica/pull/1183) incorporó la migración `20261220120000_restrict_anonymous_rpc_and_rls.sql`, la sesión de invitados y el contrato de regresión. Las migraciones posteriores `20261220140000` y `20261220180000` revocan la ejecución de sus RPC a PUBLIC y anon. Se conserva la migración original sin repetirla.
+
+| Evidencia histórica en GitHub Actions | Funciones de aplicación en los esquemas expuestos | anon | authenticated | EXECUTE inesperados | Definer con ruta por revisar |
+|---|---:|---:|---:|---:|---:|
+| [Replay de #1183](https://github.com/Autamedica/Autamedica/actions/runs/50625572666/job/156212634498) | 289 | 4 | 101 | 0 | 102 |
+| [Replay de #1193](https://github.com/Autamedica/Autamedica/actions/runs/50721183049/job/156513568527) | 291 | 4 | 101 | 0 | 102 |
+
+Ambos replays pasaron el control que falla ante cualquier EXECUTE de PUBLIC, acceso de anon fuera de las cuatro firmas o tabla propia de public sin RLS. El árbol de migraciones de `9c8f597a42bedb2c94bf12d6019a0c02b3567eef` (#1193) coincide con el de esta revisión. Estos resultados corresponden a bases descartables y a la versión anterior de los tests.
+
+Para registrar el antes y el después de qx, [anonymous_rpc_inventory.sql](../../supabase/tests/anonymous_rpc_inventory.sql) se ejecuta por separado con psql en una conexión de lectura. En ese modo abre una transacción `READ ONLY`, consulta solo catálogos y termina con `ROLLBACK`. Informa las 13 firmas revisadas, incluidas las ausentes, y cualquier otra firma ejecutable por anon o PUBLIC. La comparación se hace por tipos de entrada. Un permiso a PUBLIC siempre cuenta como inesperado. Solo se extrae `search_path` de la configuración de cada función.
+
+Después del lote se espera cero en `unexpected_execute`, `public_execute`, `reviewed_mismatches` y `tables_without_rls`. El conteo `reviewed_mismatches` incluye firmas ausentes y diferencias de modo definer, ruta o permisos respecto de las 13 decisiones documentadas. Registrar diferencias por firma antes de decidir sobre objetos ajenos al repo. El catálogo real de qx, los advisors y los flujos completos de login, atención y documentos quedan **NO DEMOSTRADOS**. El lote de migración y redeploy espera autorización explícita de Eduardo.
+
+## Proyección histórica del PR #1183
+
+Proyección estática de 436 archivos de migración hasta `20261219220000` frente a `20261220120000`, con base en `f4f05e28b1d0cd3e324420a08dbf8e314dd4a92f`. La cifra histórica de 13 coincide con el subconjunto definer del repo. Sin las firmas originales de qx no se puede establecer que sean las mismas 13.
 
 | Objetos propios en public | Antes | Después previsto |
 |---|---:|---:|
@@ -146,6 +161,8 @@ La reconstrucción estática encuentra RLS en todas las tablas propias. La migra
 
 El backend conserva sus ACL y el bypass RLS de service_role. Las políticas restrictivas mfa_admin, los triggers mfa_* y los controles de emisión permanecen intactos. Se pasan user_identifiers y jordan_reconciliation_status a security_invoker y se restringe v_db_health al backend. La proyección materializada clínica ya tenía ACL de servidor. Se mantienen las políticas visibles de directorio de empresas activas, catálogos, precios y kioscos. Confirmar su alcance con producto antes de restringirlas. Las políticas restrictivas de disponibilidad médica siguen vigentes.
 
-En el workflow existente, `supabase/tests/anonymous_rpc_contract.sql` examina permisos efectivos, sobrecargas, defaults, RLS y vistas tras el replay. Emite agregados por rol y operación. La prueba de Farmacia usa el rol real anon y solo datos sintéticos en una transacción descartable. La prueba clínica ya existente cubre vínculos vigentes, ausentes y caducados. Ningún test con escrituras es apto para producción.
+En Migration Replay, `anonymous_rpc_contract.sql` usa la misma consulta del inventario como vista temporal. Verifica los permisos efectivos por rol, el modo definer y la ruta de las 13 firmas, las sobrecargas, los privilegios predeterminados, RLS y vistas. `guest_pharmacy_and_wifi_access.sql` comprueba la sesión, la respuesta y los límites de las cuatro RPC públicas. `clinical_approval_rls_contract.sql` cubre vínculos vigentes, ausentes y caducados.
+
+En Database & RLS, `rls_core_tables.sql` reutiliza una cita y dos pacientes sintéticos para comprobar el selector, el chat en ambos sentidos, la toma de triaje y la revocación por el otorgante. También prueba el rechazo de terceros sobre los mismos recursos. Los tests con escrituras son exclusivos de bases descartables.
 
 Android usa el cliente Supabase y el selector puede reintentar en el endpoint web autenticado cuando un error menciona la firma. Ese endpoint exige sesión y aprobación y ya no reintenta la búsqueda con service_role. No se modificó Kotlin. Quedan para #548 la revisión más amplia de rutinas privadas y la divergencia entre catálogos, para #547 el origen de los vínculos de atención, para #598 las transiciones de citas y para #605 la procedencia de auditoría.

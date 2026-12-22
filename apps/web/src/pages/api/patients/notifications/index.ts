@@ -13,7 +13,11 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
   try {
     const admin = createAstroAdminClient(locals.runtime?.env);
-    const feed = await notificationsService.getPatientFeed(admin, context);
+    const locale = locals.locale === 'pt' ? 'pt' : context.careCountry === 'BR' ? 'pt' : 'es';
+    const feed = await notificationsService.getPatientFeed(admin, {
+      ...context,
+      locale,
+    });
     return jsonOk(feed);
   } catch (error) {
     logger.error('[patients/notifications/GET]', error);

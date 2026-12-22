@@ -606,8 +606,8 @@ private fun RenewalBadge(status: RenewalStatus, daysRemaining: Int?) {
     val (bg, fg, label) = when (status) {
         RenewalStatus.EXPIRED -> Triple(ErrorContainer, AuDanger, stringResource(R.string.patient_detail_rx_expired))
         RenewalStatus.EXPIRING_SOON -> Triple(
-            Color(0xFFFEF3C7),
-            Color(0xFF92400E),
+            com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningSurface,
+            com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent,
             stringResource(R.string.patient_detail_rx_expiring_days, daysRemaining ?: 0),
         )
         RenewalStatus.CANCELLED -> Triple(AuSurfaceHover, AuTextTertiary, stringResource(R.string.patient_detail_rx_cancelled))
@@ -793,20 +793,20 @@ private fun VitalAlertsBanner(alerts: List<VitalSignAlert>, isPt: Boolean) {
             val critical = alert.severity == VitalAlertSeverity.CRITICAL
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (critical) ErrorContainer else Color(0xFFFEF3C7),
+                color = if (critical) ErrorContainer else com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningSurface,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Outlined.Warning,
                         contentDescription = null,
-                        tint = if (critical) AuDanger else Color(0xFF92400E),
+                        tint = if (critical) AuDanger else com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isPt) alert.labelPt else alert.labelEs,
-                        color = if (critical) AuDanger else Color(0xFF92400E),
+                        color = if (critical) AuDanger else com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                     )
@@ -1306,7 +1306,7 @@ private fun AppointmentHistoryRow(
 }
 
 private fun statusColor(status: AppointmentStatus): Color = when (status) {
-    AppointmentStatus.PAYMENT_PENDING -> Color(0xFFD97706)
+    AppointmentStatus.PAYMENT_PENDING -> com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent
     AppointmentStatus.IN_PROGRESS -> PortalDoctors
     AppointmentStatus.CONFIRMED -> AuSuccess
     AppointmentStatus.SCHEDULED -> PrimaryLight

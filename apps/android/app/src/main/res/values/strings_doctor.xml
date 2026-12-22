@@ -10,10 +10,7 @@
     <!-- Header & Doctor Profile -->
     <string name="doctor_portal_title">Portal Médico</string>
     <string name="doctor_specialty_general">Medicina General</string>
-    <string name="doctor_greeting_name">Dr. %1$s</string>
-    <string name="doctor_greeting_fallback">Doctor</string>
     <string name="doctor_dashboard_subtitle">Panel de consultas</string>
-    <string name="doctor_license_badge">MN %1$s</string>
 
     <!-- Clinical Command Cockpit -->
     <string name="doctor_cockpit_status_active_consultation">CONSULTA ACTIVA</string>
@@ -115,15 +112,7 @@
     <string name="doctor_intake_anamnesis">ANAMNESIS DE INGRESO</string>
     <string name="doctor_history_medication">ANTECEDENTES Y MEDICACIÓN HABITUAL</string>
     <string name="doctor_close_record">Cerrar ficha</string>
-    <string name="doctor_duty_label_pending">Guardia pendiente</string>
-    <string name="doctor_duty_label_active">Guardia activa</string>
-    <string name="doctor_duty_label_paused">Guardia en pausa</string>
     <string name="doctor_schedule_create_appointment_cd">Agendar consulta</string>
-    <string name="doctor_dashboard_patients_label">Pacientes</string>
-    <string name="doctor_dashboard_new_patients_trend">+%1$d nuevos</string>
-    <string name="doctor_dashboard_satisfaction_label">Satisfacción</string>
-    <string name="doctor_dashboard_satisfaction_trend">+%1$d%% pts</string>
-    <string name="doctor_dashboard_average_time_label">Tiempo medio</string>
     <string name="doctor_patient_name_with_age">%1$s, %2$d años</string>
     <string name="doctor_agenda_retry">Reintentar</string>
     <string name="profile_doctor_license_label">Matrícula profesional</string>

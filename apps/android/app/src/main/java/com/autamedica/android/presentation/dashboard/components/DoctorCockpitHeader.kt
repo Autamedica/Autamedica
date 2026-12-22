@@ -2,14 +2,10 @@ package com.autamedica.android.presentation.dashboard.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -30,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,24 +42,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.autamedica.android.domain.model.formatDoctorCredentialLabel
-import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
-import com.autamedica.android.presentation.theme.PortalDoctorsAction
+import com.autamedica.android.presentation.common.AuClinicalCredentialBadge
 import com.autamedica.android.presentation.theme.AutamedicaTokens
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.PortalDoctors
+import com.autamedica.android.presentation.theme.PortalDoctorsAction
 
 /**
  * Cockpit Header para el Médico (Benchmarks: Uber Driver + Nubank + Epic Haiku).
@@ -93,12 +84,6 @@ fun DoctorCockpitHeader(
     onOpenProfile: (() -> Unit)? = null,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
-    val credentialLabel = formatDoctorCredentialLabel(
-        licenseNumber = licenseNumber,
-        licenseType = licenseType,
-        countryCode = countryCode,
-        ufBrazil = ufBrazil,
-    )
 
     // Micro-animación de respiración / glow cuando la guardia está activa
     val infiniteTransition = rememberInfiniteTransition(label = "doctorStatusRingPulse")
@@ -149,7 +134,7 @@ fun DoctorCockpitHeader(
                             modifier = Modifier
                                 .size(60.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFE2E8F0))
+                                .background(AutamedicaTokens.Colors.Border)
                         )
                     }
 
@@ -158,7 +143,7 @@ fun DoctorCockpitHeader(
                         modifier = Modifier
                             .size(54.dp)
                             .clip(CircleShape)
-                            .background(Color.White)
+                            .background(AutamedicaTokens.Colors.Background)
                             .padding(2.dp)
                             .clip(CircleShape),
                         contentAlignment = Alignment.Center,
@@ -176,18 +161,14 @@ fun DoctorCockpitHeader(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(Color(0xFFE0F2FE), Color(0xFFF0F9FF))
-                                        )
-                                    ),
+                                    .background(AutamedicaTokens.Colors.RxSurface),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     text = extractDoctorInitials(doctorName),
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if (isOnDuty) AutamedicaTokens.Colors.Success else PortalDoctorsAction,
+                                    color = if (isOnDuty) AutamedicaTokens.Colors.SuccessText else AutamedicaTokens.Colors.RxText,
                                 )
                             }
                         }
@@ -199,8 +180,8 @@ fun DoctorCockpitHeader(
                             .size(14.dp)
                             .align(Alignment.BottomEnd)
                             .clip(CircleShape)
-                            .background(if (isOnDuty) AutamedicaTokens.Colors.Success else Color(0xFF94A3B8))
-                            .border(2.dp, Color.White, CircleShape)
+                            .background(if (isOnDuty) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.BorderInteractive)
+                            .border(2.dp, AutamedicaTokens.Colors.Background, CircleShape)
                     )
                 }
 
@@ -225,7 +206,7 @@ fun DoctorCockpitHeader(
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-0.4).sp,
                         ),
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -235,46 +216,21 @@ fun DoctorCockpitHeader(
                     val specText = specialty?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ui_doctor_specialty_fallback)
                     Text(
                         text = specText,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                        ),
-                        color = AuTextSecondary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
 
-                    // Pill Biocerámico de Matrícula Verificada (debajo para no aplastar nombre/especialidad)
-                    if (credentialLabel != null && guardApproved == true) {
+                    // Pill Biocerámico de Matrícula Verificada (AR: MN/MP, BR: CRM-UF)
+                    if (guardApproved == true) {
                         Spacer(modifier = Modifier.height(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFFE0F2FE),
-                            border = BorderStroke(0.5.dp, PortalDoctors.copy(alpha = 0.25f)),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    Icons.Outlined.CheckCircle,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(13.dp),
-                                    tint = PortalDoctors,
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = credentialLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    ),
-                                    color = PortalDoctorsAction,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
+                        AuClinicalCredentialBadge(
+                            licenseNumber = licenseNumber,
+                            licenseType = licenseType,
+                            countryCode = countryCode,
+                            ufBrazil = ufBrazil,
+                        )
                     }
                 }
             }
@@ -325,17 +281,17 @@ fun DoctorCockpitHeader(
                         Box(
                             modifier = Modifier
                                 .size(46.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(AutamedicaTokens.Shapes.Card)
                                 .background(
                                     if (isOnDuty) AutamedicaTokens.Colors.SuccessSurface
-                                    else Color(0xFFF1F5F9)
+                                    else AutamedicaTokens.Colors.SurfaceMuted
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.PowerSettingsNew,
                                 contentDescription = null,
-                                tint = if (isOnDuty) AutamedicaTokens.Colors.Success else Color(0xFF64748B),
+                                tint = if (isOnDuty) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.TextMuted,
                                 modifier = Modifier.size(24.dp),
                             )
                         }
@@ -404,7 +360,7 @@ fun DoctorCockpitHeader(
                                 checkedThumbColor = Color.White,
                                 checkedTrackColor = AutamedicaTokens.Colors.Success,
                                 uncheckedThumbColor = Color.White,
-                                uncheckedTrackColor = Color(0xFFCBD5E1),
+                                uncheckedTrackColor = AutamedicaTokens.Colors.BorderStrong,
                                 checkedBorderColor = Color.Transparent,
                                 uncheckedBorderColor = Color.Transparent,
                             ),
@@ -436,8 +392,7 @@ fun DoctorCockpitHeader(
                         Text(
                             text = if (isOnDuty) stringResource(R.string.ui_doctor_duty_connected)
                             else stringResource(R.string.ui_doctor_duty_disconnected),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.5.sp,
+                            style = AutamedicaTokens.Typography.Caption.copy(
                                 fontWeight = if (isOnDuty) FontWeight.SemiBold else FontWeight.Normal,
                             ),
                             color = if (isOnDuty) AutamedicaTokens.Colors.SuccessText else AutamedicaTokens.Colors.TextMuted,

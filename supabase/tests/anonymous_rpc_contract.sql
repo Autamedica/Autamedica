@@ -1,45 +1,16 @@
 -- #1051. Disposable migration replay only. No database contents in failures.
+-- Run the standalone read-only report first, outside the fixture transaction.
+\ir anonymous_rpc_inventory.sql
+
 BEGIN;
 SET LOCAL search_path = pg_catalog, public;
 
--- Exact identities, including argument types. Rationale and review cadence in
--- docs/security/rpc-anon-1051.md. No grant to the PUBLIC pseudorole is allowed.
-CREATE TEMP VIEW guest_rpc_allowlist AS
-SELECT unnest(ARRAY[
-  'public.create_pharmacy_consultation_request(uuid,text,text,text,text,text,text)'::regprocedure,
-  'public.get_pharmacy_consultation_request_status(uuid)'::regprocedure,
-  'public.cancel_pharmacy_consultation_request(uuid,text)'::regprocedure,
-  'public.get_country_on_duty_capacity(text)'::regprocedure
-])::oid AS oid;
-
-CREATE TEMP VIEW exposed_functions AS
-SELECT p.oid, p.prosecdef, p.proconfig, p.prorettype,
-       has_function_privilege('anon', p.oid, 'EXECUTE') AS anonymous,
-       has_function_privilege('authenticated', p.oid, 'EXECUTE') AS signed_in,
-       EXISTS (
-         SELECT FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
-         WHERE a.grantee = 0 AND a.privilege_type = 'EXECUTE'
-       ) AS everyone
-FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-WHERE p.prokind = 'f' AND n.nspname IN ('public','auth','storage')
-  AND NOT (n.nspname IN ('auth','storage') AND pg_get_userbyid(p.proowner) IN
-    ('supabase_admin','supabase_auth_admin','supabase_storage_admin'))
-  AND NOT EXISTS (
-    SELECT FROM pg_depend d
-    WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e'
-  );
+-- Use the same role matrix and catalog filters as the read-only snapshot.
+\set anonymous_rpc_replay on
+\ir anonymous_rpc_inventory.sql
 
 CREATE TEMP VIEW unexpected_rpc AS
-SELECT f.oid FROM exposed_functions f
-WHERE f.everyone OR (f.anonymous AND NOT EXISTS (
-  SELECT FROM guest_rpc_allowlist a WHERE a.oid = f.oid
-));
-
-SELECT count(*) AS total, count(*) FILTER (WHERE anonymous) AS anon_execute,
-       count(*) FILTER (WHERE signed_in) AS authenticated_execute,
-       count(*) FILTER (WHERE prosecdef AND NOT coalesce(proconfig &&
-         ARRAY['search_path=""','search_path=','search_path=pg_catalog'],false)) AS definer_path_review
-FROM exposed_functions;
+SELECT oid FROM exposed_functions WHERE unexpected;
 
 DO $guard$
 DECLARE
@@ -49,28 +20,18 @@ BEGIN
   IF unexpected IS NOT NULL THEN
     RAISE EXCEPTION 'Unexpected anonymous or PUBLIC EXECUTE on %', unexpected;
   END IF;
-  IF EXISTS (
-    SELECT FROM guest_rpc_allowlist a LEFT JOIN exposed_functions f USING (oid)
-    WHERE f.oid IS NULL OR NOT f.anonymous OR NOT f.signed_in
-       OR NOT has_function_privilege('service_role', f.oid, 'EXECUTE')
-  ) THEN RAISE EXCEPTION 'Guest RPC unavailable'; END IF;
+  SELECT string_agg(signature, ', ' ORDER BY signature) INTO unexpected
+  FROM exposed_functions WHERE review_mismatch;
+  IF unexpected IS NOT NULL THEN
+    RAISE EXCEPTION 'Missing reviewed definer or incorrect EXECUTE/search_path on %', unexpected;
+  END IF;
 
   IF EXISTS (
-    SELECT FROM exposed_functions f JOIN pg_proc p USING (oid)
-    WHERE p.pronamespace='public'::regnamespace
-      AND (f.anonymous OR p.proname IN (
-        'take_triage_case','revoke_medical_record_authorization','get_or_create_p2p_chat_session',
-        'search_doctor_eligible_patients','is_clinically_approved_doctor','doctor_has_patient_read_access',
-        'has_clinical_legacy_patient_read_grant','is_clinically_authorized_doctor_read',
-        'is_clinically_authorized_doctor_read_for_patient'
-      ))
-      AND f.prosecdef AND NOT coalesce(f.proconfig &&
-        ARRAY['search_path=""','search_path=','search_path=pg_catalog'], false)
-  ) THEN RAISE EXCEPTION 'Unsafe search_path on reviewed RPC'; END IF;
+    SELECT FROM exposed_functions WHERE reviewed_name AND prosecdef AND NOT safe_path
+  ) THEN RAISE EXCEPTION 'Unsafe search_path on reviewed RPC overload'; END IF;
 
   IF EXISTS (
-    SELECT FROM exposed_functions f WHERE f.prosecdef
-      AND NOT EXISTS (SELECT FROM unnest(f.proconfig) c WHERE c LIKE 'search_path=%')
+    SELECT FROM exposed_functions WHERE prosecdef AND path_setting IS NULL
   ) THEN RAISE EXCEPTION 'SECURITY DEFINER without fixed search_path'; END IF;
 
   IF EXISTS (
@@ -98,7 +59,8 @@ BEGIN
       AND c.relname IN ('pharmacy_consultation_requests','pharmacy_dispatch_requests',
         'patients','profiles','doctors','medical_record_authorizations','appointments',
         'conversation_sessions','conversation_events','doctor_patient','patient_care_team',
-        'clinical_case_states','patient_private_identities','dispatch_offers','doctor_duty_status')
+        'clinical_case_states','patient_private_identities','dispatch_offers','doctor_duty_status',
+        'patient_screenings','user_roles')
       AND (has_any_column_privilege('anon', c.oid, 'SELECT,INSERT,UPDATE')
         OR has_table_privilege('anon', c.oid, 'DELETE'))
   ) THEN RAISE EXCEPTION 'Anonymous direct access to protected relations'; END IF;
@@ -137,6 +99,9 @@ BEGIN
   IF has_function_privilege('anon',target,'EXECUTE') THEN
     RAISE EXCEPTION 'Unsafe default function privileges';
   END IF;
+  IF NOT EXISTS (SELECT FROM exposed_functions WHERE oid=target AND reviewed_name AND signature IS NULL) THEN
+    RAISE EXCEPTION 'Overload did not inherit only the search_path check';
+  END IF;
   GRANT EXECUTE ON FUNCTION public.get_country_on_duty_capacity(uuid) TO anon;
   IF NOT EXISTS (SELECT FROM unexpected_rpc WHERE oid=target) THEN
     RAISE EXCEPTION 'Detector missed explicit anon grant';
@@ -146,31 +111,35 @@ BEGIN
   IF NOT EXISTS (SELECT FROM unexpected_rpc WHERE oid=target) THEN
     RAISE EXCEPTION 'Detector missed PUBLIC grant';
   END IF;
+  GRANT EXECUTE ON FUNCTION public.get_country_on_duty_capacity(text) TO PUBLIC;
+  IF NOT EXISTS (SELECT FROM unexpected_rpc
+                 WHERE oid='public.get_country_on_duty_capacity(text)'::regprocedure) THEN
+    RAISE EXCEPTION 'Guest allowlist masked a PUBLIC grant';
+  END IF;
 END;
 $probe$;
 ROLLBACK TO canary;
 
-SET LOCAL ROLE anon;
 DO $denied$
 DECLARE
+  targets regprocedure[];
   target regprocedure;
   args text;
   name text;
 BEGIN
-  FOREACH target IN ARRAY ARRAY[
-    'public.is_clinically_approved_doctor()', 'public.is_clinically_authorized_doctor_read()',
-    'public.is_clinically_authorized_doctor_read_for_patient(uuid)',
-    'public.doctor_has_patient_read_access(uuid)', 'public.has_clinical_legacy_patient_read_grant(uuid)',
-    'public.search_doctor_eligible_patients(text,integer,text,uuid,uuid)',
-    'public.take_triage_case(uuid)', 'public.get_or_create_p2p_chat_session(uuid,uuid,text)',
-    'public.revoke_medical_record_authorization(uuid)', 'public.mark_overdue_screenings()',
+  SELECT array_agg(oid::regprocedure) INTO targets FROM exposed_functions WHERE NOT allow_anon;
+  targets := targets || ARRAY[
+    'public.mark_overdue_screenings()',
     'public.find_nearby_health_centers(double precision,double precision,double precision,integer)',
     'public.format_user_id(bigint,text)', 'public.generate_external_id(text)',
     'public.select_primary_role_for_profile(uuid)', 'public.get_recommended_screenings(uuid,boolean)',
     'public.sync_community_comment_reactions(uuid)', 'public.sync_community_group_counts(uuid)',
     'public.sync_community_post_comments(uuid)', 'public.sync_community_post_reactions(uuid)',
     'public._vademecum_norm(text)', 'public._vademecum_strip_dosage(text)'
-  ]::regprocedure[] LOOP
+  ]::regprocedure[];
+  SET LOCAL ROLE anon;
+  PERFORM set_config('request.jwt.claims','{"role":"anon"}',true);
+  FOREACH target IN ARRAY targets LOOP
     SELECT p.proname, (SELECT string_agg(format('NULL::%s', t::regtype), ', ' ORDER BY i)
                        FROM unnest(p.proargtypes) WITH ORDINALITY a(t,i))
       INTO name, args FROM pg_proc p WHERE p.oid=target;

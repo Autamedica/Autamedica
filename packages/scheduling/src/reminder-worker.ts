@@ -118,13 +118,13 @@ async function processOneReminder(
   reminder: AppointmentReminder,
   config: WorkerConfig,
 ): Promise<'sent' | 'skipped'> {
-  // Fetch appointment + patient + doctor data
+  // Fetch appointment + patient + doctor data (including care_country & timezone)
   const { data: appt, error: apptErr } = await supabase
     .from('appointments')
     .select(`
       id, start_time, end_time, type, status, location, meeting_url,
-      patients!inner(id, user_id, profiles!inner(first_name, last_name, phone)),
-      doctors!inner(id, user_id, profiles!inner(first_name, last_name))
+      patients!inner(id, user_id, care_country, timezone, profiles!inner(first_name, last_name, phone)),
+      doctors!inner(id, user_id, care_country, timezone, profiles!inner(first_name, last_name))
     `)
     .eq('id', reminder.appointment_id)
     .single();
@@ -163,24 +163,59 @@ async function processOneReminder(
     throw new Error(`Patient ${patient?.id} has no phone number`);
   }
 
-  // Determine which reminder template to use
+  // Determine which reminder template, locale, and timezone to use
   const now = new Date();
   const hoursUntil = (startTime.getTime() - now.getTime()) / (1000 * 60 * 60);
+  const isPt = patient?.care_country === 'BR';
+  const intlLocale = isPt ? 'pt-BR' : 'es-AR';
+  const fallbackTz = isPt ? 'America/Sao_Paulo' : 'America/Argentina/Buenos_Aires';
+  const rawPatientTz = typeof patient?.timezone === 'string' && patient.timezone.trim()
+    ? patient.timezone.trim()
+    : fallbackTz;
+  let patientTimeZone = fallbackTz;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: rawPatientTz });
+    patientTimeZone = rawPatientTz;
+  } catch {
+    patientTimeZone = fallbackTz;
+  }
+  const offsetPart = new Intl.DateTimeFormat('en-US', {
+    timeZone: patientTimeZone,
+    timeZoneName: 'shortOffset',
+  }).formatToParts(startTime).find((part) => part.type === 'timeZoneName')?.value ?? '';
+  const utcLabel = offsetPart ? offsetPart.replace(/^GMT/, 'UTC') : 'UTC';
+  const cityLabel = patientTimeZone.split('/').pop()?.replace(/_/g, ' ') ?? patientTimeZone;
+  const timeZoneLabel = patientTimeZone === 'UTC' ? 'UTC' : `${cityLabel} (${utcLabel})`;
+
+  const appointmentTypeLabels: Record<string, { es: string; pt: string }> = {
+    telemedicine: { es: 'Telemedicina', pt: 'Telemedicina' },
+    consultation: { es: 'Consulta', pt: 'Consulta' },
+    follow_up: { es: 'Seguimiento', pt: 'Acompanhamento' },
+    emergency: { es: 'Emergencia', pt: 'Emergência' },
+    lab_test: { es: 'Laboratorio', pt: 'Laboratório' },
+  };
+  const rawType = typeof appt.type === 'string' ? appt.type : '';
+  const localizedType = appointmentTypeLabels[rawType]?.[isPt ? 'pt' : 'es'] ?? (rawType || 'Consulta');
 
   const messageData: ReminderMessageData = {
     patientName: patientProfile.first_name ?? 'Paciente',
-    doctorName: [doctorProfile?.first_name, doctorProfile?.last_name].filter(Boolean).join(' ') ?? 'Doctor',
-    date: startTime.toLocaleDateString('es-AR', {
+    doctorName: [doctorProfile?.first_name, doctorProfile?.last_name].filter(Boolean).join(' ') || (isPt ? 'Médico' : 'Doctor'),
+    date: startTime.toLocaleDateString(intlLocale, {
+      timeZone: patientTimeZone,
       weekday: 'long',
       day: 'numeric',
       month: 'long',
     }),
-    time: startTime.toLocaleTimeString('es-AR', {
+    time: startTime.toLocaleTimeString(intlLocale, {
+      timeZone: patientTimeZone,
       hour: '2-digit',
       minute: '2-digit',
+      hourCycle: 'h23',
     }),
-    type: appt.type ?? 'Consulta',
+    type: localizedType,
     location: appt.location ?? undefined,
+    lang: isPt ? 'pt' : 'es',
+    timeZoneLabel,
   };
 
   const message = hoursUntil > 6

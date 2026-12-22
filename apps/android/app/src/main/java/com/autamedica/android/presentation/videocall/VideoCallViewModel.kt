@@ -532,7 +532,12 @@ class VideoCallViewModel @Inject constructor(
             val profile = runCatching { doctorRepository.getDoctorProfile(currentUser.id).getOrNull() }.getOrNull()
             docName = currentUser.displayName.ifBlank { "Dr. ${currentUser.lastName}".trim().ifBlank { "Médico Tratante" } }
             docRole = profile?.specialty?.takeIf { it.isNotBlank() } ?: "Clínica Médica & Telemedicina"
-            docCrm = profile?.licenseNumber?.takeIf { it.isNotBlank() } ?: "Matrícula profesional"
+            docCrm = com.autamedica.android.domain.model.formatDoctorCredentialLabel(
+                licenseNumber = profile?.licenseNumber,
+                licenseType = profile?.licenseType,
+                countryCode = profile?.countryCode,
+                ufBrazil = profile?.ufBrazil,
+            ).orEmpty()
             access = profile?.let { DoctorAccess.resolve(currentUser.id, it) }
             resolvedDoctorCountry = profile?.countryCode?.takeIf { access?.canPractice == true }
         } else {

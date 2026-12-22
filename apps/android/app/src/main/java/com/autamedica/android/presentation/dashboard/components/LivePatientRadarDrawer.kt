@@ -8,7 +8,6 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -27,7 +26,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -36,17 +34,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -64,7 +57,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -80,12 +72,7 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.presentation.dashboard.QueuedPatient
 import com.autamedica.android.presentation.dashboard.TriageLevel
 import com.autamedica.android.presentation.dashboard.cleanPatientName
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuCrimson
-import com.autamedica.android.presentation.theme.AuCyan
-import com.autamedica.android.presentation.theme.AuEmerald
-import com.autamedica.android.presentation.theme.AuNavy
-import com.autamedica.android.presentation.theme.PortalDoctors
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
  * Live Patient Radar & Waiting Drawer para el Cockpit Médico (Uber Driver + Epic Haiku).
@@ -163,20 +150,20 @@ fun LivePatientRadarDrawer(
                         modifier = Modifier
                             .size(24.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFE0F2FE)),
+                            .background(AutamedicaTokens.Colors.RxSurface),
                         contentAlignment = Alignment.Center,
                     ) {
                         Canvas(modifier = Modifier.size(16.dp)) {
                             val center = Offset(size.width / 2f, size.height / 2f)
                             drawCircle(
-                                color = AuCyan.copy(alpha = 0.35f),
+                                color = AutamedicaTokens.Colors.RxVivid.copy(alpha = 0.35f),
                                 radius = size.width / 2f,
                                 style = Stroke(width = 1.dp.toPx())
                             )
                             rotate(radarSweepAngle, pivot = center) {
                                 drawLine(
                                     brush = Brush.radialGradient(
-                                        listOf(AuCyan, Color.Transparent),
+                                        listOf(AutamedicaTokens.Colors.RxVivid, Color.Transparent),
                                         center = center,
                                         radius = size.width / 2f
                                     ),
@@ -193,26 +180,25 @@ fun LivePatientRadarDrawer(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = stringResource(R.string.ui_medical_radar_title),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
+                                style = AutamedicaTokens.Typography.Caption.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 1.sp,
                                 ),
-                                color = PortalDoctors,
+                                color = AutamedicaTokens.Colors.RxText,
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Box(
                                 modifier = Modifier
                                     .size(6.dp)
                                     .clip(CircleShape)
-                                    .background(AuEmerald.copy(alpha = pulseAlpha))
+                                    .background(AutamedicaTokens.Colors.Success.copy(alpha = pulseAlpha))
                             )
                         }
                         Text(
                             text = if (liveWaitingQueue.isEmpty()) stringResource(R.string.ui_medical_radar_scanning)
                             else stringResource(R.string.ui_medical_radar_patient_waiting, liveWaitingQueue.size),
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = Color(0xFF64748B),
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextMuted,
                         )
                     }
                 }
@@ -223,14 +209,14 @@ fun LivePatientRadarDrawer(
                 ) {
                     if (liveWaitingQueue.isNotEmpty()) {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFFECFDF5),
-                            border = BorderStroke(0.5.dp, AuEmerald.copy(alpha = 0.3f)),
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            color = AutamedicaTokens.Colors.SuccessSurface,
+                            border = BorderStroke(0.5.dp, AutamedicaTokens.Colors.SuccessBorder),
                         ) {
                             Text(
                                 text = stringResource(R.string.ui_medical_radar_queue_count, liveWaitingQueue.size),
-                                color = AuEmerald,
-                                fontSize = 11.sp,
+                                color = AutamedicaTokens.Colors.SuccessText,
+                                style = AutamedicaTokens.Typography.Caption,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             )
@@ -240,7 +226,7 @@ fun LivePatientRadarDrawer(
                     Icon(
                         imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                         contentDescription = stringResource(R.string.ui_medical_radar_toggle),
-                        tint = Color(0xFF64748B),
+                        tint = AutamedicaTokens.Colors.TextMuted,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -255,17 +241,11 @@ fun LivePatientRadarDrawer(
                 if (liveWaitingQueue.isEmpty()) {
                     // Estado vacío: Escuchando radar
                     Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .shadow(
-                                elevation = 2.dp,
-                                shape = RoundedCornerShape(22.dp),
-                                ambientColor = Color(0x06000000),
-                                spotColor = Color(0x10000000),
-                            ),
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = AutamedicaTokens.Shapes.Dialog,
+                        colors = CardDefaults.cardColors(containerColor = AutamedicaTokens.Colors.Surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = AutamedicaTokens.Elevation.Card),
+                        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                     ) {
                         Row(
                             modifier = Modifier
@@ -278,13 +258,13 @@ fun LivePatientRadarDrawer(
                                 modifier = Modifier
                                     .size(46.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFECFEFF)),
+                                    .background(AutamedicaTokens.Colors.RxSurface),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Sensors,
                                     contentDescription = null,
-                                    tint = AuCyan,
+                                    tint = AutamedicaTokens.Colors.RxText,
                                     modifier = Modifier.size(24.dp),
                                 )
                             }
@@ -296,16 +276,13 @@ fun LivePatientRadarDrawer(
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                     ),
-                                    color = Color(0xFF0F172A),
+                                    color = AutamedicaTokens.Colors.TextPrimary,
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = stringResource(R.string.ui_medical_radar_empty_body),
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontSize = 12.sp,
-                                        lineHeight = 16.sp,
-                                    ),
-                                    color = Color(0xFF64748B),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = AutamedicaTokens.Colors.TextMuted,
                                 )
                             }
                         }
@@ -352,7 +329,7 @@ fun LivePatientRadarDrawer(
                                         label = "dotWidth"
                                     )
                                     val dotColor by animateColorAsState(
-                                        targetValue = if (isSelected) PortalDoctors else Color(0xFFCBD5E1),
+                                        targetValue = if (isSelected) AutamedicaTokens.Colors.RxVivid else AutamedicaTokens.Colors.BorderStrong,
                                         animationSpec = tween(250),
                                         label = "dotColor"
                                     )
@@ -384,28 +361,26 @@ private fun RadarPatientCard(
     val hapticFeedback = LocalHapticFeedback.current
     val isUrgent = patient.triage == TriageLevel.URGENCY
 
-    // Color clínico del triaje Zero-Yellow
+    // Color clínico del triaje Zero-Amber & Zero-Cyan
     val (triageBadgeColor, triageBadgeBg, triageBorderColor) = when (patient.triage) {
-        TriageLevel.URGENCY -> Triple(AuCrimson, Color(0xFFFEF2F2), AuCrimson)
-        TriageLevel.PRIORITY -> Triple(AuCyan, Color(0xFFECFEFF), AuCyan)
-        TriageLevel.CONTROL -> Triple(PortalDoctors, Color(0xFFEBF1FF), PortalDoctors)
-        TriageLevel.STABLE -> Triple(AuEmerald, Color(0xFFECFDF5), AuEmerald)
+        TriageLevel.URGENCY -> Triple(AutamedicaTokens.Colors.DangerText, AutamedicaTokens.Colors.DangerSurface, AutamedicaTokens.Colors.Danger)
+        TriageLevel.PRIORITY -> Triple(AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface, AutamedicaTokens.Colors.RxVivid)
+        TriageLevel.CONTROL -> Triple(AutamedicaTokens.Colors.RxText, AutamedicaTokens.Colors.RxSurface, AutamedicaTokens.Colors.RxBorder)
+        TriageLevel.STABLE -> Triple(AutamedicaTokens.Colors.SuccessText, AutamedicaTokens.Colors.SuccessSurface, AutamedicaTokens.Colors.Success)
     }
 
     Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = if (isActivelyOffered || isUrgent) 4.dp else 2.dp,
-                shape = RoundedCornerShape(22.dp),
-                ambientColor = if (isUrgent) AuCrimson.copy(alpha = 0.08f) else Color(0x0A000000),
-                spotColor = if (isUrgent) AuCrimson.copy(alpha = 0.18f) else Color(0x15000000),
-            ),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        modifier = modifier.fillMaxWidth(),
+        shape = AutamedicaTokens.Shapes.Dialog,
+        colors = CardDefaults.cardColors(containerColor = AutamedicaTokens.Colors.Surface),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (isActivelyOffered || isUrgent) AutamedicaTokens.Elevation.Card else AutamedicaTokens.Elevation.Subtle,
+        ),
         border = BorderStroke(
             1.dp,
-            if (isActivelyOffered) PortalDoctors else if (isUrgent) AuCrimson.copy(alpha = 0.5f) else Color(0xFFE2E8F0)
+            if (isActivelyOffered) AutamedicaTokens.Colors.RxVivid
+            else if (isUrgent) AutamedicaTokens.Colors.DangerBorder
+            else AutamedicaTokens.Colors.Border
         ),
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -438,7 +413,7 @@ private fun RadarPatientCard(
                             fontSize = 16.sp,
                             letterSpacing = (-0.3).sp,
                         ),
-                        color = Color(0xFF0F172A),
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -447,15 +422,14 @@ private fun RadarPatientCard(
                     Spacer(modifier = Modifier.width(8.dp))
 
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = AutamedicaTokens.Shapes.Tag,
                         color = triageBadgeBg,
-                        border = BorderStroke(0.5.dp, triageBorderColor.copy(alpha = 0.35f)),
+                        border = BorderStroke(0.5.dp, triageBorderColor.copy(alpha = 0.5f)),
                     ) {
                         Text(
                             text = patient.triageScale,
-                            fontSize = 10.sp,
+                            style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.5.sp,
                             color = triageBadgeColor,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                         )
@@ -469,21 +443,21 @@ private fun RadarPatientCard(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                     ),
-                    color = Color(0xFF334155),
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
 
                 // Signos vitales resumidos
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFF8FAFC),
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    color = AutamedicaTokens.Colors.SurfaceSubtle,
                 ) {
                     Text(
                         text = patient.vitals,
-                        fontSize = 11.sp,
+                        style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A),
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         maxLines = 1,
                     )
@@ -502,14 +476,14 @@ private fun RadarPatientCard(
                         Icon(
                             imageVector = Icons.Outlined.Timer,
                             contentDescription = null,
-                            tint = Color(0xFF64748B),
+                            tint = AutamedicaTokens.Colors.TextMuted,
                             modifier = Modifier.size(13.dp),
                         )
                         Text(
                             text = stringResource(R.string.ui_medical_radar_wait_minutes, patient.waitMinutes),
-                            fontSize = 11.sp,
+                            style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF64748B),
+                            color = AutamedicaTokens.Colors.TextMuted,
                         )
                     }
 
@@ -518,23 +492,22 @@ private fun RadarPatientCard(
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onViewChart()
                         },
-                        modifier = Modifier.height(34.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, PortalDoctors.copy(alpha = 0.5f)),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Description,
                             contentDescription = null,
-                            tint = PortalDoctors,
-                            modifier = Modifier.size(13.dp),
+                            tint = AutamedicaTokens.Colors.RxText,
+                            modifier = Modifier.size(14.dp),
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = stringResource(R.string.ui_medical_radar_open_chart),
+                            style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 10.sp,
-                            color = PortalDoctors,
+                            color = AutamedicaTokens.Colors.RxText,
                         )
                     }
                 }
