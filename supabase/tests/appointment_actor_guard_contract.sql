@@ -5,11 +5,13 @@ DECLARE v_definition text;
 BEGIN
   IF v_oid IS NULL THEN RAISE EXCEPTION 'Appointment actor function absent'; END IF;
   SELECT pg_get_functiondef(v_oid) INTO v_definition;
-  IF (SELECT prosecdef FROM pg_proc WHERE oid=v_oid) THEN
-    RAISE EXCEPTION 'Actor guard must run as SECURITY INVOKER';
+  IF (SELECT prosecdef FROM pg_proc WHERE oid=v_oid)
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.appointments'::regclass) THEN
+    RAISE EXCEPTION 'Actor guard requires SECURITY INVOKER and appointment RLS';
   END IF;
   IF position('NEW.doctor_id IS DISTINCT FROM OLD.doctor_id' IN v_definition)=0
     OR position('NEW.patient_id IS DISTINCT FROM OLD.patient_id' IN v_definition)=0
+    OR position('NEW.start_time IS DISTINCT FROM OLD.start_time' IN v_definition)=0
     OR position('public.get_my_doctor_id()' IN v_definition)=0
     OR position('public.get_my_patient_id()' IN v_definition)=0
     OR position('appointment_patient_transition_not_allowed' IN v_definition)=0
@@ -18,8 +20,17 @@ BEGIN
     SELECT 1 FROM pg_trigger
     WHERE tgrelid='public.appointments'::regclass
       AND tgname='trg_appointment_actor_guard'
-      AND NOT tgisinternal AND tgenabled <> 'D'
+      AND tgfoid=v_oid AND tgtype=19 -- ROW | BEFORE | UPDATE
+      AND NOT tgisinternal AND tgenabled IN ('O','A')
   ) THEN RAISE EXCEPTION 'Actor guard trigger absent/inactive'; END IF;
+
+  -- update_call_status accepts either participant. The old definer trigger
+  -- completed clinical appointments on hangup and was removed in 20260416235904.
+  IF EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.calls'::regclass AND tgenabled IN ('O','A')
+      AND tgfoid=to_regprocedure('public.sync_call_to_appointment()')
+  ) THEN RAISE EXCEPTION 'Review actor authorization before restoring call-driven completion'; END IF;
 END $contract$;
 
 -- Server-side evidence the payment-exemption provenance guard is present.
