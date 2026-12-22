@@ -18,8 +18,15 @@ import { AnamnesisField as FieldRenderer } from '@/components/patients/anamnesis
 import { VoiceAnamnesis } from '@/components/patients/anamnesis/VoiceAnamnesis'
 import { ClinicalFieldWrapper } from '@/components/patients/intake/ClinicalFieldWrapper'
 import { PsychiatryCompletedView } from '@/components/patients/intake/PsychiatryCompletedView'
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 import type { AnamnesisField, AnamnesisFieldValue } from '@/lib/patients/types/anamnesis'
 import type { SegmentKey } from '@/lib/patients/clinical-state/types'
+
+type PsychiatryCopy = ReturnType<typeof getClientI18n>['dict']['patientPortal']['psychiatry']
+
+export interface PsychiatryIntakePageProps {
+  locale?: Locale
+}
 
 const fadeSlide = {
   initial: { opacity: 0, y: 16 },
@@ -28,7 +35,21 @@ const fadeSlide = {
   transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] },
 }
 
-const META_VOICE_PATTERN = /(te( estoy)? escuchando|que( mas)? (preguntas|tengo que contestar|falta)|ya (fue|lo|te) contest(e|ada)|repite|no entiendo|hola|buenas)/i
+const META_VOICE_PATTERN = /(te( estoy)? escuchando|que( mas)? (preguntas|tengo que contestar|falta)|ya (fue|lo|te) contest(e|ada)|repite|no entiendo|hola|buenas|estou te ouvindo|quais perguntas|o que falta|ja respondi|repete|nao entendi|ola|oi)/i
+
+function localizePsychiatryField(field: AnamnesisField, fieldText: Record<string, string>): AnamnesisField {
+  const translate = (value?: string) => (value ? fieldText[value] ?? value : value)
+  return {
+    ...field,
+    label: fieldText[field.label] ?? field.label,
+    placeholder: translate(field.placeholder),
+    tooltip: translate(field.tooltip),
+    options: field.options?.map((option) => ({
+      ...option,
+      label: fieldText[option.label] ?? option.label,
+    })),
+  }
+}
 
 function normalizeVoiceClinicalText(value: unknown): string | null {
   if (typeof value !== 'string') return null
@@ -57,7 +78,9 @@ function resolveVoiceStepValue(params: {
   return normalizeVoiceClinicalText(params.currentValue)
 }
 
-export default function PsychiatryIntakePage() {
+export default function PsychiatryIntakePage({ locale: propLocale }: PsychiatryIntakePageProps = {}) {
+  const activeLocale = resolveClientLocale(propLocale)
+  const copy = getClientI18n(activeLocale).dict.patientPortal.psychiatry
   const flow = usePsychiatryIntakeFlow()
 
   if (flow.authRequired) return null
@@ -73,7 +96,7 @@ export default function PsychiatryIntakePage() {
           >
             <Stethoscope className="size-8 text-white" />
           </motion.div>
-          <p className="text-neutral-500">Preparando tu evaluación...</p>
+          <p className="text-neutral-500">{copy.loading}</p>
         </motion.div>
       </div>
     )
@@ -90,7 +113,7 @@ export default function PsychiatryIntakePage() {
               animate={{ opacity: 1, scale: 1 }}
             >
               <Lock className="size-3.5" />
-              En revisión
+              {copy.lockedBadge}
             </motion.div>
             <motion.h1
               className="text-4xl lg:text-5xl text-white mb-4 leading-tight"
@@ -98,7 +121,7 @@ export default function PsychiatryIntakePage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
             >
-              Evaluación en revisión
+              {copy.lockedTitle}
             </motion.h1>
             <motion.p
               className="text-lg text-white/60 max-w-lg"
@@ -106,15 +129,15 @@ export default function PsychiatryIntakePage() {
               animate={{ opacity: 1 }}
               transition={{ delay: 0.2 }}
             >
-              Tu evaluación fue enviada al equipo de psiquiatría y está siendo revisada.
+              {copy.lockedDesc}
             </motion.p>
           </div>
         </section>
         <div className="max-w-3xl mx-auto px-6 lg:px-12 -mt-8 pb-24">
           <motion.div className="rounded-2xl border border-neutral-200 bg-white p-8 shadow-lg" {...fadeSlide}>
-            <p className="text-neutral-600 mb-6">Mientras tanto, no se permiten modificaciones.</p>
+            <p className="text-neutral-600 mb-6">{copy.lockedNote}</p>
             <a href="/patients/dashboard" className="inline-flex items-center gap-2 px-6 py-3 border border-neutral-200 text-neutral-700 rounded-full font-medium hover:border-neutral-900 transition-all">
-              <ArrowLeft className="size-4" /> Volver al inicio
+              <ArrowLeft className="size-4" /> {copy.backHome}
             </a>
           </motion.div>
         </div>
@@ -136,7 +159,7 @@ export default function PsychiatryIntakePage() {
               animate={{ opacity: 1, scale: 1 }}
             >
               <Stethoscope className="size-3.5" />
-              {isContinuity ? 'Renovación de Tratamiento' : 'Evaluación Psiquiátrica'}
+              {isContinuity ? copy.continuityBadge : copy.evaluationBadge}
             </motion.div>
             <motion.h1
               className="text-4xl lg:text-5xl text-white mb-4 leading-tight"
@@ -144,7 +167,7 @@ export default function PsychiatryIntakePage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
             >
-              {isContinuity ? 'Continuidad de tratamiento' : 'Completá tu evaluación'}
+              {isContinuity ? copy.continuityTitle : copy.evaluationTitle}
             </motion.h1>
           </div>
           <motion.div
@@ -155,7 +178,7 @@ export default function PsychiatryIntakePage() {
           >
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur px-4 py-2 text-sm text-white/80">
               <Timer className="size-4" />
-              {Math.max(1, flow.currentPhase.steps.length - flow.stepIndex)} pasos restantes
+              {Math.max(1, flow.currentPhase.steps.length - flow.stepIndex)} {copy.stepsRemaining}
             </div>
           </motion.div>
         </div>
@@ -171,7 +194,7 @@ export default function PsychiatryIntakePage() {
 
           {/* Clinical Triage Alert */}
           {flow.clinicalState?.triage && (flow.clinicalState.triage.priority === 'urgent' || flow.clinicalState.triage.priority === 'priority') && (
-            <TriageAlert triage={flow.clinicalState.triage} />
+            <TriageAlert triage={flow.clinicalState.triage} copy={copy} />
           )}
 
           {/* Wizard Form */}
@@ -179,15 +202,15 @@ export default function PsychiatryIntakePage() {
             <AnimatePresence mode="wait">
               <motion.div key={`${flow.currentPhaseId}-${flow.stepIndex}`} className="mx-auto max-w-2xl px-4 py-8 sm:px-6" {...fadeSlide}>
                 <section className="space-y-6">
-                  <StepProgressBar stepIndex={flow.stepIndex} steps={flow.currentPhase.steps} stepStatuses={flow.stepStatuses} />
+                  <StepProgressBar stepIndex={flow.stepIndex} steps={flow.currentPhase.steps} stepStatuses={flow.stepStatuses} copy={copy} />
 
                   {'field' in (flow.currentStep as object) ? (
-                    <SingleFieldStep flow={flow} isContinuity={isContinuity} />
+                    <SingleFieldStep flow={flow} isContinuity={isContinuity} locale={activeLocale} copy={copy} />
                   ) : (
-                    <MultiFieldStep flow={flow} />
+                    <MultiFieldStep flow={flow} locale={activeLocale} copy={copy} />
                   )}
 
-                  <UrgencyBanner riskOfInterruption={flow.clinicalState?.triage?.riskOfInterruption} />
+                  <UrgencyBanner riskOfInterruption={flow.clinicalState?.triage?.riskOfInterruption} copy={copy} />
 
                   {flow.saveError && (
                     <motion.div className="mt-5 rounded-xl border border-red-100 bg-red-50/80 px-4 py-3 text-sm font-medium text-red-600" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
@@ -199,14 +222,14 @@ export default function PsychiatryIntakePage() {
                     <button type="button" onClick={flow.handlePrev} disabled={flow.phaseIndex === 0 && flow.stepIndex === 0}
                       className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-neutral-200 text-neutral-700 rounded-full font-medium hover:border-neutral-900 transition-all disabled:cursor-not-allowed disabled:opacity-40">
                       <ArrowLeft className="h-4 w-4" />
-                      Anterior
+                      {copy.prevBtn}
                     </button>
                     <button type="button" onClick={() => { void flow.handleNext() }} disabled={flow.saving}
                       className="inline-flex items-center justify-center gap-2 px-8 py-3 bg-neutral-900 text-white rounded-full font-medium hover:bg-neutral-800 transition-all disabled:cursor-not-allowed disabled:opacity-60">
                       {flow.saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                       {flow.phaseIndex === psychiatryPhaseOrder.length - 2 && flow.stepIndex === flow.currentPhase.steps.length - 1
-                        ? 'Finalizar evaluación'
-                        : 'Continuar'}
+                        ? copy.finishBtn
+                        : copy.continueBtn}
                     </button>
                   </div>
                 </section>
@@ -223,6 +246,7 @@ export default function PsychiatryIntakePage() {
               saving={flow.saving}
               onDownloadPdf={() => { void flow.handleDownloadPdf() }}
               onRedo={() => { void flow.handleRedo() }}
+              locale={activeLocale}
             />
           )}
 
@@ -240,7 +264,7 @@ export default function PsychiatryIntakePage() {
 
 /* ── Presentational sub-components (same file, no logic) ── */
 
-function TriageAlert({ triage }: { triage: { priority: string; mandate?: string; suggestedAction?: string; reasons: string[] } }) {
+function TriageAlert({ triage, copy }: { triage: { priority: string; mandate?: string; suggestedAction?: string; reasons: string[] }; copy: PsychiatryCopy }) {
   const isUrgent = triage.priority === 'urgent'
   return (
     <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
@@ -251,7 +275,7 @@ function TriageAlert({ triage }: { triage: { priority: string; mandate?: string;
         </div>
         <div>
           <h4 className={`text-sm font-bold uppercase tracking-wider ${isUrgent ? 'text-red-700' : 'text-amber-700'}`}>
-            {triage.mandate || 'Alerta de Prioridad Clínica'}
+            {triage.mandate || copy.triageDefaultTitle}
           </h4>
           <p className="mt-1 text-sm text-slate-600">{triage.suggestedAction}</p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -267,10 +291,12 @@ function TriageAlert({ triage }: { triage: { priority: string; mandate?: string;
   )
 }
 
-function StepProgressBar({ stepIndex, steps, stepStatuses }: { stepIndex: number; steps: readonly unknown[]; stepStatuses: string[] }) {
+function StepProgressBar({ stepIndex, steps, stepStatuses, copy }: { stepIndex: number; steps: readonly unknown[]; stepStatuses: string[]; copy: PsychiatryCopy }) {
   return (
     <div className="flex items-center justify-between px-1">
-      <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">Paso {stepIndex + 1} de {steps.length}</p>
+      <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">
+        {copy.stepOfPrefix} {stepIndex + 1} {copy.stepOfJoin} {steps.length}
+      </p>
       <div className="flex gap-1.5">
         {steps.map((_: unknown, i: number) => {
           const status = stepStatuses[i]
@@ -287,8 +313,14 @@ function StepProgressBar({ stepIndex, steps, stepStatuses }: { stepIndex: number
   )
 }
 
-function SingleFieldStep({ flow, isContinuity }: { flow: ReturnType<typeof usePsychiatryIntakeFlow>; isContinuity: boolean }) {
+function SingleFieldStep({ flow, isContinuity, locale, copy }: { flow: ReturnType<typeof usePsychiatryIntakeFlow>; isContinuity: boolean; locale: Locale; copy: PsychiatryCopy }) {
   const currentStep = flow.currentStep as { id: string; field: AnamnesisField; subtitle: string }
+  const localizedField = localizePsychiatryField(currentStep.field, copy.fieldText)
+  const localizedStep = {
+    ...currentStep,
+    field: localizedField,
+    subtitle: copy.fieldText[currentStep.subtitle] ?? currentStep.subtitle,
+  }
   const segment = STEP_TO_SEGMENT[currentStep.id] as SegmentKey | undefined
 
   return (
@@ -296,43 +328,42 @@ function SingleFieldStep({ flow, isContinuity }: { flow: ReturnType<typeof usePs
       <div className="flex flex-col gap-4 rounded-2xl bg-sky-50/60 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-sky-600">
-            {isContinuity ? 'Actualización clínica' : 'Contanos'}
+            {isContinuity ? copy.continuityPromptBadge : copy.firstVisitPromptBadge}
           </p>
           <p className="mt-2 text-[15px] font-medium leading-relaxed text-slate-800">
-            {isContinuity
-              ? 'Vamos a actualizar tu estado actual antes de la consulta. Esto ayuda a que el médico revise más rápido tu continuidad de tratamiento.'
-              : currentStep.field.label}
+            {isContinuity ? copy.continuityPromptBody : localizedField.label}
           </p>
         </div>
         <button type="button" onClick={() => flow.setVoiceMode(!flow.voiceMode)}
           className={`inline-flex min-w-[160px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all active:scale-[0.97] ${
             flow.voiceMode ? 'border border-sky-200 bg-white text-sky-600 shadow-sm hover:bg-sky-50' : 'bg-sky-500 text-white shadow-md shadow-sky-200/50 hover:bg-sky-600'
           }`}>
-          {flow.voiceMode ? 'Escribir manual' : flow.currentVoiceContext?.knownFacts.length ? 'Continuar con voz' : 'Responder con voz'}
+          {flow.voiceMode ? copy.writeManual : flow.currentVoiceContext?.knownFacts.length ? copy.continueVoice : copy.answerVoice}
         </button>
       </div>
 
         {flow.currentVoiceContext && (
           <div className="rounded-2xl border border-sky-100 bg-sky-50/40 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-sky-600">Listo para continuar</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-sky-600">{copy.readyContextTitle}</p>
             <p className="mt-2 text-sm text-slate-700">
-              Vamos a enfocarnos solo en lo que falta revisar antes de tu consulta.
+              {copy.readyContextBody}
             </p>
           </div>
         )}
 
       <div className="rounded-2xl border border-slate-100 p-5">
         {flow.voiceMode ? (
-          <VoiceStepContent flow={flow} currentStep={currentStep} segment={segment} />
+          <VoiceStepContent flow={flow} currentStep={localizedStep} segment={segment} locale={locale} />
         ) : (
           <ClinicalFieldWrapper
             canonicalField={flow.getCanonicalField(currentStep.field.id, currentStep.id)}
             formValue={flow.currentStepData[currentStep.field.id] as AnamnesisFieldValue}
-            label={currentStep.field.label}
+            label={localizedField.label}
+            locale={locale}
             onConfirm={(value) => { flow.updateField(currentStep.field.id, value); flow.confirmField(currentStep.field.id, currentStep.id, value) }}
             onResolve={(value) => { flow.updateField(currentStep.field.id, value); flow.confirmField(currentStep.field.id, currentStep.id, value) }}
           >
-            <FieldRenderer field={currentStep.field} value={flow.currentStepData[currentStep.field.id] as AnamnesisFieldValue} onChange={(value) => flow.updateField(currentStep.field.id, value)} />
+            <FieldRenderer field={localizedField} value={flow.currentStepData[currentStep.field.id] as AnamnesisFieldValue} onChange={(value) => flow.updateField(currentStep.field.id, value)} locale={locale} />
           </ClinicalFieldWrapper>
         )}
       </div>
@@ -340,10 +371,11 @@ function SingleFieldStep({ flow, isContinuity }: { flow: ReturnType<typeof usePs
   )
 }
 
-function VoiceStepContent({ flow, currentStep, segment }: {
+function VoiceStepContent({ flow, currentStep, segment, locale }: {
   flow: ReturnType<typeof usePsychiatryIntakeFlow>
   currentStep: { id: string; field: AnamnesisField; subtitle: string }
   segment: SegmentKey | undefined
+  locale: Locale
 }) {
   const planned = segment ? flow.getPlannedQuestions(segment) : null
   const clinicalQuestions = planned?.questions
@@ -360,6 +392,7 @@ function VoiceStepContent({ flow, currentStep, segment }: {
       contextSnapshot={flow.currentVoiceContext}
       transientData={flow.currentStepData}
       checkpoint="partial"
+      locale={locale}
       onDataExtracted={(data) => {
         const patientLines = data.transcript.filter(e => e.role === 'user').map(e => e.text).join(' ').trim()
 
@@ -386,32 +419,36 @@ function VoiceStepContent({ flow, currentStep, segment }: {
   )
 }
 
-function MultiFieldStep({ flow }: { flow: ReturnType<typeof usePsychiatryIntakeFlow> }) {
+function MultiFieldStep({ flow, locale, copy }: { flow: ReturnType<typeof usePsychiatryIntakeFlow>; locale: Locale; copy: PsychiatryCopy }) {
   const currentStep = flow.currentStep as { id: string }
   return (
     <div className="space-y-5">
-      {flow.visibleFields.map((field) => (
-        <div key={field.id} className="rounded-2xl border border-slate-100 p-5 transition-all hover:border-sky-100 hover:shadow-sm">
-          <div className="mb-3.5">
-            <p className="text-sm font-semibold text-slate-800">{field.label}</p>
-            {field.tooltip && <p className="mt-1 text-xs text-slate-400">{field.tooltip}</p>}
+      {flow.visibleFields.map((rawField) => {
+        const field = localizePsychiatryField(rawField, copy.fieldText)
+        return (
+          <div key={field.id} className="rounded-2xl border border-slate-100 p-5 transition-all hover:border-sky-100 hover:shadow-sm">
+            <div className="mb-3.5">
+              <p className="text-sm font-semibold text-slate-800">{field.label}</p>
+              {field.tooltip && <p className="mt-1 text-xs text-slate-400">{field.tooltip}</p>}
+            </div>
+            <ClinicalFieldWrapper
+              canonicalField={flow.getCanonicalField(field.id, currentStep.id)}
+              formValue={flow.currentStepData[field.id] as AnamnesisFieldValue}
+              label={field.label}
+              locale={locale}
+              onConfirm={(value) => { flow.updateField(field.id, value); flow.confirmField(field.id, currentStep.id, value) }}
+              onResolve={(value) => { flow.updateField(field.id, value); flow.confirmField(field.id, currentStep.id, value) }}
+            >
+              <FieldRenderer field={field} value={flow.currentStepData[field.id] as AnamnesisFieldValue} onChange={(value) => flow.updateField(field.id, value)} locale={locale} />
+            </ClinicalFieldWrapper>
           </div>
-          <ClinicalFieldWrapper
-            canonicalField={flow.getCanonicalField(field.id, currentStep.id)}
-            formValue={flow.currentStepData[field.id] as AnamnesisFieldValue}
-            label={field.label}
-            onConfirm={(value) => { flow.updateField(field.id, value); flow.confirmField(field.id, currentStep.id, value) }}
-            onResolve={(value) => { flow.updateField(field.id, value); flow.confirmField(field.id, currentStep.id, value) }}
-          >
-            <FieldRenderer field={field} value={flow.currentStepData[field.id] as AnamnesisFieldValue} onChange={(value) => flow.updateField(field.id, value)} />
-          </ClinicalFieldWrapper>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
 
-function UrgencyBanner({ riskOfInterruption }: { riskOfInterruption?: string | null }) {
+function UrgencyBanner({ riskOfInterruption, copy }: { riskOfInterruption?: string | null; copy: PsychiatryCopy }) {
   if (riskOfInterruption === 'high') {
     return (
       <motion.div className="mt-5 flex items-start gap-3 rounded-xl border-2 border-red-200 bg-red-50 px-5 py-4" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }}>
@@ -419,9 +456,9 @@ function UrgencyBanner({ riskOfInterruption }: { riskOfInterruption?: string | n
           <ShieldCheck className="h-4 w-4 text-red-600" />
         </div>
         <div>
-          <p className="text-sm font-semibold text-red-800">Urgencia farmacológica registrada</p>
+          <p className="text-sm font-semibold text-red-800">{copy.urgencyHighTitle}</p>
           <p className="mt-1 text-xs leading-relaxed text-red-700/80">
-            Tu caso será priorizado para prescripción de puente. El equipo médico revisará tu solicitud con la máxima urgencia para evitar interrupciones en el tratamiento.
+            {copy.urgencyHighBody}
           </p>
         </div>
       </motion.div>
@@ -434,9 +471,9 @@ function UrgencyBanner({ riskOfInterruption }: { riskOfInterruption?: string | n
           <ShieldCheck className="h-4 w-4 text-amber-600" />
         </div>
         <div>
-          <p className="text-sm font-semibold text-amber-800">Atención prioritaria</p>
+          <p className="text-sm font-semibold text-amber-800">{copy.urgencyMediumTitle}</p>
           <p className="mt-1 text-xs leading-relaxed text-amber-700/80">
-            Con pocos días de medicación, tu consulta será priorizada para garantizar continuidad del tratamiento.
+            {copy.urgencyMediumBody}
           </p>
         </div>
       </motion.div>

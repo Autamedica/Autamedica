@@ -8,6 +8,7 @@ import {
   ShieldAlert,
 } from 'lucide-react'
 import CompletedGreenView from '@/components/patients/CompletedGreenView'
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 
 const fadeSlide = {
   initial: { opacity: 0, y: 16 },
@@ -23,6 +24,7 @@ export interface PsychiatryCompletedViewProps {
   saving: boolean
   onDownloadPdf: () => void
   onRedo: () => void
+  locale?: Locale
 }
 
 export function PsychiatryCompletedView({
@@ -32,7 +34,11 @@ export function PsychiatryCompletedView({
   saving,
   onDownloadPdf,
   onRedo,
+  locale,
 }: PsychiatryCompletedViewProps) {
+  const effectiveLocale = resolveClientLocale(locale)
+  const copy = getClientI18n(effectiveLocale).dict.patientPortal.psychiatry
+
   if (triagePriority === 'urgent') {
     return (
       <motion.div className="border-t border-red-100/40 px-6 py-10 sm:px-8" {...fadeSlide}>
@@ -45,12 +51,11 @@ export function PsychiatryCompletedView({
               </div>
             </div>
             <h2 className="mt-6 font-heading text-2xl font-semibold tracking-tight text-slate-950 uppercase">
-              Evaluación Sincrónica Prioritaria
+              {copy.completedUrgentTitle}
             </h2>
             <div className="mx-auto mt-4 max-w-lg text-[15px] leading-relaxed text-slate-700 bg-red-50/50 p-6 rounded-2xl border border-red-100/50 text-left">
               <p className="mb-4 font-medium text-red-800">
-                Se han detectado factores de seguridad que requieren evaluación médica sincrónica.
-                Un profesional debe hablar con vos directamente.
+                {copy.completedUrgentBody}
               </p>
               <ReasonsList reasons={triageReasons} dotColor="bg-red-400" />
             </div>
@@ -60,9 +65,9 @@ export function PsychiatryCompletedView({
               href="/patients/appointments?action=new&priority=urgent&source=psychiatry-triage"
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-red-200/40 transition-all hover:bg-red-700 hover:shadow-lg active:scale-[0.97]"
             >
-              Agendar Evaluación Prioritaria
+              {copy.completedUrgentCta}
             </a>
-            <PdfButton downloading={downloadingPdf} onClick={onDownloadPdf} label="Descargar Evaluación" />
+            <PdfButton downloading={downloadingPdf} onClick={onDownloadPdf} label={copy.downloadEvaluation} />
           </div>
         </div>
       </motion.div>
@@ -81,19 +86,16 @@ export function PsychiatryCompletedView({
               </div>
             </div>
             <h2 className="mt-6 font-heading text-2xl font-semibold tracking-tight text-slate-950 uppercase">
-              Revisión Clínica Dirigida
+              {copy.completedPriorityTitle}
             </h2>
             <div className="mx-auto mt-4 max-w-lg text-[15px] leading-relaxed text-slate-700 bg-amber-50/50 p-6 rounded-2xl border border-amber-100/50 text-left">
               <p className="mb-4 font-medium text-amber-800">
-                Tu caso requiere revisión clínica por parte del equipo médico.
-                Esto no implica necesariamente una consulta sincrónica — el profesional evaluará
-                la mejor vía de resolución y te contactará.
+                {copy.completedPriorityBody}
               </p>
               <ReasonsList reasons={triageReasons} dotColor="bg-amber-400" />
             </div>
             <p className="mx-auto mt-4 max-w-md text-sm text-slate-500">
-              Tu evaluación ya fue enviada al equipo. Te notificaremos cuando haya una resolución
-              o si se necesita una consulta adicional.
+              {copy.completedPriorityNote}
             </p>
           </div>
           <div className="flex flex-col items-center justify-center gap-3 px-8 pb-10 pt-6 sm:flex-row">
@@ -101,9 +103,9 @@ export function PsychiatryCompletedView({
               href="/patients/continuity/status"
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-amber-200/40 transition-all hover:bg-amber-600 hover:shadow-lg active:scale-[0.97]"
             >
-              Ver Estado de mi Caso
+              {copy.viewCaseStatus}
             </a>
-            <PdfButton downloading={downloadingPdf} onClick={onDownloadPdf} label="Descargar PDF" />
+            <PdfButton downloading={downloadingPdf} onClick={onDownloadPdf} label={copy.downloadPdf} />
           </div>
         </div>
       </motion.div>
@@ -114,6 +116,7 @@ export function PsychiatryCompletedView({
     <CompletedGreenView
       downloadingPdf={downloadingPdf}
       saving={saving}
+      locale={effectiveLocale}
       onDownloadPdf={async () => { onDownloadPdf() }}
       onRedo={async () => { onRedo() }}
     />

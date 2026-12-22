@@ -2,6 +2,7 @@
 
 import { fetchApi, ApiError } from '@/lib/api-client';
 import { logger } from '@autamedica/shared';
+import { getClientI18n, resolveClientLocale } from '@/i18n/index';
 import type {
   PatientScreeningWithDetails,
   ScreeningRecommendation,
@@ -75,7 +76,8 @@ export function usePreventiveScreenings(
       setRecommendations(data.recommendations);
     } catch (err) {
       logger.error('[usePreventiveScreenings] fetch failed:', err);
-      const message = err instanceof ApiError ? err.message : 'Error al cargar screenings';
+      const copy = getClientI18n(resolveClientLocale()).dict.patientPortal.preventive;
+      const message = err instanceof ApiError ? err.message : copy.loadError;
       setError(message);
     } finally {
       setIsLoading(false);
@@ -95,7 +97,8 @@ export function usePreventiveScreenings(
       return { success: true };
     } catch (err) {
       logger.error('[usePreventiveScreenings] schedule failed:', err);
-      const message = err instanceof ApiError ? err.message : 'Error al agendar screening';
+      const copy = getClientI18n(resolveClientLocale()).dict.patientPortal.preventive;
+      const message = err instanceof ApiError ? err.message : copy.scheduleError;
       return { success: false, error: message };
     }
   }, [fetchScreenings]);
@@ -113,7 +116,8 @@ export function usePreventiveScreenings(
       return { success: true };
     } catch (err) {
       logger.error('[usePreventiveScreenings] complete failed:', err);
-      const message = err instanceof ApiError ? err.message : 'Error al completar screening';
+      const copy = getClientI18n(resolveClientLocale()).dict.patientPortal.preventive;
+      const message = err instanceof ApiError ? err.message : copy.completeError;
       return { success: false, error: message };
     }
   }, [fetchScreenings]);
@@ -130,7 +134,8 @@ export function usePreventiveScreenings(
       return { success: true };
     } catch (err) {
       logger.error('[usePreventiveScreenings] cancel failed:', err);
-      const message = err instanceof ApiError ? err.message : 'Error al cancelar screening';
+      const copy = getClientI18n(resolveClientLocale()).dict.patientPortal.preventive;
+      const message = err instanceof ApiError ? err.message : copy.cancelError;
       return { success: false, error: message };
     }
   }, [fetchScreenings]);

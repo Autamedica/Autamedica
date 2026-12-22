@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { Check, Mic, MicOff, ChevronDown } from 'lucide-react'
 import type { AnamnesisField, AnamnesisFieldValue } from '@/lib/patients/types/anamnesis'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
 // SpeechRecognition types in src/types/speech-recognition.d.ts
 
@@ -10,50 +11,54 @@ interface ConversationalFieldProps {
   field: AnamnesisField
   value: AnamnesisFieldValue
   onSubmit: (value: AnamnesisFieldValue) => void
+  locale?: Locale
 }
 
 /**
  * One-field-at-a-time renderer for conversational anamnesis.
  * Large touch targets, minimal text, senior-friendly.
  */
-export function ConversationalField({ field, value, onSubmit }: ConversationalFieldProps) {
+export function ConversationalField({ field, value, onSubmit, locale }: ConversationalFieldProps) {
+  const effectiveLocale = resolveClientLocale(locale)
+  const isPt = effectiveLocale === 'pt'
+
   switch (field.type) {
     case 'boolean':
-      return <BooleanField field={field} onSubmit={onSubmit} />
+      return <BooleanField field={field} onSubmit={onSubmit} isPt={isPt} />
     case 'select':
       return <SelectField field={field} onSubmit={onSubmit} />
     case 'multiselect':
-      return <MultiselectField field={field} value={value} onSubmit={onSubmit} />
+      return <MultiselectField field={field} value={value} onSubmit={onSubmit} isPt={isPt} />
     case 'scale':
-      return <ScaleField field={field} value={value} onSubmit={onSubmit} />
+      return <ScaleField field={field} value={value} onSubmit={onSubmit} isPt={isPt} />
     case 'date':
-      return <DateField field={field} onSubmit={onSubmit} />
+      return <DateField field={field} onSubmit={onSubmit} isPt={isPt} />
     case 'text':
     case 'textarea':
-      return <TextField field={field} value={value} onSubmit={onSubmit} />
+      return <TextField field={field} value={value} onSubmit={onSubmit} isPt={isPt} />
     case 'number':
-      return <NumberField field={field} value={value} onSubmit={onSubmit} />
+      return <NumberField field={field} value={value} onSubmit={onSubmit} isPt={isPt} />
     default:
-      return <TextField field={field} value={value} onSubmit={onSubmit} />
+      return <TextField field={field} value={value} onSubmit={onSubmit} isPt={isPt} />
   }
 }
 
 // --- Boolean (Sí/No) ---
 
-function BooleanField({ field: _field, onSubmit }: { field: AnamnesisField; onSubmit: (v: AnamnesisFieldValue) => void }) {
+function BooleanField({ field: _field, onSubmit, isPt }: { field: AnamnesisField; onSubmit: (v: AnamnesisFieldValue) => void; isPt: boolean }) {
   return (
     <div className="flex gap-4">
       <button
         onClick={() => onSubmit(true)}
         className="flex-1 rounded-2xl border-2 border-sky-200 bg-white px-6 py-5 text-lg font-bold text-sky-700 transition-all hover:border-sky-400 hover:bg-sky-50 active:scale-95"
       >
-        Sí
+        {isPt ? 'Sim' : 'Sí'}
       </button>
       <button
         onClick={() => onSubmit(false)}
         className="flex-1 rounded-2xl border-2 border-red-200 bg-white px-6 py-5 text-lg font-bold text-red-600 transition-all hover:border-red-400 hover:bg-red-50 active:scale-95"
       >
-        No
+        {isPt ? 'Não' : 'No'}
       </button>
     </div>
   )
@@ -87,10 +92,12 @@ function MultiselectField({
   field,
   value,
   onSubmit,
+  isPt,
 }: {
   field: AnamnesisField
   value: AnamnesisFieldValue
   onSubmit: (v: AnamnesisFieldValue) => void
+  isPt: boolean
 }) {
   const [selected, setSelected] = useState<string[]>(
     Array.isArray(value) ? (value as string[]) : [],
@@ -139,7 +146,7 @@ function MultiselectField({
       >
         {selected.length > 0
           ? `Confirmar (${selected.length})`
-          : 'Ninguna de estas'}
+          : (isPt ? 'Nenhuma destas' : 'Ninguna de estas')}
       </button>
     </div>
   )
@@ -151,10 +158,12 @@ function ScaleField({
   field,
   value,
   onSubmit,
+  isPt,
 }: {
   field: AnamnesisField
   value: AnamnesisFieldValue
   onSubmit: (v: AnamnesisFieldValue) => void
+  isPt: boolean
 }) {
   const min = field.validation?.min ?? 1
   const max = field.validation?.max ?? 10
@@ -176,7 +185,7 @@ function ScaleField({
       />
       <div className="flex justify-between text-sm text-stone-400">
         <span>Leve</span>
-        <span>Severo</span>
+        <span>{isPt ? 'Intenso' : 'Severo'}</span>
       </div>
       <button
         onClick={() => onSubmit(val)}
@@ -193,9 +202,11 @@ function ScaleField({
 function DateField({
   field: _field,
   onSubmit,
+  isPt,
 }: {
   field: AnamnesisField
   onSubmit: (v: AnamnesisFieldValue) => void
+  isPt: boolean
 }) {
   const [day, setDay] = useState('')
   const [month, setMonth] = useState('')
@@ -215,21 +226,24 @@ function DateField({
       parsed.getMonth() + 1 !== Number(month) ||
       parsed.getDate() !== Number(day)
     ) {
-      setDateError('Fecha inválida. Verificá el día para el mes seleccionado.')
+      setDateError(
+        isPt
+          ? 'Data inválida. Verifique o dia para o mês selecionado.'
+          : 'Fecha inválida. Verificá el día para el mes seleccionado.',
+      )
       return
     }
     if (parsed > new Date()) {
-      setDateError('La fecha no puede ser en el futuro.')
+      setDateError(isPt ? 'A data não pode estar no futuro.' : 'La fecha no puede ser en el futuro.')
       return
     }
     setDateError('')
     onSubmit(iso)
-  }, [day, month, year, isComplete, onSubmit])
+  }, [day, month, year, isComplete, onSubmit, isPt])
 
-  const months = [
-    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-  ]
+  const months = isPt
+    ? ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+    : ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
   const selectClass = 'rounded-xl border-2 border-stone-200 bg-white px-4 py-3.5 text-base font-medium text-stone-900 focus:border-sky-400 focus:outline-none'
 
@@ -238,7 +252,7 @@ function DateField({
       <div className="grid grid-cols-3 gap-3">
         <div className="relative">
           <select value={day} onChange={e => setDay(e.target.value)} className={`${selectClass} w-full appearance-none`}>
-            <option value="">Día</option>
+            <option value="">{isPt ? 'Dia' : 'Día'}</option>
             {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
               <option key={d} value={String(d)}>{d}</option>
             ))}
@@ -247,7 +261,7 @@ function DateField({
         </div>
         <div className="relative">
           <select value={month} onChange={e => setMonth(e.target.value)} className={`${selectClass} w-full appearance-none`}>
-            <option value="">Mes</option>
+            <option value="">{isPt ? 'Mês' : 'Mes'}</option>
             {months.map((m, i) => (
               <option key={m} value={String(i + 1)}>{m}</option>
             ))}
@@ -256,7 +270,7 @@ function DateField({
         </div>
         <div className="relative">
           <select value={year} onChange={e => setYear(e.target.value)} className={`${selectClass} w-full appearance-none`}>
-            <option value="">Año</option>
+            <option value="">{isPt ? 'Ano' : 'Año'}</option>
             {Array.from({ length: 100 }, (_, i) => currentYear - i).map(y => (
               <option key={y} value={String(y)}>{y}</option>
             ))}
@@ -284,10 +298,12 @@ function TextField({
   field,
   value,
   onSubmit,
+  isPt,
 }: {
   field: AnamnesisField
   value: AnamnesisFieldValue
   onSubmit: (v: AnamnesisFieldValue) => void
+  isPt: boolean
 }) {
   const [text, setText] = useState<string>(typeof value === 'string' ? value : '')
   const [listening, setListening] = useState(false)
@@ -309,7 +325,7 @@ function TextField({
     if (!SpeechRecognitionCtor) return
 
     const recognition = new SpeechRecognitionCtor()
-    recognition.lang = 'es-AR'
+    recognition.lang = isPt ? 'pt-BR' : 'es-AR'
     recognition.continuous = true
     recognition.interimResults = false
 
@@ -334,7 +350,7 @@ function TextField({
     recognitionRef.current = recognition
     recognition.start()
     setListening(true)
-  }, [listening])
+  }, [listening, isPt])
 
   const hasSpeech = typeof window !== 'undefined' && (window.SpeechRecognition ?? window.webkitSpeechRecognition)
 
@@ -345,7 +361,7 @@ function TextField({
           ref={inputRef}
           value={text}
           onChange={e => setText(e.target.value)}
-          placeholder={field.placeholder ?? 'Escribí tu respuesta...'}
+          placeholder={field.placeholder ?? (isPt ? 'Digite sua resposta...' : 'Escribí tu respuesta...')}
           rows={field.type === 'textarea' ? 4 : 2}
           className="w-full resize-none rounded-2xl border-2 border-stone-200 bg-white px-5 py-4 text-base text-stone-900 placeholder:text-stone-400 focus:border-sky-400 focus:outline-none"
           onKeyDown={e => {
@@ -364,7 +380,11 @@ function TextField({
                 ? 'bg-red-100 text-red-600 animate-pulse'
                 : 'bg-stone-100 text-stone-500 hover:bg-stone-200'
             }`}
-            aria-label={listening ? 'Detener dictado' : 'Dictar respuesta'}
+            aria-label={
+              listening
+                ? (isPt ? 'Parar ditado' : 'Detener dictado')
+                : (isPt ? 'Ditar resposta' : 'Dictar respuesta')
+            }
           >
             {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
           </button>
@@ -375,7 +395,11 @@ function TextField({
         disabled={!text.trim() && field.required}
         className="w-full rounded-2xl bg-sky-600 px-6 py-4 text-base font-bold text-white transition-colors hover:bg-sky-700 disabled:bg-stone-300 disabled:text-stone-500 active:scale-[0.98]"
       >
-        {text.trim() ? 'Continuar' : field.required ? 'Escribí tu respuesta' : 'Omitir'}
+        {text.trim()
+          ? 'Continuar'
+          : field.required
+            ? (isPt ? 'Digite sua resposta' : 'Escribí tu respuesta')
+            : (isPt ? 'Pular' : 'Omitir')}
       </button>
     </div>
   )
@@ -387,10 +411,12 @@ function NumberField({
   field,
   value,
   onSubmit,
+  isPt,
 }: {
   field: AnamnesisField
   value: AnamnesisFieldValue
   onSubmit: (v: AnamnesisFieldValue) => void
+  isPt: boolean
 }) {
   const [num, setNum] = useState<string>(typeof value === 'number' ? String(value) : '')
 
@@ -400,7 +426,7 @@ function NumberField({
         type="number"
         value={num}
         onChange={e => setNum(e.target.value)}
-        placeholder={field.placeholder ?? 'Ingresá un número'}
+        placeholder={field.placeholder ?? (isPt ? 'Digite um número' : 'Ingresá un número')}
         min={field.validation?.min}
         max={field.validation?.max}
         autoFocus

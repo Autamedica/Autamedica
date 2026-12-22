@@ -30,22 +30,22 @@ const pageDescription = t('portals.patients.description');
     subtitle={t('portals.patients.description')}
     accent="var(--portal-patients)"
     stats={[
-      { value: '24/7', label: 'Acceso a tu historia clínica' },
-      { value: 'Online', label: 'Videoconsulta desde celular o web' },
-      { value: 'Digital', label: 'Recetas y estudios centralizados' },
+      { value: '24/7', label: t('patientPortal.landing.stats.historyLabel') },
+      { value: 'Online', label: t('patientPortal.landing.stats.videoLabel') },
+      { value: 'Digital', label: t('patientPortal.landing.stats.digitalLabel') },
     ]}
     pillars={[
       {
-        title: 'Especialidades y turnos online',
-        description: 'Elegí la especialidad médica que necesitás y reservá tu videoconsulta con profesionales matriculados.',
+        title: t('patientPortal.landing.pillars.specialtiesTitle'),
+        description: t('patientPortal.landing.pillars.specialtiesDesc'),
       },
       {
-        title: 'Receta electrónica y órdenes',
-        description: 'Recibí tus prescripciones digitales emitidas bajo normativa vigente directamente en tu cuenta.',
+        title: t('patientPortal.landing.pillars.prescriptionsTitle'),
+        description: t('patientPortal.landing.pillars.prescriptionsDesc'),
       },
       {
-        title: 'Continuidad de atención',
-        description: 'Consultá tu historia clínica, evoluciones y seguimiento preventivo desde cualquier dispositivo.',
+        title: t('patientPortal.landing.pillars.continuityTitle'),
+        description: t('patientPortal.landing.pillars.continuityDesc'),
       },
     ]}
     primaryCta={{
@@ -58,7 +58,7 @@ const pageDescription = t('portals.patients.description');
     }}
   />
 
-  <section class="quick-links" aria-label="Accesos rapidos patients">
+  <section class="quick-links" aria-label={t('patientPortal.landing.quickLinksAria')}>
     <div class="quick-links-inner">
       <h2>{t('portals.patients.quickLinksTitle')}</h2>
       <div class="quick-links-grid">

@@ -2,16 +2,18 @@
 import SentryBootstrap from '@/layouts/SentryBootstrap.astro';
 export const prerender = false;
 
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const isPt = locale === 'pt';
 const appSchemeUri = 'autamedica://on-demand/entry';
 const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.autamedica.android';
 const androidIntent = `intent://on-demand/entry#Intent;scheme=autamedica;package=com.autamedica.android;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`;
 ---
 <!DOCTYPE html>
-<html lang="es">
+<html lang={locale}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AutaMedica Guardia - Conectando con la App</title>
+  <title>{isPt ? 'AutaMedica Plantão - Conectando com o App' : 'AutaMedica Guardia - Conectando con la App'}</title>
   <SentryBootstrap layout="standalone" role="guest" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -103,17 +105,19 @@ const androidIntent = `intent://on-demand/entry#Intent;scheme=autamedica;package
 <body>
   <div class="card">
     <div class="spinner"></div>
-    <span class="badge">Guardia Médica On-Demand</span>
-    <h1>Abriendo AutaMedica...</h1>
+    <span class="badge">{isPt ? 'Plantão Médico On-Demand' : 'Guardia Médica On-Demand'}</span>
+    <h1>{isPt ? 'Abrindo AutaMedica...' : 'Abriendo AutaMedica...'}</h1>
     <p>
-      Si ya tenés la app instalada, se abrirá automáticamente. Si aún no la tenés, te redirigiremos a Google Play Store.
+      {isPt
+        ? 'Se você já tem o app instalado, ele abrirá automaticamente. Se ainda não tiver, redirecionaremos você para a Google Play Store.'
+        : 'Si ya tenés la app instalada, se abrirá automáticamente. Si aún no la tenés, te redirigiremos a Google Play Store.'}
     </p>
 
     <a href={appSchemeUri} class="btn btn-primary" id="open-app-btn">
-      Abrir en la App
+      {isPt ? 'Abrir no App' : 'Abrir en la App'}
     </a>
     <a href={playStoreUrl} class="btn btn-secondary" id="playstore-btn">
-      Descargar en Google Play
+      {isPt ? 'Baixar na Google Play' : 'Descargar en Google Play'}
     </a>
   </div>
 

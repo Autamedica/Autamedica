@@ -199,20 +199,34 @@ function PharmacyExpressConsultationContent({
     return () => { active = false }
   }, [isJordanReferral, initialCareCountry])
 
-  // Care jurisdiction owns the clinical/payment language once selected;
-  // before a country is chosen, follow the page's uiLocale so PT users
-  // never land on an unexpected Spanish screen.
+  // Care jurisdiction owns clinical/payment rules; before a country is chosen
+  // (or when the patient explicitly selected PT UI), render Portuguese so PT
+  // users never land on an unexpected Spanish screen.
   const isPortuguese = formData.careCountry === 'BR' || (formData.careCountry === '' && uiLocale === 'pt')
+  const isPtUi = uiLocale === 'pt' || isPortuguese
+  const expectedCurrency = formData.careCountry === 'BR' ? 'BRL' : 'ARS'
   const pricing = formData.careCountry ? pricingByCountry[formData.careCountry] : undefined
-  const currentPricing = pricing?.currency === (isPortuguese ? 'BRL' : 'ARS') ? pricing : undefined
+  const currentPricing = pricing?.currency === expectedCurrency ? pricing : undefined
   const requiresCountryPayment = currentPricing?.require_payment_before_dispatch === true
-  const amountLabel = currentPricing ? new Intl.NumberFormat(currentPricing.currency === 'BRL' ? 'pt-BR' : 'es-AR', { style: 'currency', currencyDisplay: 'code', currency: currentPricing.currency }).format(currentPricing.consultation_price_minor / 100) : null
-  const copy = isPortuguese ? COPY.BR : COPY.AR
+  const amountLabel = currentPricing ? new Intl.NumberFormat(isPtUi ? 'pt-BR' : 'es-AR', { style: 'currency', currencyDisplay: 'code', currency: currentPricing.currency }).format(currentPricing.consultation_price_minor / 100) : null
+  const baseCopy = isPtUi ? COPY.BR : COPY.AR
+  const countryInPhrase = formData.careCountry === 'AR'
+    ? (isPtUi ? 'na Argentina' : 'en Argentina')
+    : (isPtUi ? 'no Brasil' : 'en Brasil')
+  const copy = {
+    ...baseCopy,
+    availabilityChecking: isPtUi
+      ? `Verificando médicos disponíveis ${countryInPhrase}…`
+      : `Comprobando médicos disponibles ${countryInPhrase}…`,
+    noDoctorsAvailable: isPtUi
+      ? `No momento não há médicos disponíveis ${countryInPhrase}. Consulte a disponibilidade novamente mais tarde.`
+      : `En este momento no hay médicos disponibles ${countryInPhrase}. Volvé a comprobar la disponibilidad más tarde.`,
+  }
   const documentLabel = 'DNI / CPF'
   const isCpf = formData.dni.replace(/\D/g, '').length === 11
-  const selectedReason = reasonCategory === 'pain' ? (isPortuguese ? 'Dor / mal-estar' : 'Dolor / malestar') : reasonCategory === 'prescription' ? (isPortuguese ? 'Revisão do tratamento' : 'Revisar tratamiento') : reasonCategory === 'other' ? (isPortuguese ? 'Outro motivo' : 'Otro motivo') : ''
+  const selectedReason = reasonCategory === 'pain' ? (isPtUi ? 'Dor / mal-estar' : 'Dolor / malestar') : reasonCategory === 'prescription' ? (isPtUi ? 'Revisão do tratamento' : 'Revisar tratamiento') : reasonCategory === 'other' ? (isPtUi ? 'Outro motivo' : 'Otro motivo') : ''
   const reasonSummary = [selectedReason, formData.reason.trim()].filter(Boolean).join(': ')
-  const reasonOptions = isPortuguese
+  const reasonOptions = isPtUi
     ? [
         { value: 'pain' as const, label: 'Dor / mal-estar' },
         { value: 'prescription' as const, label: 'Revisão do tratamento' },
@@ -410,7 +424,7 @@ function PharmacyExpressConsultationContent({
   const handleRecoverQueue = async (event: FormEvent) => {
     event.preventDefault()
     if (!formData.careCountry) {
-      setRecoveryError(isPortuguese ? 'Selecione o pa\u00EDs no formul\u00E1rio primeiro.' : 'Seleccion\u00E1 el pa\u00EDs en el formulario primero.')
+      setRecoveryError(isPtUi ? 'Selecione o pa\u00EDs no formul\u00E1rio primeiro.' : 'Seleccion\u00E1 el pa\u00EDs en el formulario primero.')
       return
     }
     setRecoveringQueue(true)
@@ -454,7 +468,7 @@ function PharmacyExpressConsultationContent({
       setRecoveryModalOpen(false)
       setStep('WAITING')
     } catch {
-      setRecoveryError(isPortuguese
+      setRecoveryError(isPtUi
         ? 'N\u00E3o encontramos um atendimento pago ativo com esses dados'
         : 'No encontramos una consulta paga activa con esos datos')
     } finally {
@@ -467,15 +481,15 @@ function PharmacyExpressConsultationContent({
     setFormError(null)
 
     if (!pharmacyPaymentsEnabled) {
-      setFormError(isPortuguese ? 'Os pagamentos da Consulta Expressa estão desativados.' : 'Los pagos de Consulta Exprés están desactivados.')
+      setFormError(isPtUi ? 'Os pagamentos da Consulta Expressa estão desativados.' : 'Los pagos de Consulta Exprés están desactivados.')
       return
     }
     if (!formData.careCountry) {
-      setFormError(isPortuguese ? 'Escolha Argentina ou Brasil para continuar.' : 'Elegí Argentina o Brasil para continuar.')
+      setFormError(isPtUi ? 'Escolha Argentina ou Brasil para continuar.' : 'Elegí Argentina o Brasil para continuar.')
       return
     }
     if (!currentPricing) {
-      setFormError(isPortuguese ? 'A tarifa deste país ainda não está configurada.' : 'La tarifa de este país todavía no está configurada.')
+      setFormError(isPtUi ? 'A tarifa deste país ainda não está configurada.' : 'La tarifa de este país todavía no está configurada.')
       return
     }
     if (requiresAvailabilityPreflight && (!availabilityChecked || onDutyDoctorCount === null)) {
@@ -487,28 +501,30 @@ function PharmacyExpressConsultationContent({
       return
     }
     if (formData.careCountry === 'BR' && !lgpdConsent) {
-      setFormError('Ao continuar, você precisa aceitar os termos de teleconsulta e o tratamento de dados conforme a LGPD.')
+      setFormError(isPtUi
+        ? 'Ao continuar, você precisa aceitar os termos de teleconsulta e o tratamento de dados conforme a LGPD.'
+        : 'Para continuar, necesitás aceptar los términos de teleconsulta y el tratamiento de datos conforme a la LGPD.')
       return
     }
     if (isJordanReferral && !jordanPaymentsEnabled) {
-      setFormError(isPortuguese ? 'Este canal ainda não está disponível para atendimento.' : 'Este canal todavía no está disponible para atención.')
+      setFormError(isPtUi ? 'Este canal ainda não está disponível para atendimento.' : 'Este canal todavía no está disponible para atención.')
       return
     }
     const documentNumber = formData.dni.replace(/\D/g, '')
     if (isCpf ? !validCpf(documentNumber) : documentNumber.length < 5 || documentNumber.length > 10) {
-      setFormError(isPortuguese ? 'Informe um DNI ou CPF válido.' : 'Ingresá un DNI o CPF válido.')
+      setFormError(isPtUi ? 'Informe um DNI ou CPF válido.' : 'Ingresá un DNI o CPF válido.')
       return
     }
     if (!formData.name.trim() || formData.name.trim().length < 3) {
-      setFormError(isPortuguese ? 'Digite seu nome completo.' : 'Ingresá tu nombre y apellido completos.')
+      setFormError(isPtUi ? 'Digite seu nome completo.' : 'Ingresá tu nombre y apellido completos.')
       return
     }
     if (!formData.phone.trim() || formData.phone.trim().length < 6) {
-      setFormError(isPortuguese ? 'Digite um telefone ou WhatsApp válido.' : 'Ingresá un teléfono o WhatsApp válido.')
+      setFormError(isPtUi ? 'Digite um telefone ou WhatsApp válido.' : 'Ingresá un teléfono o WhatsApp válido.')
       return
     }
     if (!reasonCategory && !formData.reason.trim()) {
-      setFormError(isPortuguese ? 'Informe o motivo da consulta.' : 'Indicá el motivo de consulta.')
+      setFormError(isPtUi ? 'Informe o motivo da consulta.' : 'Indicá el motivo de consulta.')
       return
     }
 
@@ -565,11 +581,11 @@ function PharmacyExpressConsultationContent({
         setAvailabilityChecked(true)
         setFormError(copy.availabilityUnavailable)
       } else if (message.includes('pharmacy_qr_registry_unavailable')) {
-        setFormError(isPortuguese
+        setFormError(isPtUi
           ? 'Este QR ainda não está habilitado para atendimento. Solicite à farmácia a atualização do QR.'
           : 'Este QR todavía no está habilitado para atención. Solicitá a la farmacia que actualice el QR.')
       } else {
-        setFormError(isPortuguese ? 'Não foi possível iniciar a consulta. Tente novamente.' : 'No pudimos iniciar la consulta. Volvé a intentar.')
+        setFormError(isPtUi ? 'Não foi possível iniciar a consulta. Tente novamente.' : 'No pudimos iniciar la consulta. Volvé a intentar.')
       }
     } finally {
       setSubmitting(false)
@@ -578,7 +594,7 @@ function PharmacyExpressConsultationContent({
 
   const handleCancelRequest = async () => {
     if (!requestId || !accessToken) {
-      setFormError(isPortuguese ? 'Não foi possível cancelar sem autorização.' : 'No se puede cancelar sin autorización de esta consulta.')
+      setFormError(isPtUi ? 'Não foi possível cancelar sem autorização.' : 'No se puede cancelar sin autorización de esta consulta.')
       return
     }
     try {
@@ -591,14 +607,14 @@ function PharmacyExpressConsultationContent({
         },
       )
       if (!result.cancelled) {
-        setFormError(isPortuguese ? 'A consulta já foi atribuída ou não pôde ser cancelada.' : 'La consulta ya fue asignada o no pudo cancelarse.')
+        setFormError(isPtUi ? 'A consulta já foi atribuída ou não pôde ser cancelada.' : 'La consulta ya fue asignada o no pudo cancelarse.')
         return
       }
       window.sessionStorage.removeItem('autamedica:pharmacy-express:active-session')
       window.localStorage.removeItem('autamedica:pharmacy-express:active-session')
       setStep('CANCELLED')
     } catch {
-      setFormError(isPortuguese ? 'Não foi possível cancelar a solicitação. Tente novamente.' : 'No pudimos cancelar la solicitud. Volvé a intentar.')
+      setFormError(isPtUi ? 'Não foi possível cancelar a solicitação. Tente novamente.' : 'No pudimos cancelar la solicitud. Volvé a intentar.')
     }
   }
 
@@ -622,7 +638,7 @@ function PharmacyExpressConsultationContent({
             roomId={callRoomId}
             dispatchId={requestId ?? undefined}
             guestToken={accessToken ?? undefined}
-            language={isPortuguese ? 'pt' : 'es'}
+            language={isPtUi ? 'pt' : 'es'}
             onConnectionChange={setIsCallMediaConnected}
             onBackToQueue={() => setStep('WAITING')}
           />
@@ -648,7 +664,7 @@ function PharmacyExpressConsultationContent({
         <header className="mb-5 flex items-center justify-center gap-2.5 text-center">
           <img src="/logo_bioceramic.jpg" alt="AutaMedica" className="h-9 w-9 object-contain" />
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-            {isPortuguese ? 'Consulta médica de plantão' : 'Consulta médica'}
+            {isPtUi ? 'Consulta médica de plantão' : 'Consulta médica'}
           </h1>
         </header>
         {/* STEP: FORM */}
@@ -665,21 +681,21 @@ function PharmacyExpressConsultationContent({
             <div className="mb-4">
               <button type="button" onClick={() => {
                   if (!formData.careCountry) {
-                    setFormError(isPortuguese ? 'Selecione o pa\u00EDs no formul\u00E1rio primeiro.' : 'Seleccion\u00E1 el pa\u00EDs en el formulario primero.')
+                    setFormError(isPtUi ? 'Selecione o pa\u00EDs no formul\u00E1rio primeiro.' : 'Seleccion\u00E1 el pa\u00EDs en el formulario primero.')
                     return
                   }
                   setRecoveryError(null)
                   setRecoveryModalOpen(true)
                 }}
                 className="min-h-11 w-full rounded-xl border border-sky-400 bg-white px-4 py-2.5 text-sm font-semibold text-sky-700 hover:bg-sky-50">
-                {isPortuguese ? 'J\u00E1 paguei \u00B7 Entrar na fila' : 'Ya pagu\u00E9 \u00B7 Entrar a la fila'}
+                {isPtUi ? 'J\u00E1 paguei \u00B7 Entrar na fila' : 'Ya pagu\u00E9 \u00B7 Entrar a la fila'}
               </button>
             </div>
             {recoveryModalOpen && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true"
-                aria-label={isPortuguese ? 'Recuperar fila' : 'Recuperar fila'}>
+                aria-label={isPtUi ? 'Recuperar fila' : 'Recuperar fila'}>
                 <form onSubmit={handleRecoverQueue} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 shadow-xl">
-                  <h2 className="text-base font-semibold text-slate-900">{isPortuguese ? 'Entrar na fila' : 'Entrar a la fila'}</h2>
+                  <h2 className="text-base font-semibold text-slate-900">{isPtUi ? 'Entrar na fila' : 'Entrar a la fila'}</h2>
                   <div>
                     <label className="mb-1.5 block text-xs font-medium text-slate-700">{documentLabel}</label>
                     <input autoFocus required inputMode="numeric" value={recoveryDocument}
@@ -696,11 +712,11 @@ function PharmacyExpressConsultationContent({
                   <div className="flex gap-2">
                     <button type="button" onClick={() => setRecoveryModalOpen(false)}
                       className="min-h-11 flex-1 rounded-xl border border-sky-300 px-3 text-sm font-medium text-sky-700">
-                      {isPortuguese ? 'Cancelar' : 'Cancelar'}
+                      {isPtUi ? 'Cancelar' : 'Cancelar'}
                     </button>
                     <button type="submit" disabled={recoveringQueue || !recoveryDocument || !recoveryPhone.trim()}
                       className="min-h-11 flex-1 rounded-xl bg-sky-500 px-3 text-sm font-semibold text-white hover:bg-sky-600 disabled:opacity-50">
-                      {recoveringQueue ? (isPortuguese ? 'Entrando...' : 'Ingresando...') : (isPortuguese ? 'Entrar na fila' : 'Entrar a la fila')}
+                      {recoveringQueue ? (isPtUi ? 'Entrando...' : 'Ingresando...') : (isPtUi ? 'Entrar na fila' : 'Entrar a la fila')}
                     </button>
                   </div>
                 </form>
@@ -748,18 +764,23 @@ function PharmacyExpressConsultationContent({
                   />
                   {formData.careCountry === 'AR' && !isCpf && (
                     <div className="mt-2">
-                      <label className="mb-1 block text-xs font-medium text-slate-600" htmlFor="pharmacy-express-renaper-sex">Sexo según DNI (opcional)</label>
+                      <label className="mb-1 block text-xs font-medium text-slate-600" htmlFor="pharmacy-express-renaper-sex">
+                        {isPtUi ? 'Sexo conforme DNI (opcional)' : 'Sexo según DNI (opcional)'}
+                      </label>
                       <select id="pharmacy-express-renaper-sex" value={formData.genderCode}
                         onChange={(event) => setFormData({ ...formData, genderCode: event.target.value as '' | 'F' | 'M' | 'X' })}
                         className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-                        <option value="">Seleccionar…</option><option value="F">F — Femenino</option><option value="M">M — Masculino</option><option value="X">X — No binario</option>
+                        <option value="">{isPtUi ? 'Selecionar…' : 'Seleccionar…'}</option>
+                        <option value="F">{isPtUi ? 'F — Feminino' : 'F — Femenino'}</option>
+                        <option value="M">M — Masculino</option>
+                        <option value="X">{isPtUi ? 'X — Não binário' : 'X — No binario'}</option>
                       </select>
                     </div>
                   )}
                 </div>
                 ) : (
                   <p className="self-center text-sm text-slate-500">
-                    {isPortuguese ? 'Selecione o país para informar o documento correto.' : 'Seleccioná el país para informar el documento correcto.'}
+                    {isPtUi ? 'Selecione o país para informar o documento correto.' : 'Seleccioná el país para informar el documento correcto.'}
                   </p>
                 )}
 
@@ -822,10 +843,12 @@ function PharmacyExpressConsultationContent({
                   <input type="checkbox" required checked={lgpdConsent}
                     onChange={(event) => setLgpdConsent(event.target.checked)}
                     className="mt-0.5 h-4 w-4 shrink-0 accent-sky-600" />
-                  <span>Autorizo a realização desta teleconsulta por meios digitais e concordo com o tratamento dos meus dados pessoais e de saúde para este atendimento, conforme a LGPD.</span>
+                  <span>{isPtUi
+                    ? 'Autorizo a realização desta teleconsulta por meios digitais e concordo com o tratamento dos meus dados pessoais e de saúde para este atendimento, conforme a LGPD.'
+                    : 'Autorizo la realización de esta teleconsulta por medios digitales y acepto el tratamiento de mis datos personales y de salud para esta atención, conforme a la LGPD.'}</span>
                 </label>
               )}
-              {formData.careCountry && currentPricing && amountLabel && <div className="flex items-center justify-between rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-sm"><span className="font-medium text-slate-700">{isPortuguese ? 'Valor da consulta' : 'Precio de la consulta'}</span><strong className="tabular-nums text-slate-900">{amountLabel}</strong></div>}
+              {formData.careCountry && currentPricing && amountLabel && <div className="flex items-center justify-between rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-sm"><span className="font-medium text-slate-700">{isPtUi ? 'Valor da consulta' : 'Precio de la consulta'}</span><strong className="tabular-nums text-slate-900">{amountLabel}</strong></div>}
               {requiresAvailabilityPreflight && formData.careCountry && (
                 <div role="status" aria-live="polite" className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-3 text-sm text-sky-900">
                   <p className="font-medium">
@@ -875,7 +898,7 @@ function PharmacyExpressConsultationContent({
           <div className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm sm:p-5">
             {(!requiresCountryPayment || countryPaymentApproved) && (
               <>
-                <div className="mb-2 w-full"><LiveMedicalPresenceRadar onDutyCount={onDutyDoctorCount} isPortuguese={isPortuguese} /></div>
+                <div className="mb-2 w-full"><LiveMedicalPresenceRadar onDutyCount={onDutyDoctorCount} isPortuguese={isPtUi} /></div>
                 <p className="mb-3 text-xs font-medium text-slate-600" aria-live="polite">{copy.searching}</p>
                 <div className="mb-4 grid grid-cols-2 gap-2">
                   
@@ -925,19 +948,19 @@ function PharmacyExpressConsultationContent({
                   <article key={document.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900">{document.kind === 'certificate' ? (isPortuguese ? 'Atestado médico' : 'Certificado médico') : isPortuguese ? 'Receita digital' : 'Receta digital'}</p>
+                        <p className="text-sm font-semibold text-slate-900">{document.kind === 'certificate' ? (isPtUi ? 'Atestado médico' : 'Certificado médico') : isPtUi ? 'Receita digital' : 'Receta digital'}</p>
                         <p className="mt-0.5 truncate text-xs text-slate-600">{document.title} · {document.provider}</p>
-                        {document.verificationCode && <p className="mt-1 text-[11px] text-slate-500">{isPortuguese ? 'Código de verificação' : 'Código de verificación'}: <span className="font-mono font-semibold text-slate-800">{document.verificationCode}</span></p>}
+                        {document.verificationCode && <p className="mt-1 text-[11px] text-slate-500">{isPtUi ? 'Código de verificação' : 'Código de verificación'}: <span className="font-mono font-semibold text-slate-800">{document.verificationCode}</span></p>}
                       </div>
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
                     </div>
                     <div className="mt-3 flex gap-2">
-                      <a href={documentUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg bg-[#0EA5E9] px-3 text-xs font-semibold text-white hover:bg-[#0284C7]">{isPortuguese ? 'Abrir documento' : 'Abrir documento'}</a>
-                      <a href={shareUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700">{isPortuguese ? 'Compartilhar' : 'Compartir'}</a>
+                      <a href={documentUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg bg-[#0EA5E9] px-3 text-xs font-semibold text-white hover:bg-[#0284C7]">{isPtUi ? 'Abrir documento' : 'Abrir documento'}</a>
+                      <a href={shareUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700">{isPtUi ? 'Compartilhar' : 'Compartir'}</a>
                     </div>
                   </article>
                 )
-              }) : <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">{isPortuguese ? 'Nenhum documento foi emitido nesta consulta.' : 'No se emitieron documentos en esta consulta.'}</p>}
+              }) : <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">{isPtUi ? 'Nenhum documento foi emitido nesta consulta.' : 'No se emitieron documentos en esta consulta.'}</p>}
             </div>
             <button
               type="button"
@@ -971,7 +994,7 @@ function PharmacyExpressConsultationContent({
               {copy.cancelled}
             </h2>
             <p className="text-sm text-slate-600 max-w-xs mb-6">
-              {isPortuguese ? 'A solicitação foi cancelada.' : 'La solicitud fue cancelada.'}
+              {isPtUi ? 'A solicitação foi cancelada.' : 'La solicitud fue cancelada.'}
             </p>
             <button
               type="button"

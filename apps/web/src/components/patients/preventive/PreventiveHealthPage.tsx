@@ -1,11 +1,21 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
 import { usePreventiveScreenings } from '@/hooks/patients/usePreventiveScreenings'
 import { PreventiveScreenings } from './PreventiveScreenings'
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 import { Shield } from 'lucide-react'
 
-export default function PreventiveHealthPage() {
+export default function PreventiveHealthPage({ locale: propLocale }: { locale?: Locale } = {}) {
+  const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
+  useEffect(() => {
+    setActiveLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+
+  const { dict } = getClientI18n(activeLocale)
+  const copy = dict.patientPortal.preventive
+
   const { patient } = usePatientSession()
   const { myScreenings, recommendations, isLoading, error } = usePreventiveScreenings({
     patientId: patient?.id,
@@ -13,7 +23,7 @@ export default function PreventiveHealthPage() {
 
   const screeningViews = myScreenings.map((s) => ({
     id: s.id,
-    title: s.screening?.name ?? 'Control médico',
+    title: s.screening?.name ?? copy.fallbackTitle,
     description: s.screening?.description ?? '',
     recommended_frequency: s.screening?.recommended_frequency ?? '',
     status: (s.status === 'completed' ? 'up_to_date' : s.status === 'scheduled' ? 'due_soon' : 'overdue') as 'overdue' | 'due_soon' | 'up_to_date',
@@ -33,11 +43,11 @@ export default function PreventiveHealthPage() {
                 <Shield className="h-4 w-4 text-gray-400" />
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">
-                Salud Preventiva
+                {copy.title}
               </h1>
             </div>
             <p className="mt-2 text-sm font-medium text-gray-500 max-w-md">
-              Gestiona tus chequeos recomendados y mantén un seguimiento profesional de tu bienestar.
+              {copy.subtitle}
             </p>
           </div>
         </header>
@@ -46,7 +56,7 @@ export default function PreventiveHealthPage() {
           {isLoading && (
             <div className="flex flex-col items-center justify-center py-20">
               <div className="h-5 w-5 animate-spin rounded-full border-2 border-gray-200 border-t-gray-800" />
-              <span className="mt-4 text-xs font-semibold uppercase tracking-widest text-gray-400">Actualizando datos</span>
+              <span className="mt-4 text-xs font-semibold uppercase tracking-widest text-gray-400">{copy.loading}</span>
             </div>
           )}
 
@@ -61,9 +71,9 @@ export default function PreventiveHealthPage() {
               <div className="rounded-2xl bg-gray-50 p-4 mb-6">
                 <Shield className="h-8 w-8 text-gray-300" />
               </div>
-              <h3 className="text-lg font-bold text-gray-900">Sin controles asignados</h3>
+              <h3 className="text-lg font-bold text-gray-900">{copy.emptyTitle}</h3>
               <p className="mt-2 text-sm text-gray-500 max-w-xs mx-auto">
-                Completa la información de tu perfil para generar un plan de prevención personalizado.
+                {copy.emptyDesc}
               </p>
             </div>
           )}
@@ -74,11 +84,11 @@ export default function PreventiveHealthPage() {
                 <section>
                   <div className="mb-6 flex items-center gap-4">
                     <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400">
-                      Controles Activos
+                      {copy.activeSection}
                     </h2>
                     <div className="h-px flex-1 bg-gray-50" />
                   </div>
-                  <PreventiveScreenings screenings={screeningViews} />
+                  <PreventiveScreenings screenings={screeningViews} locale={activeLocale} />
                 </section>
               )}
 
@@ -86,11 +96,12 @@ export default function PreventiveHealthPage() {
                 <section>
                   <div className="mb-6 flex items-center gap-4">
                     <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400">
-                      Sugerencias Profesionales
+                      {copy.suggestionsSection}
                     </h2>
                     <div className="h-px flex-1 bg-gray-50" />
                   </div>
                   <PreventiveScreenings
+                    locale={activeLocale}
                     screenings={recommendations.map((r) => ({
                       id: r.screening.id,
                       title: r.screening.name,

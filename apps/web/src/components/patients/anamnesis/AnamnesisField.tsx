@@ -3,9 +3,10 @@
 import { Check, CheckCircle, HelpCircle, Mic, MicOff } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AnamnesisFieldValue, AnamnesisField as FieldType } from '@/lib/patients/types/anamnesis';
+import { resolveClientLocale, type Locale } from '@/i18n/index';
 
 // --- Voice Input Hook ---
-function useVoiceInput(onResult: (text: string) => void) {
+function useVoiceInput(onResult: (text: string) => void, speechLang: string) {
   const [listening, setListening] = useState(false);
   const [supported, setSupported] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
@@ -16,7 +17,7 @@ function useVoiceInput(onResult: (text: string) => void) {
     if (!SR) return;
 
     const recognition = new SR();
-    recognition.lang = 'es-AR';
+    recognition.lang = speechLang;
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
@@ -30,7 +31,7 @@ function useVoiceInput(onResult: (text: string) => void) {
 
     recognitionRef.current = recognition;
     return () => { recognition.abort(); };
-  }, [onResult]);
+  }, [onResult, speechLang]);
 
   const toggle = useCallback(() => {
     if (!recognitionRef.current) return;
@@ -45,14 +46,22 @@ function useVoiceInput(onResult: (text: string) => void) {
   return { listening, supported, toggle };
 }
 
-function VoiceMicButton({ onResult, currentValue }: { onResult: (text: string) => void; currentValue: string }) {
+function VoiceMicButton({
+  onResult,
+  currentValue,
+  isPt,
+}: {
+  onResult: (text: string) => void;
+  currentValue: string;
+  isPt: boolean;
+}) {
   const handleResult = useCallback((transcript: string) => {
     // Append to current value if exists, otherwise replace
     const newValue = currentValue ? `${currentValue} ${transcript}` : transcript;
     onResult(newValue);
   }, [onResult, currentValue]);
 
-  const { listening, supported, toggle } = useVoiceInput(handleResult);
+  const { listening, supported, toggle } = useVoiceInput(handleResult, isPt ? 'pt-BR' : 'es-AR');
 
   if (!supported) return null;
 
@@ -65,7 +74,11 @@ function VoiceMicButton({ onResult, currentValue }: { onResult: (text: string) =
           ? 'bg-red-100 text-red-600 animate-pulse'
           : 'text-stone-300 hover:bg-stone-100 hover:text-stone-500'
       }`}
-      title={listening ? 'Detener grabación' : 'Hablar para completar'}
+      title={
+        listening
+          ? (isPt ? 'Parar gravação' : 'Detener grabación')
+          : (isPt ? 'Falar para preencher' : 'Hablar para completar')
+      }
     >
       {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
     </button>
@@ -79,12 +92,17 @@ function toInputValue(v: AnamnesisFieldValue): string | number | undefined {
   return v;
 }
 
-const MONTHS = [
+const MONTHS_ES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
 
-function BirthDatePicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+const MONTHS_PT = [
+  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+];
+
+function BirthDatePicker({ value, onChange, isPt }: { value: string; onChange: (v: string) => void; isPt: boolean }) {
   // Local state for partial selections — only call onChange when all 3 are filled
   const [parts, setParts] = useState(() => {
     if (!value) return { day: '', month: '', year: '' };
@@ -119,6 +137,10 @@ function BirthDatePicker({ value, onChange }: { value: string; onChange: (v: str
     });
   }, [onChange]);
 
+  const months = isPt ? MONTHS_PT : MONTHS_ES;
+  const dayLabel = isPt ? 'Dia' : 'Día';
+  const monthLabel = isPt ? 'Mês' : 'Mes';
+  const yearLabel = isPt ? 'Ano' : 'Año';
   const selectClass = 'flex-1 rounded-xl border border-stone-200 bg-white px-3 py-3 text-[15px] text-stone-900 shadow-sm outline-none transition-all focus:border-stone-400 focus:ring-2 focus:ring-stone-900/5 cursor-pointer';
 
   return (
@@ -127,9 +149,9 @@ function BirthDatePicker({ value, onChange }: { value: string; onChange: (v: str
         value={parts.day}
         onChange={(e) => handleChange('day', e.target.value)}
         className={selectClass}
-        aria-label="Día"
+        aria-label={dayLabel}
       >
-        <option value="">Día</option>
+        <option value="">{dayLabel}</option>
         {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => (
           <option key={d} value={String(d)}>{d}</option>
         ))}
@@ -138,10 +160,10 @@ function BirthDatePicker({ value, onChange }: { value: string; onChange: (v: str
         value={parts.month}
         onChange={(e) => handleChange('month', e.target.value)}
         className={selectClass}
-        aria-label="Mes"
+        aria-label={monthLabel}
       >
-        <option value="">Mes</option>
-        {MONTHS.map((name, i) => (
+        <option value="">{monthLabel}</option>
+        {months.map((name, i) => (
           <option key={i} value={String(i + 1)}>{name}</option>
         ))}
       </select>
@@ -149,9 +171,9 @@ function BirthDatePicker({ value, onChange }: { value: string; onChange: (v: str
         value={parts.year}
         onChange={(e) => handleChange('year', e.target.value)}
         className={selectClass}
-        aria-label="Año"
+        aria-label={yearLabel}
       >
-        <option value="">Año</option>
+        <option value="">{yearLabel}</option>
         {years.map((y) => (
           <option key={y} value={String(y)}>{y}</option>
         ))}
@@ -165,9 +187,12 @@ interface AnamnesisFieldProps {
   value: AnamnesisFieldValue;
   onChange: (value: AnamnesisFieldValue) => void;
   onComplete?: () => void;
+  locale?: Locale;
 }
 
-export function AnamnesisField({ field, value, onChange, onComplete }: AnamnesisFieldProps) {
+export function AnamnesisField({ field, value, onChange, onComplete, locale }: AnamnesisFieldProps) {
+  const effectiveLocale = resolveClientLocale(locale);
+  const isPt = effectiveLocale === 'pt';
   const [showEducationalNote, setShowEducationalNote] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
 
@@ -197,6 +222,7 @@ export function AnamnesisField({ field, value, onChange, onComplete }: Anamnesis
             <VoiceMicButton
               currentValue={String(toInputValue(value) || '')}
               onResult={(text) => updateFieldValue(text)}
+              isPt={isPt}
             />
           </div>
         );
@@ -229,12 +255,12 @@ export function AnamnesisField({ field, value, onChange, onComplete }: Anamnesis
           <button
             type="button"
             className="absolute right-3 top-3 rounded-full p-1.5 text-stone-300 transition-all hover:bg-stone-100 hover:text-stone-500"
-            title="Hablar para completar"
+            title={isPt ? 'Falar para preencher' : 'Hablar para completar'}
             onClick={() => {
               const SR = window.SpeechRecognition ?? window.webkitSpeechRecognition;
               if (!SR) return;
               const r = new SR();
-              r.lang = 'es-AR';
+              r.lang = isPt ? 'pt-BR' : 'es-AR';
               r.onresult = (e: SpeechRecognitionEvent) => {
                 const t = e.results[0][0].transcript;
                 const cur = String(toInputValue(value) || '');
@@ -256,7 +282,7 @@ export function AnamnesisField({ field, value, onChange, onComplete }: Anamnesis
             required={field.required}
             className={`${inputBase} cursor-pointer`}
           >
-            <option value="">Selecciona una opcion</option>
+            <option value="">{isPt ? 'Selecione uma opção' : 'Selecciona una opción'}</option>
             {field.options?.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -333,7 +359,7 @@ export function AnamnesisField({ field, value, onChange, onComplete }: Anamnesis
                   : 'border-stone-200 bg-white text-stone-600 shadow-sm hover:border-stone-300 hover:shadow-md'
               }`}
             >
-              Si
+              {isPt ? 'Sim' : 'Sí'}
             </button>
             <button
               type="button"
@@ -344,7 +370,7 @@ export function AnamnesisField({ field, value, onChange, onComplete }: Anamnesis
                   : 'border-stone-200 bg-white text-stone-600 shadow-sm hover:border-stone-300 hover:shadow-md'
               }`}
             >
-              No
+              {isPt ? 'Não' : 'No'}
             </button>
           </div>
         );
@@ -365,13 +391,13 @@ export function AnamnesisField({ field, value, onChange, onComplete }: Anamnesis
             />
             <div className="flex justify-between text-xs font-medium text-stone-400">
               <span>Leve</span>
-              <span>Insoportable</span>
+              <span>{isPt ? 'Insuportável' : 'Insoportable'}</span>
             </div>
           </div>
         );
 
       case 'date':
-        return <BirthDatePicker value={typeof value === 'string' ? value : ''} onChange={updateFieldValue} />;
+        return <BirthDatePicker value={typeof value === 'string' ? value : ''} onChange={updateFieldValue} isPt={isPt} />;
 
       default:
         return null;

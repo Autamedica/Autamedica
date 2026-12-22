@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Calendar, Home, MessageCircle, Pill, Video } from 'lucide-react'
 import { resolveClientLocale, type Locale } from '@/i18n/index'
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation'
 
 export type PatientTab = 'inicio' | 'agenda' | 'consultar' | 'historial' | 'comunidad'
 
@@ -18,11 +19,11 @@ const TABS: Array<{
   icon: typeof Home
   center?: boolean
 }> = [
-  { key: 'inicio', label: { es: 'Inicio', pt: 'Início' }, href: '/?portal=patient', icon: Home },
-  { key: 'agenda', label: { es: 'Mi agenda', pt: 'Minha agenda' }, href: '/patients/appointments', icon: Calendar },
-  { key: 'consultar', label: { es: 'Médico online', pt: 'Médico online' }, href: '/patients/appointments?type=telemedicine', icon: Video, center: true },
-  { key: 'historial', label: { es: 'Mis medicamentos', pt: 'Meus medicamentos' }, href: '/patients/medical-history', icon: Pill },
-  { key: 'comunidad', label: { es: 'Foro de pacientes', pt: 'Comunidade' }, href: '/patients/community', icon: MessageCircle },
+  { key: 'inicio', label: { es: 'Inicio', pt: 'Início' }, href: PATIENT_CANONICAL_ROUTES.home, icon: Home },
+  { key: 'agenda', label: { es: 'Mi agenda', pt: 'Minha agenda' }, href: PATIENT_CANONICAL_ROUTES.appointments, icon: Calendar },
+  { key: 'consultar', label: { es: 'Solicitar atención', pt: 'Solicitar atendimento' }, href: PATIENT_CANONICAL_ROUTES.requestCare, icon: Video, center: true },
+  { key: 'historial', label: { es: 'Mis recetas', pt: 'Minhas receitas' }, href: PATIENT_CANONICAL_ROUTES.prescriptions, icon: Pill },
+  { key: 'comunidad', label: { es: 'Comunidad', pt: 'Comunidade' }, href: PATIENT_CANONICAL_ROUTES.community, icon: MessageCircle },
 ]
 
 export default function BottomNav({ activeTab = 'inicio', locale: propLocale }: BottomNavProps) {

@@ -4,6 +4,7 @@ import { Component, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { logger } from '@autamedica/shared';
 import { captureSentryException } from '@/lib/observability/sentry';
+import { getClientI18n, resolveClientLocale } from '@/i18n/index';
 
 interface Props {
   children: ReactNode;
@@ -63,6 +64,8 @@ export class ErrorBoundary extends Component<Props, State> {
         return this.props.fallback;
       }
 
+      const copy = getClientI18n(resolveClientLocale()).dict.patientPortal.call;
+
       // Default error UI
       return (
         <div className="min-h-screen flex items-center justify-center bg-ivory-base p-4">
@@ -77,10 +80,10 @@ export class ErrorBoundary extends Component<Props, State> {
             {/* Title */}
             <div className="text-center">
               <h2 className="text-xl font-bold text-stone-900">
-                Ups, algo salió mal
+                {copy.errorBoundaryTitle}
               </h2>
               <p className="mt-2 text-sm text-stone-600">
-                Ocurrió un error inesperado. Nuestro equipo ha sido notificado.
+                {copy.errorBoundaryDesc}
               </p>
             </div>
 
@@ -100,14 +103,14 @@ export class ErrorBoundary extends Component<Props, State> {
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-stone-800 text-white rounded-lg hover:bg-stone-900 transition-colors"
               >
                 <RefreshCw className="h-4 w-4" />
-                Intentar de nuevo
+                {copy.errorBoundaryRetry}
               </button>
               <button
                 onClick={this.handleGoHome}
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-stone-100 text-stone-700 rounded-lg hover:bg-stone-200 transition-colors"
               >
                 <Home className="h-4 w-4" />
-                Ir al inicio
+                {copy.errorBoundaryHome}
               </button>
             </div>
           </div>

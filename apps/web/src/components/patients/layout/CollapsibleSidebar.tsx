@@ -19,6 +19,7 @@ import type { MouseEvent } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
 import { resolveClientLocale, type Locale } from '@/i18n/index'
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation'
 
 type NavigationItem = {
   icon: typeof Home
@@ -35,13 +36,13 @@ type BottomItem = NavigationItem & {
 }
 
 const navigationItems: NavigationItem[] = [
-  { key: 'home', icon: Home, label: { es: 'Inicio', pt: 'Início' }, href: '/patients/dashboard', customIcon: '/images/premium/sidebar/home.webp' },
-  { key: 'anamnesis', icon: ClipboardList, label: { es: 'Mi historial de salud', pt: 'Meu histórico de saúde' }, href: '/patients/anamnesis' },
-  { key: 'psychiatry', icon: Brain, label: { es: 'Salud mental', pt: 'Saúde mental' }, href: '/patients/psychiatry' },
-  { key: 'history', icon: FileText, label: { es: 'Mi carpeta de salud', pt: 'Minha pasta de saúde' }, href: '/patients/medical-history', customIcon: '/images/premium/sidebar/medical_history.webp' },
-  { key: 'agenda', icon: Calendar, label: { es: 'Mi agenda', pt: 'Minha agenda' }, href: '/patients/appointments', customIcon: '/images/premium/sidebar/appointments.webp' },
-  { key: 'online', icon: Video, label: { es: 'Médico online', pt: 'Médico online' }, href: '/patients/appointments' },
-  { key: 'community', icon: MessageSquare, label: { es: 'Foro de pacientes', pt: 'Comunidade' }, href: '/patients/community' },
+  { key: 'home', icon: Home, label: { es: 'Inicio', pt: 'Início' }, href: PATIENT_CANONICAL_ROUTES.home, customIcon: '/images/premium/sidebar/home.webp' },
+  { key: 'anamnesis', icon: ClipboardList, label: { es: 'Mi historial de salud', pt: 'Meu histórico de saúde' }, href: PATIENT_CANONICAL_ROUTES.anamnesis },
+  { key: 'psychiatry', icon: Brain, label: { es: 'Salud mental', pt: 'Saúde mental' }, href: PATIENT_CANONICAL_ROUTES.psychiatry },
+  { key: 'history', icon: FileText, label: { es: 'Mis medicamentos y recetas', pt: 'Meus medicamentos e receitas' }, href: PATIENT_CANONICAL_ROUTES.prescriptions, customIcon: '/images/premium/sidebar/medical_history.webp' },
+  { key: 'agenda', icon: Calendar, label: { es: 'Mi agenda', pt: 'Minha agenda' }, href: PATIENT_CANONICAL_ROUTES.appointments, customIcon: '/images/premium/sidebar/appointments.webp' },
+  { key: 'online', icon: Video, label: { es: 'Solicitar atención', pt: 'Solicitar atendimento' }, href: PATIENT_CANONICAL_ROUTES.requestCare },
+  { key: 'community', icon: MessageSquare, label: { es: 'Foro de pacientes', pt: 'Comunidade' }, href: PATIENT_CANONICAL_ROUTES.community },
 ]
 
 const bottomItems: BottomItem[] = [

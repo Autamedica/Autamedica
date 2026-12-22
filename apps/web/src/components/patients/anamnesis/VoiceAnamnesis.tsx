@@ -8,6 +8,7 @@ import { sanitizeForTTS, segmentForTTS } from '@/lib/patients/utils/tts-sanitize
 import { logger } from '@autamedica/shared'
 import type { ExtractionGuidance } from '@/lib/patients/services/anamnesis-guidance.service'
 import type { VoiceContextSnapshot } from '@/hooks/patients/useClinicalState'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
 export interface VoiceLedgerContext {
   patientId: string
@@ -31,6 +32,7 @@ interface VoiceAnamnesisProps {
   transientData?: Record<string, unknown>
   contextSnapshot?: VoiceContextSnapshot | null
   ledgerContext?: VoiceLedgerContext
+  locale?: Locale
 }
 
 interface TranscriptEntry {
@@ -137,20 +139,36 @@ function buildPatientContextSupplement(
   return parts.join('\n')
 }
 
-function buildGuidedCheckpointInstruction(config: LiveSessionConfig): string {
+function buildGuidedCheckpointInstruction(config: LiveSessionConfig, isPt: boolean): string {
   const name = config.patient.name ?? 'paciente'
-  const age = config.patient.age ? `, ${config.patient.age} años` : ''
-  const completed = config.patient.completedSections.join(', ') || 'ninguna'
+  const age = config.patient.age ? (isPt ? `, ${config.patient.age} anos` : `, ${config.patient.age} años`) : ''
+  const completed = config.patient.completedSections.join(', ') || (isPt ? 'nenhuma' : 'ninguna')
   const existingData = buildPatientContextSupplement(config.patient)
   const gaps = config.coverageGaps.length > 0
-    ? `\n\nÁreas con información insuficiente:\n- ${config.coverageGaps.join('\n- ')}`
+    ? `\n\n${isPt ? 'Áreas com informação insuficiente' : 'Áreas con información insuficiente'}:\n- ${config.coverageGaps.join('\n- ')}`
     : ''
   const questions = config.guidanceQuestions.length > 0
-    ? `\n\nPreguntas específicas a explorar:\n- ${config.guidanceQuestions.join('\n- ')}`
+    ? `\n\n${isPt ? 'Perguntas específicas para explorar' : 'Preguntas específicas a explorar'}:\n- ${config.guidanceQuestions.join('\n- ')}`
     : ''
   const summary = config.coverageSummary
-    ? `\n\nResumen del análisis previo: ${config.coverageSummary}`
+    ? `\n\n${isPt ? 'Resumo da análise prévia' : 'Resumen del análisis previo'}: ${config.coverageSummary}`
     : ''
+
+  if (isPt) {
+    return `Você é um médico residente da AutaMedica conduzindo um refinamento semiológico por voz.
+
+Paciente: ${name}${age}.
+Seções já concluídas: ${completed}.
+${existingData ? `\nContexto clínico disponível:\n${existingData}` : ''}
+${summary}${gaps}${questions}
+
+INSTRUÇÕES:
+- NÃO repita perguntas que já foram respondidas nos dados do formulário.
+- Seu objetivo é REFINAR semiologicamente: aprofundar sintomas relatados e explorar características (localização, irradiação, intensidade, duração, fatores agravantes/atenuantes, temporalidade).
+- Faça UMA pergunta por turno, máximo ${config.maxModelTurns} perguntas.
+- Português do Brasil natural e acolhedor (você).
+- Seja breve e direto — isto é voz, não texto.`
+  }
 
   return `Sos un médico residente de AutaMedica realizando una refinación semiológica por voz.
 
@@ -208,7 +226,11 @@ export function VoiceAnamnesis({
   transientData,
   contextSnapshot,
   ledgerContext,
+  locale,
 }: VoiceAnamnesisProps) {
+  const effectiveLocale = resolveClientLocale(locale)
+  const isPt = effectiveLocale === 'pt'
+  const speechLang = isPt ? 'pt-BR' : 'es-AR'
   const [state, setState] = useState<VoiceState>('idle')
   const [mode, setMode] = useState<ConnectionMode | null>(null)
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([])
@@ -490,8 +512,10 @@ export function VoiceAnamnesis({
           contextSnapshot?.summaryText,
         )
         const systemText = config.mode === 'guided_checkpoint'
-          ? buildGuidedCheckpointInstruction(config)
-          : `Sos un médico residente de AutaMedica haciendo una anamnesis por voz. Paciente: ${config.patient.name ?? 'sin nombre'}. ${patientContext} Seguí 8 bloques: motivo, enfermedad actual, antecedentes, medicación, alergias, hábitos, revisión por sistemas, cierre. UNA pregunta por turno. Español argentino informal.`
+          ? buildGuidedCheckpointInstruction(config, isPt)
+          : isPt
+            ? `Você é um médico residente da AutaMedica fazendo uma anamnese por voz. Paciente: ${config.patient.name ?? 'sem nome'}. ${patientContext} Siga 8 blocos: motivo, doença atual, antecedentes, medicações, alergias, hábitos, revisão por sistemas, encerramento. UMA pergunta por turno. Português do Brasil natural.`
+            : `Sos un médico residente de AutaMedica haciendo una anamnesis por voz. Paciente: ${config.patient.name ?? 'sin nombre'}. ${patientContext} Seguí 8 bloques: motivo, enfermedad actual, antecedentes, medicación, alergias, hábitos, revisión por sistemas, cierre. UNA pregunta por turno. Español argentino informal.`
 
         const session = await ai.live.connect({
           model: tokenData.model,
@@ -518,7 +542,7 @@ export function VoiceAnamnesis({
                 const parts = msg.serverContent?.modelTurn?.parts ?? []
                 for (const part of parts) {
                   if (part.functionCall?.name === 'complete_checkpoint') {
-                    const summary = part.functionCall.args?.summary ?? 'Aclaración registrada.'
+                    const summary = part.functionCall.args?.summary ?? (isPt ? 'Esclarecimento registrado.' : 'Aclaración registrada.')
                     
                     // Log function call to ledger
                     if (ledgerContext && ledgerSessionIdRef.current) {
@@ -580,7 +604,7 @@ export function VoiceAnamnesis({
                 }).catch(() => {})
               }
 
-              setError('La sesión de voz se interrumpió.')
+              setError(isPt ? 'A sessão de voz foi interrompida.' : 'La sesión de voz se interrumpió.')
               cleanup()
               setState('idle')
               setMode(null)
@@ -654,7 +678,12 @@ export function VoiceAnamnesis({
         // Gemini Live (constrained) does not accept clientContent — only realtimeInput audio.
         // The model will speak first after hearing the patient's mic input.
         // We add a UI prompt so the patient knows to start talking.
-        addEntry('assistant', 'Hola, soy el asistente de AutaMedica. Contame, ¿en qué puedo ayudarte?')
+        addEntry(
+          'assistant',
+          isPt
+            ? 'Olá, sou o assistente da AutaMedica. Conte-me, como posso ajudar você?'
+            : 'Hola, soy el asistente de AutaMedica. Contame, ¿en qué puedo ayudarte?',
+        )
 
         setMode('live')
         setStarted(true)
@@ -838,7 +867,11 @@ export function VoiceAnamnesis({
 
           if (msg.type === 'error') {
             logger.warn('[Voice] Live session error', msg.data)
-            setError('La sesión de voz se interrumpió. Podés pasar a texto.')
+            setError(
+              isPt
+                ? 'A sessão de voz foi interrompida. Você pode mudar para texto.'
+                : 'La sesión de voz se interrumpió. Podés pasar a texto.',
+            )
             stateRef.current = 'idle'
             cleanup()
             setMode(null)
@@ -854,7 +887,7 @@ export function VoiceAnamnesis({
             for (const part of msg.serverContent.modelTurn.parts) {
               if (part.functionCall?.name === 'complete_checkpoint') {
                 const args = part.functionCall.args as Record<string, string> | undefined
-                const summary = args?.summary ?? 'Aclaración registrada.'
+                const summary = args?.summary ?? (isPt ? 'Esclarecimento registrado.' : 'Aclaración registrada.')
                 completeSession(summary)
                 return
               }
@@ -893,7 +926,7 @@ export function VoiceAnamnesis({
       // The system instruction tells Gemini to greet the patient and ask the first question.
       // After this, the mic audio stream takes over via VAD → realtimeInput.audio.
       ws.send(JSON.stringify({
-        realtimeInput: { text: 'Hola, estoy listo para la anamnesis.' },
+        realtimeInput: { text: isPt ? 'Olá, estou pronto para a anamnese.' : 'Hola, estoy listo para la anamnesis.' },
       }))
       logger.info('[Voice] Sent initial text nudge to trigger Gemini first turn')
     } catch (err) {
@@ -924,6 +957,7 @@ export function VoiceAnamnesis({
     stopAllAudio,
     vadThreshold,
     ledgerContext,
+    isPt,
   ])
 
   useEffect(() => {
@@ -969,7 +1003,7 @@ export function VoiceAnamnesis({
       }
 
       const utterance = new SpeechSynthesisUtterance(nextSegment)
-      utterance.lang = 'es-AR'
+      utterance.lang = speechLang
       utterance.rate = 1.0
       utterance.onstart = () => {
         clearTTSTimeout()
@@ -995,7 +1029,7 @@ export function VoiceAnamnesis({
     }
 
     speakNext()
-  }, [clearTTSTimeout, stopTTS])
+  }, [clearTTSTimeout, speechLang, stopTTS])
 
   // ══════════════════════════════════════════════
   // RELAY MODE (fallback)
@@ -1042,10 +1076,10 @@ export function VoiceAnamnesis({
       speakTTS(result.text, true)
     } catch (err) {
       logger.error('[Voice] Relay start failed', err)
-      setError('No se pudo conectar con el asistente')
+      setError(isPt ? 'Não foi possível conectar com o assistente' : 'No se pudo conectar con el asistente')
       setState('idle')
     }
-  }, [addEntry, checkpoint, coverageSummary, guidance, speakTTS])
+  }, [addEntry, checkpoint, coverageSummary, guidance, speakTTS, isPt])
 
   useEffect(() => {
     startRelayModeRef.current = startRelayMode
@@ -1112,10 +1146,10 @@ export function VoiceAnamnesis({
       }
       speakTTS(result.text, true)
     } catch {
-      setError('No se pudo enviar. Intentá de nuevo.')
+      setError(isPt ? 'Não foi possível enviar. Tente novamente.' : 'No se pudo enviar. Intentá de nuevo.')
       setState('idle')
     }
-  }, [addEntry, checkpoint, completeSession, coverageSummary, isGuidedCheckpoint, relayHistory, relayOpeningTurnCount, speakTTS, stopTTS])
+  }, [addEntry, checkpoint, completeSession, coverageSummary, isGuidedCheckpoint, relayHistory, relayOpeningTurnCount, speakTTS, stopTTS, isPt])
 
   // ── STT (relay mode only) — auto-sends when patient stops ──
   const startSTT = useCallback(() => {
@@ -1123,7 +1157,7 @@ export function VoiceAnamnesis({
     if (!SR) { setState('idle'); return }
 
     const r = new SR()
-    r.lang = 'es-AR'
+    r.lang = speechLang
     r.continuous = false
     r.interimResults = true
     recognitionRef.current = r
@@ -1149,7 +1183,7 @@ export function VoiceAnamnesis({
     }
     r.start()
     setState('listening')
-  }, [sendRelayMessage])
+  }, [sendRelayMessage, speechLang])
 
   useEffect(() => {
     startSTTRef.current = startSTT
@@ -1212,13 +1246,17 @@ export function VoiceAnamnesis({
           <div className="mx-auto mb-3 sm:mb-4 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-sky-100">
             <CheckCircle2 className="h-8 w-8 text-sky-600" />
           </div>
-          <h3 className="text-lg font-bold text-stone-900 mb-2">Anamnesis completada</h3>
-          <p className="text-sm text-stone-500 mb-4">Tus respuestas fueron registradas.</p>
+          <h3 className="text-lg font-bold text-stone-900 mb-2">
+            {isPt ? 'Anamnese concluída' : 'Anamnesis completada'}
+          </h3>
+          <p className="text-sm text-stone-500 mb-4">
+            {isPt ? 'Suas respostas foram registradas.' : 'Tus respuestas fueron registradas.'}
+          </p>
           {summaryText && (
             <div className="rounded-xl border border-stone-200 bg-white p-4 text-left text-sm text-stone-700 mb-4">{summaryText}</div>
           )}
           <button onClick={finish} className="w-full rounded-xl bg-sky-600 px-6 py-3 text-sm font-semibold text-white hover:bg-sky-700">
-            Guardar y volver
+            {isPt ? 'Salvar e voltar' : 'Guardar y volver'}
           </button>
         </div>
       </div>
@@ -1237,19 +1275,21 @@ export function VoiceAnamnesis({
               : <Mic className="h-8 w-8 text-sky-600" />}
           </div>
           <h3 className="text-lg font-bold text-stone-900 mb-2">
-            {isGuidedCheckpoint ? 'Preparando voz' : 'Anamnesis por voz'}
+            {isGuidedCheckpoint
+              ? (isPt ? 'Preparando voz' : 'Preparando voz')
+              : (isPt ? 'Anamnese por voz' : 'Anamnesis por voz')}
           </h3>
             <p className="text-sm text-stone-500 mb-5">
               {isGuidedCheckpoint
-                ? 'Respondé por voz las preguntas que faltan.'
-                : 'Hablá naturalmente y avanzá paso a paso.'}
+                ? (isPt ? 'Responda por voz às perguntas restantes.' : 'Respondé por voz las preguntas que faltan.')
+                : (isPt ? 'Fale naturalmente e avance passo a passo.' : 'Hablá naturalmente y avanzá paso a paso.')}
             </p>
           {isGuidedCheckpoint ? (
             <div className="space-y-3">
               <p className="text-xs text-stone-400">
                 {state === 'connecting'
-                  ? 'Activando micrófono y conexión...'
-                  : 'Si algo falla, podés volver a intentarlo.'}
+                  ? (isPt ? 'Ativando microfone e conexão...' : 'Activando micrófono y conexión...')
+                  : (isPt ? 'Se algo falhar, você pode tentar novamente.' : 'Si algo falla, podés volver a intentarlo.')}
               </p>
               {showRetry && (
                 <button
@@ -1257,7 +1297,7 @@ export function VoiceAnamnesis({
                   className="mx-auto flex items-center gap-2 rounded-full bg-sky-600 px-6 py-3 text-sm font-semibold text-white shadow-lg hover:bg-sky-700 disabled:opacity-50"
                 >
                   <Mic className="h-4 w-4" />
-                  Reintentar
+                  {isPt ? 'Tentar novamente' : 'Reintentar'}
                 </button>
               )}
             </div>
@@ -1270,7 +1310,7 @@ export function VoiceAnamnesis({
         </div>
         {error && <p className="text-xs text-red-500 text-center">{error}</p>}
         <button onClick={onSwitchToText} className="w-full text-center text-sm text-stone-400 underline hover:text-stone-600">
-          <ArrowLeft className="inline h-3 w-3 mr-1" />Volver
+          <ArrowLeft className="inline h-3 w-3 mr-1" />{isPt ? 'Voltar' : 'Volver'}
         </button>
       </div>
     )
@@ -1289,9 +1329,11 @@ export function VoiceAnamnesis({
             <div className="flex items-center gap-3">
               <span className={`h-2 w-2 rounded-full ${orbBotSpeaking ? 'bg-sky-500' : orbUserSpeaking ? 'bg-neutral-900' : 'bg-neutral-300'}`} />
               <span className="text-sm text-neutral-500">
-                {orbBotSpeaking ? 'Asistente hablando...' :
-                 orbUserSpeaking ? 'Escuchando...' :
-                 'Esperando respuesta...'}
+                {orbBotSpeaking
+                  ? (isPt ? 'Assistente falando...' : 'Asistente hablando...')
+                  : orbUserSpeaking
+                    ? (isPt ? 'Ouvindo...' : 'Escuchando...')
+                    : (isPt ? 'Aguardando resposta...' : 'Esperando respuesta...')}
               </span>
             </div>
             <div className="text-xs text-neutral-400">
@@ -1392,14 +1434,14 @@ export function VoiceAnamnesis({
               orbUserSpeaking ? 'text-neutral-900' :
               'text-neutral-400'
             }`}>
-              {lastEntry?.text ?? 'Iniciando conversación...'}
+              {lastEntry?.text ?? (isPt ? 'Iniciando conversa...' : 'Iniciando conversación...')}
             </p>
           </motion.div>
 
           {/* VAD sensitivity — compact */}
           <div className="mx-auto w-full max-w-xs space-y-1">
             <div className="flex justify-between text-[11px] text-neutral-400">
-              <span>Sensibilidad</span>
+              <span>{isPt ? 'Sensibilidade' : 'Sensibilidad'}</span>
               <span>{Math.round(vadThreshold * 1000)}</span>
             </div>
             <input
@@ -1426,7 +1468,7 @@ export function VoiceAnamnesis({
                   <span className={`font-medium ${
                     entry.role === 'assistant' ? 'text-sky-600' : 'text-neutral-900'
                   }`}>
-                    {entry.role === 'assistant' ? 'Asistente' : 'Vos'}:
+                    {entry.role === 'assistant' ? (isPt ? 'Assistente' : 'Asistente') : (isPt ? 'Você' : 'Vos')}:
                   </span>
                   <span className="ml-2 text-neutral-500">{entry.text}</span>
                 </div>
@@ -1439,15 +1481,17 @@ export function VoiceAnamnesis({
                     completeSession(
                       transcript
                         .filter((entry) => entry.role === 'assistant')
-                        .slice(-1)[0]?.text ?? 'Aclaración registrada.',
+                        .slice(-1)[0]?.text ?? (isPt ? 'Esclarecimento registrado.' : 'Aclaración registrada.'),
                     )
                   }}
                   className="rounded-full bg-neutral-900 px-5 py-2.5 text-xs font-medium text-white hover:bg-neutral-800"
                 >
-                  Guardar y volver
+                  {isPt ? 'Salvar e voltar' : 'Guardar y volver'}
                 </button>
               )}
-              <button onClick={earlyExit} className="text-xs text-neutral-400 hover:text-neutral-600">Salir</button>
+              <button onClick={earlyExit} className="text-xs text-neutral-400 hover:text-neutral-600">
+                {isPt ? 'Sair' : 'Salir'}
+              </button>
             </div>
           </div>
         </div>
@@ -1461,7 +1505,9 @@ export function VoiceAnamnesis({
       {/* Progress */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-xs text-stone-400">
-          <span>Pregunta {Math.min(modelTurns, expectedModelTurns)} de ~{expectedModelTurns}</span>
+          <span>
+            {isPt ? 'Pergunta' : 'Pregunta'} {Math.min(modelTurns, expectedModelTurns)} de ~{expectedModelTurns}
+          </span>
           <span>{progress}%</span>
         </div>
         <div className="h-1.5 w-full rounded-full bg-stone-100">
@@ -1502,15 +1548,17 @@ export function VoiceAnamnesis({
           <Mic className="h-7 w-7 text-white" />
         </div>
         <p className="text-xs text-stone-400">
-          {state === 'listening' && 'Escuchando...'}
-          {state === 'processing' && 'Procesando...'}
-          {state === 'speaking' && 'Respondiendo...'}
-          {state === 'idle' && 'Esperando...'}
+          {state === 'listening' && (isPt ? 'Ouvindo...' : 'Escuchando...')}
+          {state === 'processing' && (isPt ? 'Processando...' : 'Procesando...')}
+          {state === 'speaking' && (isPt ? 'Respondendo...' : 'Respondiendo...')}
+          {state === 'idle' && (isPt ? 'Aguardando...' : 'Esperando...')}
         </p>
       </div>
 
       <div className="flex justify-center">
-        <button onClick={earlyExit} className="text-xs text-stone-400 hover:text-stone-600">Salir</button>
+        <button onClick={earlyExit} className="text-xs text-stone-400 hover:text-stone-600">
+          {isPt ? 'Sair' : 'Salir'}
+        </button>
       </div>
 
       {error && <p className="text-xs text-red-500 text-center">{error}</p>}

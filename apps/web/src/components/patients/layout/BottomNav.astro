@@ -1,6 +1,7 @@
 ---
 import { Calendar, Home, MessageCircle, Pill, Video } from 'lucide-react';
 import { getI18n } from '@/i18n';
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation';
 
 interface Props {
   activeTab: 'inicio' | 'agenda' | 'consultar' | 'historial' | 'comunidad';
@@ -17,11 +18,11 @@ const TABS: {
   icon: any, 
   center?: boolean 
 }[] = [
-  { key: 'inicio', label: dict.patientPortal.tabs.inicio, href: '/?portal=patient', icon: Home },
-  { key: 'agenda', label: dict.patientPortal.tabs.agenda, href: '/patients/appointments', icon: Calendar },
-  { key: 'consultar', label: dict.patientPortal.tabs.consultar, href: '/patients/appointments?type=telemedicine', icon: Video, center: true },
-  { key: 'historial', label: dict.patientPortal.tabs.recetas, href: '/patients/medical-history', icon: Pill },
-  { key: 'comunidad', label: dict.patientPortal.tabs.comunidad, href: '/patients/community', icon: MessageCircle },
+  { key: 'inicio', label: dict.patientPortal.tabs.inicio, href: PATIENT_CANONICAL_ROUTES.home, icon: Home },
+  { key: 'agenda', label: dict.patientPortal.tabs.agenda, href: PATIENT_CANONICAL_ROUTES.appointments, icon: Calendar },
+  { key: 'consultar', label: dict.patientPortal.tabs.consultar, href: PATIENT_CANONICAL_ROUTES.requestCare, icon: Video, center: true },
+  { key: 'historial', label: dict.patientPortal.tabs.recetas, href: PATIENT_CANONICAL_ROUTES.prescriptions, icon: Pill },
+  { key: 'comunidad', label: dict.patientPortal.tabs.comunidad, href: PATIENT_CANONICAL_ROUTES.community, icon: MessageCircle },
 ];
 ---
 

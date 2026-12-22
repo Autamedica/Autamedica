@@ -1,83 +1,168 @@
 ---
 import PatientAppLayout from '../../../layouts/PatientAppLayout.astro';
+import { resolvePatientContext } from '@/lib/patients/api/patient-context';
+
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const isPt = locale === 'pt';
+const patientContext = await resolvePatientContext(Astro.request, Astro.locals).catch(() => null);
+const isBr = patientContext?.careCountry === 'BR' || (patientContext?.careCountry !== 'AR' && isPt);
+
+const copy = isPt
+  ? {
+      title: 'Reportar evento adverso — AutaMedica',
+      pill: 'Farmacovigilância',
+      heading: 'Reportar um efeito adverso da sua medicação',
+      lead: 'Efeitos adversos são reações indesejadas ao tomar um medicamento. Se você notou algo inesperado desde que iniciou o tratamento, conte para nós. Seu psiquiatra avaliará e ajustará o plano se necessário.',
+      suspectedDrugLabel: 'Medicamento suspeito',
+      suspectedDrugPlaceholder: 'ex.: Ritalina 10 mg',
+      onsetDateLabel: 'Data em que os sintomas começaram',
+      symptomsLegend: 'Sintomas (um por linha)',
+      symptomsPlaceholder: 'Por exemplo:\nDor de cabeça intensa\nPalpitações\nTontura ao levantar',
+      severityLabel: 'Qual é a intensidade dos sintomas?',
+      selectPlaceholder: 'Selecionar…',
+      severityMild: 'Leves — incomodam, mas sigo com o meu dia',
+      severityModerate: 'Moderados — interferem nas minhas atividades',
+      severitySevere: 'Graves — não consigo fazer minhas atividades habituais',
+      severityLifeThreatening: 'Muito graves — assustam / pensei em ir ao pronto-socorro',
+      actionTakenLabel: 'O que você está fazendo a respeito?',
+      actionContinuing: 'Continuo tomando a medicação normalmente',
+      actionReducedDose: 'Reduzi a dose por conta própria',
+      actionStopped: 'Parei de tomar',
+      actionErVisit: 'Fui ao pronto-socorro',
+      outcomeLabel: 'Como você está se sentindo agora?',
+      outcomeRecovered: 'Já passou, estou bem',
+      outcomeRecovering: 'Estou melhorando',
+      outcomeNotRecovered: 'Continuo igual',
+      outcomeSequelae: 'Ficou algum sintoma que eu não tinha antes',
+      outcomeUnknown: 'Não tenho certeza',
+      narrativeLabel: 'Conte-nos mais (opcional)',
+      narrativePlaceholder: 'Qualquer detalhe que possa ajudar o psiquiatra: quando começou, quanto dura, se há algo que piora…',
+      submit: 'Enviar relato',
+      urgentStrong: 'Você está em uma emergência real?',
+      urgentBody: isBr
+        ? 'Não aguarde resposta da plataforma. Ligue para o SAMU 192 ou procure a UPA / pronto-socorro mais próximo. Este formulário é para relatos não urgentes ao psiquiatra responsável.'
+        : 'Não aguarde resposta da plataforma. Ligue para o 107 (emergências na Argentina) ou procure o pronto-socorro mais próximo. Este formulário é para relatos não urgentes ao psiquiatra responsável.',
+      sending: 'Enviando…',
+      success: 'Relato enviado. Seu psiquiatra verá este registro no próximo acompanhamento.',
+      errorPrefix: 'Erro',
+      networkError: 'Erro de rede',
+    }
+  : {
+      title: 'Reportar evento adverso — AutaMedica',
+      pill: 'Farmacovigilancia',
+      heading: 'Reportar un efecto adverso de tu medicación',
+      lead: 'Los efectos adversos son reacciones no deseadas al tomar un fármaco. Si notaste algo inesperado desde que iniciaste el tratamiento, contanoslo. Tu psiquiatra lo va a evaluar y ajustar el plan si hace falta.',
+      suspectedDrugLabel: 'Medicamento sospechoso',
+      suspectedDrugPlaceholder: 'ej. Ritalina 10 mg',
+      onsetDateLabel: 'Fecha en que empezaron los síntomas',
+      symptomsLegend: 'Síntomas (uno por línea)',
+      symptomsPlaceholder: 'Por ejemplo:\nDolor de cabeza intenso\nPalpitaciones\nMareos al pararme',
+      severityLabel: '¿Qué tan intensos son los síntomas?',
+      selectPlaceholder: 'Elegir…',
+      severityMild: 'Leves — me molestan pero sigo con mi día',
+      severityModerate: 'Moderados — interfieren con mis actividades',
+      severitySevere: 'Graves — no puedo hacer cosas habituales',
+      severityLifeThreatening: 'Muy graves — me asustan / pensé en ir a guardia',
+      actionTakenLabel: '¿Qué estás haciendo al respecto?',
+      actionContinuing: 'Sigo tomando la medicación normal',
+      actionReducedDose: 'Reduje la dosis por mi cuenta',
+      actionStopped: 'Dejé de tomarla',
+      actionErVisit: 'Fui a guardia',
+      outcomeLabel: '¿Cómo te sentís ahora?',
+      outcomeRecovered: 'Ya pasó, estoy bien',
+      outcomeRecovering: 'Estoy mejorando',
+      outcomeNotRecovered: 'Sigo igual',
+      outcomeSequelae: 'Quedó algo que antes no tenía',
+      outcomeUnknown: 'No estoy seguro/a',
+      narrativeLabel: 'Contanos más (opcional)',
+      narrativePlaceholder: 'Cualquier detalle que le pueda servir al psiquiatra: cuándo empezó, cuánto dura, si hay algo que lo empeora…',
+      submit: 'Enviar reporte',
+      urgentStrong: '¿Estás en una emergencia real?',
+      urgentBody: isBr
+        ? 'No esperes una respuesta de la plataforma. Llamá al SAMU 192 (emergencias en Brasil) o acudí a la guardia / UPA más cercana. Este formulario es para reportes no urgentes al psiquiatra tratante.'
+        : 'No esperes una respuesta de la plataforma. Llamá al 107 (emergencia) o andá a la guardia más cercana. Este formulario es para reportes no urgentes al psiquiatra tratante.',
+      sending: 'Enviando…',
+      success: 'Reporte enviado. Tu psiquiatra lo va a ver en el próximo control.',
+      errorPrefix: 'Error',
+      networkError: 'Error de red',
+    };
 ---
 
-<PatientAppLayout title="Reportar evento adverso — AutaMedica">
+<PatientAppLayout title={copy.title}>
   <main class="adr-page">
     <header>
-      <span class="pill">Farmacovigilancia</span>
-      <h1>Reportar un efecto adverso de tu medicación</h1>
-      <p class="lead">
-        Los efectos adversos son reacciones no deseadas al tomar un fármaco. Si notaste algo
-        inesperado desde que iniciaste el tratamiento, contanoslo. Tu psiquiatra lo va a
-        evaluar y ajustar el plan si hace falta.
-      </p>
+      <span class="pill">{copy.pill}</span>
+      <h1>{copy.heading}</h1>
+      <p class="lead">{copy.lead}</p>
     </header>
 
-    <form id="adr-form" class="adr-form">
+    <form
+      id="adr-form"
+      class="adr-form"
+      data-sending={copy.sending}
+      data-success={copy.success}
+      data-error-prefix={copy.errorPrefix}
+      data-network-error={copy.networkError}
+    >
       <label>
-        <span>Medicamento sospechoso</span>
-        <input name="suspectedDrug" type="text" required placeholder="ej. Ritalina 10 mg" />
+        <span>{copy.suspectedDrugLabel}</span>
+        <input name="suspectedDrug" type="text" required placeholder={copy.suspectedDrugPlaceholder} />
       </label>
 
       <label>
-        <span>Fecha en que empezaron los síntomas</span>
+        <span>{copy.onsetDateLabel}</span>
         <input name="onsetDate" type="date" required />
       </label>
 
       <fieldset>
-        <legend>Síntomas (uno por línea)</legend>
-        <textarea name="symptomsRaw" rows="4" required
-          placeholder="Por ejemplo:&#10;Dolor de cabeza intenso&#10;Palpitaciones&#10;Mareos al pararme"></textarea>
+        <legend>{copy.symptomsLegend}</legend>
+        <textarea name="symptomsRaw" rows="4" required placeholder={copy.symptomsPlaceholder}></textarea>
       </fieldset>
 
       <label>
-        <span>¿Qué tan intensos son los síntomas?</span>
+        <span>{copy.severityLabel}</span>
         <select name="severity" required>
-          <option value="">Elegir…</option>
-          <option value="mild">Leves — me molestan pero sigo con mi día</option>
-          <option value="moderate">Moderados — interfieren con mis actividades</option>
-          <option value="severe">Graves — no puedo hacer cosas habituales</option>
-          <option value="life_threatening">Muy graves — me asustan / pensé en ir a guardia</option>
+          <option value="">{copy.selectPlaceholder}</option>
+          <option value="mild">{copy.severityMild}</option>
+          <option value="moderate">{copy.severityModerate}</option>
+          <option value="severe">{copy.severitySevere}</option>
+          <option value="life_threatening">{copy.severityLifeThreatening}</option>
         </select>
       </label>
 
       <label>
-        <span>¿Qué estás haciendo al respecto?</span>
+        <span>{copy.actionTakenLabel}</span>
         <select name="actionTaken">
-          <option value="">Elegir…</option>
-          <option value="continuing">Sigo tomando la medicación normal</option>
-          <option value="reduced_dose">Reduje la dosis por mi cuenta</option>
-          <option value="stopped">Dejé de tomarla</option>
-          <option value="er_visit">Fui a guardia</option>
+          <option value="">{copy.selectPlaceholder}</option>
+          <option value="continuing">{copy.actionContinuing}</option>
+          <option value="reduced_dose">{copy.actionReducedDose}</option>
+          <option value="stopped">{copy.actionStopped}</option>
+          <option value="er_visit">{copy.actionErVisit}</option>
         </select>
       </label>
 
       <label>
-        <span>¿Cómo te sentís ahora?</span>
+        <span>{copy.outcomeLabel}</span>
         <select name="outcome">
-          <option value="">Elegir…</option>
-          <option value="recovered">Ya pasó, estoy bien</option>
-          <option value="recovering">Estoy mejorando</option>
-          <option value="not_recovered">Sigo igual</option>
-          <option value="sequelae">Quedó algo que antes no tenía</option>
-          <option value="unknown">No estoy seguro/a</option>
+          <option value="">{copy.selectPlaceholder}</option>
+          <option value="recovered">{copy.outcomeRecovered}</option>
+          <option value="recovering">{copy.outcomeRecovering}</option>
+          <option value="not_recovered">{copy.outcomeNotRecovered}</option>
+          <option value="sequelae">{copy.outcomeSequelae}</option>
+          <option value="unknown">{copy.outcomeUnknown}</option>
         </select>
       </label>
 
       <label>
-        <span>Contanos más (opcional)</span>
-        <textarea name="narrative" rows="4"
-          placeholder="Cualquier detalle que le pueda servir al psiquiatra: cuándo empezó, cuánto dura, si hay algo que lo empeora…"></textarea>
+        <span>{copy.narrativeLabel}</span>
+        <textarea name="narrative" rows="4" placeholder={copy.narrativePlaceholder}></textarea>
       </label>
 
-      <button type="submit" class="adr-submit">Enviar reporte</button>
+      <button type="submit" class="adr-submit">{copy.submit}</button>
 
       <p class="adr-urgent">
-        <strong>¿Estás en una emergencia real?</strong>
-        No esperes una respuesta de la plataforma. Llamá al 107 (emergencia) o andá a la
-        guardia más cercana. Este formulario es para reportes no urgentes al psiquiatra
-        tratante.
+        <strong>{copy.urgentStrong}</strong>
+        {' '}{copy.urgentBody}
       </p>
 
       <div id="adr-status" role="status" aria-live="polite"></div>
@@ -111,7 +196,7 @@ import PatientAppLayout from '../../../layouts/PatientAppLayout.astro';
       if (outcome) body.outcome = outcome;
       if (narrative) body.narrative = narrative;
 
-      status.textContent = 'Enviando…';
+      status.textContent = form.dataset.sending ?? 'Enviando…';
       try {
         const res = await fetch('/api/patients/adverse-events/report', {
           method: 'POST',
@@ -120,15 +205,15 @@ import PatientAppLayout from '../../../layouts/PatientAppLayout.astro';
         });
         if (!res.ok) {
           const text = await res.text();
-          status.textContent = `Error (${res.status}): ${text}`;
+          status.textContent = `${form.dataset.errorPrefix ?? 'Error'} (${res.status}): ${text}`;
           status.className = 'adr-status-error';
           return;
         }
-        status.textContent = 'Reporte enviado. Tu psiquiatra lo va a ver en el próximo control.';
+        status.textContent = form.dataset.success ?? '';
         status.className = 'adr-status-ok';
         form.reset();
       } catch (err) {
-        status.textContent = `Error de red: ${err instanceof Error ? err.message : String(err)}`;
+        status.textContent = `${form.dataset.networkError ?? 'Error'}: ${err instanceof Error ? err.message : String(err)}`;
         status.className = 'adr-status-error';
       }
     });
