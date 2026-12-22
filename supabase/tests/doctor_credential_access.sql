@@ -298,4 +298,340 @@ BEGIN
 END
 $checks$;
 
+-- Ref #608. Seven prior AR reviews and ten controls, all synthetic.
+SET LOCAL timezone = 'UTC';
+SET LOCAL request.jwt.claims = '{"role":"service_role"}';
+CREATE TEMP TABLE ci_reviews ON COMMIT DROP AS
+SELECT scenario, eligible, gen_random_uuid() AS uid, NULL::uuid AS doc_id
+FROM (VALUES
+  ('old',true), ('undated',true), ('no_jurisdiction',true), ('overdue',true),
+  ('no_refeps',true), ('no_address',true), ('no_stamp',true),
+  ('prior_block',false), ('pending',false), ('pending_review',false), ('new',false),
+  ('rejected',false), ('exempt',false), ('br',false), ('inactive',false),
+  ('disabled',false), ('deleted',false)
+) cases(scenario,eligible);
+
+INSERT INTO auth.users (id, instance_id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+SELECT uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+  uid::text || '@synthetic.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb,
+  '{"role":"doctor"}'::jsonb, now(), now() FROM ci_reviews;
+
+UPDATE public.profiles p SET role = 'doctor', active = f.scenario <> 'disabled',
+  deleted_at = CASE WHEN f.scenario = 'deleted' THEN now() END,
+  sss_validation_status = CASE WHEN f.scenario IN ('pending','pending_review','rejected','exempt') THEN f.scenario
+    WHEN f.scenario = 'new' THEN 'pending' ELSE 'valid' END,
+  sss_last_checked_at = CASE WHEN f.scenario = 'undated' THEN NULL
+    WHEN f.scenario = 'old' THEN now() - interval '2 years'
+    WHEN f.scenario = 'overdue' THEN now() - interval '90 days' ELSE now() - interval '2 days' END
+FROM ci_reviews f WHERE p.user_id = f.uid;
+
+INSERT INTO public.doctors (user_id, license_number, license_type, specialty, active, uf_brazil, cpf)
+SELECT uid, 'CI-' || uid::text, CASE WHEN scenario = 'br' THEN 'CRM' ELSE 'MN' END,
+  'General', scenario <> 'inactive', CASE WHEN scenario = 'br' THEN 'RS' END,
+  CASE WHEN scenario = 'br' THEN repeat('0',8) || '191' END
+FROM ci_reviews
+ON CONFLICT (user_id) DO UPDATE SET license_number = excluded.license_number,
+  license_type = excluded.license_type, specialty = excluded.specialty, active = excluded.active,
+  uf_brazil = excluded.uf_brazil, cpf = excluded.cpf;
+UPDATE ci_reviews f SET doc_id = d.id FROM public.doctors d WHERE d.user_id = f.uid;
+UPDATE public.doctors d SET
+  signature_image_url = 'synthetic-signature', signature_url = NULL, stamp_url = NULL,
+  stamp_image_url = CASE WHEN f.scenario <> 'no_stamp' THEN 'synthetic-stamp' END,
+  enrollment_jurisdiction = CASE WHEN f.scenario <> 'no_jurisdiction' THEN 'CABA' END,
+  refeps_id = CASE WHEN f.scenario <> 'no_refeps' THEN 'CI-REFEPS' END,
+  professional_address = CASE WHEN f.scenario <> 'no_address' THEN 'Synthetic' END
+FROM ci_reviews f WHERE d.id = f.doc_id AND d.care_country = 'AR';
+
+INSERT INTO public.doctor_licenses (doctor_id, license_number, license_type, status)
+SELECT doc_id, 'CI-' || uid::text, 'MN', 'active' FROM ci_reviews WHERE scenario <> 'br';
+INSERT INTO public.doctor_licenses (doctor_id, license_number, license_type, status, uf_brazil,
+  cfm_validation_status, cfm_evidence_path, cfm_review_notes, cfm_reviewed_by, cfm_reviewed_at, cfm_last_checked_at)
+SELECT doc_id, 'CI-' || uid::text, 'CRM', 'active', 'RS', 'valid', 'ci/evidence.pdf',
+  'Synthetic CI review', uid, now(), now() FROM ci_reviews WHERE scenario = 'br';
+
+-- Pre-#608 decisions lack bound evidence. A subsequent error must neither
+-- conceal a suspension nor outrank a later snapshot with a NULL check date.
+INSERT INTO app_private.doctor_refeps_checks
+  (doctor_id, origin, result, reason, checked_at, recorded_at, valid_until, next_check_at)
+SELECT doc_id, 'admin', CASE WHEN scenario = 'prior_block' THEN 'irregular' ELSE 'valid' END,
+  CASE WHEN scenario = 'prior_block' THEN 'suspended' ELSE 'active' END,
+  now() - interval '10 days', now() - interval '10 days',
+  CASE WHEN scenario <> 'prior_block' THEN now() + interval '10 days' END, now() + interval '5 days'
+FROM ci_reviews WHERE scenario IN ('prior_block','old','undated');
+INSERT INTO app_private.doctor_refeps_checks
+  (doctor_id, origin, result, reason, checked_at, recorded_at, next_check_at)
+SELECT doc_id, 'admin', 'error', 'timeout', now() - interval '3 days', now() - interval '3 days',
+  now() + interval '2 hours'
+FROM ci_reviews WHERE scenario IN ('prior_block','old','undated');
+
+CREATE TEMP TABLE ci_month_before ON COMMIT DROP AS SELECT * FROM public.refeps_monthly_report();
+SAVEPOINT real_backfill;
+DO $snapshot$
+DECLARE
+  started timestamptz := clock_timestamp();
+  matched integer;
+BEGIN
+  IF EXISTS (SELECT FROM unnest(ARRAY['anon','authenticated','service_role']) r(name)
+    WHERE has_function_privilege(r.name::name,'app_private.backfill_legacy_license_transition()','EXECUTE'))
+  THEN RAISE EXCEPTION 'Backfill callable by a client or service'; END IF;
+  IF (SELECT count(*) FROM ci_reviews WHERE eligible) <> 7
+     OR (SELECT count(*) FROM ci_reviews WHERE NOT eligible) <> 10
+     OR EXISTS (SELECT FROM ci_reviews f JOIN app_private.doctor_refeps_checks c ON c.doctor_id = f.doc_id
+                WHERE c.origin = 'legacy_transition')
+     OR EXISTS (SELECT FROM ci_reviews f JOIN public.audit_logs a ON a.resource_id = f.doc_id
+                WHERE a.action = 'doctor_legacy_license_transition')
+     OR EXISTS (SELECT FROM ci_reviews WHERE eligible AND (public.can_issue_doctor_document('certificate',doc_id)
+                OR public.can_issue_doctor_document('prescription',doc_id)))
+  THEN RAISE EXCEPTION 'Expected 0/7 snapshots and 0/10 controls before backfill'; END IF;
+
+  PERFORM app_private.backfill_legacy_license_transition();
+  PERFORM app_private.backfill_legacy_license_transition();
+  SELECT count(*) INTO matched FROM ci_reviews f
+    JOIN public.doctors d ON d.id = f.doc_id JOIN public.profiles p ON p.user_id = f.uid
+    JOIN app_private.doctor_refeps_checks c ON c.doctor_id = d.id
+    JOIN public.audit_logs a ON a.id = c.audit_log_id AND a.resource_id = d.id
+    WHERE f.eligible AND c.origin = 'legacy_transition' AND c.result = 'valid'
+      AND c.source = 'legacy_manual_sisa_review' AND c.verification_method = c.source
+      AND c.reason = 'legacy_valid_transition' AND c.actor_user_id IS NULL AND c.license_until IS NULL
+      AND c.professional_user_id = d.user_id AND c.license_type = d.license_type
+      AND c.license_number = d.license_number AND c.jurisdiction IS NOT DISTINCT FROM d.enrollment_jurisdiction
+      AND c.refeps_id IS NOT DISTINCT FROM d.refeps_id AND c.checked_at IS NOT DISTINCT FROM p.sss_last_checked_at
+      AND c.recorded_at BETWEEN started AND clock_timestamp() AND c.next_check_at = c.recorded_at
+      AND c.valid_until = c.recorded_at + interval '30 days'
+      AND a.user_id IS NULL AND a.action = 'doctor_legacy_license_transition'
+      AND a.metadata @> jsonb_build_object('refeps_check_id', c.id, 'source', c.source,
+        'checked_at', c.checked_at, 'recorded_at', c.recorded_at, 'next_check_at', c.next_check_at,
+        'valid_until', c.valid_until, 'valid_until_purpose', 'administrative_monthly_recheck_only',
+        'eligibility_expires', false);
+  IF matched <> 7 OR EXISTS (
+    SELECT FROM ci_reviews f WHERE
+      (SELECT count(*) FROM app_private.doctor_refeps_checks c
+       WHERE c.doctor_id = f.doc_id AND c.origin = 'legacy_transition') <> f.eligible::integer
+      OR (SELECT count(*) FROM public.audit_logs a
+          WHERE a.resource_id = f.doc_id AND a.action = 'doctor_legacy_license_transition') <> f.eligible::integer
+  ) THEN RAISE EXCEPTION 'Expected exactly 7/7 reviews and events and 0/10 controls after two calls, matched %/7', matched;
+  END IF;
+  RAISE NOTICE 'Manual evidence and audits after two calls: %/7 (before 0/7), controls 0/10', matched;
+END;
+$snapshot$;
+ROLLBACK TO SAVEPOINT real_backfill;
+
+-- now() is fixed at BEGIN. Simulate a committed migration one or 45 days
+-- earlier at INSERT time, without editing evidence or disabling protection.
+CREATE FUNCTION app_private.ci_review_time() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $fixture$
+DECLARE
+  scenario_name text;
+BEGIN
+  SELECT scenario INTO scenario_name FROM pg_temp.ci_reviews WHERE doc_id = NEW.doctor_id;
+  IF FOUND THEN
+    NEW.recorded_at := now() - CASE WHEN scenario_name = 'overdue' THEN interval '45 days' ELSE interval '1 day' END;
+    NEW.next_check_at := NEW.recorded_at;
+    NEW.valid_until := NEW.recorded_at + interval '30 days';
+  END IF;
+  RETURN NEW;
+END;
+$fixture$;
+CREATE TRIGGER ci_review_time BEFORE INSERT ON app_private.doctor_refeps_checks
+  FOR EACH ROW WHEN (NEW.origin = 'legacy_transition') EXECUTE FUNCTION app_private.ci_review_time();
+SELECT app_private.backfill_legacy_license_transition();
+DROP TRIGGER ci_review_time ON app_private.doctor_refeps_checks;
+DROP FUNCTION app_private.ci_review_time();
+
+-- A positive lacking the jurisdiction needed for a binding match is inconclusive.
+SAVEPOINT unbound;
+DO $incomplete$
+DECLARE
+  target uuid;
+  rev text;
+BEGIN
+  SELECT r.doctor_id, r.revision INTO STRICT target, rev
+  FROM app_private.refeps_roster r JOIN ci_reviews f ON f.doc_id = r.doctor_id
+  WHERE f.scenario = 'no_jurisdiction';
+  PERFORM public.record_refeps_check(target,'monthly','active',NULL,rev);
+  IF NOT EXISTS (SELECT FROM app_private.doctor_refeps_checks WHERE doctor_id = target
+      AND result = 'error' AND reason = 'invalid_response' AND next_check_at = checked_at + interval '6 hours')
+    OR public.license_evidence_status(target) IS DISTINCT FROM 'legacy_transition'
+    OR NOT public.can_issue_doctor_document('prescription',target)
+    OR NOT public.can_issue_doctor_document('certificate',target)
+  THEN RAISE EXCEPTION 'Incomplete match displaced a manual review'; END IF;
+END;
+$incomplete$;
+ROLLBACK TO SAVEPOINT unbound;
+
+-- Exercise the actual trigger predicate without creating clinical documents.
+CREATE TEMP TABLE ci_issuance (doctor_id uuid, status text) ON COMMIT DROP;
+CREATE TRIGGER ci_guard BEFORE INSERT ON ci_issuance
+  FOR EACH ROW EXECUTE FUNCTION app_private.enforce_refeps_issuance();
+
+DO $eligibility$
+DECLARE
+  f record;
+  certs integer;
+  prescriptions integer;
+  monitor record;
+  target uuid;
+  rev text;
+  baseline record;
+  counts record;
+BEGIN
+  SELECT * INTO STRICT baseline FROM ci_month_before;
+  SELECT * INTO STRICT counts FROM public.refeps_monthly_report();
+  IF counts.reviewed <> baseline.reviewed OR counts.valid <> baseline.valid
+    OR counts.irregular <> baseline.irregular OR counts.errors <> baseline.errors
+    OR counts.attempts <> baseline.attempts
+  THEN RAISE EXCEPTION 'Manual reviews changed monthly totals'; END IF;
+
+  -- An internal approval granted after the snapshot cannot create evidence.
+  UPDATE public.profiles SET sss_validation_status = 'valid'
+    WHERE user_id = (SELECT uid FROM ci_reviews WHERE scenario = 'new');
+  SELECT count(*) FILTER (WHERE public.can_issue_doctor_document('certificate',doc_id)),
+    count(*) FILTER (WHERE public.can_issue_doctor_document('prescription',doc_id))
+    INTO certs, prescriptions FROM ci_reviews WHERE eligible;
+  IF certs <> 6 OR prescriptions <> 4 THEN
+    RAISE EXCEPTION 'Prior gates expected 6/7 certificates and 4/7 prescriptions, got %/7 and %/7', certs, prescriptions;
+  END IF;
+
+  FOR f IN SELECT * FROM ci_reviews LOOP
+    IF f.scenario = 'br' THEN
+      IF public.license_evidence_status(f.doc_id) IS DISTINCT FROM 'br'
+        OR NOT public.can_issue_doctor_document('prescription',f.doc_id)
+        OR NOT public.can_issue_doctor_document('certificate',f.doc_id)
+        OR EXISTS (SELECT FROM public.admin_license_verification_monitoring(ARRAY[f.doc_id]))
+      THEN RAISE EXCEPTION 'BR flow changed'; END IF;
+      CONTINUE;
+    END IF;
+    IF NOT f.eligible THEN
+      IF public.license_evidence_status(f.doc_id) IS DISTINCT FROM
+          (CASE WHEN f.scenario = 'prior_block' THEN 'irregular' ELSE 'missing' END)
+        OR public.can_issue_doctor_document('prescription',f.doc_id)
+        OR public.can_issue_doctor_document('certificate',f.doc_id)
+      THEN RAISE EXCEPTION 'Unexpected approval for %', f.scenario; END IF;
+      CONTINUE;
+    END IF;
+    SELECT * INTO STRICT monitor FROM public.admin_license_verification_monitoring(ARRAY[f.doc_id]);
+    IF public.license_evidence_status(f.doc_id) IS DISTINCT FROM 'legacy_transition'
+      OR monitor.evidence_status IS DISTINCT FROM 'legacy_transition'
+      OR monitor.source IS DISTINCT FROM 'legacy_manual_sisa_review'
+      OR monitor.credential_changed OR monitor.next_check_at IS DISTINCT FROM monitor.recorded_at
+      OR monitor.next_check_at > now()
+      OR monitor.recheck_status IS DISTINCT FROM (CASE WHEN f.scenario = 'overdue' THEN 'overdue' ELSE 'due' END)
+      OR (f.scenario = 'overdue' AND monitor.valid_until >= now())
+      OR (f.scenario = 'old' AND monitor.checked_at IS DISTINCT FROM now() - interval '2 years')
+      OR (f.scenario = 'undated' AND (monitor.checked_at IS NOT NULL OR NOT ('checked_at' = ANY(monitor.missing_fields))))
+      OR (f.scenario = 'no_jurisdiction' AND NOT ('jurisdiction' = ANY(monitor.missing_fields)))
+      OR (f.scenario = 'no_refeps' AND NOT ('refeps_id' = ANY(monitor.missing_fields)))
+      OR (f.scenario = 'no_address' AND NOT ('professional_address' = ANY(monitor.missing_fields)))
+      OR (f.scenario = 'no_stamp' AND NOT ('stamp' = ANY(monitor.missing_fields)))
+      OR public.can_issue_doctor_document('certificate',f.doc_id) IS DISTINCT FROM (f.scenario <> 'no_stamp')
+      OR public.can_issue_doctor_document('prescription',f.doc_id) IS DISTINCT FROM
+        (f.scenario NOT IN ('no_refeps','no_address','no_stamp'))
+      OR monitor.can_issue_prescription IS DISTINCT FROM public.can_issue_doctor_document('prescription',f.doc_id)
+    THEN RAISE EXCEPTION 'Incorrect manual decision, schedule or existing gate for %', f.scenario; END IF;
+  END LOOP;
+  RAISE NOTICE 'Legacy eligibility: %/7 certificates, %/7 prescriptions, 0/9 AR controls, 1/1 BR unchanged', certs, prescriptions;
+
+  SELECT doc_id INTO STRICT target FROM ci_reviews WHERE scenario = 'overdue';
+  INSERT INTO ci_issuance VALUES (target,'signed');
+  BEGIN
+    UPDATE app_private.doctor_refeps_checks SET checked_at = now() WHERE doctor_id = target;
+    RAISE EXCEPTION 'Mutable manual review';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN
+    DELETE FROM app_private.doctor_refeps_checks WHERE doctor_id = target;
+    RAISE EXCEPTION 'Deleted manual review';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN
+    INSERT INTO app_private.doctor_refeps_checks (doctor_id,origin,result,reason,next_check_at)
+      VALUES (target,'monthly','error','timeout',now());
+    RAISE EXCEPTION 'Official check with no date accepted';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+  BEGIN
+    INSERT INTO app_private.doctor_refeps_checks (doctor_id,origin,result,reason,checked_at,next_check_at,verification_method)
+      VALUES (target,'admin','error','timeout',now(),now(),'legacy_manual_sisa_review');
+    RAISE EXCEPTION 'Official check with manual method accepted';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+  BEGIN
+    INSERT INTO app_private.doctor_refeps_checks (doctor_id,origin,result,reason,checked_at,next_check_at,source)
+      VALUES (target,'monthly','error','timeout',now(),now(),'legacy_manual_sisa_review');
+    RAISE EXCEPTION 'Manual source accepted as official';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+
+  SELECT doc_id INTO STRICT target FROM ci_reviews WHERE scenario = 'no_stamp';
+  UPDATE public.doctors SET stamp_image_url = 'synthetic-stamp', signature_image_url = NULL WHERE id = target;
+  IF public.can_issue_doctor_document('prescription',target) OR public.can_issue_doctor_document('certificate',target)
+  THEN RAISE EXCEPTION 'Manual decision bypassed signature'; END IF;
+
+  FOR f IN SELECT * FROM ci_reviews WHERE scenario IN ('no_jurisdiction','no_refeps') LOOP
+    UPDATE app_private.doctor_refeps_checks SET next_check_at = now() + interval '3 days'
+      WHERE doctor_id = f.doc_id AND origin = 'legacy_transition';
+    BEGIN
+      UPDATE app_private.doctor_refeps_checks SET next_check_at = recorded_at WHERE doctor_id = f.doc_id;
+      RAISE EXCEPTION 'Manual schedule moved backwards';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    UPDATE public.doctors SET enrollment_jurisdiction = 'CABA', refeps_id = 'CI-REFEPS' WHERE id = f.doc_id;
+    IF NOT EXISTS (SELECT FROM public.admin_license_verification_monitoring(ARRAY[f.doc_id])
+      WHERE evidence_status = 'legacy_transition' AND credential_changed AND recheck_status = 'due'
+        AND next_check_at <= now() AND cardinality(missing_fields) = 0)
+      OR NOT public.can_issue_doctor_document('certificate',f.doc_id)
+      OR NOT public.can_issue_doctor_document('prescription',f.doc_id)
+    THEN RAISE EXCEPTION 'Completed field lost eligibility or recheck alert for %', f.scenario; END IF;
+  END LOOP;
+
+  SELECT doc_id INTO STRICT target FROM ci_reviews WHERE scenario = 'undated';
+  SELECT revision INTO STRICT rev FROM app_private.refeps_roster WHERE doctor_id = target;
+  IF NOT public.record_refeps_check(target,'monthly','timeout',NULL,rev)
+  THEN RAISE EXCEPTION 'Missing technical retry'; END IF;
+  IF NOT EXISTS (SELECT FROM public.admin_license_verification_monitoring(ARRAY[target])
+      WHERE evidence_status = 'legacy_transition' AND checked_at IS NULL AND last_error_at IS NOT NULL
+        AND next_check_at = last_error_at + interval '6 hours' AND recheck_status = 'due')
+    OR NOT public.can_issue_doctor_document('certificate',target)
+    OR NOT public.can_issue_doctor_document('prescription',target)
+  THEN RAISE EXCEPTION 'Technical failure replaced the manual decision'; END IF;
+
+  FOR f IN SELECT * FROM ci_reviews WHERE scenario IN ('old','new') LOOP
+    SELECT revision INTO STRICT rev FROM app_private.refeps_roster WHERE doctor_id = f.doc_id;
+    IF NOT public.record_refeps_check(f.doc_id,'monthly','active',NULL,rev)
+    THEN RAISE EXCEPTION 'Official check not recorded for %', f.scenario; END IF;
+    IF public.license_evidence_status(f.doc_id) IS DISTINCT FROM 'verified'
+      OR NOT public.can_issue_doctor_document('certificate',f.doc_id)
+      OR NOT public.can_issue_doctor_document('prescription',f.doc_id)
+      OR NOT EXISTS (SELECT FROM public.admin_license_verification_monitoring(ARRAY[f.doc_id])
+        WHERE source = 'national_refeps_api' AND recheck_status IS NULL)
+    THEN RAISE EXCEPTION 'Official decision did not establish eligibility for %', f.scenario; END IF;
+    UPDATE public.doctors SET enrollment_jurisdiction = 'other' WHERE id = f.doc_id;
+    IF public.license_evidence_status(f.doc_id) IS DISTINCT FROM 'changed'
+      OR public.can_issue_doctor_document('certificate',f.doc_id)
+    THEN RAISE EXCEPTION 'Official credential mismatch fell back to legacy'; END IF;
+  END LOOP;
+  SELECT * INTO STRICT counts FROM public.refeps_monthly_report();
+  IF counts.reviewed <> baseline.reviewed + 3 OR counts.valid <> baseline.valid + 2
+     OR counts.errors <> baseline.errors + 1 OR counts.attempts <> baseline.attempts + 3
+  THEN RAISE EXCEPTION 'Expected 2/3 official positives, 1/3 errors, no manual reviews'; END IF;
+
+  -- A later suspension wins even when the earlier manual check had no date.
+  UPDATE app_private.doctor_refeps_checks SET next_check_at = now() WHERE doctor_id = target AND result = 'error';
+  SELECT revision INTO STRICT rev FROM app_private.refeps_roster WHERE doctor_id = target;
+  IF NOT public.record_refeps_check(target,'monthly','suspended',NULL,rev)
+  THEN RAISE EXCEPTION 'Official suspension not recorded'; END IF;
+  PERFORM app_private.backfill_legacy_license_transition();
+  IF public.license_evidence_status(target) IS DISTINCT FROM 'irregular'
+     OR public.can_issue_doctor_document('prescription',target) OR public.can_issue_doctor_document('certificate',target)
+     OR EXISTS (SELECT FROM ci_reviews f2 JOIN app_private.doctor_refeps_checks c ON c.doctor_id = f2.doc_id
+                WHERE NOT f2.eligible AND c.origin = 'legacy_transition')
+  THEN RAISE EXCEPTION 'Backfill overrode a conclusive decision'; END IF;
+  BEGIN
+    INSERT INTO ci_issuance VALUES (target,'signed');
+    RAISE EXCEPTION 'Final trigger ignored suspension';
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM <> 'REFEPS_LICENSE_IRREGULAR' THEN RAISE; END IF;
+  END;
+  SELECT * INTO STRICT counts FROM public.refeps_monthly_report();
+  IF counts.reviewed <> baseline.reviewed + 3 OR counts.valid <> baseline.valid + 2
+     OR counts.irregular <> baseline.irregular + 1 OR counts.errors <> baseline.errors
+     OR counts.attempts <> baseline.attempts + 4
+  THEN RAISE EXCEPTION 'Expected 3 official reviews in 4 attempts, 0/7 manual reviews counted'; END IF;
+END;
+$eligibility$;
+
 ROLLBACK;

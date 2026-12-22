@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { canIssueDocument, canScheduleAppointment } from './clinical-approval';
+import {
+  canIssueDocument, canScheduleAppointment, documentDenialMessage, hasOfficialLicenseEvidence,
+  OFFICIAL_LICENSE_REQUIRED,
+} from './clinical-approval';
 
 const slot = { day_of_week: 1, start_time: '09:00:00', end_time: '12:00:00', slot_duration: 30 };
 const template = Array.from({ length: 7 }, (_, day_of_week) => ({
@@ -21,16 +24,52 @@ describe('doctor write access', () => {
     for (let i = 0; i < 4; i++) expect(await canIssueDocument(auth, kind)).toBe(false);
   });
 
-  it.each(['prescription', 'certificate'] as const)('denies %s when only the old approval is available', async (kind) => {
-    for (const data of ['missing', 'expired', 'changed', 'irregular', null, true]) {
-      const rpc = vi.fn().mockResolvedValueOnce({ data: true, error: null })
-        .mockResolvedValueOnce({ data, error: null });
-      expect(await canIssueDocument({ supabase: { rpc } } as never, kind, 'owner')).toBe(false);
-      expect(rpc).toHaveBeenLastCalledWith('license_evidence_status', { p_doctor_id: 'owner' });
+  it.each(['prescription', 'certificate'] as const)('uses the explicit evidence verdict for %s', async (kind) => {
+    for (const status of ['legacy_transition', 'verified', 'br']) {
+      const rpc = vi.fn(async (name: string) => ({
+        data: name === 'license_evidence_status' ? status : name === 'can_issue_doctor_document', error: null,
+      }));
+      const auth = { supabase: { rpc } } as never;
+      expect(await canIssueDocument(auth, kind, 'owner')).toBe(true);
+      expect(await hasOfficialLicenseEvidence({ rpc } as never, 'owner')).toBe(status !== 'br');
+      expect(await documentDenialMessage(auth, kind)).toBe('doctor_credentials_required');
     }
-    const rpc = vi.fn().mockResolvedValueOnce({ data: true, error: null })
-      .mockResolvedValueOnce({ data: 'verified', error: { code: '42501' } });
-    expect(await canIssueDocument({ supabase: { rpc } } as never, kind)).toBe(false);
+  });
+
+  it.each([null, '2000-01-01T00:00:00Z'])('never gates legacy on review metadata (%s)', async checked_at => {
+    const rpc = vi.fn(async (name: string) => ({
+      data: name === 'license_evidence_status' ? 'legacy_transition' : name === 'can_issue_doctor_document',
+      error: null,
+    }));
+    const from = vi.fn().mockResolvedValue({
+      data: { checked_at, jurisdiction: null, next_check_at: '2000-01-01', valid_until: '2000-02-01' },
+    });
+    const auth = { supabase: { rpc, from } } as never;
+    expect(await canIssueDocument(auth, 'prescription')).toBe(true);
+    expect(await canIssueDocument(auth, 'certificate')).toBe(true);
+    expect(await hasOfficialLicenseEvidence({ rpc, from } as never, 'owner')).toBe(true);
+    expect(from).not.toHaveBeenCalled();
+    rpc.mockResolvedValueOnce({ data: false, error: null });
+    expect(await canIssueDocument(auth, 'prescription')).toBe(false);
+  });
+
+  it.each(['prescription', 'certificate'] as const)('denies %s when only the old approval is available', async (kind) => {
+    for (const data of ['missing', 'expired', 'changed', 'irregular', 'legacy_manual_sisa_review', 'unknown', null, true]) {
+      const rpc = vi.fn().mockResolvedValueOnce({ data: true, error: null })
+        .mockResolvedValue({ data, error: null });
+      const auth = { supabase: { rpc } } as never;
+      expect(await canIssueDocument(auth, kind, 'owner')).toBe(false);
+      expect(rpc).toHaveBeenLastCalledWith('license_evidence_status', { p_doctor_id: 'owner' });
+      expect(await hasOfficialLicenseEvidence({ rpc } as never, 'owner')).toBe(false);
+      rpc.mockResolvedValueOnce({ data: false, error: null });
+      expect(await documentDenialMessage(auth, kind)).toBe(OFFICIAL_LICENSE_REQUIRED);
+    }
+    for (const data of ['verified', 'legacy_transition']) {
+      const rpc = vi.fn().mockResolvedValueOnce({ data: true, error: null })
+        .mockResolvedValue({ data, error: { code: '42501' } });
+      expect(await canIssueDocument({ supabase: { rpc } } as never, kind)).toBe(false);
+      expect(await hasOfficialLicenseEvidence({ rpc } as never, 'owner')).toBe(false);
+    }
   });
 
   it('does not access the calendar for an unapproved doctor', async () => {

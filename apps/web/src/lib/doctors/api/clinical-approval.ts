@@ -7,11 +7,15 @@ type Admin = ReturnType<typeof createAstroAdminClient>;
 
 export const OFFICIAL_LICENSE_REQUIRED = 'No se pudo confirmar una verificación oficial vigente de tu matrícula y jurisdicción. Pedí a administración que la verifique en ReFePS.';
 
-/** Privileged AR issuers recheck the resolved owner before signing or contacting providers. */
+function allowsArgentineIssuance(status: unknown): boolean {
+  return status === 'verified' || status === 'legacy_transition';
+}
+
+/** Existing AR issuer entry point. This verdict permits issuance, not an official verification badge. */
 export async function hasOfficialLicenseEvidence(admin: SupabaseClient, doctorId: string): Promise<boolean> {
   try {
     const { data, error } = await admin.rpc('license_evidence_status', { p_doctor_id: doctorId });
-    return !error && data === 'verified';
+    return !error && allowsArgentineIssuance(data);
   } catch {
     return false;
   }
@@ -30,7 +34,7 @@ export async function canIssueDocument(auth: AuthedRequest, kind: DocumentKind, 
     // Require an explicit verdict from the evidence-aware migration as well.
     const evidence = await auth.supabase.rpc('license_evidence_status',
       doctorId ? { p_doctor_id: doctorId } : {});
-    return !evidence.error && (evidence.data === 'verified' || evidence.data === 'br');
+    return !evidence.error && (allowsArgentineIssuance(evidence.data) || evidence.data === 'br');
   } catch {
     return false;
   }
@@ -45,7 +49,7 @@ export async function documentDenialMessage(auth: AuthedRequest, kind?: Document
     }
     if (kind === 'certificate' || kind === 'prescription') {
       const evidence = await auth.supabase.rpc('license_evidence_status', {});
-      if (!evidence.error && (evidence.data === 'verified' || evidence.data === 'br')) {
+      if (!evidence.error && (allowsArgentineIssuance(evidence.data) || evidence.data === 'br')) {
         return 'doctor_credentials_required';
       }
       return OFFICIAL_LICENSE_REQUIRED;

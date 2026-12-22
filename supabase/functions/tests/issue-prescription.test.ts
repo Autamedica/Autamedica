@@ -319,11 +319,16 @@ Deno.test("issue-prescription - legacy AR and BR issuance never fabricate signed
   }
 });
 
-Deno.test("issue-prescription - forwards nested Astro jsonFail error code and details cleanly", async () => {
+type IssuanceCase = "verified-error" | "legacy-null" | "legacy-old" | "BR";
+
+async function exerciseIssuer(scenario: IssuanceCase) {
   DUMMY_ENV();
   Deno.env.set("AUTAMEDICA_WEB_URL", "https://web.example.com");
   const originalFetch = globalThis.fetch;
   let draftDeleted = false;
+  let evidenceCalls = 0;
+  const countryCode = scenario === "BR" ? "BR" : "AR";
+  const cpf = "0".repeat(8) + "191";
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (url.includes("/auth/v1/user")) {
@@ -337,6 +342,7 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
         role: "doctor",
         active: true,
         sss_validation_status: "valid",
+        sss_last_checked_at: scenario === "legacy-old" ? "2000-01-01T00:00:00Z" : null,
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     if (url.includes("/rest/v1/doctors")) {
@@ -344,9 +350,12 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
         id: "ar-doctor",
         user_id: "ar-doctor-user",
         active: true,
-        license_type: "MN",
+        license_type: countryCode === "BR" ? "CRM" : "MN",
         license_number: "123456",
-        care_country: "AR",
+        care_country: countryCode,
+        enrollment_jurisdiction: null,
+        uf_brazil: countryCode === "BR" ? "RS" : null,
+        cpf,
         refeps_id: "REFEPS-123",
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
@@ -357,7 +366,17 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
       assertEquals(request.p_data.proof, "10000000-0000-4000-8000-000000000012");
       return Response.json({ proof: "10000000-0000-4000-8000-000000000013" });
     }
-    if (url.includes("/rest/v1/rpc/license_evidence_status")) return Response.json("verified");
+    if (url.includes("/rest/v1/doctor_licenses")) {
+      return Response.json([{
+        license_type: "CRM", license_number: "123456", uf_brazil: "RS", status: "active",
+        cfm_validation_status: "valid", cfm_evidence_path: "synthetic", cfm_review_notes: "Synthetic review",
+        cfm_reviewed_by: "reviewer", cfm_reviewed_at: "2026-01-01", cfm_last_checked_at: "2026-01-01",
+      }]);
+    }
+    if (url.includes("/rest/v1/rpc/license_evidence_status")) {
+      evidenceCalls++;
+      return Response.json(scenario === "verified-error" ? "verified" : "legacy_transition");
+    }
     if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) {
       return Response.json(true);
     }
@@ -365,7 +384,8 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
       return new Response(JSON.stringify({
         id: "123e4567-e89b-42d3-a456-426614174000",
         user_id: "pat-user",
-        care_country: "AR",
+        care_country: countryCode,
+        cpf,
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     if (url.includes("/rest/v1/doctor_patient")) {
@@ -396,6 +416,12 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
     }
     if (url === "https://web.example.com/api/doctors/prescriptions/draft-rx-1/issue") {
       assertEquals(new Headers(init?.headers).get("x-issuance-proof"), "10000000-0000-4000-8000-000000000013");
+      if (scenario !== "verified-error") {
+        return Response.json({ success: true, data: {
+          id: "draft-rx-1", status: "active", signedPdfUrl: "https://synthetic.invalid/signed",
+          cuir: "synthetic", qrContent: "synthetic",
+        } });
+      }
       return new Response(JSON.stringify({
         success: false,
         error: {
@@ -405,7 +431,7 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
         },
       }), { status: 400, headers: { "Content-Type": "application/json" } });
     }
-    return originalFetch(input, init);
+    throw new Error("Unexpected issuer request");
   };
 
   try {
@@ -418,7 +444,7 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
       },
       body: JSON.stringify({
         patientId: "123e4567-e89b-42d3-a456-426614174000",
-        countryCode: "AR",
+        countryCode,
         diagnosis: "Hipertensión esencial",
         items: [{ generic_name: "Enalapril 10 mg" }],
         clinicalData: {
@@ -428,6 +454,15 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
       }),
     });
     const res = await handler(req);
+    assertEquals(evidenceCalls, countryCode === "AR" ? 1 : 0);
+    if (scenario !== "verified-error") {
+      assertEquals(res.status, 200);
+      const issued = await res.json();
+      assertEquals(issued.data.status, "active");
+      assertEquals(issued.data.country_code, countryCode);
+      assertEquals(draftDeleted, false);
+      return;
+    }
     assertEquals(res.status, 400);
     const body = await res.json();
     assertEquals(body.success, false);
@@ -438,11 +473,19 @@ Deno.test("issue-prescription - forwards nested Astro jsonFail error code and de
   } finally {
     globalThis.fetch = originalFetch;
   }
-});
+}
+
+Deno.test("issue-prescription - forwards nested Astro jsonFail error code and details cleanly",
+  () => exerciseIssuer("verified-error"));
+for (const scenario of ["legacy-null", "legacy-old", "BR"] as const) {
+  Deno.test(`issue-prescription - ${scenario} reaches issuance without reading the recheck schedule`,
+    () => exerciseIssuer(scenario));
+}
 
 for (const [kind, issueDocument] of [["prescription", handler], ["medical_order", issueMedicalOrder]] as const) {
-  for (const denied of [false, null, "refeps", "expired"] as const) {
-    if (kind === "medical_order" && denied === "expired") continue;
+  for (const denied of [false, null, "refeps", "expired", "changed", "missing", "br", "unknown", "legacy_manual_sisa_review"] as const) {
+    const denyEvidence = typeof denied === "string" && denied !== "refeps";
+    if (kind === "medical_order" && denyEvidence) continue;
     Deno.test(`${kind} - ${denied ?? "RPC error"} stops a service write before reading a patient`, async () => {
       DUMMY_ENV();
       const originalFetch = globalThis.fetch;
@@ -462,11 +505,11 @@ for (const [kind, issueDocument] of [["prescription", handler], ["medical_order"
         }
         if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) {
           checked = JSON.parse(String(init?.body ?? "{}"));
-          return denied !== null ? Response.json(denied === "expired") : Response.json({ code: "42501" }, { status: 403 });
+          return denied !== null ? Response.json(denyEvidence) : Response.json({ code: "42501" }, { status: 403 });
         }
         if (url.includes("/rest/v1/rpc/license_evidence_status")) {
           assertEquals(JSON.parse(String(init?.body)), { p_doctor_id: "doctor" });
-          return Response.json(denied === "refeps" ? "irregular" : denied === "expired" ? "expired" : "verified");
+          return Response.json(denied === "refeps" ? "irregular" : denyEvidence ? denied : "legacy_transition");
         }
         if (url.includes("/rest/v1/rpc/refeps_issue_blocked")) {
           assertEquals(JSON.parse(String(init?.body)), { p_doctor_id: "doctor" });
@@ -489,7 +532,7 @@ for (const [kind, issueDocument] of [["prescription", handler], ["medical_order"
         if (denied === "refeps") {
           assertEquals(body.code, "REFEPS_LICENSE_IRREGULAR");
           assertEquals(body.error.includes("administración"), true);
-        } else if (denied === "expired") {
+        } else if (denyEvidence) {
           assertEquals(body.code, "OFFICIAL_LICENSE_VERIFICATION_REQUIRED");
           assertEquals(body.error.includes("verificación oficial vigente"), true);
         } else {

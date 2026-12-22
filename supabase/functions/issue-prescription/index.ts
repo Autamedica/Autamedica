@@ -116,7 +116,7 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
     });
     if (countryCode === 'AR' && !permission.error) {
       const evidence = await serviceClient.rpc('license_evidence_status', { p_doctor_id: doctor.id });
-      if (evidence.error || evidence.data !== 'verified') {
+      if (evidence.error || (evidence.data !== 'verified' && evidence.data !== 'legacy_transition')) {
         const blocked = await serviceClient.rpc('refeps_issue_blocked', { p_doctor_id: doctor.id });
         if (!blocked.error && blocked.data === true) {
           return jsonResponse({

@@ -14893,15 +14893,23 @@ export type Database = {
       admin_refeps_blocks: { Args: { p_doctor_ids: string[] }; Returns: string[] }
       license_evidence_status: {
         Args: { p_doctor_id?: string }
-        Returns: 'verified' | 'missing' | 'expired' | 'changed' | 'irregular' | 'br' | null
+        Returns: 'verified' | 'legacy_transition' | 'missing' | 'expired' | 'changed' | 'irregular' | 'br' | null
       }
       admin_license_verification_monitoring: {
         Args: { p_doctor_ids: string[] }
         Returns: {
           doctor_id: string
-          evidence_status: 'verified' | 'missing' | 'expired' | 'changed' | 'irregular'
+          evidence_status: 'verified' | 'legacy_transition' | 'missing' | 'expired' | 'changed' | 'irregular'
           valid_until: string | null
           last_error_at: string | null
+          source: 'national_refeps_api' | 'legacy_manual_sisa_review' | null
+          checked_at: string | null
+          recorded_at: string | null
+          next_check_at: string | null
+          credential_changed: boolean
+          missing_fields: string[]
+          recheck_status: 'due' | 'overdue' | 'scheduled' | null
+          can_issue_prescription: boolean
         }[]
       }
       record_license_verification: {
