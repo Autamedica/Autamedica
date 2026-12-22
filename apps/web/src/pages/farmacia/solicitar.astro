@@ -33,7 +33,8 @@ if (requestedReferral && /^[A-Z0-9_-]{3,32}$/.test(requestedReferral)) {
     if (partner) { referralCode = partner.code; referralPartnerName = partner.display_name; }
   } catch { /* No unverified attribution if partner registry is unavailable. */ }
 }
-let pharmacyName = 'Punto de Farmacia';
+const isPortugueseUI = Astro.locals.locale === 'pt';
+let pharmacyName = isPortugueseUI ? 'Ponto de Farmácia' : 'Punto de Farmacia';
 if (pharmacyId) {
   try {
     const admin = createAstroAdminClient(Astro.locals.runtime?.env);
@@ -86,7 +87,6 @@ if (import.meta.env.DEV && process.env.AUTAMEDICA_E2E_PHARMACY_DISPATCH === 'tru
   };
 }
 
-const isPortugueseUI = Astro.locals.locale === 'pt';
 const title = isPortugueseUI ? 'Consulta Expressa em Farmácia · AutaMedica' : 'Consulta Exprés en Farmacia • Red AutaMedica';
 const description = isPortugueseUI ? 'Ponto de atendimento de telemedicina da AutaMedica.' : 'Punto de atención de telemedicina de AutaMedica.';
 ---

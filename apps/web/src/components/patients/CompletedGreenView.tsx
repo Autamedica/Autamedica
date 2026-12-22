@@ -9,12 +9,14 @@ import {
   Loader2,
   RefreshCcw,
 } from 'lucide-react'
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 
 interface CompletedGreenViewProps {
   downloadingPdf: boolean
   saving: boolean
   onDownloadPdf: () => Promise<void>
   onRedo: () => Promise<void>
+  locale?: Locale
 }
 
 const fadeSlide = {
@@ -29,7 +31,10 @@ export default function CompletedGreenView({
   saving,
   onDownloadPdf,
   onRedo,
+  locale,
 }: CompletedGreenViewProps) {
+  const effectiveLocale = resolveClientLocale(locale)
+  const copy = getClientI18n(effectiveLocale).dict.patientPortal.psychiatry
   const [requesting, setRequesting] = useState(false)
   const [requestError, setRequestError] = useState<string | null>(null)
   const [hasClinicalCase, setHasClinicalCase] = useState<boolean | null>(null)
@@ -59,22 +64,22 @@ export default function CompletedGreenView({
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
         if (body.error === 'no_clinical_case') {
-          setRequestError('No se encontró tu caso clínico. Completá la evaluación primero.')
+          setRequestError(copy.continuityErrorNoCase)
         } else if (body.error === 'case_requires_clinical_review') {
-          setRequestError('Tu caso requiere revisión clínica directa. No aplica para continuidad rápida.')
+          setRequestError(copy.continuityErrorReview)
         } else {
-          setRequestError('No se pudo crear la solicitud. Intentá de nuevo.')
+          setRequestError(copy.continuityErrorGeneric)
         }
         return
       }
 
       window.location.href = '/patients/continuity/status'
     } catch {
-      setRequestError('Error de conexión. Verificá tu internet e intentá de nuevo.')
+      setRequestError(copy.continuityErrorNetwork)
     } finally {
       setRequesting(false)
     }
-  }, [])
+  }, [copy.continuityErrorGeneric, copy.continuityErrorNetwork, copy.continuityErrorNoCase, copy.continuityErrorReview])
 
   return (
     <motion.div className="border-t border-emerald-100/40 px-6 py-10 sm:px-8" {...fadeSlide}>
@@ -87,11 +92,10 @@ export default function CompletedGreenView({
             </div>
           </div>
           <h2 className="mt-6 font-heading text-3xl font-semibold tracking-tight text-slate-950">
-            Evaluación completada
+            {copy.completedRoutineTitle}
           </h2>
           <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-slate-500">
-            Tu perfil clínico fue procesado. Podés solicitar continuidad rápida de tu tratamiento
-            o descargar tu evaluación.
+            {copy.completedRoutineBody}
           </p>
         </div>
 
@@ -111,7 +115,7 @@ export default function CompletedGreenView({
             {requesting
               ? <Loader2 className="h-4 w-4 animate-spin" />
               : <ArrowRight className="h-4 w-4" />}
-            Solicitar Continuidad Rápida
+            {copy.requestFastContinuity}
           </button>
           <button
             type="button"
@@ -120,7 +124,7 @@ export default function CompletedGreenView({
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-600 shadow-sm transition-all hover:border-slate-300 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {downloadingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            Ver Informe PDF
+            {copy.viewPdfReport}
           </button>
           <button
             type="button"
@@ -129,7 +133,7 @@ export default function CompletedGreenView({
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-medium text-slate-400 transition-all hover:text-slate-600"
           >
             {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCcw className="h-3 w-3" />}
-            Recomenzar
+            {copy.restartBtn}
           </button>
         </div>
       </div>

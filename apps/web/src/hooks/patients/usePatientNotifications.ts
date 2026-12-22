@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { notificationsBrowserService } from '@/lib/patients/services/notifications.browser';
 import { getBrowserSupabaseClient } from '@/lib/supabase-browser';
 import type { PortalNotification } from '@/lib/patients/types/notifications';
+import { resolveClientLocale } from '@/i18n/index';
 
 interface UsePatientNotificationsResult {
   notifications: PortalNotification[];
@@ -31,7 +32,11 @@ export function usePatientNotifications(): UsePatientNotificationsResult {
       setUnreadCount(feed.unreadCount);
     } catch (err) {
       logger.error('[usePatientNotifications] refresh failed', err);
-      setError('No pudimos cargar las notificaciones');
+      setError(
+        resolveClientLocale() === 'pt'
+          ? 'Não foi possível carregar as notificações'
+          : 'No pudimos cargar las notificaciones',
+      );
     } finally {
       setLoading(false);
     }

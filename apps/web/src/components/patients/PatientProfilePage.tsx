@@ -48,7 +48,7 @@ import {
   StateFeedback,
 } from '@/components/ui';
 import {
-  BLOOD_TYPE_OPTIONS,
+  getBloodTypeOptions,
   getCompletionTone,
   getGenderOptions,
 } from './profile-constants';
@@ -230,13 +230,18 @@ function AuthenticatedPatientProfilePage({
     && form.officialFullName.trim().length > 0
     && form.officialCuil.replace(/\D/g, '').length === 11;
   const officialIdentityRows = [
-    { label: 'Nombre legal RENAPER', value: hasOfficialIdentity ? form.officialFullName : '' },
-    { label: 'DNI declarado', value: form.dni ? `***${form.dni.replace(/\D/g, '').slice(-3)}` : '' },
-    { label: 'CUIL oficial', value: hasOfficialIdentity ? form.officialCuil : '' },
-    { label: 'Fecha de nacimiento', value: hasOfficialIdentity ? form.officialBirthDate : '' },
-    { label: 'Sexo registral', value: hasOfficialIdentity ? form.officialGender : '' },
-    { label: 'Cobertura PUCO', value: hasOfficialIdentity ? form.pucoCoverageName || 'Sin cobertura informada' : '' },
-    { label: 'Domicilio declarado (oculto)', value: maskOfficialAddress(form.address) },
+    { label: isPortuguese ? 'Nome legal RENAPER' : 'Nombre legal RENAPER', value: hasOfficialIdentity ? form.officialFullName : '' },
+    { label: isPortuguese ? 'DNI declarado' : 'DNI declarado', value: form.dni ? `***${form.dni.replace(/\D/g, '').slice(-3)}` : '' },
+    { label: isPortuguese ? 'CUIL oficial' : 'CUIL oficial', value: hasOfficialIdentity ? form.officialCuil : '' },
+    { label: isPortuguese ? 'Data de nascimento' : 'Fecha de nacimiento', value: hasOfficialIdentity ? form.officialBirthDate : '' },
+    { label: isPortuguese ? 'Sexo registral' : 'Sexo registral', value: hasOfficialIdentity ? form.officialGender : '' },
+    {
+      label: isPortuguese ? 'Cobertura PUCO' : 'Cobertura PUCO',
+      value: hasOfficialIdentity
+        ? form.pucoCoverageName || (isPortuguese ? 'Sem cobertura informada' : 'Sin cobertura informada')
+        : '',
+    },
+    { label: isPortuguese ? 'Endereço declarado (oculto)' : 'Domicilio declarado (oculto)', value: maskOfficialAddress(form.address) },
   ];
 
   return (
@@ -715,7 +720,7 @@ function AuthenticatedPatientProfilePage({
                       onChange={(event) => setField('bloodType', event.target.value as typeof form.bloodType)}
                       icon={<Droplets className="h-4 w-4" />}
                     >
-                      {BLOOD_TYPE_OPTIONS.map((option) => (
+                      {getBloodTypeOptions(isPortuguese ? 'pt' : 'es').map((option) => (
                         <option key={option.value} value={option.value}>
                           {option.label}
                         </option>

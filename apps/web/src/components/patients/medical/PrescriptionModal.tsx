@@ -5,7 +5,7 @@ import { X, Pill, Calendar, User, Clock, AlertCircle, CheckCircle2, ExternalLink
 import { BadgeAM, CardAM, StateFeedback, type BadgeAMProps } from '@/components/ui'
 import { logger } from '@autamedica/shared'
 import { fetchApi } from '@/lib/api-client'
-import { resolveClientLocale, type Locale } from '@/i18n/index'
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 import { formatLocalDate, formatPlural } from '@/i18n/formatters'
 
 interface Medication {
@@ -71,20 +71,6 @@ interface PatientDispensationResponse {
   events: DispensationEventData[]
 }
 
-const DISPENSATION_STATUS_LABEL: Record<string, string> = {
-  pending: 'Pendiente de asignación',
-  assigned: 'Asignada a farmacia',
-  under_review: 'En revisión farmacéutica',
-  clarification_requested: 'Farmacia pidió aclaración',
-  clarification_provided: 'Aclaración enviada',
-  approved_for_dispensation: 'Lista para dispensar',
-  dispensed: 'Dispensada',
-  partially_dispensed: 'Dispensación parcial',
-  blocked: 'Bloqueada',
-  cancelled: 'Cancelada',
-  expired: 'Vencida',
-}
-
 const DISPENSATION_STATUS_VARIANT: Record<string, NonNullable<BadgeAMProps['variant']>> = {
   pending: 'default',
   assigned: 'primary',
@@ -137,6 +123,8 @@ export function PrescriptionModal({
 }: PrescriptionModalProps) {
   const effectiveLocale = resolveClientLocale(propLocale)
   const isPt = effectiveLocale === 'pt'
+  const copy = getClientI18n(effectiveLocale).dict.patientPortal.prescriptionModal
+  const statusLabels = copy.statusLabels as Record<string, string>
   const [dispensationData, setDispensationData] = useState<PatientDispensationResponse | null>(null)
   const [dispensationLoading, setDispensationLoading] = useState(true)
   const [dispensationError, setDispensationError] = useState<string | null>(null)
@@ -147,15 +135,15 @@ export function PrescriptionModal({
     duration: prescription.duration,
     instructions: prescription.instructions,
   }]
-  const doctorName = prescription.doctorName ?? 'Profesional tratante'
+  const doctorName = prescription.doctorName ?? copy.defaultDoctor
   const hasDigitalArtifact = Boolean(prescription.hasDigitalArtifact)
   const verifyUrl = getVerifyUrl(prescription.cuir)
   const downloadablePdfUrl = getDownloadablePdfUrl(prescription.signedPdfUrl, verifyUrl)
   const artifactMessage = prescription.artifactWarning
     ?? (
       prescription.requiresStrictValidation
-        ? 'Esta medicacion requiere validacion reforzada y todavia no vemos un soporte electronico verificable desde esta pantalla.'
-        : 'Este registro no incluye todavia un PDF firmado ni un codigo verificable para presentacion en farmacia.'
+        ? copy.strictWarningFallback
+        : copy.artifactWarningFallback
     )
 
   useEffect(() => {
@@ -178,7 +166,7 @@ export function PrescriptionModal({
       } catch (error) {
         if (controller.signal.aborted || cancelled) return
         logger.error('[PrescriptionModal] Failed to load dispensation status', error)
-        setDispensationError('No pudimos cargar el seguimiento de farmacia.')
+        setDispensationError(copy.dispensationLoadError)
       } finally {
         if (!cancelled) {
           setDispensationLoading(false)
@@ -192,12 +180,12 @@ export function PrescriptionModal({
       cancelled = true
       controller.abort()
     }
-  }, [prescription.id])
+  }, [prescription.id, copy.dispensationLoadError])
 
   const dispensation = dispensationData?.dispensation ?? null
   const latestEvents = dispensationData?.events?.slice(0, 3) ?? []
   const dispensationStatusLabel = dispensation
-    ? DISPENSATION_STATUS_LABEL[dispensation.status] ?? dispensation.status
+    ? statusLabels[dispensation.status] ?? dispensation.status
     : null
   const dispensationStatusVariant = dispensation
     ? DISPENSATION_STATUS_VARIANT[dispensation.status] ?? 'default'
@@ -220,17 +208,17 @@ export function PrescriptionModal({
             </div>
             <div>
               <h2 className="text-base font-bold text-[var(--au-text-primary)]">
-                Receta médica
+                {copy.title}
               </h2>
               <p className="text-xs text-[var(--au-text-muted)]">
-                Prescripción #{prescription.id.slice(0, 8)}
+                {copy.prescriptionPrefix}{prescription.id.slice(0, 8)}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label={isPt ? 'Fechar receita' : 'Cerrar receta'}
+            aria-label={copy.closeAria}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--au-border)] bg-[var(--au-bg)] text-[var(--au-text-secondary)] transition hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] hover:text-[var(--au-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
           >
             <X className="h-5 w-5" />
@@ -252,7 +240,7 @@ export function PrescriptionModal({
         <div className="mb-6 space-y-4">
           <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--au-text-secondary)]">
             <span className="h-2 w-2 rounded-full bg-[var(--au-brand-primary,#0ea5e9)]" aria-hidden="true" />
-            Medicación Activa
+            {copy.activeMedicationHeading}
           </h3>
           {meds.map((med, i) => (
             <CardAM key={i} variant="default" padding="md">
@@ -279,7 +267,7 @@ export function PrescriptionModal({
                 )}
                 {med.duration && (
                   <div className="flex items-center gap-2 text-sm text-[var(--au-text-primary)]">
-                    <span className="font-medium text-[var(--au-text-muted)]">Por:</span>
+                    <span className="font-medium text-[var(--au-text-muted)]">{copy.durationPrefix}</span>
                     <span className="font-semibold">{med.duration}</span>
                   </div>
                 )}
@@ -287,7 +275,9 @@ export function PrescriptionModal({
 
               {med.instructions && (
                 <div className="rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] px-4 py-3">
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--au-text-secondary)]">Indicación médica</p>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--au-text-secondary)]">
+                    {copy.medicalIndication}
+                  </p>
                   <p className="text-sm font-medium leading-relaxed text-[var(--au-text-primary)]">
                     {med.instructions}
                   </p>
@@ -299,7 +289,7 @@ export function PrescriptionModal({
           {prescription.notes && (
             <div className="rounded-xl border border-[var(--au-border)] bg-[var(--au-surface)] p-4">
               <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
-                Indicaciones generales
+                {copy.generalNotes}
               </p>
               <p className="text-sm font-medium leading-relaxed text-[var(--au-text-primary)]">
                 {prescription.notes}
@@ -310,7 +300,7 @@ export function PrescriptionModal({
 
         <div className="mb-6 border-t border-[var(--au-border)] pt-5">
           <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--au-text-muted)]">
-            Seguimiento en farmacia
+            {copy.pharmacyTrackingHeading}
           </h3>
 
           <div className="rounded-xl border border-[var(--au-border)] bg-[var(--au-surface)] p-4">
@@ -319,7 +309,7 @@ export function PrescriptionModal({
                 kind="loading"
                 locale={effectiveLocale}
                 compact
-                title="Cargando estado de dispensación..."
+                title={copy.loadingDispensation}
               />
             ) : dispensationError ? (
               <StateFeedback
@@ -331,10 +321,10 @@ export function PrescriptionModal({
             ) : !dispensation ? (
               <div className="space-y-2">
                 <p className="text-sm font-medium text-[var(--au-text-primary)]">
-                  Todavía no hay una dispensación activa para esta receta.
+                  {copy.noDispensationTitle}
                 </p>
                 <p className="text-sm text-[var(--au-text-muted)]">
-                  Cuando la receta entre al circuito de farmacia, vas a ver acá la farmacia asignada, el estado actual y los movimientos recientes.
+                  {copy.noDispensationDesc}
                 </p>
               </div>
             ) : (
@@ -353,23 +343,23 @@ export function PrescriptionModal({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="rounded-xl border border-[var(--au-border)] bg-[var(--au-bg)] px-3 py-2">
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
-                      Ventana de retiro
+                      {copy.pickupWindow}
                     </p>
                     <p className="mt-1 text-sm font-medium text-[var(--au-text-primary)]">
                       {windowStart && windowEnd
-                        ? `${windowStart} al ${windowEnd}`
+                        ? `${windowStart} ${copy.pickupRangeJoin} ${windowEnd}`
                         : windowEnd
-                          ? `Hasta ${windowEnd}`
-                          : 'A confirmar por farmacia'}
+                          ? `${copy.pickupUntilPrefix} ${windowEnd}`
+                          : copy.pickupPending}
                     </p>
                   </div>
                   <div className="rounded-xl border border-[var(--au-border)] bg-[var(--au-bg)] px-3 py-2">
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
-                      Última actualización
+                      {copy.lastUpdate}
                     </p>
                     <p className="mt-1 text-sm font-medium text-[var(--au-text-primary)]">
                       {formatShortDate(dispensation.updated_at, effectiveLocale, timeZone) ??
-                        (isPt ? 'Sem movimentações recentes' : 'Sin movimientos recientes')}
+                        copy.noRecentActivity}
                     </p>
                   </div>
                 </div>
@@ -377,23 +367,22 @@ export function PrescriptionModal({
                 {latestEvents.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
-                      Movimientos recientes
+                      {copy.recentEvents}
                     </p>
                     {latestEvents.map((event) => (
                       <div key={event.id} className="rounded-xl border border-[var(--au-border)] bg-[var(--au-bg)] px-3 py-2">
                         <div className="flex items-center justify-between gap-3">
                           <p className="text-sm font-semibold text-[var(--au-text-primary)]">
-                            {DISPENSATION_STATUS_LABEL[event.dispense_status ?? ''] ?? 'Movimiento registrado'}
+                            {statusLabels[event.dispense_status ?? ''] ?? copy.recordedEvent}
                           </p>
                           <span className="text-xs text-[var(--au-text-muted)]">
                             {formatShortDate(event.dispensed_at, effectiveLocale, timeZone) ??
-                              (isPt ? 'Data pendente' : 'Fecha pendiente')}
+                              copy.pendingDate}
                           </span>
                         </div>
                         {(event.dispensed_medication || event.dispensed_quantity) && (
                           <p className="mt-1 text-sm text-[var(--au-text-secondary)]">
-                            {event.dispensed_medication ??
-                              (isPt ? 'Medicamento registrado' : 'Medicamento registrado')}
+                            {event.dispensed_medication ?? copy.recordedMedication}
                             {event.dispensed_quantity
                               ? ` · ${formatPlural(
                                   effectiveLocale,
@@ -407,7 +396,7 @@ export function PrescriptionModal({
                         )}
                         {event.pharmacy_notes && (
                           <p className="mt-1 text-xs text-[var(--au-text-muted)]">
-                            Nota de farmacia: {event.pharmacy_notes}
+                            {copy.pharmacyNotePrefix} {event.pharmacy_notes}
                           </p>
                         )}
                       </div>
@@ -422,7 +411,7 @@ export function PrescriptionModal({
         {/* ── BAJA PRIORIDAD: Soporte para mostrador / QR / PDF ── */}
         <div className="border-t border-[var(--au-border)] pt-5">
           <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--au-text-muted)]">
-            Presentación en mostrador
+            {copy.counterHeading}
           </h3>
 
           <div className="rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-surface)] p-4">
@@ -434,12 +423,10 @@ export function PrescriptionModal({
               )}
               <div className="min-w-0 w-full">
                 <p className="mb-1 text-xs font-bold uppercase tracking-wide text-[var(--au-text-secondary)]">
-                  {hasDigitalArtifact ? 'Código Verificador (QR)' : 'Disponibilidad'}
+                  {hasDigitalArtifact ? copy.qrVerifierTitle : copy.availabilityTitle}
                 </p>
                 <p className="mb-2 text-sm leading-relaxed text-[var(--au-text-secondary)]">
-                  {hasDigitalArtifact
-                    ? 'Mostrá el soporte electrónico en la farmacia para retirar la medicación.'
-                    : artifactMessage}
+                  {hasDigitalArtifact ? copy.hasDigitalDesc : artifactMessage}
                 </p>
 
                 {hasDigitalArtifact && verifyUrl && (
@@ -450,7 +437,7 @@ export function PrescriptionModal({
                     className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-4 py-3 text-sm font-semibold text-[var(--au-success-text)] transition hover:bg-[#dcfce7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
                   >
                     <ExternalLink className="h-4 w-4 text-[var(--au-icon-success,#00a846)]" />
-                    Abrir verificador / QR
+                    {copy.openVerifierQr}
                   </a>
                 )}
 
@@ -462,7 +449,7 @@ export function PrescriptionModal({
                     className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--au-brand-primary,#0ea5e9)] px-4 py-3 text-sm font-semibold text-[var(--au-brand-on-primary,#050505)] shadow-sm transition hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
                   >
                     <ExternalLink className="h-4 w-4" />
-                    Abrir receta en PDF
+                    {copy.openPdf}
                   </a>
                 )}
 

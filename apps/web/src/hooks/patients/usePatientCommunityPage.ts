@@ -2,6 +2,7 @@
 
 import { computeAgeFromIso, normalizeGender } from '@/lib/patients/lib/demographics';
 import type { CommunityGroup, CommunitySortBy } from '@/lib/patients/types/community';
+import { resolveClientLocale, type Locale } from '@/i18n/index';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppointments } from './useAppointments';
 import { useCommunity } from './useCommunity';
@@ -76,7 +77,11 @@ function deriveDisplayName(input: {
   return 'Paciente';
 }
 
-function buildGroupReason(group: CommunityGroup, keywords: string[]): { score: number; reason: string } {
+function buildGroupReason(
+  group: CommunityGroup,
+  keywords: string[],
+  isPt: boolean,
+): { score: number; reason: string } {
   const haystack = [
     group.name,
     group.description,
@@ -100,7 +105,9 @@ function buildGroupReason(group: CommunityGroup, keywords: string[]): { score: n
   if (score > 0) {
     return {
       score,
-      reason: `Se alinea con ${matches.slice(0, 2).join(' y ')}.`,
+      reason: isPt
+        ? `Relacionado a ${matches.slice(0, 2).join(' e ')}.`
+        : `Se alinea con ${matches.slice(0, 2).join(' y ')}.`,
     };
   }
 
@@ -114,11 +121,15 @@ function buildGroupReason(group: CommunityGroup, keywords: string[]): { score: n
 
   return {
     score,
-    reason: 'Actividad sostenida y señales de apoyo entre pacientes.',
+    reason: isPt
+      ? 'Atividade constante e apoio entre pacientes.'
+      : 'Actividad sostenida y señales de apoyo entre pacientes.',
   };
 }
 
-export function usePatientCommunityPage() {
+export function usePatientCommunityPage(locale?: Locale) {
+  const effectiveLocale = resolveClientLocale(locale);
+  const isPt = effectiveLocale === 'pt';
   const session = usePatientSession();
   const {
     groups,
@@ -220,12 +231,14 @@ export function usePatientCommunityPage() {
   const recommendedGroups = useMemo<RecommendedCommunityGroup[]>(() => {
     return groups
       .map((group) => {
-        const { score, reason } = buildGroupReason(group, recommendationKeywords);
+        const { score, reason } = buildGroupReason(group, recommendationKeywords, isPt);
         const isMember = membershipsByGroupId.has(group.id);
 
         return {
           ...group,
-          reason: isMember ? 'Ya participás en este grupo.' : reason,
+          reason: isMember
+            ? (isPt ? 'Você já participa deste grupo.' : 'Ya participás en este grupo.')
+            : reason,
           isMember,
           matchScore: isMember ? score + 5 : score,
         };
@@ -242,7 +255,7 @@ export function usePatientCommunityPage() {
         return right.post_count - left.post_count;
       })
       .slice(0, 4);
-  }, [groups, membershipsByGroupId, recommendationKeywords]);
+  }, [groups, isPt, membershipsByGroupId, recommendationKeywords]);
 
   const focusAreas = useMemo<CommunityFocusArea[]>(() => {
     const areas: CommunityFocusArea[] = [];
@@ -256,24 +269,32 @@ export function usePatientCommunityPage() {
         id: 'appointment-prep',
         label: upcomingAppointment.doctor?.specialty
           ? `Preparar ${upcomingAppointment.doctor.specialty}`
-          : 'Preparar tu próxima consulta',
-        description: 'Usá la comunidad para ordenar preguntas y escuchar experiencias comparables.',
+          : (isPt ? 'Preparar sua próxima consulta' : 'Preparar tu próxima consulta'),
+        description: isPt
+          ? 'Use a comunidade para organizar perguntas e ouvir experiências semelhantes.'
+          : 'Usá la comunidad para ordenar preguntas y escuchar experiencias comparables.',
       });
     }
 
     if (screeningsState.stats.overdue > 0 || screeningsState.stats.dueSoon > 0) {
       areas.push({
         id: 'screenings',
-        label: `${screeningsState.stats.overdue + screeningsState.stats.dueSoon} controles en radar`,
-        description: 'Detectamos temas preventivos abiertos que pueden orientar las conversaciones útiles.',
+        label: isPt
+          ? `${screeningsState.stats.overdue + screeningsState.stats.dueSoon} controles no radar`
+          : `${screeningsState.stats.overdue + screeningsState.stats.dueSoon} controles en radar`,
+        description: isPt
+          ? 'Detectamos temas preventivos em aberto que podem orientar conversas úteis.'
+          : 'Detectamos temas preventivos abiertos que pueden orientar las conversaciones útiles.',
       });
     }
 
     if ((medicalHistoryState.summary?.chronic_conditions.length ?? 0) > 0) {
       areas.push({
         id: 'conditions',
-        label: medicalHistoryState.summary?.chronic_conditions.slice(0, 2).join(' · ') ?? 'Seguimiento clínico',
-        description: 'Priorizamos grupos y publicaciones alineadas con tu contexto clínico actual.',
+        label: medicalHistoryState.summary?.chronic_conditions.slice(0, 2).join(' · ') ?? (isPt ? 'Acompanhamento clínico' : 'Seguimiento clínico'),
+        description: isPt
+          ? 'Priorizamos grupos e publicações alinhados ao seu contexto clínico atual.'
+          : 'Priorizamos grupos y publicaciones alineadas con tu contexto clínico actual.',
       });
     }
 
@@ -282,21 +303,26 @@ export function usePatientCommunityPage() {
         areas.push({
           id: 'reports',
           label: latest.title,
-          description: 'Usamos tu último informe para orientar mejor las preguntas.',
+          description: isPt
+            ? 'Usamos seu último relatório para orientar melhor suas perguntas.'
+            : 'Usamos tu último informe para orientar mejor las preguntas.',
         });
       }
 
     if (areas.length === 0) {
         areas.push({
           id: 'general',
-          label: 'Comunidad guiada',
-          description: 'Explorá apoyo entre pares con orientación clínica.',
+          label: isPt ? 'Comunidade orientada' : 'Comunidad guiada',
+          description: isPt
+            ? 'Explore apoio entre pacientes com orientação clínica.'
+            : 'Explorá apoyo entre pares con orientación clínica.',
         });
     }
 
     return areas.slice(0, 4);
   }, [
     appointmentsState.appointments,
+    isPt,
     medicalHistoryState.summary?.chronic_conditions,
     reportsState.reports,
     screeningsState.stats.dueSoon,
@@ -314,37 +340,56 @@ export function usePatientCommunityPage() {
         eyebrow: 'Agenda',
         title: nextAppointment
           ? nextAppointment.doctor?.specialty ?? 'Próxima consulta'
-          : 'Sin consulta próxima',
+          : (isPt ? 'Sem próxima consulta' : 'Sin consulta próxima'),
         description: nextAppointment
-          ? 'Llevá preguntas mejores a partir de experiencias similares, no de repetir tu historia clínica.'
-          : 'Podés usar la comunidad para preparar dudas antes de agendar.',
+          ? (isPt
+              ? 'Leve perguntas melhores a partir de experiências semelhantes, sem precisar repetir todo o seu histórico.'
+              : 'Llevá preguntas mejores a partir de experiencias similares, no de repetir tu historia clínica.')
+          : (isPt
+              ? 'Você pode usar a comunidade para organizar dúvidas antes de agendar.'
+              : 'Podés usar la comunidad para preparar dudas antes de agendar.'),
         href: '/patients/appointments',
       },
       {
         id: 'reportes',
-        eyebrow: 'Informes',
+        eyebrow: isPt ? 'Relatórios' : 'Informes',
         title:
-          reportsState.reports[0]?.title ?? `${reportsState.reports.length} informes disponibles`,
+          reportsState.reports[0]?.title ??
+          (isPt
+            ? `${reportsState.reports.length} relatórios disponíveis`
+            : `${reportsState.reports.length} informes disponibles`),
         description:
           reportsState.reports.length > 0
-            ? 'Tus informes ya existen en el portal. Acá la idea es sumar contexto y preguntas.'
-            : 'Cuando lleguen nuevos informes, la comunidad puede ayudarte a preparar la conversación médica.',
-        href: '/patients/history',
+            ? (isPt
+                ? 'Seus relatórios já estão no portal. Aqui a ideia é somar contexto e perguntas.'
+                : 'Tus informes ya existen en el portal. Acá la idea es sumar contexto y preguntas.')
+            : (isPt
+                ? 'Quando chegarem novos relatórios, a comunidade pode ajudar a preparar sua conversa médica.'
+                : 'Cuando lleguen nuevos informes, la comunidad puede ayudarte a preparar la conversación médica.'),
+        href: '/patients/medical-history',
       },
       {
         id: 'prevencion',
-        eyebrow: 'Prevención',
-        title: `${screeningsState.stats.overdue} atrasados · ${screeningsState.stats.dueSoon} próximos`,
+        eyebrow: isPt ? 'Prevenção' : 'Prevención',
+        title: `${screeningsState.stats.overdue} atrasados · ${screeningsState.stats.dueSoon} ${isPt ? 'próximos' : 'próximos'}`,
         description:
           screeningsState.stats.total > 0
-            ? 'Priorizamos discusiones que te ayuden a sostener seguimiento y adherencia.'
-            : 'Todavía no hay suficientes screenings para personalizar esta capa.',
+            ? (isPt
+                ? 'Priorizamos discussões que ajudam você a manter acompanhamento e adesão.'
+                : 'Priorizamos discusiones que te ayuden a sostener seguimiento y adherencia.')
+            : (isPt
+                ? 'Ainda não há rastreamentos suficientes para personalizar esta camada.'
+                : 'Todavía no hay suficientes screenings para personalizar esta capa.'),
       },
       {
         id: 'historia',
-        eyebrow: 'Historia',
-        title: `${medicalHistoryState.summary?.active_conditions_count ?? 0} condiciones · ${medicalHistoryState.summary?.active_medications_count ?? 0} tratamientos`,
-        description: 'La comunidad acompaña el recorrido; el registro clínico sigue viviendo en tu historia médica.',
+        eyebrow: isPt ? 'Histórico' : 'Historia',
+        title: isPt
+          ? `${medicalHistoryState.summary?.active_conditions_count ?? 0} condições · ${medicalHistoryState.summary?.active_medications_count ?? 0} tratamentos`
+          : `${medicalHistoryState.summary?.active_conditions_count ?? 0} condiciones · ${medicalHistoryState.summary?.active_medications_count ?? 0} tratamientos`,
+        description: isPt
+          ? 'A comunidade acompanha sua jornada; o registro clínico continua salvo no seu histórico médico.'
+          : 'La comunidad acompaña el recorrido; el registro clínico sigue viviendo en tu historia médica.',
         href: '/patients/profile',
       },
     ];
@@ -352,6 +397,7 @@ export function usePatientCommunityPage() {
     return signals;
   }, [
     appointmentsState.appointments,
+    isPt,
     medicalHistoryState.summary?.active_conditions_count,
     medicalHistoryState.summary?.active_medications_count,
     reportsState.reports,
@@ -374,7 +420,9 @@ export function usePatientCommunityPage() {
       prompts.push({
         id: 'appointment',
         title: 'Preparar consulta',
-        content: `Tengo una consulta${nextAppointment.doctor?.specialty ? ` de ${nextAppointment.doctor.specialty}` : ''} y quiero saber qué preguntas vale la pena llevar.`,
+        content: isPt
+          ? `Tenho uma consulta${nextAppointment.doctor?.specialty ? ` de ${nextAppointment.doctor.specialty}` : ''} e gostaria de saber quais perguntas vale a pena levar.`
+          : `Tengo una consulta${nextAppointment.doctor?.specialty ? ` de ${nextAppointment.doctor.specialty}` : ''} y quiero saber qué preguntas vale la pena llevar.`,
         groupId: firstRecommended?.id,
       });
     }
@@ -382,8 +430,10 @@ export function usePatientCommunityPage() {
     if (latestReport) {
       prompts.push({
         id: 'report',
-        title: 'Entender un informe',
-        content: `Recibí un informe sobre ${latestReport.title} y quiero escuchar cómo otros organizaron la conversación con su médico.`,
+        title: isPt ? 'Entender um relatório' : 'Entender un informe',
+        content: isPt
+          ? `Recebi um relatório sobre ${latestReport.title} e gostaria de ouvir como outras pessoas organizaram a conversa com seu médico.`
+          : `Recibí un informe sobre ${latestReport.title} y quiero escuchar cómo otros organizaron la conversación con su médico.`,
         groupId: firstRecommended?.id,
       });
     }
@@ -391,21 +441,25 @@ export function usePatientCommunityPage() {
     if (overdueScreening) {
       prompts.push({
         id: 'screening',
-        title: 'Adherencia preventiva',
-        content: `Me cuesta sostener ${overdueScreening.title}. ¿Qué hábitos o recordatorios les funcionaron para no postergarlo?`,
+        title: isPt ? 'Adesão preventiva' : 'Adherencia preventiva',
+        content: isPt
+          ? `Tenho dificuldade para manter ${overdueScreening.title} em dia. Quais hábitos ou lembretes funcionaram para vocês?`
+          : `Me cuesta sostener ${overdueScreening.title}. ¿Qué hábitos o recordatorios les funcionaron para no postergarlo?`,
         groupId: firstRecommended?.id,
       });
     }
 
     prompts.push({
       id: 'privacy',
-      title: 'Participar con criterio',
-      content: 'Quiero compartir mi experiencia sin exponer datos sensibles. ¿Cómo lo hacen ustedes para cuidar privacidad y aun así recibir apoyo?',
+      title: isPt ? 'Participar com segurança' : 'Participar con criterio',
+      content: isPt
+        ? 'Quero compartilhar minha experiência sem expor dados sensíveis. Como vocês cuidam da privacidade enquanto recebem apoio?'
+        : 'Quiero compartir mi experiencia sin exponer datos sensibles. ¿Cómo lo hacen ustedes para cuidar privacidad y aun así recibir apoyo?',
       groupId: firstRecommended?.id,
     });
 
     return prompts.slice(0, 3);
-  }, [appointmentsState.appointments, recommendedGroups, reportsState.reports, screeningsState.screenings]);
+  }, [appointmentsState.appointments, isPt, recommendedGroups, reportsState.reports, screeningsState.screenings]);
 
   const highlightedPosts = useMemo(() => {
     const recommendedGroupIds = new Set(recommendedGroups.map((group) => group.id));
@@ -419,12 +473,12 @@ export function usePatientCommunityPage() {
 
   const summaryStats = useMemo(
     () => [
-      { label: 'Grupos activos', value: String(groups.length) },
-      { label: 'Circulos para vos', value: String(recommendedGroups.length) },
-      { label: 'Conversaciones visibles', value: String(posts.length) },
-      { label: 'Tu presencia', value: `${memberships.length} grupos` },
+      { label: isPt ? 'Grupos ativos' : 'Grupos activos', value: String(groups.length) },
+      { label: isPt ? 'Círculos para você' : 'Círculos para vos', value: String(recommendedGroups.length) },
+      { label: isPt ? 'Conversas visíveis' : 'Conversaciones visibles', value: String(posts.length) },
+      { label: isPt ? 'Sua presença' : 'Tu presencia', value: `${memberships.length} grupos` },
     ],
-    [groups.length, memberships.length, posts.length, recommendedGroups.length],
+    [groups.length, isPt, memberships.length, posts.length, recommendedGroups.length],
   );
 
   const loading =

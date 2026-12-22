@@ -19,6 +19,7 @@ import { computeDocumentsCounters } from '@/lib/patients/services/patient-counte
 import { resolveClientLocale, type Locale } from '@/i18n/index'
 import { formatPlural } from '@/i18n/formatters'
 import { resolvePatientLocalization } from '@/i18n/patient-localization'
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation'
 
 type Certificate = Record<string, unknown>
 type ArchivedDocument = { reference: string; status: 'registered' | 'revoked'; documentDate: string; registeredAt: string; pdfSha256: string; signatureType: 'scanned_signature'; issuer: { name: string | null; profession: string | null; license: string | null; jurisdiction: string | null } }
@@ -183,7 +184,7 @@ export default function MedicalReportsPage({ locale: propLocale }: { locale?: Lo
                 description={isPortuguese ? 'Após sua primeira consulta, o relatório médico aparecerá aqui para download em PDF.' : 'Después de tu primera consulta, el informe médico aparecerá acá para descargarlo como PDF.'}
               >
                 <motion.a
-                  href="/patients/appointments?type=telemedicine"
+                  href={PATIENT_CANONICAL_ROUTES.requestCare}
                   className="group inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--au-brand-primary,#0ea5e9)] px-6 py-3 text-sm font-semibold text-[var(--au-brand-on-primary,#050505)] shadow-sm transition hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
@@ -262,7 +263,7 @@ export default function MedicalReportsPage({ locale: propLocale }: { locale?: Lo
                   const id = String(certificate.id ?? '')
                   const status = String(certificate.status ?? 'draft')
                   const code = String(certificate.cuir ?? '')
-                  const type = String(certificate.certificate_type ?? 'otro').replace(/_/g, ' ')
+                  const type = String(certificate.certificate_type ?? (isPortuguese ? 'outro' : 'otro')).replace(/_/g, ' ')
                   const pdfUrl = certificate.source === 'memed_br' && typeof certificate.signed_pdf_url === 'string'
                     ? certificate.signed_pdf_url
                     : '/api/doctors/certificates/' + encodeURIComponent(id) + '/pdf'

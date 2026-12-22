@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { logger } from '@autamedica/shared';
 import { captureSentryException } from '@/lib/observability/sentry';
+import { getClientI18n, resolveClientLocale } from '@/i18n/index';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -53,16 +54,18 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         return this.props.fallback;
       }
 
+      const copy = getClientI18n(resolveClientLocale()).dict.patientPortal.call;
+
       if (this.props.variant === 'light') {
         const homeHref = this.props.homeHref ?? '/';
         return (
           <div className="flex min-h-[280px] items-center justify-center p-4" role="alert">
             <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
               <h2 className="mb-2 text-lg font-bold text-slate-900">
-                Algo salió mal
+                {copy.errorBoundaryTitle}
               </h2>
               <p className="mb-5 text-sm text-slate-600">
-                Ocurrió un error inesperado. Intentá recargar la página o volver al inicio.
+                {copy.errorBoundaryDesc}
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
                 <button
@@ -70,13 +73,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                   onClick={() => window.location.reload()}
                   className="rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-700"
                 >
-                  Recargar página
+                  {copy.errorBoundaryReload}
                 </button>
                 <a
                   href={homeHref}
                   className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100"
                 >
-                  Ir al inicio
+                  {copy.errorBoundaryHome}
                 </a>
               </div>
             </div>
@@ -89,21 +92,21 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <div className="max-w-md w-full bg-gray-800 rounded-lg p-6 text-center">
             <div className="text-red-600 text-5xl mb-4">⚠️</div>
             <h2 className="text-2xl font-bold text-white mb-2">
-              Algo salió mal
+              {copy.errorBoundaryTitle}
             </h2>
             <p className="text-gray-300 mb-4">
-              Lo sentimos, ha ocurrido un error inesperado. Por favor, intenta recargar la página.
+              {copy.errorBoundaryDesc}
             </p>
             <button
               onClick={() => window.location.reload()}
               className="bg-white text-gray-900 px-6 py-2 rounded-lg font-medium hover:bg-gray-100 transition-colors"
             >
-              Recargar página
+              {copy.errorBoundaryReload}
             </button>
             {import.meta.env.DEV && this.state.error && (
               <details className="mt-4 text-left">
                 <summary className="text-gray-400 cursor-pointer">
-                  Detalles del error
+                  {copy.errorBoundaryDetails}
                 </summary>
                 <pre className="mt-2 text-xs text-red-400 overflow-auto p-2 bg-gray-900 rounded">
                   {this.state.error.toString()}

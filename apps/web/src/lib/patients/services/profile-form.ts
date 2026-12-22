@@ -258,7 +258,13 @@ function hasOfficialIdentityData(form: PatientProfileFormState): boolean {
     && form.officialCuil.replace(/\D/g, '').length === 11;
 }
 
-export function buildMissingFields(form: PatientProfileFormState): MissingProfileField[] {
+export function buildMissingFields(
+  form: PatientProfileFormState,
+  locale: 'es' | 'pt' = 'es',
+): MissingProfileField[] {
+  const isPt = locale === 'pt';
+  const requiredReason = isPt ? 'obrigatório' : 'requerido';
+  const pendingReason = isPt ? 'pendente' : 'pendiente';
   const checks: MissingProfileField[] = [];
   const hasIdentitySeed = form.dni.trim().length > 0 && form.gender.trim().length > 0;
   const hasOfficialIdentity = hasIdentitySeed && hasOfficialIdentityData(form);
@@ -267,7 +273,7 @@ export function buildMissingFields(form: PatientProfileFormState): MissingProfil
     checks.push({
       id: 'dni',
       label: 'DNI',
-      reason: 'requerido',
+      reason: requiredReason,
     });
   }
 
@@ -275,31 +281,31 @@ export function buildMissingFields(form: PatientProfileFormState): MissingProfil
     checks.push({
       id: 'gender',
       label: 'Sexo',
-      reason: 'requerido',
+      reason: requiredReason,
     });
   }
 
   if (hasIdentitySeed && !hasOfficialIdentity) {
     checks.push({
       id: 'officialIdentity',
-      label: 'Identidad oficial',
-      reason: 'pendiente',
+      label: isPt ? 'Identidade oficial' : 'Identidad oficial',
+      reason: pendingReason,
     });
   }
 
   if (!form.phone.trim()) {
     checks.push({
       id: 'phone',
-      label: 'Teléfono',
-      reason: 'requerido',
+      label: isPt ? 'Telefone' : 'Teléfono',
+      reason: requiredReason,
     });
   }
 
   if (!form.emergencyContactPhone.trim()) {
     checks.push({
       id: 'emergencyContactPhone',
-      label: 'Teléfono de emergencia',
-      reason: 'requerido',
+      label: isPt ? 'Telefone de emergência' : 'Teléfono de emergencia',
+      reason: requiredReason,
     });
   }
 

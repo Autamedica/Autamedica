@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react'
 import { MessageCircleQuestion, ArrowRight, Loader2, Sparkles } from 'lucide-react'
 import type { ExtractionGuidance, GuidanceQuestion } from '@/lib/patients/services/anamnesis-guidance.service'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
 interface ClarificationStepProps {
   guidance: ExtractionGuidance
@@ -10,6 +11,7 @@ interface ClarificationStepProps {
   onSubmit: (answers: { question: string; answer: string }[]) => void
   onSkip: () => void
   isSubmitting?: boolean
+  locale?: Locale
 }
 
 export function ClarificationStep({
@@ -18,7 +20,10 @@ export function ClarificationStep({
   onSubmit,
   onSkip,
   isSubmitting,
+  locale,
 }: ClarificationStepProps) {
+  const effectiveLocale = resolveClientLocale(locale)
+  const isPt = effectiveLocale === 'pt'
   const [answers, setAnswers] = useState<Record<string, string>>({})
 
   const handleChange = useCallback((questionId: string, value: string) => {
@@ -44,13 +49,17 @@ export function ClarificationStep({
         </div>
         <h2 className="text-xl font-bold text-gray-900">
           {isPartial
-            ? 'Precisamos algunos datos'
-            : 'Revisión final de tu historia clínica'}
+            ? (isPt ? 'Precisamos de alguns dados' : 'Precisamos algunos datos')
+            : (isPt ? 'Revisão final do seu histórico clínico' : 'Revisión final de tu historia clínica')}
         </h2>
         <p className="mt-2 text-sm text-gray-500">
           {isPartial
-            ? 'Nuestro análisis identificó información que conviene ampliar para que tu médico cuente con el panorama completo.'
-            : 'Antes de finalizar, confirmá estos datos para asegurar la calidad de tu historia clínica.'}
+            ? (isPt
+                ? 'Nossa análise identificou informações que vale ampliar para que seu médico tenha o panorama completo.'
+                : 'Nuestro análisis identificó información que conviene ampliar para que tu médico cuente con el panorama completo.')
+            : (isPt
+                ? 'Antes de finalizar, confirme estes dados para garantir a qualidade do seu histórico clínico.'
+                : 'Antes de finalizar, confirmá estos datos para asegurar la calidad de tu historia clínica.')}
         </p>
       </div>
 
@@ -79,7 +88,7 @@ export function ClarificationStep({
             <textarea
               value={answers[question.id] ?? ''}
               onChange={e => handleChange(question.id, e.target.value)}
-              placeholder="Tu respuesta..."
+              placeholder={isPt ? 'Sua resposta...' : 'Tu respuesta...'}
               rows={2}
               className="mt-3 w-full resize-none rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-sky-300 focus:bg-white focus:outline-none focus:ring-1 focus:ring-sky-300"
             />
@@ -103,7 +112,9 @@ export function ClarificationStep({
           disabled={isSubmitting}
           className="text-sm text-gray-400 transition-colors hover:text-gray-600"
         >
-          {isPartial ? 'Omitir y continuar' : 'Enviar sin responder'}
+          {isPartial
+            ? (isPt ? 'Pular e continuar' : 'Omitir y continuar')
+            : (isPt ? 'Enviar sem responder' : 'Enviar sin responder')}
         </button>
 
         <button

@@ -7,6 +7,7 @@ import {
   ChevronDown, ChevronRight, Check, Shield,
 } from 'lucide-react'
 import type { AnamnesisStep } from '@/lib/patients/types/anamnesis'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
 interface PdfPreviewModalProps {
   open: boolean
@@ -19,12 +20,14 @@ interface PdfPreviewModalProps {
   sections: AnamnesisStep[]
   formData: Record<string, Record<string, unknown>>
   completedSections: string[]
+  locale?: Locale
 }
 
-function SectionPreview({ section, data, defaultOpen }: {
+function SectionPreview({ section, data, defaultOpen, isPt }: {
   section: AnamnesisStep
   data: Record<string, unknown> | undefined
   defaultOpen: boolean
+  isPt: boolean
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const hasData = data && Object.values(data).some(v => v != null && v !== '')
@@ -62,7 +65,7 @@ function SectionPreview({ section, data, defaultOpen }: {
               {section.fields.map((field) => {
                 const val = data[field.id]
                 if (val == null || val === '') return null
-                const display = val === true ? 'Sí' : val === false ? 'No'
+                const display = val === true ? (isPt ? 'Sim' : 'Sí') : val === false ? (isPt ? 'Não' : 'No')
                   : Array.isArray(val) ? (val as string[]).join(', ') || '—'
                   : String(val)
                 return (
@@ -82,8 +85,10 @@ function SectionPreview({ section, data, defaultOpen }: {
 
 export function PdfPreviewModal({
   open, onClose, onDownloadFull, onDownloadSummary, saving,
-  patientName, completedDate, sections, formData, completedSections,
+  patientName, completedDate, sections, formData, completedSections, locale,
 }: PdfPreviewModalProps) {
+  const effectiveLocale = resolveClientLocale(locale)
+  const isPt = effectiveLocale === 'pt'
   const completedCount = completedSections.length
   const totalCount = sections.length
 
@@ -112,11 +117,20 @@ export function PdfPreviewModal({
                   <FileText className="size-5 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold text-neutral-900">Historia Clínica General</h2>
-                  <p className="text-xs text-neutral-500">Vista previa del documento</p>
+                  <h2 className="text-lg font-semibold text-neutral-900">
+                    {isPt ? 'História Clínica Geral' : 'Historia Clínica General'}
+                  </h2>
+                  <p className="text-xs text-neutral-500">
+                    {isPt ? 'Pré-visualização do documento' : 'Vista previa del documento'}
+                  </p>
                 </div>
               </div>
-              <button type="button" onClick={onClose} className="p-2 hover:bg-neutral-100 rounded-xl transition-colors">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={isPt ? 'Fechar' : 'Cerrar'}
+                className="p-2 hover:bg-neutral-100 rounded-xl transition-colors"
+              >
                 <X className="size-5 text-neutral-600" />
               </button>
             </div>
@@ -127,25 +141,31 @@ export function PdfPreviewModal({
               <div className="bg-gradient-to-br from-neutral-900 to-neutral-800 px-8 py-10 text-white">
                 <div className="flex items-center gap-2 mb-6">
                   <Shield className="size-4 text-sky-400" />
-                  <span className="text-xs text-sky-300 uppercase tracking-wider">Documento Médico Confidencial</span>
+                  <span className="text-xs text-sky-300 uppercase tracking-wider">
+                    {isPt ? 'Documento Médico Confidencial' : 'Documento Médico Confidencial'}
+                  </span>
                 </div>
-                <h1 className="text-3xl font-bold mb-2">Historia Clínica General</h1>
-                <p className="text-white/70 mb-6">AutaMedica — Plataforma de Telemedicina</p>
+                <h1 className="text-3xl font-bold mb-2">
+                  {isPt ? 'História Clínica Geral' : 'Historia Clínica General'}
+                </h1>
+                <p className="text-white/70 mb-6">
+                  {isPt ? 'AutaMedica — Plataforma de Telemedicina' : 'AutaMedica — Plataforma de Telemedicina'}
+                </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
                   <div>
                     <p className="text-white/50 text-xs mb-1">Paciente</p>
                     <p className="font-medium">{patientName}</p>
                   </div>
                   <div>
-                    <p className="text-white/50 text-xs mb-1">Fecha</p>
-                    <p className="font-medium">{completedDate ?? new Date().toLocaleDateString('es-AR')}</p>
+                    <p className="text-white/50 text-xs mb-1">{isPt ? 'Data' : 'Fecha'}</p>
+                    <p className="font-medium">{completedDate ?? new Date().toLocaleDateString(isPt ? 'pt-BR' : 'es-AR')}</p>
                   </div>
                   <div>
-                    <p className="text-white/50 text-xs mb-1">Secciones</p>
+                    <p className="text-white/50 text-xs mb-1">{isPt ? 'Seções' : 'Secciones'}</p>
                     <p className="font-medium">{completedCount}/{totalCount}</p>
                   </div>
                   <div>
-                    <p className="text-white/50 text-xs mb-1">Verificación</p>
+                    <p className="text-white/50 text-xs mb-1">{isPt ? 'Verificação' : 'Verificación'}</p>
                     <div className="flex items-center gap-1.5">
                       <QrCode className="size-3.5" />
                       <span className="font-medium text-xs">Digital</span>
@@ -162,6 +182,7 @@ export function PdfPreviewModal({
                     section={section}
                     data={formData[section.id]}
                     defaultOpen={i < 3}
+                    isPt={isPt}
                   />
                 ))}
               </div>
@@ -170,7 +191,7 @@ export function PdfPreviewModal({
               <div className="px-8 py-6 bg-neutral-50 border-t border-neutral-100">
                 <div className="flex items-center justify-between text-xs text-neutral-400">
                   <span>AutaMedica Precision Systems — {new Date().getFullYear()}</span>
-                  <span>Documento con firma digital pendiente</span>
+                  <span>{isPt ? 'Documento com assinatura digital pendente' : 'Documento con firma digital pendiente'}</span>
                 </div>
               </div>
             </div>
@@ -187,7 +208,7 @@ export function PdfPreviewModal({
                   whileTap={{ scale: 0.98 }}
                 >
                   <Download className="size-4" />
-                  {saving ? 'Generando...' : 'Descargar PDF completo'}
+                  {saving ? (isPt ? 'Gerando...' : 'Generando...') : (isPt ? 'Baixar PDF completo' : 'Descargar PDF completo')}
                 </motion.button>
 
                 {onDownloadSummary && (
@@ -200,7 +221,7 @@ export function PdfPreviewModal({
                     whileTap={{ scale: 0.98 }}
                   >
                     <FileText className="size-4" />
-                    Resumen
+                    {isPt ? 'Resumo' : 'Resumen'}
                   </motion.button>
                 )}
 
@@ -208,7 +229,7 @@ export function PdfPreviewModal({
                   <button
                     type="button"
                     className="p-3 border border-neutral-200 rounded-full hover:border-neutral-900 transition-all"
-                    title="Enviar por email"
+                    title={isPt ? 'Enviar por e-mail' : 'Enviar por email'}
                   >
                     <Mail className="size-4 text-neutral-600" />
                   </button>

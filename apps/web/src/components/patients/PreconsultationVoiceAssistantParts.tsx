@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { ArrowRight, Keyboard, Loader2, Mic } from 'lucide-react'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
 export function TranscriptDisplay({
   transcript,
@@ -7,6 +8,7 @@ export function TranscriptDisplay({
   isListening,
   isSpeaking,
   useTextInput,
+  locale,
   onTranscriptChange,
 }: {
   transcript: string
@@ -14,13 +16,20 @@ export function TranscriptDisplay({
   isListening: boolean
   isSpeaking: boolean
   useTextInput: boolean
+  locale?: Locale
   onTranscriptChange: (value: string) => void
 }) {
+  const isPt = resolveClientLocale(locale) === 'pt'
+
   if (isProcessing) {
     return (
       <div className="flex flex-col items-center gap-3 text-neutral-500">
         <Loader2 className="h-8 w-8 animate-spin text-sky-500" />
-        <p className="text-sm">Analizando tus síntomas con el triage médico...</p>
+        <p className="text-sm">
+          {isPt
+            ? 'Analisando seus sintomas com a triagem médica...'
+            : 'Analizando tus síntomas con el triage médico...'}
+        </p>
       </div>
     )
   }
@@ -44,7 +53,7 @@ export function TranscriptDisplay({
           </div>
         </div>
         <p className="text-[10px] text-sky-500 font-bold uppercase tracking-wider animate-pulse">
-          El asistente está hablando...
+          {isPt ? 'O assistente está falando...' : 'El asistente está hablando...'}
         </p>
       </div>
     )
@@ -55,7 +64,11 @@ export function TranscriptDisplay({
       <textarea
         value={transcript}
         onChange={(e) => onTranscriptChange(e.target.value)}
-        placeholder="Escribí acá con detalle cómo te sentís..."
+        placeholder={
+          isPt
+            ? 'Descreva aqui com detalhes como você está se sentindo...'
+            : 'Escribí acá con detalle cómo te sentís...'
+        }
         rows={3}
         className="w-full rounded-2xl border border-neutral-200 p-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-sky-500 transition focus:border-sky-500 resize-none bg-stone-50/30 text-stone-850"
       />
@@ -90,7 +103,7 @@ export function TranscriptDisplay({
           ))}
         </div>
         <p className="text-[10px] text-sky-500 font-bold uppercase tracking-wider">
-          Te escuchamos... Hablá ahora
+          {isPt ? 'Estamos ouvindo... Fale agora' : 'Te escuchamos... Hablá ahora'}
         </p>
       </div>
     )
@@ -98,7 +111,7 @@ export function TranscriptDisplay({
 
   return (
     <p className="text-sm text-neutral-400">
-      Pulsá el micrófono para responder con voz
+      {isPt ? 'Toque no microfone para responder por voz' : 'Pulsá el micrófono para responder con voz'}
     </p>
   )
 }
@@ -109,6 +122,7 @@ export function VoiceControls({
   isListening,
   isSpeaking,
   useTextInput,
+  locale,
   onToggleInputMode,
   onToggleListening,
   onNextTurn,
@@ -118,10 +132,13 @@ export function VoiceControls({
   isListening: boolean
   isSpeaking: boolean
   useTextInput: boolean
+  locale?: Locale
   onToggleInputMode: () => void
   onToggleListening: () => void
   onNextTurn: () => void
 }) {
+  const isPt = resolveClientLocale(locale) === 'pt'
+
   return (
     <div className="flex items-center justify-center gap-6">
       <button
@@ -129,7 +146,11 @@ export function VoiceControls({
         disabled={isProcessing}
         onClick={onToggleInputMode}
         className="rounded-full border border-neutral-200 p-3.5 text-neutral-500 transition hover:bg-neutral-50 hover:text-neutral-700 shadow-sm disabled:opacity-50"
-        title={useTextInput ? 'Usar micrófono' : 'Escribir respuesta'}
+        title={
+          useTextInput
+            ? (isPt ? 'Usar microfone' : 'Usar micrófono')
+            : (isPt ? 'Escrever resposta' : 'Escribir respuesta')
+        }
       >
         {useTextInput ? <Mic className="h-5 w-5" /> : <Keyboard className="h-5 w-5" />}
       </button>

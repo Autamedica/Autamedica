@@ -62,8 +62,8 @@ const seoCopy = landingCopy?.seo ?? {
   </Layout>
 ) : isPatientHost ? (
   <Layout
-    title="Mi Portal de Salud | AutaMedica"
-    description="Tu espacio personal de salud: consultas, historial médico y seguimiento"
+    title={t('patientPortal.landing.portalTitle')}
+    description={t('patientPortal.landing.portalDescription')}
     canonical="https://paciente.autamedica.com/"
     ogImage="/images/seo/og-patients.webp"
   >

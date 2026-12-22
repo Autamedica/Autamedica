@@ -9,5 +9,5 @@ const description = locale === 'pt' ? 'Videochamada com seu médico' : 'Videolla
 ---
 
 <CallLayout title={title} description={description}>
-  <PatientCallIsland client:load roomId={roomId!} />
+  <PatientCallIsland client:load roomId={roomId!} locale={locale} />
 </CallLayout>

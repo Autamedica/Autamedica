@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getClientI18n, type Locale } from '@/i18n/index';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
 
 type CommunityCopy = ReturnType<typeof getClientI18n>['dict']['patientPortal']['community'];
 
@@ -348,8 +348,9 @@ function PostDetailView({
 
 /* ─── Main Community Page ─── */
 
-export default function CommunityPage({ locale = 'es' }: { locale?: Locale }) {
-  const { dict } = getClientI18n(locale);
+export default function CommunityPage({ locale }: { locale?: Locale }) {
+  const effectiveLocale = resolveClientLocale(locale);
+  const { dict } = getClientI18n(effectiveLocale);
   const copy = dict.patientPortal.community;
   const {
     displayName: _displayName,
@@ -366,7 +367,7 @@ export default function CommunityPage({ locale = 'es' }: { locale?: Locale }) {
     promptSuggestions,
     createPost,
     reactToPost,
-  } = usePatientCommunityPage();
+  } = usePatientCommunityPage(effectiveLocale);
 
   const [showComposer, setShowComposer] = useState(false);
   const [composerGroupId, setComposerGroupId] = useState('');
@@ -466,7 +467,7 @@ export default function CommunityPage({ locale = 'es' }: { locale?: Locale }) {
           className="w-full flex items-center justify-center gap-2 py-3.5 bg-sky-700 text-white rounded-full font-medium shadow-xl"
         >
           <Plus className="size-4" />
-          Publicar
+          {copy.publish}
         </button>
       </div>
 
@@ -637,7 +638,7 @@ export default function CommunityPage({ locale = 'es' }: { locale?: Locale }) {
                   onChange={(e) => setIsAnonymous(e.target.checked)}
                   className="rounded border-stone-300"
                 />
-                {copy.publish} anonimamente
+                {copy.publishAnonymously}
               </label>
             </div>
 
