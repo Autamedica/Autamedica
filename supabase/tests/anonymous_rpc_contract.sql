@@ -106,8 +106,13 @@ BEGIN
   IF NOT EXISTS (SELECT FROM unexpected_rpc WHERE oid=target) THEN
     RAISE EXCEPTION 'Detector missed explicit anon grant';
   END IF;
-  REVOKE EXECUTE ON FUNCTION public.get_country_on_duty_capacity(uuid) FROM anon;
-  GRANT EXECUTE ON FUNCTION public.get_country_on_duty_capacity(uuid) TO PUBLIC;
+  -- Keep the OID and grant, but exercise a name absent from the review.
+  ALTER FUNCTION public.get_country_on_duty_capacity(uuid) RENAME TO rpc_1051_probe;
+  IF NOT EXISTS (SELECT FROM unexpected_rpc WHERE oid=target) THEN
+    RAISE EXCEPTION 'Detector missed anon grant outside reviewed names';
+  END IF;
+  REVOKE EXECUTE ON FUNCTION public.rpc_1051_probe(uuid) FROM anon;
+  GRANT EXECUTE ON FUNCTION public.rpc_1051_probe(uuid) TO PUBLIC;
   IF NOT EXISTS (SELECT FROM unexpected_rpc WHERE oid=target) THEN
     RAISE EXCEPTION 'Detector missed PUBLIC grant';
   END IF;
@@ -153,33 +158,56 @@ END;
 $denied$;
 RESET ROLE;
 
-SET LOCAL ROLE authenticated;
 DO $unlinked$
 DECLARE
-  subject uuid := gen_random_uuid();
+  target_id uuid := gen_random_uuid();
+  actor text;
+  subject uuid;
 BEGIN
-  PERFORM set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',subject)::text,true);
-  PERFORM set_config('request.jwt.claim.role','authenticated',true);
-  PERFORM set_config('request.jwt.claim.sub',subject::text,true);
-  IF public.is_clinically_approved_doctor()
-     OR public.is_clinically_authorized_doctor_read()
-     OR public.is_clinically_authorized_doctor_read_for_patient(subject)
-     OR public.doctor_has_patient_read_access(subject)
-     OR public.has_clinical_legacy_patient_read_grant(subject)
-     OR public.revoke_medical_record_authorization(subject)
-     OR EXISTS (SELECT FROM public.search_doctor_eligible_patients()) THEN
-    RAISE EXCEPTION 'Unlinked subject got clinical access';
-  END IF;
-  BEGIN
-    PERFORM public.get_or_create_p2p_chat_session(subject, subject);
-    RAISE EXCEPTION 'Unlinked chat accepted';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
-  BEGIN
-    PERFORM public.take_triage_case(subject);
-    RAISE EXCEPTION 'Unlinked triage accepted';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
+  -- A role with EXECUTE still needs a subject and a clinical relationship.
+  FOR actor, subject IN VALUES
+    ('authenticated', target_id), ('authenticated', NULL::uuid), ('service_role', NULL::uuid)
+  LOOP
+    EXECUTE format('SET LOCAL ROLE %I', actor);
+    PERFORM set_config('request.jwt.claim.role',actor,true);
+    PERFORM set_config('request.jwt.claim.sub',coalesce(subject::text,''),true);
+    PERFORM set_config('request.jwt.claims',
+      jsonb_strip_nulls(jsonb_build_object('role',actor,'sub',subject))::text,true);
+    IF auth.uid() IS DISTINCT FROM subject OR auth.role() IS DISTINCT FROM actor THEN
+      RAISE EXCEPTION 'Invalid clinical test context for %', actor;
+    END IF;
+    IF public.is_clinically_approved_doctor() IS DISTINCT FROM false
+       OR public.is_clinically_authorized_doctor_read() IS DISTINCT FROM false
+       OR public.is_clinically_authorized_doctor_read_for_patient(target_id) IS DISTINCT FROM false
+       OR public.doctor_has_patient_read_access(target_id) IS DISTINCT FROM false
+       OR public.has_clinical_legacy_patient_read_grant(target_id) IS DISTINCT FROM false THEN
+      RAISE EXCEPTION 'Clinical predicate did not deny access for %', actor;
+    END IF;
+    -- Only the five predicates above grant EXECUTE to service_role.
+    IF actor = 'service_role' THEN CONTINUE; END IF;
+    IF EXISTS (SELECT FROM public.search_doctor_eligible_patients()) THEN
+      RAISE EXCEPTION 'Patient search returned rows without a linked subject';
+    END IF;
+    IF subject IS NULL THEN
+      BEGIN
+        PERFORM public.revoke_medical_record_authorization(target_id);
+        RAISE EXCEPTION 'Revocation accepted a missing subject';
+      EXCEPTION WHEN insufficient_privilege THEN NULL;
+      END;
+    ELSIF public.revoke_medical_record_authorization(target_id) IS DISTINCT FROM false THEN
+      RAISE EXCEPTION 'Unlinked subject revoked an authorization';
+    END IF;
+    BEGIN
+      PERFORM public.get_or_create_p2p_chat_session(target_id, target_id);
+      RAISE EXCEPTION 'Chat accepted a missing or unlinked subject';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+      PERFORM public.take_triage_case(target_id);
+      RAISE EXCEPTION 'Triage accepted a missing or unlinked subject';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+  END LOOP;
 END;
 $unlinked$;
 ROLLBACK;
