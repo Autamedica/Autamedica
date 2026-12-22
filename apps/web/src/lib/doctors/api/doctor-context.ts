@@ -78,7 +78,7 @@ export async function resolveDoctorContext(
       surface: options.surface ?? 'resolveDoctorContext',
     });
 
-    if (!resolved.ok) {
+    if (resolved.ok === false) {
       return null;
     }
 
@@ -117,7 +117,7 @@ export async function resolveDoctorContextOrResponse(
 
     const admin = createAstroAdminClient(locals?.runtime?.env);
     const resolved = await resolveCurrentDoctor(admin, authUser.userId, options);
-    if (!resolved.ok) {
+    if (resolved.ok === false) {
       return buildDoctorLinkErrorResponse(resolved, {
         ...(options.legacyCode !== undefined ? { legacyCode: options.legacyCode } : {}),
         ...(options.notFoundWhenMissing !== undefined

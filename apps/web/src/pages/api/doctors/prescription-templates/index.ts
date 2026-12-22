@@ -40,7 +40,7 @@ async function resolveDoctorId(request: Request, locals: App.Locals): Promise<st
     surface: "api/doctors/prescription-templates",
   });
 
-  if (!resolved.ok) {
+  if (resolved.ok === false) {
     if (resolved.reason === "lookup_failed") {
       return internalError();
     }

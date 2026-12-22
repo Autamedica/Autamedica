@@ -42,7 +42,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     const resolved = await resolveCurrentDoctor(admin, user.id, {
       surface: 'api/doctors/consultations/transcription',
     });
-    if (!resolved.ok) {
+    if (resolved.ok === false) {
       return buildDoctorLinkErrorResponse(resolved);
     }
     const doctorId = resolved.doctorId;

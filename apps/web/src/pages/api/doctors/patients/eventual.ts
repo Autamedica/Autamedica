@@ -105,7 +105,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
     surface: 'api/doctors/patients/eventual:GET',
   });
 
-  if (!resolved.ok) {
+  if (resolved.ok === false) {
     if (resolved.reason === 'lookup_failed') {
       return internalError('eventual_patient_doctor_lookup_failed');
     }
@@ -162,7 +162,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     surface: 'api/doctors/patients/eventual:POST',
   });
 
-  if (!resolved.ok) {
+  if (resolved.ok === false) {
     if (resolved.reason === 'lookup_failed') {
       return internalError('eventual_patient_doctor_lookup_failed');
     }

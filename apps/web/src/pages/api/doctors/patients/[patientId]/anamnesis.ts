@@ -66,7 +66,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
       surface: 'api/doctors/patients/anamnesis',
     });
 
-    if (!resolved.ok) {
+    if (resolved.ok === false) {
       return buildDoctorLinkErrorResponse(resolved);
     }
     const doctorId = resolved.doctorId;

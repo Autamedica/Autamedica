@@ -28,11 +28,13 @@ export async function resolveDoctorId(admin: AdminClient, userId: string): Promi
   const resolved = await resolveCurrentDoctor(admin, userId, {
     surface: 'resolve-room:resolveDoctorId',
   });
-  if (resolved.ok) return resolved.doctorId;
-  if (resolved.reason === 'lookup_failed') {
-    throw new Error('doctor_lookup_failed');
+  if (resolved.ok === false) {
+    if (resolved.reason === 'lookup_failed') {
+      throw new Error('doctor_lookup_failed');
+    }
+    return null;
   }
-  return null;
+  return resolved.doctorId;
 }
 
 /**

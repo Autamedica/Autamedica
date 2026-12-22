@@ -20,7 +20,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
       surface: 'api/doctors/consultations/identity/renaper',
     });
-    if (!resolved.ok) return buildDoctorLinkErrorResponse(resolved);
+    if (resolved.ok === false) return buildDoctorLinkErrorResponse(resolved);
     const doctorId = resolved.doctorId;
     const participants = await resolveRoomParticipants(admin, roomId);
     if (!isDoctorAssignedToRoom(participants, doctorId, auth.user.id)) return forbidden('room_not_assigned_to_doctor');

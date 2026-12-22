@@ -27,7 +27,7 @@ async function resolveAuthedDoctorContext(
     surface: "api/doctors/prescriptions",
   });
 
-  if (!resolved.ok) {
+  if (resolved.ok === false) {
     if (resolved.reason === "lookup_failed") {
       return internalError();
     }

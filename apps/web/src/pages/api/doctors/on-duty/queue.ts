@@ -23,7 +23,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
       requireClinicalApproval: true,
       surface: 'api/doctors/on-duty/queue',
     })
-    if (!resolved.ok) {
+    if (resolved.ok === false) {
       if (resolved.reason === 'lookup_failed') return internalError()
       if (resolved.reason === 'verification_pending') {
         return buildDoctorLinkErrorResponse(resolved, {

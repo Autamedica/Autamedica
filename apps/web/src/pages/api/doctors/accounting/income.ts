@@ -24,7 +24,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
       surface: 'api/doctors/accounting/income',
     });
-    if (!resolved.ok) return buildDoctorLinkErrorResponse(resolved);
+    if (resolved.ok === false) return buildDoctorLinkErrorResponse(resolved);
     const doctorId = resolved.doctorId;
 
     const url = new URL(request.url);
@@ -54,7 +54,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
       surface: 'api/doctors/accounting/income',
     });
-    if (!resolved.ok) return buildDoctorLinkErrorResponse(resolved);
+    if (resolved.ok === false) return buildDoctorLinkErrorResponse(resolved);
     const doctorId = resolved.doctorId;
 
     const profile = await accountingService.getFiscalProfile(supabase, doctorId);

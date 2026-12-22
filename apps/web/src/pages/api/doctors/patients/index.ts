@@ -46,7 +46,7 @@ async function ensureApprovedDoctorOrResponse(
     surface: 'api/doctors/patients',
   })
 
-  if (!resolved.ok) {
+  if (resolved.ok === false) {
     return buildDoctorLinkErrorResponse(resolved, {
       legacyCode: 'doctor_verification_pending',
     })

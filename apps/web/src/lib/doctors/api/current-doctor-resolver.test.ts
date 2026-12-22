@@ -147,7 +147,7 @@ describe('current-doctor-resolver unified auth -> profiles -> doctors link (Ref 
     );
 
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    if (result.ok === false) return;
     expect(result.doctorId).toBe('00000000-0000-4000-8000-000000000101');
     expect(result.clinicalApproved).toBe(true);
     expect(result.verification.state).toBe('verified');
@@ -176,7 +176,7 @@ describe('current-doctor-resolver unified auth -> profiles -> doctors link (Ref 
     );
 
     expect(result.ok).toBe(false);
-    if (result.ok) return;
+    if (result.ok !== false) return;
     expect(result.reason).toBe('missing_doctor_record');
     expect(result.correlationId.length).toBeGreaterThan(8);
     expect(result.recovery).toEqual({
@@ -230,7 +230,7 @@ describe('current-doctor-resolver unified auth -> profiles -> doctors link (Ref 
     );
 
     expect(result.ok).toBe(false);
-    if (result.ok) return;
+    if (result.ok !== false) return;
     expect(result.reason).toBe('missing_profile_record');
     expect(result.doctorId).toBe('00000000-0000-4000-8000-000000000103');
     expect(result.verification.state).toBe('missing_profile_record');
@@ -258,7 +258,7 @@ describe('current-doctor-resolver unified auth -> profiles -> doctors link (Ref 
     );
 
     expect(result.ok).toBe(false);
-    if (result.ok) return;
+    if (result.ok !== false) return;
     expect(result.reason).toBe('doctor_not_found');
     expect(mocks.loggerError).toHaveBeenCalledWith(
       '[resolveCurrentDoctor] doctor_not_found',
@@ -308,7 +308,7 @@ describe('current-doctor-resolver unified auth -> profiles -> doctors link (Ref 
     );
 
     expect(clinicalResult.ok).toBe(false);
-    if (clinicalResult.ok) return;
+    if (clinicalResult.ok !== false) return;
     expect(clinicalResult.reason).toBe('verification_pending');
     expect(clinicalResult.verification.state).toBe('pending_review');
     expect(clinicalResult.verification.actor).toBe('admin');

@@ -82,7 +82,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       surface: 'api/doctors/signature',
     });
 
-    if (!resolved.ok) {
+    if (resolved.ok === false) {
       if (resolved.reason === 'lookup_failed') {
         return jsonError('doctor_profile_lookup_failed', 500);
       }
