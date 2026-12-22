@@ -121,6 +121,94 @@ BEGIN
 END;
 $setup$;
 
+-- #1051. Exercise the same existing resources as an outsider and as their
+-- participants, before the admin fixture changes doctor A's role.
+SAVEPOINT clinical_rpc;
+DO $clinical_rpc$
+DECLARE
+  doctor_uid uuid := current_setting('test.rls.doctor_a_user')::uuid;
+  patient_uid uuid := current_setting('test.rls.patient_a_user')::uuid;
+  outsider_uid uuid := current_setting('test.rls.patient_b_user')::uuid;
+  doctor_a uuid := current_setting('test.rls.doctor_a_id')::uuid;
+  patient_a uuid := current_setting('test.rls.patient_a_id')::uuid;
+  patient_b uuid := current_setting('test.rls.patient_b_id')::uuid;
+  pending_case uuid := gen_random_uuid();
+  assigned_case uuid := gen_random_uuid();
+  authorization_id uuid := gen_random_uuid();
+  chat public.conversation_sessions;
+BEGIN
+  INSERT INTO public.clinical_case_states (id, case_id, patient_id, assigned_doctor_id)
+  VALUES (pending_case, gen_random_uuid(), patient_a, NULL),
+         (assigned_case, gen_random_uuid(), patient_a, current_setting('test.rls.doctor_b_id')::uuid);
+  INSERT INTO public.medical_record_authorizations
+    (id, record_id, authorized_by_user_id, authorized_user_id, reason, valid_until)
+  VALUES (authorization_id, current_setting('test.rls.record_a_id')::uuid,
+          doctor_uid, patient_uid, 'RPC contract fixture', now() + interval '1 hour');
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('role','authenticated','sub',outsider_uid)::text, true);
+  BEGIN
+    PERFORM public.take_triage_case(pending_case);
+    RAISE EXCEPTION 'Patient took a pending triage case';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  IF public.revoke_medical_record_authorization(authorization_id) IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'Unrelated patient revoked an authorization';
+  END IF;
+
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('role','authenticated','sub',doctor_uid)::text, true);
+  IF public.doctor_has_patient_read_access(patient_uid) IS DISTINCT FROM true
+     OR public.doctor_has_patient_read_access(outsider_uid) IS DISTINCT FROM false
+     OR NOT EXISTS (SELECT FROM public.search_doctor_eligible_patients(p_patient_id => patient_a)
+                     WHERE patient_id = patient_a)
+     OR EXISTS (SELECT FROM public.search_doctor_eligible_patients(p_patient_id => patient_b)) THEN
+    RAISE EXCEPTION 'Doctor read access does not match the appointment';
+  END IF;
+  BEGIN
+    PERFORM public.get_or_create_p2p_chat_session(patient_b, doctor_a);
+    RAISE EXCEPTION 'Doctor opened chat without a patient relationship';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  chat := public.get_or_create_p2p_chat_session(patient_a, doctor_a);
+  IF chat.id IS NULL OR chat.patient_id IS DISTINCT FROM patient_a
+     OR chat.doctor_id IS DISTINCT FROM doctor_a THEN
+    RAISE EXCEPTION 'Linked doctor did not get the expected chat';
+  END IF;
+  BEGIN
+    PERFORM public.take_triage_case(assigned_case);
+    RAISE EXCEPTION 'Doctor took a case assigned to another doctor';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  PERFORM public.take_triage_case(pending_case);
+  IF public.revoke_medical_record_authorization(authorization_id) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Grantor could not revoke an authorization';
+  END IF;
+
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('role','authenticated','sub',patient_uid)::text, true);
+  IF (public.get_or_create_p2p_chat_session(patient_a, doctor_a)).id IS DISTINCT FROM chat.id THEN
+    RAISE EXCEPTION 'Patient did not get the same chat';
+  END IF;
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('role','authenticated','sub',outsider_uid)::text, true);
+  BEGIN
+    PERFORM public.get_or_create_p2p_chat_session(patient_a, doctor_a);
+    RAISE EXCEPTION 'Unrelated patient reopened an existing chat';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  RESET ROLE;
+  IF NOT EXISTS (SELECT FROM public.clinical_case_states WHERE id = pending_case
+                 AND assigned_doctor_id = doctor_a AND triage_status = 'acknowledged')
+     OR NOT EXISTS (SELECT FROM public.medical_record_authorizations
+                    WHERE id = authorization_id AND revoked_at IS NOT NULL) THEN
+    RAISE EXCEPTION 'Authorized RPC did not persist the intended change';
+  END IF;
+END;
+$clinical_rpc$;
+ROLLBACK TO clinical_rpc;
+
 -- Patient A: own rows visible; another patient's clinical data hidden.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('test.rls.patient_a_user'), 'role', 'authenticated')::text, true);
