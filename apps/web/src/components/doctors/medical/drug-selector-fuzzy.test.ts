@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  WEB_DRUG_CATALOG,
   formatPosologySummary,
   hasRecommendation,
   normalizeDrugText,
@@ -97,5 +98,83 @@ describe("drug-selector-fuzzy", () => {
         instructions: "Con comidas",
       }),
     ).toBe("500 mg · Cada 8 horas · 7 días · Con comidas");
+  });
+
+  it("measures WEB_DRUG_CATALOG brand coverage denominator without duplicates", () => {
+    const withBrands = WEB_DRUG_CATALOG.filter((option) => (option.brandNames?.length ?? 0) > 0);
+    const allNormalizedBrands = WEB_DRUG_CATALOG.flatMap((option) =>
+      (option.brandNames ?? []).map((brand) => normalizeDrugText(brand)),
+    );
+    const distinctNormalizedBrands = new Set(allNormalizedBrands);
+
+    expect(WEB_DRUG_CATALOG).toHaveLength(28);
+    expect(withBrands).toHaveLength(28);
+    expect(allNormalizedBrands).toHaveLength(50);
+    expect(distinctNormalizedBrands.size).toBe(50);
+    expect(WEB_DRUG_CATALOG.every((option) => option.defaultDosage.trim().length > 0)).toBe(true);
+  });
+
+  it("documents QA cases for partial alphabetical brand/generic search and non-total AR coverage", () => {
+    const queryDi = searchDrugMatches("di", undefined, 10);
+    expect(queryDi.map((match) => match.option.name)).toEqual([
+      "Diclofenaco",
+      "Dipirona",
+      "Amlodipino",
+      "Loratadina",
+      "Hidroclorotiazida",
+    ]);
+    expect(queryDi.slice(0, 4).every((match) => match.matchKind === "generic")).toBe(true);
+    expect(queryDi[4]).toMatchObject({
+      option: { name: "Hidroclorotiazida" },
+      matchKind: "brand",
+      matchedBrand: "Diurex",
+    });
+
+    const queryAmox = searchDrugMatches("amox", undefined, 10);
+    expect(queryAmox.map((match) => match.option.name)).toEqual([
+      "Amoxicilina",
+      "Amoxicilina + Ácido Clavulánico",
+    ]);
+    expect(queryAmox.every((match) => match.matchKind === "generic")).toBe(true);
+
+    const queryOptam = searchDrugMatches("optam", undefined, 10);
+    expect(
+      queryOptam.map((match) => ({
+        name: match.option.name,
+        matchKind: match.matchKind,
+        matchedBrand: match.matchedBrand,
+      })),
+    ).toEqual([
+      { name: "Amoxicilina", matchKind: "brand", matchedBrand: "Optamox" },
+      {
+        name: "Amoxicilina + Ácido Clavulánico",
+        matchKind: "brand",
+        matchedBrand: "Optamox Duo",
+      },
+    ]);
+
+    expect(searchDrugMatches("ulco")[0]).toMatchObject({
+      option: { name: "Omeprazol" },
+      matchKind: "brand",
+      matchedBrand: "Ulcozol",
+    });
+    expect(searchDrugMatches("dioxa")[0]).toMatchObject({
+      option: { name: "Diclofenaco" },
+      matchKind: "brand",
+      matchedBrand: "Dioxaflex",
+    });
+    expect(searchDrugMatches("ciria")[0]).toMatchObject({
+      option: { name: "Ciprofloxacino" },
+      matchKind: "brand",
+      matchedBrand: "Ciriax",
+    });
+    expect(searchDrugMatches("LOSARTAN")[0]).toMatchObject({
+      option: { name: "Losartán" },
+      matchKind: "generic",
+    });
+
+    // Honest non-totality proof: AR commercial brands outside the 28-drug UI subset return empty.
+    expect(searchDrugMatches("buscapina")).toEqual([]);
+    expect(searchDrugMatches("alplax")).toEqual([]);
   });
 });
