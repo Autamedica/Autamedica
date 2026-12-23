@@ -14,8 +14,24 @@ export type DomainEvents = {
   'appointment.scheduled': {
     appointmentId: string
     doctorId: string
-    patientId: string
+    patientId: string | null
     startTime: string
+    actorUserId?: string | null
+  }
+  'appointment.rescheduled': {
+    appointmentId: string
+    doctorId: string
+    patientId: string | null
+    previousStartTime?: string | null
+    newStartTime: string
+    rescheduledBy: 'doctor' | 'patient' | 'system'
+    actorUserId?: string | null
+  }
+  'appointment.confirmed': {
+    appointmentId: string
+    doctorId: string
+    patientId: string | null
+    startTime?: string | null
     actorUserId?: string | null
   }
   'appointment.completed': {

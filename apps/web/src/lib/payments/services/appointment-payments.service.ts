@@ -1027,6 +1027,50 @@ export const appointmentPaymentsService = {
           error: episodeError instanceof Error ? episodeError.message : String(episodeError),
         })
       }
+    } else if (status === 'refunded' || status === 'cancelled') {
+      // Preserve the original ledger entry without destructive deletion and mark
+      // its reconciliation state idempotently when the payment is refunded/cancelled.
+      const { data: existingEarning } = await supabase
+        .from('doctor_earnings')
+        .select('id, status, metadata')
+        .eq('appointment_id', appointment.id)
+        .maybeSingle()
+
+      if (
+        existingEarning &&
+        existingEarning.status !== 'refunded' &&
+        existingEarning.status !== 'cancelled'
+      ) {
+        const prevMeta =
+          typeof existingEarning.metadata === 'object' && existingEarning.metadata
+            ? (existingEarning.metadata as Record<string, unknown>)
+            : {}
+        const nextStatus = status === 'refunded' ? 'refunded' : 'cancelled'
+        const { error: earningUpdateError } = await supabase
+          .from('doctor_earnings')
+          .update({
+            status: nextStatus,
+            metadata: serializeMetadata({
+              ...prevMeta,
+              previous_status: existingEarning.status,
+              reconciled_at: new Date().toISOString(),
+              refund_reason:
+                payment.status_detail ??
+                (status === 'refunded' ? 'provider_refund' : 'provider_cancellation'),
+              provider_payment_id: String(payment.id),
+            }),
+            updated_at: new Date().toISOString(),
+          } as never)
+          .eq('id', existingEarning.id)
+
+        if (earningUpdateError) {
+          logger.error('[appointment-payments] doctor_earnings refund reconciliation failed', {
+            appointmentId: appointment.id,
+            earningId: existingEarning.id,
+            error: earningUpdateError,
+          })
+        }
+      }
     }
 
     return { handled: true }

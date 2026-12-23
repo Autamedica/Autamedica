@@ -83,13 +83,20 @@ export async function getAvailableSlots(
 
   if (overErr) throw new Error(`Error fetching overrides: ${overErr.message}`);
 
-  // 3. Fetch existing appointments (include patient_id for no-show prediction)
+  // 3. Fetch existing appointments across the full doctor-timezone window (±1 day buffer
+  //    so late-evening slots crossing UTC midnight are never missed) and ignore soft-deleted rows.
+  const rangeStartOffset = resolveOffset(timezone, new Date(`${date_from}T12:00:00Z`));
+  const rangeEndOffset = resolveOffset(timezone, new Date(`${date_to}T12:00:00Z`));
+  const rangeStartIso = new Date(`${date_from}T00:00:00${rangeStartOffset}`).toISOString();
+  const rangeEndIso = new Date(`${date_to}T23:59:59${rangeEndOffset}`).toISOString();
+
   const { data: appointments, error: apptErr } = await supabase
     .from('appointments')
     .select('start_time, end_time, duration_minutes, status, patient_id')
     .eq('doctor_id', doctor_id)
-    .gte('start_time', `${date_from}T00:00:00`)
-    .lte('start_time', `${date_to}T23:59:59`)
+    .is('deleted_at', null)
+    .gte('start_time', rangeStartIso)
+    .lte('start_time', rangeEndIso)
     .not('status', 'in', '("cancelled","no_show")');
 
   if (apptErr) throw new Error(`Error fetching appointments: ${apptErr.message}`);
@@ -107,12 +114,14 @@ export async function getAvailableSlots(
   );
 
   const slots: ScheduleSlot[] = [];
-  const startDate = new Date(date_from);
-  const endDate = new Date(date_to);
+  // Parse YYYY-MM-DD at noon UTC so date arithmetic & weekday calculation never shift
+  // across local server timezones.
+  const startDate = new Date(`${date_from}T12:00:00Z`);
+  const endDate = new Date(`${date_to}T12:00:00Z`);
 
-  for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
-    const dateStr = formatDate(d);
-    const dayOfWeek = d.getDay(); // 0=sunday
+  for (let d = new Date(startDate); d <= endDate; d.setUTCDate(d.getUTCDate() + 1)) {
+    const dateStr = formatUtcDate(d);
+    const dayOfWeek = d.getUTCDay(); // 0=sunday
     const dayOffset = resolveOffset(timezone, new Date(`${dateStr}T12:00:00Z`));
 
     // Check override first
@@ -302,8 +311,8 @@ function generateSlotsForTimeRange(
   return slots;
 }
 
-function formatDate(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function formatUtcDate(d: Date): string {
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
 function pad(n: number): string {

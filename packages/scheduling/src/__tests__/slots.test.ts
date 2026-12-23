@@ -5,29 +5,19 @@ import { createMockSupabase } from './mock-supabase';
 const DOCTOR_ID = '11111111-1111-1111-1111-111111111111';
 
 /**
- * Compute the local day-of-week that slots.ts will use for a given
- * date string. This mirrors what the source does: `new Date(dateStr).getDay()`.
- *
- * Also returns the formatted date string that `formatDate` produces locally,
- * since `new Date('YYYY-MM-DD')` is parsed as UTC and may shift when
- * rendered in local time.
+ * Compute the UTC calendar day-of-week that slots.ts uses for a given YYYY-MM-DD string.
  */
-function localDayInfo(dateStr: string) {
-  const d = new Date(dateStr);
+function utcDayInfo(dateStr: string) {
+  const d = new Date(`${dateStr}T12:00:00Z`);
   return {
-    dayOfWeek: d.getDay(),
-    // formatDate equivalent (local)
-    localDateStr: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    dayOfWeek: d.getUTCDay(),
+    dateStr,
   };
 }
 
-function pad(n: number): string {
-  return n < 10 ? `0${n}` : `${n}`;
-}
-
-// Pick a reference date. The source interprets it via local TZ.
+// Reference Monday in ISO calendar (2026-03-23 is Monday = dayOfWeek 1)
 const REF_DATE = '2026-03-23';
-const { dayOfWeek: REF_DOW, localDateStr: REF_LOCAL } = localDayInfo(REF_DATE);
+const { dayOfWeek: REF_DOW, dateStr: REF_LOCAL } = utcDayInfo(REF_DATE);
 
 function makeAvailability(overrides: Record<string, unknown> = {}) {
   return {
@@ -84,10 +74,9 @@ describe('getAvailableSlots', () => {
   });
 
   it('marks booked slots as unavailable', async () => {
-    // Build the booked appointment time to match the slot at 09:00 local.
-    // The source creates slots via `new Date('${localDateStr}T09:00:00')`.toISOString()
-    const bookedStart = new Date(`${REF_LOCAL}T09:00:00`).toISOString();
-    const bookedEnd = new Date(`${REF_LOCAL}T09:30:00`).toISOString();
+    // Default timezone in slots.ts is ART (-03:00).
+    const bookedStart = new Date(`${REF_LOCAL}T09:00:00-03:00`).toISOString();
+    const bookedEnd = new Date(`${REF_LOCAL}T09:30:00-03:00`).toISOString();
 
     const sb = createMockSupabase({
       doctor_availability: {
@@ -184,8 +173,8 @@ describe('getAvailableSlots', () => {
 
     // 14:00-16:00 with 30min = 4 slots
     expect(slots.length).toBe(4);
-    // Verify first slot matches 14:00 local time
-    const expected14 = new Date(`${REF_LOCAL}T14:00:00`).toISOString();
+    // Verify first slot matches 14:00 ART (-03:00)
+    const expected14 = new Date(`${REF_LOCAL}T14:00:00-03:00`).toISOString();
     expect(slots[0].start_time).toBe(expected14);
   });
 
@@ -206,8 +195,8 @@ describe('getAvailableSlots', () => {
 
 describe('getOpenSlots', () => {
   it('filters only available slots', async () => {
-    const bookedStart = new Date(`${REF_LOCAL}T09:00:00`).toISOString();
-    const bookedEnd = new Date(`${REF_LOCAL}T09:30:00`).toISOString();
+    const bookedStart = new Date(`${REF_LOCAL}T09:00:00-03:00`).toISOString();
+    const bookedEnd = new Date(`${REF_LOCAL}T09:30:00-03:00`).toISOString();
 
     const sb = createMockSupabase({
       doctor_availability: {
@@ -237,5 +226,50 @@ describe('getOpenSlots', () => {
     // 6 total - 1 booked = 5 open
     expect(openSlots.length).toBe(5);
     expect(openSlots.every(s => s.is_available)).toBe(true);
+  });
+
+  it('uses doctor timezone window so late-evening bookings crossing UTC midnight block the slot', async () => {
+    // 22:00-22:30 America/Manaus (-04:00) is 02:00-02:30Z the next UTC day.
+    const lateBookedStart = new Date(`${REF_LOCAL}T22:00:00-04:00`).toISOString();
+    const lateBookedEnd = new Date(`${REF_LOCAL}T22:30:00-04:00`).toISOString();
+
+    const sb = createMockSupabase({
+      doctor_availability: {
+        data: [makeAvailability({ start_time: '21:30', end_time: '23:00', slot_duration: 30 })],
+        error: null,
+      },
+      doctor_availability_overrides: { data: [], error: null },
+      appointments: {
+        data: [
+          {
+            start_time: lateBookedStart,
+            end_time: lateBookedEnd,
+            duration_minutes: 30,
+            status: 'confirmed',
+          },
+        ],
+        error: null,
+      },
+    });
+
+    const openSlots = await getOpenSlots(sb, {
+      doctor_id: DOCTOR_ID as import('@autamedica/types').UUID,
+      date_from: REF_DATE,
+      date_to: REF_DATE,
+      timezone: 'America/Manaus',
+    });
+
+    // 21:30, 22:00 (booked), 22:30 -> 2 open slots
+    expect(openSlots).toHaveLength(2);
+    expect(openSlots.map((s) => s.start_time)).toEqual([
+      new Date(`${REF_LOCAL}T21:30:00-04:00`).toISOString(),
+      new Date(`${REF_LOCAL}T22:30:00-04:00`).toISOString(),
+    ]);
+    // Verify deleted_at filter and timezone-adjusted range were sent to appointments query
+    expect(
+      sb.calls.some(
+        (c) => c.table === 'appointments' && c.method === 'is' && c.args[0] === 'deleted_at' && c.args[1] === null,
+      ),
+    ).toBe(true);
   });
 });
