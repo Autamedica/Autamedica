@@ -1,11 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { getClientI18n, resolveClientLocale } from '@/i18n/index';
 import { useSupabase } from '@autamedica/auth/react';
 import { quickActionsService } from '@/lib/patients/services/quick-actions.service';
 import { logger } from '@autamedica/shared';
 
-const SESSION_UNAVAILABLE_MESSAGE = 'Necesitás iniciar sesión para guardar esta información.';
+function quickActionErrors() {
+  return getClientI18n(resolveClientLocale()).dict.patientPortal.errors;
+}
 
 export function useVitalSigns() {
   const supabase = useSupabase();
@@ -13,7 +16,8 @@ export function useVitalSigns() {
   const [error, setError] = useState<string | null>(null);
 
   const recordBloodPressure = async (systolic: number, diastolic: number, notes?: string) => {
-    if (!supabase) return { success: false, error: SESSION_UNAVAILABLE_MESSAGE } as const;
+    const errors = quickActionErrors();
+    if (!supabase) return { success: false, error: errors.sessionRequired } as const;
     try {
       setLoading(true);
       setError(null);
@@ -25,7 +29,7 @@ export function useVitalSigns() {
       });
       return { success: true } as const;
     } catch (err) {
-      const message = 'No pudimos registrar la presión arterial.';
+      const message = errors.quickBloodPressure;
       logger.error('[useVitalSigns]', err);
       setError(message);
       return { success: false, error: message } as const;
@@ -48,7 +52,8 @@ export function useMedicationLog() {
     notes?: string,
     status: 'taken' | 'skipped' | 'late' = 'taken',
   ) => {
-    if (!supabase) return { success: false, error: SESSION_UNAVAILABLE_MESSAGE } as const;
+    const errors = quickActionErrors();
+    if (!supabase) return { success: false, error: errors.sessionRequired } as const;
     try {
       setLoading(true);
       setError(null);
@@ -61,7 +66,7 @@ export function useMedicationLog() {
       });
       return { success: true } as const;
     } catch (err) {
-      const message = 'No pudimos confirmar el medicamento.';
+      const message = errors.quickMedication;
       logger.error('[useMedicationLog]', err);
       setError(message);
       return { success: false, error: message } as const;
@@ -88,7 +93,8 @@ export function useSymptomReport() {
     isUrgent?: boolean;
     bodyLocation?: string;
   }) => {
-    if (!supabase) return { success: false, error: SESSION_UNAVAILABLE_MESSAGE } as const;
+    const errors = quickActionErrors();
+    if (!supabase) return { success: false, error: errors.sessionRequired } as const;
     try {
       setLoading(true);
       setError(null);
@@ -105,7 +111,7 @@ export function useSymptomReport() {
       });
       return { success: true } as const;
     } catch (err) {
-      const message = 'No pudimos guardar el síntoma.';
+      const message = errors.quickSymptom;
       logger.error('[useSymptomReport]', err);
       setError(message);
       return { success: false, error: message } as const;
@@ -130,7 +136,8 @@ export function useLabResults() {
     fileType?: string;
     notes?: string;
   }) => {
-    if (!supabase) return { success: false, error: SESSION_UNAVAILABLE_MESSAGE } as const;
+    const errors = quickActionErrors();
+    if (!supabase) return { success: false, error: errors.sessionRequired } as const;
     try {
       setLoading(true);
       setError(null);
@@ -145,7 +152,7 @@ export function useLabResults() {
       });
       return { success: true } as const;
     } catch (err) {
-      const message = 'No pudimos guardar el resultado.';
+      const message = errors.quickLabResult;
       logger.error('[useLabResults]', err);
       setError(message);
       return { success: false, error: message } as const;
@@ -169,7 +176,8 @@ export function useCommunityPost() {
     isAnonymous?: boolean;
     tags?: string[];
   }) => {
-    if (!supabase) return { success: false, error: SESSION_UNAVAILABLE_MESSAGE } as const;
+    const errors = quickActionErrors();
+    if (!supabase) return { success: false, error: errors.sessionRequired } as const;
     try {
       setLoading(true);
       setError(null);
@@ -183,7 +191,7 @@ export function useCommunityPost() {
       });
       return { success: true } as const;
     } catch (err) {
-      const message = 'No pudimos crear la publicación.';
+      const message = errors.quickCommunityPost;
       logger.error('[useCommunityPost]', err);
       setError(message);
       return { success: false, error: message } as const;

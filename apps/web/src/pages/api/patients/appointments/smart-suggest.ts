@@ -129,6 +129,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const triage = resolveTriageFromExtraction(
       normalized.chiefComplaintCode,
       normalized.redFlagCodes ?? [],
+      locals.locale,
     )
 
     // 3. Find doctors matching any of the recommended specialties
@@ -160,7 +161,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!doctors || doctors.length === 0) {
       const response: SmartSuggestResponse = {
         specialty: triage.specialties[0] ?? 'clínica médica',
-        specialtyDisplay: getSpecialtyDisplayName(triage.specialties[0] ?? 'clínica médica'),
+        specialtyDisplay: getSpecialtyDisplayName(triage.specialties[0] ?? 'clínica médica', locals.locale),
         urgency: triage.urgency,
         urgencyLabel: triage.urgencyLabel,
         suggestions: [],
@@ -251,7 +252,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const primarySpecialty = triage.specialties[0] ?? 'clínica médica'
     const response: SmartSuggestResponse = {
       specialty: primarySpecialty,
-      specialtyDisplay: getSpecialtyDisplayName(primarySpecialty),
+      specialtyDisplay: getSpecialtyDisplayName(primarySpecialty, locals.locale),
       urgency: triage.urgency,
       urgencyLabel: triage.urgencyLabel,
       suggestions,

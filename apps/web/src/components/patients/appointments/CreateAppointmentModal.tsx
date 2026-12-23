@@ -1,5 +1,7 @@
 'use client';
 
+import { patientSpecialty } from '@/i18n/patient-catalog';
+import { patientErrorMessage } from '@/i18n/patient-errors';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { logger } from '@autamedica/shared';
 import { fetchApi } from '@/lib/api-client';
@@ -83,6 +85,7 @@ export function CreateAppointmentModal({
   const isRescheduleMode = Boolean(rescheduleAppointment);
 
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [doctors, setDoctors] = useState<DoctorOption[]>([]);
   const [doctorsLoading, setDoctorsLoading] = useState(false);
@@ -201,7 +204,8 @@ export function CreateAppointmentModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedSlot || !selectedDoctorId) return;
+    if (submitting.current || !selectedSlot || !selectedDoctorId) return;
+    submitting.current = true;
     setLoading(true);
     setSubmitError(null);
     try {
@@ -222,14 +226,12 @@ export function CreateAppointmentModal({
       }
     } catch (error) {
       logger.error('[CreateAppointmentModal] Submit error:', error);
-      setSubmitError(
-        error instanceof Error && error.message
-          ? error.message
-          : isPt
-            ? 'Não foi possível salvar o horário. Tente novamente.'
-            : 'No pudimos guardar el turno. Intentá nuevamente.',
-      );
+      setSubmitError(patientErrorMessage(error, locale, isPt
+        ? 'Não foi possível salvar o horário. Tente novamente.'
+        : 'No pudimos guardar el turno. Intentá nuevamente.',
+      ));
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
@@ -667,7 +669,7 @@ export function CreateAppointmentModal({
                               {doc.specialty && (
                                 <p className="flex items-center gap-1">
                                   <Stethoscope className="h-3 w-3 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
-                                  {doc.specialty}
+                                  {patientSpecialty(doc.specialty, locale)}
                                 </p>
                               )}
                               <p className="font-semibold tabular-nums text-[var(--au-text-primary)]">{priceLabel}</p>

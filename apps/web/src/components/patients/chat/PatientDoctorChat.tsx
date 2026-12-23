@@ -1,5 +1,6 @@
 'use client'
 
+import { patientSpecialty } from '@/i18n/patient-catalog'
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { useChat } from '@/hooks/doctors/useChat'
 import { Send, Loader2, User, Stethoscope, MessageSquare, X, Minus } from 'lucide-react'
@@ -195,7 +196,7 @@ export function PatientDoctorChat({ locale: propLocale }: { locale?: Locale } = 
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[var(--au-text-primary)]">{assignedDoctor?.label ?? (isPt ? 'Seu médico' : 'Tu médico')}</p>
-                  <p className="text-[10px] font-medium text-[var(--au-text-muted)]">{assignedDoctor?.specialty ?? (isPt ? 'Consulta direta' : 'Consulta directa')}</p>
+                  <p className="text-[10px] font-medium text-[var(--au-text-muted)]">{patientSpecialty(assignedDoctor?.specialty, locale) || (isPt ? 'Consulta direta' : 'Consulta directa')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">

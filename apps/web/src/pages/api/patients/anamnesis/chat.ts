@@ -41,6 +41,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   try {
     const result = await processAnamnesisChat(message, history, checkpoint, {
+      locale: locals.locale,
       guidanceQuestions: Array.isArray(raw.guidanceQuestions)
         ? raw.guidanceQuestions.filter((value: unknown): value is string => typeof value === 'string')
         : [],

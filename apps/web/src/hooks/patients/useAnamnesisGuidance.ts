@@ -2,6 +2,8 @@
  * Hook: useAnamnesisGuidance — manages AI extraction checkpoints during anamnesis.
  * Capa 2 — Estado + API calls, sin lógica de negocio.
  */
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
+import { patientErrorMessage } from '@/i18n/patient-errors'
 import { useState, useCallback, useRef } from 'react'
 import { ApiError, fetchApi } from '@/lib/api-client'
 import {
@@ -29,7 +31,9 @@ interface UseAnamnesisGuidanceReturn {
   dismissGuidance: () => void
 }
 
-export function useAnamnesisGuidance(): UseAnamnesisGuidanceReturn {
+export function useAnamnesisGuidance(localeProp?: Locale): UseAnamnesisGuidanceReturn {
+  const locale = resolveClientLocale(localeProp)
+  const copy = getClientI18n(locale).dict.patientPortal.errors
   const [guidance, setGuidance] = useState<ExtractionGuidance | null>(null)
   const [clarificationTurns, setClarificationTurns] = useState<ClarificationTurn[]>([])
   const [isExtracting, setIsExtracting] = useState(false)
@@ -73,7 +77,7 @@ export function useAnamnesisGuidance(): UseAnamnesisGuidanceReturn {
         return null
       }
 
-      const transformed = transformGuidance(result)
+      const transformed = transformGuidance(result, locale)
 
       if (hasActionableGuidance(transformed)) {
         setGuidance(transformed)
@@ -117,7 +121,7 @@ export function useAnamnesisGuidance(): UseAnamnesisGuidanceReturn {
           },
         )
         if (retryResult?.guidance) {
-          const transformed = transformGuidance(retryResult)
+          const transformed = transformGuidance(retryResult, locale)
           if (hasActionableGuidance(transformed)) {
             setGuidance(transformed)
             return transformed
@@ -127,14 +131,14 @@ export function useAnamnesisGuidance(): UseAnamnesisGuidanceReturn {
         return null
       } catch (retryErr) {
         logger.error('[useAnamnesisGuidance] Final extraction retry also failed', retryErr)
-        setExtractionError('No pudimos analizar tu historia clínica. Podés continuar igualmente.')
+        setExtractionError(patientErrorMessage(retryErr, locale, copy.guidance))
         setGuidance(null)
         return null
       }
     } finally {
       setIsExtracting(false)
     }
-  }, [clarificationTurns])
+  }, [clarificationTurns, copy, locale])
 
   const addClarification = useCallback((question: string, answer: string) => {
     setClarificationTurns(prev => [

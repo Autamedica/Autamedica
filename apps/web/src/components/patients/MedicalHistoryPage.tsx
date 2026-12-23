@@ -15,6 +15,7 @@ import {
 } from '@/components/ui'
 import { useMedicalHistory } from '@/hooks/patients/useMedicalHistory'
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation'
 import { PrescriptionModal } from '@/components/patients/medical/PrescriptionModal'
 import type { PatientPrescription } from '@/lib/patients/types/medical-history'
 import { resolveClientLocale, type Locale } from '@/i18n/index'
@@ -185,7 +186,7 @@ function PrescriptionCard({ prescription, onClick, index, locale, timeZone }: {
 
 export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Locale } = {}) {
   const { patient } = usePatientSession()
-  const { prescriptions, certificates, orders, loading, error } = useMedicalHistory(patient?.id)
+  const { prescriptions, certificates, orders, loading, error } = useMedicalHistory(patient?.id, propLocale)
   const [activeTab, setActiveTab] = useState<'prescriptions' | 'certificates' | 'orders'>('prescriptions')
   const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
   const [browserTimeZone, setBrowserTimeZone] = useState<string | null>(null)
@@ -351,7 +352,7 @@ export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Lo
                       description={isPortuguese ? 'Quando seu médico prescrever um medicamento, ele aparecerá aqui com verificação digital.' : 'Cuando tu médico te prescriba un medicamento, aparecerá aquí con verificación digital.'}
                     >
                       <motion.a
-                        href="/patients/appointments?type=telemedicine"
+                        href={PATIENT_CANONICAL_ROUTES.requestCare}
                         className="group inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--au-brand-primary,#0ea5e9)] px-7 py-3.5 text-sm font-semibold text-[var(--au-brand-on-primary,#050505)] shadow-sm transition-all hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}

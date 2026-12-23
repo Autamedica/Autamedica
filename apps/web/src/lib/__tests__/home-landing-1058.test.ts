@@ -122,6 +122,7 @@ describe('Issue #1058: Home CTA routing, i18n, WCAG AA contrast, carousels, and 
       const newsletter = readWebFile('components/NewsletterCapture.astro');
       const pharmacy = readWebFile('components/pharmacy/PharmacyExpressConsultation.tsx');
       const pharmacyExpressPage = readWebFile('pages/farmacia/[pharmacyId]/express.astro');
+      const canonicalIntake = readWebFile('pages/farmacia/solicitar.astro');
 
       expect(consultaOnline).toContain("const isPt = locale === 'pt';");
       expect(consultaOnline).toContain('Atendimento médico profissional,');
@@ -136,9 +137,11 @@ describe('Issue #1058: Home CTA routing, i18n, WCAG AA contrast, carousels, and 
       expect(newsletter).toContain('data-success-msg');
       expect(newsletter).toContain('Pronto. Registramos seu interesse.');
 
-      expect(pharmacy).toContain("formData.careCountry === '' && uiLocale === 'pt'");
-      expect(pharmacyExpressPage).toContain('uiLocale={Astro.locals.locale}');
-      expect(pharmacyExpressPage).toContain("const isPortugueseUI = Astro.locals.locale === 'pt';");
+      expect(pharmacy).toContain("uiLocale === 'pt'");
+      expect(pharmacyExpressPage).toContain('Astro.redirect(legacyPharmacyHref(');
+      expect(pharmacyExpressPage).not.toContain('<PharmacyExpressConsultation');
+      expect(canonicalIntake).toContain('uiLocale={Astro.locals.locale}');
+      expect(canonicalIntake).toContain("Astro.locals.locale === 'pt'");
     });
   });
 });

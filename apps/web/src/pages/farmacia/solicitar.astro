@@ -3,8 +3,9 @@ import CallLayout from '@/layouts/CallLayout.astro';
 import { PharmacyExpressConsultation } from '@/components/pharmacy/PharmacyExpressConsultation';
 import { createAstroAdminClient } from '@/lib/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { hasSecureGuestPaymentSecret } from '@/lib/pharmacy/payments/guest-payment-access';
-import { getOperationalPaymentSwitches } from '@/lib/payments/operational-switches';
+import { getPharmacyIntakeConfig } from '@/lib/pharmacy/intake-config';
+import { normalizePatientLocale } from '@/i18n/patient-localization';
+import CareCountrySelection from '@/components/patients/CareCountrySelection.astro';
 import { resolvePatientContext } from '@/lib/patients/api/patient-context';
 import { parsePharmacyQrAttribution } from '@/lib/pharmacy/qr-attribution';
 
@@ -15,13 +16,17 @@ const { referralCode: requestedReferral, qrToken } = parsePharmacyQrAttribution(
 const requestedCareCountry = Astro.url.searchParams.get('careCountry')?.toUpperCase();
 const recoverPaidReturn = Astro.url.searchParams.get('recover') === '1';
 const patientContext = await resolvePatientContext(Astro.request, Astro.locals).catch(() => null);
-// Commercial attribution and clinical jurisdiction are independent.
-// The patient's persisted jurisdiction wins; an explicit QR parameter is the
-// fallback for guests. A referral partner never selects the country of care.
-const initialCareCountry = patientContext?.careCountry
-  ?? (requestedCareCountry === 'AR' || requestedCareCountry === 'BR'
+// Patient requests use the account's care country. Guests keep the existing QR defaults.
+const initialCareCountry = patientContext
+  ? patientContext.careCountry
+  : requestedCareCountry === 'AR' || requestedCareCountry === 'BR'
     ? requestedCareCountry
-    : requestedReferral === 'JORDAN' ? 'BR' : null);
+    : requestedReferral === 'JORDAN' ? 'BR' : null;
+const hasLanguageChoice = normalizePatientLocale(Astro.url.searchParams.get('lang'))
+  ?? normalizePatientLocale(Astro.url.searchParams.get('locale'))
+  ?? normalizePatientLocale(Astro.request.headers.get('cookie')?.match(/(?:^|;\s*)au-locale=([^;]+)/)?.[1]);
+const guestCountryLanguage = !patientContext && !hasLanguageChoice;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
 let referralCode: string | null = null;
 let referralPartnerName: string | null = null;
 if (requestedReferral && /^[A-Z0-9_-]{3,32}$/.test(requestedReferral)) {
@@ -33,8 +38,11 @@ if (requestedReferral && /^[A-Z0-9_-]{3,32}$/.test(requestedReferral)) {
     if (partner) { referralCode = partner.code; referralPartnerName = partner.display_name; }
   } catch { /* No unverified attribution if partner registry is unavailable. */ }
 }
-const isPortugueseUI = Astro.locals.locale === 'pt';
-let pharmacyName = isPortugueseUI ? 'Ponto de Farmácia' : 'Punto de Farmacia';
+const isPortugueseUI = guestCountryLanguage && initialCareCountry
+  ? initialCareCountry === 'BR' : Astro.locals.locale === 'pt';
+let pharmacyName = pharmacyId
+  ? (isPortugueseUI ? 'Farmácia Conveniada' : 'Farmacia Adherida')
+  : (isPortugueseUI ? 'Ponto de Farmácia' : 'Punto de Farmacia');
 if (pharmacyId) {
   try {
     const admin = createAstroAdminClient(Astro.locals.runtime?.env);
@@ -43,67 +51,35 @@ if (pharmacyId) {
   } catch { /* Keep the default pharmacy label. */ }
 }
 
-let jordanPaymentsEnabled = false;
-let pharmacyPaymentsEnabled = false;
-try {
-  const switches = await getOperationalPaymentSwitches(createAstroAdminClient(Astro.locals.runtime?.env) as any);
-  pharmacyPaymentsEnabled = switches.pharmacy_express_payments_enabled;
-  jordanPaymentsEnabled = switches.jordan_qr_payments_enabled && switches.pharmacy_express_payments_enabled
-    && hasSecureGuestPaymentSecret(Astro.locals.runtime?.env);
-} catch {
-  // Fail closed when platform controls cannot be read.
-}
-
-// Playwright sets this on the Astro dev-server process. Read process.env here,
-// not Cloudflare's runtime bindings: webServer.env does not populate platform env.
-// The DEV guard makes this fixture override unavailable in production builds.
-if (import.meta.env.DEV && process.env.AUTAMEDICA_E2E_PHARMACY_DISPATCH === 'true') {
-  pharmacyPaymentsEnabled = true;
-}
-
-
-let pricingByCountry: Partial<Record<'AR' | 'BR', {
-  currency: 'ARS' | 'BRL';
-  consultation_price_minor: number;
-  doctor_fee_minor: number;
-  partner_commission_minor: number;
-  require_payment_before_dispatch: boolean;
-}>> = {};
-try {
-  const pricingAdmin = createAstroAdminClient(Astro.locals.runtime?.env) as any;
-  const { data } = await pricingAdmin.from('pharmacy_dispatch_pricing_configs')
-    .select('country_code,currency,consultation_price_minor,doctor_fee_minor,partner_commission_minor,require_payment_before_dispatch');
-  for (const row of data ?? []) {
-    if (row.country_code === 'AR' || row.country_code === 'BR') pricingByCountry[row.country_code] = row;
-  }
-} catch {
-  // The form reports an explicit pricing configuration error when a tariff is absent.
-}
-
-if (import.meta.env.DEV && process.env.AUTAMEDICA_E2E_PHARMACY_DISPATCH === 'true') {
-  pricingByCountry = {
-    AR: { currency: 'ARS', consultation_price_minor: 1500000, doctor_fee_minor: 800000, partner_commission_minor: 200000, require_payment_before_dispatch: false },
-    BR: { currency: 'BRL', consultation_price_minor: 7900, doctor_fee_minor: 4000, partner_commission_minor: 1000, require_payment_before_dispatch: false },
-  };
-}
-
-const title = isPortugueseUI ? 'Consulta Expressa em Farmácia · AutaMedica' : 'Consulta Exprés en Farmacia • Red AutaMedica';
-const description = isPortugueseUI ? 'Ponto de atendimento de telemedicina da AutaMedica.' : 'Punto de atención de telemedicina de AutaMedica.';
+const { pharmacyPaymentsEnabled, jordanPaymentsEnabled, pricingByCountry, availableCountries } =
+  await getPharmacyIntakeConfig(Astro.locals.runtime?.env);
+const title = pharmacyId
+  ? (isPortugueseUI ? `Consulta Expressa • ${pharmacyName} • AutaMedica` : `Consulta Exprés • ${pharmacyName} • AutaMedica`)
+  : (isPortugueseUI ? 'Consulta Expressa em Farmácia · AutaMedica' : 'Consulta Exprés en Farmacia • Red AutaMedica');
+const description = pharmacyId
+  ? (isPortugueseUI
+    ? `Ponto de atendimento por videochamada AutaMedica em ${pharmacyName}. A emissão documental depende do profissional e da habilitação correspondente.`
+    : `Punto de atención por videollamada AutaMedica en ${pharmacyName}. La emisión documental depende del profesional y de la habilitación correspondiente.`)
+  : (isPortugueseUI ? 'Ponto de atendimento de telemedicina da AutaMedica.' : 'Punto de atención de telemedicina de AutaMedica.');
 ---
 
 <CallLayout title={title} description={description}>
-  <PharmacyExpressConsultation
-    client:load
-    pharmacyId={pharmacyId}
-    pharmacyName={pharmacyName}
-    initialCareCountry={initialCareCountry}
-    recoverPaidReturn={recoverPaidReturn}
-    uiLocale={Astro.locals.locale}
-    referralCode={referralCode}
-    qrToken={qrToken}
-    referralPartnerName={referralPartnerName}
-    jordanPaymentsEnabled={jordanPaymentsEnabled}
-    pharmacyPaymentsEnabled={pharmacyPaymentsEnabled}
-    pricingByCountry={pricingByCountry}
-  />
+  {patientContext && !initialCareCountry ? <CareCountrySelection /> : (
+    <PharmacyExpressConsultation
+      client:load
+      pharmacyId={pharmacyId}
+      pharmacyName={pharmacyName}
+      initialCareCountry={initialCareCountry}
+      recoverPaidReturn={recoverPaidReturn}
+      uiLocale={Astro.locals.locale}
+      guestCountryLanguage={guestCountryLanguage}
+      availableCountries={availableCountries}
+      referralCode={referralCode}
+      qrToken={qrToken}
+      referralPartnerName={referralPartnerName}
+      jordanPaymentsEnabled={jordanPaymentsEnabled}
+      pharmacyPaymentsEnabled={pharmacyPaymentsEnabled}
+      pricingByCountry={pricingByCountry}
+    />
+  )}
 </CallLayout>

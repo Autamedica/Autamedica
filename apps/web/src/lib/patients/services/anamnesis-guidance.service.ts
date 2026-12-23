@@ -3,6 +3,7 @@
  * Capa 3 — Funciones puras, sin estado, sin fetch.
  */
 
+import type { Locale } from '@/i18n/index'
 import type {
   NextQuestion,
   QualityAlert,
@@ -38,6 +39,15 @@ const SECTION_LABELS: Record<string, string> = {
   integridad: 'Datos generales',
 }
 
+const SECTION_LABELS_PT: Record<string, string> = {
+  motivo_consulta: 'Motivo da consulta',
+  enfermedad_actual: 'Doença atual',
+  antecedentes_personales: 'Antecedentes pessoais',
+  antecedentes_familiares: 'Antecedentes familiares',
+  revision_sistemas: 'Revisão por sistemas',
+  integridad: 'Dados gerais',
+}
+
 function questionToGuidance(q: NextQuestion, index: number): GuidanceQuestion {
   return {
     id: `q-${index}-${q.targetSection}`,
@@ -59,20 +69,22 @@ function alertToMessage(alert: QualityAlert): string {
 function buildCoverageSummary(
   adequate: string[],
   weak: string[],
+  locale: Locale,
 ): string {
   const total = adequate.length + weak.length
   if (total === 0) return ''
 
   const covered = adequate.length
   if (weak.length === 0) {
-    return `Tu historia clínica cubre las ${covered} áreas principales. Excelente.`
+    return locale === 'pt'
+      ? `Seu histórico de saúde cobre as ${covered} áreas principais. Excelente.`
+      : `Tu historia clínica cubre las ${covered} áreas principales. Excelente.`
   }
 
-  const weakLabels = weak
-    .map(s => SECTION_LABELS[s] ?? s)
-    .join(', ')
-
-  return `Tu historia cubre ${covered} de ${total} áreas. Faltan datos en: ${weakLabels}.`
+  const weakLabels = weak.join(', ')
+  return locale === 'pt'
+    ? `Seu histórico cobre ${covered} de ${total} áreas. Faltam dados em ${weakLabels}.`
+    : `Tu historia cubre ${covered} de ${total} áreas. Faltan datos en: ${weakLabels}.`
 }
 
 /**
@@ -81,6 +93,7 @@ function buildCoverageSummary(
  */
 export function transformGuidance(
   result: ExtractionServiceResult,
+  locale: Locale = 'es',
 ): ExtractionGuidance {
   const { guidance } = result
 
@@ -101,13 +114,10 @@ export function transformGuidance(
     .filter(a => a.severity !== 'low')
     .map(alertToMessage)
 
-  const coverageSummary = buildCoverageSummary(
-    guidance.coverage.adequate,
-    guidance.coverage.weak,
-  )
-
-  const adequateLabels = guidance.coverage.adequate.map(s => SECTION_LABELS[s] ?? s)
-  const weakLabels = guidance.coverage.weak.map(s => SECTION_LABELS[s] ?? s)
+  const labels = locale === 'pt' ? SECTION_LABELS_PT : SECTION_LABELS
+  const adequateLabels = guidance.coverage.adequate.map(s => labels[s] ?? s)
+  const weakLabels = guidance.coverage.weak.map(s => labels[s] ?? s)
+  const coverageSummary = buildCoverageSummary(adequateLabels, weakLabels, locale)
 
   return {
     questions,

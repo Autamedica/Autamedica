@@ -66,6 +66,7 @@ export default function PreventiveHealthPage({ locale: propLocale }: { locale?: 
     markNotApplicable,
     cancelScreening,
   } = usePreventiveScreenings({
+    locale: activeLocale,
     patientId: patient?.id,
   })
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { patientSpecialty } from '@/i18n/patient-catalog'
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion'
 import {
@@ -102,17 +103,19 @@ function normalizeWalletCurrency(currency: string | null | undefined): 'BRL' | '
 
 interface PatientsHomePageProps {
   locale?: Locale
+  pharmacyCountries: readonly ('AR' | 'BR')[]
 }
 
-export default function PatientsHomePage({ locale: propLocale }: PatientsHomePageProps) {
+export default function PatientsHomePage({ locale: propLocale, pharmacyCountries }: PatientsHomePageProps) {
   const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
   useEffect(() => {
     setActiveLocale(resolveClientLocale(propLocale))
   }, [propLocale])
   const isPt = activeLocale === 'pt'
 
-  const { user, profile, patient, signOut } = usePatientSession()
-  const { appointments } = useAppointments()
+  const { user, profile, patient, loading: sessionLoading, signOut } = usePatientSession()
+  const pharmacyAvailable = !!patient?.careCountry && pharmacyCountries.includes(patient.careCountry)
+  const { appointments } = useAppointments(activeLocale)
   const {
     joinAppointment,
     joiningAppointmentId,
@@ -212,11 +215,11 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
       if (response.checkoutUrl) {
          window.location.href = response.checkoutUrl
       } else {
-         throw new Error(dict.patientPortal.home.checkoutUrlError)
+         setTopupError(dict.patientPortal.home.checkoutUrlError)
       }
     } catch (err) {
       console.error('Topup request error:', err)
-      setTopupError(err instanceof Error ? err.message : dict.patientPortal.home.topupError)
+      setTopupError(dict.patientPortal.home.topupError)
     } finally {
       setTopupLoading(false)
     }
@@ -246,7 +249,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
   const firstName = getFirstName(profile, user)
   const greeting = hasHydrated
     ? getGreeting(dict, localization.timeZone)
-    : (dict.patientPortal.greetings.hello ?? 'Hola')
+    : dict.patientPortal.greetings.hello
   const freeConsults = patient?.freeConsultationsRemaining ?? 0
   const getWalletFabText = () => {
     if (freeConsults > 0) {
@@ -337,8 +340,10 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
   const services = useMemo(() => [
     {
       label: dict.patientPortal.services.pharmacy,
-      desc: dict.patientPortal.services.pharmacyDesc,
-      href: PATIENT_CANONICAL_ROUTES.pharmacyCare,
+      desc: pharmacyAvailable || sessionLoading
+        ? dict.patientPortal.services.pharmacyDesc
+        : `${dict.patientPortal.services.pharmacyDesc} ${dict.patientPortal.immediateCare.pharmacyUnavailable}`,
+      href: pharmacyAvailable ? PATIENT_CANONICAL_ROUTES.pharmacyCare : undefined,
       bgImage: '/images/cards/card_bg_recetas.jpg',
       iconImage: '/images/cards/icon_recetas.jpg',
       icon: Stethoscope,
@@ -451,7 +456,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
       iconTone: 'bg-[#f5f3ff] text-[var(--au-icon-orders,#6d28d9)] border-[#ddd6fe]',
       badge: null as string | null,
     },
-  ], [dict, isPt, activeLocale, appointmentCounters.live, appointmentCounters.upcoming])
+  ], [dict, isPt, activeLocale, appointmentCounters.live, appointmentCounters.upcoming, telemedicineCounters.live, pharmacyAvailable, sessionLoading])
 
   const bottomTabs = useMemo(() => [
     { icon: Heart, label: dict.patientPortal.tabs.inicio, href: PATIENT_CANONICAL_ROUTES.home },
@@ -802,13 +807,22 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                 <p className="text-center text-xs font-medium text-[var(--au-text-muted)] sm:text-sm">
                   {dict.patientPortal.immediateCare.hint}
                 </p>
-                <a
-                  href={PATIENT_CANONICAL_ROUTES.pharmacyCare}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-5 py-3 text-sm font-semibold text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--au-focus-ring)]/25"
-                >
-                  <MapPin aria-hidden="true" className="size-4 text-[var(--au-icon-success,#00a846)]" />
-                  {dict.patientPortal.immediateCare.pharmacyCta}
-                </a>
+                {pharmacyAvailable ? (
+                  <a
+                    href={PATIENT_CANONICAL_ROUTES.pharmacyCare}
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-5 py-3 text-sm font-semibold text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--au-focus-ring)]/25"
+                  >
+                    <MapPin aria-hidden="true" className="size-4 text-[var(--au-icon-success,#00a846)]" />
+                    {dict.patientPortal.immediateCare.pharmacyCta}
+                  </a>
+                ) : !sessionLoading && (
+                  <div className="text-center text-sm text-[var(--au-text-secondary)]">
+                    <p>{dict.patientPortal.immediateCare.pharmacyUnavailable}</p>
+                    <a href={`${PATIENT_CANONICAL_ROUTES.pharmacyCare}?recover=1`} className="font-semibold underline">
+                      {dict.patientPortal.immediateCare.pharmacyRecovery}
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
           </CardAM>
@@ -1128,7 +1142,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                         : dict.patientPortal.home.scheduled}
                     </h3>
                     <p className="text-lg text-[var(--au-text-muted)] mb-8">
-                      {upcomingAppointment.doctor?.specialty ?? (isPt ? 'Clínica geral' : 'General')}
+                      {patientSpecialty(upcomingAppointment.doctor?.specialty, activeLocale) || (isPt ? 'Clínica geral' : 'General')}
                       {upcomingTelemedicine ? ' · Videoconsulta' : ''}
                     </p>
 
@@ -1240,12 +1254,8 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                   <motion.a
                     key={action.label}
                     href={action.href}
-                    onClick={(e) => {
-                      if (action.href === PATIENT_CANONICAL_ROUTES.requestCare) {
-                        e.preventDefault()
-                        window.location.href = PATIENT_CANONICAL_ROUTES.requestCare
-                      }
-                    }}
+                    aria-disabled={!action.href || undefined}
+                    style={action.href ? undefined : { cursor: 'default' }}
                     className="au-interactive group relative flex flex-col justify-between p-7 text-left border border-[var(--au-sky-border,#bae6fd)] rounded-3xl hover:border-[var(--au-brand-primary,#0ea5e9)] bg-[var(--au-bg)] shadow-[var(--au-elevation-card)] hover:shadow-xl transition-all duration-300 motion-reduce:transition-none cursor-pointer overflow-hidden min-h-[220px]"
                     initial={{ opacity: 0, y: 12 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -1287,9 +1297,11 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                               {action.badge}
                             </BadgeAM>
                           )}
-                          <div className="size-8 rounded-full bg-white/90 backdrop-blur-sm border border-[var(--au-sky-border,#bae6fd)] flex items-center justify-center text-[var(--au-text-muted)] group-hover:text-[var(--au-icon-rx,#0ea5e9)] group-hover:translate-x-0.5 transition-all shadow-xs">
-                            <ArrowRight className="size-4" aria-hidden="true" />
-                          </div>
+                          {action.href && (
+                            <div className="size-8 rounded-full bg-white/90 backdrop-blur-sm border border-[var(--au-sky-border,#bae6fd)] flex items-center justify-center text-[var(--au-text-muted)] group-hover:text-[var(--au-icon-rx,#0ea5e9)] group-hover:translate-x-0.5 transition-all shadow-xs">
+                              <ArrowRight className="size-4" aria-hidden="true" />
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -1318,12 +1330,6 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
               <motion.a
                 key={tab.label}
                 href={tab.href}
-                onClick={(e) => {
-                  if (tab.href === PATIENT_CANONICAL_ROUTES.requestCare) {
-                    e.preventDefault()
-                    window.location.href = PATIENT_CANONICAL_ROUTES.requestCare
-                  }
-                }}
                 className="flex flex-col items-center gap-1.5 px-3 py-2 rounded-xl hover:bg-[var(--au-sky-subtle,#f0f9ff)] transition-colors min-w-[60px] cursor-pointer"
                 whileTap={{ scale: 0.95 }}
               >

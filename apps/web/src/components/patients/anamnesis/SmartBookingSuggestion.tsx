@@ -151,7 +151,7 @@ export function SmartBookingSuggestion({
     bookedAppointment,
     fetchSuggestions,
     bookSuggestion,
-  } = useSmartBooking()
+  } = useSmartBooking(effectiveLocale)
 
   useEffect(() => {
     void fetchSuggestions(anamnesisId)

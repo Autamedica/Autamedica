@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/index'
 import type {
   AnamnesisClarificationTurn,
   AnamnesisSectionRecord,
@@ -35,7 +36,7 @@ import { extractBodySelectionsFromSections } from './body-selection'
 const GEMINI_GENERATE_CONTENT_URL = 'https://generativelanguage.googleapis.com/v1beta/models'
 export const ANAMNESIS_EXTRACTION_PROMPT_VERSION = 'argente_interrogator_v7'
 
-export function buildAnamnesisExtractionSystemPrompt(): string {
+export function buildAnamnesisExtractionSystemPrompt(patientLocale: Locale = 'es'): string {
   return [
     `Version del prompt: ${ANAMNESIS_EXTRACTION_PROMPT_VERSION}.`,
     'Rol: residente avanzado (R4) de medicina interna realizando la extraccion semiologica de una anamnesis para soporte interno medico, siguiendo la logica de Argente-Alvarez con razonamiento clinico integrador.',
@@ -106,7 +107,9 @@ export function buildAnamnesisExtractionSystemPrompt(): string {
     '21. Si una seccion no esta suficientemente sustentada, declarala en argenteCoverage.weakOrMissing.',
     '',
     'IDIOMA OBLIGATORIO:',
-    '22. TODOS los campos de texto de la respuesta deben estar en ESPAÑOL. Esto incluye clinicalNarrative, associatedSymptoms, aggravatingFactors, relievingFactors, treatmentsTried, missingData, observation en crossReferences, clinicianQuestions, question y rationale en nextQuestions, message en qualityAlerts, safetyFlags, y cualquier otro campo de texto libre. Los unicos valores que pueden estar en ingles son los enum cerrados del schema (ej: "critical", "high", "headache").',
+    patientLocale === 'pt'
+      ? '22. Escribí las preguntas al paciente (nextQuestions.question y nextQuestions.rationale) y las alertas visibles (qualityAlerts.message) en PORTUGUÉS DE BRASIL. Mantené el resto del texto clínico en ESPAÑOL y conservá sin cambios las claves y los enum cerrados del schema.'
+      : '22. TODOS los campos de texto de la respuesta deben estar en ESPAÑOL. Esto incluye clinicalNarrative, associatedSymptoms, aggravatingFactors, relievingFactors, treatmentsTried, missingData, observation en crossReferences, clinicianQuestions, question y rationale en nextQuestions, message en qualityAlerts, safetyFlags, y cualquier otro campo de texto libre. Los unicos valores que pueden estar en ingles son los enum cerrados del schema (ej: "critical", "high", "headache").',
     '',
     '23. Responde exclusivamente en JSON valido y estricto, segun el schema adjunto.',
   ].join(' ')
@@ -544,6 +547,7 @@ export function buildAnamnesisExtractionRequest(input: {
 async function executeGeminiExtraction(
   target: ExtractionTarget,
   request: AnamnesisExtractionRequest,
+  patientLocale: Locale = 'es',
 ): Promise<{
   providerName: ExtractionProvider
   modelName: string
@@ -562,7 +566,7 @@ async function executeGeminiExtraction(
       },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: buildAnamnesisExtractionSystemPrompt() }],
+          parts: [{ text: buildAnamnesisExtractionSystemPrompt(patientLocale) }],
         },
         contents: [
           {
@@ -624,6 +628,7 @@ const GEMINI_FALLBACK_MODEL = 'gemini-3-flash-preview'
 async function executeGeminiWithRetry(
   target: ExtractionTarget,
   request: AnamnesisExtractionRequest,
+  patientLocale: Locale = 'es',
   maxRetries = 2,
 ): ReturnType<typeof executeGeminiExtraction> {
   let lastError: Error | null = null
@@ -634,7 +639,7 @@ async function executeGeminiWithRetry(
       : { ...target, modelName: GEMINI_FALLBACK_MODEL } // last attempt: fallback model
 
     try {
-      return await executeGeminiExtraction(currentTarget, request)
+      return await executeGeminiExtraction(currentTarget, request, patientLocale)
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err))
       const msg = lastError.message.toLowerCase()
@@ -660,6 +665,7 @@ async function executeGeminiWithRetry(
 
 export async function executeAnamnesisExtraction(
   request: AnamnesisExtractionRequest,
+  patientLocale: Locale = 'es',
 ): Promise<{
   providerName: ExtractionProvider
   modelName: string
@@ -671,5 +677,5 @@ export async function executeAnamnesisExtraction(
     throw new Error('No hay un proveedor IA configurado para la extraccion de anamnesis')
   }
 
-  return executeGeminiWithRetry(target, request)
+  return executeGeminiWithRetry(target, request, patientLocale)
 }

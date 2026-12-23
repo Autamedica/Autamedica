@@ -92,14 +92,22 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return unauthorized('guest_recovery_invalid')
     }
 
-    // An authenticated mobile recovery token is not sufficient on its own.
-    // The user must still hold a valid Supabase session owning this request.
+    // A device secret alone cannot restore an account-owned request. Web
+    // sessions were verified by middleware. Never ignore a conflicting bearer.
     if (activeRequest.requested_by_user_id) {
       const authorization = request.headers.get('authorization')?.trim() ?? ''
-      const bearer = /^Bearer\s+([A-Za-z0-9._-]+)$/i.exec(authorization)
-      if (!bearer) return unauthorized('guest_recovery_invalid')
-      const { data: identity, error: identityError } = await admin.auth.getUser(bearer[1])
-      if (identityError || identity.user?.id !== activeRequest.requested_by_user_id) {
+      const sessionUserId = locals.session?.user?.id
+      if (sessionUserId && sessionUserId !== activeRequest.requested_by_user_id) {
+        return unauthorized('guest_recovery_invalid')
+      }
+      if (authorization) {
+        const bearer = /^Bearer\s+([A-Za-z0-9._-]+)$/i.exec(authorization)
+        if (!bearer) return unauthorized('guest_recovery_invalid')
+        const { data: identity, error: identityError } = await admin.auth.getUser(bearer[1])
+        if (identityError || identity.user?.id !== activeRequest.requested_by_user_id) {
+          return unauthorized('guest_recovery_invalid')
+        }
+      } else if (!sessionUserId) {
         return unauthorized('guest_recovery_invalid')
       }
     }

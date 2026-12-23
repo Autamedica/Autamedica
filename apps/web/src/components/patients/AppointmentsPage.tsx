@@ -1,5 +1,6 @@
 'use client'
 
+import { patientErrorMessage } from '@/i18n/patient-errors'
 import { useEffect, useMemo, useState } from 'react'
 import { fetchApi } from '@/lib/api-client'
 import { AppointmentsTable } from '@/components/patients/appointments/AppointmentsTable'
@@ -192,7 +193,7 @@ export default function AppointmentsPage({
     updateAppointment,
     cancelAppointment,
     refreshAppointments,
-  } = useAppointments()
+  } = useAppointments(locale)
   const {
     joinAppointment,
     joiningAppointmentId,
@@ -204,7 +205,7 @@ export default function AppointmentsPage({
     submitting: reviewSubmitting,
     error: reviewError,
     submitReview,
-  } = useReviews()
+  } = useReviews(locale)
 
   const localization = useMemo(
     () =>
@@ -272,6 +273,7 @@ export default function AppointmentsPage({
       params.delete('preconsultation')
       params.delete('openModal')
       params.delete('doctor')
+      if (params.get('action') === 'new') params.delete('action')
       const nextUrl = params.toString()
         ? `${window.location.pathname}?${params.toString()}`
         : window.location.pathname
@@ -569,18 +571,12 @@ export default function AppointmentsPage({
       if (response?.checkoutUrl) {
         window.location.href = response.checkoutUrl
       } else {
-        throw new Error(
-          isPt ? 'Não foi possível iniciar o pagamento.' : 'No pudimos iniciar el pago.',
-        )
+        setTopupError(isPt ? 'Não foi possível iniciar o pagamento.' : 'No pudimos iniciar el pago.')
       }
     } catch (err) {
-      setTopupError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? 'Não foi possível iniciar a recarga.'
-            : 'No pudimos iniciar la carga.',
-      )
+      setTopupError(patientErrorMessage(err, locale,
+        isPt ? 'Não foi possível iniciar a recarga.' : 'No pudimos iniciar la carga.',
+      ))
     } finally {
       setTopupLoading(false)
     }

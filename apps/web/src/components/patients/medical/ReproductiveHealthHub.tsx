@@ -46,18 +46,28 @@ export function ReproductiveHealthHub({
   }, [propLocale]);
 
   const isPt = activeLocale === 'pt';
-  const { patient } = usePatientSession();
+  const { patient, loading } = usePatientSession();
   const privacy = usePortalPrivacy(activeLocale);
-  const careCountry = normalizeCareCountry(patient?.careCountry);
-  const jurisdiction: 'AR' | 'BR' = careCountry ?? (isPt ? 'BR' : 'AR');
-  const countryResources = getCareResources(jurisdiction);
+  const jurisdiction = normalizeCareCountry(patient?.careCountry);
 
   const { dict } = getClientI18n(activeLocale);
   const copy = dict.patientPortal.reproductive;
-  const countryCopy = jurisdiction === 'BR' ? copy.br : copy.ar;
 
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [showUrgentContact, setShowUrgentContact] = useState(false);
+
+  if (!jurisdiction) {
+    const messages = dict.patientPortal.errors;
+    return (
+      <p className="p-6" role="status">
+        {loading ? messages.loadingCountry : (
+          <a href={PATIENT_CANONICAL_ROUTES.profile}>{messages.careCountry}</a>
+        )}
+      </p>
+    );
+  }
+  const countryCopy = jurisdiction === 'BR' ? copy.br : copy.ar;
+  const countryResources = getCareResources(jurisdiction);
 
   const tabs: { id: TabId; label: string; icon: typeof Info }[] = [
     { id: 'overview', label: copy.tabs.overview, icon: Info },

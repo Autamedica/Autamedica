@@ -1,5 +1,6 @@
 'use client';
 
+import { patientCatalogText, patientSpecialty } from '@/i18n/patient-catalog';
 import { usePatientCommunityPage } from '@/hooks/patients/usePatientCommunityPage';
 import { usePortalPrivacy } from '@/hooks/patients/usePortalPrivacy';
 import { PermissionError, PortalPermission } from '@/components/patients/PortalPermission';
@@ -410,7 +411,7 @@ function PostDetailView({
           </button>
           <h1 className="text-sm font-bold text-neutral-900">{copy.publication}</h1>
           <span className="ml-auto rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[10px] font-semibold text-neutral-800">
-            {post.group?.name ?? copy.general}
+            {patientCatalogText(post.group?.name, locale) || copy.general}
           </span>
         </div>
       </header>
@@ -536,7 +537,7 @@ function PostDetailView({
                               <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
                                 <BadgeCheck className="h-3 w-3" />
                                 {isPt ? 'Profissional verificado' : 'Profesional verificado'}
-                                {comment.doctor_specialty ? ` · ${comment.doctor_specialty}` : ''}
+                                {comment.doctor_specialty ? ` · ${patientSpecialty(comment.doctor_specialty, locale)}` : ''}
                               </span>
                             )}
                             <span className="text-xs text-neutral-400">{timeAgo(comment.created_at, copy)}</span>
@@ -802,6 +803,7 @@ export default function CommunityPage({ locale }: { locale?: Locale }) {
               </div>
               <h1 className="mb-3 text-3xl font-bold leading-tight text-neutral-900 lg:text-4xl">{copy.title}</h1>
               <p className="max-w-lg text-base text-neutral-600">{copy.description}</p>
+              <p className="mt-2 text-sm text-neutral-600">{dict.patientPortal.communityOriginal}</p>
             </div>
             <button
               type="button"
@@ -928,7 +930,7 @@ export default function CommunityPage({ locale }: { locale?: Locale }) {
                     : 'border border-sky-200 bg-white text-neutral-700 hover:bg-sky-50'
               }`}
             >
-              {group.name}
+              {patientCatalogText(group.name, effectiveLocale)}
             </button>
           ))}
         </div>
@@ -945,7 +947,7 @@ export default function CommunityPage({ locale }: { locale?: Locale }) {
                   onClick={() => setActiveGroupId(group.id)}
                   className="w-56 shrink-0 overflow-hidden rounded-2xl border border-sky-100 bg-white p-4 text-left shadow-sm transition-all hover:border-sky-300 hover:shadow-md active:scale-[0.98]"
                 >
-                  <p className="line-clamp-2 h-10 text-sm font-bold text-neutral-900">{group.name}</p>
+                  <p className="line-clamp-2 h-10 text-sm font-bold text-neutral-900">{patientCatalogText(group.name, effectiveLocale)}</p>
                   <div className="mt-2.5 flex items-center gap-2.5 text-xs text-neutral-500">
                     <Users className="h-3 w-3" /> {group.member_count}
                     <MessageCircle className="ml-1 h-3 w-3" /> {group.post_count}
@@ -1058,7 +1060,7 @@ export default function CommunityPage({ locale }: { locale?: Locale }) {
                   >
                     <option value="">{copy.chooseGroup}</option>
                     {groups.map((g: CommunityGroup) => (
-                      <option key={g.id} value={g.id}>{g.name}</option>
+                      <option key={g.id} value={g.id}>{patientCatalogText(g.name, effectiveLocale)}</option>
                     ))}
                   </select>
 

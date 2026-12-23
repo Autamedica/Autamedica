@@ -3,10 +3,12 @@ import { domainEvents, logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { followupScheduleService } from '@/lib/calls/services/followup-schedule.service';
 import type { Locale } from '@/i18n/index';
+import { patientCareHref } from '@/lib/patients/navigation';
 import {
   DEFAULT_TIMEZONE_BY_COUNTRY,
   formatAppointmentSchedule,
   isValidIanaTimeZone,
+  normalizePatientLocale,
 } from '@/i18n/patient-localization';
 
 type TriggerAudience = 'doctor' | 'patient';
@@ -91,6 +93,14 @@ async function resolvePatientRecipient(patientId: string | null): Promise<Recipi
   const row = data as { user_id?: string | null; care_country?: string | null; timezone?: string | null } | null;
   if (!row?.user_id) return null;
   const isBr = row.care_country === 'BR';
+  let preferredLocale: Locale | null = null;
+  try {
+    const { data: identity } = await admin.auth.admin.getUserById(row.user_id);
+    preferredLocale = normalizePatientLocale(identity.user?.user_metadata?.patient_locale);
+  } catch {
+    // A temporary Auth outage must not suppress a clinical notification.
+    logger.warn('[notificationTriggers] Patient language preference unavailable');
+  }
   const timeZone = isValidIanaTimeZone(row.timezone)
     ? row.timezone
     : isBr
@@ -98,7 +108,7 @@ async function resolvePatientRecipient(patientId: string | null): Promise<Recipi
       : DEFAULT_TIMEZONE_BY_COUNTRY.AR;
   return {
     userId: row.user_id,
-    locale: isBr ? 'pt' : 'es',
+    locale: preferredLocale ?? (isBr ? 'pt' : 'es'),
     timeZone,
   };
 }
@@ -666,7 +676,7 @@ function registerNotificationTriggers() {
           body: isPt
             ? 'Seu médico iniciou uma videochamada.'
             : 'Tu médico inició una videollamada.',
-          actionUrl: '/patients/videoconsulta',
+          actionUrl: patientCareHref({ appointmentId: call?.appointment_id ?? undefined }),
           actionLabel: isPt ? 'Atender chamada' : 'Atender llamada',
           priority: 'urgent',
           dedupeKey: `event:call.started:${callId}`,

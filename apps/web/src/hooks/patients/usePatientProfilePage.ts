@@ -1,5 +1,6 @@
 'use client';
 
+import { patientErrorMessage } from '@/i18n/patient-errors';
 import { computeAgeFromIso, normalizeGender } from '@/lib/patients/lib/demographics';
 import { ApiError, fetchApi } from '@/lib/api-client';
 import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
@@ -114,11 +115,11 @@ export function usePatientProfilePage(
     success,
     updateProfile,
     resetStatus,
-  } = usePatientProfile(user?.id ?? null);
-  const medicalHistory = useMedicalHistory(patient?.id);
-  const anamnesis = useAnamnesis();
-  const appointments = useAppointments();
-  const reports = usePatientReports();
+  } = usePatientProfile(user?.id ?? null, effectiveLocale);
+  const medicalHistory = useMedicalHistory(patient?.id, effectiveLocale);
+  const anamnesis = useAnamnesis(effectiveLocale);
+  const appointments = useAppointments(effectiveLocale);
+  const reports = usePatientReports(effectiveLocale);
   const patientAge = computeAgeFromIso(patient?.birthDate ?? null);
   const normalizedGender = normalizeGender(patient?.gender ?? null);
   const screenings = usePatientScreenings(patientAge ?? 52, normalizedGender ?? 'male');
@@ -268,18 +269,15 @@ export function usePatientProfilePage(
       await refresh();
       return true;
       } catch (error) {
-        setIdentityLookupError(
-          error instanceof Error && error.message
-            ? error.message
-            : (isPortuguese
-                ? 'Não foi possível concluir a verificação neste momento.'
-                : 'No pudimos completar la verificación en este momento.'),
-        );
+        setIdentityLookupError(patientErrorMessage(error, effectiveLocale, isPortuguese
+          ? 'Não foi possível concluir a verificação neste momento.'
+          : 'No pudimos completar la verificación en este momento.',
+        ));
         return false;
       } finally {
         setIsLookingUpIdentity(false);
       }
-    }, [form.dni, form.gender, isPortuguese, patient?.careCountry, refresh]);
+    }, [form.dni, form.gender, effectiveLocale, isPortuguese, patient?.careCountry, refresh]);
 
   const saveProfile = useCallback(async (): Promise<boolean> => {
     if (!user) {

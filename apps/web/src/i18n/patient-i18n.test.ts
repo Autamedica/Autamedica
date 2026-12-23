@@ -3,10 +3,16 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { es, getI18n, pt } from './index';
+import { resolvePatientLocale, resolvePatientLocalization } from './patient-localization';
+import { patientErrorMessage } from './patient-errors';
 import {
   PATIENT_CANONICAL_INTENTS,
   PATIENT_CANONICAL_ROUTES,
   getPatientIntent,
+  legacyPharmacyHref,
+  patientCareHref,
+  patientLegacyDestination,
+  withRegionalParams,
 } from '../lib/patients/navigation';
 
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
@@ -45,6 +51,32 @@ function getValueAtSegments(
 }
 
 describe('Patient portal i18n PT/ES parity (Ref #1059)', () => {
+  it('uses the persisted choice on another device before the route and browser', () => {
+    const params = new URLSearchParams('lang=es-AR&careCountry=BR');
+    expect(resolvePatientLocale({ patient_locale: 'pt' }, params, 'es')).toBe('pt');
+    expect(resolvePatientLocale({ patient_locale: 'en' }, params, 'pt')).toBe('es');
+    expect(resolvePatientLocale(null, new URLSearchParams('locale=PT-BR'), 'es')).toBe('pt');
+    expect(resolvePatientLocale(null, new URLSearchParams('lang=other'), 'pt')).toBe('pt');
+    expect(resolvePatientLocale(null, new URLSearchParams('careCountry=BR'), 'es')).toBe('es');
+  });
+
+  it.each([
+    ['pt', 'AR', 'ARS'],
+    ['es', 'BR', 'BRL'],
+  ] as const)('keeps the %s interface independent of the %s market', (locale, country, currency) => {
+    const resolved = resolvePatientLocalization({ locale, careCountry: country });
+    expect(resolved).toMatchObject({ locale, careCountry: country, currency });
+  });
+
+  it('localizes known API errors and keeps unexpected provider text out of the UI', () => {
+    const reason = new Error('El doctor ya tiene una cita en ese horario');
+    expect(patientErrorMessage(reason, 'pt', '')).toBe('O médico já tem uma consulta nesse horário');
+    expect(patientErrorMessage(reason, 'es', '')).toBe(reason.message);
+    expect(patientErrorMessage('payment_offer_currency_mismatch', 'pt', '')).toContain('moeda');
+    expect(patientErrorMessage({ status: 401 }, 'pt', '')).toContain('sessão');
+    expect(patientErrorMessage(new Error('Internal error'), 'es', 'Error al pagar')).toBe('Error al pagar');
+  });
+
   it('maintains 100% key parity between es.patientPortal and pt.patientPortal with non-empty strings', () => {
     const esSegments = collectLeafSegments(es.patientPortal);
     const ptSegments = collectLeafSegments(pt.patientPortal);
@@ -92,6 +124,51 @@ describe('Patient portal i18n PT/ES parity (Ref #1059)', () => {
 });
 
 describe('Patient canonical destinations for solicitar & farmacia (Ref #1059)', () => {
+  const origin = 'https://paciente.autamedica.com';
+  const redirect = (path: string) => patientLegacyDestination(new URL(path, origin));
+
+  it.each(['/patients/videoconsulta', '/patients/telemedicine', '/patients/solicitar/'])(
+    'forwards %s with appointment context exactly once',
+    (path) => {
+      const target = redirect(path + '?appointmentId=a-12&lang=pt-BR&careCountry=ar&token=x&next=https://elsewhere.test');
+      expect(target).toBe('/patients/appointments?type=telemedicine&careCountry=AR&lang=pt&appointmentId=a-12');
+      expect(redirect(target!)).toBeNull();
+    },
+  );
+
+  it('opens booking shortcuts on the canonical view and preserves agenda and payment returns', () => {
+    const doctor = new URL(redirect('/patients/appointments?doctor=d1&openModal=true')!, origin);
+    const canonical = new URL(patientCareHref({ doctor: 'd1' }), origin);
+    expect(Object.fromEntries(doctor.searchParams)).toEqual(Object.fromEntries(canonical.searchParams));
+    expect(redirect('/patients/appointments?action=new')).toContain('openModal=true');
+    expect(redirect(patientCareHref({ urgentTriage: true }))).toBeNull();
+    expect(redirect('/patients/appointments')).toBeNull();
+    expect(redirect('/patients/appointments?payment=approved&action=new')).toBeNull();
+    expect(redirect('/patients/appointments?type=in_person&openModal=true')).toBeNull();
+  });
+
+  it('retains the legacy pharmacy, language, market and valid QR attribution only', () => {
+    const qr = 'a'.repeat(64);
+    const params = new URLSearchParams({
+      careCountry: 'BR', locale: 'es', ref: 'jordan', qr, recover: '1',
+      token: 'private', dni: '123', return_to: 'https://elsewhere.test', pharmacyId: 'other',
+    });
+    const target = legacyPharmacyHref(params, 'farm-1');
+    expect(target).toBe('/farmacia/solicitar?pharmacyId=farm-1&careCountry=BR&locale=es&recover=1&ref=JORDAN&qr=' + qr);
+    expect(redirect(target)).toBeNull();
+    expect(redirect('/patients/farmacia?lang=pt&careCountry=AR&qr_source=bad-value'))
+      .toBe('/farmacia/solicitar?careCountry=AR&lang=pt&qr=invalid');
+    expect(
+      withRegionalParams(
+        PATIENT_CANONICAL_ROUTES.prescriptions,
+        new URLSearchParams('lang=pt-BR&careCountry=ar&next=https://evil.test'),
+      ),
+    ).toBe('/patients/medical-history?careCountry=AR&lang=pt');
+    expect(
+      withRegionalParams(PATIENT_CANONICAL_ROUTES.prescriptions, new URLSearchParams('foo=bar')),
+    ).toBe('/patients/medical-history');
+  });
+
   it('assigns unique, unambiguous canonical routes to requestCare and pharmacyCare', () => {
     expect(PATIENT_CANONICAL_ROUTES.requestCare).toBe('/patients/appointments?type=telemedicine');
     expect(PATIENT_CANONICAL_ROUTES.pharmacyCare).toBe('/farmacia/solicitar');

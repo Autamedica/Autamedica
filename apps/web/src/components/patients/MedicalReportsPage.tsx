@@ -1,5 +1,6 @@
 'use client'
 
+import { patientErrorMessage } from '@/i18n/patient-errors'
 import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { FileText, FileCheck2, ShieldCheck, Download, Loader2, Sparkles, ArrowRight } from 'lucide-react'
@@ -30,7 +31,7 @@ function formatDate(value: string | null, locale: string, timeZone?: string): st
 }
 
 export default function MedicalReportsPage({ locale: propLocale }: { locale?: Locale } = {}) {
-  const { reports, loading, error, downloadPdf, downloading } = usePatientReports()
+  const { reports, loading, error, downloadPdf, downloading } = usePatientReports(propLocale)
   const { patient } = usePatientSession()
   const [certificates, setCertificates] = useState<Certificate[]>([])
   const [certificatesLoading, setCertificatesLoading] = useState(true)
@@ -78,26 +79,22 @@ export default function MedicalReportsPage({ locale: propLocale }: { locale?: Lo
       setCertificates(historyResult.value.certificates ?? [])
     } else {
       setCertificates([])
-      setCertificatesError(
-        historyResult.reason instanceof Error
-          ? historyResult.reason.message
-          : (isPortuguese ? 'Não foi possível carregar os atestados médicos.' : 'No pudimos cargar tus certificados médicos.'),
-      )
+      setCertificatesError(patientErrorMessage(historyResult.reason, activeLocale,
+        isPortuguese ? 'Não foi possível carregar os atestados médicos.' : 'No pudimos cargar tus certificados médicos.',
+      ))
     }
     if (archiveResult.status === 'fulfilled') {
       const value = archiveResult.value
       setArchivedDocuments(Array.isArray(value) ? value : value.data ?? [])
     } else {
       setArchivedDocuments([])
-      setArchivesError(
-        archiveResult.reason instanceof Error
-          ? archiveResult.reason.message
-          : (isPortuguese ? 'Não foi possível carregar os documentos arquivados.' : 'No pudimos cargar los documentos archivados.'),
-      )
+      setArchivesError(patientErrorMessage(archiveResult.reason, activeLocale,
+        isPortuguese ? 'Não foi possível carregar os documentos arquivados.' : 'No pudimos cargar los documentos archivados.',
+      ))
     }
     setCertificatesLoading(false)
     setArchivesLoading(false)
-  }, [isPortuguese])
+  }, [isPortuguese, activeLocale])
 
   useEffect(() => {
     void loadDocuments()
