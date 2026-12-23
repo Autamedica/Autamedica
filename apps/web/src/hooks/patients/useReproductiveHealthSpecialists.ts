@@ -1,7 +1,7 @@
 'use client';
 
 import { fetchApi, ApiError } from '@/lib/api-client';
-import { logger } from '@autamedica/shared';
+import { resolveClientLocale } from '@/i18n/index';
 import type {
   ReproductiveHealthSpecialistWithProfile,
   ReproductiveHealthSpecialtyType,
@@ -45,8 +45,9 @@ export function useReproductiveHealthSpecialists(
 
       setSpecialists(data);
     } catch (err) {
-      logger.error('[useReproductiveHealthSpecialists] fetch failed:', err);
-      const message = err instanceof ApiError ? err.message : 'Error al cargar especialistas';
+      const isPt = resolveClientLocale() === 'pt';
+      const fallback = isPt ? 'Não foi possível carregar especialistas.' : 'Error al cargar especialistas';
+      const message = err instanceof ApiError ? err.message : fallback;
       setError(message);
     } finally {
       setIsLoading(false);
@@ -87,8 +88,9 @@ export function useSpecialistById(specialistId: string | null) {
         );
         setSpecialist(data);
       } catch (err) {
-        logger.error('[useSpecialistById] fetch failed:', err);
-        const message = err instanceof ApiError ? err.message : 'Error al cargar especialista';
+        const isPt = resolveClientLocale() === 'pt';
+        const fallback = isPt ? 'Não foi possível carregar o especialista.' : 'Error al cargar especialista';
+        const message = err instanceof ApiError ? err.message : fallback;
         setError(message);
       } finally {
         setIsLoading(false);
@@ -120,8 +122,9 @@ export function useUpdateSpecialistAvailability() {
 
       return { success: true };
     } catch (err) {
-      logger.error('[useUpdateSpecialistAvailability] update failed:', err);
-      const message = err instanceof ApiError ? err.message : 'Error al actualizar disponibilidad';
+      const isPt = resolveClientLocale() === 'pt';
+      const fallback = isPt ? 'Não foi possível atualizar a disponibilidade.' : 'Error al actualizar disponibilidad';
+      const message = err instanceof ApiError ? err.message : fallback;
       setError(message);
       return { success: false, error: message };
     } finally {

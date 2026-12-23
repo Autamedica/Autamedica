@@ -1,38 +1,32 @@
 import type { APIRoute } from 'astro'
-import { logger } from '@autamedica/shared'
-import { jsonOk, badRequest, internalError, unauthorized, notFound } from '@/lib/api-helpers'
-import { resolvePatientContext } from '@/lib/patients/api/patient-context'
+import { forbidden, jsonOk, internalError, unauthorized, notFound } from '@/lib/api-helpers'
+import { resolvePrivatePatientContext } from '@/lib/patients/api/patient-context'
+import { auditPatientAccess } from '@/lib/patients/api/private-access'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { reproductiveHealthService } from '@/lib/patients/services/reproductive-health.service'
 
 export const GET: APIRoute = async ({ request, locals, params }) => {
-  const context = await resolvePatientContext(request, locals)
+  const context = await resolvePrivatePatientContext(request, locals)
   if (!context) return unauthorized()
 
   try {
     const admin = createAstroAdminClient(locals.runtime?.env)
-    const specialist = await reproductiveHealthService.getSpecialistById(admin, params.id ?? '')
-    if (!specialist) return notFound('Specialist not found')
+    await auditPatientAccess(admin, context, 'reproductive', 'self_access')
+    const specialist = await reproductiveHealthService.getSpecialistById(
+      admin,
+      params.id ?? '',
+      context.careCountry,
+    )
+    if (!specialist) return notFound('specialist_not_found')
     return jsonOk(specialist)
-  } catch (err) {
-    logger.error('[reproductive-health/specialists/GET:id]', err)
+  } catch {
     return internalError()
   }
 }
 
-export const PATCH: APIRoute = async ({ request, locals, params }) => {
-  const context = await resolvePatientContext(request, locals)
+export const PATCH: APIRoute = async ({ request, locals }) => {
+  const context = await resolvePrivatePatientContext(request, locals)
   if (!context) return unauthorized()
-
-  const body = await request.json().catch(() => null)
-  if (!body?.status) return badRequest('status is required')
-
-  try {
-    const admin = createAstroAdminClient(locals.runtime?.env)
-    const result = await reproductiveHealthService.updateAvailability(admin, params.id ?? '', body.status)
-    return jsonOk(result)
-  } catch (err) {
-    logger.error('[reproductive-health/specialists/PATCH]', err)
-    return internalError()
-  }
+  // Patients cannot mutate specialist availability through a patient endpoint.
+  return forbidden('specialist_update_forbidden')
 }

@@ -131,7 +131,7 @@ async function fetchPatientContext(
   try {
     const stateRepo = createClinicalStateAdapter(admin);
     const canonicalState = caseId
-      ? (await stateRepo.loadByCaseId(caseId)) ?? (await stateRepo.loadByPatientId(patientId))
+      ? await stateRepo.loadByCaseId(caseId, patientId)
       : await stateRepo.loadByPatientId(patientId);
     if (canonicalState) {
       clinicalSnapshot = buildPromptText(canonicalState);

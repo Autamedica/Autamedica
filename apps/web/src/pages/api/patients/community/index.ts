@@ -1,12 +1,12 @@
 import { jsonOk, unauthorized, badRequest, internalError } from '@/lib/api-helpers';
-import { resolvePatientContext } from '@/lib/patients/api/patient-context';
+import { resolvePrivatePatientContext } from '@/lib/patients/api/patient-context';
 import { communityService } from '@/lib/patients/services/community.service';
 import { createAstroServerClientFromRequest } from '@/lib/supabase';
 import { logger } from '@autamedica/shared';
 import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = async ({ request, locals }) => {
-  const context = await resolvePatientContext(request, locals);
+  const context = await resolvePrivatePatientContext(request, locals);
   if (!context) {
     return unauthorized();
   }

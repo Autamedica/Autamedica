@@ -88,7 +88,7 @@ const FORM_FIELD_MAP: Record<string, string> = {
   ideas_autolesion: 'symptoms.selfHarmIdeation',
   crisis_panico: 'symptoms.panicEpisodes',
   apetito: 'symptoms.appetiteChange',
-  sintomas_alarma_continuidad: 'symptoms.selfHarmIdeation',
+  sintomas_alarma_continuidad: 'symptoms.continuityWarning',
   // Symptoms — general anamnesis (cross-specialty, GI side effects)
   dolor_abdominal: 'symptoms.abdominalPain',
   acidez: 'symptoms.heartburn',
@@ -187,6 +187,7 @@ export function createEmptyState(
       panicEpisodes: createEmptyField('symptoms.panicEpisodes'),
       chestPain: createEmptyField('symptoms.chestPain'),
       selfHarmIdeation: createEmptyField('symptoms.selfHarmIdeation'),
+      continuityWarning: createEmptyField('symptoms.continuityWarning'),
       residualSymptoms: createEmptyField('symptoms.residualSymptoms'),
       
       // New Sleep Quality metrics

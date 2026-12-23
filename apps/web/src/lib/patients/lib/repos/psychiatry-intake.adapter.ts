@@ -21,7 +21,7 @@ export function createPsychiatryIntakeAdapter(supabase: Db) {
         .maybeSingle()
 
       if (error) {
-        logger.error('[psychiatryIntakeRepo] findByPatient failed', error)
+        logger.error('[psychiatryIntakeRepo] findByPatient failed')
         throw error
       }
 
@@ -44,7 +44,7 @@ export function createPsychiatryIntakeAdapter(supabase: Db) {
         .single()
 
       if (error) {
-        logger.error('[psychiatryIntakeRepo] ensure insert failed', error)
+        logger.error('[psychiatryIntakeRepo] ensure insert failed')
         throw error
       }
 
@@ -63,7 +63,7 @@ export function createPsychiatryIntakeAdapter(supabase: Db) {
         .single()
 
       if (error) {
-        logger.error('[psychiatryIntakeRepo] updateMeta failed', error)
+        logger.error('[psychiatryIntakeRepo] updateMeta failed')
         throw error
       }
 
@@ -80,7 +80,7 @@ export function createPsychiatryIntakeAdapter(supabase: Db) {
         .eq('id', intakeId)
 
       if (error) {
-        logger.error('[psychiatryIntakeRepo] updateProgress failed', error)
+        logger.error('[psychiatryIntakeRepo] updateProgress failed')
         throw error
       }
     },
@@ -93,7 +93,7 @@ export function createPsychiatryIntakeAdapter(supabase: Db) {
         .order('updated_at', { ascending: true })
 
       if (error) {
-        logger.error('[psychiatryIntakeRepo] getSections failed', error)
+        logger.error('[psychiatryIntakeRepo] getSections failed')
         throw error
       }
 
@@ -107,7 +107,7 @@ export function createPsychiatryIntakeAdapter(supabase: Db) {
         .eq('intake_id', intakeId)
 
       if (error) {
-        logger.error('[psychiatryIntakeRepo] clearSections failed', error)
+        logger.error('[psychiatryIntakeRepo] clearSections failed')
         throw error
       }
     },
@@ -162,7 +162,7 @@ export function createPsychiatryIntakeAdapter(supabase: Db) {
             oldVal.length > 20 && 
             (newVal === 'no' || newVal === 'nada' || newVal === '' || newVal === null)
           ) {
-            logger.info(`[IntakeIntegrity] Preservando dato rico en ${section}.${key} frente a sobreescritura pobre.`)
+
             canonicalData[key] = oldVal
           }
         }
@@ -185,7 +185,7 @@ export function createPsychiatryIntakeAdapter(supabase: Db) {
         .single()
 
       if (error) {
-        logger.error('[psychiatryIntakeRepo] upsertSection failed', error)
+        logger.error('[psychiatryIntakeRepo] upsertSection failed')
         throw error
       }
 
