@@ -50,6 +50,7 @@ import { resolveClientLocale, type Locale } from '@/i18n/index'
 import { formatLocalDate, formatPlural } from '@/i18n/formatters'
 import {
   formatAppointmentSchedule,
+  getClientBrowserTimeZone,
   getTimeZoneDisplayTag,
   resolvePatientLocalization,
 } from '@/i18n/patient-localization'
@@ -57,6 +58,7 @@ import { formatMoneyFromCents, isSupportedBillingCurrency } from '@/lib/payments
 import {
   computeAppointmentCounters,
   filterAppointmentsByBucket,
+  isAppointmentPastDue,
   type AppointmentFilterBucket,
 } from '@/lib/patients/services/patient-counters'
 
@@ -175,6 +177,11 @@ export default function AppointmentsPage({
   const [topupAmount, setTopupAmount] = useState('')
   const [topupLoading, setTopupLoading] = useState(false)
   const [topupError, setTopupError] = useState<string | null>(null)
+  const [browserTimeZone, setBrowserTimeZone] = useState<string | null>(null)
+
+  useEffect(() => {
+    setBrowserTimeZone(getClientBrowserTimeZone())
+  }, [])
 
   const {
     appointments,
@@ -205,13 +212,15 @@ export default function AppointmentsPage({
         locale,
         careCountry: patient?.careCountry ?? null,
         patientTimeZone: patient?.timezone ?? null,
+        browserTimeZone,
         walletCurrency: walletSummary?.balance.currency ?? null,
       }),
-    [locale, patient?.careCountry, patient?.timezone, walletSummary?.balance.currency],
+    [locale, patient?.careCountry, patient?.timezone, browserTimeZone, walletSummary?.balance.currency],
   )
 
+  const currency = localization.currency
   const rawWalletCurrency = walletSummary?.balance.currency?.trim().toUpperCase() ?? null
-  const currency = isSupportedBillingCurrency(rawWalletCurrency)
+  const walletBalanceCurrency = isSupportedBillingCurrency(rawWalletCurrency)
     ? rawWalletCurrency
     : localization.currency
   const activeTimeZone = localization.timeZone
@@ -381,7 +390,8 @@ export default function AppointmentsPage({
     }
 
     const pendingAppointments = visibleAppointments.filter(
-      (appointment) => appointment.status === 'payment_pending',
+      (appointment) =>
+        appointment.status === 'payment_pending' && !isAppointmentPastDue(appointment),
     )
 
     if (pendingAppointments.length === 0) {
@@ -423,7 +433,14 @@ export default function AppointmentsPage({
       setIsModalOpen(false)
       setInitialDoctorId(undefined)
       await refreshAppointments()
-      const payment = await createAppointmentPayment(newAppointment.id)
+      const expectedAmountCents =
+        newAppointment.payment?.amount_cents ?? newAppointment.doctor?.consultation_fee ?? null
+      const expectedCurrency =
+        newAppointment.payment?.currency ?? newAppointment.doctor?.currency ?? currency ?? null
+      const payment = await createAppointmentPayment(newAppointment.id, {
+        expectedAmountCents,
+        expectedCurrency,
+      })
       if (payment?.status === 'covered_by_credit') {
         await refreshAppointments()
         setPaymentMessage(
@@ -479,6 +496,9 @@ export default function AppointmentsPage({
             ? 'Consulta cancelada. Os contadores da sua agenda foram atualizados.'
             : 'Turno cancelado. Los contadores de tu agenda fueron actualizados.',
         )
+        void fetchApi<PatientWalletSummary>('/api/patients/wallet')
+          .then(setWalletSummary)
+          .catch(() => {})
       }
     } finally {
       setCancellingAppointmentId(null)
@@ -489,7 +509,14 @@ export default function AppointmentsPage({
     setPayingAppointmentId(appointment.id)
     setPaymentMessage(null)
     try {
-      const payment = await createAppointmentPayment(appointment.id)
+      const expectedAmountCents =
+        appointment.payment?.amount_cents ?? appointment.doctor?.consultation_fee ?? null
+      const expectedCurrency =
+        appointment.payment?.currency ?? appointment.doctor?.currency ?? currency ?? null
+      const payment = await createAppointmentPayment(appointment.id, {
+        expectedAmountCents,
+        expectedCurrency,
+      })
       if (payment?.status === 'covered_by_credit') {
         await refreshAppointments()
         setPaymentMessage(
@@ -537,7 +564,7 @@ export default function AppointmentsPage({
     setTopupError(null)
     try {
       const response = await fetchApi<{ checkoutUrl: string }>('/api/patients/wallet/topup', {
-        body: { amount },
+        body: { amount, currency },
       })
       if (response?.checkoutUrl) {
         window.location.href = response.checkoutUrl
@@ -682,10 +709,10 @@ export default function AppointmentsPage({
                         Saldo AutaMedica
                       </BadgeAM>
                       <h2 className="mt-1.5 text-xl font-bold tabular-nums tracking-tight text-[var(--au-text-primary)]">
-                        {currency
+                        {walletBalanceCurrency
                           ? `${formatMoneyFromCents(
                               walletSummary.balance.available_credit_cents,
-                              currency,
+                              walletBalanceCurrency,
                               locale,
                               { allowZero: true },
                             )} ${isPt ? 'disponíveis' : 'disponibles'}`
@@ -693,6 +720,19 @@ export default function AppointmentsPage({
                             ? 'Moeda da carteira pendente'
                             : 'Moneda de billetera pendiente'}
                       </h2>
+                      {walletBalanceCurrency && walletSummary.balance.locked_credit_cents > 0 && (
+                        <p className="mt-1 text-xs font-semibold tabular-nums text-[var(--au-text-secondary)]">
+                          {formatMoneyFromCents(
+                            walletSummary.balance.locked_credit_cents,
+                            walletBalanceCurrency,
+                            locale,
+                            { allowZero: true },
+                          )}{' '}
+                          {isPt
+                            ? 'reservados para consultas em andamento'
+                            : 'reservados para turnos en curso'}
+                        </p>
+                      )}
                       <p className="mt-1 max-w-xl text-sm leading-relaxed text-[var(--au-text-muted)]">
                         {walletSummary.balance.available_credit_cents > 0
                           ? isPt
@@ -1229,6 +1269,7 @@ export default function AppointmentsPage({
             patientTimeZone={activeTimeZone}
             patientCurrency={currency}
             locale={locale}
+            existingAppointments={appointments}
           />
 
           {reviewTarget && (

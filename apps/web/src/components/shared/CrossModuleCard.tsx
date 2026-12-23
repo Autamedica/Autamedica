@@ -8,11 +8,13 @@ export function CrossModuleCard({
   description,
   href,
   stats,
+  actionLabel = 'Ir al módulo',
 }: {
   title: string;
   description: string;
   href?: string;
   stats: Array<{ label: string; value: string }>;
+  actionLabel?: string;
 }) {
   const content = (
     <CardAM
@@ -41,7 +43,7 @@ export function CrossModuleCard({
       {href ? (
         <div className="mt-5">
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--au-text-primary)] underline decoration-[var(--au-brand-primary,#0ea5e9)] decoration-2 underline-offset-2">
-            Ir al módulo
+            {actionLabel}
             <span aria-hidden="true" className="text-[var(--au-icon-rx,#0ea5e9)]">→</span>
           </span>
         </div>

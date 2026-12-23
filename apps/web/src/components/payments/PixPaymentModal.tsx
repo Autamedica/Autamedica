@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { createBrowserClient } from '@autamedica/auth'
-import { formatBrlFromCents } from '@/lib/payments/money'
+import { formatMoneyFromCents } from '@/lib/payments/money'
 
 export interface PixPaymentModalProps {
   isOpen: boolean
@@ -62,6 +62,10 @@ const I18N = {
     defaultDoctor: 'Médico Especialista',
     defaultRole: 'Clínica Geral & Telemedicina',
     simulatedSuccessBtn: 'Simular Confirmação Pix (Dev)',
+    generatingQr: 'Gerando QR Code Pix oficial...',
+    connecting: 'Conectando à consulta...',
+    closeAria: 'Fechar',
+    simulateShort: 'Simular (Dev)',
   },
   es: {
     title: 'Pago Instantáneo Pix',
@@ -82,6 +86,10 @@ const I18N = {
     defaultDoctor: 'Médico Especialista',
     defaultRole: 'Clínica General & Telemedicina',
     simulatedSuccessBtn: 'Simular Confirmación Pix (Dev)',
+    generatingQr: 'Generando código QR Pix oficial...',
+    connecting: 'Conectando a la consulta...',
+    closeAria: 'Cerrar',
+    simulateShort: 'Simular (Dev)',
   },
 }
 
@@ -93,7 +101,7 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
   doctorRole = 'Clínica Geral & Telemedicina',
   doctorCrm = 'CRM/SP 184.920',
   patientCpf,
-  amountCents = 15000,
+  amountCents,
   language = 'pt',
   onSuccess,
 }) => {
@@ -315,23 +323,19 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
       window.location.pathname.includes('/demo/'))
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200 select-none">
-      <div className="relative w-full max-w-md rounded-3xl bg-am-surface-900 border border-am-surface-700/70 p-5 sm:p-6 shadow-2xl overflow-hidden text-am-surface-50">
-        {/* Subtle Ambient Light Gradients (Dark Mode) */}
-        <div className="absolute -top-24 -right-24 w-48 h-48 rounded-full bg-am-primary-600/10 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-48 h-48 rounded-full bg-am-primary-400/5 blur-3xl pointer-events-none" />
-
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+      <div className="relative w-full max-w-md rounded-3xl bg-[var(--au-bg)] border border-[var(--au-sky-border,#bae6fd)] p-5 sm:p-6 shadow-2xl overflow-hidden text-[var(--au-text-primary)]">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-am-surface-800 relative z-10">
+        <div className="flex items-center justify-between pb-3.5 border-b border-[var(--au-sky-border,#bae6fd)] relative z-10">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-am-surface-800 text-am-primary-400 border border-am-surface-700 shadow-inner">
+            <div className="p-2.5 rounded-2xl bg-[var(--au-sky-subtle,#f0f9ff)] text-[var(--au-icon-rx,#0ea5e9)] border border-[var(--au-sky-border,#bae6fd)]">
               <QrCode className="w-5 h-5" strokeWidth={2} />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-am-surface-50 font-heading tracking-tight">
+              <h3 className="text-base font-semibold text-[var(--au-text-primary)] font-heading tracking-tight">
                 {t.title}
               </h3>
-              <p className="text-xs text-am-surface-400 font-medium">
+              <p className="text-xs text-[var(--au-text-muted)] font-medium">
                 {t.subtitle}
               </p>
             </div>
@@ -339,8 +343,8 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-am-surface-400 hover:text-white p-2 rounded-full hover:bg-am-surface-800 transition-colors"
-            aria-label="Fechar"
+            className="text-[var(--au-text-secondary)] hover:text-[var(--au-text-primary)] p-2 rounded-full hover:bg-[var(--au-sky-subtle,#f0f9ff)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
+            aria-label={t.closeAria}
           >
             <X className="w-4 h-4" />
           </button>
@@ -350,27 +354,27 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
         <div className="py-4 relative z-10">
           {loading && (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
-              <div className="p-3 rounded-full bg-am-surface-800 border border-am-surface-700">
-                <Loader2 className="w-7 h-7 text-am-primary-400 animate-spin" />
+              <div className="p-3 rounded-full bg-[var(--au-sky-subtle,#f0f9ff)] border border-[var(--au-sky-border,#bae6fd)]">
+                <Loader2 className="w-7 h-7 text-[var(--au-brand-primary,#0ea5e9)] animate-spin" />
               </div>
-              <p className="text-sm font-medium text-am-surface-300">
-                Gerando QR Code Pix oficial...
+              <p className="text-sm font-medium text-[var(--au-text-secondary)]">
+                {t.generatingQr}
               </p>
             </div>
           )}
 
           {error && (
-            <div className="p-4 rounded-2xl bg-rose-950/40 border border-rose-800/60 text-rose-300 space-y-3">
-              <div className="flex items-center gap-2 font-semibold text-sm text-rose-200">
-                <AlertCircle className="w-5 h-5 shrink-0 text-rose-400" />
+            <div className="p-4 rounded-2xl bg-[var(--au-danger-surface)] border border-[var(--au-danger-border)] text-[var(--au-danger-text)] space-y-3">
+              <div className="flex items-center gap-2 font-semibold text-sm">
+                <AlertCircle className="w-5 h-5 shrink-0" />
                 <span>{t.errorTitle}</span>
               </div>
-              <p className="text-xs leading-relaxed text-rose-300/90">{error}</p>
+              <p className="text-xs leading-relaxed">{error}</p>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={generatePix}
-                  className="w-full py-2.5 bg-am-surface-800 hover:bg-am-surface-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border border-am-surface-600 transition"
+                  className="w-full py-2.5 bg-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-brand-primary-pressed,#0284c7)] text-[var(--au-brand-on-primary,#050505)] rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   {t.retryBtn}
@@ -379,10 +383,10 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
                   <button
                     type="button"
                     onClick={handleSimulatePayment}
-                    className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                    className="w-full py-2.5 bg-[var(--au-success-surface)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] text-[var(--au-success-text)] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border border-[var(--au-success-border)] transition"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    Simular (Dev)
+                    {t.simulateShort}
                   </button>
                 )}
               </div>
@@ -391,17 +395,17 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
 
           {isApproved && (
             <div className="flex flex-col items-center justify-center py-8 gap-3 text-center animate-in zoom-in-95">
-              <div className="w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/30 shadow-lg shadow-emerald-500/5">
+              <div className="w-16 h-16 rounded-full bg-[var(--au-success-surface)] text-[var(--au-success-text)] flex items-center justify-center border border-[var(--au-success-border)] shadow-xs">
                 <CheckCircle2 className="w-9 h-9" />
               </div>
-              <h4 className="text-xl font-bold text-white font-heading tracking-tight">
+              <h4 className="text-xl font-bold text-[var(--au-text-primary)] font-heading tracking-tight">
                 {t.approvedTitle}
               </h4>
-              <p className="text-xs text-am-surface-300 max-w-xs leading-relaxed">
+              <p className="text-xs text-[var(--au-text-secondary)] max-w-xs leading-relaxed">
                 {t.approvedSubtitle}
               </p>
-              <span className="text-xs text-am-primary-400 font-semibold mt-1 animate-pulse">
-                Conectando à consulta...
+              <span className="text-xs text-[var(--au-text-primary)] font-semibold mt-1 animate-pulse">
+                {t.connecting}
               </span>
             </div>
           )}
@@ -409,44 +413,44 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
           {!loading && !error && !isApproved && pixData && (
             <div className="space-y-3.5">
               {/* Resumen del Profesional y Especialidad */}
-              <div className="flex items-center gap-3 bg-am-surface-800/80 border border-am-surface-700/60 rounded-2xl p-3">
-                <div className="h-10 w-10 rounded-xl bg-am-surface-700 flex items-center justify-center text-am-primary-400 border border-am-surface-600 shrink-0">
+              <div className="flex items-center gap-3 bg-[var(--au-surface)] border border-[var(--au-sky-border,#bae6fd)] rounded-2xl p-3">
+                <div className="h-10 w-10 rounded-xl bg-[var(--au-sky-subtle,#f0f9ff)] flex items-center justify-center text-[var(--au-icon-rx,#0ea5e9)] border border-[var(--au-sky-border,#bae6fd)] shrink-0">
                   <Stethoscope className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-am-surface-100 truncate">
+                  <p className="text-xs font-semibold text-[var(--au-text-primary)] truncate">
                     {doctorName}
                   </p>
-                  <p className="text-[11px] text-am-surface-400 truncate">
+                  <p className="text-[11px] text-[var(--au-text-muted)] truncate">
                     {doctorRole} {doctorCrm ? `· ${doctorCrm}` : ''}
                   </p>
                 </div>
               </div>
 
               {/* Valor de la Consulta y Countdown */}
-              <div className="flex items-center justify-between bg-am-surface-800/90 border border-am-surface-700/60 px-4 py-3 rounded-2xl">
+              <div className="flex items-center justify-between bg-[var(--au-surface)] border border-[var(--au-sky-border,#bae6fd)] px-4 py-3 rounded-2xl">
                 <div>
-                  <span className="text-[10px] font-bold text-am-surface-400 uppercase tracking-wider block">
+                  <span className="text-[10px] font-bold text-[var(--au-text-muted)] uppercase tracking-wider block">
                     {t.consultationLabel}
                   </span>
-                  <p className="text-xl font-bold text-white font-heading">
-                    {formatBrlFromCents(pixData.amountCents || amountCents)}
+                  <p className="text-xl font-bold tabular-nums text-[var(--au-text-primary)] font-heading">
+                    {formatMoneyFromCents(pixData.amountCents ?? amountCents, pixData.currency || 'BRL', language)}
                   </p>
                 </div>
                 {timeLeft && (
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-am-surface-200 bg-am-surface-900 px-3 py-1.5 rounded-xl border border-am-surface-700/80 shadow-xs">
-                    <Clock className="w-3.5 h-3.5 text-am-primary-400" />
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--au-text-secondary)] bg-[var(--au-bg)] px-3 py-1.5 rounded-xl border border-[var(--au-sky-border,#bae6fd)] shadow-xs">
+                    <Clock className="w-3.5 h-3.5 text-[var(--au-icon-rx,#0ea5e9)]" />
                     <span>
-                      {t.expiresIn} <strong className="text-white">{timeLeft}</strong>
+                      {t.expiresIn} <strong className="text-[var(--au-text-primary)]">{timeLeft}</strong>
                     </span>
                   </div>
                 )}
               </div>
 
               {/* QR Code Container */}
-              <div className="flex flex-col items-center justify-center p-4 bg-am-surface-800/50 rounded-2xl border border-am-surface-700/60 shadow-inner">
+              <div className="flex flex-col items-center justify-center p-4 bg-[var(--au-surface)] rounded-2xl border border-[var(--au-sky-border,#bae6fd)]">
                 {qrDataUrl ? (
-                  <div className="bg-white p-2.5 rounded-2xl shadow-lg border border-white/20">
+                  <div className="bg-white p-2.5 rounded-2xl shadow-sm border border-[var(--au-sky-border,#bae6fd)]">
                     <img
                       src={qrDataUrl}
                       alt="QR Code Pix"
@@ -454,18 +458,18 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
                     />
                   </div>
                 ) : (
-                  <div className="w-44 h-44 flex items-center justify-center bg-am-surface-800 rounded-xl text-am-surface-500 border border-am-surface-700">
+                  <div className="w-44 h-44 flex items-center justify-center bg-[var(--au-sky-subtle,#f0f9ff)] rounded-xl text-[var(--au-text-muted)] border border-[var(--au-sky-border,#bae6fd)]">
                     <QrCode className="w-16 h-16" />
                   </div>
                 )}
-                <span className="text-[11px] text-am-surface-400 mt-2.5 text-center font-medium max-w-xs">
+                <span className="text-[11px] text-[var(--au-text-secondary)] mt-2.5 text-center font-medium max-w-xs">
                   {t.qrInstruction}
                 </span>
               </div>
 
               {/* Pix Copia e Cola */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-am-surface-300">
+                <label className="text-xs font-semibold text-[var(--au-text-primary)]">
                   {t.copyPasteLabel}
                 </label>
                 <div className="flex items-center gap-2">
@@ -474,15 +478,15 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
                     readOnly
                     value={pixData.qrCode}
                     onClick={(e) => (e.target as HTMLInputElement).select()}
-                    className="w-full text-xs font-mono bg-am-surface-950 border border-am-surface-700 rounded-xl px-3 py-2.5 text-am-surface-200 select-all truncate focus:outline-none focus:border-am-primary-500"
+                    className="w-full text-xs font-mono bg-[var(--au-surface)] border border-[var(--au-sky-border,#bae6fd)] rounded-xl px-3 py-2.5 text-[var(--au-text-primary)] select-all truncate focus:outline-none focus:border-[var(--au-focus-ring)]"
                   />
                   <button
                     type="button"
                     onClick={copyToClipboard}
-                    className={`shrink-0 px-4 py-2.5 rounded-xl font-semibold text-xs transition flex items-center gap-1.5 shadow-sm active:scale-[0.98] ${
+                    className={`shrink-0 px-4 py-2.5 rounded-xl font-semibold text-xs transition flex items-center gap-1.5 shadow-sm active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] ${
                       copied
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-am-primary-600 hover:bg-am-primary-500 text-white'
+                        ? 'bg-[var(--au-success-surface)] border border-[var(--au-success-border)] text-[var(--au-success-text)]'
+                        : 'bg-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-brand-primary-pressed,#0284c7)] text-[var(--au-brand-on-primary,#050505)]'
                     }`}
                   >
                     {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -492,8 +496,8 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
               </div>
 
               {/* Indicador de Estado en Tiempo Real */}
-              <div className="flex items-center justify-center gap-2 text-xs font-medium text-am-surface-400 pt-1">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-am-primary-400 shrink-0" />
+              <div className="flex items-center justify-center gap-2 text-xs font-medium text-[var(--au-text-secondary)] pt-1">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--au-brand-primary,#0ea5e9)] shrink-0" />
                 <span>{t.waitingStatus}</span>
               </div>
 
@@ -503,7 +507,7 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
                   <button
                     type="button"
                     onClick={handleSimulatePayment}
-                    className="text-[11px] text-am-surface-400 hover:text-emerald-400 underline transition-colors"
+                    className="text-[11px] text-[var(--au-text-secondary)] hover:text-[var(--au-text-primary)] underline decoration-[var(--au-brand-primary,#0ea5e9)] underline-offset-2 transition-colors"
                   >
                     {t.simulatedSuccessBtn}
                   </button>
@@ -514,8 +518,8 @@ export const PixPaymentModal: React.FC<PixPaymentModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-am-surface-400 border-t border-am-surface-800 pt-3 relative z-10">
-          <ShieldCheck className="w-4 h-4 text-am-primary-400 shrink-0" />
+        <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-[var(--au-text-muted)] border-t border-[var(--au-sky-border,#bae6fd)] pt-3 relative z-10">
+          <ShieldCheck className="w-4 h-4 text-[var(--au-icon-rx,#0ea5e9)] shrink-0" />
           <span>{t.secureEnvironment}</span>
         </div>
       </div>
