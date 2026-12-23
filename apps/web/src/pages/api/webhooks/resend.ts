@@ -1,11 +1,20 @@
 /**
  * POST /api/webhooks/resend
  * Resend webhook receiver.
- * Verifies Svix signature headers and stores normalized events in growth_os.email_events.
+ * Verifies Svix signature headers, stores normalized events idempotently in
+ * `growth_os.email_events`, mirrors non-duplicate events into `public.email_events_log`,
+ * and reconciles bounces/complaints with `growth_os.email_jobs` and marketing opt-out.
  */
 import type { APIRoute } from 'astro';
 import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
+import {
+  normalizeEmailEventType,
+  normalizeMessageId,
+  sanitizeProviderError,
+} from '@/lib/email/email-observability';
+
+export const prerender = false;
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
 const SIGNATURE_TOLERANCE_SECONDS = 5 * 60;
@@ -72,11 +81,12 @@ async function signSvixPayload(secret: string, signedPayload: string): Promise<s
 function parseSignatures(signatureHeader: string): string[] {
   return signatureHeader
     .split(' ')
-    .flatMap((part) => part.split(','))
     .map((part) => part.trim())
     .filter(Boolean)
-    .map((part) => part.startsWith('v1,') ? part.slice(3) : part)
-    .filter((part) => part && part !== 'v1');
+    .flatMap((part) => {
+      if (part.startsWith('v1,')) return [part.slice(3)];
+      return part.split(',').filter((token) => token && token !== 'v1');
+    });
 }
 
 async function isValidSvixRequest(request: Request, rawBody: string, secret: string): Promise<boolean> {
@@ -112,7 +122,9 @@ function firstEmail(value: unknown): string | null {
 function allEmails(value: unknown): string[] {
   if (typeof value === 'string') return [value.toLowerCase()];
   if (Array.isArray(value)) {
-    return value.filter((item): item is string => typeof item === 'string').map((item) => item.toLowerCase());
+    return value
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.toLowerCase());
   }
   return [];
 }
@@ -120,8 +132,18 @@ function allEmails(value: unknown): string[] {
 function occurredAt(payload: ResendWebhookPayload): string | null {
   const createdAt = stringValue(payload.created_at);
   if (createdAt) return createdAt;
-  const dataCreatedAt = stringValue(payload.data?.created_at);
-  return dataCreatedAt;
+  return stringValue(payload.data?.created_at);
+}
+
+function extractBounceReason(data: Record<string, unknown>): string | null {
+  const bounce = data.bounce;
+  if (bounce && typeof bounce === 'object') {
+    const message = (bounce as Record<string, unknown>).message ?? (bounce as Record<string, unknown>).type;
+    if (typeof message === 'string' && message.trim()) return sanitizeProviderError(message);
+  }
+  const errorMessage = data.error ?? data.reason;
+  if (typeof errorMessage === 'string' && errorMessage.trim()) return sanitizeProviderError(errorMessage);
+  return null;
 }
 
 export const POST: APIRoute = async ({ request, locals }) => {
@@ -154,16 +176,54 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const providerEventId = request.headers.get('svix-id');
   const recipientEmails = allEmails(data.to ?? data.email);
   const recipientEmail = firstEmail(data.to ?? data.email);
-  const messageId = stringValue(data.email_id) ?? stringValue(data.id) ?? stringValue(data.message_id);
+  const messageId =
+    stringValue(data.email_id) ?? stringValue(data.id) ?? stringValue(data.message_id);
   const broadcastId = stringValue(data.broadcast_id);
   const subject = stringValue(data.subject);
   const fromEmail = firstEmail(data.from);
+  const normalizedType = normalizeEmailEventType(eventType);
 
-  const admin = createAstroAdminClient(locals.runtime?.env);
-  const { error } = await (admin as any)
-    .schema('growth_os')
-    .from('email_events')
-    .upsert(
+  try {
+    const admin = createAstroAdminClient(locals.runtime?.env);
+    const growth = (admin as unknown as {
+      schema(name: string): {
+        from(table: string): {
+          select(cols: string): {
+            eq(col: string, val: string): {
+              eq(col: string, val: string): {
+                maybeSingle(): Promise<{ data: { id?: unknown } | null; error: unknown }>;
+              };
+            };
+          };
+          upsert(
+            row: Record<string, unknown>,
+            options: { onConflict: string; ignoreDuplicates?: boolean },
+          ): Promise<{ error: { message?: string } | null }>;
+          update(patch: Record<string, unknown>): {
+            in(col: string, vals: string[]): Promise<{ error: unknown }>;
+          };
+        };
+      };
+    }).schema('growth_os');
+
+    let isDuplicate = false;
+    if (providerEventId) {
+      const { data: existing } = await growth
+        .from('email_events')
+        .select('id')
+        .eq('provider', 'resend')
+        .eq('provider_event_id', providerEventId)
+        .maybeSingle();
+      if (existing?.id) {
+        isDuplicate = true;
+      }
+    }
+
+    if (isDuplicate) {
+      return json({ received: true, duplicated: true });
+    }
+
+    const { error } = await growth.from('email_events').upsert(
       {
         provider: 'resend',
         provider_event_id: providerEventId,
@@ -183,12 +243,86 @@ export const POST: APIRoute = async ({ request, locals }) => {
       { onConflict: 'provider,provider_event_id' },
     );
 
-  if (error) {
-    logger.error('[resend-webhook] Failed to store event', { eventType, providerEventId, error });
-    return json({ error: 'store_failed' }, 500);
-  }
+    if (error) {
+      const details = error.message ?? 'email_events_upsert_failed';
+      logger.error('[resend-webhook] Failed to store event', {
+        eventType,
+        providerEventId,
+        details,
+      });
+      return json({ error: 'store_failed', details }, 500);
+    }
 
-  return json({ received: true });
+    // Mirror to public.email_events_log so realtime consumers see Resend events too
+    if (recipientEmail) {
+      try {
+        await (admin.from('email_events_log' as never) as unknown as {
+          insert(row: Record<string, unknown>): Promise<{ error: unknown }>;
+        }).insert({
+          email: recipientEmail,
+          event_type: eventType,
+          provider: 'resend',
+          provider_message_id: messageId,
+          subject,
+          metadata: {
+            provider_event_id: providerEventId,
+            broadcast_id: broadcastId,
+            normalized_event_type: normalizedType,
+            reason: extractBounceReason(data),
+          },
+        });
+      } catch (mirrorError) {
+        logger.warn('[resend-webhook] Non-blocking mirror into email_events_log failed', {
+          providerEventId,
+          mirrorError,
+        });
+      }
+    }
+
+    // Reconcile bounce/complaint/failure against outbox job
+    const normalizedMid = normalizeMessageId(messageId);
+    if (
+      normalizedMid &&
+      (normalizedType === 'hard_bounce' || normalizedType === 'complained' || normalizedType === 'failed')
+    ) {
+      const reason = extractBounceReason(data);
+      const label =
+        normalizedType === 'complained'
+          ? `webhook_complained: ${reason ?? 'spam_complaint'}`
+          : normalizedType === 'hard_bounce'
+            ? `webhook_hard_bounce: ${reason ?? 'permanent_bounce'}`
+            : `webhook_failed: ${reason ?? 'delivery_error'}`;
+      try {
+        await growth
+          .from('email_jobs')
+          .update({ last_error: sanitizeProviderError(label) })
+          .in('provider_message_id', Array.from(new Set([messageId, normalizedMid].filter(Boolean) as string[])));
+      } catch (reconcileError) {
+        logger.warn('[resend-webhook] Non-blocking job reconciliation failed', { reconcileError });
+      }
+    }
+
+    // Spam complaint disables marketing newsletter only (essential transactional remains active)
+    if (normalizedType === 'complained' && recipientEmail) {
+      try {
+        await (admin.from('profiles' as never) as unknown as {
+          update(patch: Record<string, unknown>): {
+            ilike(col: string, val: string): Promise<{ error: unknown }>;
+          };
+        })
+          .update({ newsletter_subscribed: false })
+          .ilike('email', recipientEmail);
+      } catch (optOutErr) {
+        logger.warn('[resend-webhook] Non-blocking opt-out update failed', { optOutErr });
+      }
+    }
+
+    return json({ received: true, duplicated: false });
+  } catch (err) {
+    const details = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    logger.error('[resend-webhook] Unexpected webhook error', { details });
+    return json({ error: 'internal_server_error', details }, 500);
+  }
 };
 
 export const OPTIONS: APIRoute = async () => {
