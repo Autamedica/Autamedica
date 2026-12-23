@@ -485,10 +485,10 @@ export function matchesDoctorPatientQuery(
 
   const queryDigits = rawSearch.replace(/\D/g, '');
   if (queryDigits.length > 0) {
-    if (patient.document && patient.document.replace(/\D/g, '').includes(queryDigits)) {
+    if (patient.document?.replace(/\D/g, '').includes(queryDigits)) {
       return true;
     }
-    if (patient.phone && patient.phone.replace(/\D/g, '').includes(queryDigits)) {
+    if (patient.phone?.replace(/\D/g, '').includes(queryDigits)) {
       return true;
     }
   }

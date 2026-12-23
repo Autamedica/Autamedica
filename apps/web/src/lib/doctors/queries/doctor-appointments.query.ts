@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@autamedica/types'
+import type { Database, UUID } from '@autamedica/types'
 import { logger } from '@autamedica/shared'
 import type { DoctorAppointmentRecord } from '@/lib/doctors/types/appointments'
 
@@ -32,7 +32,7 @@ export async function listDoctorAppointmentsView(
   const rows = (data ?? []) as unknown as DoctorAppointmentRecord[]
   if (rows.length === 0) return rows
 
-  const patientIds = [...new Set(rows.map((r) => r.patient_id).filter((id): id is string => Boolean(id)))]
+  const patientIds = [...new Set(rows.map((r) => r.patient_id).filter((id): id is UUID => Boolean(id)))]
   const appointmentIds = rows.map((r) => r.id)
 
   const [patientsRes, paymentsRes] = await Promise.all([
