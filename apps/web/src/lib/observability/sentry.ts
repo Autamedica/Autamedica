@@ -290,9 +290,18 @@ const PATIENT_LITERAL_SEGMENTS = new Set([
 const FARMACIA_LITERAL_SEGMENTS = new Set(['index', 'on-demand', 'pago', 'solicitar'])
 const DOCUMENTOS_LITERAL_SEGMENTS = new Set(['archivar', 'index'])
 const VERIFY_LITERAL_SEGMENTS = new Set(['documentos', 'index'])
+const NORMALIZED_ROUTE_PLACEHOLDERS = new Set([
+  ':id',
+  ':roomId',
+  ':patientId',
+  ':pharmacyId',
+  ':reference',
+  ':cuir',
+  ':code',
+])
 
 function redactRouteSegment(segment: string, previousSegment?: string): string {
-  if (!segment) return segment
+  if (!segment || NORMALIZED_ROUTE_PLACEHOLDERS.has(segment)) return segment
 
   if (
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment) ||
