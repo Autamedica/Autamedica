@@ -1305,7 +1305,7 @@ export function DoctorAdminDashboard({ initialLocale }: { initialLocale?: Locale
                 <fieldset disabled={isVerifyingSisa} className="space-y-3 pt-2 border-t border-slate-100">
                   <legend className="text-xs font-bold uppercase tracking-wider text-slate-500">Validación SISA / REFEPS</legend>
                   <p className="text-sm text-sky-800">{evidenceLabel(selectedDoctor, locale, timeZone)}</p>
-                  <LegacyReviewDetails doctor={selectedDoctor} />
+                  <LegacyReviewDetails doctor={selectedDoctor} locale={locale} timeZone={timeZone} />
                   
                   <div>
                     <label htmlFor="edit-sisaStatus" className="block text-xs font-semibold text-slate-600">Estado de Validación</label>

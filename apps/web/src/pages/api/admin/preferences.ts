@@ -56,7 +56,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
   if (!role) return forbidden('forbidden');
 
   const prefs = resolveAdminOperatorPreferences({
-    locale: locals.locale,
+    fallbackLocale: locals.locale,
     cookieHeader: request.headers.get('cookie'),
     savedMetadata: (session.user.user_metadata ?? null) as Record<string, unknown> | null,
   });
@@ -78,7 +78,7 @@ async function handleSave(context: Parameters<APIRoute>[0]): Promise<Response> {
   }
 
   const current = resolveAdminOperatorPreferences({
-    locale: locals.locale,
+    fallbackLocale: locals.locale,
     cookieHeader: request.headers.get('cookie'),
     savedMetadata: (session.user.user_metadata ?? null) as Record<string, unknown> | null,
   });

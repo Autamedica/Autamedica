@@ -52,6 +52,7 @@ export interface AdminOperatorPreferences {
 
 export interface AdminPreferencesInput {
   locale?: string | null;
+  fallbackLocale?: Locale;
   timeZone?: string | null;
   defaultCountry?: string | null;
   browserTimeZone?: string | null;
@@ -136,6 +137,7 @@ export function resolveAdminOperatorPreferences(
     normalizeAdminLocale(input.locale) ??
     saved.locale ??
     cookieLocale ??
+    input.fallbackLocale ??
     'es';
 
   const defaultCountry: AdminCountryScope =
@@ -810,7 +812,7 @@ export function buildAdminModuleHref(
   for (const key of SHARED_ADMIN_CONTEXT_KEYS) {
     const overrideVal = overrides?.[key];
     const value = overrideVal !== undefined ? overrideVal : current.get(key);
-    if (value && value.trim()) {
+    if (value?.trim()) {
       if (key === 'tz' && !isValidIanaTimeZone(value)) continue;
       next.set(key, value.trim());
     }
@@ -847,7 +849,7 @@ export function buildAdminRecordDeepLink(
   if (options?.extraParams) {
     for (const [k, v] of Object.entries(options.extraParams)) {
       if (SENSITIVE_ADMIN_QUERY_KEYS.has(k.toLowerCase())) continue;
-      if (v === null || v === undefined || !v.trim()) {
+      if (!v?.trim()) {
         params.delete(k);
       } else {
         params.set(k, v.trim());
