@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { scheduleMonthlyRefepsChecks } from "./refeps-cron";
 import { composeWelcomeEmail } from "./welcome-email";
 
 export interface Env {
@@ -148,10 +149,7 @@ export default {
     ctx.waitUntil(processEmailJobs(env));
 
     // Reuse the minute trigger. Only due registrations are selected in Postgres.
-    if (env.REFEPS_MONTHLY_ENABLED === "true" && controller.cron === "* * * * *"
-      && new Date(controller.scheduledTime).getUTCMinutes() % 10 === 0) {
-      ctx.waitUntil(processRefepsChecks(env));
-    }
+    scheduleMonthlyRefepsChecks(controller, env, (promise) => ctx.waitUntil(promise));
 
     if (controller.cron === "10 11 * * *") {
       ctx.waitUntil(createNewsletterDraft(env));
@@ -216,17 +214,6 @@ async function handleFetch(req: Request, env: Env): Promise<Response> {
       return jsonResponse({ status: "sent", edition });
     }
     return new Response("autamedica-newsletter worker", { status: 200 });
-}
-
-async function processRefepsChecks(env: Env): Promise<void> {
-  if (!env.TRIGGER_KEY) throw new Error("REFEPS_CRON_AUTH_MISSING");
-  const response = await fetch("https://www.autamedica.com/api/admin/process-refeps-checks", {
-    method: "POST", redirect: "manual", headers: {
-      "x-trigger-key": env.TRIGGER_KEY, "Content-Type": "application/json", "User-Agent": "AutaMedica-REFEPS-Cron/1.0",
-    },
-    body: "{}",
-  });
-  if (!response.ok) throw new Error(`REFEPS_CRON_FAILED_${response.status}`);
 }
 
 export async function processEmailJobs(env: Env) {
