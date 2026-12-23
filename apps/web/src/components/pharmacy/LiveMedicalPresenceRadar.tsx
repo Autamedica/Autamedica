@@ -9,19 +9,32 @@ const RADAR_POINTS = [
 
 interface LiveMedicalPresenceRadarProps {
   onDutyCount: number | null
+  attendingCount?: number | null
+  freeCount?: number | null
   isPortuguese?: boolean
 }
 
 export function LiveMedicalPresenceRadar({
   onDutyCount,
+  attendingCount = null,
+  freeCount = null,
   isPortuguese = false,
 }: LiveMedicalPresenceRadarProps) {
   const availabilityLabel =
-    onDutyCount === null || onDutyCount === 0
+    onDutyCount === null
       ? (isPortuguese ? 'Acionando médicos de plantão...' : 'Notificando médicos de guardia...')
-      : isPortuguese
-        ? `${onDutyCount} ${onDutyCount === 1 ? 'médico em plantão ativo' : 'médicos em plantão ativo'}`
-        : `${onDutyCount} ${onDutyCount === 1 ? 'médico de guardia activa' : 'médicos de guardia activa'}`
+      : onDutyCount === 0
+        ? (isPortuguese ? 'Nenhum médico em plantão ativo no momento' : 'Sin médicos en guardia activa en este momento')
+        : isPortuguese
+          ? `${onDutyCount} ${onDutyCount === 1 ? 'médico em plantão ativo' : 'médicos em plantão ativo'}`
+          : `${onDutyCount} ${onDutyCount === 1 ? 'médico de guardia activa' : 'médicos de guardia activa'}`
+
+  const detailLabel =
+    onDutyCount !== null && onDutyCount > 0 && freeCount !== null && attendingCount !== null
+      ? (isPortuguese
+          ? `${freeCount} livre(s) · ${attendingCount} em atendimento`
+          : `${freeCount} libre(s) · ${attendingCount} atendiendo`)
+      : null
 
   const visibleSignals = onDutyCount === null ? 0 : Math.min(onDutyCount, RADAR_POINTS.length)
 
@@ -47,11 +60,11 @@ export function LiveMedicalPresenceRadar({
         {RADAR_POINTS.slice(0, visibleSignals).map((point, index) => (
           <span
             key={index}
-            className="absolute z-10 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-emerald-500/15"
+            className="absolute z-10 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#0EA5E9]/15"
             style={{ left: point.left, top: point.top }}
             aria-hidden="true"
           >
-            <span className="h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.65)]" />
+            <span className="h-2.5 w-2.5 rounded-full border-2 border-white bg-[#0EA5E9] shadow-[0_0_12px_rgba(14,165,233,0.65)]" />
           </span>
         ))}
 
@@ -63,6 +76,11 @@ export function LiveMedicalPresenceRadar({
       <p className="mt-3 text-center text-sm font-semibold text-slate-700" aria-live="polite">
         {availabilityLabel}
       </p>
+      {detailLabel && (
+        <p className="mt-0.5 text-center text-xs font-medium text-[#0284C7]">
+          {detailLabel}
+        </p>
+      )}
       <style>{`
         @keyframes am-radar-spin { to { transform: rotate(360deg); } }
         @keyframes am-radar-wave {

@@ -3,7 +3,6 @@ import { useState, useEffect, useCallback, useId, useRef, type FormEvent } from 
 import {
   AlertCircle,
   CheckCircle2,
-  Clock,
   Phone,
   User,
   Video,
@@ -13,9 +12,14 @@ import {
 } from 'lucide-react'
 import { fetchApi } from '@/lib/api-client'
 import type { DispatchRequest } from '@/lib/pharmacy/pharmacy-on-demand.service'
+import {
+  parsePharmacyQueueStatus,
+  type PharmacyQueueStatus,
+} from '@/lib/pharmacy/queue-status'
 import GuestCallPage from '@/components/calls/GuestCallPage'
 import { JordanPaymentWidget } from './JordanPaymentWidget'
 import { LiveMedicalPresenceRadar } from './LiveMedicalPresenceRadar'
+import { PharmacyQueueStatusCard } from './PharmacyQueueStatusCard'
 import { getBrowserSupabaseClient } from '@/lib/supabase-browser'
 import { validCpf } from '@/lib/prescriptions/brazil/cpf'
 import { withErrorBoundary } from '@/components/ErrorBoundary'
@@ -139,6 +143,10 @@ function PharmacyExpressConsultationContent({
   const [availabilityLoading, setAvailabilityLoading] = useState(false)
   const [availabilityRefreshKey, setAvailabilityRefreshKey] = useState(0)
   const [documents, setDocuments] = useState<EncounterDocument[]>([])
+  const [queueStatus, setQueueStatus] = useState<PharmacyQueueStatus | null>(null)
+  const [queueStatusLoaded, setQueueStatusLoaded] = useState(false)
+  const [queueStatusError, setQueueStatusError] = useState(false)
+  const [activeRequestStatus, setActiveRequestStatus] = useState<DispatchRequest['status'] | null>(null)
   const [sessionRestoreFinished, setSessionRestoreFinished] = useState(false)
   const recoveryInProgress = useRef(false)
   const lastRecoveryAttemptAt = useRef(0)
@@ -181,6 +189,10 @@ function PharmacyExpressConsultationContent({
         setAccessToken(restored.accessToken)
         setRecoveryToken(saved.recoveryToken)
         setCallRoomId(restored.request.cloudflare_room_id)
+        setActiveRequestStatus(restored.request.status)
+        setQueueStatus(null)
+        setQueueStatusLoaded(false)
+        setQueueStatusError(false)
         setWaitingStartedAt(restored.request.search_started_at ? Date.parse(restored.request.search_started_at) : null)
         setCountryPaymentApproved(saved.paymentApproved === true || restored.request.status !== 'pending_payment')
         if (restored.request.status === 'expired') setWaitingSeconds(15 * 60)
@@ -310,10 +322,26 @@ function PharmacyExpressConsultationContent({
           specialty: string
         } | null
         documents?: EncounterDocument[]
+        queueStatus?: unknown
       }>(`/api/pharmacy/dispatch/${encodeURIComponent(id)}${tokenParam}`)
 
       const req = data?.request
       if (!req || (req.care_country && req.care_country !== formData.careCountry)) return
+      setActiveRequestStatus(req.status)
+      const parsedQueueStatus = parsePharmacyQueueStatus(data.queueStatus)
+      if (parsedQueueStatus) {
+        setQueueStatus(parsedQueueStatus)
+        setQueueStatusLoaded(true)
+        setQueueStatusError(false)
+      } else if (req.status === 'searching' || req.status === 'pending_payment' || req.status === 'matched') {
+        setQueueStatus(null)
+        setQueueStatusLoaded(true)
+        setQueueStatusError(true)
+      } else {
+        setQueueStatus(null)
+        setQueueStatusLoaded(true)
+        setQueueStatusError(false)
+      }
       if (Array.isArray(data.documents)) setDocuments(data.documents)
       if (req.search_started_at) setWaitingStartedAt(Date.parse(req.search_started_at))
       if (req.status === 'searching' || req.status === 'matched' || req.status === 'in_call' || req.status === 'expired') {
@@ -352,6 +380,8 @@ function PharmacyExpressConsultationContent({
         setStep('CANCELLED')
       }
     } catch {
+      setQueueStatusLoaded(true)
+      setQueueStatusError(true)
       // Re-issue a short-lived room JWT with the device-scoped recovery secret
       // when the active guest token has expired or been rejected.
       if (recoveryInProgress.current || Date.now() - lastRecoveryAttemptAt.current < 15000) return
@@ -462,6 +492,10 @@ function PharmacyExpressConsultationContent({
       setRequestId(recovered.requestId)
       setAccessToken(recovered.guestToken)
       setRecoveryToken(recovered.recoveryToken)
+      setActiveRequestStatus(recovered.status as DispatchRequest['status'])
+      setQueueStatus(null)
+      setQueueStatusLoaded(false)
+      setQueueStatusError(false)
       setWaitingStartedAt(Date.now())
       setCountryPaymentApproved(true)
       setFormData((current) => ({ ...current, dni: recoveryDocument, phone: recoveryPhone }))
@@ -565,6 +599,10 @@ function PharmacyExpressConsultationContent({
       setAccessToken(token)
       setRecoveryToken(res.recoveryToken ?? null)
       setCallRoomId(roomId)
+      setActiveRequestStatus(res.request.status)
+      setQueueStatus(null)
+      setQueueStatusLoaded(false)
+      setQueueStatusError(false)
       setWaitingStartedAt(res.request.search_started_at ? Date.parse(res.request.search_started_at) : null)
       const activeSession = { requestId: reqId, guestToken: token, recoveryToken: res.recoveryToken ?? null, country: formData.careCountry, referralCode, partnerName: referralPartnerName, savedAt: Date.now() }
       window.sessionStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession))
@@ -627,8 +665,8 @@ function PharmacyExpressConsultationContent({
           <span className="font-bold tracking-tight text-slate-900">{pharmacyName || copy.brand}</span>
           {referralPartnerName && <span className="hidden text-slate-500 sm:inline">· {referralPartnerName}</span>}
           <span className="text-slate-400">•</span>
-          <span className={isCallMediaConnected ? 'text-sky-700 flex items-center gap-1.5 font-semibold' : 'text-amber-700 flex items-center gap-1.5 font-semibold'}>
-            <span className={isCallMediaConnected ? 'w-1.5 h-1.5 rounded-full bg-sky-500 animate-ping' : 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse'} />
+          <span className={isCallMediaConnected ? 'text-[#0284C7] flex items-center gap-1.5 font-semibold' : 'text-sky-700 flex items-center gap-1.5 font-semibold'}>
+            <span className={isCallMediaConnected ? 'w-1.5 h-1.5 rounded-full bg-[#0EA5E9] animate-ping' : 'w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse'} />
             {isCallMediaConnected ? copy.ready : copy.connectingCall}
           </span>
           <span className="text-slate-400 hidden sm:inline">•</span>
@@ -896,15 +934,41 @@ function PharmacyExpressConsultationContent({
         {/* STEP: WAITING */}
         {step === 'WAITING' && (
           <div className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm sm:p-5">
-            {(!requiresCountryPayment || countryPaymentApproved) && (
+            {(!requiresCountryPayment || countryPaymentApproved) ? (
               <>
-                <div className="mb-2 w-full"><LiveMedicalPresenceRadar onDutyCount={onDutyDoctorCount} isPortuguese={isPtUi} /></div>
-                <p className="mb-3 text-xs font-medium text-slate-600" aria-live="polite">{copy.searching}</p>
-                <div className="mb-4 grid grid-cols-2 gap-2">
-                  
-                  <div className="rounded-xl bg-slate-50 px-3 py-2.5"><span className="flex items-center justify-center gap-1 text-[11px] text-slate-500"><Clock className="h-3 w-3" />{copy.elapsed}</span><strong className="text-sm tabular-nums text-slate-800">{String(Math.floor(waitingSeconds / 60)).padStart(2, '0')}:{String(waitingSeconds % 60).padStart(2, '0')}</strong></div>
+                <div className="mb-2 w-full">
+                  <LiveMedicalPresenceRadar
+                    onDutyCount={queueStatus ? queueStatus.present_doctors_count : onDutyDoctorCount}
+                    attendingCount={queueStatus?.attending_doctors_count ?? null}
+                    freeCount={queueStatus?.free_doctors_count ?? null}
+                    isPortuguese={isPtUi}
+                  />
                 </div>
+                <p className="mb-3 text-xs font-medium text-slate-600" aria-live="polite">{copy.searching}</p>
+                <PharmacyQueueStatusCard
+                  queueStatus={queueStatus}
+                  requestStatus={activeRequestStatus ?? 'searching'}
+                  careCountry={formData.careCountry}
+                  onDutyDoctorCount={onDutyDoctorCount}
+                  isLoaded={queueStatusLoaded}
+                  hasError={queueStatusError}
+                  isPortuguese={isPtUi}
+                  elapsedSeconds={waitingSeconds}
+                  elapsedLabel={copy.elapsed}
+                  showElapsed={true}
+                />
               </>
+            ) : queueStatus !== null && (
+              <PharmacyQueueStatusCard
+                queueStatus={queueStatus}
+                requestStatus={activeRequestStatus ?? 'pending_payment'}
+                careCountry={formData.careCountry}
+                onDutyDoctorCount={onDutyDoctorCount}
+                isLoaded={queueStatusLoaded}
+                hasError={queueStatusError}
+                isPortuguese={isPtUi}
+                showElapsed={false}
+              />
             )}
             <div className="mb-4 rounded-xl bg-slate-50 px-3 py-2.5 text-left text-xs"><p className="font-semibold text-slate-900">{copy.patient}: {formData.name}</p>{reasonSummary && <p className="mt-1 text-slate-600">{copy.reasonLabel}: {reasonSummary}</p>}</div>
             {requiresCountryPayment && requestId && accessToken && currentPricing && <div className="mb-4 w-full"><JordanPaymentWidget dispatchId={requestId} guestToken={accessToken} currency={currentPricing.currency} amountMinor={currentPricing.consultation_price_minor} countryCode={formData.careCountry as 'AR' | 'BR'} onStatusChange={(status) => setCountryPaymentApproved(status === 'approved')} /></div>}
@@ -970,6 +1034,10 @@ function PharmacyExpressConsultationContent({
                 setRequestId(null)
                 setAccessToken(null)
                 setRecoveryToken(null)
+                setActiveRequestStatus(null)
+                setQueueStatus(null)
+                setQueueStatusLoaded(false)
+                setQueueStatusError(false)
                 setDocuments([])
                 setFormData({ careCountry: formData.careCountry, dni: '', genderCode: '', name: '', phone: '', reason: '' })
                 setCountryPaymentApproved(false)
@@ -998,7 +1066,7 @@ function PharmacyExpressConsultationContent({
             </p>
             <button
               type="button"
-              onClick={() => { window.sessionStorage.removeItem('autamedica:pharmacy-express:active-session'); window.localStorage.removeItem('autamedica:pharmacy-express:active-session'); setRequestId(null); setAccessToken(null); setRecoveryToken(null); setDocuments([]); setReasonCategory(''); setStep('FORM') }}
+              onClick={() => { window.sessionStorage.removeItem('autamedica:pharmacy-express:active-session'); window.localStorage.removeItem('autamedica:pharmacy-express:active-session'); setRequestId(null); setAccessToken(null); setRecoveryToken(null); setActiveRequestStatus(null); setQueueStatus(null); setQueueStatusLoaded(false); setQueueStatusError(false); setDocuments([]); setReasonCategory(''); setStep('FORM') }}
               className="py-2.5 px-6 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium text-xs transition"
             >
               {copy.back}
