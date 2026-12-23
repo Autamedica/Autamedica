@@ -15,6 +15,7 @@ export default defineConfig({
       'apps/web/src/**/*.test.ts',
       'apps/web/src/**/*.test.tsx',
       'apps/reminder-worker/src/**/*.test.ts',
+      'apps/newsletter-worker/src/**/*.test.ts',
     ],
     exclude: [
       '**/node_modules/**',
