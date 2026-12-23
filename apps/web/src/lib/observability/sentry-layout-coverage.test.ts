@@ -263,7 +263,9 @@ describe('Sentry coverage across Astro layouts and standalone pages', () => {
     ).toEqual([]);
 
     expect(mainLayoutCount + altLayoutCount + redirectOnlyCount + standaloneCount).toBe(pages.length);
-    expect(altLayoutCount).toBeGreaterThanOrEqual(11);
+    // farmacia/[pharmacyId]/express.astro now redirects to /farmacia/solicitar (Ref #1059),
+    // leaving 5 AuthLayout + 5 CallLayout pages.
+    expect(altLayoutCount).toBeGreaterThanOrEqual(10);
     expect(standaloneCount).toBeGreaterThanOrEqual(11);
   });
 

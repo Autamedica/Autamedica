@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { getServerEnvOrDefault } from '@autamedica/shared';
 import { CURRENCY_BY_COUNTRY, type CareCountryCode } from '@/i18n/patient-localization';
 import { getOperationalPaymentSwitches } from '@/lib/payments/operational-switches';
 import { hasSecureGuestPaymentSecret } from '@/lib/pharmacy/payments/guest-payment-access';
@@ -56,7 +57,7 @@ export async function getPharmacyIntakeConfig(env?: Record<string, unknown>) {
   }
 
   // Playwright sets this flag on the Astro dev server only.
-  if (import.meta.env.DEV && process.env.AUTAMEDICA_E2E_PHARMACY_DISPATCH === 'true') {
+  if (import.meta.env.DEV && getServerEnvOrDefault('AUTAMEDICA_E2E_PHARMACY_DISPATCH', '') === 'true') {
     pharmacyPaymentsEnabled = true;
     pricingByCountry = {
       AR: { currency: 'ARS', consultation_price_minor: 1500000, doctor_fee_minor: 800000, partner_commission_minor: 200000, require_payment_before_dispatch: false },
