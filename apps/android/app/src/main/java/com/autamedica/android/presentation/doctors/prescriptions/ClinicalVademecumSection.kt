@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -246,8 +247,10 @@ fun ClinicalVademecumSection(
                         contentPadding = ButtonDefaults.ContentPadding,
                         shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = DrugSelectorPalette.SkyBlue,
-                            contentColor = Color.White,
+                            containerColor = DrugSelectorPalette.SkyAction,
+                            contentColor = DrugSelectorPalette.OnSkyAction,
+                            disabledContainerColor = AutamedicaTokens.Colors.DisabledSurface,
+                            disabledContentColor = AutamedicaTokens.Colors.DisabledContent,
                         ),
                     ) {
                         Icon(
@@ -265,6 +268,28 @@ fun ClinicalVademecumSection(
                     ) {
                         Text(
                             text = stringResource(R.string.rx_vademecum_typo_hint, corrected),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DrugSelectorPalette.SkyText,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+
+                val resolvedBrand = state.resolvedBrandName
+                val resolvedGeneric = state.resolvedGenericName
+                if (resolvedBrand != null && resolvedGeneric != null) {
+                    Surface(
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        color = DrugSelectorPalette.SkySurface,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, DrugSelectorPalette.SkyBorder),
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.rx_vademecum_brand_resolved_hint,
+                                resolvedBrand,
+                                resolvedGeneric,
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = DrugSelectorPalette.SkyText,
@@ -335,6 +360,30 @@ fun ClinicalVademecumSection(
                                                     style = MaterialTheme.typography.bodySmall,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                            val rowResolvedBrand = state.resolvedBrandName
+                                            when {
+                                                rowResolvedBrand != null -> Text(
+                                                    text = stringResource(
+                                                        R.string.rx_vademecum_match_brand,
+                                                        rowResolvedBrand,
+                                                    ),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = AutamedicaTokens.Colors.TextMuted,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.wrapContentWidth(),
+                                                )
+                                                item.activeIngredients.isNotEmpty() -> Text(
+                                                    text = stringResource(R.string.rx_vademecum_match_generic),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = DrugSelectorPalette.SkyText,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.wrapContentWidth(),
                                                 )
                                             }
                                         }
@@ -474,8 +523,10 @@ private fun SelectedClinicalDrug(
                 enabled = canAddToPrescription,
                 shape = AutamedicaTokens.Shapes.Pill,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = DrugSelectorPalette.SkyBlue,
-                    contentColor = Color.White,
+                    containerColor = DrugSelectorPalette.SkyAction,
+                    contentColor = DrugSelectorPalette.OnSkyAction,
+                    disabledContainerColor = AutamedicaTokens.Colors.DisabledSurface,
+                    disabledContentColor = AutamedicaTokens.Colors.DisabledContent,
                 ),
             ) {
                 Text(
