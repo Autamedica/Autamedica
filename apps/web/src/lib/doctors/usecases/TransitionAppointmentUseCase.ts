@@ -46,7 +46,14 @@ export class TransitionAppointmentUseCase {
       // Emit domain events based on the new status to decouple side-effects
       await this.publishDomainEvents(updated, nextStatus as InternalStatus, actor);
 
-      logger.info(`[TransitionAppointmentUseCase] Successfully transitioned appointment ${appointmentId} to ${nextStatus}`);
+      logger.info('[TransitionAppointmentUseCase] appointment_status_transition', {
+        appointmentId,
+        fromStatus: appointment.status,
+        toStatus: nextStatus,
+        actorRole: actor.role ?? 'system',
+        actorUserId: actor.userId ?? null,
+        at: new Date().toISOString(),
+      });
       return updated;
     } catch (error) {
       logger.error(`[TransitionAppointmentUseCase] Failed to transition appointment ${appointmentId}`, error);
@@ -60,7 +67,15 @@ export class TransitionAppointmentUseCase {
     actor: { userId?: string | null; role?: 'doctor' | 'patient' | 'system' },
   ): Promise<void> {
     try {
-      if (nextStatus === 'completed') {
+      if (nextStatus === 'confirmed') {
+        await domainEvents.emit('appointment.confirmed', {
+          appointmentId: appointment.id,
+          doctorId: appointment.doctorId,
+          patientId: appointment.patientId ?? null,
+          startTime: appointment.startTime ?? null,
+          actorUserId: actor.userId ?? null,
+        });
+      } else if (nextStatus === 'completed') {
         await domainEvents.emit('appointment.completed', {
           appointmentId: appointment.id,
           doctorId: appointment.doctorId,

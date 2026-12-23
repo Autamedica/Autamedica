@@ -23,6 +23,7 @@ const DOCTOR_WITH_PROFILE_SELECT = `
   license_type,
   care_country,
   uf_brazil,
+  timezone,
   years_experience,
   consultation_fee,
   refeps_id,
@@ -107,6 +108,7 @@ const LICENSE_PROFILE_COLUMNS = [
   'care_country',
   'license_type',
   'uf_brazil',
+  'timezone',
 ] as const
 
 export function isRecoverableDoctorProfileColumnError(

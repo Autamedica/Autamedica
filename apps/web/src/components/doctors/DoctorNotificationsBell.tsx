@@ -105,14 +105,14 @@ export default function DoctorNotificationsBell({ locale: propLocale }: { locale
       <button
         type="button"
         onClick={() => setIsOpen((current) => !current)}
-        className="relative rounded-full p-2.5 transition-colors hover:bg-neutral-100"
+        className="relative rounded-full p-2.5 text-slate-600 transition-colors hover:bg-sky-50 hover:text-[#050505]"
         aria-label={isPt ? 'Notificações' : 'Notificaciones'}
         aria-expanded={isOpen}
         aria-controls="doctor-notifications-panel"
       >
-        <Bell className="h-4 w-4 text-neutral-400" strokeWidth={1.5} />
+        <Bell className="h-4 w-4 text-[#0EA5E9]" strokeWidth={2} />
         {unreadCount > 0 ? (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-neutral-900 px-1 text-[10px] font-semibold text-white">
+          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0EA5E9] px-1 text-[10px] font-bold text-[#050505]">
             {unreadLabel}
           </span>
         ) : null}

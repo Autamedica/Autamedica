@@ -56,6 +56,7 @@ export async function checkConflictWithOverbook(
     .from('appointments')
     .select('id, patient_id, start_time')
     .eq('doctor_id', doctorId)
+    .is('deleted_at', null)
     .not('status', 'in', '("cancelled","no_show")')
     .lt('start_time', endTime)
     .gt('end_time', startTime);
