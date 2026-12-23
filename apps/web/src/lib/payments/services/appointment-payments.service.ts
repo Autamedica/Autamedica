@@ -1030,7 +1030,7 @@ export const appointmentPaymentsService = {
       throw existingPaymentError
     }
 
-    const existingRow = existingPayment as (null | {
+    const existingRow = existingPayment as unknown as (null | {
       id: string
       status?: string | null
       gross_amount: number

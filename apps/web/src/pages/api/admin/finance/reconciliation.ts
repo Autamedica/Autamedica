@@ -92,7 +92,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const auth = await withAuthRole(request, ['admin', 'platform_admin', 'organization_admin'], locals)
     if (!isAuthed(auth)) return auth
     actorId = auth.user.id
-    actorRole = auth.role
+    const { data: profile } = await auth.supabase
+      .from('profiles')
+      .select('role')
+      .eq('user_id', auth.user.id)
+      .maybeSingle()
+    actorRole = profile?.role ?? null
     const origin = request.headers.get('origin')
     if (origin && origin !== new URL(request.url).origin) {
       return forbidden('cross_origin_not_allowed')

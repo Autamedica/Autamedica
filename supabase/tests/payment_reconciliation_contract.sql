@@ -114,7 +114,7 @@ BEGIN
     (v_doc_ar_uid, 'reconcil-doc-ar-' || v_suffix || '@synthetic.invalid'),
     (v_doc_br_uid, 'reconcil-doc-br-' || v_suffix || '@synthetic.invalid');
 
-  UPDATE public.profiles SET role = 'platform_admin', active = true WHERE user_id = v_admin_uid;
+  UPDATE public.profiles SET role = 'admin', active = true WHERE user_id = v_admin_uid;
   UPDATE public.profiles SET role = 'patient', active = true WHERE user_id IN (v_pat_ar_uid, v_pat_br_uid);
   UPDATE public.profiles SET role = 'doctor', active = true, sss_validation_status = 'valid'
    WHERE user_id IN (v_doc_ar_uid, v_doc_br_uid);

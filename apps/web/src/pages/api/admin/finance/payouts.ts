@@ -121,7 +121,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return badRequest('doctor earning record not found');
     }
 
-    const linkedSettlementId = (earning as { settlement_id?: string | null }).settlement_id ?? null;
+    const linkedSettlementId = (earning as unknown as { settlement_id?: string | null }).settlement_id ?? null;
 
     if (linkedSettlementId) {
       // Execute atomically through the resumable settlement state machine (begin -> complete)

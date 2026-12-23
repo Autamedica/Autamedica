@@ -415,7 +415,7 @@ CREATE TABLE IF NOT EXISTS public.payment_reconciliation_runs (
   run_source text NOT NULL CHECK (run_source IN ('scheduled_job', 'admin_manual', 'webhook_recovery')),
   triggered_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   status text NOT NULL CHECK (status IN ('clean', 'divergences_detected', 'provider_partial')),
-  checked_payments_count integer NOT NULL DEFAULT 0 CHECK (checked_payments_count >= 0),
+  "checked_payments_count" integer NOT NULL DEFAULT 0 CHECK (checked_payments_count >= 0),
   duplicates_prevented_count integer NOT NULL DEFAULT 0 CHECK (duplicates_prevented_count >= 0),
   missing_attribution_count integer NOT NULL DEFAULT 0 CHECK (missing_attribution_count >= 0),
   overdue_settlement_count integer NOT NULL DEFAULT 0 CHECK (overdue_settlement_count >= 0),
