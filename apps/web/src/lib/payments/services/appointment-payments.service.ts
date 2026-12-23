@@ -32,10 +32,16 @@ import {
 } from '@/lib/payments/wallet-topup-reconciliation'
 import { careEpisodesService } from '@/lib/clinical-safety/services/care-episodes.service'
 import { getOperationalPaymentSwitches } from '@/lib/payments/operational-switches'
+import {
+  evaluatePaymentWebhookTransition,
+  isPaymentLifecycleStatus,
+  type AttributionOriginType,
+  type PaymentLifecycleStatus,
+} from '@/lib/payments/reconciliation-state-machine'
 
 type Db = SupabaseClient<Database>
 
-type AppointmentPaymentStatus = 'pending' | 'approved' | 'rejected' | 'cancelled' | 'refunded'
+type AppointmentPaymentStatus = PaymentLifecycleStatus
 
 type ExistingAppointmentPayment = {
   id: string
@@ -72,6 +78,8 @@ interface MercadoPagoPaymentDetail {
   status: string
   status_detail?: string | null
   transaction_amount: number
+  transaction_amount_refunded?: number | null
+  fee_details?: Array<{ amount?: number | null; type?: string | null }> | null
   currency_id: string
   payment_method_id?: string | null
   external_reference?: string | null
@@ -169,6 +177,8 @@ function mapMercadoPagoStatus(status: string): AppointmentPaymentStatus {
     approved: 'approved',
     rejected: 'rejected',
     refunded: 'refunded',
+    partially_refunded: 'partially_refunded',
+    charged_back: 'charged_back',
     cancelled: 'cancelled',
     canceled: 'cancelled',
     pending: 'pending',
@@ -178,7 +188,42 @@ function mapMercadoPagoStatus(status: string): AppointmentPaymentStatus {
   return mapping[status] ?? 'pending'
 }
 
+function extractProviderFeeCents(payment: MercadoPagoPaymentDetail): number {
+  const details = Array.isArray(payment.fee_details) ? payment.fee_details : []
+  let totalCents = 0
+  for (const fee of details) {
+    if (typeof fee?.amount === 'number' && Number.isFinite(fee.amount) && fee.amount > 0) {
+      totalCents += majorUnitToCents(fee.amount)
+    }
+  }
+  return totalCents
+}
+
 function resolveAppointmentPaymentStatus(payment: MercadoPagoPaymentDetail): AppointmentPaymentStatus {
+  if (payment.status === 'charged_back') {
+    return 'charged_back'
+  }
+
+  const totalCents = majorUnitToCents(payment.transaction_amount)
+  const refundedCents =
+    typeof payment.transaction_amount_refunded === 'number' &&
+    Number.isFinite(payment.transaction_amount_refunded) &&
+    payment.transaction_amount_refunded > 0
+      ? majorUnitToCents(payment.transaction_amount_refunded)
+      : 0
+
+  if (payment.status === 'refunded' || (totalCents > 0 && refundedCents >= totalCents)) {
+    return 'refunded'
+  }
+
+  if (
+    refundedCents > 0 ||
+    payment.status === 'partially_refunded' ||
+    payment.status_detail === 'partially_refunded'
+  ) {
+    return 'partially_refunded'
+  }
+
   const mapped = mapMercadoPagoStatus(payment.status)
 
   if (mapped === 'pending' && payment.date_approved) {
@@ -445,6 +490,11 @@ export const appointmentPaymentsService = {
       returnBaseUrl?: string
       expectedAmountCents?: number
       expectedCurrency?: string
+      attribution?: {
+        originType?: AttributionOriginType
+        sourceCode?: string | null
+        campaignCode?: string | null
+      }
     },
   ): Promise<{
     appointmentPaymentId: string
@@ -726,6 +776,7 @@ export const appointmentPaymentsService = {
         provider: APPOINTMENT_PAYMENT_PROVIDER,
         provider_preference_id: preferenceId,
         checkout_url: checkoutUrl,
+        idempotency_key: `appointment_payment:${appointment.id}`,
         metadata: serializeMetadata({
           appointment_id: appointment.id,
           doctor_id: appointment.doctor_id,
@@ -736,6 +787,9 @@ export const appointmentPaymentsService = {
           care_model: 'episode_safe_closure',
           ceeds_closure_included: true,
           patient_billable_ceeds_review: false,
+          ...(input.attribution?.originType ? { origin_type: input.attribution.originType } : {}),
+          ...(input.attribution?.sourceCode ? { source_code: input.attribution.sourceCode } : {}),
+          ...(input.attribution?.campaignCode ? { campaign_code: input.attribution.campaignCode } : {}),
         }),
         updated_at: new Date().toISOString(),
       } as never, {
@@ -963,7 +1017,7 @@ export const appointmentPaymentsService = {
 
     const { data: existingPayment, error: existingPaymentError } = await supabase
       .from('appointment_payments')
-      .select('id, gross_amount, currency, patient_id, doctor_id')
+      .select('id, status, gross_amount, currency, patient_id, doctor_id, provider_payment_id, refunded_amount_cents')
       .eq('appointment_id', appointment.id)
       .maybeSingle()
 
@@ -976,6 +1030,17 @@ export const appointmentPaymentsService = {
       throw existingPaymentError
     }
 
+    const existingRow = existingPayment as (null | {
+      id: string
+      status?: string | null
+      gross_amount: number
+      currency: string
+      patient_id: string
+      doctor_id: string
+      provider_payment_id?: string | null
+      refunded_amount_cents?: number | null
+    })
+
     const marketCurrency: BillingCurrency | null =
       appointment.doctor?.care_country === 'BR'
         ? 'BRL'
@@ -983,8 +1048,8 @@ export const appointmentPaymentsService = {
           ? 'ARS'
           : null
 
-    const expectedAmountCents = existingPayment?.gross_amount ?? appointment.doctor?.consultation_fee ?? null
-    const expectedCurrency = existingPayment?.currency ?? marketCurrency ?? options?.expectedCurrency ?? null
+    const expectedAmountCents = existingRow?.gross_amount ?? appointment.doctor?.consultation_fee ?? null
+    const expectedCurrency = existingRow?.currency ?? marketCurrency ?? options?.expectedCurrency ?? null
 
     if (!expectedCurrency || currency !== expectedCurrency) {
       throw new Error(`payment_currency_mismatch:${currency}:${expectedCurrency ?? 'unresolved'}`)
@@ -995,11 +1060,57 @@ export const appointmentPaymentsService = {
     }
 
     if (
-      existingPayment &&
-      (existingPayment.patient_id !== appointment.patient_id || existingPayment.doctor_id !== appointment.doctor_id)
+      existingRow &&
+      (existingRow.patient_id !== appointment.patient_id || existingRow.doctor_id !== appointment.doctor_id)
     ) {
       throw new Error('payment_appointment_party_mismatch')
     }
+
+    const incomingRefundedCents =
+      status === 'refunded'
+        ? amountCents
+        : typeof payment.transaction_amount_refunded === 'number' &&
+            Number.isFinite(payment.transaction_amount_refunded) &&
+            payment.transaction_amount_refunded > 0
+          ? majorUnitToCents(payment.transaction_amount_refunded)
+          : 0
+
+    const currentStatus = isPaymentLifecycleStatus(existingRow?.status) ? existingRow.status : null
+    const transition = evaluatePaymentWebhookTransition({
+      currentStatus,
+      incomingStatus: status,
+      currentProviderPaymentId: existingRow?.provider_payment_id ?? null,
+      incomingProviderPaymentId: String(payment.id),
+      currentRefundedCents: Number(existingRow?.refunded_amount_cents ?? 0),
+      incomingRefundedCents,
+    })
+
+    if (transition.action === 'reject_conflict') {
+      logger.error('[appointment-payments] Provider payment ID conflict on confirmed payment', {
+        appointmentId,
+        currentProviderPaymentId: existingRow?.provider_payment_id ?? null,
+        incomingProviderPaymentId: String(payment.id),
+      })
+      throw new Error(transition.reason)
+    }
+
+    if (transition.action === 'ignore_out_of_order' || transition.action === 'noop_idempotent') {
+      logger.info('[appointment-payments] Skipping non-advancing webhook state transition', {
+        appointmentId,
+        paymentId: payment.id,
+        currentStatus,
+        incomingStatus: status,
+        decision: transition.action,
+        reason: transition.reason,
+      })
+      return { handled: true, ignored: true, reason: transition.reason }
+    }
+
+    const providerFeeCents = extractProviderFeeCents(payment)
+    const confirmedTimestamp =
+      status === 'approved' || status === 'partially_refunded' || status === 'refunded' || status === 'charged_back'
+        ? payment.date_approved ?? new Date().toISOString()
+        : null
 
     const { error } = await supabase
       .from('appointment_payments')
@@ -1012,7 +1123,11 @@ export const appointmentPaymentsService = {
         status,
         provider: APPOINTMENT_PAYMENT_PROVIDER,
         provider_payment_id: String(payment.id),
-        paid_at: status === 'approved' ? payment.date_approved ?? new Date().toISOString() : null,
+        idempotency_key: `appointment_payment:${appointment.id}`,
+        paid_at: confirmedTimestamp,
+        confirmed_at: confirmedTimestamp,
+        provider_fee_cents: providerFeeCents,
+        refunded_amount_cents: Math.max(Number(existingRow?.refunded_amount_cents ?? 0), incomingRefundedCents),
         metadata: serializeMetadata({
           ...(payment.metadata ?? {}),
           mp_status: payment.status,
@@ -1047,9 +1162,9 @@ export const appointmentPaymentsService = {
           error: episodeError instanceof Error ? episodeError.message : String(episodeError),
         })
       }
-    } else if (status === 'refunded' || status === 'cancelled') {
+    } else if (status === 'refunded' || status === 'cancelled' || status === 'charged_back') {
       // Preserve the original ledger entry without destructive deletion and mark
-      // its reconciliation state idempotently when the payment is refunded/cancelled.
+      // its reconciliation state idempotently when the payment is refunded/cancelled/charged_back.
       const { data: existingEarning } = await supabase
         .from('doctor_earnings')
         .select('id, status, metadata')
@@ -1065,7 +1180,7 @@ export const appointmentPaymentsService = {
           typeof existingEarning.metadata === 'object' && existingEarning.metadata
             ? (existingEarning.metadata as Record<string, unknown>)
             : {}
-        const nextStatus = status === 'refunded' ? 'refunded' : 'cancelled'
+        const nextStatus = status === 'cancelled' ? 'cancelled' : 'refunded'
         const { error: earningUpdateError } = await supabase
           .from('doctor_earnings')
           .update({
@@ -1076,7 +1191,11 @@ export const appointmentPaymentsService = {
               reconciled_at: new Date().toISOString(),
               refund_reason:
                 payment.status_detail ??
-                (status === 'refunded' ? 'provider_refund' : 'provider_cancellation'),
+                (status === 'charged_back'
+                  ? 'provider_chargeback'
+                  : status === 'refunded'
+                    ? 'provider_refund'
+                    : 'provider_cancellation'),
               provider_payment_id: String(payment.id),
             }),
             updated_at: new Date().toISOString(),

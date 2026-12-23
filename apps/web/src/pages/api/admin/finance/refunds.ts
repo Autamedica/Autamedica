@@ -56,17 +56,23 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const providerResult = await providerResponse.json().catch(() => ({}))
     const metadata = { ...((payment.metadata as Record<string, unknown> | null) ?? {}), refund_reason: reason,
       refunded_by: auth.userId, refunded_at: new Date().toISOString(), refund_provider: 'mercadopago', refund_provider_result: providerResult }
-    const { error: updateError } = await admin.from('appointment_payments').update({ status: 'refunded', metadata }).eq('id', paymentId).eq('status', 'approved')
+    const { error: updateError } = await admin
+      .from('appointment_payments')
+      .update({ status: 'refunded', refunded_amount_cents: payment.gross_amount, metadata })
+      .eq('id', paymentId)
+      .eq('status', 'approved')
     if (updateError) throw updateError
-    const { data: earning } = await admin.from('doctor_earnings').select('id, metadata').eq('appointment_payment_id', paymentId).maybeSingle()
+    const { data: earning } = await admin.from('doctor_earnings').select('id, status, metadata').eq('appointment_payment_id', paymentId).maybeSingle()
     if (earning) {
-      const { error } = await admin.from('doctor_earnings').update({ status: 'cancelled',
-        metadata: { ...((earning.metadata as Record<string, unknown> | null) ?? {}), cancelled_reason: `refunded: ${reason}`, cancelled_by: auth.userId } }).eq('id', earning.id)
+      const nextEarningStatus = earning.status === 'paid' ? 'refunded' : 'cancelled'
+      const { error } = await admin.from('doctor_earnings').update({ status: nextEarningStatus,
+        metadata: { ...((earning.metadata as Record<string, unknown> | null) ?? {}), previous_status: earning.status, cancelled_reason: `refunded: ${reason}`, cancelled_by: auth.userId } }).eq('id', earning.id)
       if (error) throw error
     }
-    return jsonOk({ success: true, message: 'MercadoPago refund completed and doctor earnings cancelled.' })
+    return jsonOk({ success: true, message: 'MercadoPago refund completed and compensating ledger entries recorded.' })
   } catch (error) {
-    logger.error('[api/admin/finance/refunds] POST failed', error)
-    return internalError('failed to refund transaction')
+    const details = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+    logger.error('[api/admin/finance/refunds] POST failed', { error, details })
+    return internalError('failed to refund transaction', { details })
   }
 }
